@@ -16,6 +16,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `db` package: sites, slugs, drafts and versions on D1 with owner-scoped repositories, slug change rules and the first migration.
 - `section.offsets` stores the position of each movable part as integer pixels from -2000 to 2000.
 - A test that keeps the visual editor out of the published sites bundle.
+- An architecture rule that lets only the studio editor adapter import Puck.
 
 ### Fixed
 

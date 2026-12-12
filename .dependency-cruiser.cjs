@@ -43,6 +43,12 @@ module.exports = {
       to: { path: '^packages/(db|ai|crypto)/|^@marea/(db|ai|crypto)(/|$)' },
     },
     {
+      name: 'puck-only-through-adapter',
+      severity: 'error',
+      from: { pathNot: '^apps/studio/app/editor/puck-adapter/' },
+      to: { path: '(^|/)@puckeditor/' },
+    },
+    {
       name: 'feature-only-through-index',
       severity: 'error',
       from: { path: `(${feature}[^/]+)/` },
