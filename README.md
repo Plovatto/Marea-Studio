@@ -19,6 +19,7 @@ pnpm install
 
 | Script | What it does |
 |---|---|
+| `pnpm dev` | Runs `studio` (port 5173) and `sites` (port 5174) locally |
 | `pnpm build` | Builds every workspace |
 | `pnpm typecheck` | Type-checks every workspace |
 | `pnpm test` | Runs the tests of every workspace |

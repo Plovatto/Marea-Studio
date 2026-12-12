@@ -12,7 +12,7 @@ module.exports = {
       name: 'no-unresolvable',
       severity: 'error',
       from: {},
-      to: { couldNotResolve: true },
+      to: { couldNotResolve: true, pathNot: '^(cloudflare|virtual):' },
     },
     {
       name: 'no-orphans',
