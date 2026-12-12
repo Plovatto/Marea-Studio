@@ -438,3 +438,35 @@ describe('migrate', () => {
     expect(errorCode(siteWith(['meta.title', emoji.repeat(room / 2)]))).toBe('TOO_LARGE');
   });
 });
+
+describe('section offsets', () => {
+  const at = (value: unknown) => accepts([`${HERO}.offsets`, value]);
+
+  it.each([
+    [{}],
+    [{ titulo: { x: 0, y: 0 } }],
+    [{ titulo: { x: -2000, y: 2000 }, midia: { x: 2000, y: -2000 } }],
+  ])('accepts %j', (offsets) => {
+    expect(at(offsets)).toBe(true);
+  });
+
+  it.each([
+    [{ titulo: { x: 2001, y: 0 } }],
+    [{ titulo: { x: 0, y: -2001 } }],
+    [{ titulo: { x: 1.5, y: 0 } }],
+    [{ titulo: { x: '1', y: 0 } }],
+    [{ titulo: { x: 0 } }],
+    [{ titulo: { x: 0, y: 0, z: 0 } }],
+    [{ titulo: null }],
+    [{ unknown: { x: 0, y: 0 } }],
+    [null],
+  ])('rejects %j', (offsets) => {
+    expect(at(offsets)).toBe(false);
+  });
+
+  it('only takes the parts of the section type', () => {
+    const offsets = { midia: { x: 1, y: 1 } };
+    expect(accepts([`${CTA}.offsets`, offsets])).toBe(false);
+    expect(accepts([`${CTA}.offsets`, { botoes: { x: 1, y: 1 } }])).toBe(true);
+  });
+});
