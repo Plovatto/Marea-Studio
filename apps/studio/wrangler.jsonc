@@ -5,7 +5,13 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "d1_databases": [{ "binding": "DB", "database_name": "marea-studio", "database_id": "local" }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "marea-studio",
+      "database_id": "d8424510-97ac-49cd-abb9-bb03b6c02288",
+    },
+  ],
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "marea-studio" }],
-  "kv_namespaces": [{ "binding": "SITE_HOSTS", "id": "local" }],
+  "kv_namespaces": [{ "binding": "SITE_HOSTS", "id": "4d87a28a6ed34d249a491d6d8ae33426" }],
 }
