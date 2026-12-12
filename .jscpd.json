@@ -12,6 +12,7 @@
     "**/.react-router/**",
     "**/.turbo/**",
     "**/pnpm-lock.yaml",
+    "**/package.json",
     "**/*.md",
     "**/migrations/**"
   ],

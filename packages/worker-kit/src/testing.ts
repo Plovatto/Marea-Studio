@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+
+const CPU_BUDGET_MS = 7;
+const RUNS = 20;
+
+function now(): Promise<number> {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve(performance.now());
+    }, 0);
+  });
+}
+
+export async function assertCpuBudget(run: () => unknown): Promise<void> {
+  await run();
+  const start = await now();
+  for (let index = 0; index < RUNS; index += 1) await run();
+  const average = ((await now()) - start) / RUNS;
+  if (average > CPU_BUDGET_MS) {
+    throw new Error(`CPU budget exceeded: ${average.toFixed(1)} ms > ${String(CPU_BUDGET_MS)} ms`);
+  }
+}
+
+export function describeHealthRoute(worker: { fetch: (request: Request) => Promise<Response> }) {
+  const request = () => worker.fetch(new Request('https://example.test/_health'));
+
+  describe('health route', () => {
+    it('answers ok', async () => {
+      const response = await request();
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ status: 'ok' });
+    });
+
+    it('stays within the CPU budget', async () => {
+      await expect(assertCpuBudget(request)).resolves.toBeUndefined();
+    });
+  });
+}

@@ -19,6 +19,7 @@ pnpm install
 
 | Script | O que faz |
 |---|---|
+| `pnpm dev` | Roda `studio` (porta 5173) e `sites` (porta 5174) localmente |
 | `pnpm build` | Gera o build de todos os workspaces |
 | `pnpm typecheck` | Confere os tipos de todos os workspaces |
 | `pnpm test` | Roda os testes de todos os workspaces |
