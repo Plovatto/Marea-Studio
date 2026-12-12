@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+.wrangler/
+.react-router/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+*.log
+.DS_Store
