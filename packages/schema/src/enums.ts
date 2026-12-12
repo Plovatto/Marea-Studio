@@ -1,0 +1,82 @@
+export const LANGUAGES = ['pt-BR', 'en', 'es', 'fr', 'de', 'it'] as const;
+export const SWITCHERS = ['sigla', 'nome', 'oculto'] as const;
+
+const SANS_FONTS =
+  'Inter|Manrope|Plus Jakarta Sans|DM Sans|Poppins|Montserrat|Outfit|Sora|Urbanist|Figtree|Work Sans|Nunito|Rubik|Karla|Mulish|Raleway|Lato|Open Sans|Space Grotesk|Archivo|Barlow|Lexend|Red Hat Display|Albert Sans|Onest|Epilogue|Be Vietnam Pro|IBM Plex Sans|Josefin Sans|Quicksand|Hanken Grotesk|Schibsted Grotesk|Instrument Sans|Geologica';
+const SERIF_FONTS =
+  'Instrument Serif|Fraunces|Playfair Display|Cormorant Garamond|EB Garamond|Libre Baskerville|Lora|DM Serif Display|Merriweather|Crimson Pro|Newsreader|Young Serif|Bodoni Moda|Spectral|Gloock|Literata|Source Serif 4|Abril Fatface|Yeseva One|Cinzel|Marcellus|Prata';
+const DISPLAY_FONTS =
+  'Syne|Bricolage Grotesque|Unbounded|Bebas Neue|Anton|Archivo Black|Righteous|Monoton|Alfa Slab One|Shrikhand|Rubik Mono One|Bungee|Titan One|Lilita One|Chakra Petch|Orbitron|Fredoka|Baloo 2|Big Shoulders Display|Dela Gothic One|Paytone One|Passion One';
+const HAND_FONTS =
+  'Caveat|Dancing Script|Pacifico|Great Vibes|Satisfy|Kalam|Patrick Hand|Shadows Into Light|Sacramento|Permanent Marker|Amatic SC|Lobster|Indie Flower|Homemade Apple|Allura|Parisienne';
+const MONO_FONTS =
+  'JetBrains Mono|Space Mono|IBM Plex Mono|Fira Code|DM Mono|Courier Prime|Major Mono Display|VT323|Press Start 2P';
+
+export const FONTS: readonly string[] = [
+  SANS_FONTS,
+  SERIF_FONTS,
+  DISPLAY_FONTS,
+  HAND_FONTS,
+  MONO_FONTS,
+].flatMap((group) => group.split('|'));
+
+export const HEADING_WEIGHTS = [300, 400, 600, 800] as const;
+export const TITLE_SIZES = ['p', 'm', 'g', 'gg'] as const;
+export const TITLE_CASES = ['normal', 'upper'] as const;
+export const RADII = [0, 6, 14, 22, 32] as const;
+export const SIZES = ['p', 'm', 'g'] as const;
+export const BUTTON_STYLES = [
+  'solido',
+  'contorno',
+  'pilula',
+  'vidro',
+  'suave',
+  'degrade',
+  'sombra',
+  'tresd',
+  'brutal',
+  'neon',
+  'contraste',
+  'sublinhado',
+] as const;
+export const CARD_STYLES = [
+  'borda',
+  'sombra',
+  'vidro',
+  'preenchido',
+  'limpo',
+  'neon',
+  'brutal',
+  'degrade',
+  'papel',
+  'elevado',
+] as const;
+
+export const NAV_LAYOUTS = ['classico', 'esquerda', 'centro', 'duas'] as const;
+export const NAV_STYLES = [
+  'vidro',
+  'solido',
+  'transparente',
+  'flutuante',
+  'linha',
+  'colorido',
+] as const;
+export const LINK_STYLES = ['simples', 'sublinhado', 'pilula', 'maiusculas'] as const;
+export const MOBILE_MENUS = ['menu', 'links'] as const;
+export const LOGO_TYPES = ['texto', 'ponto', 'icone', 'imagem'] as const;
+export const LOGO_ICONS = ['onda', 'estrela', 'folha', 'raio', 'circulo', 'losango'] as const;
+export const LOGO_FONTS = ['titulos', 'textos', 'mao'] as const;
+
+export const SOCIAL_HOSTS = {
+  instagram: ['instagram.com', 'www.instagram.com'],
+  whatsapp: ['wa.me', 'api.whatsapp.com'],
+  linkedin: ['linkedin.com', 'www.linkedin.com'],
+} as const;
+
+export const SHOW_ON = ['todos', 'pc', 'cel'] as const;
+export const PADDINGS = ['s', 'm', 'l'] as const;
+export const ALIGNS = ['left', 'center'] as const;
+export const DIVIDERS = ['none', 'onda', 'diagonal'] as const;
+export const GRADIENT_ANGLES = [135, 180, 90, 'radial'] as const;
+export const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP'] as const;
+export const PERIODS = ['month', 'year', 'once'] as const;

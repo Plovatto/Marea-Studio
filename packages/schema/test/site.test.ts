@@ -1,0 +1,440 @@
+import { describe, expect, it } from 'vitest';
+import example from '../examples/basic-site.json' with { type: 'json' };
+import { migrate, SiteError } from '../migrations/index.ts';
+import { siteSchema } from '../src/index.ts';
+
+const REMOVE = Symbol('remove');
+
+function set(target: unknown, path: string, value: unknown): void {
+  const keys = path.split('.');
+  const last = keys.pop() ?? '';
+  const parent = keys.reduce((node, key) => (node as Record<string, unknown>)[key], target);
+  if (value === REMOVE) Reflect.deleteProperty(parent as object, last);
+  else (parent as Record<string, unknown>)[last] = value;
+}
+
+function siteWith(...changes: [string, unknown][]) {
+  const site: unknown = structuredClone(example);
+  for (const [path, value] of changes) set(site, path, value);
+  return site;
+}
+
+const accepts = (...changes: [string, unknown][]) =>
+  siteSchema.safeParse(siteWith(...changes)).success;
+
+const HERO = 'sections.0';
+const BENEFITS = 'sections.1';
+const STEPS = 'sections.2';
+const PRICING = 'sections.3';
+const FAQ = 'sections.4';
+const CTA = 'sections.5';
+
+const emoji = String.fromCodePoint(0x1f30a);
+const items = <T extends { id: string }>(count: number, item: T) =>
+  Array.from({ length: count }, (_, index) => ({
+    ...item,
+    id: `n${String(index).padStart(10, '0')}`,
+  }));
+const card = { id: '', title: 'a', text: '' };
+const faqItem = { id: '', question: 'a', answer: 'b' };
+const planItem = { ...example.sections[3]?.items[1], id: '' };
+const heroSection = example.sections[0];
+
+function errorCode(input: unknown) {
+  try {
+    migrate(input);
+  } catch (error) {
+    if (error instanceof SiteError) return error.code;
+    throw error;
+  }
+  return 'OK';
+}
+
+describe('example site', () => {
+  it('parses unchanged', () => {
+    expect(migrate(structuredClone(example))).toEqual(example);
+  });
+
+  it('accepts a site without sections or links', () => {
+    expect(
+      accepts(['sections', []], ['nav.links', []], ['nav.button.targetSectionId', REMOVE]),
+    ).toBe(true);
+  });
+});
+
+describe('text rules', () => {
+  const ranges: [string, number, number][] = [
+    ['meta.title', 1, 70],
+    ['meta.description', 0, 160],
+    ['nav.brand', 1, 40],
+    ['nav.button.text', 1, 30],
+    ['nav.links.0.text', 1, 30],
+    ['nav.announcement.text', 0, 120],
+    [`${HERO}.name`, 1, 40],
+    [`${HERO}.content.title`, 0, 120],
+    [`${HERO}.content.eyebrow`, 0, 120],
+    [`${HERO}.content.subtitle`, 0, 600],
+    [`${HERO}.content.cta`, 0, 30],
+    [`${HERO}.content.cta2`, 0, 30],
+    [`${CTA}.content.placeholder`, 0, 120],
+    [`${CTA}.content.button`, 0, 30],
+    [`${BENEFITS}.items.0.title`, 1, 120],
+    [`${BENEFITS}.items.0.text`, 0, 600],
+    [`${PRICING}.items.0.name`, 1, 40],
+    [`${PRICING}.items.0.features.0`, 1, 80],
+    [`${FAQ}.items.0.question`, 1, 160],
+    [`${FAQ}.items.0.answer`, 1, 1000],
+    ['i18n.overrides.en.Encomendar', 1, 2000],
+  ];
+
+  it.each(ranges)('keeps %s between %i and %i characters', (path, min, max) => {
+    expect(accepts([path, 'a'.repeat(max)])).toBe(true);
+    expect(accepts([path, emoji.repeat(max)])).toBe(true);
+    expect(accepts([path, 'a'.repeat(max + 1)])).toBe(false);
+    expect(accepts([path, ''])).toBe(min === 0);
+    expect(accepts([path, '   '])).toBe(min === 0);
+    expect(accepts([path, 5])).toBe(false);
+  });
+
+  it('trims and normalizes to NFC', () => {
+    const decomposed = `  Cafe${String.fromCharCode(0x301)}  `;
+    const parsed = siteSchema.parse(siteWith(['meta.title', decomposed]));
+    expect(parsed.meta.title).toBe(`Caf${String.fromCharCode(0xe9)}`);
+  });
+
+  it.each([0, 9, 10, 13, 127, 0x2028, 0x2029, 0xd800])(
+    'rejects character %i in a single line',
+    (code) => {
+      expect(accepts(['meta.title', `a${String.fromCharCode(code)}b`])).toBe(false);
+    },
+  );
+
+  it('allows only the line break in a paragraph', () => {
+    const path = `${FAQ}.items.0.answer`;
+    expect(accepts([path, `a${String.fromCharCode(10)}b`])).toBe(true);
+    expect(accepts([path, `a${String.fromCharCode(9)}b`])).toBe(false);
+  });
+
+  it('keeps markup as plain text', () => {
+    const parsed = siteSchema.parse(siteWith(['meta.title', '<script>']));
+    expect(parsed.meta.title).toBe('<script>');
+  });
+});
+
+describe('closed sets', () => {
+  const fields: string[] = [
+    'schemaVersion',
+    'theme.fontHeading',
+    'theme.fontBody',
+    'theme.headingWeight',
+    'theme.titleSize',
+    'theme.titleCase',
+    'theme.radius',
+    'theme.button',
+    'theme.card',
+    'theme.buttonSize',
+    'nav.layout',
+    'nav.style',
+    'nav.size',
+    'nav.linkStyle',
+    'nav.mobile',
+    'nav.social.0.network',
+    'nav.logo.type',
+    'nav.logo.icon',
+    'nav.logo.size',
+    'nav.logo.font',
+    `${HERO}.type`,
+    `${HERO}.showOn`,
+    `${HERO}.variant`,
+    `${HERO}.padding`,
+    `${HERO}.align`,
+    `${HERO}.divider`,
+    `${HERO}.background.type`,
+    `${PRICING}.background.angle`,
+    `${PRICING}.items.0.price.type`,
+    `${PRICING}.items.0.price.currency`,
+    `${PRICING}.items.0.period`,
+    'i18n.main',
+    'i18n.enabled.1',
+    'i18n.switcher',
+  ];
+
+  it.each(fields)('rejects an unknown value in %s', (path) => {
+    expect(accepts([path, 'custom:abc'])).toBe(false);
+  });
+
+  it.each(['efeito', 'mare', 'imagem'])('rejects the %s background until Phase 2', (type) => {
+    expect(accepts([`${HERO}.background`, { type }])).toBe(false);
+  });
+
+  it('rejects a variant of another section type', () => {
+    expect(accepts([`${STEPS}.variant`, 'cards'])).toBe(false);
+  });
+});
+
+describe('unknown keys and wrong shapes', () => {
+  const objects: string[] = [
+    'meta',
+    'theme',
+    'nav',
+    'nav.button',
+    'nav.links.0',
+    'nav.social.0',
+    'nav.logo',
+    'nav.announcement',
+    HERO,
+    `${HERO}.content`,
+    `${HERO}.hide`,
+    `${HERO}.offsets`,
+    `${HERO}.partStyles`,
+    `${HERO}.animation`,
+    `${HERO}.background`,
+    `${BENEFITS}.items.0`,
+    `${PRICING}.items.0`,
+    `${PRICING}.items.0.price`,
+    `${FAQ}.items.0`,
+    'apps',
+    'i18n',
+    'customStyles',
+  ];
+
+  it.each(objects)('rejects an extra key in %s', (path) => {
+    expect(accepts([`${path}.extra`, 'x'])).toBe(false);
+  });
+
+  it('rejects an extra key at the root', () => {
+    expect(accepts(['extra', 'x'])).toBe(false);
+  });
+
+  const booleans: string[] = [
+    'theme.buttonUpper',
+    'theme.buttonArrow',
+    'nav.showButton',
+    'nav.sticky',
+    'nav.hideOnScroll',
+    'nav.announcement.on',
+    'nav.announcement.closable',
+    'nav.announcement.marquee',
+    `${HERO}.hidden`,
+    `${PRICING}.items.0.highlighted`,
+    'i18n.autoDetect',
+  ];
+
+  it.each(booleans)('requires a boolean in %s', (path) => {
+    expect(accepts([path, 'true'])).toBe(false);
+  });
+
+  it.each(['meta.title', 'theme.accent', 'nav.logo', `${HERO}.background`, 'i18n.enabled'])(
+    'requires %s',
+    (path) => {
+      expect(accepts([path, REMOVE])).toBe(false);
+    },
+  );
+
+  it('hides only parts of the section type', () => {
+    expect(accepts([`${HERO}.hide.midia`, true])).toBe(true);
+    expect(accepts([`${CTA}.hide.midia`, true])).toBe(false);
+  });
+
+  it.each([`${HERO}.free`, 'customStyles.buttons', 'customStyles.cards', `${CTA}.items`])(
+    'accepts only an empty %s',
+    (path) => {
+      expect(accepts([path, [{ id: 'free000001' }]])).toBe(false);
+    },
+  );
+});
+
+describe('colors, numbers and images', () => {
+  it('stores colors in uppercase', () => {
+    expect(siteSchema.parse(siteWith(['theme.accent', '#abcdef'])).theme.accent).toBe('#ABCDEF');
+  });
+
+  it.each(['#abc', 'abcdef', '#abcdeg', '#abcdef00', 'red', 'url(x)'])(
+    'rejects the color %s',
+    (value) => {
+      expect(accepts(['theme.pageBg', value])).toBe(false);
+    },
+  );
+
+  it.each<[string, number]>([
+    ['theme.energy', 100],
+    [`${PRICING}.items.0.price.amount_minor`, 100_000_000],
+  ])('keeps %s an integer from 0 to %i', (path, max) => {
+    expect(accepts([path, 0])).toBe(true);
+    expect(accepts([path, max])).toBe(true);
+    expect(accepts([path, max + 1])).toBe(false);
+    expect(accepts([path, -1])).toBe(false);
+    expect(accepts([path, 1.5])).toBe(false);
+  });
+
+  const key = 'sites/0190a1b2-0000-7000-8000-000000000000/img/abcdefghij.webp';
+
+  it.each(['meta.ogImage', 'meta.favicon'])('takes only an image key in %s', (path) => {
+    expect(accepts([path, key])).toBe(true);
+    expect(accepts([path, key.replace('webp', 'svg')])).toBe(false);
+    expect(accepts([path, 'https://example.com/a.png'])).toBe(false);
+    expect(accepts([path, key.replace('img', '..')])).toBe(false);
+  });
+
+  it('ties the logo icon and image to the logo type', () => {
+    expect(accepts(['nav.logo.icon', REMOVE])).toBe(false);
+    expect(accepts(['nav.logo.type', 'texto'])).toBe(false);
+    expect(accepts(['nav.logo.type', 'texto'], ['nav.logo.icon', REMOVE])).toBe(true);
+    expect(accepts(['nav.logo.type', 'imagem'], ['nav.logo.icon', REMOVE])).toBe(false);
+    expect(
+      accepts(['nav.logo.type', 'imagem'], ['nav.logo.icon', REMOVE], ['nav.logo.imageKey', key]),
+    ).toBe(true);
+    expect(accepts(['nav.logo.imageKey', key])).toBe(false);
+  });
+
+  it('requires a text for an active announcement', () => {
+    expect(accepts(['nav.announcement.on', true])).toBe(false);
+    expect(accepts(['nav.announcement.on', true], ['nav.announcement.text', 'Oi'])).toBe(true);
+  });
+});
+
+describe('social links', () => {
+  it.each([
+    'https://instagram.com/a'.replace('https', 'http'),
+    'https://instagram.com.evil.example/a',
+    'https://evil.example/instagram.com',
+    'https://user@instagram.com/a',
+    'https://instagram.com:8443/a',
+    'javascript:alert(1)',
+    'instagram.com/a',
+  ])('rejects %s', (url) => {
+    expect(accepts(['nav.social.0.url', url])).toBe(false);
+  });
+
+  it('rejects a repeated network and a too long address', () => {
+    const link = { network: 'instagram', url: 'https://instagram.com/a' };
+    expect(accepts(['nav.social', [link, link]])).toBe(false);
+    expect(accepts(['nav.social.0.url', `https://instagram.com/${'a'.repeat(200)}`])).toBe(false);
+  });
+});
+
+describe('lists and references', () => {
+  const lists: [string, number, number, { id: string }][] = [
+    [`${BENEFITS}.items`, 1, 12, card],
+    [`${STEPS}.items`, 1, 8, card],
+    [`${PRICING}.items`, 1, 4, planItem],
+    [`${FAQ}.items`, 1, 20, faqItem],
+  ];
+
+  it.each(lists)('keeps %s between %i and %i entries', (path, min, max, item) => {
+    const unlinked: [string, unknown] = ['nav.links', []];
+    expect(accepts(unlinked, [path, items(min, item)])).toBe(true);
+    expect(accepts(unlinked, [path, items(max, item)])).toBe(true);
+    expect(accepts(unlinked, [path, items(min - 1, item)])).toBe(false);
+    expect(accepts(unlinked, [path, items(max + 1, item)])).toBe(false);
+  });
+
+  it('allows 30 sections and not 31', () => {
+    const unlinked: [string, unknown][] = [
+      ['nav.links', []],
+      ['nav.button.targetSectionId', REMOVE],
+    ];
+    const hero = heroSection as { id: string };
+    expect(accepts(...unlinked, ['sections', items(30, hero)])).toBe(true);
+    expect(accepts(...unlinked, ['sections', items(31, hero)])).toBe(false);
+  });
+
+  it('limits links and plan features', () => {
+    const link = { text: 'a' };
+    expect(accepts(['nav.links', Array.from({ length: 6 }, () => link)])).toBe(true);
+    expect(accepts(['nav.links', Array.from({ length: 7 }, () => link)])).toBe(false);
+    const feature = `${PRICING}.items.0.features`;
+    expect(accepts([feature, Array.from({ length: 12 }, () => 'a')])).toBe(true);
+    expect(accepts([feature, Array.from({ length: 13 }, () => 'a')])).toBe(false);
+  });
+
+  it.each(['short', 'A'.repeat(10), 'a'.repeat(25), 'hero-00001'])('rejects the id %s', (value) => {
+    expect(accepts([`${HERO}.id`, value])).toBe(false);
+  });
+
+  it('rejects repeated ids', () => {
+    expect(accepts([`${HERO}.id`, 'benefits01'])).toBe(false);
+    expect(
+      accepts([
+        `${BENEFITS}.items`,
+        [example.sections[1]?.items[0]].flatMap((item) => [item, item]),
+      ]),
+    ).toBe(false);
+  });
+
+  it.each([
+    'nav.button.targetSectionId',
+    'nav.links.0.targetSectionId',
+    `${PRICING}.items.1.button.targetSectionId`,
+  ])('rejects a missing section in %s', (path) => {
+    expect(accepts([path, 'missing0001'])).toBe(false);
+  });
+
+  it('allows one highlighted plan at most', () => {
+    expect(accepts([`${PRICING}.items.1.highlighted`, true])).toBe(false);
+  });
+
+  it('keeps one currency per pricing section', () => {
+    const second = `${PRICING}.items.1.price`;
+    const amount = { type: 'amount', amount_minor: 100 };
+    expect(accepts([second, { ...amount, currency: 'BRL' }])).toBe(true);
+    expect(accepts([second, { ...amount, currency: 'USD' }])).toBe(false);
+  });
+});
+
+describe('languages', () => {
+  it('requires the main language among the enabled ones', () => {
+    expect(accepts(['i18n.main', 'fr'])).toBe(false);
+  });
+
+  it('rejects an empty or repeated list', () => {
+    expect(accepts(['i18n.enabled', []], ['i18n.overrides', {}])).toBe(false);
+    expect(accepts(['i18n.enabled', ['pt-BR', 'en', 'en']])).toBe(false);
+  });
+
+  it.each(['pt-BR', 'fr', 'xx'])('rejects translations for %s', (language) => {
+    expect(accepts(['i18n.overrides', { [language]: { a: 'b' } }])).toBe(false);
+  });
+
+  it('limits the translations of a language', () => {
+    const entries = (count: number) =>
+      Object.fromEntries(Array.from({ length: count }, (_, index) => [`k${String(index)}`, 'v']));
+    expect(accepts(['i18n.overrides.en', entries(2000)])).toBe(true);
+    expect(accepts(['i18n.overrides.en', entries(2001)])).toBe(false);
+  });
+});
+
+describe('migrate', () => {
+  it.each([0, 2, '1', null])('rejects schema version %s', (version) => {
+    expect(errorCode(siteWith(['schemaVersion', version]))).toBe('UNSUPPORTED_VERSION');
+  });
+
+  it.each([null, 'site', 1, []])('rejects the document %s', (input) => {
+    expect(errorCode(input)).toBe('UNSUPPORTED_VERSION');
+  });
+
+  it('rejects a missing version', () => {
+    expect(errorCode(siteWith(['schemaVersion', REMOVE]))).toBe('UNSUPPORTED_VERSION');
+  });
+
+  it('rejects what cannot be serialized', () => {
+    const cycle: Record<string, unknown> = {};
+    cycle.self = cycle;
+    expect(errorCode(cycle)).toBe('INVALID');
+    expect(errorCode(undefined)).toBe('INVALID');
+  });
+
+  it('reports an invalid site', () => {
+    expect(errorCode(siteWith(['meta.title', '']))).toBe('INVALID');
+  });
+
+  it('limits the size in UTF-8 bytes', () => {
+    const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+    const room = 256 * 1024 - bytes(siteWith(['meta.title', '']));
+    const atLimit = siteWith(['meta.title', 'a'.repeat(room)]);
+    const overLimit = siteWith(['meta.title', 'a'.repeat(room + 1)]);
+    expect(errorCode(atLimit)).toBe('INVALID');
+    expect(errorCode(overLimit)).toBe('TOO_LARGE');
+    expect(errorCode(siteWith(['meta.title', emoji.repeat(room / 2)]))).toBe('TOO_LARGE');
+  });
+});
