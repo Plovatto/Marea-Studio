@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+*.md
+**/dist/
+**/build/
+**/coverage/
+**/.wrangler/
+**/.react-router/
+**/.turbo/
+.vscode/
