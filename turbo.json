@@ -5,6 +5,9 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "build/**"]
     },
+    "@marea/sites#test": {
+      "dependsOn": ["^build", "build"]
+    },
     "typecheck": {
       "dependsOn": ["^build", "typegen"]
     },
