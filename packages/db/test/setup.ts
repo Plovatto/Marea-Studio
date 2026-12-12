@@ -1,0 +1,63 @@
+import { siteSchema } from '@marea/schema';
+import { applyD1Migrations } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
+import { beforeEach } from 'vitest';
+import example from '../../schema/examples/basic-site.json';
+import { createSite, openContext, type Context } from '../src/index.ts';
+
+interface TestEnv {
+  DB: D1Database;
+  TEST_MIGRATIONS: Parameters<typeof applyD1Migrations>[1];
+}
+
+const { DB, TEST_MIGRATIONS } = env as unknown as TestEnv;
+
+export const DAY = 24 * 60 * 60 * 1000;
+export const START = Date.UTC(2026, 0, 1);
+
+export const site = siteSchema.parse(example);
+
+export const clock = { now: START };
+
+const contextFor = (userId: string) => openContext({ d1: DB, userId, now: () => clock.now });
+
+export const ana = () => contextFor('ana');
+export const bia = () => contextFor('bia');
+
+export const create = (context: Context, slug: string) =>
+  createSite(context, { name: slug, slug, site, maxSitesPerOwner: 3 });
+
+export const exec = (query: string, ...values: unknown[]) =>
+  DB.prepare(query)
+    .bind(...values)
+    .run();
+
+export { DB };
+
+export function useSite(slug: string) {
+  useDatabase();
+  const current = { id: '' };
+  beforeEach(async () => {
+    current.id = (await create(ana(), slug)).id;
+  });
+  return current;
+}
+
+export function useDatabase() {
+  beforeEach(async () => {
+    clock.now = START;
+    await applyD1Migrations(DB, TEST_MIGRATIONS);
+    await DB.batch(
+      ['site_versions', 'site_drafts', 'site_slugs', 'sites', 'user'].map((table) =>
+        DB.prepare(`delete from ${table}`),
+      ),
+    );
+    await DB.batch(
+      ['ana', 'bia'].map((id) =>
+        DB.prepare(
+          'insert into user (id, name, email, created_at, updated_at) values (?, ?, ?, 0, 0)',
+        ).bind(id, id, `${id}@example.test`),
+      ),
+    );
+  });
+}

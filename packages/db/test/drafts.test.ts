@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { readDraft, saveDraft } from '../src/index.ts';
+import { ana, bia, exec, site, useSite } from './setup.ts';
+
+const current = useSite('loja');
+
+const edited = (brand: string) => ({ ...site, nav: { ...site.nav, brand } });
+
+describe('draft save', () => {
+  it('saves with the current rev and reads it back', async () => {
+    await expect(saveDraft(ana(), current.id, edited('Nova'), 1)).resolves.toEqual({ rev: 2 });
+    await expect(readDraft(ana(), current.id)).resolves.toMatchObject({
+      rev: 2,
+      site: { nav: { brand: 'Nova' } },
+    });
+  });
+
+  it('rejects a stale rev with the current one', async () => {
+    await saveDraft(ana(), current.id, edited('Nova'), 1);
+    await expect(saveDraft(ana(), current.id, edited('Outra'), 1)).rejects.toMatchObject({
+      code: 'CONFLICT',
+      currentRev: 2,
+    });
+  });
+
+  it('succeeds once when the same save is retried', async () => {
+    const results = await Promise.all([
+      saveDraft(ana(), current.id, edited('Nova'), 1),
+      saveDraft(ana(), current.id, edited('Nova'), 1),
+    ]);
+    expect(results).toEqual([{ rev: 2 }, { rev: 2 }]);
+  });
+
+  it.each([0, 1.5])('rejects rev %s', async (rev) => {
+    await expect(saveDraft(ana(), current.id, site, rev)).rejects.toThrow();
+  });
+
+  it('rejects an invalid site', async () => {
+    await expect(saveDraft(ana(), current.id, edited(''), 1)).rejects.toMatchObject({
+      code: 'INVALID',
+    });
+  });
+
+  it('does not save the draft of another owner', async () => {
+    await expect(saveDraft(bia(), current.id, site, 1)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(readDraft(ana(), current.id)).resolves.toMatchObject({ rev: 1 });
+  });
+
+  it('rejects oversize or broken JSON in the database', async () => {
+    const huge = JSON.stringify({ text: 'é'.repeat(131072) });
+    await expect(exec('update site_drafts set json = ?', huge)).rejects.toThrow(/CHECK/);
+    await expect(exec("update site_drafts set json = '{'")).rejects.toThrow(/CHECK|JSON/i);
+  });
+});

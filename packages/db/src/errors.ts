@@ -1,0 +1,24 @@
+export type DbErrorCode =
+  'NOT_FOUND' | 'CONFLICT' | 'LIMIT_REACHED' | 'SLUG_TAKEN' | 'SLUG_CHANGE_TOO_SOON';
+
+export class DbError extends Error {
+  readonly code: DbErrorCode;
+  readonly currentRev: number | undefined;
+  readonly availableAt: number | undefined;
+
+  constructor(code: DbErrorCode, details: { currentRev?: number; availableAt?: number } = {}) {
+    super(code);
+    this.name = 'DbError';
+    this.code = code;
+    this.currentRev = details.currentRev;
+    this.availableAt = details.availableAt;
+  }
+}
+
+export function isTakenSlug(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return (
+    /UNIQUE constraint failed: (site_slugs|sites)\.slug/.test(error.message) ||
+    isTakenSlug(error.cause)
+  );
+}
