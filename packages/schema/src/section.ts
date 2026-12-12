@@ -1,0 +1,138 @@
+import { z } from 'zod';
+import { button } from './button.ts';
+import {
+  ALIGNS,
+  CURRENCIES,
+  DIVIDERS,
+  GRADIENT_ANGLES,
+  PADDINGS,
+  PERIODS,
+  SHOW_ON,
+} from './enums.ts';
+import { color, id, line, paragraph, uniqueIds } from './fields.ts';
+import { LIMITS } from './limits.ts';
+
+const background = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('tema') }),
+  z.strictObject({ type: z.literal('cor'), color }),
+  z.strictObject({
+    type: z.literal('degrade'),
+    from: color,
+    to: color,
+    angle: z.literal(GRADIENT_ANGLES),
+  }),
+]);
+
+const notYet = z.strictObject({});
+
+const title = line(0, LIMITS.title).optional();
+const subtitle = paragraph(0, LIMITS.text).optional();
+const buttonText = line(0, LIMITS.buttonText).optional();
+const heading = { title, subtitle };
+
+const itemList = <T extends z.ZodType<{ id: string }>>(item: T, max: number) =>
+  z.array(item).min(1).max(max).refine(uniqueIds, 'repeats an id');
+
+const noItems = z.array(z.never()).max(0);
+
+const titledItem = z.strictObject({
+  id,
+  title: line(1, LIMITS.title),
+  text: paragraph(0, LIMITS.text),
+});
+
+const price = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('amount'),
+    amount_minor: z.int().min(0).max(LIMITS.priceMinor),
+    currency: z.enum(CURRENCIES),
+  }),
+  z.strictObject({ type: z.literal('on_request') }),
+]);
+
+const plan = z.strictObject({
+  id,
+  name: line(1, LIMITS.planName),
+  price,
+  period: z.enum(PERIODS),
+  features: z.array(line(1, LIMITS.planFeature)).max(LIMITS.planFeatures),
+  highlighted: z.boolean(),
+  button,
+});
+
+const plans = itemList(plan, LIMITS.plans)
+  .refine((list) => list.filter((entry) => entry.highlighted).length <= 1, 'highlights two plans')
+  .refine(
+    (list) =>
+      new Set(list.flatMap((entry) => (entry.price.type === 'amount' ? entry.price.currency : [])))
+        .size <= 1,
+    'mixes currencies',
+  );
+
+const question = z.strictObject({
+  id,
+  question: line(1, LIMITS.question),
+  answer: paragraph(1, LIMITS.answer),
+});
+
+function section<
+  Type extends string,
+  const Variants extends readonly [string, ...string[]],
+  Content extends z.ZodRawShape,
+  Items extends z.ZodType,
+  const Parts extends readonly string[],
+>(type: Type, variants: Variants, content: Content, items: Items, parts: Parts) {
+  const hidden = Object.fromEntries(parts.map((part) => [part, z.boolean().optional()]));
+  return z.strictObject({
+    id,
+    type: z.literal(type),
+    name: line(1, LIMITS.sectionName),
+    hidden: z.boolean(),
+    showOn: z.enum(SHOW_ON),
+    variant: z.enum(variants),
+    padding: z.enum(PADDINGS),
+    align: z.enum(ALIGNS),
+    divider: z.enum(DIVIDERS),
+    content: z.strictObject(content),
+    items,
+    hide: z.strictObject(hidden as Record<Parts[number], z.ZodOptional<z.ZodBoolean>>),
+    offsets: notYet,
+    partStyles: notYet,
+    background,
+    animation: notYet,
+    free: noItems,
+  });
+}
+
+const LIST_PARTS = ['titulo', 'texto', 'itens'] as const;
+
+export const sectionSchema = z.discriminatedUnion('type', [
+  section(
+    'hero',
+    ['centro', 'esquerda', 'split'],
+    { ...heading, eyebrow: title, cta: buttonText, cta2: buttonText },
+    noItems,
+    ['titulo', 'texto', 'selo', 'botoes', 'btn2', 'midia'],
+  ),
+  section(
+    'benefits',
+    ['cards', 'lista', 'limpo'],
+    heading,
+    itemList(titledItem, LIMITS.benefits),
+    LIST_PARTS,
+  ),
+  section(
+    'how_it_works',
+    ['linha', 'lista'],
+    heading,
+    itemList(titledItem, LIMITS.steps),
+    LIST_PARTS,
+  ),
+  section('pricing', ['cards', 'lista'], heading, plans, [...LIST_PARTS, 'botoes']),
+  section('faq', ['padrao'], heading, itemList(question, LIMITS.questions), LIST_PARTS),
+  section('cta', ['padrao'], { ...heading, placeholder: title, button: buttonText }, noItems, [
+    'titulo',
+    'texto',
+    'botoes',
+  ]),
+]);

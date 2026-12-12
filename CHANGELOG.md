@@ -12,3 +12,4 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Code health checks in CI: dead code (`knip`), copied code (`jscpd`) and architecture rules (`dependency-cruiser`).
 - `studio` and `sites` Workers with React Router, D1, R2 and KV bindings, validated env and a `/_health` route.
 - `worker-kit` package with the Worker code shared by both apps and the CPU budget test helper.
+- `schema` package: site JSON v1 with strict validation, the version check runner and an example site.
