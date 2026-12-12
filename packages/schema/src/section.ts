@@ -12,6 +12,17 @@ import {
 import { color, id, line, paragraph, uniqueIds } from './fields.ts';
 import { LIMITS } from './limits.ts';
 
+const coordinate = z.int().min(-LIMITS.offset).max(LIMITS.offset);
+const offset = z.strictObject({ x: coordinate, y: coordinate });
+
+function perPart<const Parts extends readonly string[], Value extends z.ZodType>(
+  parts: Parts,
+  value: Value,
+) {
+  const shape = Object.fromEntries(parts.map((part) => [part, value.optional()]));
+  return z.strictObject(shape as Record<Parts[number], z.ZodOptional<Value>>);
+}
+
 const background = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('tema') }),
   z.strictObject({ type: z.literal('cor'), color }),
@@ -82,7 +93,6 @@ function section<
   Items extends z.ZodType,
   const Parts extends readonly string[],
 >(type: Type, variants: Variants, content: Content, items: Items, parts: Parts) {
-  const hidden = Object.fromEntries(parts.map((part) => [part, z.boolean().optional()]));
   return z.strictObject({
     id,
     type: z.literal(type),
@@ -95,8 +105,8 @@ function section<
     divider: z.enum(DIVIDERS),
     content: z.strictObject(content),
     items,
-    hide: z.strictObject(hidden as Record<Parts[number], z.ZodOptional<z.ZodBoolean>>),
-    offsets: notYet,
+    hide: perPart(parts, z.boolean()),
+    offsets: perPart(parts, offset),
     partStyles: notYet,
     background,
     animation: notYet,
