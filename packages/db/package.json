@@ -1,0 +1,25 @@
+{
+  "name": "@marea/db",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --reporter=dot"
+  },
+  "dependencies": {
+    "@marea/schema": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "catalog:",
+    "@cloudflare/workers-types": "catalog:",
+    "@marea/worker-kit": "workspace:*",
+    "drizzle-kit": "0.31.11",
+    "vitest": "catalog:"
+  }
+}
