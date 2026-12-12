@@ -6,5 +6,5 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "marea-studio" }],
-  "kv_namespaces": [{ "binding": "SITE_HOSTS", "id": "local" }],
+  "kv_namespaces": [{ "binding": "SITE_HOSTS", "id": "4d87a28a6ed34d249a491d6d8ae33426" }],
 }
