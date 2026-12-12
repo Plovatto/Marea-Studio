@@ -8,6 +8,7 @@
     "@marea/sites#test": {
       "dependsOn": ["^build", "build"]
     },
+    "i18n:check": {},
     "typecheck": {
       "dependsOn": ["^build", "typegen"]
     },

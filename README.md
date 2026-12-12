@@ -27,6 +27,7 @@ pnpm install
 | `pnpm format` / `pnpm format:check` | Prettier write / check |
 | `pnpm check:dead` / `pnpm check:dupes` | Dead code (knip), copied code (jscpd) |
 | `pnpm check:arch` | Architecture rules (dependency-cruiser) |
+| `pnpm i18n:check` | Every catalog is complete in its enabled locales |
 
 ## Repository layout
 

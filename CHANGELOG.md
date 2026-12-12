@@ -15,6 +15,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `schema` package: site JSON v1 with strict validation, the version check runner and an example site.
 - `db` package: sites, slugs, drafts and versions on D1 with owner-scoped repositories, slug change rules and the first migration.
 - `section.offsets` stores the position of each movable part as integer pixels from -2000 to 2000.
+- `i18n` package: typed UI catalogs with per-catalog locales, a translator that falls back to pt-BR, the first published-site text in 6 locales and `i18n:check` in CI.
 - A test that keeps the visual editor out of the published sites bundle.
 - An architecture rule that lets only the studio editor adapter import Puck.
 
