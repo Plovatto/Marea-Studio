@@ -24,6 +24,8 @@ pnpm install
 | `pnpm test` | Roda os testes de todos os workspaces |
 | `pnpm lint` | ESLint com regras de tipos e SonarJS |
 | `pnpm format` / `pnpm format:check` | Prettier: formata / confere |
+| `pnpm check:dead` / `pnpm check:dupes` | Código morto (knip), código copiado (jscpd) |
+| `pnpm check:arch` | Regras de arquitetura (dependency-cruiser) |
 
 ## Organização do repositório
 

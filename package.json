@@ -12,12 +12,18 @@
     "test": "turbo run test",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check:dead": "knip",
+    "check:dupes": "jscpd .",
+    "check:arch": "depcruise ."
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "dependency-cruiser": "18.9.1",
     "eslint": "10.16.0",
     "eslint-plugin-sonarjs": "4.2.3",
+    "jscpd": "5.4.3",
+    "knip": "6.55.0",
     "prettier": "3.10.2",
     "turbo": "2.11.14",
     "typescript": "6.0.3",

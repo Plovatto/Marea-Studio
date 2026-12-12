@@ -50,3 +50,16 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build
         run: pnpm build
+
+  code-health:
+    name: ${{ matrix.script }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        script: ['check:dead', 'check:dupes', 'check:arch']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Run ${{ matrix.script }}
+        run: pnpm ${{ matrix.script }}

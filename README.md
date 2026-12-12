@@ -24,6 +24,8 @@ pnpm install
 | `pnpm test` | Runs the tests of every workspace |
 | `pnpm lint` | ESLint with type-aware and SonarJS rules |
 | `pnpm format` / `pnpm format:check` | Prettier write / check |
+| `pnpm check:dead` / `pnpm check:dupes` | Dead code (knip), copied code (jscpd) |
+| `pnpm check:arch` | Architecture rules (dependency-cruiser) |
 
 ## Repository layout
 
