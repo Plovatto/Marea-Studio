@@ -1,0 +1,19 @@
+{
+  "minLines": 6,
+  "threshold": 0,
+  "reporters": ["console"],
+  "gitignore": true,
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/.wrangler/**",
+    "**/.react-router/**",
+    "**/.turbo/**",
+    "**/pnpm-lock.yaml",
+    "**/*.md",
+    "**/migrations/**"
+  ],
+  "exitCode": 1
+}
