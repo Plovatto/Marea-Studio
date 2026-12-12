@@ -1,5 +1,8 @@
 export const LIMITS = {
   siteBytes: 256 * 1024,
+  siteName: 60,
+  slugMin: 3,
+  slugMax: 32,
   metaTitle: 70,
   metaDescription: 160,
   brand: 40,
