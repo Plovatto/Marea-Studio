@@ -1,0 +1,19 @@
+{
+  "name": "@marea/i18n",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --reporter=dot",
+    "i18n:check": "vitest run test/catalogs.test.ts --reporter=dot"
+  },
+  "dependencies": {
+    "@marea/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

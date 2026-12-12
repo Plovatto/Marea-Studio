@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        script: ['check:dead', 'check:dupes', 'check:arch']
+        script: ['check:dead', 'check:dupes', 'check:arch', 'i18n:check']
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

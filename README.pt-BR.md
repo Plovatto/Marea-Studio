@@ -27,6 +27,7 @@ pnpm install
 | `pnpm format` / `pnpm format:check` | Prettier: formata / confere |
 | `pnpm check:dead` / `pnpm check:dupes` | Código morto (knip), código copiado (jscpd) |
 | `pnpm check:arch` | Regras de arquitetura (dependency-cruiser) |
+| `pnpm i18n:check` | Todo catálogo está completo nos idiomas habilitados |
 
 ## Organização do repositório
 
