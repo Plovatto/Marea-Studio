@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+@import './fonts.css';
+
+@source './';
+@source '../brand';
+
+:root {
+  color-scheme: light dark;
+  --marea-canvas: #f2f6f6;
+  --marea-surface: #ffffff;
+  --marea-ink: #0d1f24;
+  --marea-muted: #55696e;
+  --marea-line: #d5e0e1;
+  --marea-action: #0e6e78;
+  --marea-on-action: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --marea-canvas: #0d1f2b;
+    --marea-surface: #132a38;
+    --marea-ink: #f2f6f6;
+    --marea-muted: #a7babe;
+    --marea-line: #2a4658;
+    --marea-action: #0e6e78;
+    --marea-on-action: #ffffff;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--marea-canvas);
+  --color-surface: var(--marea-surface);
+  --color-ink: var(--marea-ink);
+  --color-muted: var(--marea-muted);
+  --color-line: var(--marea-line);
+  --color-action: var(--marea-action);
+  --color-on-action: var(--marea-on-action);
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+}
+
+@layer base {
+  body {
+    background: var(--marea-canvas);
+    color: var(--marea-ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--marea-ink);
+    outline-offset: 2px;
+  }
+}

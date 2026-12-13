@@ -24,6 +24,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `blocks` package: renders the hero and final call sections of a site with its theme, button and card styles, backgrounds and dividers.
 - `blocks` package: renders the benefits and how it works sections with their variants.
 - `blocks` package: renders the pricing section, with prices formatted in the reader's locale, and the FAQ section.
+- `ui` package: Marea brand tokens with a dark theme that follows the system, self-hosted Fraunces and Figtree, logo, favicon and the button, field, select and color controls, applied to the `studio` sign-in and home pages.
 
 ### Fixed
 

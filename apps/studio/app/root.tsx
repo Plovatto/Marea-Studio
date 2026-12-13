@@ -1,6 +1,6 @@
+import { faviconUrl, figtreeUrl, themeUrl } from '@marea/ui/assets';
 import type { ReactNode } from 'react';
 import { Links, Meta, Scripts, ScrollRestoration } from 'react-router';
-import stylesheet from './styles.css?url';
 
 export function Layout({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -9,7 +9,9 @@ export function Layout({ children }: Readonly<{ children: ReactNode }>) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
-        <link rel="stylesheet" href={stylesheet} />
+        <link rel="preload" href={figtreeUrl} as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="icon" href={faviconUrl} type="image/svg+xml" />
+        <link rel="stylesheet" href={themeUrl} />
         <Links />
       </head>
       <body>

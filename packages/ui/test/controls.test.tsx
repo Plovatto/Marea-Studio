@@ -1,0 +1,140 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { cleanup } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Button, ColorInput, Field, Select } from '../src/index.ts';
+
+const options = [
+  { value: 'sm', label: 'Pequeno' },
+  { value: 'lg', label: 'Grande' },
+] as const;
+
+afterEach(cleanup);
+
+function ControlledColor({ onChange }: Readonly<{ onChange: (value: string) => void }>) {
+  const [value, setValue] = useState('#0E6E78');
+  return (
+    <>
+      <ColorInput
+        label="Cor"
+        errorMessage="Use #RRGGBB"
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          onChange(next);
+        }}
+      />
+      <Button
+        onClick={() => {
+          setValue('#112233');
+        }}
+      >
+        trocar
+      </Button>
+    </>
+  );
+}
+
+const hexField = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Cor' });
+
+describe('Button', () => {
+  it('does not submit a form unless asked', async () => {
+    const submit = vi.fn((event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={submit}>
+        <Button>plain</Button>
+        <Button type="submit">send</Button>
+      </form>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'plain' }));
+    expect(submit).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'send' }));
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('is reachable and activated by keyboard', async () => {
+    const click = vi.fn();
+    render(<Button onClick={click}>Salvar</Button>);
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+    expect(click).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Field', () => {
+  it('is named by its label and reachable by keyboard', async () => {
+    render(<Field label="Seu e-mail" />);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Seu e-mail' }));
+    expect(screen.getByRole('textbox').getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('links the error to the input', () => {
+    render(<Field label="Título" error="Obrigatório" />);
+    const input = screen.getByRole('textbox', { name: 'Título' });
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    const described = input.getAttribute('aria-describedby');
+    expect(document.getElementById(described ?? '')?.textContent).toBe('Obrigatório');
+  });
+});
+
+describe('Select', () => {
+  it('is named by its label and emits the chosen option', async () => {
+    const change = vi.fn();
+    render(<Select label="Tamanho" options={options} value="sm" onChange={change} />);
+    await userEvent.tab();
+    const select = screen.getByRole('combobox', { name: 'Tamanho' });
+    expect(document.activeElement).toBe(select);
+    await userEvent.selectOptions(select, 'lg');
+    expect(change).toHaveBeenCalledWith('lg');
+  });
+});
+
+describe('ColorInput', () => {
+  it.each(['red', '#fff', '#12345g', '#1234567', '123456', 'url(x)', ''])(
+    'rejects %j',
+    async (typed) => {
+      const change = vi.fn();
+      render(<ControlledColor onChange={change} />);
+      await userEvent.clear(hexField());
+      if (typed) await userEvent.paste(typed);
+      expect(change).not.toHaveBeenCalled();
+      expect(hexField().getAttribute('aria-invalid')).toBe('true');
+      expect(screen.getByText('Use #RRGGBB')).toBeDefined();
+    },
+  );
+
+  it('emits a complete hex and clears the error', async () => {
+    const change = vi.fn();
+    render(<ControlledColor onChange={change} />);
+    await userEvent.clear(hexField());
+    await userEvent.type(hexField(), '#AbCdEf');
+    expect(change.mock.calls).toEqual([['#ABCDEF']]);
+    expect(hexField().value).toBe('#ABCDEF');
+    expect(hexField().getAttribute('aria-invalid')).toBeNull();
+    expect(screen.queryByText('Use #RRGGBB')).toBeNull();
+  });
+
+  it('follows a value changed from outside, dropping an invalid draft', async () => {
+    render(<ControlledColor onChange={vi.fn()} />);
+    await userEvent.type(hexField(), 'zz');
+    await userEvent.click(screen.getByRole('button', { name: 'trocar' }));
+    expect(hexField().value).toBe('#112233');
+    expect(hexField().getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('names the native picker and reaches both inputs by keyboard', async () => {
+    render(<ControlledColor onChange={vi.fn()} />);
+    const picker = screen
+      .getAllByLabelText<HTMLInputElement>('Cor')
+      .find((node) => node.type === 'color');
+    await userEvent.tab();
+    expect(document.activeElement).toBe(picker);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(hexField());
+  });
+});
