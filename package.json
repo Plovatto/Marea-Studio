@@ -13,7 +13,7 @@
     "lint": "turbo run typegen && eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:dead": "knip",
+    "check:dead": "turbo run typegen && knip",
     "check:dupes": "jscpd .",
     "check:arch": "depcruise .",
     "i18n:check": "turbo run i18n:check",
