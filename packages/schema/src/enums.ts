@@ -25,13 +25,21 @@ const HAND_FONTS =
 const MONO_FONTS =
   'JetBrains Mono|Space Mono|IBM Plex Mono|Fira Code|DM Mono|Courier Prime|Major Mono Display|VT323|Press Start 2P';
 
-export const FONTS: readonly string[] = [
-  SANS_FONTS,
-  SERIF_FONTS,
-  DISPLAY_FONTS,
-  HAND_FONTS,
-  MONO_FONTS,
-].flatMap((group) => group.split('|'));
+export const FONT_CATEGORIES = ['sans', 'serif', 'display', 'hand', 'mono'] as const;
+
+export type FontCategory = (typeof FONT_CATEGORIES)[number];
+
+export const FONT_GROUPS: Readonly<Record<FontCategory, readonly string[]>> = {
+  sans: SANS_FONTS.split('|'),
+  serif: SERIF_FONTS.split('|'),
+  display: DISPLAY_FONTS.split('|'),
+  hand: HAND_FONTS.split('|'),
+  mono: MONO_FONTS.split('|'),
+};
+
+export const FONTS: readonly string[] = FONT_CATEGORIES.flatMap(
+  (category) => FONT_GROUPS[category],
+);
 
 export const HEADING_WEIGHTS = [300, 400, 600, 800] as const;
 export const TITLE_SIZES = ['p', 'm', 'g', 'gg'] as const;

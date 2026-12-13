@@ -1,7 +1,8 @@
-import { FONT_CHOICES, fontStylesheet } from '@marea/blocks';
+import { fontStylesheet } from '@marea/blocks';
+import { FONTS } from '@marea/schema';
 import { guarded } from '../auth/guard.server.ts';
 
-const stylesheet = fontStylesheet(FONT_CHOICES);
+const stylesheet = fontStylesheet(FONTS);
 
 export const loader = guarded(
   'public',

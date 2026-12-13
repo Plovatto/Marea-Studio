@@ -1,10 +1,15 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
-import { hasVisibleSection, type Site } from '@marea/schema';
+import { fontsMissingGlyphs, hasVisibleSection, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useId, useState } from 'react';
 import type { Publication, Publish, PublishResult } from './publish.ts';
 
 const t = createTranslator(studio);
+
+function blockerOf(site: Site) {
+  if (!hasVisibleSection(site)) return 'publish.no_visible_section';
+  return fontsMissingGlyphs(site).length > 0 ? 'publish.font_missing_glyphs' : undefined;
+}
 
 const STATE_KEYS = {
   never: 'neverPublished',
@@ -33,7 +38,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
   }));
   const unpublished = site === live.site ? 'published' : 'changed';
   const state = live.ever ? unpublished : 'never';
-  const visible = hasVisibleSection(site);
+  const blocker = blockerOf(site);
 
   const run = async () => {
     setBusy(true);
@@ -57,10 +62,10 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
             : t(locale, 'signedOutNotice')}
         </p>
       ) : null}
-      {visible ? (
-        <p>{t(locale, STATE_KEYS[state])}</p>
+      {blocker ? (
+        <p id={reasonId}>{translateError(locale, blocker)}</p>
       ) : (
-        <p id={reasonId}>{translateError(locale, 'publish.no_visible_section')}</p>
+        <p>{t(locale, STATE_KEYS[state])}</p>
       )}
       {live.ever ? (
         <a href={`https://${address}`} target="_blank" rel="noreferrer" className="underline">
@@ -69,8 +74,8 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
       ) : null}
       <Button
         size="sm"
-        disabled={busy || !visible}
-        aria-describedby={visible ? undefined : reasonId}
+        disabled={busy || blocker !== undefined}
+        aria-describedby={blocker ? reasonId : undefined}
         onClick={() => void run()}
       >
         {t(locale, busy ? 'publishing' : 'publish')}

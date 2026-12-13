@@ -2,6 +2,11 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreDependencies": ["@react-router/node"],
   "workspaces": {
-    "apps/sites": { "ignoreDependencies": ["@marea/ui"] }
+    "apps/sites": {
+      "ignoreDependencies": ["@marea/ui"]
+    },
+    "packages/blocks": {
+      "ignoreDependencies": ["@fontsource.*"]
+    }
   }
 }

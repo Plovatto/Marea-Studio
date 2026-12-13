@@ -116,6 +116,22 @@ describe('publishing', () => {
     expect(await versions()).toEqual([]);
   });
 
+  it('saves but does not publish a font that lacks the letters of the site', async () => {
+    const { cookie, id } = await owner();
+    const polish = {
+      ...site,
+      i18n: { ...site.i18n, main: 'pl', enabled: ['pl'] },
+      theme: { ...site.theme, fontHeading: 'Prata' },
+    };
+
+    expect((await save(id, cookie, polish, 1)).status).toBe(200);
+    const response = await publish(id, cookie, '{"rev":2}');
+
+    expect(response.status).toBe(422);
+    expect(await errorOf(response)).toBe('publish.font_missing_glyphs');
+    expect(await versions()).toEqual([]);
+  });
+
   it.each(['{', '{"rev":0}', '{"rev":1,"extra":true}', `{"rev":1${' '.repeat(100)}}`])(
     'refuses the body %s',
     async (body) => {

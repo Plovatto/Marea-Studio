@@ -1,8 +1,8 @@
-import { FONT_CHOICES } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { BUTTON_STYLES, RADII, SIZES, type Site } from '@marea/schema';
 import { Checkbox, ColorInput, Select } from '@marea/ui';
 import type { ReactNode } from 'react';
+import { FontFields } from './font-fields.tsx';
 
 const t = createTranslator(studio);
 
@@ -12,11 +12,6 @@ const COLORS = [
   ['pageBg', 'colorPage'],
   ['accent', 'colorAccent'],
   ['accent2', 'colorAccent2'],
-] as const;
-
-const FONT_FIELDS = [
-  ['fontHeading', 'fontHeading'],
-  ['fontBody', 'fontBody'],
 ] as const;
 
 const STYLE_KEYS = {
@@ -47,6 +42,7 @@ const CORNER_KEYS = {
 interface AppearancePanelProps {
   locale: Locale;
   theme: Theme;
+  i18n: Site['i18n'];
   onChange: <Key extends keyof Theme>(key: Key, value: Theme[Key], editing?: string) => void;
   onDone: () => void;
 }
@@ -60,15 +56,10 @@ function Group({ title, children }: Readonly<{ title: string; children: ReactNod
   );
 }
 
-const fontOptions = (current: string) =>
-  (FONT_CHOICES.includes(current) ? FONT_CHOICES : [current, ...FONT_CHOICES]).map((font) => ({
-    value: font,
-    label: font,
-  }));
-
 export function AppearancePanel({
   locale,
   theme,
+  i18n,
   onChange,
   onDone,
 }: Readonly<AppearancePanelProps>) {
@@ -88,17 +79,14 @@ export function AppearancePanel({
         ))}
       </Group>
       <Group title={t(locale, 'groupFonts')}>
-        {FONT_FIELDS.map(([key, label]) => (
-          <Select
-            key={key}
-            label={t(locale, label)}
-            value={theme[key]}
-            options={fontOptions(theme[key])}
-            onChange={(value) => {
-              onChange(key, value);
-            }}
-          />
-        ))}
+        <FontFields
+          locale={locale}
+          theme={theme}
+          i18n={i18n}
+          onChange={(key, font) => {
+            onChange(key, font);
+          }}
+        />
       </Group>
       <Group title={t(locale, 'groupButtons')}>
         <Select<Theme['button']>

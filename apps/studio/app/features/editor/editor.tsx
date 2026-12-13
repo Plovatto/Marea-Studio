@@ -200,6 +200,7 @@ export function Editor(props: Readonly<EditorProps>) {
                     <AppearancePanel
                       locale={locale}
                       theme={site.theme}
+                      i18n={site.i18n}
                       onChange={(key, value, editing) => {
                         change((current) => setTheme(current, key, value), editing);
                       }}
