@@ -19,6 +19,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - A test that keeps the visual editor out of the published sites bundle.
 - An architecture rule that lets only the studio editor adapter import Puck.
 - Interface languages: the 12 locales in every catalog and in the site language list, detection from the browser, a selector on the sign-in and home pages, the choice saved in `user.locale`, `<html lang>` and CJK system font fallbacks.
+- Errors are stable codes translated by the interface in the visitor's language; sign-in and code errors use them.
 - Sign in with Google or a 6-digit e-mail code, with 30-day sessions, route access guards, send limits behind Cloudflare Turnstile and security headers on every response.
 - `http` package: the single outbound client with a host allow-list.
 - `email` package: Resend sender, local dev sender and the login code e-mail in 6 locales.

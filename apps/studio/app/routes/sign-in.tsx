@@ -1,7 +1,8 @@
-import { createTranslator, studio } from '@marea/i18n';
+import { createTranslator, studio, translateError } from '@marea/i18n';
 import { Button, Field } from '@marea/ui';
 import { Form, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { LanguageSelect } from '../components/language-select.tsx';
+import { useLocale } from '../components/use-locale.ts';
 import { Page } from '../components/page.tsx';
 import { guarded, readSession } from '../auth/guard.server.ts';
 import { appEnv } from '../auth/services.server.ts';
@@ -22,15 +23,16 @@ export const loader = guarded('public', async (args: LoaderFunctionArgs) => {
 export const action = guarded('public', ({ request }: ActionFunctionArgs) => signIn(request));
 
 export default function SignIn({ loaderData, actionData }: Route.ComponentProps) {
+  const locale = useLocale();
   const state: SignInState = actionData ?? {};
-  const error = state.error ?? (loaderData.googleFailed ? 'google_failed' : undefined);
+  const error = state.error ?? (loaderData.googleFailed ? 'google.failed' : undefined);
 
   return (
     <Page>
       <h1 className="font-display text-2xl font-[560]">{t('pt-BR', 'signInTitle')}</h1>
       {error ? (
         <p role="alert" data-error={error} className="font-semibold">
-          {t('pt-BR', error)}
+          {translateError(locale, error, state.params)}
         </p>
       ) : null}
       {state.email === undefined ? (

@@ -95,7 +95,7 @@ export const cookiesOf = (response: Response) =>
     .join('; ');
 
 export const errorOf = async (response: Response) =>
-  /data-error="(\w+)"/.exec(await response.text())?.[1];
+  /data-error="([\w.]+)"/.exec(await response.text())?.[1];
 
 export const askCode = (email = 'ana@example.com', ip = '203.0.113.1') =>
   post('/entrar', { intent: 'send', email, 'cf-turnstile-response': 'token' }, { ip });

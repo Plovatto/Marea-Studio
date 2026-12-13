@@ -23,7 +23,7 @@ function assertSameOrigin(request: Request) {
   if (request.method === 'GET' || request.method === 'HEAD') return;
   const expected = new URL(appEnv().BETTER_AUTH_URL).origin;
   if (request.headers.get('origin') !== expected) {
-    throw new Response('Forbidden', { status: 403 });
+    throw Response.json({ error: 'request.forbidden' }, { status: 403 });
   }
 }
 

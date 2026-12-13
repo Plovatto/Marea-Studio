@@ -517,6 +517,9 @@ importers:
 
   packages/worker-kit:
     dependencies:
+      '@marea/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       react-router:
         specifier: 'catalog:'
         version: 8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

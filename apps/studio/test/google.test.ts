@@ -79,6 +79,6 @@ describe('sign in with Google', () => {
   });
 
   it('shows the failure on the sign-in page', async () => {
-    expect(await errorOf(await get('/entrar?error=access_denied'))).toBe('google_failed');
+    expect(await errorOf(await get('/entrar?error=access_denied'))).toBe('google.failed');
   });
 });
