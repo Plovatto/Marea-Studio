@@ -18,6 +18,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `i18n` package: typed UI catalogs with per-catalog locales, a translator that falls back to pt-BR, the first published-site text in 6 locales and `i18n:check` in CI.
 - A test that keeps the visual editor out of the published sites bundle.
 - An architecture rule that lets only the studio editor adapter import Puck.
+- Sign in with Google or a 6-digit e-mail code, with 30-day sessions, route access guards, send limits behind Cloudflare Turnstile and security headers on every response.
+- `http` package: the single outbound client with a host allow-list.
+- `email` package: Resend sender, local dev sender and the login code e-mail in 6 locales.
 
 ### Fixed
 

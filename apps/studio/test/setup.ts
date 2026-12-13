@@ -1,0 +1,112 @@
+import { applyD1Migrations } from 'cloudflare:test';
+import { env } from 'cloudflare:workers';
+import { afterEach, beforeEach, vi } from 'vitest';
+import worker from '../workers/app.ts';
+
+export const ORIGIN = 'https://studio.test';
+export const SESSION_COOKIE = '__Host-marea.session';
+
+interface TestEnv {
+  DB: D1Database;
+  __TEST_MIGRATIONS: Parameters<typeof applyD1Migrations>[1];
+}
+
+const tables = env as unknown as TestEnv;
+
+export const { DB } = tables;
+
+export const outbox: { to: string; subject: string; text: string }[] = [];
+export const outside = {
+  human: true,
+  mailStatus: 200,
+  google: { sub: 'google-1', email: 'ana@example.com', email_verified: true },
+};
+
+const base64url = (value: unknown) =>
+  btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+
+function answer(url: URL, body: string): Response {
+  if (url.hostname === 'challenges.cloudflare.com') {
+    return Response.json({ success: outside.human });
+  }
+  if (url.hostname === 'api.resend.com') {
+    if (outside.mailStatus === 200) outbox.push(JSON.parse(body) as (typeof outbox)[number]);
+    return Response.json({}, { status: outside.mailStatus });
+  }
+  if (url.hostname === 'oauth2.googleapis.com') {
+    const claims = { ...outside.google, name: 'Ana', aud: 'test-client' };
+    return Response.json({
+      access_token: 'access',
+      token_type: 'Bearer',
+      expires_in: 3600,
+      id_token: `${base64url({ alg: 'RS256' })}.${base64url(claims)}.signature`,
+    });
+  }
+  throw new Error(`unexpected request to ${url.hostname}`);
+}
+
+export function useApp() {
+  beforeEach(async () => {
+    outbox.length = 0;
+    outside.human = true;
+    outside.mailStatus = 200;
+    outside.google = { sub: 'google-1', email: 'ana@example.com', email_verified: true };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const request = new Request(input, init);
+      return answer(new URL(request.url), await request.text());
+    });
+    await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
+    await DB.batch(
+      ['auth_limits', 'verification', 'session', 'account', 'user'].map((table) =>
+        DB.prepare(`delete from ${table}`),
+      ),
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+}
+
+export function get(path: string, cookie = '') {
+  return worker.fetch(new Request(`${ORIGIN}${path}`, { headers: { cookie } }));
+}
+
+export function post(
+  path: string,
+  fields: Record<string, string>,
+  { cookie = '', origin = ORIGIN, ip = '203.0.113.1' } = {},
+) {
+  return worker.fetch(
+    new Request(`${ORIGIN}${path}`, {
+      method: 'POST',
+      headers: { cookie, origin, 'cf-connecting-ip': ip },
+      body: new URLSearchParams(fields),
+    }),
+  );
+}
+
+export const cookiesOf = (response: Response) =>
+  response.headers
+    .getSetCookie()
+    .map((value) => value.split(';')[0])
+    .join('; ');
+
+export const errorOf = async (response: Response) =>
+  /data-error="(\w+)"/.exec(await response.text())?.[1];
+
+export const askCode = (email = 'ana@example.com', ip = '203.0.113.1') =>
+  post('/entrar', { intent: 'send', email, 'cf-turnstile-response': 'token' }, { ip });
+
+export const lastCode = () => /\d{6}/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
+
+export const useCode = (code: string, email = 'ana@example.com') =>
+  post('/entrar', { intent: 'verify', email, code });
+
+export async function signInByCode(email = 'ana@example.com') {
+  await askCode(email);
+  return cookiesOf(await useCode(lastCode(), email));
+}
+
+export const count = async (table: 'user' | 'session' | 'account') =>
+  (await DB.prepare(`select count(*) as total from ${table}`).first<{ total: number }>())?.total;
