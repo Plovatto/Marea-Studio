@@ -1,4 +1,19 @@
-import { DEFAULT_LOCALE, type Locale } from './catalog.ts';
+import type { Locale } from './catalog.ts';
+
+export const LOCALE_NAMES: Readonly<Record<Locale, string>> = {
+  'pt-BR': 'Português (Brasil)',
+  en: 'English',
+  es: 'Español',
+  fr: 'Français',
+  de: 'Deutsch',
+  it: 'Italiano',
+  nl: 'Nederlands',
+  pl: 'Polski',
+  tr: 'Türkçe',
+  ja: '日本語',
+  ko: '한국어',
+  'zh-Hans': '简体中文',
+};
 
 const BY_LANGUAGE: Readonly<Record<string, Locale>> = {
   pt: 'pt-BR',
@@ -7,6 +22,12 @@ const BY_LANGUAGE: Readonly<Record<string, Locale>> = {
   fr: 'fr',
   de: 'de',
   it: 'it',
+  nl: 'nl',
+  pl: 'pl',
+  tr: 'tr',
+  ja: 'ja',
+  ko: 'ko',
+  zh: 'zh-Hans',
 };
 
 export function localeFromHeader(header: string | null): Locale {
@@ -21,5 +42,5 @@ export function localeFromHeader(header: string | null): Locale {
     })
     .filter((entry) => entry.locale && entry.weight > 0)
     .sort((a, b) => b.weight - a.weight);
-  return preferred[0]?.locale ?? DEFAULT_LOCALE;
+  return preferred[0]?.locale ?? 'en';
 }

@@ -1,4 +1,17 @@
-export const LANGUAGES = ['pt-BR', 'en', 'es', 'fr', 'de', 'it'] as const;
+export const LANGUAGES = [
+  'pt-BR',
+  'en',
+  'es',
+  'fr',
+  'de',
+  'it',
+  'nl',
+  'pl',
+  'tr',
+  'ja',
+  'ko',
+  'zh-Hans',
+] as const;
 export const SWITCHERS = ['sigla', 'nome', 'oculto'] as const;
 
 const SANS_FONTS =

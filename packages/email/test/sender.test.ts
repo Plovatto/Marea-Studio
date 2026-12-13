@@ -5,7 +5,20 @@ import { createDevSender, createResendSender, loginCodeEmail } from '../src/inde
 const message = { to: 'ana@example.com', subject: 'Code', text: '123456' };
 
 describe('login code e-mail', () => {
-  it.each(['pt-BR', 'en', 'es', 'fr', 'de', 'it'] as const)('renders the code in %s', (locale) => {
+  it.each([
+    'pt-BR',
+    'en',
+    'es',
+    'fr',
+    'de',
+    'it',
+    'nl',
+    'pl',
+    'tr',
+    'ja',
+    'ko',
+    'zh-Hans',
+  ] as const)('renders the code in %s', (locale) => {
     const email = loginCodeEmail(locale, '123456');
 
     expect(email.subject.length).toBeGreaterThan(0);
