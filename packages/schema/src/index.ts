@@ -4,4 +4,4 @@ export { sectionForm, type FormField, type SectionForm } from './form.ts';
 export * from './enums.ts';
 export { LIMITS } from './limits.ts';
 export { sectionSchema } from './section.ts';
-export { siteSchema, type Site } from './site.ts';
+export { hasVisibleSection, siteSchema, type Site } from './site.ts';

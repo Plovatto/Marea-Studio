@@ -54,3 +54,5 @@ export const siteSchema = z
   });
 
 export type Site = z.infer<typeof siteSchema>;
+
+export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
