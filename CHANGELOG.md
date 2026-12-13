@@ -12,7 +12,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Monorepo with pnpm workspaces and Turborepo.
 - Site list on the studio home: create a site from a name and an address, with live availability, default texts in the owner's language and a limit of 3 sites per account.
 - Appearance tab in the editor: page, accent and second colors, heading and text fonts, button style, size, capitals and arrow, and corners, with undo, redo and autosave.
-- Twelve self-hosted fonts (OFL), loaded on demand; `blocks` builds the CSS of only the two a site uses and names the file to preload.
+- Font catalog with 103 self-hosted fonts (OFL-1.1 and Apache-2.0): search, category filter, keyboard navigation, previews loaded on demand, and a warning and publish block for fonts that lack the letters of a Polish or Turkish site.
+- Self-hosted fonts, loaded on demand; `blocks` builds the CSS of only the two a site uses and names the file to preload.
 - `blocks` package: every text on a site reaches 4.5:1, deriving darker or lighter shades of the chosen colors when needed.
 - Editor side panel to edit the texts, plans and questions of the selected section, and to add, remove and reorder items.
 - Site editor with live preview: add, reorder (buttons, Alt+Arrow or drag), hide, rename and remove sections, undo and redo, and autosave that stops instead of overwriting another tab.

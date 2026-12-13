@@ -10,7 +10,7 @@ import {
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { sha256Hex } from '@marea/worker-kit';
-import { hasVisibleSection, publishedKey, type Site } from '@marea/schema';
+import { fontsMissingGlyphs, hasVisibleSection, publishedKey, type Site } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
@@ -62,6 +62,9 @@ async function publish(context: Context, siteId: string, rev: number) {
   const draft = await readDraft(context, siteId);
   if (draft.rev !== rev) return refuse(409, 'draft.conflict');
   if (!hasVisibleSection(draft.site)) return refuse(422, 'publish.no_visible_section');
+  if (fontsMissingGlyphs(draft.site).length > 0) {
+    return refuse(422, 'publish.font_missing_glyphs');
+  }
   const json = JSON.stringify(draft.site);
   const hash = await sha256Hex(json);
   const live = await findLiveVersion(context, siteId);

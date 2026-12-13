@@ -10,6 +10,7 @@ export {
 export { color as colorSchema, type TextRule } from './fields.ts';
 export { sectionForm, type FormField, type SectionForm } from './form.ts';
 export * from './enums.ts';
+export * from './font-glyphs.ts';
 export { LIMITS } from './limits.ts';
 export { sectionSchema } from './section.ts';
 export { hasVisibleSection, siteSchema, type Site } from './site.ts';

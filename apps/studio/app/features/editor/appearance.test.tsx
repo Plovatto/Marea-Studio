@@ -63,7 +63,8 @@ describe('appearance', () => {
   it('changes fonts, corners and buttons on the canvas', async () => {
     const user = await openAppearance();
 
-    await user.selectOptions(field('combobox', 'Fonte dos títulos'), 'Lora');
+    await user.click(field('button', 'Fonte dos títulos: Space Grotesk'));
+    await user.click(screen.getByRole('option', { name: /^Lora/ }));
     await user.selectOptions(field('combobox', 'Cantos'), '32');
     await user.selectOptions(field('combobox', 'Estilo do botão'), 'neon');
     await user.click(field('checkbox', 'Botão em maiúsculas'));

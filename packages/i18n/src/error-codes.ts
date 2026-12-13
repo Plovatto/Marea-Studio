@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   'draft.conflict',
   'draft.too_large',
   'publish.no_visible_section',
+  'publish.font_missing_glyphs',
   'publish.too_soon',
   'publish.daily_limit',
   'address.daily_limit',
