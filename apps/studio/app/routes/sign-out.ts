@@ -1,0 +1,8 @@
+import { redirect, type ActionFunctionArgs } from 'react-router';
+import { cookiesOf, getAuth, SIGN_IN_PATH } from '../auth/auth.server.ts';
+import { guarded } from '../auth/guard.server.ts';
+
+export const action = guarded('public', async ({ request }: ActionFunctionArgs) => {
+  const response = await getAuth().api.signOut({ headers: request.headers, asResponse: true });
+  return redirect(SIGN_IN_PATH, { headers: cookiesOf(response) });
+});

@@ -1,0 +1,121 @@
+import { responseHeadersContext } from '@marea/worker-kit';
+import { RouterContextProvider } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+import { guarded } from '../app/auth/guard.server.ts';
+import {
+  cookiesOf,
+  count,
+  get,
+  ORIGIN,
+  post,
+  SESSION_COOKIE,
+  signInByCode,
+  useApp,
+} from './setup.ts';
+
+useApp();
+
+const DAY = 24 * 60 * 60_000;
+
+const later = (ms: number) => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + ms);
+};
+
+function args(cookie: string) {
+  const context = new RouterContextProvider();
+  context.set(responseHeadersContext, new Headers());
+  return { request: new Request(`${ORIGIN}/`, { headers: { cookie } }), context };
+}
+
+const sensitive = guarded('recent', () => 'done');
+
+describe('access', () => {
+  it('declares the access of every route', async () => {
+    const modules = import.meta.glob<Record<string, unknown>>('../app/routes/*');
+    expect(Object.keys(modules).length).toBeGreaterThan(0);
+
+    for (const [file, load] of Object.entries(modules)) {
+      const routeModule = await load();
+      const handlers = [routeModule.loader, routeModule.action].filter(Boolean);
+      expect(handlers.length, file).toBeGreaterThan(0);
+      for (const handler of handlers) expect(handler, file).toHaveProperty('access');
+    }
+  });
+
+  it('sends a visitor without session to the sign-in page', async () => {
+    const response = await get('/');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('/entrar');
+  });
+
+  it('sends a signed-in visitor away from the sign-in page unless confirming', async () => {
+    const cookie = await signInByCode();
+
+    expect((await get('/entrar', cookie)).headers.get('location')).toBe('/');
+    expect((await get('/entrar?reauth=1', cookie)).status).toBe(200);
+  });
+
+  it('asks for a new sign-in on a sensitive action after 15 minutes', async () => {
+    const cookie = await signInByCode();
+
+    await expect(sensitive(args(cookie))).resolves.toBe('done');
+
+    later(15 * 60_000 + 1000);
+    const failure = await sensitive(args(cookie)).catch((error: unknown) => error);
+    expect((failure as Response).headers.get('location')).toBe('/entrar?reauth=1');
+  });
+
+  it('renews the session cookie after a day of use', async () => {
+    const cookie = await signInByCode();
+    expect(cookiesOf(await get('/', cookie))).toBe('');
+
+    later(DAY + 1000);
+
+    expect(cookiesOf(await get('/', cookie))).toContain(`${SESSION_COOKIE}=`);
+  });
+
+  it('ends the session after 30 days without use', async () => {
+    const cookie = await signInByCode();
+    later(30 * DAY + 1000);
+
+    expect((await get('/', cookie)).headers.get('location')).toBe('/entrar');
+  });
+
+  it('signs out only the current device', async () => {
+    const first = await signInByCode();
+    later(61_000);
+    const second = await signInByCode();
+
+    await post('/sair', {}, { cookie: first });
+
+    expect((await get('/', first)).status).toBe(302);
+    expect((await get('/', second)).status).toBe(200);
+    expect(await count('session')).toBe(1);
+  });
+
+  it('rejects a post from another origin', async () => {
+    const cookie = await signInByCode();
+
+    const response = await post('/sair', {}, { cookie, origin: 'https://evil.test' });
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(await count('session')).toBe(1);
+  });
+
+  it.each(['/', '/entrar', '/_health', '/missing'])('sends a CSP on %s', async (path) => {
+    const response = await get(path);
+
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'none'");
+  });
+
+  it('gives every inline script the nonce of the policy', async () => {
+    const response = await get('/entrar');
+    const nonce = /'nonce-(\w+)'/.exec(response.headers.get('content-security-policy') ?? '')?.[1];
+    const scripts = (await response.text()).match(/<script(?![^>]*\ssrc=)[^>]*>/g) ?? [];
+
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const script of scripts) expect(script).toContain(`nonce="${nonce ?? ''}"`);
+  });
+});

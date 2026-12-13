@@ -1,9 +1,22 @@
 import { binding, envSchema } from '@marea/worker-kit';
+import { z } from 'zod';
+
+const text = z.string().min(1);
 
 const schema = envSchema({
   DB: binding<D1Database>('prepare', 'batch'),
   BUCKET: binding<R2Bucket>('get', 'put'),
   SITE_HOSTS: binding<KVNamespace>('get', 'put'),
+  BETTER_AUTH_URL: z.url(),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  GOOGLE_CLIENT_ID: text,
+  GOOGLE_CLIENT_SECRET: text,
+  RESEND_API_KEY: text,
+  EMAIL_FROM: text,
+  TURNSTILE_SITE_KEY: text,
+  TURNSTILE_SECRET_KEY: text,
+  MASTER_ENCRYPTION_KEY: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
 });
 
 export function parseEnv(source: unknown) {

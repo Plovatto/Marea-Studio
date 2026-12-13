@@ -1,0 +1,48 @@
+import { responseHeadersContext } from '@marea/worker-kit';
+import { redirect, type ActionFunctionArgs } from 'react-router';
+import { getAuth, RECENT_SECONDS, SIGN_IN_PATH } from './auth.server.ts';
+import { appEnv } from './services.server.ts';
+
+export type Access = 'public' | 'authenticated' | 'recent';
+
+type Args = Pick<ActionFunctionArgs, 'request' | 'context'>;
+type Session = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['api']['getSession']>>>;
+
+export async function readSession({ request, context }: Args): Promise<Session | null> {
+  const { headers, response } = await getAuth().api.getSession({
+    headers: request.headers,
+    returnHeaders: true,
+  });
+  for (const value of headers.getSetCookie()) {
+    context.get(responseHeadersContext).append('set-cookie', value);
+  }
+  return response;
+}
+
+function assertSameOrigin(request: Request) {
+  if (request.method === 'GET' || request.method === 'HEAD') return;
+  const expected = new URL(appEnv().BETTER_AUTH_URL).origin;
+  if (request.headers.get('origin') !== expected) {
+    throw new Response('Forbidden', { status: 403 });
+  }
+}
+
+export function guarded<A extends Args, R, L extends Access>(
+  access: L,
+  handler: (args: A, session: L extends 'public' ? null : Session) => R,
+) {
+  const run = async (args: A): Promise<Awaited<R>> => {
+    assertSameOrigin(args.request);
+    const session = access === 'public' ? null : await readSession(args);
+    if (access !== 'public' && !session) throw redirect(SIGN_IN_PATH);
+    if (
+      access === 'recent' &&
+      session &&
+      Date.now() - session.session.createdAt.getTime() > RECENT_SECONDS * 1000
+    ) {
+      throw redirect(`${SIGN_IN_PATH}?reauth=1`);
+    }
+    return await handler(args, session as L extends 'public' ? null : Session);
+  };
+  return Object.assign(run, { access });
+}

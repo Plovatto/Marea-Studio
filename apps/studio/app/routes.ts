@@ -1,3 +1,9 @@
-import { route, type RouteConfig } from '@react-router/dev/routes';
+import { index, route, type RouteConfig } from '@react-router/dev/routes';
 
-export default [route('_health', 'routes/health.ts')] satisfies RouteConfig;
+export default [
+  index('routes/home.tsx'),
+  route('entrar', 'routes/sign-in.tsx'),
+  route('sair', 'routes/sign-out.ts'),
+  route('api/auth/callback/google', 'routes/google-callback.ts'),
+  route('_health', 'routes/health.ts'),
+] satisfies RouteConfig;
