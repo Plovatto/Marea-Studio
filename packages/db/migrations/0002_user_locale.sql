@@ -1,0 +1,2 @@
+ALTER TABLE `user` ADD `locale` text CHECK (`locale` IN ('pt-BR','en','es','fr','de','it','nl','pl','tr','ja','ko','zh-Hans'));--> statement-breakpoint
+ALTER TABLE `user` ADD `locale_source` text CHECK ((`locale` IS NULL) = (`locale_source` IS NULL) AND (`locale_source` IS NULL OR `locale_source` IN ('detected','chosen')));
