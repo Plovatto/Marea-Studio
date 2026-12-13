@@ -1,0 +1,177 @@
+import { env } from 'cloudflare:workers';
+import { describe, expect, it, vi } from 'vitest';
+import { defaultSite } from '../app/sites/default-site.ts';
+import {
+  createOwnedSite as owner,
+  DB,
+  get,
+  jsonErrorOf as errorOf,
+  ORIGIN,
+  post,
+  postBody as send,
+  signInByCode,
+  useApp,
+} from './setup.ts';
+
+useApp();
+
+const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
+
+const site = defaultSite('Loja', 'en');
+const hidden = { ...site, sections: site.sections.map((entry) => ({ ...entry, hidden: true })) };
+const renamed = { ...site, meta: { ...site.meta, title: 'Outra loja' } };
+
+const publish = (id: string, cookie: string, body = '{"rev":1}', origin = ORIGIN) =>
+  send(`/editar/${id}/publicar`, cookie, body, origin);
+
+const save = (id: string, cookie: string, value: unknown, rev: number) =>
+  send(`/editar/${id}/rascunho`, cookie, JSON.stringify({ rev, site: value }));
+
+const published = async (id: string) =>
+  (await BUCKET.get(`sites/${id}/published.json`))?.json<typeof site>();
+
+const versions = async () =>
+  (await DB.prepare('select version, state from site_versions order by version').all()).results;
+
+const later = () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + 31_000);
+};
+
+describe('publishing', () => {
+  it('writes the version and the published copy without touching KV', async () => {
+    const { cookie, id } = await owner();
+    const put = vi.spyOn(SITE_HOSTS, 'put');
+
+    const response = await publish(id, cookie);
+
+    expect(response.status).toBe(200);
+    expect(await published(id)).toEqual(site);
+    expect(await BUCKET.head(`sites/${id}/v1/site.json`)).not.toBeNull();
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('writes and counts nothing when the content did not change', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await save(id, cookie, renamed, 1);
+    await save(id, cookie, site, 2);
+    const put = vi.spyOn(BUCKET, 'put');
+
+    const response = await publish(id, cookie, '{"rev":3}');
+
+    expect(response.status).toBe(200);
+    expect(put).not.toHaveBeenCalled();
+    expect(await versions()).toHaveLength(1);
+  });
+
+  it('waits out the cooldown before the next version', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await save(id, cookie, renamed, 1);
+
+    const early = await publish(id, cookie, '{"rev":2}');
+    expect(early.status).toBe(429);
+    expect(await errorOf(early)).toBe('publish.too_soon');
+    expect(await published(id)).toEqual(site);
+    later();
+
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
+    expect(await published(id)).toEqual(renamed);
+  });
+
+  it('keeps the version pending when storage fails and finishes on retry', async () => {
+    const { cookie, id } = await owner();
+    vi.spyOn(BUCKET, 'put').mockRejectedValueOnce(new Error('r2'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const failed = await publish(id, cookie);
+
+    expect(failed.status).toBe(500);
+    expect(await versions()).toEqual([{ version: 1, state: 'pending' }]);
+    expect((await publish(id, cookie)).status).toBe(200);
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+  });
+
+  it('refuses a stale rev', async () => {
+    const { cookie, id } = await owner();
+    await save(id, cookie, renamed, 1);
+
+    const response = await publish(id, cookie);
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toBe('draft.conflict');
+    expect(await versions()).toEqual([]);
+  });
+
+  it('refuses a site with every section hidden', async () => {
+    const { cookie, id } = await owner();
+    await save(id, cookie, hidden, 1);
+
+    const response = await publish(id, cookie, '{"rev":2}');
+
+    expect(response.status).toBe(422);
+    expect(await errorOf(response)).toBe('publish.no_visible_section');
+    expect(await versions()).toEqual([]);
+  });
+
+  it.each(['{', '{"rev":0}', '{"rev":1,"extra":true}', `{"rev":1${' '.repeat(100)}}`])(
+    'refuses the body %s',
+    async (body) => {
+      const { cookie, id } = await owner();
+
+      const response = await publish(id, cookie, body);
+
+      expect(response.status).toBe(400);
+      expect(await errorOf(response)).toBe('request.invalid');
+    },
+  );
+
+  it('hides the site from another account and needs a session and the same origin', async () => {
+    const { cookie, id } = await owner();
+    const other = await signInByCode('bia@example.com');
+
+    const response = await publish(id, other);
+
+    expect(response.status).toBe(404);
+    expect(await errorOf(response)).toBe('site.not_found');
+    expect((await publish(id, '')).status).toBe(302);
+    expect((await publish(id, cookie, '{"rev":1}', 'https://evil.test')).status).toBe(403);
+    expect(await versions()).toEqual([]);
+    expect((await get(`/editar/${id}`, cookie)).status).toBe(200);
+  });
+});
+
+describe('site address', () => {
+  it('points the host at the new site', async () => {
+    const { id } = await owner('ana@example.com', 'endereco');
+
+    expect(await SITE_HOSTS.get('host:endereco.plovatto.dev')).toBe(id);
+  });
+
+  it('removes the site and keeps the reservation when KV fails', async () => {
+    const cookie = await signInByCode();
+    vi.spyOn(SITE_HOSTS, 'put').mockRejectedValueOnce(new Error('kv'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await post('/?index', { name: 'Loja', slug: 'loja' }, { cookie });
+
+    expect(response.status).toBe(500);
+    expect(await DB.prepare('select count(*) as total from sites').first('total')).toBe(0);
+    expect(await DB.prepare('select count(*) as total from site_slugs').first('total')).toBe(0);
+    expect(await DB.prepare('select count from kv_writes').first('count')).toBe(1);
+  });
+
+  it('refuses a new address once the daily cap is used', async () => {
+    const cookie = await signInByCode();
+    await DB.prepare('insert into kv_writes (day, count) values (?, 800)')
+      .bind(new Date().toISOString().slice(0, 10))
+      .run();
+
+    const response = await post('/?index', { name: 'Loja', slug: 'loja' }, { cookie });
+
+    expect(response.status).toBe(409);
+    expect(await response.text()).toContain('data-error="address.daily_limit"');
+  });
+});

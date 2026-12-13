@@ -25,7 +25,7 @@ export const ana = () => contextFor('ana');
 export const bia = () => contextFor('bia');
 
 export const create = (context: Context, slug: string) =>
-  createSite(context, { name: slug, slug, site, maxSitesPerOwner: 3 });
+  createSite(context, { name: slug, slug, site, maxSitesPerOwner: 3, kvDailyLimit: 800 });
 
 export const exec = (query: string, ...values: unknown[]) =>
   DB.prepare(query)
@@ -50,6 +50,7 @@ export function useDatabase() {
     await DB.batch(
       [
         'auth_limits',
+        'kv_writes',
         'verification',
         'site_versions',
         'site_drafts',

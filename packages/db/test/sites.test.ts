@@ -19,13 +19,15 @@ describe('create site', () => {
     { name: 'Loja', slug: 'www' },
     { name: 'Loja', slug: 'a--b' },
   ])('rejects %o and writes nothing', async (input) => {
-    await expect(createSite(ana(), { ...input, site, maxSitesPerOwner: 3 })).rejects.toThrow();
+    await expect(
+      createSite(ana(), { ...input, site, maxSitesPerOwner: 3, kvDailyLimit: 800 }),
+    ).rejects.toThrow();
     expect(await listSites(ana())).toEqual([]);
   });
 
   it.each([0, 1.5, -1])('rejects a site limit of %s', async (maxSitesPerOwner) => {
     await expect(
-      createSite(ana(), { name: 'Loja', slug: 'loja', site, maxSitesPerOwner }),
+      createSite(ana(), { name: 'Loja', slug: 'loja', site, maxSitesPerOwner, kvDailyLimit: 800 }),
     ).rejects.toThrow();
   });
 

@@ -5,7 +5,7 @@ const text = z.string().min(1);
 
 const schema = envSchema({
   DB: binding<D1Database>('prepare', 'batch'),
-  BUCKET: binding<R2Bucket>('get', 'put'),
+  BUCKET: binding<R2Bucket>('get', 'put', 'delete'),
   SITE_HOSTS: binding<KVNamespace>('get', 'put'),
   BETTER_AUTH_URL: z.url(),
   BETTER_AUTH_SECRET: z.string().min(32),
@@ -16,6 +16,7 @@ const schema = envSchema({
   TURNSTILE_SITE_KEY: text,
   TURNSTILE_SECRET_KEY: text,
   MAX_SITES_PER_OWNER: z.coerce.number().int().min(1).max(100).default(3),
+  KV_DAILY_WRITE_LIMIT: z.coerce.number().int().min(1).max(999).default(800),
   MASTER_ENCRYPTION_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
 });

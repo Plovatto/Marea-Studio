@@ -21,6 +21,7 @@ export const siteVersions = sqliteTable(
       .notNull()
       .references(() => user.id),
     draftRev: integer('draft_rev').notNull(),
+    contentHash: text('content_hash').notNull().default(''),
     state: text('state', { enum: ['pending', 'live'] }).notNull(),
   },
   (table) => [

@@ -8,6 +8,7 @@ export default [
   route('endereco', 'routes/address.ts'),
   route('editar/:siteId', 'routes/editor.tsx'),
   route('editar/:siteId/rascunho', 'routes/draft.ts'),
+  route('editar/:siteId/publicar', 'routes/publish.ts'),
   route('api/auth/callback/google', 'routes/google-callback.ts'),
   route('fontes.css', 'routes/fonts.ts'),
   route('_health', 'routes/health.ts'),

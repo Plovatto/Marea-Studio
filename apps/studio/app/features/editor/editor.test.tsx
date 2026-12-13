@@ -1,13 +1,7 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Editor } from './index.ts';
-import { open, site } from './render-editor.tsx';
-
-function found<T extends Element>(element: T | null | undefined): T {
-  if (!element) throw new Error('element not found');
-  return element;
-}
+import { found, open } from './render-editor.tsx';
 
 const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
 const names = () => rows().map((row) => row.querySelector('button')?.textContent);
@@ -96,15 +90,7 @@ describe('editor', () => {
 
   it('shows the conflict notice with a reload button', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    render(
-      <Editor
-        locale="en"
-        name="Loja"
-        site={site}
-        rev={1}
-        send={() => Promise.resolve({ type: 'conflict' })}
-      />,
-    );
+    open({ locale: 'en', send: () => Promise.resolve({ type: 'conflict' }) });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
     await user.click(row(0).getByRole('button', { name: 'Hide' }));

@@ -18,6 +18,8 @@ import {
   toggleHidden,
 } from './ops.ts';
 import { PanelTabs } from './panel-tabs.tsx';
+import { PublishControls } from './publish-controls.tsx';
+import type { Publication, Publish } from './publish.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import { useAutosave } from './use-autosave.ts';
@@ -40,14 +42,18 @@ export interface EditorProps {
   site: Site;
   rev: number;
   send: Send;
+  address: string;
+  publication: Publication;
+  publish: Publish;
 }
 
-export function Editor({ locale, name, site: initial, rev, send }: Readonly<EditorProps>) {
+export function Editor(props: Readonly<EditorProps>) {
+  const { locale, name, site: initial, rev, send, address, publication, publish } = props;
   const [store] = useState(() => createEditorStore(initial));
   const { site, selectedId, full, change, endEdit, select } = useStore(store);
   const selected = site.sections.find((section) => section.id === selectedId);
   const history = useStore(store.temporal);
-  const status = useAutosave(store, rev, send);
+  const { status, settle } = useAutosave(store, rev, send);
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
 
@@ -134,6 +140,15 @@ export function Editor({ locale, name, site: initial, rev, send }: Readonly<Edit
           >
             {t(locale, 'redo')}
           </Button>
+          <PublishControls
+            locale={locale}
+            site={site}
+            address={address}
+            publication={publication}
+            publish={publish}
+            settle={settle}
+            latest={() => store.getState().site}
+          />
         </header>
         <div
           className={`grid min-h-0 ${selected ? 'grid-cols-[16rem_1fr_20rem] xl:grid-cols-[20rem_1fr_22rem]' : 'grid-cols-[20rem_1fr]'}`}

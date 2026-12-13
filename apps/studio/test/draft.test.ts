@@ -1,33 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_BODY_BYTES } from '../app/sites/draft.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
-import worker from '../workers/app.ts';
-import { DB, get, ORIGIN, post, signInByCode, useApp } from './setup.ts';
+import {
+  createOwnedSite as owner,
+  DB,
+  get,
+  jsonErrorOf as errorOf,
+  ORIGIN,
+  postBody,
+  signInByCode,
+  useApp,
+} from './setup.ts';
 
 useApp();
 
 const site = defaultSite('Loja', 'pt-BR');
 const changed = { ...site, meta: { ...site.meta, title: 'Outra loja' } };
 
-async function owner(email = 'ana@example.com', slug = 'loja') {
-  const cookie = await signInByCode(email);
-  await post('/?index', { name: 'Loja', slug }, { cookie });
-  const row = await DB.prepare('select id from sites where slug = ?')
-    .bind(slug)
-    .first<{ id: string }>();
-  return { cookie, id: row?.id ?? '' };
-}
-
 const save = (id: string, cookie: string, body: string, origin = ORIGIN) =>
-  worker.fetch(
-    new Request(`${ORIGIN}/editar/${id}/rascunho`, {
-      method: 'POST',
-      body,
-      headers: { cookie, origin, 'content-type': 'application/json' },
-    }),
-  );
-
-const errorOf = async (response: Response) => (await response.json<{ error: string }>()).error;
+  postBody(`/editar/${id}/rascunho`, cookie, body, origin);
 
 const payload = (value: unknown = changed, rev: unknown = 1) =>
   JSON.stringify({ rev, site: value });

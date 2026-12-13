@@ -4,11 +4,19 @@ export { readDraft, revSchema, saveDraft } from './repos/drafts.ts';
 export {
   changeSlug,
   createSite,
+  discardSite,
   getSite,
   isSlugFree,
   listSites,
   purgeExpiredSlugs,
 } from './repos/sites.ts';
-export { listVersions, markVersionLive, reserveVersion } from './repos/versions.ts';
+export {
+  findLiveVersion,
+  listVersions,
+  markVersionLive,
+  PUBLISH_COOLDOWN_MS,
+  PUBLISH_DAILY_LIMIT,
+  reserveVersion,
+} from './repos/versions.ts';
 export { authDatabase, consumeLimit } from './auth.ts';
 export { findUserLocale, saveChosenLocale, saveDetectedLocale } from './repos/users.ts';

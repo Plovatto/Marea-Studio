@@ -1,5 +1,12 @@
 export type DbErrorCode =
-  'NOT_FOUND' | 'CONFLICT' | 'LIMIT_REACHED' | 'SLUG_TAKEN' | 'SLUG_CHANGE_TOO_SOON';
+  | 'NOT_FOUND'
+  | 'CONFLICT'
+  | 'LIMIT_REACHED'
+  | 'SLUG_TAKEN'
+  | 'SLUG_CHANGE_TOO_SOON'
+  | 'ADDRESS_DAILY_LIMIT'
+  | 'PUBLISH_TOO_SOON'
+  | 'PUBLISH_DAILY_LIMIT';
 
 export class DbError extends Error {
   readonly code: DbErrorCode;

@@ -1,0 +1,80 @@
+import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
+import { hasVisibleSection, type Site } from '@marea/schema';
+import { Button } from '@marea/ui';
+import { useId, useState } from 'react';
+import type { Publication, Publish, PublishResult } from './publish.ts';
+
+const t = createTranslator(studio);
+
+const STATE_KEYS = {
+  never: 'neverPublished',
+  changed: 'unpublishedChanges',
+  published: 'publishedStatus',
+} as const;
+
+export interface PublishControlsProps {
+  locale: Locale;
+  site: Site;
+  address: string;
+  publication: Publication;
+  publish: Publish;
+  settle: () => Promise<number | undefined>;
+  latest: () => Site;
+}
+
+export function PublishControls(props: Readonly<PublishControlsProps>) {
+  const { locale, site, address, publication, publish, settle, latest } = props;
+  const reasonId = useId();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<Exclude<PublishResult, { type: 'published' }>>();
+  const [live, setLive] = useState(() => ({
+    ever: publication !== 'never',
+    site: publication === 'published' ? site : undefined,
+  }));
+  const unpublished = site === live.site ? 'published' : 'changed';
+  const state = live.ever ? unpublished : 'never';
+  const visible = hasVisibleSection(site);
+
+  const run = async () => {
+    setBusy(true);
+    setFailure(undefined);
+    const rev = await settle();
+    if (rev !== undefined) {
+      const sent = latest();
+      const result = await publish(rev);
+      if (result.type === 'published') setLive({ ever: true, site: sent });
+      else setFailure(result);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      {failure ? (
+        <p role="alert">
+          {failure.type === 'refused'
+            ? translateError(locale, failure.error, failure.params)
+            : t(locale, 'signedOutNotice')}
+        </p>
+      ) : null}
+      {visible ? (
+        <p>{t(locale, STATE_KEYS[state])}</p>
+      ) : (
+        <p id={reasonId}>{translateError(locale, 'publish.no_visible_section')}</p>
+      )}
+      {live.ever ? (
+        <a href={`https://${address}`} target="_blank" rel="noreferrer" className="underline">
+          {address}
+        </a>
+      ) : null}
+      <Button
+        size="sm"
+        disabled={busy || !visible}
+        aria-describedby={visible ? undefined : reasonId}
+        onClick={() => void run()}
+      >
+        {t(locale, busy ? 'publishing' : 'publish')}
+      </Button>
+    </div>
+  );
+}

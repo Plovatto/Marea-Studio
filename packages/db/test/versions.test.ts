@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { getSite, listVersions, markVersionLive, reserveVersion, saveDraft } from '../src/index.ts';
-import { ana, bia, exec, site, useSite } from './setup.ts';
+import {
+  findLiveVersion,
+  getSite,
+  listVersions,
+  markVersionLive,
+  PUBLISH_COOLDOWN_MS,
+  PUBLISH_DAILY_LIMIT,
+  reserveVersion,
+  saveDraft,
+} from '../src/index.ts';
+import { ana, bia, clock, DAY, exec, site, START, useSite } from './setup.ts';
 
+const HASH = 'a'.repeat(64);
 const current = useSite('loja');
 
 describe('versions', () => {
   it('reserves one pending version per draft rev', async () => {
     const [first, again] = await Promise.all([
-      reserveVersion(ana(), current.id, 1),
-      reserveVersion(ana(), current.id, 1),
+      reserveVersion(ana(), current.id, 1, HASH),
+      reserveVersion(ana(), current.id, 1, HASH),
     ]);
     expect(first).toEqual(again);
     expect(first).toMatchObject({
@@ -20,22 +30,72 @@ describe('versions', () => {
     expect(await listVersions(ana(), current.id)).toHaveLength(1);
   });
 
-  it('gives distinct numbers to parallel reservations', async () => {
+  it('refuses a second rev reserved inside the cooldown', async () => {
     await saveDraft(ana(), current.id, site, 1);
-    const versions = await Promise.all([
-      reserveVersion(ana(), current.id, 1),
-      reserveVersion(ana(), current.id, 2),
+    const results = await Promise.allSettled([
+      reserveVersion(ana(), current.id, 1, HASH),
+      reserveVersion(ana(), current.id, 2, HASH),
     ]);
-    expect(new Set(versions.map((entry) => entry.version))).toEqual(new Set([1, 2]));
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((result) => result.status === 'rejected')).toMatchObject({
+      reason: { code: 'PUBLISH_TOO_SOON' },
+    });
+    expect(await listVersions(ana(), current.id)).toHaveLength(1);
+  });
+
+  it('accepts the next version once the cooldown has passed', async () => {
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await saveDraft(ana(), current.id, site, 1);
+
+    clock.now += PUBLISH_COOLDOWN_MS - 1;
+    await expect(reserveVersion(ana(), current.id, 2, HASH)).rejects.toMatchObject({
+      code: 'PUBLISH_TOO_SOON',
+    });
+    clock.now += 1;
+
+    expect(await reserveVersion(ana(), current.id, 2, HASH)).toMatchObject({ version: 2 });
+  });
+
+  it('stops at the daily limit until the next UTC day', async () => {
+    for (let rev = 1; rev <= PUBLISH_DAILY_LIMIT; rev += 1) {
+      await reserveVersion(ana(), current.id, rev, HASH);
+      await saveDraft(ana(), current.id, site, rev);
+      clock.now += PUBLISH_COOLDOWN_MS;
+    }
+    const next = PUBLISH_DAILY_LIMIT + 1;
+
+    await expect(reserveVersion(ana(), current.id, next, HASH)).rejects.toMatchObject({
+      code: 'PUBLISH_DAILY_LIMIT',
+    });
+    clock.now = START + DAY;
+
+    expect(await reserveVersion(ana(), current.id, next, HASH)).toMatchObject({ version: next });
+  });
+
+  it('finds the newest live version only', async () => {
+    expect(await findLiveVersion(ana(), current.id)).toBeUndefined();
+    await reserveVersion(ana(), current.id, 1, HASH);
+    expect(await findLiveVersion(ana(), current.id)).toBeUndefined();
+    await markVersionLive(ana(), current.id, 1);
+
+    expect(await findLiveVersion(ana(), current.id)).toMatchObject({ contentHash: HASH });
+    expect(await findLiveVersion(bia(), current.id)).toBeUndefined();
+  });
+
+  it.each(['', 'A'.repeat(64), 'a'.repeat(63)])('rejects the hash "%s"', async (hash) => {
+    await expect(reserveVersion(ana(), current.id, 1, hash)).rejects.toThrow();
   });
 
   it('rejects a draft rev that does not exist yet', async () => {
-    await expect(reserveVersion(ana(), current.id, 2)).rejects.toMatchObject({ code: 'CONFLICT' });
-    await expect(reserveVersion(ana(), current.id, 0)).rejects.toThrow();
+    await expect(reserveVersion(ana(), current.id, 2, HASH)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await expect(reserveVersion(ana(), current.id, 0, HASH)).rejects.toThrow();
   });
 
   it('publishes the site when a version goes live, once', async () => {
-    await reserveVersion(ana(), current.id, 1);
+    await reserveVersion(ana(), current.id, 1, HASH);
     await markVersionLive(ana(), current.id, 1);
     await markVersionLive(ana(), current.id, 1);
     expect(await listVersions(ana(), current.id)).toMatchObject([{ state: 'live' }]);
@@ -50,8 +110,10 @@ describe('versions', () => {
   });
 
   it('hides versions from another owner', async () => {
-    await reserveVersion(ana(), current.id, 1);
-    await expect(reserveVersion(bia(), current.id, 1)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await expect(reserveVersion(bia(), current.id, 1, HASH)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     await expect(markVersionLive(bia(), current.id, 1)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
@@ -60,7 +122,7 @@ describe('versions', () => {
   });
 
   it('rejects a prefix that does not match the row', async () => {
-    await reserveVersion(ana(), current.id, 1);
+    await reserveVersion(ana(), current.id, 1, HASH);
     await expect(exec("update site_versions set r2_prefix = 'sites/x/v1/'")).rejects.toThrow(
       /CHECK/,
     );

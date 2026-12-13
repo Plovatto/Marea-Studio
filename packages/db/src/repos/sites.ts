@@ -6,11 +6,22 @@ import { z } from 'zod';
 import { batch, ownedSite, type Context } from '../context.ts';
 import { DbError, isTakenSlug } from '../errors.ts';
 import { uuidv7 } from '../ids.ts';
+import { utcDay } from '../day.ts';
 import { siteSlugs, sites } from '../schema/index.ts';
 
 const SLUG_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
 const limitSchema = z.int().min(1).max(100);
+
+const kvLimitSchema = z.int().min(1).max(999);
+
+const CREATE_SITE_KV_WRITES = 1;
+
+const reserveKvWrites = (context: Context, writes: number, limit: number, allowed: SQL) =>
+  sql`insert into kv_writes (day, count)
+    select ${utcDay(context.now())}, ${writes} where ${writes} <= ${limit} and ${allowed}
+    on conflict (day) do update set count = count + ${writes}
+    where count + ${writes} <= ${limit}`;
 
 const freeExpiredSlug = (context: Context, slug: string) =>
   sql`delete from site_slugs where slug = ${slug} and released_at <= ${context.now()}`;
@@ -26,30 +37,50 @@ async function claimingSlug<T>(write: () => Promise<T>): Promise<T> {
 
 export async function createSite(
   context: Context,
-  input: { name: string; slug: string; site: Site; maxSitesPerOwner: number },
+  input: {
+    name: string;
+    slug: string;
+    site: Site;
+    maxSitesPerOwner: number;
+    kvDailyLimit: number;
+  },
 ) {
   const name = siteNameSchema.parse(input.name);
   const slug = slugSchema.parse(input.slug);
   const limit = limitSchema.parse(input.maxSitesPerOwner);
+  const kvLimit = kvLimitSchema.parse(input.kvDailyLimit);
   const json = JSON.stringify(migrate(input.site));
   const { userId } = context;
   const now = context.now();
   const id = uuidv7(now);
   const created = sql`exists (select 1 from sites where id = ${id})`;
-  const [, inserted] = await claimingSlug(() =>
+  const underLimit = sql`(select count(*) from sites where owner_user_id = ${userId}) < ${limit}`;
+  const [, , inserted] = await claimingSlug(() =>
     batch(context, [
       freeExpiredSlug(context, slug),
+      reserveKvWrites(context, CREATE_SITE_KV_WRITES, kvLimit, underLimit),
       sql`insert into sites (id, owner_user_id, slug, name, status, created_at)
         select ${id}, ${userId}, ${slug}, ${name}, 'draft', ${now}
-        where (select count(*) from sites where owner_user_id = ${userId}) < ${limit}`,
+        where changes() > 0`,
       sql`insert into site_drafts (site_id, json, rev, updated_at)
         select ${id}, ${json}, 1, ${now} where ${created}`,
       sql`insert into site_slugs (slug, site_id, kind)
         select ${slug}, ${id}, 'current' where ${created}`,
     ]),
   );
-  if (inserted?.meta.changes === 0) throw new DbError('LIMIT_REACHED');
+  if (inserted?.meta.changes === 0) {
+    const owned = await listSites(context);
+    throw new DbError(owned.length < limit ? 'ADDRESS_DAILY_LIMIT' : 'LIMIT_REACHED');
+  }
   return getSite(context, id);
+}
+
+export async function discardSite(context: Context, siteId: string) {
+  const result = await context.db
+    .delete(sites)
+    .where(and(ownedSite(context, siteId), eq(sites.status, 'draft')))
+    .run();
+  if (result.meta.changes === 0) throw new DbError('NOT_FOUND');
 }
 
 export function listSites(context: Context) {

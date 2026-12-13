@@ -63,6 +63,7 @@ export function useApp() {
         'site_drafts',
         'sites',
         'auth_limits',
+        'kv_writes',
         'verification',
         'session',
         'account',
@@ -117,6 +118,27 @@ export async function signInByCode(email = 'ana@example.com') {
   await askCode(email);
   return cookiesOf(await useCode(lastCode(), email));
 }
+
+export async function createOwnedSite(email = 'ana@example.com', slug = 'loja') {
+  const cookie = await signInByCode(email);
+  await post('/?index', { name: 'Loja', slug }, { cookie });
+  const row = await DB.prepare('select id from sites where slug = ?')
+    .bind(slug)
+    .first<{ id: string }>();
+  return { cookie, id: row?.id ?? '' };
+}
+
+export const postBody = (path: string, cookie: string, body: string, origin = ORIGIN) =>
+  worker.fetch(
+    new Request(`${ORIGIN}${path}`, {
+      method: 'POST',
+      body,
+      headers: { cookie, origin, 'content-type': 'application/json' },
+    }),
+  );
+
+export const jsonErrorOf = async (response: Response) =>
+  (await response.json<{ error: string }>()).error;
 
 export const count = async (table: 'user' | 'session' | 'account') =>
   (await DB.prepare(`select count(*) as total from ${table}`).first<{ total: number }>())?.total;
