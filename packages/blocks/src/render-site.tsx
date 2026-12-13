@@ -1,8 +1,10 @@
 import type { Site } from '@marea/schema';
+import { Benefits } from './benefits.tsx';
 import { pagePalette } from './colors.ts';
 import { Cta } from './cta.tsx';
 import { Hero } from './hero.tsx';
 import { SectionFrame } from './section-frame.tsx';
+import { Steps } from './steps.tsx';
 import { themeVariables, type Variables } from './theme.ts';
 import type { Section } from './types.ts';
 
@@ -21,7 +23,9 @@ function content(section: Section, site: Site) {
     case 'cta':
       return <Cta section={section} site={site} />;
     case 'benefits':
+      return <Benefits section={section} site={site} />;
     case 'how_it_works':
+      return <Steps section={section} site={site} />;
     case 'pricing':
     case 'faq':
       return null;

@@ -15,6 +15,8 @@ function find<T extends Section['type']>(type: T) {
 
 export const hero = find('hero');
 export const cta = find('cta');
+export const benefits = find('benefits');
+export const steps = find('how_it_works');
 export const pricing = find('pricing');
 
 export const html = (sections: Section[], theme: Partial<Site['theme']> = {}) =>
