@@ -45,7 +45,7 @@ function alignment(section: Section) {
 export function renderSite(site: Site, lang: Site['i18n']['main']) {
   const { theme } = site;
   const sections = site.sections.filter((section) => !section.hidden);
-  const page = pagePalette(theme.pageBg);
+  const page = pagePalette(theme.pageBg, theme.accent);
   const style: Variables = {
     ...themeVariables(theme),
     background: page.background,
@@ -64,7 +64,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main']) {
           key={section.id}
           section={section}
           next={sections[index + 1]}
-          pageBg={theme.pageBg}
+          theme={theme}
           align={alignment(section)}
         >
           {content(section, site, lang)}

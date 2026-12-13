@@ -1,3 +1,4 @@
+import type { Site } from '@marea/schema';
 import type { ReactNode } from 'react';
 import { sectionPalette } from './colors.ts';
 import type { Variables } from './theme.ts';
@@ -11,7 +12,7 @@ const DIVIDER_PATHS = {
 interface SectionFrameProps {
   section: Section;
   next: Section | undefined;
-  pageBg: string;
+  theme: Site['theme'];
   align: Section['align'];
   children: ReactNode;
 }
@@ -19,17 +20,19 @@ interface SectionFrameProps {
 export function SectionFrame({
   section,
   next,
-  pageBg,
+  theme,
   align,
   children,
 }: Readonly<SectionFrameProps>) {
-  const palette = sectionPalette(section.background, pageBg);
+  const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
   const divider = next && section.divider !== 'none' ? section.divider : undefined;
   const style: Variables = {
     background: palette.background,
     '--mb-fg': palette.fg,
     '--mb-muted': palette.muted,
     '--mb-surface': palette.surface,
+    '--mb-tint': palette.tint,
+    '--mb-accent-text': palette.accentText,
     '--mb-border': palette.border,
   };
   return (
@@ -52,7 +55,10 @@ export function SectionFrame({
           viewBox="0 0 1200 60"
           preserveAspectRatio="none"
         >
-          <path d={DIVIDER_PATHS[divider]} fill={sectionPalette(next.background, pageBg).edge} />
+          <path
+            d={DIVIDER_PATHS[divider]}
+            fill={sectionPalette(next.background, theme.pageBg, theme.accent).edge}
+          />
         </svg>
       ) : null}
     </section>

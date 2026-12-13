@@ -193,19 +193,19 @@ h2.mb-title {
 
 .mb-button[data-style='vidro'] {
   border: 1px solid rgb(255 255 255 / 32%);
-  background: rgb(255 255 255 / 14%);
+  background: color-mix(in srgb, var(--mb-surface) 60%, transparent);
   color: var(--mb-fg);
   backdrop-filter: blur(10px);
 }
 
 .mb-button[data-style='suave'] {
-  background: color-mix(in oklab, var(--mb-accent) 18%, transparent);
+  background: var(--mb-tint);
   color: var(--mb-fg);
 }
 
 .mb-button[data-style='degrade'] {
-  background: linear-gradient(135deg, var(--mb-accent), var(--mb-accent2));
-  color: #fff;
+  background: linear-gradient(135deg, var(--mb-accent), var(--mb-accent2-fill));
+  color: var(--mb-on-accent);
 }
 
 .mb-button[data-style='sombra'] {
@@ -225,7 +225,7 @@ h2.mb-title {
 .mb-button[data-style='neon'] {
   border: 1.5px solid var(--mb-accent);
   background: transparent;
-  color: var(--mb-accent);
+  color: var(--mb-accent-text);
   box-shadow:
     0 0 18px color-mix(in oklab, var(--mb-accent) 60%, transparent),
     inset 0 0 10px color-mix(in oklab, var(--mb-accent) 30%, transparent);
@@ -284,7 +284,7 @@ h2.mb-title {
 }
 
 .mb-number {
-  color: var(--mb-accent);
+  color: var(--mb-accent-text);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -366,7 +366,7 @@ h2.mb-title {
 }
 
 .mb-card[data-style='preenchido'] {
-  background: color-mix(in oklab, var(--mb-accent) 15%, var(--mb-surface));
+  background: var(--mb-tint);
 }
 
 .mb-card[data-style='limpo'] {
@@ -475,7 +475,7 @@ h2.mb-title {
   flex: 0 0 18px;
   height: 18px;
   border-radius: 50%;
-  background: color-mix(in oklab, var(--mb-accent) 18%, transparent);
+  background: var(--mb-tint);
   font-size: 11px;
   font-weight: 800;
   place-items: center;
@@ -520,7 +520,7 @@ h2.mb-title {
 }
 
 .mb-sign {
-  color: var(--mb-accent);
+  color: var(--mb-accent-text);
   font-size: 22px;
   line-height: 1;
   transition: transform 0.25s;
