@@ -48,9 +48,15 @@ export function useDatabase() {
     clock.now = START;
     await applyD1Migrations(DB, TEST_MIGRATIONS);
     await DB.batch(
-      ['site_versions', 'site_drafts', 'site_slugs', 'sites', 'user'].map((table) =>
-        DB.prepare(`delete from ${table}`),
-      ),
+      [
+        'auth_limits',
+        'verification',
+        'site_versions',
+        'site_drafts',
+        'site_slugs',
+        'sites',
+        'user',
+      ].map((table) => DB.prepare(`delete from ${table}`)),
     );
     await DB.batch(
       ['ana', 'bia'].map((id) =>

@@ -11,6 +11,7 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.30",
     "@marea/schema": "workspace:*",
     "drizzle-orm": "0.45.4",
     "zod": "catalog:"
