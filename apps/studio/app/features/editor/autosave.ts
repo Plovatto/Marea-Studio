@@ -1,0 +1,98 @@
+import type { Site } from '@marea/schema';
+
+export const DEBOUNCE_MS = 3000;
+export const FIRST_RETRY_MS = 2000;
+const MAX_RETRY_MS = 30_000;
+
+export type SaveResult =
+  { type: 'saved'; rev: number } | { type: 'offline' | 'conflict' | 'failed' | 'signedOut' };
+
+export type SaveStatus = 'saved' | 'unsaved' | 'saving' | Exclude<SaveResult['type'], 'saved'>;
+
+export type Send = (site: Site, rev: number) => Promise<SaveResult>;
+
+interface AutosaveOptions {
+  site: Site;
+  rev: number;
+  send: Send;
+  onStatus: (status: SaveStatus) => void;
+}
+
+export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
+  let latest = site;
+  let saved = site;
+  let savedRev = rev;
+  let pending: { site: Site; rev: number } | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let retry = FIRST_RETRY_MS;
+  let stopped = false;
+
+  const schedule = (delay: number) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => void flush(), delay);
+  };
+
+  function changed(next: Site) {
+    latest = next;
+    if (stopped || pending) return;
+    clearTimeout(timer);
+    if (latest === saved) {
+      onStatus('saved');
+      return;
+    }
+    onStatus('unsaved');
+    schedule(DEBOUNCE_MS);
+  }
+
+  async function flush() {
+    pending ??= { site: latest, rev: savedRev };
+    onStatus('saving');
+    const result = await send(pending.site, pending.rev);
+    if (result.type === 'saved') {
+      saved = pending.site;
+      savedRev = result.rev;
+      pending = undefined;
+      retry = FIRST_RETRY_MS;
+      changed(latest);
+      return;
+    }
+    onStatus(result.type);
+    if (result.type !== 'offline') {
+      stopped = true;
+      return;
+    }
+    if (stopped) return;
+    schedule(retry);
+    retry = Math.min(retry * 2, MAX_RETRY_MS);
+  }
+
+  return {
+    changed,
+    dirty: () => latest !== saved,
+    dispose: () => {
+      stopped = true;
+      clearTimeout(timer);
+    },
+  };
+}
+
+export const sendDraft =
+  (url: string): Send =>
+  async (site, rev) => {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ rev, site }),
+      });
+      if (response.type === 'opaqueredirect') return { type: 'signedOut' };
+      if (response.status === 409) return { type: 'conflict' };
+      if (response.status === 429 || response.status >= 500) return { type: 'offline' };
+      if (!response.ok) return { type: 'failed' };
+      const body = await response.json<{ rev: number }>();
+      return { type: 'saved', rev: body.rev };
+    } catch {
+      return { type: 'offline' };
+    }
+  };

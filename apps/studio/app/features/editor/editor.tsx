@@ -1,0 +1,166 @@
+import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
+import type { Site } from '@marea/schema';
+import { Button } from '@marea/ui';
+import { useState } from 'react';
+import { useStore } from 'zustand';
+import { createSection } from '../../lib/sections.ts';
+import type { Send } from './autosave.ts';
+import { Canvas } from './canvas.tsx';
+import {
+  addSection,
+  moveSection,
+  newSectionId,
+  removeSection,
+  renameSection,
+  toggleHidden,
+} from './ops.ts';
+import { SectionList, type SectionActions } from './section-list.tsx';
+import { createEditorStore } from './store.ts';
+import { useAutosave } from './use-autosave.ts';
+import { useShortcuts } from './use-shortcuts.ts';
+
+const t = createTranslator(studio);
+
+const STATUS_KEYS = {
+  saved: 'saved',
+  unsaved: 'unsaved',
+  saving: 'saving',
+  offline: 'offline',
+  failed: 'saveFailed',
+  signedOut: 'signedOutNotice',
+} as const;
+
+export interface EditorProps {
+  locale: Locale;
+  name: string;
+  site: Site;
+  rev: number;
+  send: Send;
+}
+
+export function Editor({ locale, name, site: initial, rev, send }: Readonly<EditorProps>) {
+  const [store] = useState(() => createEditorStore(initial));
+  const { site, selectedId, change, select } = useStore(store);
+  const history = useStore(store.temporal);
+  const status = useAutosave(store, rev, send);
+  const [announcement, setAnnouncement] = useState('');
+
+  const move = (id: string, to: number) => {
+    change((current) => moveSection(current, id, to));
+    const { sections } = store.getState().site;
+    const position = sections.findIndex((section) => section.id === id);
+    const section = sections[position];
+    if (!section) return;
+    setAnnouncement(
+      t(locale, 'sectionMoved', {
+        name: section.name,
+        position: position + 1,
+        total: sections.length,
+      }),
+    );
+  };
+
+  const actions: SectionActions = {
+    move,
+    select,
+    add: (type) => {
+      const section = createSection(type, newSectionId(), site.i18n.main);
+      change((current) => addSection(current, section, selectedId));
+      select(section.id);
+    },
+    rename: (id, value) => {
+      change((current) => renameSection(current, id, value));
+    },
+    toggle: (id) => {
+      change((current) => toggleHidden(current, id));
+    },
+    remove: (id) => {
+      change((current) => removeSection(current, id));
+      if (id === selectedId) select(null);
+    },
+  };
+
+  useShortcuts({
+    undo: () => {
+      history.undo();
+    },
+    redo: () => {
+      history.redo();
+    },
+    move: (delta) => {
+      const index = site.sections.findIndex((section) => section.id === selectedId);
+      if (selectedId && index !== -1) move(selectedId, index + delta);
+    },
+    deselect: () => {
+      select(null);
+    },
+  });
+
+  return (
+    <>
+      <p className="p-8 lg:hidden">{t(locale, 'openOnComputer')}</p>
+      <div className="hidden h-dvh grid-rows-[auto_1fr] lg:grid">
+        <header className="flex items-center gap-3 border-b border-line px-4 py-2">
+          <a href="/" className="underline">
+            {t(locale, 'backToSites')}
+          </a>
+          <h1 className="min-w-0 flex-1 truncate font-semibold">{name}</h1>
+          <p role="status" className="text-sm">
+            {status === 'conflict' ? null : t(locale, STATUS_KEYS[status])}
+          </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={history.pastStates.length === 0}
+            onClick={() => {
+              history.undo();
+            }}
+          >
+            {t(locale, 'undo')}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={history.futureStates.length === 0}
+            onClick={() => {
+              history.redo();
+            }}
+          >
+            {t(locale, 'redo')}
+          </Button>
+        </header>
+        <div className="grid min-h-0 grid-cols-[20rem_1fr]">
+          <aside className="min-h-0 overflow-auto border-r border-line p-4">
+            {status === 'conflict' || status === 'failed' || status === 'signedOut' ? (
+              <div role="alert" className="mb-4 grid gap-2 rounded-lg border-2 border-ink p-3">
+                <p className="text-sm">
+                  {status === 'conflict'
+                    ? translateError(locale, 'draft.conflict')
+                    : t(locale, STATUS_KEYS[status])}
+                </p>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    window.location.reload();
+                  }}
+                >
+                  {t(locale, 'reload')}
+                </Button>
+              </div>
+            ) : null}
+            <SectionList
+              locale={locale}
+              sections={site.sections}
+              selectedId={selectedId}
+              actions={actions}
+            />
+          </aside>
+          <Canvas site={site} selectedId={selectedId} onSelect={select} />
+        </div>
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
+      </div>
+    </>
+  );
+}

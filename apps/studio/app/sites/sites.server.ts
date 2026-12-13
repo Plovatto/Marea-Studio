@@ -1,4 +1,4 @@
-import { createSite, DbError, isSlugFree, listSites, openContext } from '@marea/db';
+import { createSite, DbError, isSlugFree, listSites } from '@marea/db';
 import type { ErrorCode, Locale } from '@marea/i18n';
 import { siteNameSchema } from '@marea/schema';
 import { failure, type Failure } from '@marea/worker-kit';
@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
 import { slugError } from './address.ts';
+import { contextFor } from './context.server.ts';
 import { defaultSite } from './default-site.ts';
 
 const form = z.strictObject({ name: z.string().max(500), slug: z.string().max(500) });
@@ -15,8 +16,6 @@ export interface CreateSiteState extends Failure {
   name: string;
   slug: string;
 }
-
-const contextFor = (userId: string) => openContext({ d1: appEnv().DB, userId });
 
 export const sitesOf = (userId: string) => listSites(contextFor(userId));
 

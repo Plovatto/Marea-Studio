@@ -6,6 +6,8 @@ export default [
   route('sair', 'routes/sign-out.ts'),
   route('idioma', 'routes/language.ts'),
   route('endereco', 'routes/address.ts'),
+  route('editar/:siteId', 'routes/editor.tsx'),
+  route('editar/:siteId/rascunho', 'routes/draft.ts'),
   route('api/auth/callback/google', 'routes/google-callback.ts'),
   route('_health', 'routes/health.ts'),
 ] satisfies RouteConfig;

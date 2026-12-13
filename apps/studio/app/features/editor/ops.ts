@@ -1,0 +1,63 @@
+import { LIMITS, sectionSchema, type Site } from '@marea/schema';
+import type { Section } from '../../lib/sections.ts';
+
+export const newSectionId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
+
+export function addSection(site: Site, section: Section, afterId: string | null): Site {
+  if (site.sections.length >= LIMITS.sections) return site;
+  const after = site.sections.findIndex((entry) => entry.id === afterId);
+  const index = after === -1 ? site.sections.length : after + 1;
+  return { ...site, sections: site.sections.toSpliced(index, 0, section) };
+}
+
+function untarget<T extends { targetSectionId?: string | undefined }>(value: T, id: string): T {
+  if (value.targetSectionId !== id) return value;
+  const rest = { ...value };
+  delete rest.targetSectionId;
+  return rest;
+}
+
+export function removeSection(site: Site, id: string): Site {
+  if (!site.sections.some((section) => section.id === id)) return site;
+  const sections = site.sections
+    .filter((section) => section.id !== id)
+    .map((section) => {
+      if (section.type !== 'pricing') return section;
+      const items = section.items.map((plan) => ({ ...plan, button: untarget(plan.button, id) }));
+      return { ...section, items };
+    });
+  const { nav } = site;
+  return {
+    ...site,
+    sections,
+    nav: {
+      ...nav,
+      button: untarget(nav.button, id),
+      links: nav.links.filter((link) => link.targetSectionId !== id),
+    },
+  };
+}
+
+export function moveSection(site: Site, id: string, to: number): Site {
+  const from = site.sections.findIndex((section) => section.id === id);
+  const target = Math.min(Math.max(to, 0), site.sections.length - 1);
+  const section = site.sections[from];
+  if (!section || target === from) return site;
+  return { ...site, sections: site.sections.toSpliced(from, 1).toSpliced(target, 0, section) };
+}
+
+function replaceSection(site: Site, id: string, update: (section: Section) => Section): Site {
+  const sections = site.sections.map((section) => (section.id === id ? update(section) : section));
+  const changed = sections.some((section, index) => section !== site.sections[index]);
+  return changed ? { ...site, sections } : site;
+}
+
+export const toggleHidden = (site: Site, id: string) =>
+  replaceSection(site, id, (section) => ({ ...section, hidden: !section.hidden }));
+
+export const renameSection = (site: Site, id: string, name: string) =>
+  replaceSection(site, id, (section) => {
+    const renamed = sectionSchema.safeParse({ ...section, name });
+    if (!renamed.success || renamed.data.name === section.name) return section;
+    return { ...section, name: renamed.data.name };
+  });

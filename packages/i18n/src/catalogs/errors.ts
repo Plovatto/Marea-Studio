@@ -22,6 +22,9 @@ export const errors = defineCatalog({
       'slug.reserved': 'Este endereço é reservado. Escolha outro.',
       'slug.taken': 'Este endereço já está em uso. Escolha outro.',
       'site.limit_reached': 'Você já tem {max} sites, o limite do seu plano.',
+      'site.not_found': 'Este site não existe.',
+      'draft.conflict': 'Este site foi salvo em outra aba. Recarregue para continuar.',
+      'draft.too_large': 'O site ficou grande demais para salvar.',
     },
     en: {
       'email.invalid': 'Enter a valid e-mail.',
@@ -42,6 +45,9 @@ export const errors = defineCatalog({
       'slug.reserved': 'This address is reserved. Choose another one.',
       'slug.taken': 'This address is already in use. Choose another one.',
       'site.limit_reached': 'You already have {max} sites, the limit of your plan.',
+      'site.not_found': 'This site does not exist.',
+      'draft.conflict': 'This site was saved in another tab. Reload to continue.',
+      'draft.too_large': 'The site is too large to save.',
     },
     es: {
       'email.invalid': 'Escribe un correo válido.',
@@ -62,6 +68,9 @@ export const errors = defineCatalog({
       'slug.reserved': 'Esta dirección está reservada. Elige otra.',
       'slug.taken': 'Esta dirección ya está en uso. Elige otra.',
       'site.limit_reached': 'Ya tienes {max} sitios, el límite de tu plan.',
+      'site.not_found': 'Este sitio no existe.',
+      'draft.conflict': 'Este sitio se guardó en otra pestaña. Recarga para continuar.',
+      'draft.too_large': 'El sitio es demasiado grande para guardarlo.',
     },
     fr: {
       'email.invalid': 'Saisissez un e-mail valide.',
@@ -84,6 +93,9 @@ export const errors = defineCatalog({
       'slug.reserved': 'Cette adresse est réservée. Choisissez-en une autre.',
       'slug.taken': 'Cette adresse est déjà utilisée. Choisissez-en une autre.',
       'site.limit_reached': 'Vous avez déjà {max} sites, la limite de votre offre.',
+      'site.not_found': "Ce site n'existe pas.",
+      'draft.conflict': 'Ce site a été enregistré dans un autre onglet. Rechargez pour continuer.',
+      'draft.too_large': 'Le site est trop volumineux pour être enregistré.',
     },
     de: {
       'email.invalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
@@ -107,6 +119,10 @@ export const errors = defineCatalog({
       'slug.reserved': 'Diese Adresse ist reserviert. Wählen Sie eine andere.',
       'slug.taken': 'Diese Adresse ist bereits vergeben. Wählen Sie eine andere.',
       'site.limit_reached': 'Sie haben bereits {max} Websites, das Limit Ihres Tarifs.',
+      'site.not_found': 'Diese Website existiert nicht.',
+      'draft.conflict':
+        'Diese Website wurde in einem anderen Tab gespeichert. Lade neu, um fortzufahren.',
+      'draft.too_large': 'Die Website ist zu groß zum Speichern.',
     },
     it: {
       'email.invalid': 'Inserisci una e-mail valida.',
@@ -128,6 +144,9 @@ export const errors = defineCatalog({
       'slug.reserved': 'Questo indirizzo è riservato. Scegline un altro.',
       'slug.taken': 'Questo indirizzo è già in uso. Scegline un altro.',
       'site.limit_reached': 'Hai già {max} siti, il limite del tuo piano.',
+      'site.not_found': 'Questo sito non esiste.',
+      'draft.conflict': "Questo sito è stato salvato in un'altra scheda. Ricarica per continuare.",
+      'draft.too_large': 'Il sito è troppo grande per essere salvato.',
     },
     nl: {
       'email.invalid': 'Vul een geldig e-mailadres in.',
@@ -150,6 +169,10 @@ export const errors = defineCatalog({
       'slug.reserved': 'Dit adres is gereserveerd. Kies een ander.',
       'slug.taken': 'Dit adres is al in gebruik. Kies een ander.',
       'site.limit_reached': 'U hebt al {max} sites, de limiet van uw abonnement.',
+      'site.not_found': 'Deze site bestaat niet.',
+      'draft.conflict':
+        'Deze site is in een ander tabblad opgeslagen. Laad opnieuw om door te gaan.',
+      'draft.too_large': 'De site is te groot om op te slaan.',
     },
     pl: {
       'email.invalid': 'Podaj poprawny adres e-mail.',
@@ -171,6 +194,9 @@ export const errors = defineCatalog({
       'slug.reserved': 'Ten adres jest zarezerwowany. Wybierz inny.',
       'slug.taken': 'Ten adres jest już zajęty. Wybierz inny.',
       'site.limit_reached': 'Masz już {max} strony, to limit Twojego planu.',
+      'site.not_found': 'Ta strona nie istnieje.',
+      'draft.conflict': 'Ta strona została zapisana w innej karcie. Odśwież, aby kontynuować.',
+      'draft.too_large': 'Strona jest zbyt duża, aby ją zapisać.',
     },
     tr: {
       'email.invalid': 'Geçerli bir e-posta girin.',
@@ -192,6 +218,9 @@ export const errors = defineCatalog({
       'slug.reserved': 'Bu adres ayrılmış. Başka bir adres seçin.',
       'slug.taken': 'Bu adres kullanımda. Başka bir adres seçin.',
       'site.limit_reached': 'Planınızın sınırı olan {max} siteye ulaştınız.',
+      'site.not_found': 'Bu site mevcut değil.',
+      'draft.conflict': 'Bu site başka bir sekmede kaydedildi. Devam etmek için yeniden yükleyin.',
+      'draft.too_large': 'Site kaydedilemeyecek kadar büyük.',
     },
     ja: {
       'email.invalid': '有効なメールアドレスを入力してください。',
@@ -213,6 +242,9 @@ export const errors = defineCatalog({
       'slug.reserved': 'このアドレスは予約されています。別のものを選んでください。',
       'slug.taken': 'このアドレスは使われています。別のものを選んでください。',
       'site.limit_reached': 'プランの上限である{max}件のサイトがすでにあります。',
+      'site.not_found': 'このサイトは存在しません。',
+      'draft.conflict': 'このサイトは別のタブで保存されました。再読み込みして続けてください。',
+      'draft.too_large': 'サイトが大きすぎて保存できません。',
     },
     ko: {
       'email.invalid': '올바른 이메일을 입력하세요.',
@@ -233,6 +265,9 @@ export const errors = defineCatalog({
       'slug.reserved': '예약된 주소입니다. 다른 주소를 선택해 주세요.',
       'slug.taken': '이미 사용 중인 주소입니다. 다른 주소를 선택해 주세요.',
       'site.limit_reached': '이미 요금제 한도인 {max}개의 사이트가 있습니다.',
+      'site.not_found': '존재하지 않는 사이트입니다.',
+      'draft.conflict': '이 사이트는 다른 탭에서 저장되었습니다. 새로고침 후 계속하세요.',
+      'draft.too_large': '사이트가 너무 커서 저장할 수 없습니다.',
     },
     'zh-Hans': {
       'email.invalid': '请输入有效的邮箱地址。',
@@ -253,6 +288,9 @@ export const errors = defineCatalog({
       'slug.reserved': '该地址为保留地址，请换一个。',
       'slug.taken': '该地址已被使用，请换一个。',
       'site.limit_reached': '您已有 {max} 个网站，达到套餐上限。',
+      'site.not_found': '该网站不存在。',
+      'draft.conflict': '该网站已在另一个标签页中保存。请重新加载后继续。',
+      'draft.too_large': '网站过大，无法保存。',
     },
   },
 });
