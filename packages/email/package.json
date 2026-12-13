@@ -1,0 +1,19 @@
+{
+  "name": "@marea/email",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --reporter=dot"
+  },
+  "dependencies": {
+    "@marea/http": "workspace:*",
+    "@marea/i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}
