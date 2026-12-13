@@ -62,6 +62,35 @@ describe('autosave', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('settles by saving at once and answering the saved rev', async () => {
+    const { autosave, send } = setup();
+    autosave.changed(changed);
+
+    await expect(autosave.settle()).resolves.toBe(2);
+    await wait();
+
+    expect(send.mock.calls).toEqual([[changed, 1]]);
+  });
+
+  it('settles with the current rev when nothing is pending', async () => {
+    const { autosave, send } = setup();
+
+    await expect(autosave.settle()).resolves.toBe(1);
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each(['offline', 'conflict', 'failed'] as const)(
+    'does not settle when the save is %s',
+    async (type) => {
+      const { autosave } = setup({ type });
+      autosave.changed(changed);
+
+      await expect(autosave.settle()).resolves.toBeUndefined();
+      autosave.dispose();
+    },
+  );
+
   it('uses the new rev for the next save', async () => {
     const { autosave, send } = setup();
 

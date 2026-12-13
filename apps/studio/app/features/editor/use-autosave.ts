@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createAutosave, type SaveStatus, type Send } from './autosave.ts';
 import type { EditorStore } from './store.ts';
 
 export function useAutosave(store: EditorStore, rev: number, send: Send) {
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [initial] = useState(() => ({ rev, send }));
+  const current = useRef<ReturnType<typeof createAutosave>>(null);
 
   useEffect(() => {
     const autosave = createAutosave({
@@ -13,6 +14,7 @@ export function useAutosave(store: EditorStore, rev: number, send: Send) {
       send: initial.send,
       onStatus: setStatus,
     });
+    current.current = autosave;
     const unsubscribe = store.subscribe((state, previous) => {
       if (state.site !== previous.site) autosave.changed(state.site);
     });
@@ -27,5 +29,7 @@ export function useAutosave(store: EditorStore, rev: number, send: Send) {
     };
   }, [store, initial]);
 
-  return status;
+  const settle = useCallback(async () => current.current?.settle(), []);
+
+  return { status, settle };
 }

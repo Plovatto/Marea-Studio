@@ -2,22 +2,24 @@ import { DbError, getSite, readDraft, revSchema, saveDraft } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { z } from 'zod';
+import { addressOf } from './address.ts';
 import { contextFor } from './context.server.ts';
+import { parseJson, refuse } from './json.server.ts';
+import { publicationOf } from './publish.server.ts';
 
 export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
 
 const body = z.strictObject({ rev: revSchema, site: siteSchema });
-
-const refuse = (status: number, error: ErrorCode) => Response.json({ error }, { status });
 
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 
 export async function loadEditor(userId: string, siteId: string) {
   const context = contextFor(userId);
   try {
-    const { id, name } = await getSite(context, siteId);
+    const { id, name, slug } = await getSite(context, siteId);
     const { site, rev } = await readDraft(context, siteId);
-    return { id, name, site, rev };
+    const publication = await publicationOf(context, id, site);
+    return { id, name, site, rev, address: addressOf(slug), publication };
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND') {
       throw new Response(null, { status: 404 });
@@ -39,14 +41,6 @@ async function save(userId: string, siteId: string, site: Site, rev: number) {
     if (known) return refuse(...known);
     console.error('draft save failed');
     return refuse(500, 'error.unexpected');
-  }
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
   }
 }
 

@@ -1,4 +1,4 @@
-import { createSite, DbError, isSlugFree, listSites } from '@marea/db';
+import { createSite, DbError, discardSite, isSlugFree, listSites, type Context } from '@marea/db';
 import type { ErrorCode, Locale } from '@marea/i18n';
 import { siteNameSchema } from '@marea/schema';
 import { failure, type Failure } from '@marea/worker-kit';
@@ -6,7 +6,7 @@ import { redirect } from 'react-router';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
-import { slugError } from './address.ts';
+import { hostKey, slugError } from './address.ts';
 import { contextFor } from './context.server.ts';
 import { defaultSite } from './default-site.ts';
 
@@ -28,13 +28,25 @@ export async function slugProblem(userId: string, slug: string): Promise<ErrorCo
 const DB_ERRORS: Partial<Record<DbError['code'], ErrorCode>> = {
   SLUG_TAKEN: 'slug.taken',
   LIMIT_REACHED: 'site.limit_reached',
+  ADDRESS_DAILY_LIMIT: 'address.daily_limit',
 };
 
+async function claimAddress(context: Context, { id, slug }: { id: string; slug: string }) {
+  try {
+    await appEnv().SITE_HOSTS.put(hostKey(slug), id);
+  } catch (error) {
+    await discardSite(context, id);
+    throw error;
+  }
+}
+
 async function create(userId: string, name: string, slug: string, locale: Locale) {
-  const maxSitesPerOwner = appEnv().MAX_SITES_PER_OWNER;
+  const { MAX_SITES_PER_OWNER: maxSitesPerOwner, KV_DAILY_WRITE_LIMIT: kvDailyLimit } = appEnv();
+  const context = contextFor(userId);
   const site = defaultSite(name, locale);
   try {
-    await createSite(contextFor(userId), { name, slug, site, maxSitesPerOwner });
+    const input = { name, slug, site, maxSitesPerOwner, kvDailyLimit };
+    await claimAddress(context, await createSite(context, input));
     return redirect('/');
   } catch (error) {
     const code = error instanceof DbError ? DB_ERRORS[error.code] : undefined;

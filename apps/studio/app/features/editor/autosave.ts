@@ -44,7 +44,14 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
     schedule(DEBOUNCE_MS);
   }
 
-  async function flush() {
+  let sending: Promise<void> | undefined;
+
+  const flush = () =>
+    (sending ??= deliver().finally(() => {
+      sending = undefined;
+    }));
+
+  async function deliver() {
     pending ??= { site: latest, rev: savedRev };
     onStatus('saving');
     const result = await send(pending.site, pending.rev);
@@ -66,8 +73,18 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
     retry = Math.min(retry * 2, MAX_RETRY_MS);
   }
 
+  async function settle() {
+    while (!stopped && (pending || latest !== saved)) {
+      clearTimeout(timer);
+      await flush();
+      if (pending) return undefined;
+    }
+    return stopped ? undefined : savedRev;
+  }
+
   return {
     changed,
+    settle,
     dirty: () => latest !== saved,
     dispose: () => {
       stopped = true;

@@ -1,8 +1,15 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import { inOwnedSite, ownedSite, type Context } from '../context.ts';
+import { startOfUtcDay } from '../day.ts';
 import { DbError } from '../errors.ts';
 import { sites, siteVersions } from '../schema/index.ts';
 import { findDraft, revSchema } from './drafts.ts';
+
+export const PUBLISH_COOLDOWN_MS = 30_000;
+export const PUBLISH_DAILY_LIMIT = 30;
+
+const hashSchema = z.string().regex(/^[0-9a-f]{64}$/);
 
 const ownedVersions = (context: Context, siteId: string) =>
   inOwnedSite(context, siteId, siteVersions.siteId);
@@ -15,23 +22,51 @@ export function listVersions(context: Context, siteId: string) {
     .orderBy(desc(siteVersions.version));
 }
 
-export async function reserveVersion(context: Context, siteId: string, draftRev: number) {
+export function findLiveVersion(context: Context, siteId: string) {
+  return context.db
+    .select()
+    .from(siteVersions)
+    .where(and(ownedVersions(context, siteId), eq(siteVersions.state, 'live')))
+    .orderBy(desc(siteVersions.version))
+    .limit(1)
+    .get();
+}
+
+async function publishLimit(context: Context, siteId: string) {
+  const today = startOfUtcDay(context.now());
+  const versions = await listVersions(context, siteId);
+  const published = versions.filter((version) => version.publishedAt >= today).length;
+  return new DbError(published < PUBLISH_DAILY_LIMIT ? 'PUBLISH_TOO_SOON' : 'PUBLISH_DAILY_LIMIT');
+}
+
+export async function reserveVersion(
+  context: Context,
+  siteId: string,
+  draftRev: number,
+  contentHash: string,
+) {
   const rev = revSchema.parse(draftRev);
+  const hash = hashSchema.parse(contentHash);
+  const now = context.now();
   const draft = await findDraft(context, siteId);
   if (rev > draft.rev) throw new DbError('CONFLICT', { currentRev: draft.rev });
   await context.db.run(sql`insert into site_versions
-    (site_id, version, r2_prefix, published_at, published_by, draft_rev, state)
+    (site_id, version, r2_prefix, published_at, published_by, draft_rev, content_hash, state)
     select ${siteId}, next.n, 'sites/' || ${siteId} || '/v' || next.n || '/',
-      ${context.now()}, ${context.userId}, ${rev}, 'pending'
+      ${now}, ${context.userId}, ${rev}, ${hash}, 'pending'
     from (select coalesce(max(version), 0) + 1 as n from site_versions where site_id = ${siteId}) as next
     where exists (select 1 from sites where id = ${siteId} and owner_user_id = ${context.userId})
+    and not exists (select 1 from site_versions
+      where site_id = ${siteId} and published_at > ${now - PUBLISH_COOLDOWN_MS})
+    and (select count(*) from site_versions
+      where site_id = ${siteId} and published_at >= ${startOfUtcDay(now)}) < ${PUBLISH_DAILY_LIMIT}
     on conflict (site_id, draft_rev) do nothing`);
   const version = await context.db
     .select()
     .from(siteVersions)
     .where(and(ownedVersions(context, siteId), eq(siteVersions.draftRev, rev)))
     .get();
-  if (!version) throw new DbError('NOT_FOUND');
+  if (!version) throw await publishLimit(context, siteId);
   return version;
 }
 
