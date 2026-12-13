@@ -14,7 +14,8 @@
     "**/pnpm-lock.yaml",
     "**/package.json",
     "**/*.md",
-    "**/migrations/**"
+    "**/migrations/**",
+    "packages/ui/src/fonts.css"
   ],
   "exitCode": 1
 }

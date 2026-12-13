@@ -1,5 +1,7 @@
 import { createTranslator, studio } from '@marea/i18n';
+import { Button } from '@marea/ui';
 import { Form, type LoaderFunctionArgs } from 'react-router';
+import { Page } from '../components/page.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import type { Route } from './+types/home.ts';
 
@@ -11,11 +13,13 @@ export const loader = guarded('authenticated', (_args: LoaderFunctionArgs, sessi
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   return (
-    <main>
+    <Page>
       <p>{t('pt-BR', 'signedInAs', { email: loaderData.email })}</p>
-      <Form method="post" action="/sair" reloadDocument>
-        <button type="submit">{t('pt-BR', 'signOut')}</button>
+      <Form method="post" action="/sair" reloadDocument className="grid">
+        <Button type="submit" variant="secondary">
+          {t('pt-BR', 'signOut')}
+        </Button>
       </Form>
-    </main>
+    </Page>
   );
 }
