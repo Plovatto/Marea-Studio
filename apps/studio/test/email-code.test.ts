@@ -75,7 +75,7 @@ describe('sign in with an e-mail code', () => {
   it('rejects a wrong code', async () => {
     await askCode();
 
-    expect(await errorOf(await useCode(wrong()))).toBe('invalid_code');
+    expect(await errorOf(await useCode(wrong()))).toBe('code.invalid');
     expect(await count('session')).toBe(0);
   });
 
@@ -83,14 +83,14 @@ describe('sign in with an e-mail code', () => {
     await askCode();
     later(5 * 60_000 + 1000);
 
-    expect(await errorOf(await useCode(lastCode()))).toBe('expired_code');
+    expect(await errorOf(await useCode(lastCode()))).toBe('code.expired');
   });
 
   it('rejects a used code', async () => {
     await askCode();
     await useCode(lastCode());
 
-    expect(await errorOf(await useCode(lastCode()))).toBe('invalid_code');
+    expect(await errorOf(await useCode(lastCode()))).toBe('code.invalid');
     expect(await count('session')).toBe(1);
   });
 
@@ -98,7 +98,7 @@ describe('sign in with an e-mail code', () => {
     await askCode();
     for (let attempt = 0; attempt < 3; attempt += 1) await useCode(wrong());
 
-    expect(await errorOf(await useCode(lastCode()))).toBe('too_many_attempts');
+    expect(await errorOf(await useCode(lastCode()))).toBe('code.too_many_attempts');
     expect(await count('session')).toBe(0);
   });
 
@@ -108,7 +108,7 @@ describe('sign in with an e-mail code', () => {
     later(61_000);
     await askCode();
 
-    if (first !== lastCode()) expect(await errorOf(await useCode(first))).toBe('invalid_code');
+    if (first !== lastCode()) expect(await errorOf(await useCode(first))).toBe('code.invalid');
     expect((await useCode(lastCode())).status).toBe(302);
   });
 });
@@ -117,14 +117,14 @@ describe('sending limits', () => {
   it('requires the Turnstile check', async () => {
     outside.human = false;
 
-    expect(await errorOf(await askCode())).toBe('captcha');
+    expect(await errorOf(await askCode())).toBe('captcha.failed');
     expect(outbox).toEqual([]);
   });
 
   it('waits 60 seconds between two codes for one address', async () => {
     await askCode();
 
-    expect(await errorOf(await askCode())).toBe('rate_limited');
+    expect(await errorOf(await askCode())).toBe('request.rate_limited');
     later(60_000);
     expect((await askCode()).status).toBe(200);
     expect(outbox).toHaveLength(2);
@@ -139,14 +139,14 @@ describe('sending limits', () => {
     }
     vi.setSystemTime(start + 6 * 61_000);
 
-    expect(await errorOf(await askCode())).toBe('rate_limited');
+    expect(await errorOf(await askCode())).toBe('request.rate_limited');
     expect(outbox).toHaveLength(5);
   });
 
   it('allows twenty codes per hour for one IP', async () => {
     for (let index = 0; index < 20; index += 1) await askCode(`p${String(index)}@example.com`);
 
-    expect(await errorOf(await askCode('last@example.com'))).toBe('rate_limited');
+    expect(await errorOf(await askCode('last@example.com'))).toBe('request.rate_limited');
     expect((await askCode('last@example.com', '203.0.113.2')).status).toBe(200);
   });
 
@@ -155,12 +155,14 @@ describe('sending limits', () => {
       await askCode(`p${String(index)}@example.com`, `198.51.100.${String(index)}`);
     }
 
-    expect(await errorOf(await askCode('last@example.com', '203.0.113.9'))).toBe('daily_limit');
+    expect(await errorOf(await askCode('last@example.com', '203.0.113.9'))).toBe(
+      'code.daily_limit',
+    );
     expect(outbox).toHaveLength(90);
   });
 
   it.each(['', 'ana', `${'a'.repeat(250)}@x.com`])('rejects the address %s', async (email) => {
-    expect(await errorOf(await askCode(email))).toBe('invalid_email');
+    expect(await errorOf(await askCode(email))).toBe('email.invalid');
     expect(outbox).toEqual([]);
   });
 
@@ -173,7 +175,7 @@ describe('sending limits', () => {
   it('reports a provider failure', async () => {
     outside.mailStatus = 500;
 
-    expect(await errorOf(await askCode())).toBe('send_failed');
+    expect(await errorOf(await askCode())).toBe('code.send_failed');
   });
 
   it('keeps e-mails and codes out of the logs', async () => {

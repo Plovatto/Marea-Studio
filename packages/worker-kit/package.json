@@ -14,6 +14,7 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "@marea/i18n": "workspace:*",
     "react-router": "catalog:",
     "zod": "catalog:"
   },

@@ -1,5 +1,7 @@
 import { consumeLimit } from '@marea/db';
 import { loginCodeEmail } from '@marea/email';
+import type { ErrorCode } from '@marea/i18n';
+import { codeFor, failure, type Failure } from '@marea/worker-kit';
 import { data, redirect } from 'react-router';
 import { z } from 'zod';
 import { cookiesOf, getAuth, issueSignInCode, SIGN_IN_PATH } from './auth.server.ts';
@@ -26,22 +28,9 @@ const form = z.discriminatedUnion('intent', [
   z.strictObject({ intent: z.literal('google') }),
 ]);
 
-type SignInError =
-  | 'invalid_email'
-  | 'captcha'
-  | 'rate_limited'
-  | 'daily_limit'
-  | 'send_failed'
-  | 'invalid_code'
-  | 'expired_code'
-  | 'too_many_attempts';
-
-export interface SignInState {
+export interface SignInState extends Partial<Failure> {
   email?: string;
-  error?: SignInError;
 }
-
-const fail = (status: number, state: SignInState) => data(state, { status });
 
 async function digest(value: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -56,15 +45,15 @@ const clientIp = (request: Request) => request.headers.get('cf-connecting-ip') ?
 
 async function sendCode(request: Request, address: string, token: string) {
   const ip = clientIp(request);
-  if (!(await passesTurnstile(token, ip))) return fail(400, { error: 'captcha' });
+  if (!(await passesTurnstile(token, ip))) return failure(400, { error: 'captcha.failed' });
 
   const who = await digest(address);
   const allowed =
     (await consume(`code:ip:${await digest(ip)}`, 20, HOUR)) &&
     (await consume(`code:cooldown:${who}`, 1, MINUTE)) &&
     (await consume(`code:hour:${who}`, 5, HOUR));
-  if (!allowed) return fail(429, { error: 'rate_limited' });
-  if (!(await consume('code:day', 90, DAY))) return fail(429, { error: 'daily_limit' });
+  if (!allowed) return failure(429, { error: 'request.rate_limited' });
+  if (!(await consume('code:day', 90, DAY))) return failure(429, { error: 'code.daily_limit' });
 
   const code = await issueSignInCode(address);
   const locale = await resolveLocale(request, { email: address });
@@ -72,14 +61,15 @@ async function sendCode(request: Request, address: string, token: string) {
     await emailSender()({ to: address, ...loginCodeEmail(locale, code) });
   } catch {
     console.error('sign-in e-mail was not sent');
-    return fail(502, { error: 'send_failed' });
+    return failure(502, { error: 'code.send_failed' });
   }
   return data<SignInState>({ email: address });
 }
 
-const CODE_ERRORS: Readonly<Record<string, SignInError>> = {
-  OTP_EXPIRED: 'expired_code',
-  TOO_MANY_ATTEMPTS: 'too_many_attempts',
+const CODE_ERRORS: Readonly<Record<string, ErrorCode>> = {
+  INVALID_OTP: 'code.invalid',
+  OTP_EXPIRED: 'code.expired',
+  TOO_MANY_ATTEMPTS: 'code.too_many_attempts',
 };
 
 async function verifyCode(request: Request, address: string, code: string) {
@@ -91,15 +81,15 @@ async function verifyCode(request: Request, address: string, code: string) {
   if (response.ok) return redirect('/', { headers: cookiesOf(response) });
 
   const body = await response.json<{ code?: string }>();
-  return fail(400, {
+  return failure(400, {
     email: address,
-    error: CODE_ERRORS[body.code ?? ''] ?? 'invalid_code',
+    error: CODE_ERRORS[body.code ?? ''] ?? 'error.unexpected',
   });
 }
 
 async function startGoogle(request: Request) {
   const allowed = await consume(`google:ip:${await digest(clientIp(request))}`, 20, HOUR);
-  if (!allowed) return fail(429, { error: 'rate_limited' });
+  if (!allowed) return failure(429, { error: 'request.rate_limited' });
 
   const response = await getAuth().api.signInSocial({
     body: { provider: 'google', callbackURL: '/', errorCallbackURL: SIGN_IN_PATH },
@@ -112,10 +102,18 @@ async function startGoogle(request: Request) {
 
 export async function signIn(request: Request) {
   const parsed = form.safeParse(Object.fromEntries(await request.formData()));
-  if (!parsed.success) return fail(400, { error: 'invalid_email' });
+  if (!parsed.success) {
+    return failure(400, { error: codeFor(parsed.error.issues, { email: 'email.invalid' }) });
+  }
 
   const input = parsed.data;
-  if (input.intent === 'google') return startGoogle(request);
-  if (input.intent === 'verify') return verifyCode(request, input.email, input.code);
-  return sendCode(request, input.email, input['cf-turnstile-response']);
+  try {
+    if (input.intent === 'google') return await startGoogle(request);
+    if (input.intent === 'verify') return await verifyCode(request, input.email, input.code);
+    return await sendCode(request, input.email, input['cf-turnstile-response']);
+  } catch {
+    console.error('sign-in failed');
+    const email = input.intent === 'verify' ? { email: input.email } : {};
+    return failure(500, { error: 'error.unexpected', ...email });
+  }
 }

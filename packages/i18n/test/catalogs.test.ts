@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOCALE_NAMES } from '../src';
+import { ERROR_CODES, LOCALE_NAMES, translateError } from '../src';
 import * as catalogs from '../src/catalogs';
 import { checkCatalog } from '../src/check';
 
@@ -17,4 +17,16 @@ it.each(Object.entries(catalogs))('ships %s in all twelve locales', (_name, cata
 
 it('names every locale in its own language', () => {
   expect(Object.keys(LOCALE_NAMES)).toEqual(ALL);
+});
+
+it.each(ALL)('translates every error code in %s', (locale) => {
+  const messages: Partial<Record<string, Record<string, string>>> = catalogs.errors.messages;
+
+  expect(Object.keys(messages[locale] ?? {}).sort((a, b) => a.localeCompare(b))).toEqual(
+    [...ERROR_CODES].sort((a, b) => a.localeCompare(b)),
+  );
+});
+
+it('translates an error code in the asked locale', () => {
+  expect(translateError('en', 'code.invalid')).toBe('Wrong code.');
 });

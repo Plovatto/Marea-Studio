@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cookiesOf, DB, get, lastCode, outbox, post, useApp, useCode } from './setup.ts';
 
 useApp();
@@ -78,6 +78,7 @@ describe('language selector', () => {
       const response = await post('/idioma', fields);
 
       expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: 'request.invalid' });
       expect(localeCookie(response)).toBeUndefined();
     },
   );
@@ -198,5 +199,33 @@ describe('database', () => {
     await expect(
       DB.prepare('update user set locale = ?, locale_source = ?').bind(locale, source).run(),
     ).rejects.toThrow(/CHECK/);
+  });
+});
+
+describe('errors', () => {
+  const askWrongEmail = (cookie: string) =>
+    post('/entrar', { intent: 'send', email: 'nope' }, { cookie });
+
+  it('shows the code translated to the locale of the visitor', async () => {
+    const html = await (await askWrongEmail(cookieFor('en'))).text();
+
+    expect(html).toContain('data-error="email.invalid"');
+    expect(html).toContain('Enter a valid e-mail.');
+  });
+
+  it('turns a failure of an outside service into a generic code', async () => {
+    vi.mocked(fetch).mockRejectedValueOnce(new Error('secret upstream detail'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await post(
+      '/entrar',
+      { intent: 'send', email: 'ana@example.com', 'cf-turnstile-response': 'token' },
+      { cookie: cookieFor('en') },
+    );
+    const html = await response.text();
+
+    expect(response.status).toBe(500);
+    expect(html).toContain('data-error="error.unexpected"');
+    expect(html).not.toContain('secret upstream detail');
   });
 });
