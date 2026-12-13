@@ -3,7 +3,8 @@ import { LIMITS } from '@marea/schema';
 import { Button, Field } from '@marea/ui';
 import { useEffect, useState } from 'react';
 import { Form, useFetcher } from 'react-router';
-import { addressOf, slugError } from '../sites/address.ts';
+import { addressOf } from '@marea/schema';
+import { slugError } from '../sites/address.ts';
 import type { CreateSiteState } from '../sites/sites.server.ts';
 import { useLocale } from './use-locale.ts';
 

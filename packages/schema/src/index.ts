@@ -1,4 +1,12 @@
-export { isReservedSlug, siteNameSchema, slugSchema } from './address.ts';
+export {
+  addressOf,
+  hostKey,
+  isReservedSlug,
+  publishedKey,
+  siteNameSchema,
+  slugOfHost,
+  slugSchema,
+} from './address.ts';
 export { color as colorSchema, type TextRule } from './fields.ts';
 export { sectionForm, type FormField, type SectionForm } from './form.ts';
 export * from './enums.ts';

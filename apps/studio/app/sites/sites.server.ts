@@ -1,12 +1,12 @@
 import { createSite, DbError, discardSite, isSlugFree, listSites, type Context } from '@marea/db';
 import type { ErrorCode, Locale } from '@marea/i18n';
-import { siteNameSchema } from '@marea/schema';
+import { addressOf, hostKey, siteNameSchema } from '@marea/schema';
 import { failure, type Failure } from '@marea/worker-kit';
 import { redirect } from 'react-router';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
-import { hostKey, slugError } from './address.ts';
+import { slugError } from './address.ts';
 import { contextFor } from './context.server.ts';
 import { defaultSite } from './default-site.ts';
 
@@ -33,7 +33,7 @@ const DB_ERRORS: Partial<Record<DbError['code'], ErrorCode>> = {
 
 async function claimAddress(context: Context, { id, slug }: { id: string; slug: string }) {
   try {
-    await appEnv().SITE_HOSTS.put(hostKey(slug), id);
+    await appEnv().SITE_HOSTS.put(hostKey(addressOf(slug)), id);
   } catch (error) {
     await discardSite(context, id);
     throw error;

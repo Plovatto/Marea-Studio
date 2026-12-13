@@ -2,7 +2,7 @@ import { DbError, getSite, readDraft, revSchema, saveDraft } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { z } from 'zod';
-import { addressOf } from './address.ts';
+import { addressOf } from '@marea/schema';
 import { contextFor } from './context.server.ts';
 import { parseJson, refuse } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';

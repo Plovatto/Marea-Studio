@@ -6,7 +6,7 @@ import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { guarded } from '../auth/guard.server.ts';
-import { addressOf } from '../sites/address.ts';
+import { addressOf } from '@marea/schema';
 import { createFromForm, sitesOf } from '../sites/sites.server.ts';
 import type { Route } from './+types/home.ts';
 
