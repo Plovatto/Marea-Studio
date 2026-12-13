@@ -21,6 +21,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Sign in with Google or a 6-digit e-mail code, with 30-day sessions, route access guards, send limits behind Cloudflare Turnstile and security headers on every response.
 - `http` package: the single outbound client with a host allow-list.
 - `email` package: Resend sender, local dev sender and the login code e-mail in 6 locales.
+- `blocks` package: renders the hero and final call sections of a site with its theme, button and card styles, backgrounds and dividers.
 
 ### Fixed
 
