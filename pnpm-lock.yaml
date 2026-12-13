@@ -397,6 +397,42 @@ importers:
 
   packages/blocks:
     dependencies:
+      '@fontsource-variable/caveat':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/dm-sans':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/figtree':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource-variable/fraunces':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource-variable/lora':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/playfair-display':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/space-grotesk':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/syne':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/bebas-neue':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/instrument-serif':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/poppins':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@marea/i18n':
         specifier: workspace:*
         version: link:../i18n
@@ -1342,11 +1378,41 @@ packages:
       '@noble/hashes':
         optional: true
 
+  '@fontsource-variable/caveat@5.3.1':
+    resolution: {integrity: sha512-8fgFbsdZ9haWtTiHyBpojgjfTp+fKiy6zJYS7dLCFS9eY5gm+qbmBk/+u4V0OhfXHR3mokwuyOq5NLqG88rVHA==}
+
+  '@fontsource-variable/dm-sans@5.3.1':
+    resolution: {integrity: sha512-0BcrkzE8zG/6tShi1iXIZ2HXRflTtgtKICxRGOOls/+oxrOhDRbDGdmHvRIe4DY6XcDVP6fukIQJGBSmNEygeg==}
+
   '@fontsource-variable/figtree@5.3.1':
     resolution: {integrity: sha512-TIXA8zIYPrUg5Vk3dNvKxRcQdUxx8rXs4UWPg6/YCb1C5WhxQjsVc9KUMRAtyjiD1+Q7MZi13/34AbGTJWkiLw==}
 
   '@fontsource-variable/fraunces@5.3.1':
     resolution: {integrity: sha512-/OitBdfr1lVvUPNyR/AYqc0qhzcA0woIXa+aaVj07oXBr9eTvKa7L9S9tpLTgW/9s6Ye6sZ9f+wSlmLGhGZO3g==}
+
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource-variable/lora@5.3.1':
+    resolution: {integrity: sha512-kXjw7bJFMe0PThUQpjXZM7L5kX032oawElrlALrzLUSae7nVD3h0UDxDPjJXU/Cq5ZllGt04lrlIuSLdwk+KfQ==}
+
+  '@fontsource-variable/playfair-display@5.3.1':
+    resolution: {integrity: sha512-mdMgIReoDsChVlJ+HMEVLtSV0TdeMA0mCQxmMuBZhPQvJ2Cz92swOUx7L+f7tgZBj+iJF51auwTsAoItvL+ehw==}
+
+  '@fontsource-variable/space-grotesk@5.3.1':
+    resolution: {integrity: sha512-GhwnT6YFaclGwj/9pICM7l1TIXxlV1SH4m2hc0dFkkrmonervA/Hl88sMblYVYMFxfDVLaUQ7Hr4xw8lqM4+Dg==}
+
+  '@fontsource-variable/syne@5.3.1':
+    resolution: {integrity: sha512-vsLN6OSEUqKJ9xHf5SRUeD7Q+3GQGjxoQUFwX2s9ARtQe6yiCayfhITJVFJ+KAINdxcwM1SbFyMhyFTIPuGjmQ==}
+
+  '@fontsource/bebas-neue@5.3.1':
+    resolution: {integrity: sha512-HGNIidfZwrosUnhuajVMR76AsXsvCXqIAs4/dHcNri/kWXmKBKu08304SgqAIx3FVhLAimwpioSsBgNQGEFC8w==}
+
+  '@fontsource/instrument-serif@5.3.1':
+    resolution: {integrity: sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ==}
+
+  '@fontsource/poppins@5.3.1':
+    resolution: {integrity: sha512-sH7ktN6Hs8VatX6SgvQCVDXk3HonZZNMPhjJT3PaY/4qhzDWKDcqydQG/550sqbjiSLrEqHTsr0EnAT+zcgq/A==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4388,9 +4454,29 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.5.0
 
+  '@fontsource-variable/caveat@5.3.1': {}
+
+  '@fontsource-variable/dm-sans@5.3.1': {}
+
   '@fontsource-variable/figtree@5.3.1': {}
 
   '@fontsource-variable/fraunces@5.3.1': {}
+
+  '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource-variable/lora@5.3.1': {}
+
+  '@fontsource-variable/playfair-display@5.3.1': {}
+
+  '@fontsource-variable/space-grotesk@5.3.1': {}
+
+  '@fontsource-variable/syne@5.3.1': {}
+
+  '@fontsource/bebas-neue@5.3.1': {}
+
+  '@fontsource/instrument-serif@5.3.1': {}
+
+  '@fontsource/poppins@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
