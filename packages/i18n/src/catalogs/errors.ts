@@ -25,6 +25,11 @@ export const errors = defineCatalog({
       'site.not_found': 'Este site não existe.',
       'draft.conflict': 'Este site foi salvo em outra aba. Recarregue para continuar.',
       'draft.too_large': 'O site ficou grande demais para salvar.',
+      'publish.no_visible_section': 'Deixe pelo menos uma seção visível para publicar.',
+      'publish.too_soon': 'Aguarde alguns segundos antes de publicar de novo.',
+      'publish.daily_limit': 'Você já publicou {max} vezes hoje. Tente de novo amanhã.',
+      'address.daily_limit':
+        'Hoje não dá mais para criar ou trocar endereços. Tente de novo amanhã.',
     },
     en: {
       'email.invalid': 'Enter a valid e-mail.',
@@ -48,6 +53,11 @@ export const errors = defineCatalog({
       'site.not_found': 'This site does not exist.',
       'draft.conflict': 'This site was saved in another tab. Reload to continue.',
       'draft.too_large': 'The site is too large to save.',
+      'publish.no_visible_section': 'Keep at least one section visible to publish.',
+      'publish.too_soon': 'Wait a few seconds before publishing again.',
+      'publish.daily_limit': 'You already published {max} times today. Try again tomorrow.',
+      'address.daily_limit':
+        'No more addresses can be created or changed today. Try again tomorrow.',
     },
     es: {
       'email.invalid': 'Escribe un correo válido.',
@@ -71,6 +81,10 @@ export const errors = defineCatalog({
       'site.not_found': 'Este sitio no existe.',
       'draft.conflict': 'Este sitio se guardó en otra pestaña. Recarga para continuar.',
       'draft.too_large': 'El sitio es demasiado grande para guardarlo.',
+      'publish.no_visible_section': 'Deja al menos una sección visible para publicar.',
+      'publish.too_soon': 'Espera unos segundos antes de publicar de nuevo.',
+      'publish.daily_limit': 'Ya publicaste {max} veces hoy. Inténtalo mañana.',
+      'address.daily_limit': 'Hoy ya no se pueden crear ni cambiar direcciones. Inténtalo mañana.',
     },
     fr: {
       'email.invalid': 'Saisissez un e-mail valide.',
@@ -96,6 +110,11 @@ export const errors = defineCatalog({
       'site.not_found': "Ce site n'existe pas.",
       'draft.conflict': 'Ce site a été enregistré dans un autre onglet. Rechargez pour continuer.',
       'draft.too_large': 'Le site est trop volumineux pour être enregistré.',
+      'publish.no_visible_section': 'Gardez au moins une section visible pour publier.',
+      'publish.too_soon': 'Patientez quelques secondes avant de publier de nouveau.',
+      'publish.daily_limit': "Vous avez déjà publié {max} fois aujourd'hui. Réessayez demain.",
+      'address.daily_limit':
+        "Impossible de créer ou de modifier des adresses aujourd'hui. Réessayez demain.",
     },
     de: {
       'email.invalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
@@ -123,6 +142,13 @@ export const errors = defineCatalog({
       'draft.conflict':
         'Diese Website wurde in einem anderen Tab gespeichert. Lade neu, um fortzufahren.',
       'draft.too_large': 'Die Website ist zu groß zum Speichern.',
+      'publish.no_visible_section':
+        'Lass mindestens einen Abschnitt sichtbar, um zu veröffentlichen.',
+      'publish.too_soon': 'Warte ein paar Sekunden, bevor du erneut veröffentlichst.',
+      'publish.daily_limit':
+        'Du hast heute schon {max}-mal veröffentlicht. Versuche es morgen erneut.',
+      'address.daily_limit':
+        'Heute können keine Adressen mehr erstellt oder geändert werden. Versuche es morgen erneut.',
     },
     it: {
       'email.invalid': 'Inserisci una e-mail valida.',
@@ -147,6 +173,11 @@ export const errors = defineCatalog({
       'site.not_found': 'Questo sito non esiste.',
       'draft.conflict': "Questo sito è stato salvato in un'altra scheda. Ricarica per continuare.",
       'draft.too_large': 'Il sito è troppo grande per essere salvato.',
+      'publish.no_visible_section': 'Lascia almeno una sezione visibile per pubblicare.',
+      'publish.too_soon': 'Attendi qualche secondo prima di pubblicare di nuovo.',
+      'publish.daily_limit': 'Hai già pubblicato {max} volte oggi. Riprova domani.',
+      'address.daily_limit':
+        'Per oggi non si possono più creare o cambiare indirizzi. Riprova domani.',
     },
     nl: {
       'email.invalid': 'Vul een geldig e-mailadres in.',
@@ -173,6 +204,12 @@ export const errors = defineCatalog({
       'draft.conflict':
         'Deze site is in een ander tabblad opgeslagen. Laad opnieuw om door te gaan.',
       'draft.too_large': 'De site is te groot om op te slaan.',
+      'publish.no_visible_section': 'Houd minstens één sectie zichtbaar om te publiceren.',
+      'publish.too_soon': 'Wacht een paar seconden voordat je opnieuw publiceert.',
+      'publish.daily_limit':
+        'Je hebt vandaag al {max} keer gepubliceerd. Probeer het morgen opnieuw.',
+      'address.daily_limit':
+        'Vandaag kunnen er geen adressen meer worden gemaakt of gewijzigd. Probeer het morgen opnieuw.',
     },
     pl: {
       'email.invalid': 'Podaj poprawny adres e-mail.',
@@ -197,6 +234,11 @@ export const errors = defineCatalog({
       'site.not_found': 'Ta strona nie istnieje.',
       'draft.conflict': 'Ta strona została zapisana w innej karcie. Odśwież, aby kontynuować.',
       'draft.too_large': 'Strona jest zbyt duża, aby ją zapisać.',
+      'publish.no_visible_section': 'Aby opublikować, pozostaw widoczną co najmniej jedną sekcję.',
+      'publish.too_soon': 'Odczekaj kilka sekund przed kolejną publikacją.',
+      'publish.daily_limit': 'Dzisiaj publikowano już {max} razy. Spróbuj ponownie jutro.',
+      'address.daily_limit':
+        'Dzisiaj nie można już tworzyć ani zmieniać adresów. Spróbuj ponownie jutro.',
     },
     tr: {
       'email.invalid': 'Geçerli bir e-posta girin.',
@@ -221,6 +263,11 @@ export const errors = defineCatalog({
       'site.not_found': 'Bu site mevcut değil.',
       'draft.conflict': 'Bu site başka bir sekmede kaydedildi. Devam etmek için yeniden yükleyin.',
       'draft.too_large': 'Site kaydedilemeyecek kadar büyük.',
+      'publish.no_visible_section': 'Yayınlamak için en az bir bölümü görünür bırakın.',
+      'publish.too_soon': 'Yeniden yayınlamadan önce birkaç saniye bekleyin.',
+      'publish.daily_limit': 'Bugün zaten {max} kez yayınladınız. Yarın tekrar deneyin.',
+      'address.daily_limit':
+        'Bugün artık adres oluşturulamıyor veya değiştirilemiyor. Yarın tekrar deneyin.',
     },
     ja: {
       'email.invalid': '有効なメールアドレスを入力してください。',
@@ -245,6 +292,11 @@ export const errors = defineCatalog({
       'site.not_found': 'このサイトは存在しません。',
       'draft.conflict': 'このサイトは別のタブで保存されました。再読み込みして続けてください。',
       'draft.too_large': 'サイトが大きすぎて保存できません。',
+      'publish.no_visible_section': '公開するには、少なくとも1つのセクションを表示してください。',
+      'publish.too_soon': '数秒待ってから、もう一度公開してください。',
+      'publish.daily_limit': '今日はすでに{max}回公開しました。明日もう一度お試しください。',
+      'address.daily_limit':
+        '今日はこれ以上アドレスの作成や変更ができません。明日もう一度お試しください。',
     },
     ko: {
       'email.invalid': '올바른 이메일을 입력하세요.',
@@ -268,6 +320,11 @@ export const errors = defineCatalog({
       'site.not_found': '존재하지 않는 사이트입니다.',
       'draft.conflict': '이 사이트는 다른 탭에서 저장되었습니다. 새로고침 후 계속하세요.',
       'draft.too_large': '사이트가 너무 커서 저장할 수 없습니다.',
+      'publish.no_visible_section': '게시하려면 섹션을 하나 이상 표시해 두세요.',
+      'publish.too_soon': '몇 초 후에 다시 게시하세요.',
+      'publish.daily_limit': '오늘 이미 {max}번 게시했습니다. 내일 다시 시도하세요.',
+      'address.daily_limit':
+        '오늘은 더 이상 주소를 만들거나 바꿀 수 없습니다. 내일 다시 시도하세요.',
     },
     'zh-Hans': {
       'email.invalid': '请输入有效的邮箱地址。',
@@ -291,6 +348,10 @@ export const errors = defineCatalog({
       'site.not_found': '该网站不存在。',
       'draft.conflict': '该网站已在另一个标签页中保存。请重新加载后继续。',
       'draft.too_large': '网站过大，无法保存。',
+      'publish.no_visible_section': '至少保留一个可见版块才能发布。',
+      'publish.too_soon': '请稍等几秒后再发布。',
+      'publish.daily_limit': '你今天已发布 {max} 次。请明天再试。',
+      'address.daily_limit': '今天无法再创建或更改网址。请明天再试。',
     },
   },
 });
