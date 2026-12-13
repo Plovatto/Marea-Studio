@@ -11,11 +11,17 @@ const isTyping = ({ target, altKey }: KeyboardEvent) =>
   target instanceof Element &&
   target.closest(altKey ? 'input, textarea, select' : 'input, textarea') !== null;
 
+export function arrowDelta({ altKey, key }: { altKey: boolean; key: string }) {
+  if (!altKey || (key !== 'ArrowUp' && key !== 'ArrowDown')) return undefined;
+  return key === 'ArrowUp' ? -1 : 1;
+}
+
 function actionFor(event: KeyboardEvent, shortcuts: Shortcuts) {
   if (event.key === 'Escape') return shortcuts.deselect;
-  if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+  const delta = arrowDelta(event);
+  if (delta) {
     return () => {
-      shortcuts.move(event.key === 'ArrowUp' ? -1 : 1);
+      shortcuts.move(delta);
     };
   }
   if (!event.ctrlKey && !event.metaKey) return undefined;
