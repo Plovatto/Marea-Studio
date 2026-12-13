@@ -11,6 +11,7 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "@marea/i18n": "workspace:*",
     "@marea/schema": "workspace:*",
     "react": "catalog:"
   },

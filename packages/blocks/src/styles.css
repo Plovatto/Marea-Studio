@@ -343,7 +343,6 @@ h2.mb-title {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: 100%;
   overflow: hidden;
   padding: 28px;
   border-radius: calc(var(--mb-radius) + 4px);
@@ -408,6 +407,139 @@ h2.mb-title {
   box-shadow: 0 30px 60px -24px rgb(0 0 0 / 40%);
 }
 
+.mb-card[data-highlighted] {
+  border: 1.5px solid var(--mb-accent);
+}
+
+.mb-section[data-type='pricing'] .mb-grid {
+  max-width: 960px;
+  align-self: center;
+}
+
+.mb-section[data-type='pricing'] .mb-grid[data-columns='1'] {
+  max-width: 420px;
+}
+
+.mb-section[data-type='pricing'] .mb-grid[data-columns='2'] {
+  max-width: 640px;
+}
+
+.mb-section[data-type='pricing'][data-align='left'] .mb-grid {
+  align-self: flex-start;
+}
+
+.mb-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--mb-accent);
+  color: var(--mb-on-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mb-price {
+  overflow-wrap: anywhere;
+  font-family: var(--mb-font-heading);
+  font-size: 34px;
+  font-weight: var(--mb-heading-weight);
+  letter-spacing: -0.01em;
+}
+
+.mb-per {
+  color: var(--mb-muted);
+  font-size: 13px;
+}
+
+.mb-features {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+  margin: 4px 0 6px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.mb-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+
+.mb-check {
+  display: grid;
+  flex: 0 0 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--mb-accent) 18%, transparent);
+  font-size: 11px;
+  font-weight: 800;
+  place-items: center;
+}
+
+.mb-section[data-type='faq'] .mb-grid {
+  gap: 10px;
+}
+
+.mb-question {
+  overflow: hidden;
+  border: 1px solid var(--mb-border);
+  border-radius: calc(var(--mb-radius) + 2px);
+  background: var(--mb-surface);
+  text-align: left;
+}
+
+.mb-question summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.mb-question summary::-webkit-details-marker {
+  display: none;
+}
+
+.mb-question summary:focus-visible {
+  outline: 3px solid var(--mb-fg);
+  outline-offset: -3px;
+}
+
+.mb-question summary > span:first-child {
+  min-width: 0;
+}
+
+.mb-sign {
+  color: var(--mb-accent);
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.25s;
+}
+
+.mb-question[open] .mb-sign {
+  transform: rotate(45deg);
+}
+
+.mb-question .mb-item-text {
+  padding: 0 20px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-sign {
+    transition: none;
+  }
+}
+
 @container (width < 1000px) {
   .mb-section {
     --mb-pad-scale: 0.8;
@@ -465,6 +597,18 @@ h2.mb-title {
 
   .mb-item-title {
     font-size: 21px;
+  }
+
+  .mb-price {
+    font-size: 28px;
+  }
+
+  .mb-features {
+    font-size: 14px;
+  }
+
+  .mb-question summary {
+    font-size: 15px;
   }
 }
 

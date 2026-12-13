@@ -1,13 +1,21 @@
 import type { Site } from '@marea/schema';
 import type { Section } from './types.ts';
 
-export function scrollTarget(site: Site, from: Section, type: Section['type']) {
+function reachable(site: Site, from: Section, matches: (entry: Section) => boolean) {
   return site.sections.find(
     (entry) =>
-      entry.type === type &&
-      !entry.hidden &&
-      (entry.showOn === 'todos' || entry.showOn === from.showOn),
+      matches(entry) && !entry.hidden && (entry.showOn === 'todos' || entry.showOn === from.showOn),
   )?.id;
+}
+
+export function scrollTarget(site: Site, from: Section, type: Section['type']) {
+  return reachable(site, from, (entry) => entry.type === type);
+}
+
+export function buttonTarget(site: Site, from: Section, targetId: string | undefined) {
+  return targetId
+    ? reachable(site, from, (entry) => entry.id === targetId)
+    : scrollTarget(site, from, 'cta');
 }
 
 interface ActionLinkProps {

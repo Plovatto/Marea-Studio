@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Heading } from './heading.tsx';
 import type { Section } from './types.ts';
 
-type ListSection = Extract<Section, { type: 'benefits' | 'how_it_works' }>;
+type ListSection = Extract<Section, { type: 'benefits' | 'how_it_works' | 'pricing' | 'faq' }>;
 
 interface ItemListProps {
   section: ListSection;

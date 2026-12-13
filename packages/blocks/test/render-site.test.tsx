@@ -2,7 +2,7 @@ import { LIMITS } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite, UnknownSectionError } from '../src/index.ts';
-import { benefits, cta, hero, html, pricing, site, steps } from './fixtures.ts';
+import { benefits, cta, faq, hero, html, pricing, site, steps } from './fixtures.ts';
 
 const hostile = '<script>x()</script>"><img src=x onerror=x()>';
 
@@ -34,10 +34,6 @@ describe('renderSite', () => {
 
   it.each(['todos', 'pc', 'cel'] as const)('marks where a section shows: %s', (showOn) => {
     expect(html([{ ...hero, showOn }])).toContain(`data-show="${showOn}"`);
-  });
-
-  it('keeps an anchor for a section type that has no renderer yet', () => {
-    expect(html([pricing])).toContain(`id="${pricing.id}"`);
   });
 
   it('throws a typed error on an unknown section type', () => {
@@ -199,6 +195,146 @@ describe('cards', () => {
     const page = html([{ ...benefits, variant: 'limpo' }], { card: 'neon' });
     expect(page).toContain('data-style="limpo"');
     expect(page).not.toContain('data-style="neon"');
+  });
+});
+
+type Plan = (typeof pricing)['items'][number];
+
+const plan = (patch: Partial<Plan> = {}, index = 0): Plan => ({
+  id: `plan00000${String(index).padStart(2, '0')}`,
+  name: 'Essencial',
+  price: { type: 'amount', amount_minor: 2900, currency: 'BRL' },
+  period: 'month',
+  features: ['Uma peça por mês'],
+  highlighted: false,
+  button: { text: 'Assinar' },
+  ...patch,
+});
+
+const priced = (amount_minor: number, currency: 'BRL' | 'USD' | 'EUR' | 'GBP' = 'BRL') =>
+  plan({ price: { type: 'amount', amount_minor, currency } });
+
+const plans = (items: Plan[], patch: object = {}) => ({ ...pricing, items, ...patch });
+
+const text = (page: string) => page.replaceAll(/\s/gu, ' ');
+
+describe('pricing', () => {
+  it.each([
+    [1, 'cards', 1],
+    [LIMITS.plans, 'cards', 3],
+    [LIMITS.plans, 'lista', 1],
+  ] as const)('lays %i plans as %s in %i columns', (total, variant, columns) => {
+    const items = Array.from({ length: total }, (_, index) => plan({}, index));
+    const page = html([plans(items, { variant })]);
+    expect(count(page, '<h3')).toBe(total);
+    expect(page).toContain(`data-columns="${String(columns)}"`);
+  });
+
+  it('marks only the highlighted plan', () => {
+    const page = html([plans([plan({ highlighted: true }), plan({}, 1)])]);
+    expect(count(page, 'data-highlighted')).toBe(1);
+    expect(count(page, 'Mais escolhido')).toBe(1);
+  });
+
+  it.each([
+    [0, 'R$ 0'],
+    [1, 'R$ 0,01'],
+    [2990, 'R$ 29,90'],
+    [LIMITS.priceMinor, 'R$ 1.000.000'],
+  ])('formats %i cents as %s', (amount, expected) => {
+    expect(text(html([plans([priced(amount)])]))).toContain(`>${expected}<`);
+  });
+
+  it.each([
+    ['BRL', 'R$'],
+    ['USD', 'US$'],
+    ['EUR', '€'],
+    ['GBP', '£'],
+  ] as const)('shows %s as %s', (currency, symbol) => {
+    expect(html([plans([priced(2900, currency)])])).toContain(symbol);
+  });
+
+  it.each([
+    ['pt-BR', 'R$ 29,90', '/mês', 'Mais escolhido'],
+    ['en', 'R$29.90', '/mo', 'Most popular'],
+    ['es', '29,90 BRL', '/mes', 'Más elegido'],
+    ['fr', '29,90 R$', '/mois', 'Le plus choisi'],
+    ['de', '29,90 R$', '/Monat', 'Am beliebtesten'],
+    ['it', '29,90 BRL', '/mese', 'Il più scelto'],
+  ] as const)('writes price and labels in %s', (lang, amount, per, most) => {
+    const section = plans([{ ...priced(2990), highlighted: true }]);
+    const page = text(renderToStaticMarkup(renderSite({ ...site, sections: [section] }, lang)));
+    expect(page).toContain(amount);
+    expect(page).toContain(per);
+    expect(page).toContain(most);
+  });
+
+  it.each([
+    ['year', '/ano'],
+    ['once', undefined],
+  ] as const)('labels the %s period', (period, per) => {
+    const page = html([plans([plan({ period })])]);
+    expect(page.includes('mb-per')).toBe(per !== undefined);
+    if (per) expect(page).toContain(per);
+  });
+
+  it('writes "on request" without a period', () => {
+    const page = html([plans([plan({ price: { type: 'on_request' } })])]);
+    expect(page).toContain('Sob consulta');
+    expect(page).not.toContain('mb-per');
+  });
+
+  it('scrolls a plan button without destination to the final call', () => {
+    expect(linksTo(html([plans([plan()]), cta]), cta.id)).toBeGreaterThan(0);
+    expect(html([plans([plan()])])).not.toContain('<a ');
+  });
+
+  it('scrolls a plan button to its chosen section only while it is visible', () => {
+    const button = { text: 'Ver', targetSectionId: hero.id };
+    const section = plans([plan({ button })]);
+    expect(linksTo(html([hero, section]), hero.id)).toBe(1);
+    expect(linksTo(html([{ ...hero, hidden: true }, section, cta]), cta.id)).toBe(0);
+  });
+
+  it('renders hostile plan text as text', () => {
+    const items = [plan({ name: hostile, features: [hostile, hostile] })];
+    const page = html([plans(items)]);
+    expect(page).not.toContain('<script');
+    expect(page).not.toContain('<img');
+  });
+
+  it('respects hidden parts', () => {
+    expect(linksTo(html([plans([plan()], { hide: { botoes: true } }), cta]), cta.id)).toBe(0);
+    expect(html([plans([plan()], { hide: { itens: true } })])).not.toContain('mb-grid');
+  });
+});
+
+describe('faq', () => {
+  const questions = (total: number, answer = 'Sim.') => ({
+    ...faq,
+    items: Array.from({ length: total }, (_, index) => ({
+      id: `quest00000${String(index).padStart(2, '0')}`,
+      question: `Pergunta ${String(index + 1)}?`,
+      answer,
+    })),
+  });
+
+  it.each([1, LIMITS.questions])('renders %i closed questions', (total) => {
+    const page = html([questions(total)]);
+    expect(count(page, '<details')).toBe(total);
+    expect(count(page, '<summary')).toBe(total);
+    expect(page).not.toContain(' open');
+  });
+
+  it('keeps a very long answer and renders hostile text as text', () => {
+    const long = 'a'.repeat(LIMITS.answer);
+    expect(html([questions(1, long)])).toContain(long);
+    expect(html([questions(1, hostile)])).not.toContain('<script');
+  });
+
+  it('respects hidden parts', () => {
+    const page = html([{ ...faq, hide: { titulo: true, itens: true } }]);
+    expect(page).not.toMatch(/<h2|<details/);
   });
 });
 
