@@ -1,0 +1,11 @@
+:lang(ja) {
+  --marea-cjk: 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', sans-serif;
+}
+
+:lang(ko) {
+  --marea-cjk: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+}
+
+:lang(zh-Hans) {
+  --marea-cjk: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+}

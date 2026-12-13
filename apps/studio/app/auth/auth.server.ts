@@ -1,7 +1,13 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { authDatabase } from '@marea/db';
-import { betterAuth } from 'better-auth';
+import { authDatabase, saveChosenLocale, saveDetectedLocale } from '@marea/db';
+import { betterAuth, type GenericEndpointContext } from 'better-auth';
 import { emailOTP } from 'better-auth/plugins';
+import {
+  chosenLocale,
+  detectedLocale,
+  LOCALE_COOKIE,
+  localeCookieOptions,
+} from '../i18n/locale.server.ts';
 import { appEnv } from './services.server.ts';
 
 export const SIGN_IN_PATH = '/entrar';
@@ -28,6 +34,14 @@ async function keyedHash(secret: string, value: string): Promise<string> {
   return btoa(String.fromCharCode(...new Uint8Array(signature)));
 }
 
+async function saveSignInLocale(userId: string, context: GenericEndpointContext | null) {
+  const { DB } = appEnv();
+  const chosen = chosenLocale(context?.headers?.get('cookie'));
+  if (!chosen) return saveDetectedLocale(DB, userId, detectedLocale(context?.headers));
+  await saveChosenLocale(DB, userId, chosen);
+  context?.setCookie(LOCALE_COOKIE, '', { ...localeCookieOptions, maxAge: 0 });
+}
+
 function createAuth() {
   const env = appEnv();
   const cookie = (name: string) => ({ name: `__Host-marea.${name}` });
@@ -46,6 +60,11 @@ function createAuth() {
     },
     onAPIError: { errorURL: new URL(SIGN_IN_PATH, env.BETTER_AUTH_URL).href },
     databaseHooks: {
+      session: {
+        create: {
+          before: (session, context) => saveSignInLocale(session.userId, context),
+        },
+      },
       user: {
         create: {
           before: (user) => Promise.resolve(user.emailVerified ? undefined : false),

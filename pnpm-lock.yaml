@@ -318,6 +318,9 @@ importers:
       '@marea/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@marea/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
       '@marea/ui':
         specifier: workspace:*
         version: link:../../packages/ui

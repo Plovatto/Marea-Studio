@@ -6,7 +6,7 @@ describe('page document', () => {
     const response = await worker.fetch(new Request('https://studio.test/missing'));
     const html = await response.text();
 
-    expect(html).toContain('<html lang="pt-BR">');
+    expect(html).toContain('<html lang="en">');
     expect(html).toContain('<script');
   });
 });

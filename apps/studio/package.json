@@ -14,6 +14,7 @@
     "@marea/email": "workspace:*",
     "@marea/http": "workspace:*",
     "@marea/i18n": "workspace:*",
+    "@marea/schema": "workspace:*",
     "@marea/ui": "workspace:*",
     "@marea/worker-kit": "workspace:*",
     "better-auth": "1.7.30",

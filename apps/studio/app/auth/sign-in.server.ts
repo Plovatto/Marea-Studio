@@ -1,9 +1,9 @@
 import { consumeLimit } from '@marea/db';
 import { loginCodeEmail } from '@marea/email';
-import { localeFromHeader } from '@marea/i18n';
 import { data, redirect } from 'react-router';
 import { z } from 'zod';
 import { cookiesOf, getAuth, issueSignInCode, SIGN_IN_PATH } from './auth.server.ts';
+import { resolveLocale } from '../i18n/locale.server.ts';
 import { appEnv, emailSender, passesTurnstile } from './services.server.ts';
 
 const MINUTE = 60_000;
@@ -67,7 +67,7 @@ async function sendCode(request: Request, address: string, token: string) {
   if (!(await consume('code:day', 90, DAY))) return fail(429, { error: 'daily_limit' });
 
   const code = await issueSignInCode(address);
-  const locale = localeFromHeader(request.headers.get('accept-language'));
+  const locale = await resolveLocale(request, { email: address });
   try {
     await emailSender()({ to: address, ...loginCodeEmail(locale, code) });
   } catch {

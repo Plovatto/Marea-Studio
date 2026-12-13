@@ -1,6 +1,7 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { Button } from '@marea/ui';
 import { Form, type LoaderFunctionArgs } from 'react-router';
+import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import type { Route } from './+types/home.ts';
@@ -20,6 +21,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           {t('pt-BR', 'signOut')}
         </Button>
       </Form>
+      <LanguageSelect />
     </Page>
   );
 }
