@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u;
 const MULTI_LINE_FORBIDDEN = /[^\P{Cc}\n]|[\p{Cs}\p{Zl}\p{Zp}]/u;
+const SURROGATE_PAIR = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
 
 export interface TextRule {
   min: number;
@@ -17,7 +18,7 @@ function textField(min: number, max: number, multiline: boolean) {
     .trim()
     .refine(
       (value) => {
-        const length = Array.from(value).length;
+        const length = value.length - (value.match(SURROGATE_PAIR)?.length ?? 0);
         return length >= min && length <= max;
       },
       `must have ${String(min)} to ${String(max)} characters`,
