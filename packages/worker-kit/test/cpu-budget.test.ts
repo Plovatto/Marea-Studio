@@ -3,7 +3,7 @@ import { assertCpuBudget } from '../src/testing.ts';
 
 function burn(): number {
   let total = 0;
-  for (let index = 0; index < 30_000_000; index += 1) total = (total + index) % 1_000_003;
+  for (let index = 0; index < 10_000_000; index += 1) total = (total + index) % 1_000_003;
   return total;
 }
 
