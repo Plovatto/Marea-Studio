@@ -1,6 +1,6 @@
 import { siteNameSchema, slugSchema, type Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
-import { and, asc, eq, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { z } from 'zod';
 import { batch, ownedSite, type Context } from '../context.ts';
@@ -58,6 +58,20 @@ export function listSites(context: Context) {
     .from(sites)
     .where(eq(sites.ownerUserId, context.userId))
     .orderBy(asc(sites.createdAt), asc(sites.id));
+}
+
+export async function isSlugFree(context: Context, slug: string) {
+  const held = await context.db
+    .select({ slug: siteSlugs.slug })
+    .from(siteSlugs)
+    .where(
+      and(
+        eq(siteSlugs.slug, slug),
+        or(isNull(siteSlugs.releasedAt), gt(siteSlugs.releasedAt, context.now())),
+      ),
+    )
+    .get();
+  return !held;
 }
 
 export async function getSite(context: Context, siteId: string) {

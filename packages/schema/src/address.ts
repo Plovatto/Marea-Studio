@@ -20,6 +20,8 @@ const RESERVED_SLUGS = new Set([
   'www',
 ]);
 
+export const isReservedSlug = (slug: string) => RESERVED_SLUGS.has(slug);
+
 export const slugSchema = z
   .string()
   .min(LIMITS.slugMin)
@@ -27,6 +29,6 @@ export const slugSchema = z
   .regex(/^[a-z0-9-]+$/)
   .refine((slug) => !slug.startsWith('-') && !slug.endsWith('-'), 'cannot start or end with -')
   .refine((slug) => !slug.includes('--'), 'cannot contain --')
-  .refine((slug) => !RESERVED_SLUGS.has(slug), 'is reserved');
+  .refine((slug) => !isReservedSlug(slug), 'is reserved');
 
 export const siteNameSchema = line(1, LIMITS.siteName);

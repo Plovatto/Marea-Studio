@@ -57,9 +57,17 @@ export function useApp() {
     });
     await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
     await DB.batch(
-      ['auth_limits', 'verification', 'session', 'account', 'user'].map((table) =>
-        DB.prepare(`delete from ${table}`),
-      ),
+      [
+        'site_slugs',
+        'site_versions',
+        'site_drafts',
+        'sites',
+        'auth_limits',
+        'verification',
+        'session',
+        'account',
+        'user',
+      ].map((table) => DB.prepare(`delete from ${table}`)),
     );
   });
   afterEach(() => {
