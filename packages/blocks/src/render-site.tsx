@@ -1,0 +1,68 @@
+import type { Site } from '@marea/schema';
+import { pagePalette } from './colors.ts';
+import { Cta } from './cta.tsx';
+import { Hero } from './hero.tsx';
+import { SectionFrame } from './section-frame.tsx';
+import { themeVariables, type Variables } from './theme.ts';
+import type { Section } from './types.ts';
+
+export class UnknownSectionError extends Error {
+  override name = 'UnknownSectionError';
+
+  constructor(type: string) {
+    super(`unknown section type: ${type}`);
+  }
+}
+
+function content(section: Section, site: Site) {
+  switch (section.type) {
+    case 'hero':
+      return <Hero section={section} site={site} />;
+    case 'cta':
+      return <Cta section={section} site={site} />;
+    case 'benefits':
+    case 'how_it_works':
+    case 'pricing':
+    case 'faq':
+      return null;
+    default:
+      throw new UnknownSectionError((section as { type: string }).type);
+  }
+}
+
+function alignment(section: Section) {
+  if (section.type !== 'hero') return section.align;
+  return section.variant === 'centro' ? 'center' : 'left';
+}
+
+export function renderSite(site: Site, lang: Site['i18n']['main']) {
+  const { theme } = site;
+  const sections = site.sections.filter((section) => !section.hidden);
+  const page = pagePalette(theme.pageBg);
+  const style: Variables = {
+    ...themeVariables(theme),
+    background: page.background,
+    color: page.fg,
+  };
+  return (
+    <div
+      className="mb-site"
+      lang={lang}
+      data-title-case={theme.titleCase}
+      data-button={theme.button}
+      style={style}
+    >
+      {sections.map((section, index) => (
+        <SectionFrame
+          key={section.id}
+          section={section}
+          next={sections[index + 1]}
+          pageBg={theme.pageBg}
+          align={alignment(section)}
+        >
+          {content(section, site)}
+        </SectionFrame>
+      ))}
+    </div>
+  );
+}

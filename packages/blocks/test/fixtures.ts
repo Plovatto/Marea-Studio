@@ -1,0 +1,23 @@
+import { siteSchema, type Site } from '@marea/schema';
+import { renderToStaticMarkup } from 'react-dom/server';
+import example from '../../schema/examples/basic-site.json';
+import { renderSite } from '../src/index.ts';
+
+type Section = Site['sections'][number];
+
+export const site = siteSchema.parse(example);
+
+function find<T extends Section['type']>(type: T) {
+  const found = site.sections.find((entry) => entry.type === type);
+  if (!found) throw new Error(`the example site has no ${type} section`);
+  return found as Extract<Section, { type: T }>;
+}
+
+export const hero = find('hero');
+export const cta = find('cta');
+export const pricing = find('pricing');
+
+export const html = (sections: Section[], theme: Partial<Site['theme']> = {}) =>
+  renderToStaticMarkup(
+    renderSite({ ...site, theme: { ...site.theme, ...theme }, sections }, 'pt-BR'),
+  );
