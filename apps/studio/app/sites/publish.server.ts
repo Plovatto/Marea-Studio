@@ -9,7 +9,8 @@ import {
   type Context,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { hasVisibleSection, type Site } from '@marea/schema';
+import { sha256Hex } from '@marea/worker-kit';
+import { hasVisibleSection, publishedKey, type Site } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
@@ -28,11 +29,6 @@ const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<stri
   PUBLISH_DAILY_LIMIT: [429, 'publish.daily_limit', { max: PUBLISH_DAILY_LIMIT }],
 };
 
-async function hashOf(text: string) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 const versionKey = (siteId: string, version: number) =>
   `sites/${siteId}/v${String(version)}/site.json`;
 
@@ -43,7 +39,7 @@ export async function publicationOf(
 ): Promise<Publication> {
   const live = await findLiveVersion(context, siteId);
   if (!live) return 'never';
-  return live.contentHash === (await hashOf(JSON.stringify(site))) ? 'published' : 'changed';
+  return live.contentHash === (await sha256Hex(JSON.stringify(site))) ? 'published' : 'changed';
 }
 
 async function removeOldVersion(siteId: string, version: number) {
@@ -59,7 +55,7 @@ async function upload(siteId: string, version: number, json: string) {
   const { BUCKET } = appEnv();
   const options = { httpMetadata: { contentType: 'application/json' } };
   await BUCKET.put(versionKey(siteId, version), json, options);
-  await BUCKET.put(`sites/${siteId}/published.json`, json, options);
+  await BUCKET.put(publishedKey(siteId), json, options);
 }
 
 async function publish(context: Context, siteId: string, rev: number) {
@@ -67,7 +63,7 @@ async function publish(context: Context, siteId: string, rev: number) {
   if (draft.rev !== rev) return refuse(409, 'draft.conflict');
   if (!hasVisibleSection(draft.site)) return refuse(422, 'publish.no_visible_section');
   const json = JSON.stringify(draft.site);
-  const hash = await hashOf(json);
+  const hash = await sha256Hex(json);
   const live = await findLiveVersion(context, siteId);
   if (live?.contentHash !== hash) {
     const { version } = await reserveVersion(context, siteId, rev, hash);

@@ -32,3 +32,20 @@ export const slugSchema = z
   .refine((slug) => !isReservedSlug(slug), 'is reserved');
 
 export const siteNameSchema = line(1, LIMITS.siteName);
+
+const SITE_DOMAIN = 'plovatto.dev';
+
+export const addressOf = (slug: string) => `${slug}.${SITE_DOMAIN}`;
+
+export const hostKey = (address: string) => `host:${address}`;
+
+export const publishedKey = (siteId: string) => `sites/${siteId}/published.json`;
+
+export function slugOfHost(hostname: string, allowLocalhost: boolean): string | undefined {
+  const name = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
+  const suffixes = allowLocalhost ? [SITE_DOMAIN, 'localhost'] : [SITE_DOMAIN];
+  const suffix = suffixes.find((domain) => name.endsWith(`.${domain}`));
+  if (!suffix) return undefined;
+  const slug = slugSchema.safeParse(name.slice(0, -suffix.length - 1));
+  return slug.success ? slug.data : undefined;
+}

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isReservedSlug, siteNameSchema, slugSchema } from '../src/index.ts';
+import {
+  addressOf,
+  hostKey,
+  isReservedSlug,
+  siteNameSchema,
+  slugOfHost,
+  slugSchema,
+} from '../src/index.ts';
 
 describe('slug', () => {
   it.each(['abc', 'a1-b2', 'x'.repeat(32), '123'])('accepts %s', (slug) => {
@@ -39,5 +46,34 @@ describe('site name', () => {
 
   it.each(['', '   ', 'x'.repeat(61), `a${String.fromCodePoint(10)}b`])('rejects %j', (name) => {
     expect(siteNameSchema.safeParse(name).success).toBe(false);
+  });
+});
+
+describe('site address', () => {
+  it('builds the address and the host key', () => {
+    expect(addressOf('loja')).toBe('loja.plovatto.dev');
+    expect(hostKey(addressOf('loja'))).toBe('host:loja.plovatto.dev');
+  });
+
+  it.each(['loja.plovatto.dev', 'loja.plovatto.dev.'])('reads the slug of %s', (hostname) => {
+    expect(slugOfHost(hostname, false)).toBe('loja');
+  });
+
+  it.each([
+    'plovatto.dev',
+    'app.plovatto.dev',
+    'www.plovatto.dev',
+    'a.loja.plovatto.dev',
+    'ab.plovatto.dev',
+    'loja.example.com',
+    'lojaplovatto.dev',
+    'loja.localhost',
+  ])('finds no slug in %s', (hostname) => {
+    expect(slugOfHost(hostname, false)).toBeUndefined();
+  });
+
+  it('reads a localhost address only when allowed', () => {
+    expect(slugOfHost('loja.localhost', true)).toBe('loja');
+    expect(slugOfHost('localhost', true)).toBeUndefined();
   });
 });
