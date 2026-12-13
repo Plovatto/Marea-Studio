@@ -1,6 +1,6 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { Button } from '@marea/ui';
-import { Form, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
+import { Form, Link, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { CreateSiteForm } from '../components/create-site-form.tsx';
 import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
@@ -38,6 +38,9 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
               <strong className="break-words">{site.name}</strong>
               <span className="text-sm break-all">{addressOf(site.slug)}</span>
               <span className="text-sm">{t(locale, STATUS[site.status])}</span>
+              <Link to={`/editar/${site.id}`} className="font-semibold underline">
+                {t(locale, 'editSite')}
+              </Link>
             </li>
           ))}
         </ul>

@@ -1,6 +1,6 @@
 export { openContext, type Context } from './context.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
-export { readDraft, saveDraft } from './repos/drafts.ts';
+export { readDraft, revSchema, saveDraft } from './repos/drafts.ts';
 export {
   changeSlug,
   createSite,

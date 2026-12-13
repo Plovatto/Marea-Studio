@@ -7,9 +7,10 @@
     "build": "react-router build",
     "typegen": "react-router typegen",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --reporter=dot"
+    "test": "vitest run --reporter=dot && vitest run --reporter=dot --config vitest.editor.config.ts"
   },
   "dependencies": {
+    "@marea/blocks": "workspace:*",
     "@marea/db": "workspace:*",
     "@marea/email": "workspace:*",
     "@marea/http": "workspace:*",
@@ -22,15 +23,21 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-router": "catalog:",
-    "zod": "catalog:"
+    "zod": "catalog:",
+    "zundo": "2.3.0",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "catalog:",
     "@cloudflare/workers-types": "catalog:",
     "@react-router/dev": "catalog:",
     "@tailwindcss/vite": "4.3.5",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "jsdom": "31.2.0",
     "vite": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"

@@ -1,0 +1,34 @@
+import { blocksStylesUrl } from '@marea/blocks/assets';
+import { useEffect, useState } from 'react';
+import { type LoaderFunctionArgs } from 'react-router';
+import { guarded } from '../auth/guard.server.ts';
+import { useLocale } from '../components/use-locale.ts';
+import { Editor, sendDraft } from '../features/editor/index.ts';
+import { loadEditor } from '../sites/draft.server.ts';
+import type { Route } from './+types/editor.ts';
+
+export const links = () => [{ rel: 'stylesheet', href: blocksStylesUrl }];
+
+export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
+  loadEditor(session.user.id, params.siteId ?? ''),
+);
+
+export default function EditSite({ loaderData }: Route.ComponentProps) {
+  const locale = useLocale();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  if (!mounted) return null;
+  const { id, name, site, rev } = loaderData;
+  return (
+    <Editor
+      key={id}
+      locale={locale}
+      name={name}
+      site={site}
+      rev={rev}
+      send={sendDraft(`/editar/${id}/rascunho`)}
+    />
+  );
+}
