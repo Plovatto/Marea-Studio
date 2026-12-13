@@ -1,6 +1,7 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { Button, Field } from '@marea/ui';
 import { Form, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
+import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
 import { guarded, readSession } from '../auth/guard.server.ts';
 import { appEnv } from '../auth/services.server.ts';
@@ -72,6 +73,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
           {t('pt-BR', 'google')}
         </Button>
       </Form>
+      {state.email === undefined ? <LanguageSelect /> : null}
     </Page>
   );
 }

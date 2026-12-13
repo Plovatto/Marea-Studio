@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './fonts.css';
+@import './cjk.css';
 
 @source './';
 @source '../brand';
@@ -35,8 +36,8 @@
   --color-line: var(--marea-line);
   --color-action: var(--marea-action);
   --color-on-action: var(--marea-on-action);
-  --font-sans: 'Figtree', system-ui, sans-serif;
-  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Figtree', var(--marea-cjk, system-ui, sans-serif);
+  --font-display: 'Fraunces', var(--marea-cjk, Georgia, serif);
 }
 
 @layer base {

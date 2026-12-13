@@ -4,7 +4,7 @@ import { onAccent } from './colors.ts';
 
 const TITLE_SCALE = { p: 0.82, m: 1, g: 1.16, gg: 1.32 } as const;
 
-const fontStack = (name: string) => `'${name}', system-ui, sans-serif`;
+const fontStack = (name: string) => `'${name}', var(--marea-cjk, system-ui, sans-serif)`;
 
 export type Variables = CSSProperties & Partial<Record<`--mb-${string}`, string | number>>;
 

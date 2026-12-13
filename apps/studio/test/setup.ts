@@ -68,19 +68,21 @@ export function useApp() {
   });
 }
 
-export function get(path: string, cookie = '') {
-  return worker.fetch(new Request(`${ORIGIN}${path}`, { headers: { cookie } }));
+export function get(path: string, cookie = '', language = '') {
+  return worker.fetch(
+    new Request(`${ORIGIN}${path}`, { headers: { cookie, 'accept-language': language } }),
+  );
 }
 
 export function post(
   path: string,
   fields: Record<string, string>,
-  { cookie = '', origin = ORIGIN, ip = '203.0.113.1' } = {},
+  { cookie = '', origin = ORIGIN, ip = '203.0.113.1', language = '' } = {},
 ) {
   return worker.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: 'POST',
-      headers: { cookie, origin, 'cf-connecting-ip': ip },
+      headers: { cookie, origin, 'cf-connecting-ip': ip, 'accept-language': language },
       body: new URLSearchParams(fields),
     }),
   );
