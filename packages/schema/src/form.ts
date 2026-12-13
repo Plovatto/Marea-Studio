@@ -1,0 +1,50 @@
+import { z } from 'zod';
+import type { TextRule } from './fields.ts';
+import { sectionSchema } from './section.ts';
+
+export interface FormField extends TextRule {
+  path: readonly string[];
+  maxLines?: number;
+}
+
+export interface SectionForm {
+  content: readonly FormField[];
+  item: readonly FormField[];
+  minItems: number;
+  maxItems: number;
+}
+
+interface Meta extends Partial<TextRule> {
+  minItems?: number;
+  maxItems?: number;
+}
+
+const metaOf = (schema: z.core.$ZodType) => (z.globalRegistry.get(schema) ?? {}) as Meta;
+
+function textFields(schema: z.core.$ZodType, path: readonly string[]): FormField[] {
+  if (schema instanceof z.ZodOptional) return textFields(schema.unwrap(), path);
+  const { min, max, multiline, maxItems } = metaOf(schema);
+  if (max !== undefined) return [{ path, min: min ?? 0, max, multiline: multiline ?? false }];
+  if (schema instanceof z.ZodObject) {
+    return Object.entries(schema.shape as Record<string, z.core.$ZodType>).flatMap(([key, value]) =>
+      textFields(value, [...path, key]),
+    );
+  }
+  if (schema instanceof z.ZodArray && maxItems !== undefined) {
+    return textFields(schema.element, path).map((field) => ({ ...field, maxLines: maxItems }));
+  }
+  return [];
+}
+
+export function sectionForm(type: z.infer<typeof sectionSchema>['type']): SectionForm {
+  const option = sectionSchema.options.find((entry) => entry.shape.type.value === type);
+  if (!option) throw new Error(`unknown section type ${type}`);
+  const items: z.ZodArray = option.shape.items;
+  const { minItems = 0, maxItems = 0 } = metaOf(items);
+  return {
+    content: textFields(option.shape.content, []),
+    item: textFields(items.element, []),
+    minItems,
+    maxItems,
+  };
+}

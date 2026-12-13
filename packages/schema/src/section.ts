@@ -42,7 +42,12 @@ const buttonText = line(0, LIMITS.buttonText).optional();
 const heading = { title, subtitle };
 
 const itemList = <T extends z.ZodType<{ id: string }>>(item: T, max: number) =>
-  z.array(item).min(1).max(max).refine(uniqueIds, 'repeats an id');
+  z
+    .array(item)
+    .min(1)
+    .max(max)
+    .refine(uniqueIds, 'repeats an id')
+    .meta({ minItems: 1, maxItems: max });
 
 const noItems = z.array(z.never()).max(0);
 
@@ -66,7 +71,10 @@ const plan = z.strictObject({
   name: line(1, LIMITS.planName),
   price,
   period: z.enum(PERIODS),
-  features: z.array(line(1, LIMITS.planFeature)).max(LIMITS.planFeatures),
+  features: z
+    .array(line(1, LIMITS.planFeature))
+    .max(LIMITS.planFeatures)
+    .meta({ maxItems: LIMITS.planFeatures }),
   highlighted: z.boolean(),
   button,
 });
@@ -78,7 +86,8 @@ const plans = itemList(plan, LIMITS.plans)
       new Set(list.flatMap((entry) => (entry.price.type === 'amount' ? entry.price.currency : [])))
         .size <= 1,
     'mixes currencies',
-  );
+  )
+  .meta({ minItems: 1, maxItems: LIMITS.plans });
 
 const question = z.strictObject({
   id,

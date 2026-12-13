@@ -3,7 +3,14 @@ import { z } from 'zod';
 const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u;
 const MULTI_LINE_FORBIDDEN = /[^\P{Cc}\n]|[\p{Cs}\p{Zl}\p{Zp}]/u;
 
-function textField(min: number, max: number, forbidden: RegExp) {
+export interface TextRule {
+  min: number;
+  max: number;
+  multiline: boolean;
+}
+
+function textField(min: number, max: number, multiline: boolean) {
+  const forbidden = multiline ? MULTI_LINE_FORBIDDEN : SINGLE_LINE_FORBIDDEN;
   return z
     .string()
     .normalize('NFC')
@@ -15,12 +22,13 @@ function textField(min: number, max: number, forbidden: RegExp) {
       },
       `must have ${String(min)} to ${String(max)} characters`,
     )
-    .refine((value) => !forbidden.test(value), 'has a forbidden character');
+    .refine((value) => !forbidden.test(value), 'has a forbidden character')
+    .meta({ min, max, multiline } satisfies TextRule);
 }
 
-export const line = (min: number, max: number) => textField(min, max, SINGLE_LINE_FORBIDDEN);
+export const line = (min: number, max: number) => textField(min, max, false);
 
-export const paragraph = (min: number, max: number) => textField(min, max, MULTI_LINE_FORBIDDEN);
+export const paragraph = (min: number, max: number) => textField(min, max, true);
 
 export const id = z.string().regex(/^[a-z0-9]{10,24}$/);
 
