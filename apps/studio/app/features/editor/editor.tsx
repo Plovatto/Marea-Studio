@@ -4,6 +4,7 @@ import { Button } from '@marea/ui';
 import { useState } from 'react';
 import { useStore } from 'zustand';
 import { createSection } from '../../lib/sections.ts';
+import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
 import { Inspector } from './inspector.tsx';
@@ -13,8 +14,10 @@ import {
   newSectionId,
   removeSection,
   renameSection,
+  setTheme,
   toggleHidden,
 } from './ops.ts';
+import { PanelTabs } from './panel-tabs.tsx';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import { useAutosave } from './use-autosave.ts';
@@ -46,6 +49,7 @@ export function Editor({ locale, name, site: initial, rev, send }: Readonly<Edit
   const history = useStore(store.temporal);
   const status = useAutosave(store, rev, send);
   const [announcement, setAnnouncement] = useState('');
+  const [tab, setTab] = useState('page');
 
   const move = (id: string, to: number) => {
     change((current) => moveSection(current, id, to));
@@ -157,11 +161,38 @@ export function Editor({ locale, name, site: initial, rev, send }: Readonly<Edit
                 {t(locale, 'siteFull')}
               </p>
             ) : null}
-            <SectionList
-              locale={locale}
-              sections={site.sections}
-              selectedId={selectedId}
-              actions={actions}
+            <PanelTabs
+              label={t(locale, 'panels')}
+              selected={tab}
+              onSelect={setTab}
+              tabs={[
+                {
+                  id: 'page',
+                  label: t(locale, 'tabPage'),
+                  content: (
+                    <SectionList
+                      locale={locale}
+                      sections={site.sections}
+                      selectedId={selectedId}
+                      actions={actions}
+                    />
+                  ),
+                },
+                {
+                  id: 'appearance',
+                  label: t(locale, 'tabAppearance'),
+                  content: (
+                    <AppearancePanel
+                      locale={locale}
+                      theme={site.theme}
+                      onChange={(key, value, editing) => {
+                        change((current) => setTheme(current, key, value), editing);
+                      }}
+                      onDone={endEdit}
+                    />
+                  ),
+                },
+              ]}
             />
           </aside>
           <Canvas site={site} selectedId={selectedId} onSelect={select} />

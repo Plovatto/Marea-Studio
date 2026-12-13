@@ -7,7 +7,10 @@ import { Editor, sendDraft } from '../features/editor/index.ts';
 import { loadEditor } from '../sites/draft.server.ts';
 import type { Route } from './+types/editor.ts';
 
-export const links = () => [{ rel: 'stylesheet', href: blocksStylesUrl }];
+export const links = () => [
+  { rel: 'stylesheet', href: blocksStylesUrl },
+  { rel: 'stylesheet', href: '/fontes.css' },
+];
 
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   loadEditor(session.user.id, params.siteId ?? ''),

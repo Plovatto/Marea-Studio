@@ -1,0 +1,15 @@
+import { FONT_CHOICES, fontStylesheet } from '@marea/blocks';
+import { guarded } from '../auth/guard.server.ts';
+
+const stylesheet = fontStylesheet(FONT_CHOICES);
+
+export const loader = guarded(
+  'public',
+  () =>
+    new Response(stylesheet, {
+      headers: {
+        'content-type': 'text/css; charset=utf-8',
+        'cache-control': 'public, max-age=3600',
+      },
+    }),
+);
