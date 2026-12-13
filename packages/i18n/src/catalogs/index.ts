@@ -2,3 +2,4 @@ export { blocks } from './blocks.ts';
 export { emails } from './emails.ts';
 export { errors } from './errors.ts';
 export { studio } from './studio.ts';
+export { templates } from './templates.ts';

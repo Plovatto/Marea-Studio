@@ -1,4 +1,4 @@
-export { siteNameSchema, slugSchema } from './address.ts';
+export { isReservedSlug, siteNameSchema, slugSchema } from './address.ts';
 export { color as colorSchema } from './fields.ts';
 export * from './enums.ts';
 export { LIMITS } from './limits.ts';

@@ -1,23 +1,48 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { Button } from '@marea/ui';
-import { Form, type LoaderFunctionArgs } from 'react-router';
+import { Form, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
+import { CreateSiteForm } from '../components/create-site-form.tsx';
 import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { guarded } from '../auth/guard.server.ts';
+import { addressOf } from '../sites/address.ts';
+import { createFromForm, sitesOf } from '../sites/sites.server.ts';
 import type { Route } from './+types/home.ts';
 
 const t = createTranslator(studio);
 
-export const loader = guarded('authenticated', (_args: LoaderFunctionArgs, session) => ({
+const STATUS = { draft: 'statusDraft', published: 'statusPublished' } as const;
+
+export const loader = guarded('authenticated', async (_args: LoaderFunctionArgs, session) => ({
   email: session.user.email,
+  sites: await sitesOf(session.user.id),
 }));
 
-export default function Home({ loaderData }: Route.ComponentProps) {
+export const action = guarded('authenticated', ({ request }: ActionFunctionArgs, session) =>
+  createFromForm(request, session.user.id),
+);
+
+export default function Home({ loaderData, actionData }: Route.ComponentProps) {
   const locale = useLocale();
 
   return (
     <Page>
+      <h1 className="font-display text-2xl font-[560]">{t(locale, 'mySites')}</h1>
+      {loaderData.sites.length === 0 ? (
+        <p>{t(locale, 'noSites')}</p>
+      ) : (
+        <ul className="grid gap-3">
+          {loaderData.sites.map((site) => (
+            <li key={site.id} className="grid gap-1 rounded-lg border border-line p-4">
+              <strong className="break-words">{site.name}</strong>
+              <span className="text-sm break-all">{addressOf(site.slug)}</span>
+              <span className="text-sm">{t(locale, STATUS[site.status])}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <CreateSiteForm state={actionData} />
       <p>{t(locale, 'signedInAs', { email: loaderData.email })}</p>
       <Form method="post" action="/sair" reloadDocument className="grid">
         <Button type="submit" variant="secondary">

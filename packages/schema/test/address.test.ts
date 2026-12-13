@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { siteNameSchema, slugSchema } from '../src/index.ts';
+import { isReservedSlug, siteNameSchema, slugSchema } from '../src/index.ts';
 
 describe('slug', () => {
   it.each(['abc', 'a1-b2', 'x'.repeat(32), '123'])('accepts %s', (slug) => {
@@ -21,6 +21,13 @@ describe('slug', () => {
     '',
   ])('rejects %j', (slug) => {
     expect(slugSchema.safeParse(slug).success).toBe(false);
+  });
+});
+
+describe('reserved slug', () => {
+  it('tells reserved names apart', () => {
+    expect(isReservedSlug('www')).toBe(true);
+    expect(isReservedSlug('loja')).toBe(false);
   });
 });
 

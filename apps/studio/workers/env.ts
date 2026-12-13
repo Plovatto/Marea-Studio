@@ -15,6 +15,7 @@ const schema = envSchema({
   EMAIL_FROM: text,
   TURNSTILE_SITE_KEY: text,
   TURNSTILE_SECRET_KEY: text,
+  MAX_SITES_PER_OWNER: z.coerce.number().int().min(1).max(100).default(3),
   MASTER_ENCRYPTION_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
 });

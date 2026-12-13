@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Added
 
 - Monorepo with pnpm workspaces and Turborepo.
+- Site list on the studio home: create a site from a name and an address, with live availability, default texts in the owner's language and a limit of 3 sites per account.
 - Strict TypeScript base config, ESLint (type-aware, SonarJS) and Prettier.
 - CI on GitHub Actions: format, lint, typecheck, test and build.
 - Code health checks in CI: dead code (`knip`), copied code (`jscpd`) and architecture rules (`dependency-cruiser`).

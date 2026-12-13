@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeSlug, getSite, purgeExpiredSlugs } from '../src/index.ts';
+import { changeSlug, getSite, isSlugFree, purgeExpiredSlugs } from '../src/index.ts';
 import { ana, bia, clock, create, DAY, DB, START, useSite } from './setup.ts';
 
 const current = useSite('antigo');
@@ -63,5 +63,20 @@ describe('slug change', () => {
     await change('novo');
     expect(await purgeExpiredSlugs(DB, START + 30 * DAY - 1)).toBe(0);
     expect(await purgeExpiredSlugs(DB, START + 30 * DAY)).toBe(1);
+  });
+});
+
+describe('slug availability', () => {
+  it('follows the current slug and the 30 day hold', async () => {
+    const created = await create(ana(), 'primeiro');
+    expect(await isSlugFree(bia(), 'primeiro')).toBe(false);
+    expect(await isSlugFree(bia(), 'segundo')).toBe(true);
+
+    await changeSlug(ana(), created.id, 'segundo');
+    expect(await isSlugFree(bia(), 'primeiro')).toBe(false);
+
+    clock.now += 30 * DAY;
+    expect(await isSlugFree(bia(), 'primeiro')).toBe(true);
+    expect(await isSlugFree(bia(), 'segundo')).toBe(false);
   });
 });

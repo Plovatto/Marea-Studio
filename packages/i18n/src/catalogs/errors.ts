@@ -16,6 +16,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Pedido inválido. Recarregue a página e tente de novo.',
       'request.forbidden': 'Este pedido não foi permitido.',
       'error.unexpected': 'Algo deu errado. Tente de novo.',
+      'name.invalid': 'Informe um nome com até 60 caracteres.',
+      'slug.invalid':
+        'Use de 3 a 32 letras minúsculas, números ou hífens, sem hífen no início, no fim ou repetido.',
+      'slug.reserved': 'Este endereço é reservado. Escolha outro.',
+      'slug.taken': 'Este endereço já está em uso. Escolha outro.',
+      'site.limit_reached': 'Você já tem {max} sites, o limite do seu plano.',
     },
     en: {
       'email.invalid': 'Enter a valid e-mail.',
@@ -30,6 +36,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Invalid request. Reload the page and try again.',
       'request.forbidden': 'This request is not allowed.',
       'error.unexpected': 'Something went wrong. Try again.',
+      'name.invalid': 'Enter a name with up to 60 characters.',
+      'slug.invalid':
+        'Use 3 to 32 lowercase letters, numbers or hyphens, with no hyphen at the start, at the end or twice in a row.',
+      'slug.reserved': 'This address is reserved. Choose another one.',
+      'slug.taken': 'This address is already in use. Choose another one.',
+      'site.limit_reached': 'You already have {max} sites, the limit of your plan.',
     },
     es: {
       'email.invalid': 'Escribe un correo válido.',
@@ -44,6 +56,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Solicitud no válida. Recarga la página e inténtalo de nuevo.',
       'request.forbidden': 'Esta solicitud no está permitida.',
       'error.unexpected': 'Algo ha fallado. Inténtalo de nuevo.',
+      'name.invalid': 'Escribe un nombre de hasta 60 caracteres.',
+      'slug.invalid':
+        'Usa de 3 a 32 letras minúsculas, números o guiones, sin guion al inicio, al final ni repetido.',
+      'slug.reserved': 'Esta dirección está reservada. Elige otra.',
+      'slug.taken': 'Esta dirección ya está en uso. Elige otra.',
+      'site.limit_reached': 'Ya tienes {max} sitios, el límite de tu plan.',
     },
     fr: {
       'email.invalid': 'Saisissez un e-mail valide.',
@@ -60,6 +78,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Demande non valide. Rechargez la page et réessayez.',
       'request.forbidden': "Cette demande n'est pas autorisée.",
       'error.unexpected': "Une erreur s'est produite. Réessayez.",
+      'name.invalid': 'Saisissez un nom de 60 caractères maximum.',
+      'slug.invalid':
+        'Utilisez 3 à 32 lettres minuscules, chiffres ou tirets, sans tiret au début, à la fin ni doublé.',
+      'slug.reserved': 'Cette adresse est réservée. Choisissez-en une autre.',
+      'slug.taken': 'Cette adresse est déjà utilisée. Choisissez-en une autre.',
+      'site.limit_reached': 'Vous avez déjà {max} sites, la limite de votre offre.',
     },
     de: {
       'email.invalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
@@ -77,6 +101,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Ungültige Anfrage. Laden Sie die Seite neu und versuchen Sie es erneut.',
       'request.forbidden': 'Diese Anfrage ist nicht erlaubt.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
+      'name.invalid': 'Geben Sie einen Namen mit höchstens 60 Zeichen ein.',
+      'slug.invalid':
+        'Verwenden Sie 3 bis 32 Kleinbuchstaben, Ziffern oder Bindestriche, ohne Bindestrich am Anfang, am Ende oder doppelt.',
+      'slug.reserved': 'Diese Adresse ist reserviert. Wählen Sie eine andere.',
+      'slug.taken': 'Diese Adresse ist bereits vergeben. Wählen Sie eine andere.',
+      'site.limit_reached': 'Sie haben bereits {max} Websites, das Limit Ihres Tarifs.',
     },
     it: {
       'email.invalid': 'Inserisci una e-mail valida.',
@@ -92,6 +122,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Richiesta non valida. Ricarica la pagina e riprova.',
       'request.forbidden': 'Questa richiesta non è consentita.',
       'error.unexpected': 'Qualcosa è andato storto. Riprova.',
+      'name.invalid': 'Inserisci un nome di massimo 60 caratteri.',
+      'slug.invalid':
+        'Usa da 3 a 32 lettere minuscole, numeri o trattini, senza trattino all’inizio, alla fine o doppio.',
+      'slug.reserved': 'Questo indirizzo è riservato. Scegline un altro.',
+      'slug.taken': 'Questo indirizzo è già in uso. Scegline un altro.',
+      'site.limit_reached': 'Hai già {max} siti, il limite del tuo piano.',
     },
     nl: {
       'email.invalid': 'Vul een geldig e-mailadres in.',
@@ -108,6 +144,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Ongeldige aanvraag. Laad de pagina opnieuw en probeer het nog eens.',
       'request.forbidden': 'Deze aanvraag is niet toegestaan.',
       'error.unexpected': 'Er ging iets mis. Probeer het opnieuw.',
+      'name.invalid': 'Vul een naam van maximaal 60 tekens in.',
+      'slug.invalid':
+        'Gebruik 3 tot 32 kleine letters, cijfers of koppeltekens, zonder koppelteken aan het begin, aan het einde of dubbel.',
+      'slug.reserved': 'Dit adres is gereserveerd. Kies een ander.',
+      'slug.taken': 'Dit adres is al in gebruik. Kies een ander.',
+      'site.limit_reached': 'U hebt al {max} sites, de limiet van uw abonnement.',
     },
     pl: {
       'email.invalid': 'Podaj poprawny adres e-mail.',
@@ -123,6 +165,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Nieprawidłowe żądanie. Odśwież stronę i spróbuj ponownie.',
       'request.forbidden': 'To żądanie nie jest dozwolone.',
       'error.unexpected': 'Coś poszło nie tak. Spróbuj ponownie.',
+      'name.invalid': 'Podaj nazwę do 60 znaków.',
+      'slug.invalid':
+        'Użyj od 3 do 32 małych liter, cyfr lub łączników, bez łącznika na początku, na końcu ani podwójnego.',
+      'slug.reserved': 'Ten adres jest zarezerwowany. Wybierz inny.',
+      'slug.taken': 'Ten adres jest już zajęty. Wybierz inny.',
+      'site.limit_reached': 'Masz już {max} strony, to limit Twojego planu.',
     },
     tr: {
       'email.invalid': 'Geçerli bir e-posta girin.',
@@ -138,6 +186,12 @@ export const errors = defineCatalog({
       'request.invalid': 'Geçersiz istek. Sayfayı yenileyip tekrar deneyin.',
       'request.forbidden': 'Bu isteğe izin verilmiyor.',
       'error.unexpected': 'Bir sorun oluştu. Tekrar deneyin.',
+      'name.invalid': 'En fazla 60 karakterlik bir ad girin.',
+      'slug.invalid':
+        '3–32 küçük harf, rakam veya tire kullanın; başta, sonda veya art arda tire olmasın.',
+      'slug.reserved': 'Bu adres ayrılmış. Başka bir adres seçin.',
+      'slug.taken': 'Bu adres kullanımda. Başka bir adres seçin.',
+      'site.limit_reached': 'Planınızın sınırı olan {max} siteye ulaştınız.',
     },
     ja: {
       'email.invalid': '有効なメールアドレスを入力してください。',
@@ -153,6 +207,12 @@ export const errors = defineCatalog({
       'request.invalid': '無効なリクエストです。ページを再読み込みして、もう一度お試しください。',
       'request.forbidden': 'このリクエストは許可されていません。',
       'error.unexpected': '問題が発生しました。もう一度お試しください。',
+      'name.invalid': '60文字以内で名前を入力してください。',
+      'slug.invalid':
+        '3〜32文字の英小文字、数字、ハイフンを使ってください。先頭と末尾のハイフン、連続するハイフンは使えません。',
+      'slug.reserved': 'このアドレスは予約されています。別のものを選んでください。',
+      'slug.taken': 'このアドレスは使われています。別のものを選んでください。',
+      'site.limit_reached': 'プランの上限である{max}件のサイトがすでにあります。',
     },
     ko: {
       'email.invalid': '올바른 이메일을 입력하세요.',
@@ -167,6 +227,12 @@ export const errors = defineCatalog({
       'request.invalid': '잘못된 요청입니다. 페이지를 새로 고친 후 다시 시도하세요.',
       'request.forbidden': '허용되지 않는 요청입니다.',
       'error.unexpected': '문제가 발생했습니다. 다시 시도하세요.',
+      'name.invalid': '60자 이내의 이름을 입력해 주세요.',
+      'slug.invalid':
+        '3~32자의 영문 소문자, 숫자, 하이픈을 사용해 주세요. 처음과 끝, 연속 하이픈은 안 됩니다.',
+      'slug.reserved': '예약된 주소입니다. 다른 주소를 선택해 주세요.',
+      'slug.taken': '이미 사용 중인 주소입니다. 다른 주소를 선택해 주세요.',
+      'site.limit_reached': '이미 요금제 한도인 {max}개의 사이트가 있습니다.',
     },
     'zh-Hans': {
       'email.invalid': '请输入有效的邮箱地址。',
@@ -181,6 +247,12 @@ export const errors = defineCatalog({
       'request.invalid': '请求无效，请刷新页面后重试。',
       'request.forbidden': '不允许执行此请求。',
       'error.unexpected': '出了点问题，请重试。',
+      'name.invalid': '请输入不超过60个字符的名称。',
+      'slug.invalid':
+        '请使用3到32个小写字母、数字或连字符，开头、结尾不能是连字符，也不能连续使用。',
+      'slug.reserved': '该地址为保留地址，请换一个。',
+      'slug.taken': '该地址已被使用，请换一个。',
+      'site.limit_reached': '您已有 {max} 个网站，达到套餐上限。',
     },
   },
 });
