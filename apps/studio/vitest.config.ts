@@ -27,5 +27,5 @@ export default workerTestConfig(
     },
   },
   [reactRouter()],
-  { testTimeout: 30_000 },
+  { testTimeout: 30_000, include: ['test/**/*.test.ts'] },
 );
