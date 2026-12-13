@@ -2,7 +2,9 @@ import type { Site } from '@marea/schema';
 import { Benefits } from './benefits.tsx';
 import { pagePalette } from './colors.ts';
 import { Cta } from './cta.tsx';
+import { Faq } from './faq.tsx';
 import { Hero } from './hero.tsx';
+import { Pricing } from './pricing.tsx';
 import { SectionFrame } from './section-frame.tsx';
 import { Steps } from './steps.tsx';
 import { themeVariables, type Variables } from './theme.ts';
@@ -16,7 +18,7 @@ export class UnknownSectionError extends Error {
   }
 }
 
-function content(section: Section, site: Site) {
+function content(section: Section, site: Site, lang: Site['i18n']['main']) {
   switch (section.type) {
     case 'hero':
       return <Hero section={section} site={site} />;
@@ -27,8 +29,9 @@ function content(section: Section, site: Site) {
     case 'how_it_works':
       return <Steps section={section} site={site} />;
     case 'pricing':
+      return <Pricing section={section} site={site} lang={lang} />;
     case 'faq':
-      return null;
+      return <Faq section={section} site={site} />;
     default:
       throw new UnknownSectionError((section as { type: string }).type);
   }
@@ -64,7 +67,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main']) {
           pageBg={theme.pageBg}
           align={alignment(section)}
         >
-          {content(section, site)}
+          {content(section, site, lang)}
         </SectionFrame>
       ))}
     </div>
