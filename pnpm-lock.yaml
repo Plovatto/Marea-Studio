@@ -263,6 +263,18 @@ importers:
 
   apps/sites:
     dependencies:
+      '@marea/blocks':
+        specifier: workspace:*
+        version: link:../../packages/blocks
+      '@marea/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@marea/schema':
+        specifier: workspace:*
+        version: link:../../packages/schema
+      '@marea/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@marea/worker-kit':
         specifier: workspace:*
         version: link:../../packages/worker-kit

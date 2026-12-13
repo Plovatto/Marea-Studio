@@ -48,3 +48,15 @@ describe('security headers', () => {
     );
   });
 });
+
+describe('public page headers', () => {
+  it('drops the inline script source and takes a referrer policy', () => {
+    const response = secured({
+      inlineScripts: false,
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    });
+
+    expect(directives(response)).toContain("script-src 'self'");
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+  });
+});

@@ -6,10 +6,14 @@
     "dev": "react-router dev",
     "build": "react-router build",
     "typegen": "react-router typegen",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p client",
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "@marea/blocks": "workspace:*",
+    "@marea/i18n": "workspace:*",
+    "@marea/schema": "workspace:*",
+    "@marea/ui": "workspace:*",
     "@marea/worker-kit": "workspace:*",
     "isbot": "catalog:",
     "react": "catalog:",

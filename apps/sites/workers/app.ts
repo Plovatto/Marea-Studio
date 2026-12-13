@@ -7,4 +7,5 @@ parseEnv(env);
 export default createWorker(
   () => import('virtual:react-router/server-build'),
   import.meta.env.MODE,
+  { inlineScripts: false, referrerPolicy: 'strict-origin-when-cross-origin' },
 );

@@ -3,14 +3,17 @@ export interface SecurityOptions {
   frames?: readonly string[];
   forms?: readonly string[];
   development?: boolean;
+  inlineScripts?: false;
+  referrerPolicy?: string;
 }
 
 function policy(nonce: string, options: SecurityOptions) {
   const { scripts = [], frames = [], forms = [], development = false } = options;
-  const inline = development ? "'unsafe-inline'" : `'nonce-${nonce}'`;
+  const production = options.inlineScripts === false ? [] : [`'nonce-${nonce}'`];
+  const inline = development ? ["'unsafe-inline'"] : production;
   return [
     ["default-src 'none'"],
-    ["script-src 'self'", inline, ...scripts],
+    ["script-src 'self'", ...inline, ...scripts],
     ["style-src 'self'", ...(development ? ["'unsafe-inline'"] : [])],
     ["connect-src 'self'", ...(development ? ['ws:'] : [])],
     ["img-src 'self' data:"],
@@ -33,7 +36,7 @@ export function withSecurityHeaders(
   secured.headers.set('content-security-policy', policy(nonce, options));
   secured.headers.set('x-content-type-options', 'nosniff');
   secured.headers.set('x-frame-options', 'DENY');
-  secured.headers.set('referrer-policy', 'same-origin');
+  secured.headers.set('referrer-policy', options.referrerPolicy ?? 'same-origin');
   secured.headers.set('strict-transport-security', 'max-age=31536000; includeSubDomains');
   return secured;
 }
