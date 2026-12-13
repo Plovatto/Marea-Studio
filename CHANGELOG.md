@@ -22,6 +22,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `http` package: the single outbound client with a host allow-list.
 - `email` package: Resend sender, local dev sender and the login code e-mail in 6 locales.
 - `blocks` package: renders the hero and final call sections of a site with its theme, button and card styles, backgrounds and dividers.
+- `blocks` package: renders the benefits and how it works sections with their variants.
 
 ### Fixed
 
