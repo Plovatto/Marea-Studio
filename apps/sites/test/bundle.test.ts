@@ -7,11 +7,12 @@ const bundle = import.meta.glob<string>('../build/**/*.js', {
 });
 
 describe('published sites bundle', () => {
-  it('does not include the visual editor', () => {
+  it('does not include editor code', () => {
     const files = Object.entries(bundle);
-    const withEditor = files.filter(([, code]) => /data-puck|puckeditor/i.test(code));
+    const editorOnly = /data-puck|puckeditor|addressAvailable|drizzle|better-auth/i;
+    const withEditor = files.filter(([, code]) => editorOnly.test(code));
 
-    expect(files.length).toBeGreaterThan(0);
+    expect(files.some(([path]) => path.includes('/client/'))).toBe(true);
     expect(withEditor.map(([path]) => path)).toEqual([]);
   });
 });

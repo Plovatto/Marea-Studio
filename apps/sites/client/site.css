@@ -1,0 +1,19 @@
+@import '@marea/blocks/styles.css';
+@import '@marea/ui/cjk.css';
+
+body {
+  margin: 0;
+}
+
+.page-message {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 20vh 24px;
+  font-family: var(--marea-cjk, system-ui, sans-serif);
+  text-align: center;
+}
+
+.page-brand {
+  font-weight: 700;
+  color: #0e6e78;
+}

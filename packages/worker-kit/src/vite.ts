@@ -5,7 +5,11 @@ import { defineConfig, type PluginOption } from 'vite';
 export function appViteConfig(port: number, plugins: PluginOption[] = []) {
   return defineConfig({
     plugins: [
-      cloudflare({ viteEnvironment: { name: 'ssr' }, inspectorPort: port + 4000 }),
+      cloudflare({
+        viteEnvironment: { name: 'ssr' },
+        inspectorPort: port + 4000,
+        persistState: { path: '../../.wrangler/state' },
+      }),
       reactRouter(),
       ...plugins,
     ],

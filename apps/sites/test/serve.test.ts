@@ -1,0 +1,201 @@
+import { env } from 'cloudflare:workers';
+import { assertCpuBudget } from '@marea/worker-kit/testing';
+import { beforeAll, describe, expect, it } from 'vitest';
+import example from '../../../packages/schema/examples/basic-site.json';
+import { sitePage } from '../app/page/documents.ts';
+import { jsonForScript } from '../app/page/html.ts';
+import worker from '../workers/app.ts';
+
+const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
+
+const hostile = `</script><script>alert("x")</script>&'`;
+const site = { ...example, meta: { ...example.meta, title: hostile, description: hostile } };
+
+async function publish(slug: string, json: string | null = JSON.stringify(site)) {
+  await SITE_HOSTS.put(`host:${slug}.plovatto.dev`, `id-${slug}`);
+  if (json !== null) await BUCKET.put(`sites/id-${slug}/published.json`, json);
+}
+
+const request = (url: string, headers: Record<string, string> = {}, method = 'GET') =>
+  worker.fetch(new Request(url, { headers, method }));
+
+const visit = (slug: string, headers?: Record<string, string>) =>
+  request(`https://${slug}.plovatto.dev/`, headers);
+
+const dataOf = (html: string) =>
+  /<script type="application\/json" id="site-data">(.*?)<\/script>/s.exec(html)?.[1] ?? '';
+
+describe('published site', () => {
+  beforeAll(() => publish('loja'));
+
+  it('answers with the head of the site and a translated noscript', async () => {
+    const response = await visit('loja');
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(html).toContain(`<html lang="${example.i18n.main}">`);
+    expect(html).toContain('property="og:url" content="https://loja.plovatto.dev/"');
+    expect(html).toContain('<noscript>');
+    expect(html).not.toContain('noindex');
+  });
+
+  it('keeps hostile content as data and escapes the head', async () => {
+    const html = await (await visit('loja')).text();
+    const data = dataOf(html);
+
+    expect(html).not.toContain('<script>alert');
+    expect(html).toContain('<title>&lt;/script&gt;&lt;script&gt;alert(&quot;x&quot;)');
+    expect(data).not.toContain('<');
+    expect(data).toContain(String.raw`\u003c/script>`);
+    expect(JSON.parse(data)).toEqual(site);
+  });
+
+  it('sends strict headers and a short cache', async () => {
+    const response = await visit('loja');
+    const policy = response.headers.get('content-security-policy') ?? '';
+
+    expect(policy.split('; ')).toEqual(
+      expect.arrayContaining([
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "font-src 'self'",
+        "frame-ancestors 'none'",
+      ]),
+    );
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=30');
+    expect(response.headers.get('etag')).toMatch(/^"[0-9a-f]{64}"$/);
+  });
+
+  it.each([
+    (etag: string) => etag,
+    (etag: string) => `W/${etag}`,
+    (etag: string) => `"other", ${etag}`,
+  ])('answers 304 to a matching If-None-Match', async (header) => {
+    const etag = (await visit('loja')).headers.get('etag') ?? '';
+
+    const response = await visit('loja', { 'if-none-match': header(etag) });
+
+    expect(response.status).toBe(304);
+    expect(await response.text()).toBe('');
+  });
+
+  it('answers HEAD without a body and refuses other methods', async () => {
+    const head = await request('https://loja.plovatto.dev/', {}, 'HEAD');
+    const post = await request('https://loja.plovatto.dev/', {}, 'POST');
+
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe('');
+    expect(post.status).toBe(405);
+  });
+
+  it('keeps serving the cached page for a moment after a republication', async () => {
+    await publish('cache');
+    const first = await (await visit('cache')).text();
+    await publish('cache', JSON.stringify(example));
+
+    expect(await (await visit('cache')).text()).toBe(first);
+  });
+});
+
+describe('data escaping', () => {
+  it.each([0x2028, 0x2029])('writes the separator %i as an escape', (code) => {
+    const json = JSON.stringify({ text: String.fromCodePoint(code) });
+
+    const escaped = jsonForScript(json);
+
+    expect(escaped).not.toContain(String.fromCodePoint(code));
+    expect(JSON.parse(escaped)).toEqual(JSON.parse(json));
+  });
+});
+
+describe('missing site', () => {
+  beforeAll(async () => {
+    await publish('loja');
+    await publish('rascunho', null);
+    await publish('app');
+  });
+
+  it.each([
+    'https://nada.plovatto.dev/',
+    'https://rascunho.plovatto.dev/',
+    'https://app.plovatto.dev/',
+    'https://plovatto.dev/',
+    'https://loja.localhost/',
+    'https://loja.plovatto.dev/other',
+  ])('answers a translated 404 for %s', async (url) => {
+    const response = await request(url, { 'accept-language': 'fr-FR,fr;q=0.9' });
+    const html = await response.text();
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(html).toContain('<html lang="fr">');
+    expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(html).toContain('Site introuvable');
+  });
+
+  it.each(['{', '{"schemaVersion":1}'])('answers 500 to the broken content %s', async (json) => {
+    const slug = `quebrado${String(json.length)}`;
+    await publish(slug, json);
+
+    const response = await visit(slug, { 'accept-language': 'en' });
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).toContain('The site could not be opened');
+  });
+});
+
+describe('font stylesheet', () => {
+  const fonts = (query: string) => request(`https://loja.plovatto.dev/_fonts.css?${query}`);
+
+  it('declares only the chosen families', async () => {
+    const response = await fonts('family=Inter&family=Lora');
+    const css = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/css; charset=utf-8');
+    expect(css).toContain("font-family:'Inter'");
+    expect(css).toContain("font-family:'Lora'");
+    expect(css).not.toContain('Caveat');
+  });
+
+  it.each(['', 'family=Comic', 'family=Inter&family=Lora&family=Syne'])(
+    'refuses %j',
+    async (query) => {
+      expect((await fonts(query)).status).toBe(404);
+    },
+  );
+});
+
+describe('CPU budget', () => {
+  it('renders the largest site within the budget', async () => {
+    const answers = Array.from({ length: 20 }, (_, index) => ({
+      id: `question${String(index).padStart(4, '0')}`,
+      question: 'q'.repeat(160),
+      answer: 'a'.repeat(1000),
+    }));
+    const faq = example.sections.find((section) => section.type === 'faq');
+    const large = {
+      ...example,
+      nav: { ...example.nav, links: [], button: { ...example.nav.button } },
+      sections: [
+        ...example.sections,
+        ...Array.from({ length: 9 }, (_, index) => ({
+          ...faq,
+          id: `largefaq${String(index).padStart(4, '0')}`,
+          items: answers,
+        })),
+      ],
+    };
+    const json = JSON.stringify(large);
+
+    expect(json.length).toBeGreaterThan(200 * 1024);
+    expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
+    await expect(
+      assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
+    ).resolves.toBeUndefined();
+  });
+});

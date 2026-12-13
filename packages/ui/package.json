@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./assets": "./src/assets.ts",
+    "./cjk.css": "./src/cjk.css",
     "./marea-symbol.svg": "./brand/marea-symbol.svg"
   },
   "scripts": {
