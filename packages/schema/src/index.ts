@@ -1,5 +1,6 @@
 export { isReservedSlug, siteNameSchema, slugSchema } from './address.ts';
-export { color as colorSchema } from './fields.ts';
+export { color as colorSchema, type TextRule } from './fields.ts';
+export { sectionForm, type FormField, type SectionForm } from './form.ts';
 export * from './enums.ts';
 export { LIMITS } from './limits.ts';
 export { sectionSchema } from './section.ts';

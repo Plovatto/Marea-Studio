@@ -3,3 +3,4 @@ export { Button } from './controls/button.tsx';
 export { ColorInput } from './controls/color-input.tsx';
 export { Field } from './controls/field.tsx';
 export { Select } from './controls/select.tsx';
+export { TextArea } from './controls/text-area.tsx';
