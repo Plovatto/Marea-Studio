@@ -1,7 +1,10 @@
+import { createTranslator, studio } from '@marea/i18n';
 import { describe, expect, it, vi } from 'vitest';
 import { cookiesOf, DB, get, lastCode, outbox, post, useApp, useCode } from './setup.ts';
 
 useApp();
+
+const t = createTranslator(studio);
 
 const COOKIE = '__Host-marea.locale';
 const cookieFor = (locale: string) => `${COOKIE}=${locale}`;
@@ -159,6 +162,40 @@ describe('language at sign in', () => {
     await signIn(cookieFor('ja'), 'en');
 
     expect(await saved()).toEqual({ locale: 'ja', source: 'chosen' });
+  });
+});
+
+describe('translated screens', () => {
+  const page = async (path: string, cookie: string) => (await get(path, cookie)).text();
+
+  it('shows the sign in page in the locale of the visitor', async () => {
+    const html = await page('/entrar', cookieFor('de'));
+
+    for (const key of ['signInTitle', 'emailLabel', 'sendCode', 'google'] as const)
+      expect(html).toContain(t('de', key));
+  });
+
+  it('shows the code step in the locale of the visitor', async () => {
+    const response = await post(
+      '/entrar',
+      { intent: 'send', email: 'ana@example.com', 'cf-turnstile-response': 'token' },
+      { cookie: cookieFor('de') },
+    );
+    const html = await response.text();
+
+    expect(html).toContain(t('de', 'codeSent', { email: 'ana@example.com' }));
+    for (const key of ['codeLabel', 'confirmCode', 'changeEmail'] as const)
+      expect(html).toContain(t('de', key));
+  });
+
+  it('shows the home page in the saved locale', async () => {
+    const cookie = cookiesOf(await signIn());
+    await store('de', 'chosen');
+
+    const html = await page('/', cookie);
+
+    expect(html).toContain(t('de', 'signedInAs', { email: 'ana@example.com' }));
+    expect(html).toContain(t('de', 'signOut'));
   });
 });
 

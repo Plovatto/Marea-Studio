@@ -29,7 +29,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 
   return (
     <Page>
-      <h1 className="font-display text-2xl font-[560]">{t('pt-BR', 'signInTitle')}</h1>
+      <h1 className="font-display text-2xl font-[560]">{t(locale, 'signInTitle')}</h1>
       {error ? (
         <p role="alert" data-error={error} className="font-semibold">
           {translateError(locale, error, state.params)}
@@ -39,7 +39,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
         <Form method="post" reloadDocument className="grid gap-3">
           <input type="hidden" name="intent" value="send" />
           <Field
-            label={t('pt-BR', 'emailLabel')}
+            label={t(locale, 'emailLabel')}
             name="email"
             type="email"
             autoComplete="email"
@@ -47,15 +47,15 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
           />
           <div className="cf-turnstile" data-sitekey={loaderData.siteKey} />
           <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
-          <Button type="submit">{t('pt-BR', 'sendCode')}</Button>
+          <Button type="submit">{t(locale, 'sendCode')}</Button>
         </Form>
       ) : (
         <Form method="post" reloadDocument className="grid gap-3">
-          <p>{t('pt-BR', 'codeSent', { email: state.email })}</p>
+          <p>{t(locale, 'codeSent', { email: state.email })}</p>
           <input type="hidden" name="intent" value="verify" />
           <input type="hidden" name="email" value={state.email} />
           <Field
-            label={t('pt-BR', 'codeLabel')}
+            label={t(locale, 'codeLabel')}
             name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -63,16 +63,16 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
             maxLength={6}
             required
           />
-          <Button type="submit">{t('pt-BR', 'confirmCode')}</Button>
+          <Button type="submit">{t(locale, 'confirmCode')}</Button>
           <a href="/entrar?reauth=1" className="underline">
-            {t('pt-BR', 'changeEmail')}
+            {t(locale, 'changeEmail')}
           </a>
         </Form>
       )}
       <Form method="post" reloadDocument className="grid">
         <input type="hidden" name="intent" value="google" />
         <Button type="submit" variant="secondary">
-          {t('pt-BR', 'google')}
+          {t(locale, 'google')}
         </Button>
       </Form>
       {state.email === undefined ? <LanguageSelect /> : null}
