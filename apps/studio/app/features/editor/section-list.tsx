@@ -8,6 +8,7 @@ import {
   type Section,
   type SectionType,
 } from '../../lib/sections.ts';
+import { MoveButtons } from './move-buttons.tsx';
 
 const t = createTranslator(studio);
 const sectionName = createTranslator(templates);
@@ -114,26 +115,14 @@ export function SectionList({ locale, sections, selectedId, actions }: Readonly<
               </button>
               {selected ? <NameField locale={locale} section={section} actions={actions} /> : null}
               <div className="flex flex-wrap gap-1">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={index === 0}
-                  onClick={() => {
-                    actions.move(section.id, index - 1);
+                <MoveButtons
+                  locale={locale}
+                  index={index}
+                  total={sections.length}
+                  onMove={(to) => {
+                    actions.move(section.id, to);
                   }}
-                >
-                  {t(locale, 'moveUp')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={index === sections.length - 1}
-                  onClick={() => {
-                    actions.move(section.id, index + 1);
-                  }}
-                >
-                  {t(locale, 'moveDown')}
-                </Button>
+                />
                 <Button
                   size="sm"
                   variant="secondary"

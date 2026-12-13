@@ -1,0 +1,96 @@
+import { LIMITS, sectionForm, sectionSchema, type Site } from '@marea/schema';
+import { createSection, type Section } from '../../lib/sections.ts';
+import { replaceSection } from './ops.ts';
+
+export type Item = Section['items'][number];
+export type Plan = Extract<Section, { type: 'pricing' }>['items'][number];
+type Currency = Extract<Plan['price'], { type: 'amount' }>['currency'];
+
+const AMOUNT = /^(\d{1,9})(?:[.,](\d{0,2}))?$/;
+const EURO_LANGUAGES = new Set(['es', 'fr', 'de', 'it', 'nl']);
+
+function editSection(site: Site, id: string, update: (section: Section) => unknown): Site {
+  return replaceSection(site, id, (section) => {
+    const parsed = sectionSchema.safeParse(update(section));
+    if (!parsed.success) return section;
+    return JSON.stringify(parsed.data) === JSON.stringify(section) ? section : parsed.data;
+  });
+}
+
+function withValue(target: object, path: readonly string[], value: unknown): object {
+  const [key, ...rest] = path;
+  if (key === undefined) return target;
+  const child = (target as Record<string, unknown>)[key];
+  return { ...target, [key]: rest.length ? withValue(child as object, rest, value) : value };
+}
+
+export const valueAt = (target: object, path: readonly string[]) =>
+  path.reduce<unknown>((value, key) => (value as Record<string, unknown>)[key], target);
+
+export const setContent = (site: Site, id: string, path: readonly string[], value: unknown) =>
+  editSection(site, id, (section) => ({
+    ...section,
+    content: withValue(section.content, path, value),
+  }));
+
+const editItems = (site: Site, id: string, update: (items: readonly Item[]) => readonly object[]) =>
+  editSection(site, id, (section) => ({ ...section, items: update(section.items) }));
+
+export const setItem = (
+  site: Site,
+  id: string,
+  itemId: string,
+  path: readonly string[],
+  value: unknown,
+) =>
+  editItems(site, id, (items) =>
+    items.map((item) => (item.id === itemId ? withValue(item, path, value) : item)),
+  );
+
+export const addItem = (site: Site, id: string, itemId: string) =>
+  editSection(site, id, (section) => {
+    if (section.items.length >= sectionForm(section.type).maxItems) return section;
+    const [template] = createSection(section.type, section.id, site.i18n.main).items;
+    return { ...section, items: [...section.items, { ...template, id: itemId }] };
+  });
+
+export const removeItem = (site: Site, id: string, itemId: string) =>
+  editItems(site, id, (items) => items.filter((item) => item.id !== itemId));
+
+export const moveItem = (site: Site, id: string, itemId: string, to: number) =>
+  editItems(site, id, (items) => {
+    const from = items.findIndex((item) => item.id === itemId);
+    const item = items[from];
+    if (!item) return items;
+    const target = Math.min(Math.max(to, 0), items.length - 1);
+    return items.toSpliced(from, 1).toSpliced(target, 0, item);
+  });
+
+export function parseAmount(text: string): number | null {
+  const match = AMOUNT.exec(text.trim());
+  if (!match) return null;
+  const minor = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
+  return minor <= LIMITS.priceMinor ? minor : null;
+}
+
+export function defaultCurrency(language: string, plans: readonly Plan[]): Currency {
+  const used = plans.flatMap((plan) => (plan.price.type === 'amount' ? plan.price.currency : []));
+  if (used[0]) return used[0];
+  if (language === 'pt-BR') return 'BRL';
+  return EURO_LANGUAGES.has(language) ? 'EUR' : 'USD';
+}
+
+export const setCurrency = (site: Site, id: string, currency: Currency) =>
+  editItems(site, id, (items) =>
+    (items as readonly Plan[]).map((plan) =>
+      plan.price.type === 'amount' ? { ...plan, price: { ...plan.price, currency } } : plan,
+    ),
+  );
+
+export const setHighlighted = (site: Site, id: string, planId: string, highlighted: boolean) =>
+  editItems(site, id, (items) =>
+    (items as readonly Plan[]).map((plan) => {
+      if (plan.id === planId) return { ...plan, highlighted };
+      return highlighted ? { ...plan, highlighted: false } : plan;
+    }),
+  );

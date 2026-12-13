@@ -46,7 +46,11 @@ export function moveSection(site: Site, id: string, to: number): Site {
   return { ...site, sections: site.sections.toSpliced(from, 1).toSpliced(target, 0, section) };
 }
 
-function replaceSection(site: Site, id: string, update: (section: Section) => Section): Site {
+export function replaceSection(
+  site: Site,
+  id: string,
+  update: (section: Section) => Section,
+): Site {
   const sections = site.sections.map((section) => (section.id === id ? update(section) : section));
   const changed = sections.some((section, index) => section !== site.sections[index]);
   return changed ? { ...site, sections } : site;

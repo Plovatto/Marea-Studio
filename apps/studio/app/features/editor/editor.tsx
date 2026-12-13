@@ -6,6 +6,7 @@ import { useStore } from 'zustand';
 import { createSection } from '../../lib/sections.ts';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
+import { Inspector } from './inspector.tsx';
 import {
   addSection,
   moveSection,
@@ -40,7 +41,8 @@ export interface EditorProps {
 
 export function Editor({ locale, name, site: initial, rev, send }: Readonly<EditorProps>) {
   const [store] = useState(() => createEditorStore(initial));
-  const { site, selectedId, change, select } = useStore(store);
+  const { site, selectedId, full, change, endEdit, select } = useStore(store);
+  const selected = site.sections.find((section) => section.id === selectedId);
   const history = useStore(store.temporal);
   const status = useAutosave(store, rev, send);
   const [announcement, setAnnouncement] = useState('');
@@ -129,7 +131,9 @@ export function Editor({ locale, name, site: initial, rev, send }: Readonly<Edit
             {t(locale, 'redo')}
           </Button>
         </header>
-        <div className="grid min-h-0 grid-cols-[20rem_1fr]">
+        <div
+          className={`grid min-h-0 ${selected ? 'grid-cols-[16rem_1fr_20rem] xl:grid-cols-[20rem_1fr_22rem]' : 'grid-cols-[20rem_1fr]'}`}
+        >
           <aside className="min-h-0 overflow-auto border-r border-line p-4">
             {status === 'conflict' || status === 'failed' || status === 'signedOut' ? (
               <div role="alert" className="mb-4 grid gap-2 rounded-lg border-2 border-ink p-3">
@@ -148,6 +152,11 @@ export function Editor({ locale, name, site: initial, rev, send }: Readonly<Edit
                 </Button>
               </div>
             ) : null}
+            {full ? (
+              <p role="alert" className="mb-4 rounded-lg border-2 border-ink p-3 text-sm">
+                {t(locale, 'siteFull')}
+              </p>
+            ) : null}
             <SectionList
               locale={locale}
               sections={site.sections}
@@ -156,6 +165,19 @@ export function Editor({ locale, name, site: initial, rev, send }: Readonly<Edit
             />
           </aside>
           <Canvas site={site} selectedId={selectedId} onSelect={select} />
+          {selected ? (
+            <aside className="min-h-0 overflow-auto border-l border-line p-4">
+              <Inspector
+                key={selected.id}
+                locale={locale}
+                language={site.i18n.main}
+                section={selected}
+                change={change}
+                onDone={endEdit}
+                announce={setAnnouncement}
+              />
+            </aside>
+          ) : null}
         </div>
         <p aria-live="polite" className="sr-only">
           {announcement}

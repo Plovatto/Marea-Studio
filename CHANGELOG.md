@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 - Monorepo with pnpm workspaces and Turborepo.
 - Site list on the studio home: create a site from a name and an address, with live availability, default texts in the owner's language and a limit of 3 sites per account.
+- Editor side panel to edit the texts, plans and questions of the selected section, and to add, remove and reorder items.
 - Site editor with live preview: add, reorder (buttons, Alt+Arrow or drag), hide, rename and remove sections, undo and redo, and autosave that stops instead of overwriting another tab.
 - Strict TypeScript base config, ESLint (type-aware, SonarJS) and Prettier.
 - CI on GitHub Actions: format, lint, typecheck, test and build.
