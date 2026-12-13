@@ -65,3 +65,11 @@ export const renameSection = (site: Site, id: string, name: string) =>
     if (!renamed.success || renamed.data.name === section.name) return section;
     return { ...section, name: renamed.data.name };
   });
+
+export function setTheme<Key extends keyof Site['theme']>(
+  site: Site,
+  key: Key,
+  value: Site['theme'][Key],
+): Site {
+  return site.theme[key] === value ? site : { ...site, theme: { ...site.theme, [key]: value } };
+}

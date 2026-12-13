@@ -2,26 +2,11 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Editor } from './index.ts';
-import { defaultSite } from '../../sites/default-site.ts';
-
-const site = defaultSite('Loja', 'pt-BR');
+import { open, site } from './render-editor.tsx';
 
 function found<T extends Element>(element: T | null | undefined): T {
   if (!element) throw new Error('element not found');
   return element;
-}
-
-function open() {
-  render(
-    <Editor
-      locale="pt-BR"
-      name="Loja"
-      site={site}
-      rev={1}
-      send={() => Promise.resolve({ type: 'saved', rev: 2 })}
-    />,
-  );
-  return userEvent.setup();
 }
 
 const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
