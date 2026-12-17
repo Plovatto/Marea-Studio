@@ -1,12 +1,25 @@
 import type { Site } from '@marea/schema';
 import type { CSSProperties } from 'react';
-import { gradientEnd, onColor } from './colors.ts';
+import { gradientEnd, onColor, type pagePalette } from './colors.ts';
 
 const TITLE_SCALE = { p: 0.82, m: 1, g: 1.16, gg: 1.32 } as const;
 
 const fontStack = (name: string) => `'${name}', var(--marea-cjk, system-ui, sans-serif)`;
 
 export type Variables = CSSProperties & Partial<Record<`--mb-${string}`, string | number>>;
+
+export function paletteVariables(palette: ReturnType<typeof pagePalette>): Variables {
+  return {
+    background: palette.background,
+    color: palette.fg,
+    '--mb-fg': palette.fg,
+    '--mb-muted': palette.muted,
+    '--mb-surface': palette.surface,
+    '--mb-tint': palette.tint,
+    '--mb-accent-text': palette.accentText,
+    '--mb-border': palette.border,
+  };
+}
 
 export function themeVariables(theme: Site['theme']): Variables {
   const onAccent = onColor(theme.accent);
