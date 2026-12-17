@@ -7,6 +7,7 @@ import { Page } from '../components/page.tsx';
 import { guarded, readSession } from '../auth/guard.server.ts';
 import { appEnv } from '../auth/services.server.ts';
 import { signIn, type SignInState } from '../auth/sign-in.server.ts';
+import { Turnstile } from '../features/sign-in/index.ts';
 import type { Route } from './+types/sign-in.ts';
 
 const t = createTranslator(studio);
@@ -45,8 +46,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
             autoComplete="email"
             required
           />
-          <div className="cf-turnstile" data-sitekey={loaderData.siteKey} />
-          <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+          <Turnstile siteKey={loaderData.siteKey} />
           <Button type="submit">{t(locale, 'sendCode')}</Button>
         </Form>
       ) : (
