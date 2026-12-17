@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://app.plovatto.dev
+      url: https://marea-studio.plovatto.dev
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
@@ -115,9 +115,9 @@ jobs:
           get() {
             curl --fail --silent --show-error --retry 15 --retry-delay 6 --retry-all-errors "$1"
           }
-          get https://app.plovatto.dev/_health > /dev/null
+          get https://marea-studio.plovatto.dev/_health > /dev/null
           get https://status.plovatto.dev/_health > /dev/null
-          get https://app.plovatto.dev/entrar > /dev/null
+          get https://marea-studio.plovatto.dev/entrar > /dev/null
           get https://smoke-test.plovatto.dev/ | grep -q 'id="site-data"'
       - name: Roll back
         if: failure() && steps.sites.outcome != 'skipped'

@@ -9,7 +9,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Published sites open at `<slug>.plovatto.dev`: head tags and content in one response, strict headers, a translated 404 for unknown or unpublished addresses, and republications visible within a minute.
 - Publishing from the editor: saves first, keeps a version in R2 and overwrites the published copy without writing KV, once every 30 s and 30 times a day per site, with at least one visible section.
 - A new site maps its address to its id in KV, under a daily cap for the whole account (`KV_DAILY_WRITE_LIMIT`, default 800).
-- Deployment from CI on every merge to `main`: D1 migrations, then both Workers on their `plovatto.dev` routes, then a smoke test with automatic rollback.
+- Deployment from CI on every merge to `main`: D1 migrations, then both Workers on their `plovatto.dev` routes (the studio at `marea-studio.plovatto.dev`), then a smoke test with automatic rollback.
 - Monorepo with pnpm workspaces and Turborepo.
 - Site list on the studio home: create a site from a name and an address, with live availability, default texts in the owner's language and a limit of 3 sites per account.
 - Appearance tab in the editor: page, accent and second colors, heading and text fonts, button style, size, capitals and arrow, and corners, with undo, redo and autosave.

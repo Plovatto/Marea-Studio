@@ -15,6 +15,7 @@ const RESERVED_SLUGS = new Set([
   'help',
   'mail',
   'marea',
+  'marea-studio',
   'painel-marea',
   SMOKE_SLUG,
   'static',
