@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { binding, envSchema } from '../src/index.ts';
+import { z } from 'zod';
+import { binding, envSchema, readEnv, requireEnv } from '../src/index.ts';
 
 const schema = binding<{ get: () => void; put: () => void }>('get', 'put');
 const noop = () => undefined;
@@ -31,5 +32,42 @@ describe('envSchema', () => {
 
   it.each([undefined, null, 'env'])('rejects %j as an env', (source) => {
     expect(env.safeParse(source).success).toBe(false);
+  });
+});
+
+describe('readEnv', () => {
+  const env = envSchema({ KV: schema, TOKEN: z.string().min(8) });
+  const KV = { get: noop, put: noop };
+
+  it('returns a valid env', () => {
+    expect(readEnv(env, { KV, TOKEN: 'long-enough' })).toEqual({ KV, TOKEN: 'long-enough' });
+  });
+
+  it('names every invalid and unknown variable without its value', () => {
+    const read = () => readEnv(env, { TOKEN: 'secret', EXTRA: 'hidden' });
+    expect(read).toThrow(
+      new Error('invalid environment: KV (custom), TOKEN (too_small), EXTRA (unrecognized_keys)'),
+    );
+  });
+
+  it('names the env itself when it is not an object', () => {
+    expect(() => readEnv(env, null)).toThrow(new Error('invalid environment: env (invalid_type)'));
+  });
+});
+
+describe('requireEnv', () => {
+  const request = new Request('https://example.test/');
+  const worker = { fetch: () => Promise.resolve(new Response('ok')) };
+
+  it('serves the request when the env is valid', async () => {
+    const response = await requireEnv(() => true, worker).fetch(request);
+    expect(await response.text()).toBe('ok');
+  });
+
+  it('serves nothing when the env is invalid', async () => {
+    const guarded = requireEnv(() => {
+      throw new Error('invalid environment');
+    }, worker);
+    await expect(guarded.fetch(request)).rejects.toThrow('invalid environment');
   });
 });

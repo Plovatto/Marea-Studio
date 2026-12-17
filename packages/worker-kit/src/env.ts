@@ -19,3 +19,26 @@ export function envSchema<Shape extends z.ZodRawShape>(shape: Shape) {
     z.strictObject(shape),
   );
 }
+
+export function readEnv<Output>(schema: z.ZodType<Output>, source: unknown): Output {
+  const result = schema.safeParse(source);
+  if (result.success) return result.data;
+  const problems = result.error.issues.flatMap((issue) =>
+    (issue.code === 'unrecognized_keys' ? issue.keys : [issue.path.join('.') || 'env']).map(
+      (name) => `${name} (${issue.code})`,
+    ),
+  );
+  throw new Error(`invalid environment: ${problems.join(', ')}`);
+}
+
+export function requireEnv(
+  check: () => unknown,
+  worker: { fetch: (request: Request) => Promise<Response> },
+) {
+  return {
+    fetch: async (request: Request) => {
+      check();
+      return worker.fetch(request);
+    },
+  };
+}

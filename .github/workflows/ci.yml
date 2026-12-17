@@ -98,7 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://app.plovatto.dev
+      url: https://marea-studio.plovatto.dev
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
@@ -112,7 +112,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Remember the live versions
         run: |
-          for app in sites studio; do
+          for target in sites=https://status.plovatto.dev/_health studio=https://marea-studio.plovatto.dev/entrar; do
+            app="${target%%=*}"
+            if ! curl --fail --silent --output /dev/null --max-time 20 "${target#*=}"; then
+              echo "::warning::marea-$app is not healthy before this deploy, so it will not be rolled back"
+              continue
+            fi
             id=$(pnpm --filter "@marea/$app" exec wrangler deployments status --name "marea-$app" --json | jq -r '.versions[0].version_id // empty' || true)
             if [ -z "$id" ]; then echo "::warning::no live version of marea-$app to roll back to"; fi
             echo "previous_$app=$id" >> "$GITHUB_ENV"
@@ -140,9 +145,9 @@ jobs:
           get() {
             curl --fail --silent --show-error --retry 15 --retry-delay 6 --retry-all-errors "$1"
           }
-          get https://app.plovatto.dev/_health > /dev/null
+          get https://marea-studio.plovatto.dev/_health > /dev/null
           get https://status.plovatto.dev/_health > /dev/null
-          get https://app.plovatto.dev/entrar > /dev/null
+          get https://marea-studio.plovatto.dev/entrar > /dev/null
           get https://smoke-test.plovatto.dev/ | grep -q 'id="site-data"'
       - name: Roll back
         if: failure() && steps.sites.outcome != 'skipped'

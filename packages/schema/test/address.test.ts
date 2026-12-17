@@ -26,6 +26,7 @@ describe('slug', () => {
     'www',
     'painel-marea',
     'smoke-test',
+    'marea-studio',
     '',
   ])('rejects %j', (slug) => {
     expect(slugSchema.safeParse(slug).success).toBe(false);
@@ -63,6 +64,7 @@ describe('site address', () => {
   it.each([
     'plovatto.dev',
     'app.plovatto.dev',
+    'marea-studio.plovatto.dev',
     'www.plovatto.dev',
     'a.loja.plovatto.dev',
     'ab.plovatto.dev',
