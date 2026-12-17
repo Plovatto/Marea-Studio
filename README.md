@@ -31,7 +31,7 @@ pnpm install
 
 ## Deployment
 
-Every merge to `main` deploys from CI, after all checks pass, through the GitHub environment `production`: D1 migrations first, then `sites`, then `studio`, then a health check on both.
+Every merge to `main` deploys from CI, after all checks pass, through the GitHub environment `production`: D1 migrations first, then `sites`, then `studio`, then a smoke test: health of both, the sign-in page and a test site at `smoke-test.plovatto.dev`. If the deploy or the smoke test fails, both Workers are rolled back and the job fails; migrations are not reverted.
 
 Migrations run while the previous code is still live, so they must stay compatible with it: add first, remove in a later release.
 
