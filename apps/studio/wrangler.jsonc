@@ -4,7 +4,7 @@
   "main": "./workers/app.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "routes": [{ "pattern": "app.plovatto.dev/*", "zone_name": "plovatto.dev" }],
+  "routes": [{ "pattern": "marea-studio.plovatto.dev/*", "zone_name": "plovatto.dev" }],
   "observability": { "enabled": true },
   "d1_databases": [
     {
