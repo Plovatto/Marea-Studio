@@ -7,8 +7,11 @@ const SITES_PORT = 5174;
 
 const studioText = createTranslator(studio);
 const templateText = createTranslator(templates);
-type StudioKey = Parameters<typeof studioText>[1];
-const ui = (key: StudioKey) => studioText('en', key);
+type Messages = (typeof studio)['messages']['pt-BR'];
+type PlainKey = {
+  [K in keyof Messages]: Messages[K] extends `${string}{${string}` ? never : K;
+}[keyof Messages];
+const ui = (key: PlainKey) => studioText('en', key);
 
 const ORIGINAL_ACCENT = '#0E6E78';
 const CHANGED_ACCENT = '#123456';
