@@ -18,8 +18,8 @@ const CHANGED_ACCENT = '#123456';
 
 async function signIn(page: Page, email: string) {
   await page.goto(`${STUDIO}/entrar`);
-  await page.getByLabel(ui('emailLabel')).fill(email);
   await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/);
+  await page.getByLabel(ui('emailLabel')).fill(email);
   const offset = await studioLogLength();
   await page.getByRole('button', { name: ui('sendCode') }).click();
   const code = await loginCodeAfter(offset);
