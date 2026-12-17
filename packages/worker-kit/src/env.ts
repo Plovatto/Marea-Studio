@@ -30,3 +30,15 @@ export function readEnv<Output>(schema: z.ZodType<Output>, source: unknown): Out
   );
   throw new Error(`invalid environment: ${problems.join(', ')}`);
 }
+
+export function requireEnv(
+  check: () => unknown,
+  worker: { fetch: (request: Request) => Promise<Response> },
+) {
+  return {
+    fetch: async (request: Request) => {
+      check();
+      return worker.fetch(request);
+    },
+  };
+}
