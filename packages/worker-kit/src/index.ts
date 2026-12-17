@@ -1,4 +1,4 @@
-export { binding, envSchema, readEnv } from './env.ts';
+export { binding, envSchema, readEnv, requireEnv } from './env.ts';
 export { codeFor, failure, type Failure } from './failure.ts';
 export { sha256Hex } from './hash.ts';
 export { health } from './health.ts';
