@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { line } from './fields.ts';
 import { LIMITS } from './limits.ts';
 
+const SMOKE_SLUG = 'smoke-test';
+
 const RESERVED_SLUGS = new Set([
   'admin',
   'api',
@@ -14,6 +16,7 @@ const RESERVED_SLUGS = new Set([
   'mail',
   'marea',
   'painel-marea',
+  SMOKE_SLUG,
   'static',
   'status',
   'studio',
@@ -46,6 +49,8 @@ export function slugOfHost(hostname: string, allowLocalhost: boolean): string | 
   const suffixes = allowLocalhost ? [SITE_DOMAIN, 'localhost'] : [SITE_DOMAIN];
   const suffix = suffixes.find((domain) => name.endsWith(`.${domain}`));
   if (!suffix) return undefined;
-  const slug = slugSchema.safeParse(name.slice(0, -suffix.length - 1));
+  const label = name.slice(0, -suffix.length - 1);
+  if (label === SMOKE_SLUG) return label;
+  const slug = slugSchema.safeParse(label);
   return slug.success ? slug.data : undefined;
 }

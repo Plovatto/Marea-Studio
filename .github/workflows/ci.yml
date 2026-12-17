@@ -85,7 +85,17 @@ jobs:
         run: pnpm --filter @marea/studio exec wrangler d1 migrations apply marea-studio --remote -c wrangler.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Remember the live versions
+        run: |
+          for app in sites studio; do
+            id=$(pnpm --filter "@marea/$app" exec wrangler deployments status --name "marea-$app" --json | jq -r '.versions[0].version_id // empty' || true)
+            if [ -z "$id" ]; then echo "::warning::no live version of marea-$app to roll back to"; fi
+            echo "previous_$app=$id" >> "$GITHUB_ENV"
+          done
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - name: Deploy sites
+        id: sites
         run: pnpm --filter @marea/sites exec wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -93,8 +103,33 @@ jobs:
         run: pnpm --filter @marea/studio exec wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      - name: Check health
+      - name: Publish the smoke test site
+        working-directory: apps/sites
         run: |
-          for url in https://app.plovatto.dev/_health https://status.plovatto.dev/_health; do
-            curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --output /dev/null "$url"
+          pnpm exec wrangler r2 object put marea-studio/sites/smoke-test/published.json --file ../../packages/schema/examples/basic-site.json --content-type application/json --remote -c wrangler.jsonc
+          pnpm exec wrangler kv key put host:smoke-test.plovatto.dev smoke-test --binding SITE_HOSTS --remote -c wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Smoke test
+        run: |
+          get() {
+            curl --fail --silent --show-error --retry 15 --retry-delay 6 --retry-all-errors "$1"
+          }
+          get https://app.plovatto.dev/_health > /dev/null
+          get https://status.plovatto.dev/_health > /dev/null
+          get https://app.plovatto.dev/entrar > /dev/null
+          get https://smoke-test.plovatto.dev/ | grep -q 'id="site-data"'
+      - name: Roll back
+        if: failure() && steps.sites.outcome != 'skipped'
+        run: |
+          status=0
+          for app in studio sites; do
+            variable="previous_$app"
+            id="${!variable}"
+            if [ -n "$id" ]; then
+              pnpm --filter "@marea/$app" exec wrangler rollback "$id" --name "marea-$app" --message "Failed deploy or smoke test" --yes || status=1
+            fi
           done
+          exit $status
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

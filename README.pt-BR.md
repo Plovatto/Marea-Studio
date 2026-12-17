@@ -31,7 +31,7 @@ pnpm install
 
 ## Publicação em produção
 
-Todo merge na `main` publica pelo CI, depois de todas as checagens, no environment `production` do GitHub: primeiro as migrações do D1, depois o `sites`, depois o `studio` e, por fim, a checagem de saúde dos dois.
+Todo merge na `main` publica pelo CI, depois de todas as checagens, no environment `production` do GitHub: primeiro as migrações do D1, depois o `sites`, depois o `studio` e, por fim, um teste de fumaça: saúde dos dois, a página de login e um site de teste em `smoke-test.plovatto.dev`. Se a publicação ou o teste falhar, os dois Workers voltam à versão anterior e o job falha; as migrações não são revertidas.
 
 As migrações rodam enquanto o código anterior ainda está no ar, então precisam ser compatíveis com ele: primeiro adicionar, remover só em uma versão posterior.
 

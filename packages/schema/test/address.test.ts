@@ -25,6 +25,7 @@ describe('slug', () => {
     'a.b',
     'www',
     'painel-marea',
+    'smoke-test',
     '',
   ])('rejects %j', (slug) => {
     expect(slugSchema.safeParse(slug).success).toBe(false);
@@ -70,6 +71,10 @@ describe('site address', () => {
     'loja.localhost',
   ])('finds no slug in %s', (hostname) => {
     expect(slugOfHost(hostname, false)).toBeUndefined();
+  });
+
+  it('serves the reserved smoke test site', () => {
+    expect(slugOfHost('smoke-test.plovatto.dev', false)).toBe('smoke-test');
   });
 
   it('reads a localhost address only when allowed', () => {
