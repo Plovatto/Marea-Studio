@@ -44,5 +44,6 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Fixed
 
 - The `studio` pages now load their JavaScript in the browser, and client code type-checks against the DOM.
+- Published sites render again under `pnpm dev`; they stayed blank because the React refresh preamble was missing.
 - The sign-in check (Turnstile) no longer disappears when its script loads before the page is interactive.
 - The sign-in and home pages show their texts in the visitor's language instead of always pt-BR.
