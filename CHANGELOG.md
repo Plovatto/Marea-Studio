@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- End-to-end test in CI (`pnpm e2e`, Playwright): sign in with an e-mail code, create a site, edit a title, change and undo a color, publish and open the site at `<slug>.localhost`; deploys wait for it.
 - Published sites open at `<slug>.plovatto.dev`: head tags and content in one response, strict headers, a translated 404 for unknown or unpublished addresses, and republications visible within a minute.
 - Publishing from the editor: saves first, keeps a version in R2 and overwrites the published copy without writing KV, once every 30 s and 30 times a day per site, with at least one visible section.
 - A new site maps its address to its id in KV, under a daily cap for the whole account (`KV_DAILY_WRITE_LIMIT`, default 800).
@@ -43,5 +44,6 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Fixed
 
 - The `studio` pages now load their JavaScript in the browser, and client code type-checks against the DOM.
+- Published sites render again under `pnpm dev`; they stayed blank because the React refresh preamble was missing.
 - The sign-in check (Turnstile) no longer disappears when its script loads before the page is interactive.
 - The sign-in and home pages show their texts in the visitor's language instead of always pt-BR.

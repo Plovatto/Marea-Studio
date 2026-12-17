@@ -28,6 +28,7 @@ pnpm install
 | `pnpm check:dead` / `pnpm check:dupes` | Código morto (knip), código copiado (jscpd) |
 | `pnpm check:arch` | Regras de arquitetura (dependency-cruiser) |
 | `pnpm i18n:check` | Todo catálogo está completo nos idiomas habilitados |
+| `pnpm e2e` | Aplica as migrações locais do D1, sobe os dois apps e roda os testes Playwright de `e2e/` (pare o `pnpm dev` antes; precisa do `apps/studio/.dev.vars` e, uma vez, de `pnpm --filter @marea/e2e exec playwright install chromium`) |
 
 ## Publicação em produção
 
@@ -45,3 +46,4 @@ Configuração feita uma vez:
 
 - `apps/` — Workers (`studio` editor, `sites` sites publicados)
 - `packages/` — código compartilhado (schema, banco, blocos, i18n, UI)
+- `e2e/` — testes de ponta a ponta (Playwright) nos dois apps

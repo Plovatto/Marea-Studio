@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - e2e
 catalog:
   '@cloudflare/vite-plugin': 1.72.1
   '@cloudflare/vitest-plugin': 1.11.1

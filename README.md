@@ -28,6 +28,7 @@ pnpm install
 | `pnpm check:dead` / `pnpm check:dupes` | Dead code (knip), copied code (jscpd) |
 | `pnpm check:arch` | Architecture rules (dependency-cruiser) |
 | `pnpm i18n:check` | Every catalog is complete in its enabled locales |
+| `pnpm e2e` | Applies the local D1 migrations, starts both apps and runs the Playwright tests in `e2e/` (stop `pnpm dev` first; needs `apps/studio/.dev.vars` and `pnpm --filter @marea/e2e exec playwright install chromium` once) |
 
 ## Deployment
 
@@ -45,3 +46,4 @@ One-time setup:
 
 - `apps/` — Workers (`studio` editor, `sites` published sites)
 - `packages/` — shared code (schema, database, blocks, i18n, UI)
+- `e2e/` — end-to-end tests (Playwright) across both apps

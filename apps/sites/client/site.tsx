@@ -1,3 +1,4 @@
+import './dev-preamble.ts';
 import { renderSite } from '@marea/blocks';
 import type { Site } from '@marea/schema';
 import { flushSync } from 'react-dom';
