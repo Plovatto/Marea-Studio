@@ -1,6 +1,7 @@
+import { StylePreview } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import { BUTTON_STYLES, RADII, SIZES, type Site } from '@marea/schema';
-import { Checkbox, ColorInput, Select } from '@marea/ui';
+import { BUTTON_STYLES, CARD_STYLES, RADII, SIZES, type Site } from '@marea/schema';
+import { Checkbox, ChoiceGrid, ColorInput, Select } from '@marea/ui';
 import type { ReactNode } from 'react';
 import { FontFields } from './font-fields.tsx';
 
@@ -28,6 +29,19 @@ const STYLE_KEYS = {
   contraste: 'buttonContrast',
   sublinhado: 'buttonUnderline',
 } as const satisfies Record<Theme['button'], string>;
+
+const CARD_KEYS = {
+  borda: 'cardBorder',
+  sombra: 'cardShadow',
+  vidro: 'cardGlass',
+  preenchido: 'cardFilled',
+  limpo: 'cardClean',
+  neon: 'cardNeon',
+  brutal: 'cardBrutal',
+  degrade: 'cardGradient',
+  papel: 'cardPaper',
+  elevado: 'cardRaised',
+} as const satisfies Record<Theme['card'], string>;
 
 const SIZE_KEYS = { p: 'sizeSmall', m: 'sizeMedium', g: 'sizeLarge' } as const;
 
@@ -89,12 +103,15 @@ export function AppearancePanel({
         />
       </Group>
       <Group title={t(locale, 'groupButtons')}>
-        <Select<Theme['button']>
+        <ChoiceGrid<Theme['button']>
           label={t(locale, 'buttonStyle')}
           value={theme.button}
           options={BUTTON_STYLES.map((style) => ({
             value: style,
             label: t(locale, STYLE_KEYS[style]),
+            preview: (
+              <StylePreview part="button" theme={{ ...theme, button: style, buttonSize: 'p' }} />
+            ),
           }))}
           onChange={(value) => {
             onChange('button', value);
@@ -122,12 +139,18 @@ export function AppearancePanel({
             onChange('buttonArrow', value);
           }}
         />
-        <Select
+        <ChoiceGrid
           label={t(locale, 'corners')}
           value={String(theme.radius)}
           options={RADII.map((radius) => ({
             value: String(radius),
             label: t(locale, CORNER_KEYS[radius]),
+            preview: (
+              <StylePreview
+                part="button"
+                theme={{ ...theme, button: 'solido', buttonSize: 'g', radius }}
+              />
+            ),
           }))}
           onChange={(value) => {
             const radius = RADII.find((entry) => String(entry) === value);
@@ -135,6 +158,18 @@ export function AppearancePanel({
           }}
         />
       </Group>
+      <ChoiceGrid<Theme['card']>
+        label={t(locale, 'cardStyle')}
+        value={theme.card}
+        options={CARD_STYLES.map((style) => ({
+          value: style,
+          label: t(locale, CARD_KEYS[style]),
+          preview: <StylePreview part="card" theme={{ ...theme, card: style }} />,
+        }))}
+        onChange={(value) => {
+          onChange('card', value);
+        }}
+      />
     </div>
   );
 }

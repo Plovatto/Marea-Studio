@@ -1,7 +1,7 @@
 import type { Site } from '@marea/schema';
 import type { ReactNode } from 'react';
 import { sectionPalette } from './colors.ts';
-import type { Variables } from './theme.ts';
+import { paletteVariables } from './theme.ts';
 import type { Section } from './types.ts';
 
 const DIVIDER_PATHS = {
@@ -26,20 +26,11 @@ export function SectionFrame({
 }: Readonly<SectionFrameProps>) {
   const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
   const divider = next && section.divider !== 'none' ? section.divider : undefined;
-  const style: Variables = {
-    background: palette.background,
-    '--mb-fg': palette.fg,
-    '--mb-muted': palette.muted,
-    '--mb-surface': palette.surface,
-    '--mb-tint': palette.tint,
-    '--mb-accent-text': palette.accentText,
-    '--mb-border': palette.border,
-  };
   return (
     <section
       id={section.id}
       className="mb-section"
-      style={style}
+      style={paletteVariables(palette)}
       data-type={section.type}
       data-variant={section.variant}
       data-show={section.showOn}
