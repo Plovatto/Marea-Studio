@@ -1,4 +1,4 @@
-import { binding, envSchema } from '@marea/worker-kit';
+import { binding, envSchema, readEnv } from '@marea/worker-kit';
 import { z } from 'zod';
 
 const text = z.string().min(1);
@@ -22,5 +22,5 @@ const schema = envSchema({
 });
 
 export function parseEnv(source: unknown) {
-  return schema.parse(source);
+  return readEnv(schema, source);
 }
