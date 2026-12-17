@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
@@ -65,3 +65,36 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Run ${{ matrix.script }}
         run: pnpm ${{ matrix.script }}
+
+  deploy:
+    name: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, typecheck, test, build, code-health]
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.plovatto.dev
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Build
+        run: pnpm build
+      - name: Apply database migrations
+        run: pnpm --filter @marea/studio exec wrangler d1 migrations apply marea-studio --remote -c wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Deploy sites
+        run: pnpm --filter @marea/sites exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Deploy studio
+        run: pnpm --filter @marea/studio exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Check health
+        run: |
+          for url in https://app.plovatto.dev/_health https://status.plovatto.dev/_health; do
+            curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors --output /dev/null "$url"
+          done

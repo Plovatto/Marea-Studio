@@ -29,6 +29,18 @@ pnpm install
 | `pnpm check:arch` | Regras de arquitetura (dependency-cruiser) |
 | `pnpm i18n:check` | Todo catálogo está completo nos idiomas habilitados |
 
+## Publicação em produção
+
+Todo merge na `main` publica pelo CI, depois de todas as checagens, no environment `production` do GitHub: primeiro as migrações do D1, depois o `sites`, depois o `studio` e, por fim, a checagem de saúde dos dois.
+
+As migrações rodam enquanto o código anterior ainda está no ar, então precisam ser compatíveis com ele: primeiro adicionar, remover só em uma versão posterior.
+
+Configuração feita uma vez:
+
+1. Environment `production` com os secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, Workers KV e R2: editar; Workers Routes na zona: editar) e `CLOUDFLARE_ACCOUNT_ID`.
+2. DNS: um registro `AAAA` com proxy, nome `*`, valor `100::`.
+3. Antes da primeira publicação, defina cada secret do `studio` com `pnpm --filter @marea/studio exec wrangler secret put <NOME>`: `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`. O `sites` não tem secrets. Os Workers recusam qualquer variável que não conheçam.
+
 ## Organização do repositório
 
 - `apps/` — Workers (`studio` editor, `sites` sites publicados)

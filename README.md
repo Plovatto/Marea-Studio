@@ -29,6 +29,18 @@ pnpm install
 | `pnpm check:arch` | Architecture rules (dependency-cruiser) |
 | `pnpm i18n:check` | Every catalog is complete in its enabled locales |
 
+## Deployment
+
+Every merge to `main` deploys from CI, after all checks pass, through the GitHub environment `production`: D1 migrations first, then `sites`, then `studio`, then a health check on both.
+
+Migrations run while the previous code is still live, so they must stay compatible with it: add first, remove in a later release.
+
+One-time setup:
+
+1. Environment `production` with the secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts, D1, Workers KV and R2: edit; Workers Routes on the zone: edit) and `CLOUDFLARE_ACCOUNT_ID`.
+2. DNS: a proxied `AAAA` record, name `*`, value `100::`.
+3. Before the first deploy, set each `studio` secret with `pnpm --filter @marea/studio exec wrangler secret put <NAME>`: `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`. `sites` has no secrets. The Workers reject any variable they do not know.
+
 ## Repository layout
 
 - `apps/` — Workers (`studio` editor, `sites` published sites)
