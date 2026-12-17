@@ -1,4 +1,4 @@
-import { binding, envSchema } from '@marea/worker-kit';
+import { binding, envSchema, readEnv } from '@marea/worker-kit';
 
 const schema = envSchema({
   BUCKET: binding<Pick<R2Bucket, 'get' | 'head'>>('get', 'head'),
@@ -6,5 +6,5 @@ const schema = envSchema({
 });
 
 export function parseEnv(source: unknown) {
-  return schema.parse(source);
+  return readEnv(schema, source);
 }
