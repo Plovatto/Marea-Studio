@@ -46,7 +46,9 @@ test('create, edit, undo, publish and open the site', async ({ page }) => {
   await titleField.blur();
 
   await page.getByRole('tab', { name: ui('tabAppearance') }).click();
-  const accent = page.getByRole('textbox', { name: ui('colorAccent'), exact: true });
+  const accent = page
+    .getByRole('textbox', { name: ui('colorAccent'), exact: true })
+    .and(page.locator(':not([type="color"])'));
   await expect(accent).toHaveValue(ORIGINAL_ACCENT);
   await accent.fill(CHANGED_ACCENT);
   await accent.blur();
