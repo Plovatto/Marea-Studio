@@ -1,0 +1,14 @@
+{
+  "name": "@marea/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "pnpm --filter @marea/studio exec wrangler d1 migrations apply marea-studio --local --persist-to ../../.wrangler/state && playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@marea/i18n": "workspace:*",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12"
+  }
+}

@@ -66,10 +66,35 @@ jobs:
       - name: Run ${{ matrix.script }}
         run: pnpm ${{ matrix.script }}
 
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Install the browser
+        run: pnpm --filter @marea/e2e exec playwright install --with-deps chromium
+      - name: Write local settings
+        working-directory: apps/studio
+        run: |
+          sed -e "s/^BETTER_AUTH_SECRET=$/BETTER_AUTH_SECRET=$(openssl rand -hex 32)/" \
+            -e 's/^GOOGLE_CLIENT_ID=$/GOOGLE_CLIENT_ID=e2e/' \
+            -e 's/^GOOGLE_CLIENT_SECRET=$/GOOGLE_CLIENT_SECRET=e2e/' \
+            .dev.vars.example > .dev.vars
+      - name: Run
+        run: pnpm e2e
+      - name: Keep the traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-traces
+          path: e2e/test-results/
+          retention-days: 7
+
   deploy:
     name: deploy
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [lint, typecheck, test, build, code-health]
+    needs: [lint, typecheck, test, build, code-health, e2e]
     runs-on: ubuntu-latest
     environment:
       name: production

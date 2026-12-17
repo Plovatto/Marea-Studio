@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- End-to-end test in CI (`pnpm e2e`, Playwright): sign in with an e-mail code, create a site, edit a title, change and undo a color, publish and open the site at `<slug>.localhost`; deploys wait for it.
 - Published sites open at `<slug>.plovatto.dev`: head tags and content in one response, strict headers, a translated 404 for unknown or unpublished addresses, and republications visible within a minute.
 - Publishing from the editor: saves first, keeps a version in R2 and overwrites the published copy without writing KV, once every 30 s and 30 times a day per site, with at least one visible section.
 - A new site maps its address to its id in KV, under a daily cap for the whole account (`KV_DAILY_WRITE_LIMIT`, default 800).
