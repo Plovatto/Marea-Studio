@@ -148,6 +148,10 @@ jobs:
           get https://marea-studio.plovatto.dev/_health > /dev/null
           get https://status.plovatto.dev/_health > /dev/null
           get https://marea-studio.plovatto.dev/entrar > /dev/null
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --header 'origin: https://marea-studio.plovatto.dev' --data intent=google \
+            https://marea-studio.plovatto.dev/entrar)
+          test "$status" = 302
           get https://smoke-test.plovatto.dev/ | grep -q 'id="site-data"'
       - name: Roll back
         if: failure() && steps.sites.outcome != 'skipped'
