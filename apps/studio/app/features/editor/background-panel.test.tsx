@@ -15,6 +15,8 @@ const section = () =>
   );
 const painted = () => section().style.background;
 const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name });
+const picked = () =>
+  screen.getByRole<HTMLInputElement>('radio', { name: /^Cor, selecionado, ative de novo/ });
 const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 
 async function openBackground(locale: 'pt-BR' | 'en' = 'pt-BR') {
@@ -77,7 +79,7 @@ describe('plain colour', () => {
     await user.click(radio('Cor'));
 
     expect(painted()).toBe(ACCENT);
-    expect(radio('Cor ×').checked).toBe(true);
+    expect(picked().checked).toBe(true);
     const swatches = within(screen.getByRole('group', { name: 'Cor' }));
     expect(swatches.getByRole('button', { name: '#0B0B10' })).toBeTruthy();
     await user.click(swatches.getByRole('button', { name: '#FDE2E4' }));
@@ -88,11 +90,36 @@ describe('plain colour', () => {
     const user = await openBackground();
 
     await user.click(radio('Cor'));
-    await user.click(radio('Cor ×'));
+    await user.click(picked());
 
     expect(radio('Liso').checked).toBe(true);
     expect(painted()).toBe(PAGE);
     expect(screen.queryByRole('group', { name: 'Cor' })).toBeNull();
+  });
+
+  it('keeps the cross visible but out of the name and explains the second click', async () => {
+    const user = await openBackground();
+
+    await user.click(radio('Cor'));
+
+    const label = found(picked().closest('label'));
+    expect(label.textContent).toContain('×');
+    const hidden = Array.from(label.querySelectorAll('[aria-hidden="true"]'));
+    expect(hidden.some((node) => node.textContent.includes('×'))).toBe(true);
+    expect(picked().getAttribute('aria-label')).toBeNull();
+    expect(label.textContent).toContain('para: Liso');
+    expect(radio('Liso').closest('label')?.textContent).not.toContain('×');
+  });
+
+  it('announces the switch back to the plain background', async () => {
+    const user = await openBackground();
+
+    await user.click(radio('Efeito'));
+    await user.click(screen.getByRole('radio', { name: /^Efeito, selecionado/ }));
+
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe(
+      'Fundo de volta para: Liso.',
+    );
   });
 
   it('keeps one undo step per pick', async () => {

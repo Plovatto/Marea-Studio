@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, gradientEnd, readable, sectionPalette, onColor } from '../src/colors.ts';
+import { contrast, gradientEnd, mix, onColor, readable, sectionPalette } from '../src/colors.ts';
 
 const HARD = ['#FFF9B0', '#000000', '#777777', '#FFFFFF', '#0E6E78', '#FF0000'];
 const PAGES = ['#FFFFFF', '#000000', '#777777', '#FFF9B0', '#0B0B10'];
@@ -112,6 +112,27 @@ describe('section backgrounds', () => {
     const palette = sectionPalette({ type: 'efeito', pattern: 'pontos' }, '#777777', '#000000');
     expect(palette.background).toBe('#777777');
     expect(palette.stops).toEqual(['#777777']);
+  });
+
+  it('counts both grain layers where they overlap', () => {
+    const combined = 1 - (1 - 0x22 / 255) * (1 - 0x14 / 255);
+    const palette = sectionPalette({ type: 'efeito', pattern: 'granulado' }, '#2A2A2A', '#0E6E78');
+    expect(palette.stops).toEqual(['#2A2A2A', mix('#2A2A2A', '#FFFFFF', combined)]);
+  });
+
+  it('counts the grid lines twice where they cross', () => {
+    const crossing = 1 - (1 - 0x33 / 255) ** 2;
+    const palette = sectionPalette({ type: 'efeito', pattern: 'grade' }, '#FFFFFF', '#0E6E78');
+    expect(palette.stops).toEqual(['#FFFFFF', mix('#FFFFFF', '#0E6E78', crossing)]);
+    for (const text of [palette.fg, palette.muted, palette.accentText]) {
+      expect(contrast(text, palette.stops[1] ?? '')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('falls back to the plain page when the overlapping grain would break 4.5:1', () => {
+    const palette = sectionPalette({ type: 'efeito', pattern: 'granulado' }, '#5A5A5A', '#0E6E78');
+    expect(palette.background).toBe('#5A5A5A');
+    expect(palette.stops).toEqual(['#5A5A5A']);
   });
 
   it('lets a dark page keep light text under an effect', () => {

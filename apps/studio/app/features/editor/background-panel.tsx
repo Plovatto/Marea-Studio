@@ -49,6 +49,7 @@ interface BackgroundPanelProps {
   section: Section;
   change: (operation: (site: Site) => Site, editing?: string) => void;
   onDone: () => void;
+  announce: (message: string) => void;
 }
 
 const LEGEND = 'mb-2.5 text-xs font-semibold text-text-2';
@@ -59,6 +60,7 @@ export function BackgroundPanel({
   section,
   change,
   onDone,
+  announce,
 }: Readonly<BackgroundPanelProps>) {
   const { background } = section;
   const set = (next: Background, editing?: string) => {
@@ -69,6 +71,7 @@ export function BackgroundPanel({
   };
   const plain = () => {
     set(backgroundOf('tema', theme));
+    announce(t(locale, 'bgBackToPlain', { plain: t(locale, TYPE_KEYS.tema) }));
   };
 
   return (
@@ -80,10 +83,17 @@ export function BackgroundPanel({
         value={background.type}
         options={BACKGROUND_TYPES.map((type) => ({
           value: type,
-          label:
-            type === background.type && type !== 'tema'
-              ? `${t(locale, TYPE_KEYS[type])}  ×`
-              : t(locale, TYPE_KEYS[type]),
+          label: t(locale, TYPE_KEYS[type]),
+          suffix:
+            type === background.type && type !== 'tema' ? (
+              <>
+                <span aria-hidden="true">{'  ×'}</span>
+                <span className="sr-only">
+                  {', '}
+                  {t(locale, 'bgPickedHint', { plain: t(locale, TYPE_KEYS.tema) })}
+                </span>
+              </>
+            ) : undefined,
           preview: (
             <BackgroundPreview
               background={type === background.type ? background : backgroundOf(type, theme)}

@@ -199,6 +199,7 @@ export function Inspector({
           section={section}
           change={change}
           onDone={onDone}
+          announce={announce}
         />
       ),
     },

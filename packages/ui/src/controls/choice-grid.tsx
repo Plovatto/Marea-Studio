@@ -60,6 +60,7 @@ interface ChoiceGridProps<Value extends string> {
     readonly label: string;
     readonly preview: ReactNode;
     readonly disabled?: boolean;
+    readonly suffix?: ReactNode;
   }[];
   onChange: (value: Value) => void;
   onReselect?: (value: Value) => void;
@@ -99,7 +100,10 @@ export function ChoiceGrid<Value extends string>({
             <span aria-hidden="true" className="block">
               {option.preview}
             </span>
-            <span className={classes.label}>{option.label}</span>
+            <span className={classes.label}>
+              {option.label}
+              {option.suffix}
+            </span>
           </label>
         ))}
         {extra}
