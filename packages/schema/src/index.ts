@@ -4,6 +4,7 @@ export {
   isReservedSlug,
   publishedKey,
   siteNameSchema,
+  siteStoragePrefix,
   slugOfHost,
   slugSchema,
 } from './address.ts';

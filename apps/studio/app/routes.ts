@@ -11,6 +11,7 @@ export default [
   route('editar/:siteId/rascunho', 'routes/draft.ts'),
   route('editar/:siteId/publicar', 'routes/publish.ts'),
   route('editar/:siteId/despublicar', 'routes/unpublish.ts'),
+  route('editar/:siteId/apagar', 'routes/delete.ts'),
   route('api/auth/callback/google', 'routes/google-callback.ts'),
   route('fontes.css', 'routes/fonts.ts'),
   route('_health', 'routes/health.ts'),

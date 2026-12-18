@@ -9,7 +9,9 @@ export type DbErrorCode =
   | 'PUBLISH_TOO_SOON'
   | 'PUBLISH_DAILY_LIMIT'
   | 'UNPUBLISH_TOO_SOON'
-  | 'UNPUBLISH_DAILY_LIMIT';
+  | 'UNPUBLISH_DAILY_LIMIT'
+  | 'DELETE_CONFIRMATION_MISMATCH'
+  | 'DELETE_DAILY_LIMIT';
 
 export class DbError extends Error {
   readonly code: DbErrorCode;

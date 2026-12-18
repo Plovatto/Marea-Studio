@@ -8,6 +8,7 @@ import { DbError, isTakenSlug } from '../errors.ts';
 import { uuidv7 } from '../ids.ts';
 import { utcDay } from '../day.ts';
 import { siteSlugs, sites } from '../schema/index.ts';
+import { freeExpiredReservation, isSlugReserved, slugNotReserved } from './deletion.ts';
 
 const SLUG_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -54,10 +55,12 @@ export async function createSite(
   const now = context.now();
   const id = uuidv7(now);
   const created = sql`exists (select 1 from sites where id = ${id})`;
-  const underLimit = sql`(select count(*) from sites where owner_user_id = ${userId}) < ${limit}`;
-  const [, , inserted] = await claimingSlug(() =>
+  const underLimit = sql`(select count(*) from sites where owner_user_id = ${userId}) < ${limit}
+    and ${slugNotReserved(slug, now)}`;
+  const [, , , inserted] = await claimingSlug(() =>
     batch(context, [
       freeExpiredSlug(context, slug),
+      freeExpiredReservation(context, slug),
       reserveKvWrites(context, CREATE_SITE_KV_WRITES, kvLimit, underLimit),
       sql`insert into sites (id, owner_user_id, slug, name, status, created_at)
         select ${id}, ${userId}, ${slug}, ${name}, 'draft', ${now}
@@ -69,6 +72,7 @@ export async function createSite(
     ]),
   );
   if (inserted?.meta.changes === 0) {
+    if (await isSlugReserved(context, slug)) throw new DbError('SLUG_TAKEN');
     const owned = await listSites(context);
     throw new DbError(owned.length < limit ? 'ADDRESS_DAILY_LIMIT' : 'LIMIT_REACHED');
   }
@@ -92,6 +96,7 @@ export function listSites(context: Context) {
 }
 
 export async function isSlugFree(context: Context, slug: string) {
+  if (await isSlugReserved(context, slug)) return false;
   const held = await context.db
     .select({ slug: siteSlugs.slug })
     .from(siteSlugs)
@@ -153,10 +158,12 @@ function takeBackSlug(context: Context, site: SiteRow, slug: string) {
 
 function takeNewSlug(context: Context, site: SiteRow, slug: string) {
   const now = context.now();
-  const cooledDown = sql`(slug_changed_at is null or slug_changed_at <= ${now - SLUG_PERIOD_MS})`;
+  const cooledDown = sql`(slug_changed_at is null or slug_changed_at <= ${now - SLUG_PERIOD_MS})
+    and ${slugNotReserved(slug, now)}`;
   const { unchanged, demote, rename } = slugStatements(context, site, slug, cooledDown);
   return batch(context, [
     freeExpiredSlug(context, slug),
+    freeExpiredReservation(context, slug),
     demote,
     sql`insert into site_slugs (slug, site_id, kind)
       select ${slug}, ${site.id}, 'current' where ${unchanged}`,
@@ -168,6 +175,7 @@ export async function changeSlug(context: Context, siteId: string, input: string
   const slug = slugSchema.parse(input);
   const site = await getSite(context, siteId);
   if (site.slug === slug) return site;
+  if (await isSlugReserved(context, slug)) throw new DbError('SLUG_TAKEN');
   const now = context.now();
   const owned = await context.db
     .select({ releasedAt: siteSlugs.releasedAt })

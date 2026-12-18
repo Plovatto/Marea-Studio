@@ -1,5 +1,6 @@
 import { siteIdSchema } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
+import type { z } from 'zod';
 
 export const refuse = (status: number, error: ErrorCode, params?: Record<string, number>) =>
   Response.json({ error, params }, { status });
@@ -24,4 +25,17 @@ export async function readSmallJson(request: Request, maxBytes: number): Promise
   if (declaredLength(request) > maxBytes) return undefined;
   const text = await request.text();
   return text.length > maxBytes ? undefined : parseJson(text);
+}
+
+export async function parseSiteRequest<S extends z.ZodType>(
+  request: Request,
+  rawSiteId: string | undefined,
+  schema: S,
+  maxBytes: number,
+) {
+  const siteId = siteIdOf(rawSiteId);
+  if (!siteId) return refuse(404, 'site.not_found');
+  const parsed = schema.safeParse(await readSmallJson(request, maxBytes));
+  if (!parsed.success) return refuse(400, 'request.invalid');
+  return { siteId, data: parsed.data };
 }

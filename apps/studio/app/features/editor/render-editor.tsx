@@ -82,6 +82,8 @@ const defaults: EditorProps = {
   publish: () => Promise.resolve({ type: 'published' }),
   uiTheme: null,
   unpublish: () => Promise.resolve({ type: 'unpublished' }),
+  deleteSite: () => Promise.resolve({ type: 'deleted' }),
+  onDeleted: () => undefined,
 };
 
 export const props = (overrides: Partial<EditorProps> = {}): EditorProps => ({

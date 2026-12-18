@@ -25,7 +25,7 @@ import { LEFT_PANEL, RIGHT_PANEL, type Device } from './layout-prefs.ts';
 import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
 import { PublishControls } from './publish-controls.tsx';
-import type { Publication, Publish, Unpublish } from './publish.ts';
+import type { DeleteSite, Publication, Publish, Unpublish } from './publish.ts';
 import { applyReadyStyle } from './ready-styles.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
@@ -57,6 +57,8 @@ export interface EditorProps {
   publish: Publish;
   uiTheme: UiTheme | null;
   unpublish: Unpublish;
+  deleteSite: DeleteSite;
+  onDeleted: () => void;
 }
 
 export function Editor(props: Readonly<EditorProps>) {
@@ -70,6 +72,8 @@ export function Editor(props: Readonly<EditorProps>) {
     publication,
     publish,
     unpublish,
+    deleteSite,
+    onDeleted,
   } = props;
   const [store] = useState(() => createEditorStore(initial));
   const { site, selectedId, full, change, endEdit, cancelEdit, select } = useStore(store);
@@ -193,11 +197,14 @@ export function Editor(props: Readonly<EditorProps>) {
             <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
             <PublishControls
               locale={locale}
+              name={name}
               site={site}
               address={address}
               publication={publication}
               publish={publish}
               unpublish={unpublish}
+              deleteSite={deleteSite}
+              onDeleted={onDeleted}
               settle={settle}
               latest={() => store.getState().site}
             />
