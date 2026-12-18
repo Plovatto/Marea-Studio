@@ -115,9 +115,10 @@ export function BackgroundPanel({
           onChange={(color) => {
             set({ type: 'cor', color });
           }}
-          onPickOther={(color) => {
+          onFree={(color) => {
             set({ type: 'cor', color }, 'color');
           }}
+          onFreeDone={onDone}
         />
       ) : null}
       {background.type === 'degrade' ? (
@@ -134,6 +135,7 @@ export function BackgroundPanel({
                     onPick={(color) => {
                       set({ ...background, [key]: color }, key);
                     }}
+                    onCommit={onDone}
                   />
                 </label>
               ))}

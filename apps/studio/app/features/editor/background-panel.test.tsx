@@ -142,9 +142,10 @@ describe('plain colour', () => {
     await user.click(radio('Cor'));
     const picker = screen.getByLabelText('Outra cor');
     for (const value of ['#111111', '#222222', '#333333']) {
-      fireEvent.change(picker, { target: { value } });
+      fireEvent.input(picker, { target: { value } });
     }
     expect(painted()).toBe(rgb('#333333'));
+    fireEvent.change(picker);
     await user.click(undo());
     expect(painted()).toBe(ACCENT);
   });
@@ -180,8 +181,9 @@ describe('gradient', () => {
 
     await user.click(radio('Degradê'));
     const from = screen.getByLabelText('Cor inicial');
-    fireEvent.change(from, { target: { value: '#111111' } });
-    fireEvent.change(from, { target: { value: '#222222' } });
+    fireEvent.input(from, { target: { value: '#111111' } });
+    fireEvent.input(from, { target: { value: '#222222' } });
+    fireEvent.change(from);
     await user.click(radio('Lado a lado'));
     expect(painted()).toContain(`linear-gradient(90deg, ${rgb('#222222')}`);
     await user.click(undo());

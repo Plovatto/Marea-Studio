@@ -34,7 +34,11 @@ interface FontFieldsProps {
   theme: Site['theme'];
   i18n: Site['i18n'];
   onChange: (key: ThemeFontKey, font: string) => void;
-  onPair: (heading: Site['theme']['fontHeading'], body: Site['theme']['fontBody']) => void;
+  onPair: (
+    heading: Site['theme']['fontHeading'],
+    body: Site['theme']['fontBody'],
+    weight: Site['theme']['headingWeight'],
+  ) => void;
 }
 
 const sample = (font: string) => ({ fontFamily: `'${font}'` });
@@ -79,6 +83,7 @@ export function FontFields({ locale, theme, i18n, onChange, onPair }: Readonly<F
         onChange={setTarget}
       />
       <FontCatalog
+        key={target}
         locale={locale}
         label={t(locale, TEXT_KEYS[target].label)}
         value={theme[target]}
@@ -116,7 +121,7 @@ export function FontFields({ locale, theme, i18n, onChange, onPair }: Readonly<F
         }))}
         onChange={(key) => {
           const pair = FONT_PAIRS.find((entry) => entry.key === key);
-          if (pair) onPair(pair.heading, pair.body);
+          if (pair) onPair(pair.heading, pair.body, pair.weight);
         }}
       />
     </>

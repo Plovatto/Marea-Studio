@@ -78,9 +78,12 @@ export function setFonts(
   site: Site,
   fontHeading: Site['theme']['fontHeading'],
   fontBody: Site['theme']['fontBody'],
+  headingWeight: Site['theme']['headingWeight'],
 ): Site {
   const { theme } = site;
-  return theme.fontHeading === fontHeading && theme.fontBody === fontBody
+  return theme.fontHeading === fontHeading &&
+    theme.fontBody === fontBody &&
+    theme.headingWeight === headingWeight
     ? site
-    : { ...site, theme: { ...theme, fontHeading, fontBody } };
+    : { ...site, theme: { ...theme, fontHeading, fontBody, headingWeight } };
 }

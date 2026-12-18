@@ -53,12 +53,13 @@ interface OptionProps {
   selected: boolean;
   active: boolean;
   follow: boolean;
+  focused: boolean;
   blocked: boolean;
   onChoose: () => void;
 }
 
 function Option(props: Readonly<OptionProps>) {
-  const { id, locale, font, selected, active, follow, blocked, onChoose } = props;
+  const { id, locale, font, selected, active, follow, focused, blocked, onChoose } = props;
   const { ref, seen } = useSeen();
   const extended = !FONTS_WITHOUT_LATIN_EXT.includes(font);
 
@@ -78,7 +79,7 @@ function Option(props: Readonly<OptionProps>) {
       onMouseDown={(event) => {
         event.preventDefault();
       }}
-      className={`flex cursor-pointer flex-col items-start gap-[3px] rounded-xl border-[1.5px] px-2.5 py-[9px] text-left text-[11.5px] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${selected ? 'border-action bg-acbg font-semibold text-actx' : 'border-line bg-surface font-medium text-text-2'} ${active ? 'outline-2 outline-ink outline-solid' : ''}`}
+      className={`flex cursor-pointer flex-col items-start gap-[3px] rounded-xl border-[1.5px] px-2.5 py-[9px] text-left text-[11.5px] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${selected ? 'border-action bg-acbg font-semibold text-actx' : 'border-line bg-surface font-medium text-text-2'} ${active && follow && focused ? 'outline-2 outline-ink outline-solid' : ''}`}
     >
       <span
         aria-hidden="true"
@@ -119,12 +120,14 @@ export function FontCatalog({
   const [filter, setFilter] = useState<Filter>('all');
   const [active, setActive] = useState(() => Math.max(FONTS.indexOf(value), 0));
   const [follow, setFollow] = useState(false);
+  const [focused, setFocused] = useState(false);
   const fonts = matching(query, filter);
   const optionId = (index: number) => `${prefix}-option-${String(index)}`;
   const listId = `${prefix}-list`;
 
   const choose = (font: string) => {
     if (blocked && FONTS_WITHOUT_LATIN_EXT.includes(font)) return;
+    setFollow(false);
     onChoose(font);
   };
 
@@ -162,17 +165,23 @@ export function FontCatalog({
           <path d="m20 20-3.5-3.5" />
         </svg>
         <input
-          type="search"
+          type="text"
           role="combobox"
           aria-label={t(locale, 'fontSearch')}
           aria-expanded
           aria-controls={listId}
-          aria-activedescendant={fonts[active] ? optionId(active) : undefined}
+          aria-activedescendant={follow && focused && fonts[active] ? optionId(active) : undefined}
           autoComplete="off"
           placeholder={t(locale, 'fontSearchPlaceholder', { count: String(FONTS.length) })}
           value={query}
           className="h-[39px] w-full rounded-[11px] border border-line bg-surface pr-3 pl-[33px] text-[13px]"
           onKeyDown={onKeyDown}
+          onFocus={() => {
+            setFocused(true);
+          }}
+          onBlur={() => {
+            setFocused(false);
+          }}
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);
@@ -218,6 +227,7 @@ export function FontCatalog({
             selected={font === value}
             active={index === active}
             follow={follow}
+            focused={focused}
             blocked={blocked}
             onChoose={() => {
               choose(font);
