@@ -630,6 +630,10 @@ h2.mb-title {
   --mb-ann-h: 0px;
 }
 
+.mb-ann-off:checked ~ .mb-nav {
+  --mb-ann-h: 0px;
+}
+
 .mb-site :is(.mb-header, .mb-section) {
   --mb-nav-top: 0px;
   --mb-nav-inset: 0px;
@@ -645,16 +649,25 @@ h2.mb-title {
 
 .mb-site[data-nav-size='p'] :is(.mb-header, .mb-section) {
   --mb-nav-pad: 12px;
-  --mb-logo: 20px;
 }
 
 .mb-site[data-nav-size='m'] :is(.mb-header, .mb-section) {
   --mb-nav-pad: 18px;
-  --mb-logo: 26px;
 }
 
 .mb-site[data-nav-size='g'] :is(.mb-header, .mb-section) {
   --mb-nav-pad: 26px;
+}
+
+.mb-site[data-nav-logo='p'] :is(.mb-header, .mb-section) {
+  --mb-logo: 20px;
+}
+
+.mb-site[data-nav-logo='m'] :is(.mb-header, .mb-section) {
+  --mb-logo: 26px;
+}
+
+.mb-site[data-nav-logo='g'] :is(.mb-header, .mb-section) {
   --mb-logo: 34px;
 }
 
@@ -994,16 +1007,25 @@ h2.mb-title {
 @container (width < 600px) {
   .mb-site[data-nav-size='p'] :is(.mb-header, .mb-section) {
     --mb-nav-pad: 10px;
-    --mb-logo: 18px;
   }
 
   .mb-site[data-nav-size='m'] :is(.mb-header, .mb-section) {
     --mb-nav-pad: 14px;
-    --mb-logo: 22px;
   }
 
   .mb-site[data-nav-size='g'] :is(.mb-header, .mb-section) {
     --mb-nav-pad: 18px;
+  }
+
+  .mb-site[data-nav-logo='p'] :is(.mb-header, .mb-section) {
+    --mb-logo: 18px;
+  }
+
+  .mb-site[data-nav-logo='m'] :is(.mb-header, .mb-section) {
+    --mb-logo: 22px;
+  }
+
+  .mb-site[data-nav-logo='g'] :is(.mb-header, .mb-section) {
     --mb-logo: 27px;
   }
 

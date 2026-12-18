@@ -60,6 +60,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main']) {
       data-title-case={theme.titleCase}
       data-button={theme.button}
       data-nav-size={site.nav.size}
+      data-nav-logo={site.nav.logo.size}
       data-nav-style={site.nav.style}
       data-nav-layout={site.nav.layout}
       data-nav-ann={announcementOn(site) || undefined}

@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../src/colors.ts';
 import { navPalette } from '../src/nav-palette.ts';
+import styles from '../src/styles.css?raw';
 import { cta, faq, hero, pricing, site, withNav } from './fixtures.ts';
 
 const hostile = '<script>x()</script>"><img src=x onerror=x()>';
@@ -339,5 +340,25 @@ describe('announcement marquee by keyboard', () => {
   it('is paused through its close control when it can be closed', () => {
     const page = withNav({ announcement: announcement({ marquee: true, closable: true }) });
     expect(page).not.toContain('tabindex="0"');
+  });
+});
+
+describe('top menu sizes and fallbacks', () => {
+  const logo = (size: 'p' | 'm' | 'g') => ({ ...site.nav.logo, size });
+
+  it('sizes the logo apart from the menu', () => {
+    const page = withNav({ size: 'g', logo: logo('m') });
+    expect(page).toContain('data-nav-size="g"');
+    expect(page).toContain('data-nav-logo="m"');
+    expect(styles).toMatch(/data-nav-logo='m'\][^{]*\{\s*--mb-logo: 26px;/u);
+    expect(styles).toMatch(/data-nav-size='g'\][^{]*\{\s*--mb-nav-pad: 26px;\s*\}/u);
+  });
+
+  it.each(['p', 'm', 'g'] as const)('marks the %s logo size', (size) => {
+    expect(withNav({ logo: logo(size) })).toContain(`data-nav-logo="${size}"`);
+  });
+
+  it('closes the announcement space without :has support', () => {
+    expect(styles).toMatch(/\.mb-ann-off:checked ~ \.mb-nav \{\s*--mb-ann-h: 0px;/u);
   });
 });
