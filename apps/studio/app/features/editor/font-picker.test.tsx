@@ -1,9 +1,10 @@
-import { FONTS } from '@marea/schema';
+import { FONTS, HEADING_WEIGHTS } from '@marea/schema';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FontFields } from './font-fields.tsx';
-import { open, revealAll, site } from './render-editor.tsx';
+import { FONT_PAIRS } from './font-pairs.ts';
+import { found, open, revealAll, site } from './render-editor.tsx';
 
 const named = (role: string, name: string | RegExp) => screen.getByRole(role, { name });
 const options = () => {
@@ -75,11 +76,11 @@ describe('font catalog', () => {
   });
 
   it('changes the body font after choosing the texts target', async () => {
-    const { user, onChange, search } = openCatalog();
+    const { user, onChange } = openCatalog();
 
     await user.click(named('radio', 'Textos'));
     expect(named('listbox', 'Fonte dos textos')).toBeTruthy();
-    await user.type(search, 'lora');
+    await user.type(named('combobox', 'Buscar fonte'), 'lora');
     await user.keyboard('{Enter}');
 
     expect(onChange).toHaveBeenCalledWith('fontBody', 'Lora');
@@ -100,7 +101,7 @@ describe('font catalog', () => {
 
     await user.click(named('radio', 'Elegante: Instrument Serif + Inter'));
 
-    expect(onPair).toHaveBeenCalledExactlyOnceWith('Instrument Serif', 'Inter');
+    expect(onPair).toHaveBeenCalledExactlyOnceWith('Instrument Serif', 'Inter', 400);
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -126,6 +127,51 @@ describe('font catalog', () => {
     act(revealAll);
 
     expect(name()?.style.fontFamily).toContain('Lora');
+  });
+});
+
+describe('font pairs', () => {
+  it('only use fonts of the catalog and weights the theme allows', () => {
+    for (const pair of FONT_PAIRS) {
+      expect(FONTS).toContain(pair.heading);
+      expect(FONTS).toContain(pair.body);
+      expect(HEADING_WEIGHTS).toContain(pair.weight);
+    }
+  });
+});
+
+describe('active option', () => {
+  it('shows the outline and the active descendant only while the arrows drive the search', async () => {
+    const { user, search } = openCatalog();
+    const outlined = () => options().filter((option) => option.className.includes('outline-2'));
+
+    expect(outlined()).toHaveLength(0);
+    expect(search.getAttribute('aria-activedescendant')).toBeNull();
+    await user.click(search);
+    await user.keyboard('{ArrowDown}');
+    expect(outlined()).toHaveLength(1);
+    expect(search.getAttribute('aria-activedescendant')).not.toBeNull();
+
+    await user.click(found(options()[3]));
+    expect(outlined()).toHaveLength(0);
+    expect(search.getAttribute('aria-activedescendant')).toBeNull();
+  });
+
+  it('starts clean after switching between titles and texts', async () => {
+    const { user, search } = openCatalog();
+
+    await user.click(search);
+    await user.keyboard('{ArrowDown}');
+    await user.click(named('radio', 'Textos'));
+
+    expect(options().filter((option) => option.className.includes('outline-2'))).toHaveLength(0);
+    expect(named('combobox', 'Buscar fonte').getAttribute('aria-activedescendant')).toBeNull();
+  });
+
+  it('is a plain text field, not a search box with its own clear button', () => {
+    const { search } = openCatalog();
+
+    expect(search.getAttribute('type')).toBe('text');
   });
 });
 

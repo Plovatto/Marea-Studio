@@ -250,8 +250,8 @@ export function Editor(props: Readonly<EditorProps>) {
                     onChange={(key, value, editing) => {
                       change((current) => setTheme(current, key, value), editing);
                     }}
-                    onFonts={(heading, body) => {
-                      change((current) => setFonts(current, heading, body));
+                    onFonts={(heading, body, weight) => {
+                      change((current) => setFonts(current, heading, body, weight));
                     }}
                     onReadyStyle={(id) => {
                       change((current) => applyReadyStyle(current, id));

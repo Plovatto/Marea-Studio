@@ -70,6 +70,21 @@ describe('appearance', () => {
     expect(style()).toMatch(/#778899|rgb\(119, 136, 153\)/i);
   });
 
+  it('records one undo step for a whole drag on the native picker', async () => {
+    await openAppearance();
+    const accent = picker('Escolher outra cor');
+
+    for (const value of ['#111111', '#222222', '#333333']) {
+      fireEvent.input(accent, { target: { value } });
+    }
+    expect(style()).toContain('--mb-accent: #333333');
+    fireEvent.change(accent);
+    fireEvent.click(undo());
+
+    expect(style()).toContain(`--mb-accent: ${site.theme.accent}`);
+    expect(undo().disabled).toBe(true);
+  });
+
   it('shows no hex text field and no duplicate names in the colors group', async () => {
     await openAppearance();
 
@@ -85,9 +100,11 @@ describe('appearance', () => {
     expect(elegant().checked).toBe(true);
     expect(style()).toContain("--mb-font-heading: 'Instrument Serif'");
     expect(style()).toContain("--mb-font-body: 'Inter'");
+    expect(style()).toContain('--mb-heading-weight: 400');
     await user.click(undo());
 
     expect(style()).toContain("--mb-font-heading: 'Space Grotesk'");
+    expect(style()).toContain('--mb-heading-weight: 600');
     expect(undo().disabled).toBe(true);
   });
 
