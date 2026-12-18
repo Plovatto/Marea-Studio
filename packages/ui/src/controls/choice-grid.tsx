@@ -17,6 +17,16 @@ const LOOKS = {
     tile: 'flex-col items-stretch gap-1.5 p-1.5 text-center',
     label: 'text-[11px]',
   },
+  entrance: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(86px,1fr))] gap-1.5',
+    tile: 'flex-col items-stretch gap-1.5 p-1.5 text-center',
+    label: '',
+  },
+  loop: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(62px,1fr))] gap-1.5',
+    tile: 'flex-col items-stretch gap-1.5 p-1.5 text-center',
+    label: 'text-[11px]',
+  },
   fill: {
     grid: 'grid-cols-[repeat(auto-fill,minmax(86px,1fr))] gap-1.5',
     tile: 'flex-col items-stretch gap-1.5 p-2 text-center',

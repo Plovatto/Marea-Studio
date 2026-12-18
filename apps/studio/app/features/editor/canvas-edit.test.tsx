@@ -436,6 +436,8 @@ describe('as the mockup does it', () => {
     await user.keyboard('{Alt>}{F10}{/Alt}');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Editar' }));
     await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Animar' }));
+    await user.keyboard('{ArrowRight}');
     expect(document.activeElement).toBe(
       screen.getByRole('button', { name: 'Tirar da página: Título' }),
     );

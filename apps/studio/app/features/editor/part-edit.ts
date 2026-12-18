@@ -15,7 +15,7 @@ export interface PartRef {
 
 export const PART_SELECTOR = '[data-field]';
 
-export type SectionTab = 'texts' | 'items';
+export type SectionTab = 'texts' | 'items' | 'animation';
 type PartKind = 'text' | 'button' | 'items';
 
 const TEXT_FIELDS = new Set(['title', 'subtitle', 'eyebrow']);
