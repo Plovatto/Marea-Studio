@@ -46,16 +46,13 @@ test('create, edit, undo, publish and open the site', async ({ page }) => {
   await titleField.blur();
 
   await page.getByRole('tab', { name: ui('tabAppearance') }).click();
-  const accent = page
-    .getByRole('textbox', { name: ui('colorAccent'), exact: true })
-    .and(page.locator(':not([type="color"])'));
-  await expect(accent).toHaveValue(ORIGINAL_ACCENT);
+  const accent = page.getByLabel(ui('colorChooseOther'), { exact: true });
+  await expect(accent).toHaveValue(ORIGINAL_ACCENT.toLowerCase());
   await accent.fill(CHANGED_ACCENT);
-  await accent.blur();
   await expect(accent).toHaveValue(CHANGED_ACCENT);
 
   await page.getByRole('button', { name: ui('undo'), exact: true }).click();
-  await expect(accent).toHaveValue(ORIGINAL_ACCENT);
+  await expect(accent).toHaveValue(ORIGINAL_ACCENT.toLowerCase());
 
   await page.getByRole('button', { name: ui('publish'), exact: true }).click();
   await expect(page.getByText(ui('publishedStatus'), { exact: true })).toBeVisible();

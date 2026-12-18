@@ -21,6 +21,7 @@
   --marea-acbg: #dceeef;
   --marea-actx: #0a5c64;
   --marea-dot: #c9d7d8;
+  --marea-er: #b4372f;
   --marea-action: #0e6e78;
   --marea-on-action: #ffffff;
 }
@@ -41,11 +42,13 @@
   --marea-acbg: #0f3b44;
   --marea-actx: #8fd3d9;
   --marea-dot: #17313d;
+  --marea-er: #ff9b95;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --marea-dot: #17313d;
+    --marea-er: #ff9b95;
     --marea-actx: #8fd3d9;
     --marea-acbg: #0f3b44;
     --marea-text-2: #dcebec;
@@ -78,6 +81,7 @@
     --marea-acbg: light-dark(#dceeef, #0f3b44);
     --marea-actx: light-dark(#0a5c64, #8fd3d9);
     --marea-dot: light-dark(#c9d7d8, #17313d);
+    --marea-er: light-dark(#b4372f, #ff9b95);
   }
 }
 
@@ -102,6 +106,7 @@
   --color-acbg: var(--marea-acbg);
   --color-actx: var(--marea-actx);
   --color-dot: var(--marea-dot);
+  --color-er: var(--marea-er);
   --font-sans: 'Figtree', var(--marea-cjk, system-ui, sans-serif);
   --font-display: 'Fraunces', var(--marea-cjk, Georgia, serif);
 }

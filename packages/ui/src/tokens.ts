@@ -27,6 +27,7 @@ export const light = {
   acbg: '#DCEEEF',
   actx: '#0A5C64',
   dot: '#C9D7D8',
+  er: '#B4372F',
 } as const;
 
 export type ThemeColors = Record<keyof typeof light, string>;
@@ -48,4 +49,5 @@ export const dark: ThemeColors = {
   acbg: '#0F3B44',
   actx: '#8FD3D9',
   dot: '#17313D',
+  er: '#FF9B95',
 };
