@@ -6,6 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "routes": [{ "pattern": "marea-studio.plovatto.dev/*", "zone_name": "plovatto.dev" }],
   "observability": { "enabled": true },
+  "triggers": { "crons": ["23 * * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

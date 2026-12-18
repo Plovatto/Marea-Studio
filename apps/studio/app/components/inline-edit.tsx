@@ -24,16 +24,17 @@ interface InlineEditProps {
   check: (draft: string) => { value: string } | { error: string };
   save: (value: string) => Promise<SaveResult>;
   normalize?: (typed: string) => string;
-  children?: ReactNode;
+  hint?: string;
 }
 
 export function InlineEdit(props: Readonly<InlineEditProps>) {
-  const { value, text, input, show, check, save, normalize, children } = props;
+  const { value, text, input, show, check, save, normalize, hint } = props;
   const [saved, setSaved] = useState(value);
   const [draft, setDraft] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
   const [notice, setNotice] = useState('');
+  const [alert, setAlert] = useState('');
   const opener = useRef<HTMLButtonElement>(null);
   const editing = draft !== undefined;
 
@@ -64,6 +65,7 @@ export function InlineEdit(props: Readonly<InlineEditProps>) {
       return;
     }
     setBusy(true);
+    setAlert('');
     const result = await save(checked.value);
     setBusy(false);
     if (result.type === 'saved') {
@@ -72,6 +74,7 @@ export function InlineEdit(props: Readonly<InlineEditProps>) {
       close();
     } else {
       setProblem(result);
+      setAlert(result.message);
     }
   };
 
@@ -88,6 +91,7 @@ export function InlineEdit(props: Readonly<InlineEditProps>) {
             label={text.label}
             value={draft}
             error={problem?.message}
+            hint={hint}
             autoFocus
             onChange={(event) => {
               setDraft(normalize ? normalize(event.target.value) : event.target.value);
@@ -98,7 +102,6 @@ export function InlineEdit(props: Readonly<InlineEditProps>) {
               {problem.link.label}
             </a>
           ) : null}
-          {children}
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={busy}>
               {text.save}
@@ -127,6 +130,9 @@ export function InlineEdit(props: Readonly<InlineEditProps>) {
       )}
       <p aria-live="polite" className="text-sm">
         {notice}
+      </p>
+      <p role="alert" className="sr-only">
+        {alert}
       </p>
     </div>
   );

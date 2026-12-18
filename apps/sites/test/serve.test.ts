@@ -140,6 +140,10 @@ describe('old address', () => {
     expect((await request('https://velha.plovatto.dev/', {}, 'HEAD')).status).toBe(302);
   });
 
+  it('answers the redirect within the CPU budget', async () => {
+    await expect(assertCpuBudget(() => visit('velha'))).resolves.toBeUndefined();
+  });
+
   it('keeps the redirect out of the page cache', async () => {
     await visit('velha');
 

@@ -7,12 +7,15 @@ export {
   createSite,
   discardSite,
   findSiteHosts,
+  HOST_REPAIR_DAILY_LIMIT,
+  listHeldHosts,
   getSite,
   isSlugFree,
   listSites,
   purgeExpiredSlugs,
   renameSite,
   reserveHostWrites,
+  reserveSystemKvWrite,
   SLUG_CHANGE_DAILY_LIMIT,
 } from './repos/sites.ts';
 export {

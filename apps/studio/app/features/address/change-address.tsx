@@ -19,7 +19,7 @@ export function ChangeAddress({ locale, slug, change }: Readonly<ChangeAddressPr
     label: t(locale, 'siteAddress'),
     open: t(locale, 'changeAddress'),
     save: t(locale, 'saveAddress'),
-    cancel: t(locale, 'cancelRename'),
+    cancel: t(locale, 'cancelAddress'),
     saved: t(locale, 'addressChanged'),
   };
 
@@ -55,8 +55,7 @@ export function ChangeAddress({ locale, slug, change }: Readonly<ChangeAddressPr
       show={(value) => <span className="text-sm break-all">{addressOf(value)}</span>}
       check={check}
       save={save}
-    >
-      <p className="text-sm">{t(locale, 'addressChangeRule')}</p>
-    </InlineEdit>
+      hint={t(locale, 'addressChangeRule')}
+    />
   );
 }

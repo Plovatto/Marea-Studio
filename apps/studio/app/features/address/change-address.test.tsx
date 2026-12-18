@@ -23,7 +23,8 @@ describe('change address', () => {
     const change = vi.fn<ChangeSlug>((slug) => Promise.resolve({ type: 'changed', slug }));
     const user = await open(change);
 
-    expect(screen.getByText(/uma vez a cada 30 dias/)).toBeTruthy();
+    const hint = document.getElementById(field().getAttribute('aria-describedby') ?? '');
+    expect(hint?.textContent).toMatch(/uma vez a cada 30 dias/);
     await user.clear(field());
     await user.type(field(), 'Nova-Loja{Enter}');
 
@@ -56,7 +57,8 @@ describe('change address', () => {
     await user.clear(field());
     await user.type(field(), 'nova{Enter}');
 
-    expect(screen.getByText(/próxima troca: 12\./)).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/próxima troca: 12\./);
+    expect(field().getAttribute('aria-describedby')?.split(' ')).toHaveLength(2);
     expect(field().value).toBe('nova');
   });
 
@@ -67,7 +69,7 @@ describe('change address', () => {
     await user.clear(field());
     await user.type(field(), 'nova{Enter}');
 
-    expect(screen.getByText(/entre de novo para trocar o endereço/)).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/entre de novo para trocar o endereço/);
     expect(screen.getByRole('link', { name: 'Entrar de novo' }).getAttribute('href')).toBe(
       '/entrar?reauth=1',
     );

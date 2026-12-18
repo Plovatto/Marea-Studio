@@ -32,7 +32,8 @@ export const studio = defineCatalog({
       siteRenamed: 'Nome atualizado.',
       changeAddress: 'Trocar endereço',
       saveAddress: 'Salvar endereço',
-      addressChanged: 'Endereço trocado. O antigo leva ao novo por 30 dias.',
+      addressChanged: 'Endereço trocado. O endereço que você deixou leva a este por 30 dias.',
+      cancelAddress: 'Cancelar',
       addressChangeRule:
         'Dá para trocar o endereço uma vez a cada 30 dias. O antigo leva ao novo por 30 dias e depois fica livre.',
       addressNeedsSignIn: 'Por segurança, entre de novo para trocar o endereço.',
@@ -424,7 +425,8 @@ export const studio = defineCatalog({
       siteRenamed: 'Name updated.',
       changeAddress: 'Change address',
       saveAddress: 'Save address',
-      addressChanged: 'Address changed. The old one leads to the new one for 30 days.',
+      addressChanged: 'Address changed. The address you left leads here for 30 days.',
+      cancelAddress: 'Cancel',
       addressChangeRule:
         'You can change the address once every 30 days. The old one leads to the new one for 30 days, then becomes free.',
       addressNeedsSignIn: 'For your safety, sign in again to change the address.',
@@ -817,7 +819,8 @@ export const studio = defineCatalog({
       siteRenamed: 'Nombre actualizado.',
       changeAddress: 'Cambiar dirección',
       saveAddress: 'Guardar dirección',
-      addressChanged: 'Dirección cambiada. La anterior lleva a la nueva durante 30 días.',
+      addressChanged: 'Dirección cambiada. La dirección que dejaste lleva a esta durante 30 días.',
+      cancelAddress: 'Cancelar',
       addressChangeRule:
         'Puedes cambiar la dirección una vez cada 30 días. La anterior lleva a la nueva durante 30 días y luego queda libre.',
       addressNeedsSignIn: 'Por seguridad, vuelve a entrar para cambiar la dirección.',
@@ -1213,7 +1216,9 @@ export const studio = defineCatalog({
       siteRenamed: 'Nom mis à jour.',
       changeAddress: 'Changer l’adresse',
       saveAddress: 'Enregistrer l’adresse',
-      addressChanged: 'Adresse changée. L’ancienne mène à la nouvelle pendant 30 jours.',
+      addressChanged:
+        'Adresse changée. L’adresse que vous avez quittée mène à celle-ci pendant 30 jours.',
+      cancelAddress: 'Annuler',
       addressChangeRule:
         'Vous pouvez changer l’adresse une fois tous les 30 jours. L’ancienne mène à la nouvelle pendant 30 jours, puis devient libre.',
       addressNeedsSignIn: 'Par sécurité, reconnectez-vous pour changer l’adresse.',
@@ -1607,7 +1612,9 @@ export const studio = defineCatalog({
       siteRenamed: 'Name aktualisiert.',
       changeAddress: 'Adresse ändern',
       saveAddress: 'Adresse speichern',
-      addressChanged: 'Adresse geändert. Die alte führt 30 Tage lang zur neuen.',
+      addressChanged:
+        'Adresse geändert. Die Adresse, die Sie verlassen haben, führt 30 Tage lang hierher.',
+      cancelAddress: 'Abbrechen',
       addressChangeRule:
         'Sie können die Adresse alle 30 Tage einmal ändern. Die alte führt 30 Tage lang zur neuen und wird dann frei.',
       addressNeedsSignIn: 'Melden Sie sich zur Sicherheit erneut an, um die Adresse zu ändern.',
@@ -2002,7 +2009,9 @@ export const studio = defineCatalog({
       siteRenamed: 'Nome aggiornato.',
       changeAddress: 'Cambia indirizzo',
       saveAddress: 'Salva indirizzo',
-      addressChanged: 'Indirizzo cambiato. Il vecchio porta al nuovo per 30 giorni.',
+      addressChanged:
+        'Indirizzo cambiato. L’indirizzo che hai lasciato porta a questo per 30 giorni.',
+      cancelAddress: 'Annulla',
       addressChangeRule:
         'Puoi cambiare l’indirizzo una volta ogni 30 giorni. Il vecchio porta al nuovo per 30 giorni, poi torna libero.',
       addressNeedsSignIn: 'Per sicurezza, accedi di nuovo per cambiare l’indirizzo.',
@@ -2396,7 +2405,8 @@ export const studio = defineCatalog({
       siteRenamed: 'Naam bijgewerkt.',
       changeAddress: 'Adres wijzigen',
       saveAddress: 'Adres opslaan',
-      addressChanged: 'Adres gewijzigd. Het oude leidt 30 dagen lang naar het nieuwe.',
+      addressChanged: 'Adres gewijzigd. Het adres dat je verliet, leidt 30 dagen lang hierheen.',
+      cancelAddress: 'Annuleren',
       addressChangeRule:
         'Je kunt het adres één keer per 30 dagen wijzigen. Het oude leidt 30 dagen lang naar het nieuwe en komt daarna vrij.',
       addressNeedsSignIn: 'Log voor de veiligheid opnieuw in om het adres te wijzigen.',
@@ -2792,7 +2802,8 @@ export const studio = defineCatalog({
       siteRenamed: 'Nazwa zaktualizowana.',
       changeAddress: 'Zmień adres',
       saveAddress: 'Zapisz adres',
-      addressChanged: 'Adres zmieniony. Stary prowadzi do nowego przez 30 dni.',
+      addressChanged: 'Adres zmieniony. Poprzedni adres prowadzi tutaj przez 30 dni.',
+      cancelAddress: 'Anuluj',
       addressChangeRule:
         'Adres można zmienić raz na 30 dni. Stary prowadzi do nowego przez 30 dni, a potem staje się wolny.',
       addressNeedsSignIn: 'Ze względów bezpieczeństwa zaloguj się ponownie, aby zmienić adres.',
@@ -3186,7 +3197,8 @@ export const studio = defineCatalog({
       siteRenamed: 'Ad güncellendi.',
       changeAddress: 'Adresi değiştir',
       saveAddress: 'Adresi kaydet',
-      addressChanged: 'Adres değişti. Eski adres 30 gün boyunca yenisine yönlendirir.',
+      addressChanged: 'Adres değişti. Bıraktığınız adres 30 gün boyunca buraya yönlendirir.',
+      cancelAddress: 'İptal',
       addressChangeRule:
         'Adresi 30 günde bir değiştirebilirsiniz. Eski adres 30 gün boyunca yenisine yönlendirir, sonra boşa çıkar.',
       addressNeedsSignIn: 'Güvenliğiniz için adresi değiştirmek üzere yeniden giriş yapın.',
@@ -3579,7 +3591,9 @@ export const studio = defineCatalog({
       siteRenamed: '名前を更新しました。',
       changeAddress: 'アドレスを変更',
       saveAddress: 'アドレスを保存',
-      addressChanged: 'アドレスを変更しました。古いアドレスは30日間、新しいアドレスへ案内します。',
+      addressChanged:
+        'アドレスを変更しました。変更前のアドレスは30日間、このアドレスへ案内します。',
+      cancelAddress: 'キャンセル',
       addressChangeRule:
         'アドレスは30日に1回変更できます。古いアドレスは30日間新しいアドレスへ案内し、その後は空きになります。',
       addressNeedsSignIn: '安全のため、アドレスを変更するにはもう一度ログインしてください。',
@@ -3971,7 +3985,8 @@ export const studio = defineCatalog({
       siteRenamed: '이름을 업데이트했습니다.',
       changeAddress: '주소 변경',
       saveAddress: '주소 저장',
-      addressChanged: '주소를 변경했습니다. 이전 주소는 30일 동안 새 주소로 안내합니다.',
+      addressChanged: '주소를 변경했습니다. 변경 전 주소는 30일 동안 이 주소로 안내합니다.',
+      cancelAddress: '취소',
       addressChangeRule:
         '주소는 30일에 한 번 변경할 수 있습니다. 이전 주소는 30일 동안 새 주소로 안내한 뒤 해제됩니다.',
       addressNeedsSignIn: '보안을 위해 주소를 변경하려면 다시 로그인하세요.',
@@ -4364,7 +4379,8 @@ export const studio = defineCatalog({
       siteRenamed: '名称已更新。',
       changeAddress: '更改网址',
       saveAddress: '保存网址',
-      addressChanged: '网址已更改。旧网址会在 30 天内跳转到新网址。',
+      addressChanged: '网址已更改。变更前的网址会在 30 天内跳转到这里。',
+      cancelAddress: '取消',
       addressChangeRule: '网址每 30 天可更改一次。旧网址会在 30 天内跳转到新网址，之后释放。',
       addressNeedsSignIn: '为了安全，请重新登录后再更改网址。',
       signInAgain: '重新登录',

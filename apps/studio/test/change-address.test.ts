@@ -1,6 +1,12 @@
 import { hostRedirect } from '@marea/schema';
+import {
+  createExecutionContext,
+  createScheduledController,
+  waitOnExecutionContext,
+} from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
+import worker from '../workers/app.ts';
 import * as app from './setup.ts';
 
 const { DB, ORIGIN, signInByCode, useApp } = app;
@@ -29,6 +35,20 @@ const today = () => new Date().toISOString().slice(0, 10);
 const later = (ms: number) => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.now() + ms);
+};
+
+const userId = async () =>
+  (await DB.prepare('select id from user').first<{ id: string }>())?.id ?? '';
+
+const spendChanges = async (count: number) =>
+  DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+    .bind(`slug:${await userId()}:${today()}`, count, Date.now() + 3_600_000)
+    .run();
+
+const runHourlyRepair = async () => {
+  const context = createExecutionContext();
+  worker.scheduled(createScheduledController(), env, context);
+  await waitOnExecutionContext(context);
 };
 
 const silenceErrors = () => vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -197,10 +217,7 @@ describe('changing the address', () => {
 
   it('refuses once the account used its address changes of the day', async () => {
     const { cookie, id } = await owner();
-    const user = (await DB.prepare('select id from user').first<{ id: string }>())?.id ?? '';
-    await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, 5, ?)')
-      .bind(`slug:${user}:${today()}`, Date.now() + 3_600_000)
-      .run();
+    await spendChanges(5);
 
     const response = await move(id, cookie);
 
@@ -254,5 +271,72 @@ describe('changing the address: failures and retry', () => {
     expect(put.mock.calls.map(([key]) => key)).toEqual(['host:loja.plovatto.dev']);
     expect(await host('loja')).toBe(hostRedirect(id, 'nova'));
     expect(await kvWrites()).toBe(4);
+  });
+});
+
+describe('old address expiry', () => {
+  it('repairs the hosts after the last change of the day without spending another', async () => {
+    const { cookie, id } = await owner('ana@example.com', 'quarta');
+    await spendChanges(4);
+    vi.spyOn(SITE_HOSTS, 'put').mockRejectedValueOnce(new Error('kv'));
+    silenceErrors();
+
+    expect((await move(id, cookie, 'quinta')).status).toBe(503);
+    const retry = await move(id, cookie, 'quinta');
+
+    expect(retry.status).toBe(200);
+    expect(await host('quinta')).toBe(id);
+    expect(await host('quarta')).toBe(hostRedirect(id, 'quinta'));
+  });
+
+  it('removes the old key on a repair in the last minutes of its hold', async () => {
+    const { cookie, id } = await owner('ana@example.com', 'fim');
+    await move(id, cookie, 'fim-novo');
+    await SITE_HOSTS.put('host:fim.plovatto.dev', id);
+    later(30 * DAY - 2 * 60_000);
+
+    const response = await move(id, await signInByCode(), 'fim-novo');
+
+    expect(response.status).toBe(200);
+    expect(await host('fim')).toBeNull();
+    expect(await host('fim-novo')).toBe(id);
+  });
+
+  it('turns a stale old key into an expiring redirect every hour and leaves the rest', async () => {
+    const { cookie, id } = await owner('ana@example.com', 'hora');
+    await move(id, cookie, 'hora-nova');
+    await SITE_HOSTS.put('host:hora.plovatto.dev', id);
+    const put = vi.spyOn(SITE_HOSTS, 'put');
+
+    await runHourlyRepair();
+
+    expect(put.mock.calls.map(([key]) => key)).toEqual(['host:hora.plovatto.dev']);
+    expect(put.mock.calls[0]?.[2]?.expiration ?? 0).toBeGreaterThan((Date.now() + 29 * DAY) / 1000);
+    expect(await host('hora')).toBe(hostRedirect(id, 'hora-nova'));
+    expect(await kvWrites()).toBe(4);
+  });
+
+  it('restores a missing new key and removes an old one about to be released', async () => {
+    const { cookie, id } = await owner('ana@example.com', 'fecha');
+    await move(id, cookie, 'fecha-nova');
+    await SITE_HOSTS.delete('host:fecha-nova.plovatto.dev');
+    await SITE_HOSTS.put('host:fecha.plovatto.dev', id);
+    later(30 * DAY - 60_000);
+
+    await runHourlyRepair();
+
+    expect(await host('fecha-nova')).toBe(id);
+    expect(await host('fecha')).toBeNull();
+  });
+
+  it('stops when the host writes of the day are used', async () => {
+    const { cookie, id } = await owner('ana@example.com', 'teto');
+    await move(id, cookie, 'teto-novo');
+    await SITE_HOSTS.put('host:teto.plovatto.dev', id);
+    await DB.prepare('update kv_writes set count = 800 where day = ?').bind(today()).run();
+
+    await runHourlyRepair();
+
+    expect(await host('teto')).toBe(id);
   });
 });
