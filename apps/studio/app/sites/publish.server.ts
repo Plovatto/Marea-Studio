@@ -76,7 +76,13 @@ async function publish(context: Context, siteId: string, rev: number) {
   const json = JSON.stringify(draft.site);
   const hash = await sha256Hex(json);
   const live = await findLiveVersion(context, siteId);
-  if (live?.contentHash !== hash) {
+  if (live?.contentHash === hash) {
+    const options = { httpMetadata: { contentType: 'application/json' } };
+    const { BUCKET } = appEnv();
+    if (!(await BUCKET.head(publishedKey(siteId)))) {
+      await BUCKET.put(publishedKey(siteId), json, options);
+    }
+  } else {
     const { version } = await reserveVersion(context, siteId, rev, hash);
     await upload(siteId, version, json);
     await markVersionLive(context, siteId, version);

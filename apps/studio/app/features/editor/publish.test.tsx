@@ -46,6 +46,7 @@ describe('unpublish button', () => {
     expect(screen.getByText('Ainda não publicado')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'loja.plovatto.dev' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Despublicar' })).toBeNull();
+    expect(document.activeElement).toBe(button());
   });
 
   it('shows why the server refused and keeps the site published', async () => {

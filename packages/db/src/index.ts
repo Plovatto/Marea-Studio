@@ -11,6 +11,7 @@ export {
   purgeExpiredSlugs,
 } from './repos/sites.ts';
 export {
+  assertCanUnpublish,
   findLiveVersion,
   listVersions,
   markVersionLive,

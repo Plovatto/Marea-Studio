@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertCanUnpublish,
   findLiveVersion,
   getSite,
   listVersions,
@@ -136,14 +137,35 @@ describe('versions', () => {
     expect(await getSite(ana(), current.id)).toMatchObject({ status: 'published' });
   });
 
-  it('succeeds on a draft and refuses another owner without touching the site', async () => {
-    await expect(unpublishSite(ana(), current.id)).resolves.toBeUndefined();
+  it('allows unpublishing a draft and refuses another owner', async () => {
+    await expect(assertCanUnpublish(ana(), current.id)).resolves.toBeUndefined();
+    await expect(assertCanUnpublish(bia(), current.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     await reserveVersion(ana(), current.id, 1, HASH);
     await markVersionLive(ana(), current.id, 1);
 
-    await expect(unpublishSite(bia(), current.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await unpublishSite(bia(), current.id);
+
     expect(await getSite(ana(), current.id)).toMatchObject({ status: 'published' });
     expect(await findLiveVersion(ana(), current.id)).toMatchObject({ contentHash: HASH });
+  });
+
+  it('refuses to unpublish inside the cooldown of the last publication', async () => {
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await markVersionLive(ana(), current.id, 1);
+
+    await expect(assertCanUnpublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'PUBLISH_TOO_SOON',
+    });
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+    await expect(assertCanUnpublish(ana(), current.id)).resolves.toBeUndefined();
+    await unpublishSite(ana(), current.id);
+    await markVersionLive(ana(), current.id, 1);
+
+    await expect(assertCanUnpublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'PUBLISH_TOO_SOON',
+    });
   });
 
   it('rejects a prefix that does not match the row', async () => {

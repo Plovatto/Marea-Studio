@@ -74,7 +74,7 @@ export async function markVersionLive(context: Context, siteId: string, version:
   const [updated] = await context.db.batch([
     context.db
       .update(siteVersions)
-      .set({ state: 'live' })
+      .set({ state: 'live', publishedAt: context.now() })
       .where(and(ownedVersions(context, siteId), eq(siteVersions.version, version))),
     context.db
       .update(sites)
@@ -89,13 +89,20 @@ export async function markVersionLive(context: Context, siteId: string, version:
   if (updated.meta.changes === 0) throw new DbError('NOT_FOUND');
 }
 
-export async function unpublishSite(context: Context, siteId: string) {
+export async function assertCanUnpublish(context: Context, siteId: string) {
   const owned = await context.db
     .select({ id: sites.id })
     .from(sites)
     .where(ownedSite(context, siteId))
     .get();
   if (!owned) throw new DbError('NOT_FOUND');
+  const live = await findLiveVersion(context, siteId);
+  if (live && live.publishedAt > context.now() - PUBLISH_COOLDOWN_MS) {
+    throw new DbError('PUBLISH_TOO_SOON');
+  }
+}
+
+export async function unpublishSite(context: Context, siteId: string) {
   await context.db.batch([
     context.db
       .update(sites)

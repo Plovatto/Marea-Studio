@@ -1,7 +1,7 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import { fontsMissingGlyphs, hasVisibleSection, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Publication, Publish, PublishResult, Unpublish } from './publish.ts';
 import { UnpublishButton } from './unpublish-button.tsx';
 
@@ -34,6 +34,11 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
   const reasonId = useId();
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
+  const publishButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (offline) publishButton.current?.focus();
+  }, [offline]);
   const [failure, setFailure] = useState<Exclude<PublishResult, { type: 'published' }>>();
   const [live, setLive] = useState(() => ({
     ever: publication !== 'never',
@@ -90,6 +95,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
       ) : null}
       {live.ever ? <UnpublishButton locale={locale} busy={busy} onConfirm={takeDown} /> : null}
       <Button
+        ref={publishButton}
         size="sm"
         disabled={busy || blocker !== undefined}
         aria-describedby={blocker ? reasonId : undefined}
