@@ -55,7 +55,7 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
         </ul>
       )}
       <CreateSiteForm state={actionData} />
-      <p>{t(locale, 'signedInAs', { email: loaderData.email })}</p>
+      <p className="wrap-anywhere">{t(locale, 'signedInAs', { email: loaderData.email })}</p>
       <Form method="post" action="/sair" reloadDocument className="grid">
         <Button type="submit" variant="secondary">
           {t(locale, 'signOut')}
