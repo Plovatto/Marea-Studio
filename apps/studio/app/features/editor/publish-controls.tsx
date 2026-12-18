@@ -1,8 +1,9 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import { fontsMissingGlyphs, hasVisibleSection, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
-import { useId, useState } from 'react';
-import type { Publication, Publish, PublishResult } from './publish.ts';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { Publication, Publish, PublishResult, Unpublish } from './publish.ts';
+import { UnpublishButton } from './unpublish-button.tsx';
 
 const t = createTranslator(studio);
 
@@ -23,14 +24,21 @@ export interface PublishControlsProps {
   address: string;
   publication: Publication;
   publish: Publish;
+  unpublish: Unpublish;
   settle: () => Promise<number | undefined>;
   latest: () => Site;
 }
 
 export function PublishControls(props: Readonly<PublishControlsProps>) {
-  const { locale, site, address, publication, publish, settle, latest } = props;
+  const { locale, site, address, publication, publish, unpublish, settle, latest } = props;
   const reasonId = useId();
   const [busy, setBusy] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const publishButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (offline) publishButton.current?.focus();
+  }, [offline]);
   const [failure, setFailure] = useState<Exclude<PublishResult, { type: 'published' }>>();
   const [live, setLive] = useState(() => ({
     ever: publication !== 'never',
@@ -43,6 +51,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
   const run = async () => {
     setBusy(true);
     setFailure(undefined);
+    setOffline(false);
     const rev = await settle();
     if (rev !== undefined) {
       const sent = latest();
@@ -50,6 +59,17 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
       if (result.type === 'published') setLive({ ever: true, site: sent });
       else setFailure(result);
     }
+    setBusy(false);
+  };
+
+  const takeDown = async () => {
+    setBusy(true);
+    setFailure(undefined);
+    const result = await unpublish();
+    if (result.type === 'unpublished') {
+      setLive({ ever: false, site: undefined });
+      setOffline(true);
+    } else setFailure(result);
     setBusy(false);
   };
 
@@ -62,6 +82,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
             : t(locale, 'signedOutNotice')}
         </p>
       ) : null}
+      <p role="status">{offline ? t(locale, 'unpublishedNotice') : null}</p>
       {blocker ? (
         <p id={reasonId}>{translateError(locale, blocker)}</p>
       ) : (
@@ -72,7 +93,9 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
           {address}
         </a>
       ) : null}
+      {live.ever ? <UnpublishButton locale={locale} busy={busy} onConfirm={takeDown} /> : null}
       <Button
+        ref={publishButton}
         size="sm"
         disabled={busy || blocker !== undefined}
         aria-describedby={blocker ? reasonId : undefined}

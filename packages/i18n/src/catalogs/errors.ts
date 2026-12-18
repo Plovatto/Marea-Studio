@@ -28,6 +28,8 @@ export const errors = defineCatalog({
       'publish.no_visible_section': 'Deixe pelo menos uma seção visível para publicar.',
       'publish.font_missing_glyphs': 'Troque a fonte: ela não tem letras que o idioma do site usa.',
       'publish.too_soon': 'Aguarde alguns segundos antes de publicar de novo.',
+      'unpublish.too_soon': 'Aguarde alguns segundos antes de despublicar de novo.',
+      'unpublish.daily_limit': 'Você já despublicou {max} vezes hoje. Tente de novo amanhã.',
       'publish.daily_limit': 'Você já publicou {max} vezes hoje. Tente de novo amanhã.',
       'address.daily_limit':
         'Hoje não dá mais para criar ou trocar endereços. Tente de novo amanhã.',
@@ -57,6 +59,8 @@ export const errors = defineCatalog({
       'publish.no_visible_section': 'Keep at least one section visible to publish.',
       'publish.font_missing_glyphs': 'Change the font: it lacks letters the site language uses.',
       'publish.too_soon': 'Wait a few seconds before publishing again.',
+      'unpublish.too_soon': 'Wait a few seconds before unpublishing again.',
+      'unpublish.daily_limit': 'You already unpublished {max} times today. Try again tomorrow.',
       'publish.daily_limit': 'You already published {max} times today. Try again tomorrow.',
       'address.daily_limit':
         'No more addresses can be created or changed today. Try again tomorrow.',
@@ -87,6 +91,8 @@ export const errors = defineCatalog({
       'publish.font_missing_glyphs':
         'Cambia la fuente: le faltan letras que usa el idioma del sitio.',
       'publish.too_soon': 'Espera unos segundos antes de publicar de nuevo.',
+      'unpublish.too_soon': 'Espera unos segundos antes de despublicar de nuevo.',
+      'unpublish.daily_limit': 'Ya despublicaste {max} veces hoy. Inténtalo mañana.',
       'publish.daily_limit': 'Ya publicaste {max} veces hoy. Inténtalo mañana.',
       'address.daily_limit': 'Hoy ya no se pueden crear ni cambiar direcciones. Inténtalo mañana.',
     },
@@ -118,6 +124,8 @@ export const errors = defineCatalog({
       'publish.font_missing_glyphs':
         'Changez de police : il lui manque des lettres de la langue du site.',
       'publish.too_soon': 'Patientez quelques secondes avant de publier de nouveau.',
+      'unpublish.too_soon': 'Patientez quelques secondes avant de dépublier de nouveau.',
+      'unpublish.daily_limit': 'Vous avez déjà dépublié {max} fois aujourd’hui. Réessayez demain.',
       'publish.daily_limit': "Vous avez déjà publié {max} fois aujourd'hui. Réessayez demain.",
       'address.daily_limit':
         "Impossible de créer ou de modifier des adresses aujourd'hui. Réessayez demain.",
@@ -153,6 +161,10 @@ export const errors = defineCatalog({
       'publish.font_missing_glyphs':
         'Wechseln Sie die Schrift: Ihr fehlen Buchstaben der Website-Sprache.',
       'publish.too_soon': 'Warte ein paar Sekunden, bevor du erneut veröffentlichst.',
+      'unpublish.too_soon':
+        'Warte ein paar Sekunden, bevor du die Veröffentlichung erneut zurückziehst.',
+      'unpublish.daily_limit':
+        'Du hast heute schon {max}-mal die Veröffentlichung zurückgezogen. Versuche es morgen erneut.',
       'publish.daily_limit':
         'Du hast heute schon {max}-mal veröffentlicht. Versuche es morgen erneut.',
       'address.daily_limit':
@@ -184,6 +196,9 @@ export const errors = defineCatalog({
       'publish.no_visible_section': 'Lascia almeno una sezione visibile per pubblicare.',
       'publish.font_missing_glyphs': 'Cambia font: mancano lettere usate dalla lingua del sito.',
       'publish.too_soon': 'Attendi qualche secondo prima di pubblicare di nuovo.',
+      'unpublish.too_soon': 'Attendi qualche secondo prima di annullare di nuovo la pubblicazione.',
+      'unpublish.daily_limit':
+        'Hai già annullato la pubblicazione {max} volte oggi. Riprova domani.',
       'publish.daily_limit': 'Hai già pubblicato {max} volte oggi. Riprova domani.',
       'address.daily_limit':
         'Per oggi non si possono più creare o cambiare indirizzi. Riprova domani.',
@@ -217,6 +232,9 @@ export const errors = defineCatalog({
       'publish.font_missing_glyphs':
         'Kies een ander lettertype: het mist letters die de taal van de site gebruikt.',
       'publish.too_soon': 'Wacht een paar seconden voordat je opnieuw publiceert.',
+      'unpublish.too_soon': 'Wacht een paar seconden voordat je opnieuw depubliceert.',
+      'unpublish.daily_limit':
+        'Je hebt vandaag al {max} keer gedepubliceerd. Probeer het morgen opnieuw.',
       'publish.daily_limit':
         'Je hebt vandaag al {max} keer gepubliceerd. Probeer het morgen opnieuw.',
       'address.daily_limit':
@@ -248,6 +266,9 @@ export const errors = defineCatalog({
       'publish.no_visible_section': 'Aby opublikować, pozostaw widoczną co najmniej jedną sekcję.',
       'publish.font_missing_glyphs': 'Zmień czcionkę: brakuje jej liter z języka strony.',
       'publish.too_soon': 'Odczekaj kilka sekund przed kolejną publikacją.',
+      'unpublish.too_soon': 'Poczekaj kilka sekund, zanim ponownie cofniesz publikację.',
+      'unpublish.daily_limit':
+        'Dzisiaj cofnięto już publikację {max} razy. Spróbuj ponownie jutro.',
       'publish.daily_limit': 'Dzisiaj publikowano już {max} razy. Spróbuj ponownie jutro.',
       'address.daily_limit':
         'Dzisiaj nie można już tworzyć ani zmieniać adresów. Spróbuj ponownie jutro.',
@@ -278,6 +299,8 @@ export const errors = defineCatalog({
       'publish.no_visible_section': 'Yayınlamak için en az bir bölümü görünür bırakın.',
       'publish.font_missing_glyphs': 'Yazı tipini değiştirin: site dilindeki bazı harfler eksik.',
       'publish.too_soon': 'Yeniden yayınlamadan önce birkaç saniye bekleyin.',
+      'unpublish.too_soon': 'Yeniden yayından kaldırmadan önce birkaç saniye bekleyin.',
+      'unpublish.daily_limit': 'Bugün zaten {max} kez yayından kaldırdınız. Yarın tekrar deneyin.',
       'publish.daily_limit': 'Bugün zaten {max} kez yayınladınız. Yarın tekrar deneyin.',
       'address.daily_limit':
         'Bugün artık adres oluşturulamıyor veya değiştirilemiyor. Yarın tekrar deneyin.',
@@ -309,6 +332,9 @@ export const errors = defineCatalog({
       'publish.font_missing_glyphs':
         'フォントを変更してください。サイトの言語の文字が不足しています。',
       'publish.too_soon': '数秒待ってから、もう一度公開してください。',
+      'unpublish.too_soon': 'もう一度公開を停止する前に、数秒お待ちください。',
+      'unpublish.daily_limit':
+        '今日はすでに{max}回公開を停止しました。明日もう一度お試しください。',
       'publish.daily_limit': '今日はすでに{max}回公開しました。明日もう一度お試しください。',
       'address.daily_limit':
         '今日はこれ以上アドレスの作成や変更ができません。明日もう一度お試しください。',
@@ -338,6 +364,8 @@ export const errors = defineCatalog({
       'publish.no_visible_section': '게시하려면 섹션을 하나 이상 표시해 두세요.',
       'publish.font_missing_glyphs': '글꼴을 바꾸세요. 사이트 언어의 글자가 없습니다.',
       'publish.too_soon': '몇 초 후에 다시 게시하세요.',
+      'unpublish.too_soon': '다시 게시를 취소하기 전에 몇 초 기다려 주세요.',
+      'unpublish.daily_limit': '오늘 이미 {max}번 게시를 취소했습니다. 내일 다시 시도하세요.',
       'publish.daily_limit': '오늘 이미 {max}번 게시했습니다. 내일 다시 시도하세요.',
       'address.daily_limit':
         '오늘은 더 이상 주소를 만들거나 바꿀 수 없습니다. 내일 다시 시도하세요.',
@@ -367,6 +395,8 @@ export const errors = defineCatalog({
       'publish.no_visible_section': '至少保留一个可见版块才能发布。',
       'publish.font_missing_glyphs': '请更换字体：它缺少网站语言使用的字母。',
       'publish.too_soon': '请稍等几秒后再发布。',
+      'unpublish.too_soon': '请等几秒钟再取消发布。',
+      'unpublish.daily_limit': '你今天已取消发布 {max} 次。请明天再试。',
       'publish.daily_limit': '你今天已发布 {max} 次。请明天再试。',
       'address.daily_limit': '今天无法再创建或更改网址。请明天再试。',
     },
