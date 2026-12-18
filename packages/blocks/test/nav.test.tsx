@@ -9,6 +9,8 @@ import {
 } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../src/colors.ts';
+import { siteFamilies } from '../src/fonts.ts';
+import { navPalette } from '../src/nav-palette.ts';
 import { cta, faq, hero, pricing, site, withNav } from './fixtures.ts';
 
 const hostile = '<script>x()</script>"><img src=x onerror=x()>';
@@ -19,9 +21,6 @@ const announcement = (patch: Partial<Site['nav']['announcement']>) => ({
   text: 'Free shipping',
   ...patch,
 });
-
-const variable = (page: string, name: string) =>
-  new RegExp(`${name}:(#[0-9A-Fa-f]{6})`).exec(page)?.[1] ?? '';
 
 describe('top menu', () => {
   it('draws the brand, the links and the button from the site', () => {
@@ -128,7 +127,7 @@ describe('top menu mobile', () => {
     const page = withNav({ mobile: 'menu' });
     expect(page).toContain('type="checkbox"');
     expect(page).toContain('aria-label="Menu"');
-    expect(page).toContain('for="mb-nav-toggle"');
+    expect(page).toMatch(/for="[^"]+-menu"/u);
     expect(page).toContain('aria-label="Navegação principal"');
   });
 
@@ -161,7 +160,8 @@ describe('announcement bar', () => {
 
   it('can be dismissed with no script', () => {
     const page = withNav({ announcement: announcement({ closable: true }) });
-    expect(page).toContain('id="mb-ann-off"');
+    expect(page).toMatch(/id="[^"]+-ann"/u);
+    expect(page).not.toContain('id="mb-ann-off"');
     expect(page).toContain('aria-label="Fechar aviso"');
   });
 
@@ -171,11 +171,10 @@ describe('announcement bar', () => {
     );
   });
 
-  it('repeats the text hidden from readers for the marquee', () => {
+  it('marks the marquee and shows the text once', () => {
     const page = withNav({ announcement: announcement({ marquee: true }) });
     expect(page).toContain('data-marquee="true"');
-    expect(page.split('Free shipping').length - 1).toBe(2);
-    expect(page).toContain('aria-hidden="true">Free shipping');
+    expect(page.split('Free shipping').length - 1).toBe(1);
   });
 
   it('shows the text once without the marquee', () => {
@@ -203,33 +202,109 @@ describe('top menu text stays text', () => {
   });
 });
 
+const first = (background: Site['sections'][number]['background']) => ({
+  ...hero,
+  background,
+});
+
+const GRADIENT = { type: 'degrade' as const, from: '#FFF9B0', to: '#0B0B10', angle: 135 as const };
+
+const BACKGROUNDS = [
+  { type: 'tema' as const },
+  { type: 'cor' as const, color: '#FFF9B0' },
+  { type: 'cor' as const, color: '#000000' },
+  { type: 'cor' as const, color: '#777777' },
+  GRADIENT,
+  { ...GRADIENT, from: '#0E6E78', to: '#FFFFFF', angle: 90 as const },
+];
+
 describe('top menu contrast', () => {
   const PAGES = ['#FFFFFF', '#000000', '#777777', '#FFF9B0', '#0B0B10'];
   const ACCENTS = ['#FFF9B0', '#0E6E78', '#FF0000', '#777777'];
   const cases = NAV_STYLES.flatMap((style) =>
-    PAGES.flatMap((pageBg) => ACCENTS.map((accent) => [style, pageBg, accent] as const)),
+    PAGES.flatMap((pageBg) =>
+      ACCENTS.flatMap((accent) =>
+        BACKGROUNDS.map((background) => [style, pageBg, accent, background] as const),
+      ),
+    ),
   );
 
   it.each(cases)(
-    'keeps the %s menu readable on page %s with accent %s',
-    (style, pageBg, accent) => {
-      const page = withNav({ style }, site.sections, { pageBg, accent });
-      const fg = variable(page, '--mb-nav-fg');
-      const bg = variable(page, '--mb-nav-bg');
-      expect(fg).not.toBe('');
-      expect(bg).not.toBe('');
-      expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+    'keeps the %s menu readable on page %s, accent %s, first section %j',
+    (style, pageBg, accent, background) => {
+      const candidate = {
+        ...site,
+        theme: { ...site.theme, pageBg, accent },
+        nav: { ...site.nav, style },
+      };
+      const { fg, backdrops, dim } = navPalette(candidate, first(background));
+      for (const backdrop of backdrops) {
+        expect(contrast(fg, backdrop)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(dim).toBeGreaterThanOrEqual(0.85);
+      expect(dim).toBeLessThanOrEqual(1);
     },
   );
 
-  it.each(['#FFF9B0', '#000000', '#777777', '#0E6E78'])(
-    'keeps a transparent menu readable over a %s first section',
-    (color) => {
-      const first = { ...hero, background: { type: 'cor' as const, color } };
-      const page = withNav({ style: 'transparente' }, [first, cta]);
-      expect(
-        contrast(variable(page, '--mb-nav-fg'), variable(page, '--mb-nav-bg')),
-      ).toBeGreaterThanOrEqual(4.5);
-    },
-  );
+  it('takes the text color from the first section for a see-through menu', () => {
+    const dark = navPalette(site, first({ type: 'cor', color: '#000000' }));
+    const light = navPalette(site, first({ type: 'cor', color: '#FFFFFF' }));
+    expect(contrast(dark.fg, '#000000')).toBeGreaterThan(contrast(dark.fg, '#FFFFFF'));
+    expect(contrast(light.fg, '#FFFFFF')).toBeGreaterThan(contrast(light.fg, '#000000'));
+  });
+
+  it('keeps the first section background untouched for a transparent menu', () => {
+    const page = withNav({ style: 'transparente' });
+    expect(page).toContain('--mb-nav-bg:transparent');
+    expect(page).toContain('--mb-nav-blur:0px');
+  });
+
+  it('blurs and tints the glass and floating menus', () => {
+    expect(withNav({ style: 'vidro' })).toContain('--mb-nav-blur:14px');
+    expect(withNav({ style: 'flutuante' })).toMatch(/--mb-nav-bg:rgba\(/u);
+  });
+});
+
+describe('top menu targets and extras', () => {
+  const celCta = { ...cta, id: 'celcta0001', showOn: 'cel' as const };
+
+  it('keeps the button when the first final call shows only on phones and another exists', () => {
+    const page = withNav({ button: { text: 'Go' } }, [hero, celCta, cta]);
+    expect(page).toContain(`href="#${cta.id}"`);
+    expect(page).not.toContain('href="#celcta0001"');
+  });
+
+  it('marks a button whose only target shows on phones', () => {
+    const page = withNav({ button: { text: 'Go' } }, [hero, celCta]);
+    expect(page).toContain('href="#celcta0001"');
+    expect(page).toContain('class="mb-nav-cta" data-show="cel"');
+  });
+
+  it('links the brand to a section that shows everywhere', () => {
+    const page = withNav({}, [{ ...hero, showOn: 'pc' }, pricing]);
+    expect(page).toContain(`class="mb-brand" href="#${pricing.id}"`);
+    expect(page).not.toContain(`class="mb-brand" href="#${hero.id}"`);
+  });
+
+  it('draws social links with safe attributes', () => {
+    const social = [{ network: 'instagram' as const, url: 'https://instagram.com/ateliemare' }];
+    const page = withNav({ social });
+    expect(page).toContain('href="https://instagram.com/ateliemare"');
+    expect(page).toContain('rel="noopener noreferrer"');
+    expect(page).toContain('aria-label="Instagram"');
+  });
+
+  it('never draws a social link that is not https', () => {
+    const social = [{ network: 'instagram' as const, url: 'javascript:alert(1)' }];
+    expect(withNav({ social })).not.toContain('javascript:');
+  });
+
+  it('asks for the handwritten font only when the logo uses it', () => {
+    const hand = {
+      ...site,
+      nav: { ...site.nav, logo: { ...site.nav.logo, font: 'mao' as const } },
+    };
+    expect(siteFamilies(hand)).toContain('Caveat');
+    expect(siteFamilies(site)).not.toContain('Caveat');
+  });
 });

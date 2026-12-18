@@ -2,7 +2,7 @@ import { fontStylesheet } from '@marea/blocks';
 import { FONTS } from '@marea/schema';
 import type { Route } from './+types/fonts';
 
-const MAX_FAMILIES = 2;
+const MAX_FAMILIES = 3;
 
 export function loader({ request }: Route.LoaderArgs) {
   const families = new URL(request.url).searchParams.getAll('family');

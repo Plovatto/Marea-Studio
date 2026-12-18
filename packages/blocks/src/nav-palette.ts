@@ -1,28 +1,94 @@
 import type { Site } from '@marea/schema';
-import { pagePalette, sectionPalette } from './colors.ts';
+import { contrast, mix, pagePalette, readable, sectionPalette } from './colors.ts';
 import { paletteVariables, type Variables } from './theme.ts';
 import type { Section } from './types.ts';
 
 type Palette = ReturnType<typeof pagePalette>;
+type Style = Site['nav']['style'];
 
-function paletteFor(site: Site, first: Section | undefined): Palette {
+const WHITE = '#FFFFFF';
+const BLACK = '#000000';
+const TEXT_CONTRAST = 4.5;
+const DIMMED = 0.85;
+const TINT = 0.14;
+const BLUR = 14;
+
+interface Overlay {
+  color: string;
+  alpha: number;
+}
+
+const isLight = (fg: string) => contrast(fg, BLACK) > contrast(fg, WHITE);
+
+const rgba = ({ color, alpha }: Overlay) => {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) =>
+    Number.parseInt(color.slice(start, start + 2), 16),
+  );
+  return `rgba(${String(red)},${String(green)},${String(blue)},${String(alpha)})`;
+};
+
+function overlayFor(style: Style, lightText: boolean): Overlay | undefined {
+  if (style === 'vidro') {
+    return lightText ? { color: '#0B0B10', alpha: 0.5 } : { color: WHITE, alpha: 0.7 };
+  }
+  if (style === 'flutuante') {
+    return lightText ? { color: '#14141C', alpha: 0.75 } : { color: WHITE, alpha: 0.85 };
+  }
+  return undefined;
+}
+
+function basePalette(site: Site, first: Section | undefined): Palette {
   const { theme, nav } = site;
+  const page = pagePalette(theme.pageBg, theme.accent);
   if (nav.style === 'colorido') {
     return sectionPalette({ type: 'cor', color: theme.accent }, theme.pageBg, theme.accent);
   }
-  if (nav.style === 'transparente') {
-    return sectionPalette(first?.background ?? { type: 'tema' }, theme.pageBg, theme.accent);
-  }
-  return pagePalette(theme.pageBg, theme.accent);
+  if (nav.style === 'solido' || nav.style === 'flutuante') return page;
+  return first ? sectionPalette(first.background, theme.pageBg, theme.accent) : page;
+}
+
+export function navPalette(site: Site, first: Section | undefined) {
+  const { theme, nav } = site;
+  const palette = basePalette(site, first);
+  const behind = first
+    ? sectionPalette(first.background, theme.pageBg, theme.accent)
+    : pagePalette(theme.pageBg, theme.accent);
+  const overlay = overlayFor(nav.style, isLight(palette.fg));
+  const beneath = nav.style === 'solido' || nav.style === 'colorido' ? palette.stops : behind.stops;
+  const backdrops = overlay
+    ? [...beneath.map((stop) => mix(stop, overlay.color, overlay.alpha)), palette.edge]
+    : [...beneath];
+  const tinted = backdrops.map((backdrop) => mix(backdrop, palette.fg, TINT));
+  const withTints = readable(palette.fg, [...backdrops, ...tinted]);
+  const fg = backdrops.every((backdrop) => contrast(withTints, backdrop) >= TEXT_CONTRAST)
+    ? withTints
+    : readable(palette.fg, backdrops);
+  const dims = backdrops.every(
+    (backdrop) => contrast(mix(backdrop, fg, DIMMED), backdrop) >= TEXT_CONTRAST,
+  );
+  return { palette: { ...palette, fg }, fg, backdrops, overlay, dim: dims ? DIMMED : 1 };
 }
 
 export function navVariables(site: Site, first: Section | undefined): Variables {
-  const palette = paletteFor(site, first);
-  const raised = site.nav.style === 'solido' || site.nav.style === 'flutuante';
+  const { nav } = site;
+  const { palette, fg, overlay, dim } = navPalette(site, first);
+  const seeThrough = nav.style === 'vidro' || nav.style === 'flutuante';
+  const edge = isLight(fg) ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.15)';
+  const line = isLight(fg) ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.12)';
+  const solid = nav.style === 'solido' || nav.style === 'colorido';
+  const flat = solid ? palette.edge : 'transparent';
+  const background = overlay ? rgba(overlay) : flat;
+  const announce = nav.announcement.on && nav.announcement.text !== '';
   return {
     ...paletteVariables(palette),
     background: 'transparent',
-    '--mb-nav-bg': raised ? palette.surface : palette.background,
-    '--mb-nav-fg': palette.fg,
+    '--mb-nav-bg': background,
+    '--mb-nav-fg': fg,
+    '--mb-nav-blur': seeThrough ? `${String(BLUR)}px` : '0px',
+    '--mb-nav-line': nav.style === 'linha' ? `1px solid ${line}` : 'none',
+    '--mb-nav-edge': edge,
+    '--mb-nav-menu': palette.edge,
+    '--mb-nav-dim': dim,
+    '--mb-ann-h': announce ? '36px' : '0px',
   };
 }

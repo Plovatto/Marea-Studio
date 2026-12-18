@@ -27,7 +27,11 @@ function Icon({ icon }: Readonly<{ icon: NonNullable<Logo['icon']> }>) {
 export function NavLogo({ logo, brand }: Readonly<{ logo: Logo; brand: string }>) {
   return (
     <span className="mb-logo" data-size={logo.size} data-font={logo.font} data-logo={logo.type}>
-      {logo.type === 'icone' && logo.icon ? <Icon icon={logo.icon} /> : null}
+      {logo.type === 'icone' && logo.icon ? (
+        <span className="mb-logo-mark">
+          <Icon icon={logo.icon} />
+        </span>
+      ) : null}
       {logo.type === 'ponto' ? <span className="mb-logo-dot" aria-hidden="true" /> : null}
       <span className="mb-brand-text">{brand}</span>
     </span>

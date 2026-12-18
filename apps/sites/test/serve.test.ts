@@ -167,7 +167,13 @@ describe('font stylesheet', () => {
     expect(css).not.toContain('Caveat');
   });
 
-  it.each(['', 'family=Comic', 'family=Inter&family=Lora&family=Syne'])(
+  it('accepts the handwritten family of the logo as a third one', async () => {
+    const response = await fonts('family=Inter&family=Lora&family=Caveat');
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("font-family:'Caveat'");
+  });
+
+  it.each(['', 'family=Comic', 'family=Inter&family=Lora&family=Syne&family=Caveat'])(
     'refuses %j',
     async (query) => {
       expect((await fonts(query)).status).toBe(404);

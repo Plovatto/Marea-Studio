@@ -1,25 +1,24 @@
 import type { Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { onColor } from './colors.ts';
-import { ActionLink } from './action-link.tsx';
+import { useId } from 'react';
+import { ActionLink, navTarget } from './action-link.tsx';
 import { translate } from './labels.ts';
 import { NavLogo } from './nav-logo.tsx';
+import { NavSocial } from './nav-social.tsx';
 import { navVariables } from './nav-palette.ts';
-import type { Section } from './types.ts';
-
-const reachable = (sections: readonly Section[], id: string | undefined) =>
-  id === undefined ? undefined : sections.find((entry) => entry.id === id);
 
 function Announcement({
   announcement,
   lang,
-}: Readonly<{ announcement: Site['nav']['announcement']; lang: Locale }>) {
+  id,
+}: Readonly<{ announcement: Site['nav']['announcement']; lang: Locale; id: string }>) {
   const { text, color, closable, marquee } = announcement;
   return (
     <>
       {closable ? (
         <input
-          id="mb-ann-off"
+          id={id}
           className="mb-ann-off"
           type="checkbox"
           aria-label={translate(lang, 'nav.dismiss')}
@@ -28,18 +27,12 @@ function Announcement({
       <div
         className="mb-announce"
         data-marquee={marquee || undefined}
+        data-closable={closable || undefined}
         style={{ background: color, color: onColor(color) }}
       >
-        <div className="mb-announce-track">
-          <span className="mb-announce-text">{text}</span>
-          {marquee ? (
-            <span className="mb-announce-text" aria-hidden="true">
-              {text}
-            </span>
-          ) : null}
-        </div>
+        <span className="mb-announce-text">{text}</span>
         {closable ? (
-          <label className="mb-ann-close" htmlFor="mb-ann-off" aria-hidden="true">
+          <label className="mb-ann-close" htmlFor={id} aria-hidden="true">
             ×
           </label>
         ) : null}
@@ -50,18 +43,16 @@ function Announcement({
 
 export function SiteNav({ site, lang }: Readonly<{ site: Site; lang: Locale }>) {
   const { nav, theme } = site;
-  const sections = site.sections.filter((section) => !section.hidden);
-  const first = sections[0];
+  const id = useId();
+  const first = site.sections.find((section) => !section.hidden);
+  const home = site.sections.find((section) => !section.hidden && section.showOn === 'todos');
   const links = nav.links.flatMap((link) => {
-    const target = reachable(sections, link.targetSectionId);
+    const target = navTarget(site, link.targetSectionId);
     return target ? [{ text: link.text, target }] : [];
   });
-  const buttonTarget =
-    reachable(sections, nav.button.targetSectionId) ??
-    (nav.button.targetSectionId === undefined
-      ? sections.find((entry) => entry.type === 'cta')
-      : undefined);
+  const buttonTarget = navTarget(site, nav.button.targetSectionId);
   const announce = nav.announcement.on && nav.announcement.text !== '';
+  const brand = <NavLogo logo={nav.logo} brand={nav.brand} />;
   return (
     <header
       className="mb-header"
@@ -72,28 +63,37 @@ export function SiteNav({ site, lang }: Readonly<{ site: Site; lang: Locale }>) 
       data-sticky={nav.sticky || undefined}
       style={navVariables(site, first)}
     >
-      {announce ? <Announcement announcement={nav.announcement} lang={lang} /> : null}
+      {announce ? (
+        <Announcement announcement={nav.announcement} lang={lang} id={`${id}-ann`} />
+      ) : null}
       <nav className="mb-nav" data-mobile={nav.mobile} aria-label={translate(lang, 'nav.main')}>
-        {first ? (
-          <a className="mb-brand" href={`#${first.id}`}>
-            <NavLogo logo={nav.logo} brand={nav.brand} />
+        {home ? (
+          <a className="mb-brand" href={`#${home.id}`}>
+            {brand}
           </a>
         ) : (
-          <span className="mb-brand">
-            <NavLogo logo={nav.logo} brand={nav.brand} />
-          </span>
+          <span className="mb-brand">{brand}</span>
         )}
         {nav.mobile === 'menu' ? (
           <>
             <input
-              id="mb-nav-toggle"
+              id={`${id}-menu`}
               className="mb-nav-toggle"
               type="checkbox"
               aria-label={translate(lang, 'nav.menu')}
             />
-            <label className="mb-burger" htmlFor="mb-nav-toggle" aria-hidden="true">
-              <span className="mb-burger-bars" />
-              {translate(lang, 'nav.menu')}
+            <label className="mb-burger" htmlFor={`${id}-menu`} aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
             </label>
           </>
         ) : null}
@@ -107,16 +107,19 @@ export function SiteNav({ site, lang }: Readonly<{ site: Site; lang: Locale }>) 
               </li>
             ))}
           </ul>
-          {nav.showButton && buttonTarget ? (
-            <span className="mb-nav-cta" data-show={buttonTarget.showOn}>
-              <ActionLink
-                text={nav.button.text}
-                target={buttonTarget.id}
-                look={nav.style === 'colorido' ? 'contraste' : theme.button}
-                theme={theme}
-              />
-            </span>
-          ) : null}
+          <div className="mb-nav-right">
+            <NavSocial links={nav.social} />
+            {nav.showButton && buttonTarget ? (
+              <span className="mb-nav-cta" data-show={buttonTarget.showOn}>
+                <ActionLink
+                  text={nav.button.text}
+                  target={buttonTarget.id}
+                  look={nav.style === 'colorido' ? 'contraste' : theme.button}
+                  theme={{ ...theme, buttonSize: 'p' }}
+                />
+              </span>
+            ) : null}
+          </div>
         </div>
       </nav>
     </header>
