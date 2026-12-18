@@ -17,7 +17,7 @@ function editSection(site: Site, id: string, update: (section: Section) => unkno
   });
 }
 
-function withValue(target: object, path: readonly string[], value: unknown): object {
+export function withValue(target: object, path: readonly string[], value: unknown): object {
   const [key, ...rest] = path;
   if (key === undefined) return target;
   const child = (target as Record<string, unknown>)[key];

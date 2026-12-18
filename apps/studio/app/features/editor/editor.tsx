@@ -8,6 +8,7 @@ import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
 import { Inspector } from './inspector.tsx';
+import { NavPanel } from './nav-panel.tsx';
 import {
   addSection,
   moveSection,
@@ -209,6 +210,19 @@ export function Editor(props: Readonly<EditorProps>) {
                         change((current) => applyReadyStyle(current, id));
                       }}
                       onDone={endEdit}
+                    />
+                  ),
+                },
+                {
+                  id: 'menu',
+                  label: t(locale, 'tabMenu'),
+                  content: (
+                    <NavPanel
+                      locale={locale}
+                      site={site}
+                      change={change}
+                      onDone={endEdit}
+                      announce={setAnnouncement}
                     />
                   ),
                 },

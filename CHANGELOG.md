@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- A Menu tab in the editor edits the whole top menu from five groups (texts, links, look, logo and notice bar): brand, button and link texts and targets chosen from the existing sections, link order within the limit, layout, style, height, link style, phone mode, sticky bar, social profile links, logo type, icon, size and font, and the notice bar with its colour, marquee and closable options. Every field is validated, undoable as one step and announced for screen readers.
 - The published page and the editor canvas draw the top menu like the mockup, over the first section: brand or logo, links to sections, button, social links, layouts, styles, sizes, link styles, sticky bar, a pausable marquee, closable announcement bar and a mobile menu, all without script. The first section clears the menu and the menu colours follow the first section of each device, the logo size is independent of the menu size, and closing the announcement frees its space also without `:has()` support.
 - Nine ready styles in the Appearance tab change colors, fonts, heading weight, button, card and corners in one click and one undo step.
 - Button style, card style and corners are picked from visual catalogs in the Appearance tab, each option drawn with the site's own colors and fonts.

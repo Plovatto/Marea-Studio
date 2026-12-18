@@ -29,7 +29,7 @@ export function PanelTabs({ label, tabs, selected, onSelect }: Readonly<PanelTab
 
   return (
     <>
-      <div ref={list} role="tablist" aria-label={label} className="mb-4 flex gap-1">
+      <div ref={list} role="tablist" aria-label={label} className="mb-4 flex flex-wrap gap-1">
         {tabs.map((tab, index) => (
           <button
             key={tab.id}
