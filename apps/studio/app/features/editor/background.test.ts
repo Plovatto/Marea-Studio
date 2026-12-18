@@ -4,12 +4,20 @@ import { defaultSite } from '../../sites/default-site.ts';
 import {
   BACKGROUND_TYPES,
   backgroundOf,
+  editMare,
   photoOf,
   setBackground,
   swatches,
   type PaintType,
 } from './background.ts';
 import { createEditorStore } from './store.ts';
+import {
+  DEFAULT_MARE,
+  MARE_LOOKS,
+  MARE_PRESET_NAMES,
+  withBrandColors,
+  withPreset,
+} from './mare-presets.ts';
 
 const site = defaultSite('Loja', 'pt-BR');
 const id = site.sections[1]?.id ?? '';
@@ -129,5 +137,76 @@ describe('photoOf', () => {
     const next = 'sites/site-1/img/other123456.jpg';
 
     expect(photoOf(next, current)).toEqual({ ...current, imageKey: next });
+  });
+});
+
+describe('animated (Maré) looks', () => {
+  const tuned = {
+    ...DEFAULT_MARE,
+    scale: 1.7,
+    pointer: 'swirl',
+    overlay: 65,
+    splash: false,
+  } as const;
+
+  it.each(MARE_PRESET_NAMES)(
+    'applies the %s look as valid data and keeps the other picks',
+    (preset) => {
+      const next = withPreset(tuned, preset);
+      const { colors, style, background } = MARE_LOOKS[preset];
+
+      expect(next).toMatchObject({ preset, style, background, colors: [...colors] });
+      expect(next).toMatchObject({ pointer: 'swirl', overlay: 65, splash: false, parallax: false });
+      expect(sectionSchema.safeParse({ ...site.sections[1], background: next }).success).toBe(true);
+    },
+  );
+
+  it('lists the 19 looks of the mockup in its order', () => {
+    expect(MARE_PRESET_NAMES).toEqual([
+      'silk',
+      'ocean',
+      'aurora',
+      'dusk',
+      'pearl',
+      'pastel',
+      'neon',
+      'mint',
+      'lava',
+      'chrome',
+      'midnight',
+      'orchid',
+      'tide',
+      'nightfall',
+      'amber',
+      'dawn',
+      'breeze',
+      'lagoon',
+      'glow',
+    ]);
+  });
+
+  it('keeps the tuning a look does not set', () => {
+    expect(withPreset(tuned, 'aurora').scale).toBeCloseTo(1.7);
+    expect(withPreset(tuned, 'ocean').scale).toBeCloseTo(0.9);
+  });
+
+  it('builds brand colors on a page-matching base', () => {
+    const colors = ['#0e6e78', '#123456'];
+
+    expect(withBrandColors(DEFAULT_MARE, colors, true)).toMatchObject({
+      preset: 'marca',
+      colors: ['#0E6E78', '#123456'],
+      background: '#07070C',
+    });
+    expect(withBrandColors(DEFAULT_MARE, colors, false).background).toBe('#F6F4F0');
+  });
+
+  it('edits only an animated background', () => {
+    const faster = (mare: typeof DEFAULT_MARE) => ({ ...mare, speed: 1.6 });
+    const animated = setBackground(site, id, DEFAULT_MARE);
+
+    expect(editMare(site, id, faster)).toBe(site);
+    expect(backgroundAt(editMare(animated, id, faster))).toMatchObject({ speed: 1.6 });
+    expect(editMare(animated, id, (mare) => ({ ...mare, speed: 9 }))).toBe(animated);
   });
 });

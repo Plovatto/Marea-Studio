@@ -1,3 +1,4 @@
+import { MareLoader, type MareEngine } from '@marea/blocks';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, vi } from 'vitest';
@@ -53,7 +54,12 @@ Object.assign(globalThis, {
   ResizeObserver: FakeResizeObserver,
   PointerEvent: FakePointerEvent,
 });
-export const lightSystem = (query: string) => ({ matches: false, media: query });
+export const lightSystem = (query: string) => ({
+  matches: false,
+  media: query,
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined,
+});
 
 Object.assign(window, { PointerEvent: FakePointerEvent, matchMedia: lightSystem });
 Object.assign(Element.prototype, {
@@ -93,8 +99,62 @@ export const props = (overrides: Partial<EditorProps> = {}): EditorProps => ({
   ...overrides,
 });
 
+type MareOptions = Parameters<MareEngine['start']>[1];
+
+export interface MareRun {
+  host: HTMLElement;
+  options: MareOptions;
+  updates: MareOptions[];
+  playing: boolean;
+  destroyed: boolean;
+}
+
+export const mare = {
+  runs: [] as MareRun[],
+  supported: true,
+  failing: false,
+  breaking: false,
+  reset() {
+    this.runs = [];
+    this.supported = true;
+    this.failing = false;
+    this.breaking = false;
+  },
+};
+
+const fakeEngine: MareEngine = {
+  start(host, options) {
+    if (mare.breaking) throw new Error('no drawing');
+    const run: MareRun = {
+      host,
+      options,
+      updates: [],
+      playing: options.autoplay !== false,
+      destroyed: false,
+    };
+    mare.runs.push(run);
+    return {
+      supported: mare.supported,
+      set: (next) => run.updates.push(next),
+      play: () => (run.playing = true),
+      pause: () => (run.playing = false),
+      destroy: () => {
+        run.destroyed = true;
+      },
+    };
+  },
+  brandColors: (accent) => [accent, '#112233', '#445566', '#778899', '#AABBCC'],
+};
+
+const loadFakeMare = () =>
+  mare.failing ? Promise.reject(new Error('offline')) : Promise.resolve(fakeEngine);
+
 export function open(props: Partial<EditorProps> = {}) {
-  render(<Editor {...defaults} {...props} />);
+  render(
+    <MareLoader value={loadFakeMare}>
+      <Editor {...defaults} {...props} />
+    </MareLoader>,
+  );
   return userEvent.setup();
 }
 

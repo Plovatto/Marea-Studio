@@ -3,6 +3,7 @@ import { createTranslator, sites, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
 import stylesUrl from '../../client/site.css?url';
+import mareUrl from '../../client/mare.ts?worker&url';
 import clientUrl from '../../client/site.tsx?worker&url';
 import { escapeHtml, htmlDocument, jsonForScript } from './html.ts';
 
@@ -46,7 +47,7 @@ export function sitePage(json: string, address: string) {
     lang,
     title: site.meta.title,
     head: `${meta(site, address)}${stylesheet(stylesUrl)}${fontLinks(site)}${script}`,
-    body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root"></div><script type="application/json" id="site-data">${data}</script>`,
+    body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script>`,
   });
 }
 

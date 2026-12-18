@@ -1,6 +1,7 @@
 import type { Site } from '@marea/schema';
 import type { ReactNode } from 'react';
-import { sectionPalette } from './colors.ts';
+import { mareOverlay, sectionPalette } from './colors.ts';
+import { MareLayer } from './mare-layer.tsx';
 import { PhotoLayer } from './photo-layer.tsx';
 import { paletteVariables } from './theme.ts';
 import type { Section } from './types.ts';
@@ -47,6 +48,13 @@ export function SectionFrame({
       data-selected={selected || undefined}
     >
       {section.background.type === 'imagem' ? <PhotoLayer background={section.background} /> : null}
+      {section.background.type === 'mare' ? (
+        <MareLayer
+          mare={section.background}
+          energy={theme.energy}
+          overlay={mareOverlay(section.background, theme.accent)}
+        />
+      ) : null}
       <div className="mb-inner">{children}</div>
       {next && divider ? (
         <svg

@@ -2,6 +2,7 @@ import type { Site } from '@marea/schema';
 import { effectPaint, type Pattern } from './effects.ts';
 
 type Background = Site['sections'][number]['background'];
+export type Mare = Extract<Background, { type: 'mare' }>;
 
 const TEXT_CONTRAST = 4.5;
 const WHITE = '#FFFFFF';
@@ -17,7 +18,7 @@ const GRADIENT_SAMPLES = [0.25, 0.5, 0.75, 1];
 const channels = (hex: string) =>
   [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
 
-function luminance(hex: string) {
+export function luminance(hex: string) {
   const [red = 0, green = 0, blue = 0] = channels(hex).map((value) => {
     const channel = value / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -125,10 +126,17 @@ export function pagePalette(pageBg: string, accent: string, drawing?: Drawing) {
 
 const PHOTO_BASE = '#1B1A1F';
 
-function paintedPalette(from: string, to: string, background: string, accent: string) {
-  const dark = prefersLight(from);
-  const fg = readable(dark ? PAINTED_LIGHT_TEXT : DARK_TEXT, [from]);
-  const stops = [from, ...GRADIENT_SAMPLES.map((at) => mix(from, to, at))];
+interface Paint {
+  stops: readonly [string, ...string[]];
+  background: string;
+  dark: boolean;
+  accent: string;
+  textOver: readonly string[];
+}
+
+function paint({ stops, background, dark, accent, textOver }: Paint) {
+  const [from] = stops;
+  const fg = readable(dark ? PAINTED_LIGHT_TEXT : DARK_TEXT, textOver);
   return palette({
     background,
     edge: from,
@@ -139,6 +147,54 @@ function paintedPalette(from: string, to: string, background: string, accent: st
     border: dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.1)',
     accent,
   });
+}
+
+function paintedPalette(from: string, to: string, background: string, accent: string) {
+  const stops = [from, ...GRADIENT_SAMPLES.map((at) => mix(from, to, at))] as const;
+  return paint({ stops, background, dark: prefersLight(from), accent, textOver: [from] });
+}
+
+const SHADES = [0, 25, 45, 65] as const satisfies readonly Mare['overlay'][];
+
+const shadeLevels = (chosen: Mare['overlay']) => SHADES.filter((level) => level >= chosen);
+
+interface MareLook {
+  overlay: Mare['overlay'];
+  palette: ReturnType<typeof pagePalette>;
+}
+
+const LOOKS_KEPT = 64;
+const mareLooks = new Map<string, MareLook>();
+
+function mareLook(mare: Mare, accent: string) {
+  const key = [accent, mare.overlay, mare.background, ...mare.colors].join();
+  const known = mareLooks.get(key);
+  if (known) return known;
+  const look = shadeForText(mare, accent);
+  if (mareLooks.size >= LOOKS_KEPT) mareLooks.clear();
+  mareLooks.set(key, look);
+  return look;
+}
+
+export const mareOverlay = (mare: Mare, accent: string) => mareLook(mare, accent).overlay;
+
+function shadeForText(mare: Mare, accent: string): MareLook {
+  let look: MareLook | undefined;
+  for (const overlay of shadeLevels(mare.overlay)) {
+    const [from, ...rest] = [mare.background, ...mare.colors].map((color) =>
+      mix(color, BLACK, overlay / 100),
+    );
+    const stops = [from ?? BLACK, ...rest] as const;
+    const light = prefersLight(stops[0]);
+    for (const dark of [light, !light]) {
+      look = {
+        overlay,
+        palette: paint({ stops, background: stops[0], dark, accent, textOver: stops }),
+      };
+      if (everyTextReadable(look.palette)) return look;
+    }
+  }
+  return look ?? { overlay: mare.overlay, palette: pagePalette(mare.background, accent) };
 }
 
 function gradient(from: string, to: string, angle: number | 'radial') {
@@ -165,6 +221,7 @@ function effectPalette(pattern: Pattern, pageBg: string, accent: string) {
 export function sectionPalette(background: Background, pageBg: string, accent: string) {
   if (background.type === 'tema') return pagePalette(pageBg, accent);
   if (background.type === 'efeito') return effectPalette(background.pattern, pageBg, accent);
+  if (background.type === 'mare') return mareLook(background, accent).palette;
   if (background.type === 'cor' || background.type === 'imagem') {
     const color = background.type === 'cor' ? background.color : PHOTO_BASE;
     return paintedPalette(color, color, color, accent);
@@ -175,7 +232,11 @@ export function sectionPalette(background: Background, pageBg: string, accent: s
   return paintedPalette(from, to, gradient(from, to, angle), accent);
 }
 
+export const mareSwatch = (colors: readonly string[]) =>
+  `linear-gradient(135deg,${colors.join(',')})`;
+
 export function previewPaint(background: Background, pageBg: string, accent: string) {
+  if (background.type === 'mare') return mareSwatch(background.colors.slice(0, 4));
   if (background.type !== 'efeito') return sectionPalette(background, pageBg, accent).background;
   const { thumb } = effectPaint(background.pattern, accent, prefersLight(pageBg));
   return `${thumb},${pageBg}`;

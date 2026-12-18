@@ -1,4 +1,4 @@
-import { BackgroundPreview } from '@marea/blocks';
+import { BackgroundPreview, mareOverlay } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import {
   BACKGROUND_PATTERNS,
@@ -13,15 +13,18 @@ import type { Section } from '../../lib/sections.ts';
 import {
   BACKGROUND_TYPES,
   backgroundOf,
+  editMare,
   setBackground,
   setPhoto,
   swatches,
   type Background,
   type BackgroundType,
+  type MareEdit,
 } from './background.ts';
 import { ColorBox, ColorSwatches } from './color-swatches.tsx';
 import { ImageUploadField } from './image-upload-field.tsx';
 import type { UploadImage } from './image-upload.ts';
+import { MareFields } from './mare-fields.tsx';
 import { PANEL } from './nav-fields.tsx';
 
 const t = createTranslator(studio);
@@ -32,6 +35,7 @@ const TYPE_KEYS = {
   degrade: 'bgGradient',
   imagem: 'bgImage',
   efeito: 'bgEffect',
+  mare: 'bgMare',
 } as const satisfies Record<BackgroundType, string>;
 
 const EFFECT_KEYS = {
@@ -87,6 +91,36 @@ interface BackgroundPanelProps {
 
 const LEGEND = 'mb-2.5 text-xs font-semibold text-text-2';
 
+type Overlay = (typeof IMAGE_OVERLAYS)[number];
+
+interface OverlayFieldProps {
+  locale: Locale;
+  value: Overlay;
+  hint: string | undefined;
+  onChange: (overlay: Overlay) => void;
+}
+
+function OverlayField({ locale, value, hint, onChange }: Readonly<OverlayFieldProps>) {
+  return (
+    <div className="grid gap-1.5">
+      <Segmented
+        showLabel
+        label={t(locale, 'bgOverlay')}
+        value={String(value)}
+        options={IMAGE_OVERLAYS.map((overlay) => ({
+          value: String(overlay),
+          label: t(locale, OVERLAY_KEYS[overlay]),
+        }))}
+        onChange={(picked) => {
+          const overlay = IMAGE_OVERLAYS.find((entry) => String(entry) === picked);
+          if (overlay !== undefined) onChange(overlay);
+        }}
+      />
+      {hint ? <p className="text-xs text-muted">{hint}</p> : null}
+    </div>
+  );
+}
+
 export function BackgroundPanel({
   locale,
   theme,
@@ -105,11 +139,12 @@ export function BackgroundPanel({
     if (type === 'imagem') return <span className="block" style={NO_IMAGE} />;
     return <BackgroundPreview background={backgroundOf(type, theme)} theme={theme} />;
   };
+  const editingKey = (field?: string) => (field ? `${section.id}.background.${field}` : undefined);
   const set = (next: Background, editing?: string) => {
-    change(
-      (current) => setBackground(current, section.id, next),
-      editing ? `${section.id}.background.${editing}` : undefined,
-    );
+    change((current) => setBackground(current, section.id, next), editingKey(editing));
+  };
+  const editBackground: MareEdit = (update, editing) => {
+    change((current) => editMare(current, section.id, update), editingKey(editing));
   };
   const plain = () => {
     set(backgroundOf('tema', theme));
@@ -174,22 +209,38 @@ export function BackgroundPanel({
               set({ ...background, effect });
             }}
           />
-          <div className="grid gap-1.5">
-            <Segmented
-              showLabel
-              label={t(locale, 'bgOverlay')}
-              value={String(background.overlay)}
-              options={IMAGE_OVERLAYS.map((overlay) => ({
-                value: String(overlay),
-                label: t(locale, OVERLAY_KEYS[overlay]),
-              }))}
-              onChange={(value) => {
-                const overlay = IMAGE_OVERLAYS.find((entry) => String(entry) === value);
-                if (overlay !== undefined) set({ ...background, overlay });
-              }}
-            />
-            <p className="text-xs text-muted">{t(locale, 'bgOverlayHint')}</p>
-          </div>
+          <OverlayField
+            locale={locale}
+            value={background.overlay}
+            hint={t(locale, 'bgOverlayHint')}
+            onChange={(overlay) => {
+              set({ ...background, overlay });
+            }}
+          />
+        </>
+      ) : null}
+      {background.type === 'mare' ? (
+        <>
+          <MareFields
+            locale={locale}
+            theme={theme}
+            mare={background}
+            edit={editBackground}
+            onDone={onDone}
+            announce={announce}
+          />
+          <OverlayField
+            locale={locale}
+            value={background.overlay}
+            hint={
+              mareOverlay(background, theme.accent) > background.overlay
+                ? t(locale, 'bgOverlayRaised')
+                : undefined
+            }
+            onChange={(overlay) => {
+              editBackground((mare) => ({ ...mare, overlay }));
+            }}
+          />
         </>
       ) : null}
       {background.type === 'cor' ? (
