@@ -2,6 +2,7 @@ import { createTranslator, studio } from '@marea/i18n';
 import { Button } from '@marea/ui';
 import { Form, Link, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { CreateSiteForm } from '../components/create-site-form.tsx';
+import { RenameSite, sendRename } from '../features/rename/index.ts';
 import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
@@ -35,7 +36,11 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
         <ul className="grid gap-3">
           {loaderData.sites.map((site) => (
             <li key={site.id} className="grid gap-1 rounded-lg border border-line p-4">
-              <strong className="break-words">{site.name}</strong>
+              <RenameSite
+                locale={locale}
+                name={site.name}
+                rename={sendRename(`/renomear/${site.id}`)}
+              />
               <span className="text-sm break-all">{addressOf(site.slug)}</span>
               <span className="text-sm">{t(locale, STATUS[site.status])}</span>
               <Link to={`/editar/${site.id}`} className="font-semibold underline">
