@@ -7,7 +7,7 @@ export {
   slugOfHost,
   slugSchema,
 } from './address.ts';
-export { color as colorSchema, type TextRule } from './fields.ts';
+export { color as colorSchema, plainText, type TextRule } from './fields.ts';
 export { sectionForm, type FormField, type SectionForm } from './form.ts';
 export * from './enums.ts';
 export * from './font-glyphs.ts';

@@ -12,6 +12,7 @@ export interface SectionForm {
   item: readonly FormField[];
   minItems: number;
   maxItems: number;
+  parts: readonly string[];
 }
 
 interface Meta extends Partial<TextRule> {
@@ -46,5 +47,6 @@ export function sectionForm(type: z.infer<typeof sectionSchema>['type']): Sectio
     item: textFields(items.element, []),
     minItems,
     maxItems,
+    parts: Object.keys(option.shape.hide.shape),
   };
 }

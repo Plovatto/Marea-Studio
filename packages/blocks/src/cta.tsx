@@ -14,6 +14,7 @@ export function Cta({ section, site }: Readonly<BlockProps<'cta'>>) {
             target={scrollTarget(site, section, 'pricing')}
             look={site.theme.button}
             theme={site.theme}
+            mark={{ field: 'button', part: 'botoes' }}
           />
         </div>
       )}

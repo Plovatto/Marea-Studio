@@ -8,6 +8,7 @@ import {
   removeItem,
   setContent,
   setCurrency,
+  setHidden,
   setHighlighted,
   setItem,
   type Plan,
@@ -135,6 +136,44 @@ describe('editor history and size', () => {
     expect(title(store.getState().site)).toBe(title(site));
   });
 
+  it('cancels a field edit: the site and the undo history go back as if it never happened', () => {
+    const store = createEditorStore(site);
+    const type = (value: string) => {
+      store.getState().change((current) => setContent(current, hero, ['title'], value), 'title');
+    };
+
+    type('N');
+    type('No');
+    store.getState().cancelEdit();
+
+    expect(store.getState().site).toBe(site);
+    expect(store.getState().editing).toBeNull();
+    expect(store.temporal.getState().pastStates).toHaveLength(0);
+    expect(store.temporal.getState().futureStates).toHaveLength(0);
+  });
+
+  it('keeps earlier history steps when a later field edit is cancelled', () => {
+    const store = createEditorStore(site);
+    const first = store.getState().change((current) => setContent(current, hero, ['title'], 'A'), 'a');
+    store.getState().endEdit();
+    const before = store.getState().site;
+    store.getState().change((current) => setContent(current, hero, ['title'], 'AB'), 'b');
+    store.getState().cancelEdit();
+
+    expect(first).toBe(true);
+    expect(store.getState().site).toBe(before);
+    expect(store.temporal.getState().pastStates).toHaveLength(1);
+  });
+
+  it('does nothing on cancel when no edit is in progress', () => {
+    const store = createEditorStore(site);
+
+    store.getState().cancelEdit();
+
+    expect(store.getState().site).toBe(site);
+    expect(store.temporal.getState().pastStates).toHaveLength(0);
+  });
+
   it('refuses a change that takes the page past the size limit', () => {
     const store = createEditorStore(site);
     const huge = { ...site, pad: 'a'.repeat(LIMITS.siteBytes) };
@@ -142,5 +181,31 @@ describe('editor history and size', () => {
     store.getState().change(() => huge);
 
     expect(store.getState()).toMatchObject({ site, full: true });
+  });
+});
+
+describe('parts that leave the page', () => {
+  const hidden = (value: Site, type: string) =>
+    section(value, type).hide as Record<string, boolean | undefined>;
+
+  it('takes a part off the page and brings it back', () => {
+    const off = setHidden(site, hero, 'titulo', true);
+    expect(hidden(off, 'hero').titulo).toBe(true);
+    expect(hidden(setHidden(off, hero, 'titulo', false), 'hero')).toEqual({});
+  });
+
+  it('returns the same object when nothing changes', () => {
+    expect(setHidden(site, hero, 'titulo', false)).toBe(site);
+    const off = setHidden(site, hero, 'titulo', true);
+    expect(setHidden(off, hero, 'titulo', true)).toBe(off);
+  });
+
+  it('ignores a part the section does not have', () => {
+    expect(setHidden(site, benefits, 'selo', true)).toBe(site);
+    expect(setHidden(site, benefits, 'constructor', true)).toBe(site);
+  });
+
+  it('ignores an unknown section', () => {
+    expect(setHidden(site, 'nope', 'titulo', true)).toBe(site);
   });
 });

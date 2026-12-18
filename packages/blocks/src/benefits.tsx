@@ -16,8 +16,18 @@ export function Benefits({ section, site }: Readonly<BlockProps<'benefits'>>) {
           <span className="mb-number" aria-hidden="true">
             {String(index + 1).padStart(2, '0')}
           </span>
-          <h3 className="mb-item-title">{item.title}</h3>
-          <Text as="p" className="mb-item-text" value={item.text} />
+          <Text
+            as="h3"
+            className="mb-item-title"
+            value={item.title}
+            mark={{ field: 'title', item: item.id }}
+          />
+          <Text
+            as="p"
+            className="mb-item-text"
+            value={item.text}
+            mark={{ field: 'text', item: item.id }}
+          />
         </li>
       ))}
     </ItemList>

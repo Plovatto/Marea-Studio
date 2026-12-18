@@ -16,8 +16,18 @@ export function Steps({ section }: Readonly<BlockProps<'how_it_works'>>) {
             {String(index + 1).padStart(2, '0')}
           </span>
           <div>
-            <h3 className="mb-item-title">{item.title}</h3>
-            <Text as="p" className="mb-item-text" value={item.text} />
+            <Text
+              as="h3"
+              className="mb-item-title"
+              value={item.title}
+              mark={{ field: 'title', item: item.id }}
+            />
+            <Text
+              as="p"
+              className="mb-item-text"
+              value={item.text}
+              mark={{ field: 'text', item: item.id }}
+            />
           </div>
         </li>
       ))}

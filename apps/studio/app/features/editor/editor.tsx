@@ -60,7 +60,7 @@ export interface EditorProps {
 export function Editor(props: Readonly<EditorProps>) {
   const { locale, name, site: initial, rev, send, address, publication, publish } = props;
   const [store] = useState(() => createEditorStore(initial));
-  const { site, selectedId, full, change, endEdit, select } = useStore(store);
+  const { site, selectedId, full, change, endEdit, cancelEdit, select } = useStore(store);
   const selected = site.sections.find((section) => section.id === selectedId);
   const menuSelected = selectedId === NAV_ID;
   const history = useStore(store.temporal);
@@ -282,11 +282,16 @@ export function Editor(props: Readonly<EditorProps>) {
               </span>
             )}
             <Canvas
+              locale={locale}
               site={site}
               selectedId={selectedId}
               onSelect={select}
               device={device}
               onZoom={onZoom}
+              change={change}
+              endEdit={endEdit}
+              cancelEdit={cancelEdit}
+              announce={setAnnouncement}
             />
           </div>
           {selected || menuSelected ? (

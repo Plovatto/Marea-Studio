@@ -5,7 +5,7 @@ import { textError, TextInput } from './text-input.tsx';
 
 const t = createTranslator(studio);
 
-const LABELS = {
+export const LABELS = {
   title: 'fieldTitle',
   subtitle: 'fieldSubtitle',
   eyebrow: 'fieldEyebrow',
@@ -20,7 +20,7 @@ const LABELS = {
   features: 'fieldFeatures',
 } as const;
 
-const isLabelled = (key: string): key is keyof typeof LABELS => Object.hasOwn(LABELS, key);
+export const isLabelled = (key: string): key is keyof typeof LABELS => Object.hasOwn(LABELS, key);
 
 const toLines = (text: string) =>
   text

@@ -23,6 +23,7 @@ import { MoveButtons } from './move-buttons.tsx';
 import { PANEL } from './nav-fields.tsx';
 import { newSectionId } from './ops.ts';
 import { PlanFields, type PlanActions } from './plan-fields.tsx';
+import { ShowParts } from './show-parts.tsx';
 import { arrowDelta } from './use-shortcuts.ts';
 
 const t = createTranslator(studio);
@@ -186,7 +187,12 @@ export function Inspector({
     {
       id: 'texts',
       label: t(locale, 'navTabTexts'),
-      content: <div className={PANEL}>{fields(section.content, form.content)}</div>,
+      content: (
+        <div className={PANEL}>
+          {fields(section.content, form.content)}
+          <ShowParts locale={locale} section={section} change={change} />
+        </div>
+      ),
     },
     ...(form.maxItems > 0 ? [{ id: 'items', label: t(locale, 'items'), content: itemsPanel }] : []),
     {

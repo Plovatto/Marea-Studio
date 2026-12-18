@@ -14,6 +14,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Click-to-edit in the editor canvas: clicking a text part (title, text, label, button label, item texts, plan features) selects it with the mockup outline and a floating bar with Edit and Remove from page; double click, a second click, Enter or F2 edits the text in place as plain text, with the same rules as the side panel, one undo step per field, Esc to cancel and blur to commit. Keyboard and screen reader operation with announcements, in 12 languages.
+- Parts taken off a section can be brought back from the Texts tab ("Parts removed from this section").
+- The editor canvas redraws only the sections that changed while typing.
 - Section settings open in tabs (texts, items, background) with the same header as the top menu panel. The Background tab picks a plain, colour, gradient or effect background from tiles drawn with the site's own colours; the effect is one of five drawings (dots, grid, stripes, grain, spotlight) that need no image and no script, and every text on it keeps 4.5:1 against the page colour blended with the strongest ink of the drawing.
 - `ChoiceGrid` gains a `fill` look, a reselect callback and an option suffix, used to turn a picked background back into the plain one.
 - Selecting "Menu do topo" in the editor opens a settings panel that edits the whole top menu from five tabs (texts, links, look, logo and notice bar): brand, button and link texts and targets chosen from the existing sections, link order within the limit, layout, style, height, link style, phone mode, sticky bar, social profile links, logo type, icon, size and font, and the notice bar with its colour, marquee and closable options. Every field is validated, undoable as one step and announced for screen readers.

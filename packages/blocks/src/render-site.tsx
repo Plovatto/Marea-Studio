@@ -1,16 +1,23 @@
 import type { Site } from '@marea/schema';
+import { memo, useMemo } from 'react';
 import { Benefits } from './benefits.tsx';
 import { pagePalette } from './colors.ts';
 import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
 import { Hero } from './hero.tsx';
+import { MarksContext, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
 import { announcementOn, firstOn } from './nav-palette.ts';
 import { SectionFrame } from './section-frame.tsx';
 import { SiteNav } from './site-nav.tsx';
 import { Steps } from './steps.tsx';
 import { themeVariables, type Variables } from './theme.ts';
-import type { Section } from './types.ts';
+import type { BlockSite, Section } from './types.ts';
+
+export interface EditorView {
+  selectedId: string | null;
+  picked: PickedMark | null;
+}
 
 export class UnknownSectionError extends Error {
   override name = 'UnknownSectionError';
@@ -20,7 +27,7 @@ export class UnknownSectionError extends Error {
   }
 }
 
-function content(section: Section, site: Site, lang: Site['i18n']['main']) {
+function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) {
   switch (section.type) {
     case 'hero':
       return <Hero section={section} site={site} />;
@@ -44,7 +51,64 @@ function alignment(section: Section) {
   return section.variant === 'centro' ? 'center' : 'left';
 }
 
-export function renderSite(site: Site, lang: Site['i18n']['main']) {
+interface SectionViewProps {
+  section: Section;
+  next: Section | undefined;
+  site: BlockSite;
+  links: string;
+  lang: Site['i18n']['main'];
+  lead: { pc: boolean; cel: boolean };
+  editor: boolean;
+  selected: boolean;
+  picked: PickedMark | null;
+}
+
+const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
+  before.section === after.section &&
+  before.next === after.next &&
+  before.site.theme === after.site.theme &&
+  before.links === after.links &&
+  before.lang === after.lang &&
+  before.lead.pc === after.lead.pc &&
+  before.lead.cel === after.lead.cel &&
+  before.editor === after.editor &&
+  before.selected === after.selected &&
+  before.picked === after.picked;
+
+const SectionView = memo(function SectionView({
+  section,
+  next,
+  site,
+  lang,
+  lead,
+  editor,
+  selected,
+  picked,
+}: Readonly<SectionViewProps>) {
+  const marks = useMemo(() => (editor ? { tabbable: selected, picked } : null), [
+    editor,
+    selected,
+    picked,
+  ]);
+  const frame = (
+    <SectionFrame
+      section={section}
+      next={next}
+      theme={site.theme}
+      align={alignment(section)}
+      lead={lead}
+      selected={selected}
+    >
+      {content(section, site, lang)}
+    </SectionFrame>
+  );
+  return marks ? <MarksContext value={marks}>{frame}</MarksContext> : frame;
+}, unchanged);
+
+const linkKey = (section: Section) =>
+  `${section.id}:${section.type}:${section.hidden ? 1 : 0}:${section.showOn}`;
+
+export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: EditorView) {
   const { theme } = site;
   const sections = site.sections.filter((section) => !section.hidden);
   const page = pagePalette(theme.pageBg, theme.accent);
@@ -53,6 +117,8 @@ export function renderSite(site: Site, lang: Site['i18n']['main']) {
     background: page.background,
     color: page.fg,
   };
+  const blockSite: BlockSite = { theme, sections: site.sections };
+  const links = site.sections.map(linkKey).join('|');
   return (
     <div
       className="mb-site"
@@ -67,21 +133,26 @@ export function renderSite(site: Site, lang: Site['i18n']['main']) {
       style={style}
     >
       <SiteNav site={site} lang={lang} />
-      {sections.map((section, index) => (
-        <SectionFrame
-          key={section.id}
-          section={section}
-          next={sections[index + 1]}
-          theme={theme}
-          align={alignment(section)}
-          lead={{
-            pc: firstOn(site, 'pc')?.id === section.id,
-            cel: firstOn(site, 'cel')?.id === section.id,
-          }}
-        >
-          {content(section, site, lang)}
-        </SectionFrame>
-      ))}
+      {sections.map((section, index) => {
+        const selected = editor?.selectedId === section.id;
+        return (
+          <SectionView
+            key={section.id}
+            section={section}
+            next={sections[index + 1]}
+            site={blockSite}
+            links={links}
+            lang={lang}
+            lead={{
+              pc: firstOn(site, 'pc')?.id === section.id,
+              cel: firstOn(site, 'cel')?.id === section.id,
+            }}
+            editor={editor !== undefined}
+            selected={selected}
+            picked={selected ? (editor?.picked ?? null) : null}
+          />
+        );
+      })}
     </div>
   );
 }

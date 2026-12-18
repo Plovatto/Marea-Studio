@@ -8,9 +8,11 @@ export interface EditorState {
   site: Site;
   selectedId: string | null;
   editing: string | null;
+  editBase: Site | null;
   full: boolean;
   change: (operation: (site: Site) => Site, editing?: string) => boolean;
   endEdit: () => void;
+  cancelEdit: () => void;
   select: (id: string | null) => void;
 }
 
@@ -28,6 +30,7 @@ export function createEditorStore(initial: Site) {
         site: initial,
         selectedId: null,
         editing: null,
+        editBase: null,
         full: false,
         change: (operation, editing) => {
           const before = get();
@@ -39,15 +42,33 @@ export function createEditorStore(initial: Site) {
           }
           const history = store.temporal.getState();
           if (editing && editing === before.editing) history.pause();
-          set({ site, editing: editing ?? null, full: false });
+          const continuing = editing !== undefined && editing === before.editing;
+          set({
+            site,
+            editing: editing ?? null,
+            editBase: continuing ? before.editBase : editing ? before.site : null,
+            full: false,
+          });
           history.resume();
           return true;
         },
         endEdit: () => {
-          set({ editing: null });
+          set({ editing: null, editBase: null });
+        },
+        cancelEdit: () => {
+          const { editBase } = get();
+          if (!editBase) {
+            set({ editing: null });
+            return;
+          }
+          const history = store.temporal.getState();
+          history.pause();
+          set({ site: editBase, editing: null, editBase: null });
+          history.resume();
+          store.temporal.setState((state) => ({ pastStates: state.pastStates.slice(0, -1) }));
         },
         select: (selectedId) => {
-          set({ selectedId, editing: null });
+          set({ selectedId, editing: null, editBase: null });
         },
       }),
       {
