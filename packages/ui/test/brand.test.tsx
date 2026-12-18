@@ -42,6 +42,22 @@ describe('theme', () => {
       expect(contrast(colors.muted, background)).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(colors['on-action'], colors.action)).toBeGreaterThanOrEqual(4.5);
+    for (const background of [colors.cv, colors.panel, colors.surface, colors.s2, colors.s3]) {
+      expect(contrast(colors.ink, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors['text-2'], background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.muted, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.actx, background)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(colors.actx, colors.acbg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ['light', light],
+    ['dark', dark],
+  ])('keeps selected-state cues at 3:1 in the %s theme', (_name, colors) => {
+    for (const background of [colors.cv, colors.panel, colors.surface]) {
+      expect(contrast(colors.actx, background)).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

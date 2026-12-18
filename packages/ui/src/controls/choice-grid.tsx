@@ -25,7 +25,7 @@ export function ChoiceGrid<Value extends string>({
       {options.map((option) => (
         <label
           key={option.value}
-          className="grid cursor-pointer content-between gap-1 rounded-lg border-2 border-transparent p-1 text-center text-xs has-checked:border-action has-focus-visible:outline-2 has-focus-visible:outline-ink"
+          className="grid cursor-pointer content-between gap-1 rounded-lg border-2 border-transparent p-1 text-center text-xs has-checked:border-actx has-focus-visible:outline-2 has-focus-visible:outline-ink"
         >
           <RadioInput name={name} value={option.value} selected={value} onChange={onChange} />
           <span aria-hidden="true">{option.preview}</span>

@@ -1,41 +1,53 @@
-export const PANEL_MIN = 240;
-export const PANEL_MAX = 400;
-export const PANEL_DEFAULT = 320;
+export interface PanelRange {
+  readonly min: number;
+  readonly max: number;
+  readonly fallback: number;
+  readonly key: string;
+}
+
+export const LEFT_PANEL: PanelRange = {
+  min: 240,
+  max: 560,
+  fallback: 332,
+  key: 'marea.editor.leftWidth',
+};
+export const RIGHT_PANEL: PanelRange = {
+  min: 280,
+  max: 600,
+  fallback: 340,
+  key: 'marea.editor.rightWidth',
+};
+
 export const PANEL_STEP = 16;
 export const PANEL_BIG_STEP = 64;
 
-export const THEMES = ['system', 'light', 'dark'] as const;
-export type ThemeChoice = (typeof THEMES)[number];
+export const CLOSED_KEY = 'marea.editor.panelClosed';
 
 export const DEVICES = ['desktop', 'tablet', 'phone'] as const;
 export type Device = (typeof DEVICES)[number];
 
-export const DEVICE_WIDTHS: Record<Device, number | undefined> = {
-  desktop: undefined,
-  tablet: 768,
+export const DEVICE_WIDTHS: Record<Device, number> = {
+  desktop: 1200,
+  tablet: 820,
   phone: 390,
 };
 
-export const KEYS = {
-  width: 'marea.editor.panelWidth',
-  collapsed: 'marea.editor.panelCollapsed',
-  theme: 'marea.editor.theme',
-} as const;
+const MIN_ZOOM = 0.3;
+const FRAME_MARGIN = 52;
 
-export const clampWidth = (value: number) =>
-  Math.min(PANEL_MAX, Math.max(PANEL_MIN, Math.round(value)));
+export const clampWidth = (value: number, range: PanelRange) =>
+  Math.min(range.max, Math.max(range.min, Math.round(value)));
 
-export function parseWidth(raw: string | null) {
-  if (raw === null || !/^\d{1,4}$/.test(raw)) return PANEL_DEFAULT;
+export function parseWidth(raw: string | null, range: PanelRange) {
+  if (raw === null || !/^\d{1,4}$/.test(raw)) return range.fallback;
   const value = Number(raw);
-  return value >= PANEL_MIN && value <= PANEL_MAX ? value : PANEL_DEFAULT;
+  return value >= range.min && value <= range.max ? value : range.fallback;
 }
 
-export const parseCollapsed = (raw: string | null) => raw === 'true';
+export const parseClosed = (raw: string | null) => raw === 'true';
 
-export function parseTheme(raw: string | null): ThemeChoice {
-  return THEMES.find((theme) => theme === raw) ?? 'system';
-}
+export const frameZoom = (device: Device, available: number) =>
+  Math.min(1, Math.max(MIN_ZOOM, (available - FRAME_MARGIN) / DEVICE_WIDTHS[device]));
 
 export function readStored(key: string) {
   try {
@@ -51,9 +63,4 @@ export function writeStored(key: string, value: string) {
   } catch {
     return;
   }
-}
-
-export function panelColumns(collapsed: boolean, width: number, inspector: boolean) {
-  const left = collapsed ? 0 : width;
-  return `${String(left)}px minmax(0, 1fr)${inspector ? ' 20rem' : ''}`;
 }

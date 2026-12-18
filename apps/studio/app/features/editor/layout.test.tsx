@@ -1,210 +1,299 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  KEYS,
-  PANEL_DEFAULT,
-  PANEL_MAX,
-  PANEL_MIN,
+  CLOSED_KEY,
+  DEVICE_WIDTHS,
+  LEFT_PANEL,
+  RIGHT_PANEL,
   clampWidth,
-  parseCollapsed,
-  parseTheme,
+  frameZoom,
+  parseClosed,
   parseWidth,
 } from './layout-prefs.ts';
-import { found, open } from './render-editor.tsx';
+import { expectConflictNotice, found, open, openWithConflict, props } from './render-editor.tsx';
+import { Editor } from './index.ts';
+import { UI_THEME_COOKIE, chosenUiTheme, parseUiTheme, uiThemeCookie } from '../../lib/ui-theme.ts';
+import userEvent from '@testing-library/user-event';
 
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  delete document.documentElement.dataset.theme;
+  vi.restoreAllMocks();
 });
 
-const separator = () => screen.getByRole('separator', { name: 'Largura do painel' });
-const columns = () =>
-  found(document.querySelector<HTMLElement>('div.grid.min-h-0')).style.gridTemplateColumns;
+const left = () => screen.getByRole('separator', { name: 'Largura do painel' });
+const right = () => screen.getByRole('separator', { name: 'Largura dos ajustes' });
+const value = (element: HTMLElement) => element.getAttribute('aria-valuenow');
+const frame = () => screen.getByTestId('frame');
+
+async function select(user: ReturnType<typeof userEvent.setup>) {
+  const list = within(found(document.querySelector('aside')));
+  await user.click(list.getAllByRole('listitem')[1]?.querySelector('button') ?? document.body);
+}
 
 describe('stored values', () => {
-  it('keeps widths inside the range', () => {
-    expect(clampWidth(10)).toBe(PANEL_MIN);
-    expect(clampWidth(9000)).toBe(PANEL_MAX);
-    expect(clampWidth(300.4)).toBe(300);
+  it('keeps widths inside each range', () => {
+    expect(clampWidth(10, LEFT_PANEL)).toBe(240);
+    expect(clampWidth(9000, LEFT_PANEL)).toBe(560);
+    expect(clampWidth(100, RIGHT_PANEL)).toBe(280);
+    expect(clampWidth(900, RIGHT_PANEL)).toBe(600);
+    expect(clampWidth(300.4, LEFT_PANEL)).toBe(300);
   });
 
-  it.each([null, '', 'abc', '99999', '-5', '3.5', '100', '401', '0x120', ' 300'])(
-    'falls back to the default width for %j',
+  it.each([null, '', 'abc', '99999', '-5', '3.5', '100', '601', '0x120', ' 300'])(
+    'falls back for %j',
     (raw) => {
-      expect(parseWidth(raw)).toBe(PANEL_DEFAULT);
+      expect(parseWidth(raw, LEFT_PANEL)).toBe(332);
+      expect(parseWidth(raw, RIGHT_PANEL)).toBe(340);
     },
   );
 
-  it('accepts a width inside the range', () => {
-    expect(parseWidth('300')).toBe(300);
-    expect(parseWidth(String(PANEL_MIN))).toBe(PANEL_MIN);
-    expect(parseWidth(String(PANEL_MAX))).toBe(PANEL_MAX);
+  it('accepts a width inside the range and only the closed sets', () => {
+    expect(parseWidth('560', LEFT_PANEL)).toBe(560);
+    expect(parseWidth('280', RIGHT_PANEL)).toBe(280);
+    expect(parseClosed('true')).toBe(true);
+    expect(parseClosed('yes')).toBe(false);
+    expect(parseUiTheme('dark')).toBe('dark');
+    expect(parseUiTheme('system')).toBeNull();
+    expect(chosenUiTheme(`a=b; ${UI_THEME_COOKIE}=light; c=d`)).toBe('light');
+    expect(chosenUiTheme(`${UI_THEME_COOKIE}=neon`)).toBeNull();
+    expect(chosenUiTheme(null)).toBeNull();
+    expect(uiThemeCookie('dark')).toContain('Secure');
   });
 
-  it('accepts only the closed sets for collapse and theme', () => {
-    expect(parseCollapsed('true')).toBe(true);
-    expect(parseCollapsed('yes')).toBe(false);
-    expect(parseCollapsed(null)).toBe(false);
-    expect(parseTheme('dark')).toBe('dark');
-    expect(parseTheme('light')).toBe('light');
-    expect(parseTheme('neon')).toBe('system');
-    expect(parseTheme(null)).toBe('system');
+  it('keeps the frame at its nominal width and only scales it', () => {
+    expect(frameZoom('desktop', 1252)).toBeCloseTo(1, 5);
+    expect(frameZoom('desktop', 626)).toBeCloseTo(0.4783, 3);
+    expect(frameZoom('phone', 100)).toBeCloseTo(0.3, 5);
+    expect(DEVICE_WIDTHS).toEqual({ desktop: 1200, tablet: 820, phone: 390 });
   });
 });
 
-describe('panel width', () => {
-  it('exposes the separator with its range and the default width', () => {
+describe('left panel', () => {
+  it('exposes the separator with the mockup range and default', () => {
     open();
 
-    expect(separator().getAttribute('aria-valuenow')).toBe(String(PANEL_DEFAULT));
-    expect(separator().getAttribute('aria-valuemin')).toBe(String(PANEL_MIN));
-    expect(separator().getAttribute('aria-valuemax')).toBe(String(PANEL_MAX));
-    expect(separator().tabIndex).toBe(0);
-    expect(columns()).toMatch(/^320px/);
+    expect(value(left())).toBe('332');
+    expect(left().getAttribute('aria-valuemin')).toBe('240');
+    expect(left().getAttribute('aria-valuemax')).toBe('560');
+    expect(left().tabIndex).toBe(0);
   });
 
-  it('resizes with the arrow keys, Shift, Home and End, and remembers it', async () => {
+  it('resizes from the keyboard and remembers the width', async () => {
     const user = open();
 
-    separator().focus();
-    await user.keyboard('{ArrowLeft}');
-    expect(separator().getAttribute('aria-valuenow')).toBe('304');
-    await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
-    expect(separator().getAttribute('aria-valuenow')).toBe('368');
-    await user.keyboard('{End}');
-    expect(separator().getAttribute('aria-valuenow')).toBe(String(PANEL_MAX));
+    left().focus();
     await user.keyboard('{ArrowRight}');
-    expect(separator().getAttribute('aria-valuenow')).toBe(String(PANEL_MAX));
+    expect(value(left())).toBe('348');
+    await user.keyboard('{Shift>}{ArrowLeft}{/Shift}');
+    expect(value(left())).toBe('284');
+    await user.keyboard('{End}');
+    expect(value(left())).toBe('560');
+    await user.keyboard('{ArrowRight}');
+    expect(value(left())).toBe('560');
     await user.keyboard('{Home}');
-    expect(columns()).toMatch(/^240px/);
-    expect(window.localStorage.getItem(KEYS.width)).toBe(String(PANEL_MIN));
+    expect(value(left())).toBe('240');
+    expect(window.localStorage.getItem(LEFT_PANEL.key)).toBe('240');
   });
 
   it('starts from the stored width and ignores a corrupted one', () => {
-    window.localStorage.setItem(KEYS.width, '360');
+    window.localStorage.setItem(LEFT_PANEL.key, '400');
     open();
-    expect(separator().getAttribute('aria-valuenow')).toBe('360');
+    expect(value(left())).toBe('400');
     cleanup();
 
-    window.localStorage.setItem(KEYS.width, 'wide');
+    window.localStorage.setItem(LEFT_PANEL.key, 'wide');
     open();
-    expect(separator().getAttribute('aria-valuenow')).toBe(String(PANEL_DEFAULT));
+    expect(value(left())).toBe('332');
   });
 
-  it('resizes by dragging and clamps the result', () => {
-    open();
-    const move = (clientX: number) => {
-      act(() => {
-        window.dispatchEvent(new MouseEvent('pointermove', { clientX }));
-      });
-    };
-
-    fireEvent.pointerDown(separator());
-    move(350);
-    expect(separator().getAttribute('aria-valuenow')).toBe('350');
-    move(5000);
-    expect(separator().getAttribute('aria-valuenow')).toBe(String(PANEL_MAX));
-    act(() => {
-      window.dispatchEvent(new MouseEvent('pointerup'));
-    });
-    move(260);
-    expect(separator().getAttribute('aria-valuenow')).toBe(String(PANEL_MAX));
-  });
-
-  it('collapses and expands the panel and remembers it', async () => {
+  it('goes back to the default with a double click', async () => {
     const user = open();
 
-    await user.click(screen.getByRole('button', { name: 'Recolher painel' }));
-    expect(found(document.querySelector('aside')).hidden).toBe(true);
-    expect(screen.queryByRole('separator')).toBeNull();
-    expect(columns()).toMatch(/^0px/);
-    expect(window.localStorage.getItem(KEYS.collapsed)).toBe('true');
+    left().focus();
+    await user.keyboard('{End}');
+    await user.dblClick(left());
+    expect(value(left())).toBe('332');
+  });
 
-    const expand = screen.getByRole('button', { name: 'Expandir painel' });
-    expect(expand.getAttribute('aria-expanded')).toBe('false');
-    await user.click(expand);
-    expect(found(document.querySelector('aside')).hidden).toBe(false);
-    expect(columns()).toMatch(/^320px/);
-    cleanup();
-
-    window.localStorage.setItem(KEYS.collapsed, 'true');
+  it('drags with pointer capture and clamps', () => {
     open();
-    expect(screen.getByRole('button', { name: 'Expandir painel' })).toBeTruthy();
+
+    fireEvent.pointerDown(left(), { clientX: 100, pointerId: 4, button: 0 });
+    fireEvent.pointerMove(left(), { clientX: 150, pointerId: 4 });
+    expect(value(left())).toBe('382');
+    fireEvent.pointerMove(left(), { clientX: 5000, pointerId: 4 });
+    expect(value(left())).toBe('560');
+    fireEvent.pointerUp(left(), { pointerId: 4 });
+    fireEvent.pointerMove(left(), { clientX: 120, pointerId: 4 });
+    expect(value(left())).toBe('560');
+  });
+
+  it.each(['pointerCancel', 'lostPointerCapture'] as const)('stops dragging on %s', (end) => {
+    open();
+
+    fireEvent.pointerDown(left(), { clientX: 100, pointerId: 4, button: 0 });
+    fireEvent[end](left(), { pointerId: 4 });
+    fireEvent.pointerMove(left(), { clientX: 200, pointerId: 4 });
+    expect(value(left())).toBe('332');
+  });
+
+  it('ignores secondary buttons and non-primary pointers', () => {
+    open();
+
+    fireEvent.pointerDown(left(), { clientX: 100, pointerId: 4, button: 2 });
+    fireEvent.pointerMove(left(), { clientX: 200, pointerId: 4 });
+    fireEvent.pointerDown(left(), { clientX: 100, pointerId: 5, button: 0, isPrimary: false });
+    fireEvent.pointerMove(left(), { clientX: 200, pointerId: 5 });
+    expect(value(left())).toBe('332');
+  });
+
+  it('can be unmounted in the middle of a drag', () => {
+    const { unmount } = render(<Editor {...props()} />);
+
+    fireEvent.pointerDown(left(), { clientX: 100, pointerId: 4, button: 0 });
+    expect(() => {
+      unmount();
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: 300 }));
+    }).not.toThrow();
   });
 });
 
-describe('editor theme', () => {
-  const choice = (name: string) => screen.getByRole('radio', { name });
-  const attribute = () => document.documentElement.dataset.theme;
+describe('inspector panel', () => {
+  it('appears with a section and resizes the other way', async () => {
+    const user = open();
+    expect(screen.queryByRole('separator', { name: 'Largura dos ajustes' })).toBeNull();
 
-  it('follows the system by default', () => {
-    open();
-
-    expect(attribute()).toBeUndefined();
-    expect(choice('Sistema')).toHaveProperty('checked', true);
+    await select(user);
+    expect(value(right())).toBe('340');
+    expect(right().getAttribute('aria-valuemin')).toBe('280');
+    expect(right().getAttribute('aria-valuemax')).toBe('600');
+    right().focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(value(right())).toBe('356');
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(value(right())).toBe('324');
+    await user.keyboard('{End}');
+    expect(value(right())).toBe('600');
+    expect(window.localStorage.getItem(RIGHT_PANEL.key)).toBe('600');
+    await user.dblClick(right());
+    expect(value(right())).toBe('340');
   });
 
-  it('applies and remembers the chosen theme, then clears it on leaving', async () => {
+  it('drags to the left to grow', async () => {
+    const user = open();
+    await select(user);
+
+    fireEvent.pointerDown(right(), { clientX: 500, pointerId: 2, button: 0 });
+    fireEvent.pointerMove(right(), { clientX: 450, pointerId: 2 });
+    expect(value(right())).toBe('390');
+  });
+});
+
+describe('panel open state', () => {
+  const aside = () => found(document.querySelector('aside'));
+
+  it('closes with the panel button and reopens from the rail', async () => {
     const user = open();
 
-    await user.click(choice('Escuro'));
-    expect(attribute()).toBe('dark');
-    expect(window.localStorage.getItem(KEYS.theme)).toBe('dark');
-    await user.click(choice('Claro'));
-    expect(attribute()).toBe('light');
-    await user.click(choice('Sistema'));
-    expect(attribute()).toBeUndefined();
-    await user.click(choice('Escuro'));
-    cleanup();
-    expect(attribute()).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Fechar painel' }));
+    expect(aside().hidden).toBe(true);
+    expect(screen.queryByRole('separator', { name: 'Largura do painel' })).toBeNull();
+    expect(window.localStorage.getItem(CLOSED_KEY)).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Página' }).getAttribute('aria-selected')).toBe('false');
+
+    await user.click(screen.getByRole('tab', { name: 'Página' }));
+    expect(aside().hidden).toBe(false);
+    expect(window.localStorage.getItem(CLOSED_KEY)).toBe('false');
   });
 
-  it('restores a stored choice and ignores an invalid one', () => {
-    window.localStorage.setItem(KEYS.theme, 'light');
-    open();
-    expect(attribute()).toBe('light');
-    cleanup();
+  it('closes when the active tab is clicked and opens when another is', async () => {
+    const user = open();
 
-    window.localStorage.setItem(KEYS.theme, 'neon');
+    await user.click(screen.getByRole('tab', { name: 'Página' }));
+    expect(aside().hidden).toBe(true);
+    await user.click(screen.getByRole('tab', { name: 'Aparência' }));
+    expect(aside().hidden).toBe(false);
+    expect(screen.getByRole('tab', { name: 'Aparência' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+  });
+
+  it('starts closed when it was left closed', () => {
+    window.localStorage.setItem(CLOSED_KEY, 'true');
     open();
-    expect(attribute()).toBeUndefined();
-    expect(choice('Sistema')).toHaveProperty('checked', true);
+
+    expect(aside().hidden).toBe(true);
+  });
+
+  it('keeps the alerts visible while the panel is closed', async () => {
+    const user = await openWithConflict();
+
+    await user.click(screen.getByRole('button', { name: 'Close panel' }));
+
+    expect(aside().hidden).toBe(true);
+    expectConflictNotice();
+  });
+});
+
+describe('interface theme', () => {
+  const toggle = (name: string) => screen.getByRole('button', { name });
+
+  it('follows the system until it is toggled', async () => {
+    const user = open();
+
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    await user.click(toggle('Usar tema escuro'));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    await user.click(toggle('Usar tema claro'));
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
+  it('starts dark when the system is dark and writes the cookie on toggle', async () => {
+    Object.assign(window, { matchMedia: () => ({ matches: true }) });
+    const cookie = vi.spyOn(document, 'cookie', 'set');
+    const user = open();
+
+    await user.click(toggle('Usar tema claro'));
+    expect(cookie).toHaveBeenCalledWith(uiThemeCookie('light'));
+    Object.assign(window, { matchMedia: () => ({ matches: false }) });
+  });
+
+  it('shows the theme chosen on the server', () => {
+    document.documentElement.dataset.theme = 'dark';
+    open();
+
+    expect(toggle('Usar tema claro')).toBeTruthy();
   });
 });
 
 describe('device preview', () => {
-  const frame = () => screen.getByTestId('frame');
   const device = (name: string) => screen.getByRole('radio', { name });
 
-  it('changes only the width of the frame', async () => {
+  it('keeps the nominal width of each device and changes nothing else', async () => {
     const user = open();
-    const before = columns();
+    const before = value(left());
 
-    expect(frame().style.width).toBe('');
+    expect(frame().style.width).toBe('1200px');
     await user.click(device('Tablet'));
-    expect(frame().style.width).toBe('768px');
+    expect(frame().style.width).toBe('820px');
     await user.click(device('Celular'));
     expect(frame().style.width).toBe('390px');
     await user.click(device('Computador'));
-    expect(frame().style.width).toBe('');
-    expect(columns()).toBe(before);
+    expect(frame().style.width).toBe('1200px');
+    expect(value(left())).toBe(before);
   });
 
-  it('works from the keyboard', async () => {
+  it('works from the keyboard and is a named group', async () => {
     const user = open();
 
+    expect(screen.getByRole('group', { name: 'Prévia do site' })).toBeTruthy();
     device('Computador').focus();
     await user.keyboard('{ArrowRight}');
-    expect(frame().style.width).toBe('768px');
-    await user.keyboard('{ArrowRight}');
-    expect(frame().style.width).toBe('390px');
-  });
-
-  it('is a named group', () => {
-    open();
-
-    expect(screen.getByRole('group', { name: 'Prévia do site' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Tema do editor' })).toBeTruthy();
+    expect(frame().style.width).toBe('820px');
   });
 
   it('uses the catalog of the editor language', () => {
@@ -212,5 +301,28 @@ describe('device preview', () => {
 
     expect(screen.getByRole('separator', { name: 'Panel width' })).toBeTruthy();
     expect(device('Phone')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Close panel' })).toBeTruthy();
+  });
+});
+
+describe('hydration', () => {
+  it('renders the same markup on the server and the client with stored values', async () => {
+    window.localStorage.setItem(LEFT_PANEL.key, '420');
+    window.localStorage.setItem(CLOSED_KEY, 'true');
+    document.documentElement.dataset.theme = 'dark';
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const markup = renderToString(<Editor {...props()} />);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    container.innerHTML = markup;
+
+    await act(async () => {
+      hydrateRoot(container, <Editor {...props()} />);
+      await Promise.resolve();
+    });
+
+    expect(error).not.toHaveBeenCalled();
+    expect(markup).toContain('flex:0 1 332px');
+    expect(within(container).queryByRole('separator', { name: 'Largura do painel' })).toBeNull();
   });
 });

@@ -10,10 +10,19 @@
   --marea-canvas: light-dark(#f2f6f6, #0d1f2b);
   --marea-surface: light-dark(#ffffff, #132a38);
   --marea-ink: light-dark(#0d1f24, #f2f6f6);
-  --marea-muted: light-dark(#55696e, #a7babe);
-  --marea-line: light-dark(#d5e0e1, #2a4658);
+  --marea-muted: light-dark(#55696e, #9fb4b8);
+  --marea-line: light-dark(#d5e0e1, #22404f);
   --marea-action: #0e6e78;
   --marea-on-action: #ffffff;
+  --marea-cv: light-dark(#e4ecec, #081720);
+  --marea-panel: light-dark(#f2f6f6, #0d1f2b);
+  --marea-s2: light-dark(#e9f0f0, #183344);
+  --marea-s3: light-dark(#eef3f3, #1d3b4d);
+  --marea-line-strong: light-dark(#b8c6c8, #3a5c6d);
+  --marea-text-2: light-dark(#2a3c41, #dcebec);
+  --marea-acbg: light-dark(#dceeef, #0f3b44);
+  --marea-actx: light-dark(#0a5c64, #8fd3d9);
+  --marea-dot: light-dark(#c9d7d8, #17313d);
 }
 
 :root[data-theme='light'] {
@@ -32,6 +41,15 @@
   --color-line: var(--marea-line);
   --color-action: var(--marea-action);
   --color-on-action: var(--marea-on-action);
+  --color-cv: var(--marea-cv);
+  --color-panel: var(--marea-panel);
+  --color-s2: var(--marea-s2);
+  --color-s3: var(--marea-s3);
+  --color-line-strong: var(--marea-line-strong);
+  --color-text-2: var(--marea-text-2);
+  --color-acbg: var(--marea-acbg);
+  --color-actx: var(--marea-actx);
+  --color-dot: var(--marea-dot);
   --font-sans: 'Figtree', var(--marea-cjk, system-ui, sans-serif);
   --font-display: 'Fraunces', var(--marea-cjk, Georgia, serif);
 }

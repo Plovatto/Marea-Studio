@@ -1,54 +1,70 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  KEYS,
+  CLOSED_KEY,
   clampWidth,
-  parseCollapsed,
-  parseTheme,
+  parseClosed,
   parseWidth,
   readStored,
   writeStored,
-  type ThemeChoice,
+  type PanelRange,
 } from './layout-prefs.ts';
+import { parseUiTheme, uiThemeCookie, type UiTheme } from '../../lib/ui-theme.ts';
 
-export function usePanelLayout() {
-  const [width, setWidthState] = useState(() => parseWidth(readStored(KEYS.width)));
-  const [collapsed, setCollapsed] = useState(() => parseCollapsed(readStored(KEYS.collapsed)));
-
-  useEffect(() => {
-    writeStored(KEYS.width, String(width));
-  }, [width]);
+export function usePanelWidth(range: PanelRange) {
+  const [width, setWidthState] = useState(range.fallback);
 
   useEffect(() => {
-    writeStored(KEYS.collapsed, String(collapsed));
-  }, [collapsed]);
+    setWidthState(parseWidth(readStored(range.key), range));
+  }, [range]);
+
+  const setWidth = (value: number) => {
+    const next = clampWidth(value, range);
+    setWidthState(next);
+    writeStored(range.key, String(next));
+  };
 
   return {
     width,
-    collapsed,
-    setWidth: (value: number) => {
-      setWidthState(clampWidth(value));
-    },
-    toggle: () => {
-      setCollapsed((current) => !current);
+    setWidth,
+    reset: () => {
+      setWidth(range.fallback);
     },
   };
 }
 
-export function useEditorTheme() {
-  const [theme, setTheme] = useState<ThemeChoice>(() => parseTheme(readStored(KEYS.theme)));
-
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'system') delete root.dataset.theme;
-    else root.dataset.theme = theme;
-    return () => {
-      delete root.dataset.theme;
-    };
-  }, [theme]);
+export function usePanelOpen() {
+  const [open, setOpenState] = useState(true);
 
   useEffect(() => {
-    writeStored(KEYS.theme, theme);
-  }, [theme]);
+    setOpenState(!parseClosed(readStored(CLOSED_KEY)));
+  }, []);
 
-  return { theme, setTheme };
+  return {
+    open,
+    setOpen: (value: boolean) => {
+      setOpenState(value);
+      writeStored(CLOSED_KEY, String(!value));
+    },
+  };
+}
+
+const systemTheme = (): UiTheme =>
+  window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+export function useUiTheme() {
+  const [theme, setThemeState] = useState<UiTheme>('light');
+
+  useEffect(() => {
+    setThemeState(parseUiTheme(document.documentElement.dataset.theme) ?? systemTheme());
+  }, []);
+
+  return {
+    theme,
+    toggle: () => {
+      const next: UiTheme = theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      document.cookie = uiThemeCookie(next);
+      setThemeState(next);
+    },
+  };
 }

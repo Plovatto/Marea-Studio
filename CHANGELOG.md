@@ -14,7 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
-- Editor: drag or keyboard resize of the left panel, collapse and expand, light, dark or system editor theme, and a desktop, tablet and phone preview width, all in 12 languages.
+- Editor layout as in the mockup: tool rail with a closable left panel, resizable left and settings panels (drag, keyboard, double click to reset), a light and dark interface theme that applies to the whole app, and a Desktop, Tablet and Phone preview that keeps each device width and scales it to fit, all in 12 languages.
 - Nine ready styles in the Appearance tab change colors, fonts, heading weight, button, card and corners in one click and one undo step.
 - Button style, card style and corners are picked from visual catalogs in the Appearance tab, each option drawn with the site's own colors and fonts.
 - End-to-end test in CI (`pnpm e2e`, Playwright): sign in with an e-mail code, create a site, edit a title, change and undo a color, publish and open the site at `<slug>.localhost`; deploys wait for it.
