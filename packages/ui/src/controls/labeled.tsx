@@ -9,6 +9,7 @@ interface ControlProps {
 interface LabeledProps {
   label: string;
   error?: string | undefined;
+  hint?: string | undefined;
   children: (control: ControlProps) => ReactNode;
 }
 
@@ -17,9 +18,11 @@ export const boxStyle =
 
 export const inputStyle = `${boxStyle} w-full px-3 py-2`;
 
-export function Labeled({ label, error, children }: Readonly<LabeledProps>) {
+export function Labeled({ label, error, hint, children }: Readonly<LabeledProps>) {
   const id = useId();
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const described = [hint ? hintId : '', error ? errorId : ''].filter(Boolean).join(' ');
   return (
     <div className="grid gap-1">
       <label htmlFor={id} className="text-sm font-medium">
@@ -28,8 +31,13 @@ export function Labeled({ label, error, children }: Readonly<LabeledProps>) {
       {children({
         id,
         'aria-invalid': error ? true : undefined,
-        'aria-describedby': error ? errorId : undefined,
+        'aria-describedby': described || undefined,
       })}
+      {hint ? (
+        <p id={hintId} className="text-sm">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
         <p id={errorId} className="text-sm font-semibold">
           {error}

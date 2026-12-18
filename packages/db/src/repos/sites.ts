@@ -1,8 +1,9 @@
 import { siteNameSchema, slugSchema, type Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
-import { and, asc, eq, gt, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { z } from 'zod';
+import { dailyCap } from '../auth.ts';
 import { batch, ownedSite, type Context } from '../context.ts';
 import { DbError, isTakenSlug } from '../errors.ts';
 import { uuidv7 } from '../ids.ts';
@@ -18,9 +19,9 @@ const kvLimitSchema = z.int().min(1).max(999);
 
 const CREATE_SITE_KV_WRITES = 1;
 
-const reserveKvWrites = (context: Context, writes: number, limit: number, allowed: SQL) =>
+const reserveKvWrites = (now: number, writes: number, limit: number, allowed: SQL) =>
   sql`insert into kv_writes (day, count)
-    select ${utcDay(context.now())}, ${writes} where ${writes} <= ${limit} and ${allowed}
+    select ${utcDay(now)}, ${writes} where ${writes} <= ${limit} and ${allowed}
     on conflict (day) do update set count = count + ${writes}
     where count + ${writes} <= ${limit}`;
 
@@ -61,7 +62,7 @@ export async function createSite(
     batch(context, [
       freeExpiredSlug(context, slug),
       freeExpiredReservation(context, slug),
-      reserveKvWrites(context, CREATE_SITE_KV_WRITES, kvLimit, underLimit),
+      reserveKvWrites(now, CREATE_SITE_KV_WRITES, kvLimit, underLimit),
       sql`insert into sites (id, owner_user_id, slug, name, status, created_at)
         select ${id}, ${userId}, ${slug}, ${name}, 'draft', ${now}
         where changes() > 0`,
@@ -129,53 +130,107 @@ export async function renameSite(context: Context, siteId: string, input: string
 
 type SiteRow = Awaited<ReturnType<typeof getSite>>;
 
-function slugStatements(context: Context, site: SiteRow, slug: string, allowed: SQL) {
+export const SLUG_CHANGE_DAILY_LIMIT = 5;
+
+export const HOST_REPAIR_DAILY_LIMIT = 10;
+
+const CHANGE_SLUG_KV_WRITES = 2;
+
+const hostWritesSchema = z.int().min(1).max(CHANGE_SLUG_KV_WRITES);
+
+const changeCap = (context: Context) =>
+  dailyCap(context.d1, {
+    key: `slug:${context.userId}`,
+    max: SLUG_CHANGE_DAILY_LIMIT,
+    now: context.now(),
+  });
+
+function slugStatements(
+  context: Context,
+  site: SiteRow,
+  change: { slug: string; allowed: SQL; kvLimit: number },
+) {
   const { userId } = context;
-  const guard = sql`id = ${site.id} and owner_user_id = ${userId} and slug = ${site.slug} and ${allowed}`;
+  const cap = changeCap(context);
+  const guard = sql`id = ${site.id} and owner_user_id = ${userId} and slug = ${site.slug}
+    and ${change.allowed}`;
   return {
-    unchanged: sql`exists (select 1 from sites where ${guard})`,
+    clear: cap.clear,
+    reserve: reserveKvWrites(
+      context.now(),
+      CHANGE_SLUG_KV_WRITES,
+      change.kvLimit,
+      sql`exists (select 1 from sites where ${guard}) and ${cap.open}`,
+    ),
+    spend: cap.spend,
     demote: sql`update site_slugs set kind = 'previous',
       released_at = ${context.now() + SLUG_PERIOD_MS}
-      where site_id = ${site.id} and slug = ${site.slug}
-      and exists (select 1 from sites where ${guard})`,
+      where site_id = ${site.id} and slug = ${site.slug} and changes() > 0`,
     rename: (changedAt: SQL) =>
-      sql`update sites set slug = ${slug}, slug_changed_at = ${changedAt} where ${guard}`,
+      sql`update sites set slug = ${change.slug}, slug_changed_at = ${changedAt}
+        where ${guard} and changes() > 0`,
   };
 }
 
-function takeBackSlug(context: Context, site: SiteRow, slug: string) {
-  const reserved = sql`exists (select 1 from site_slugs where slug = ${slug}
+const outcome = (results: D1Result[], reserveAt: number, renameAt: number) => ({
+  reserved: (results[reserveAt]?.meta.changes ?? 0) > 0,
+  renamed: (results[renameAt]?.meta.changes ?? 0) > 0,
+});
+
+async function takeBackSlug(context: Context, site: SiteRow, slug: string, kvLimit: number) {
+  const allowed = sql`exists (select 1 from site_slugs where slug = ${slug}
     and site_id = ${site.id} and released_at > ${context.now()})`;
-  const { demote, rename } = slugStatements(context, site, slug, reserved);
-  return batch(context, [
-    demote,
-    rename(sql`slug_changed_at`),
+  const steps = slugStatements(context, site, { slug, allowed, kvLimit });
+  const results = await batch(context, [
+    steps.clear,
+    steps.reserve,
+    steps.spend,
+    steps.demote,
+    steps.rename(sql`slug_changed_at`),
     sql`update site_slugs set kind = 'current', released_at = null
       where slug = ${slug} and site_id = ${site.id}
       and exists (select 1 from sites where id = ${site.id} and slug = ${slug})`,
   ]);
+  return outcome(results, 1, 4);
 }
 
-function takeNewSlug(context: Context, site: SiteRow, slug: string) {
+async function takeNewSlug(context: Context, site: SiteRow, slug: string, kvLimit: number) {
   const now = context.now();
-  const cooledDown = sql`(slug_changed_at is null or slug_changed_at <= ${now - SLUG_PERIOD_MS})
+  const allowed = sql`(slug_changed_at is null or slug_changed_at <= ${now - SLUG_PERIOD_MS})
     and ${slugNotReserved(slug, now)}`;
-  const { unchanged, demote, rename } = slugStatements(context, site, slug, cooledDown);
-  return batch(context, [
+  const steps = slugStatements(context, site, { slug, allowed, kvLimit });
+  const results = await batch(context, [
     freeExpiredSlug(context, slug),
     freeExpiredReservation(context, slug),
-    demote,
+    steps.clear,
+    steps.reserve,
+    steps.spend,
+    steps.demote,
     sql`insert into site_slugs (slug, site_id, kind)
-      select ${slug}, ${site.id}, 'current' where ${unchanged}`,
-    rename(sql`${now}`),
+      select ${slug}, ${site.id}, 'current' where changes() > 0`,
+    steps.rename(sql`${now}`),
   ]);
+  return outcome(results, 3, 7);
 }
 
-export async function changeSlug(context: Context, siteId: string, input: string) {
+async function refusalOf(context: Context, before: SiteRow, slug: string, reserved: boolean) {
+  const latest = await getSite(context, before.id);
+  if (await isSlugReserved(context, slug)) return new DbError('SLUG_TAKEN');
+  if (reserved || latest.slug !== before.slug) return new DbError('CONFLICT');
+  if (await changeCap(context).reached()) return new DbError('SLUG_CHANGE_DAILY_LIMIT');
+  return new DbError('ADDRESS_DAILY_LIMIT');
+}
+
+export async function changeSlug(
+  context: Context,
+  siteId: string,
+  input: string,
+  options: { kvDailyLimit: number },
+) {
   const slug = slugSchema.parse(input);
+  const kvLimit = kvLimitSchema.parse(options.kvDailyLimit);
   const site = await getSite(context, siteId);
-  if (site.slug === slug) return site;
-  if (await isSlugReserved(context, slug)) throw new DbError('SLUG_TAKEN');
+  if (site.slug === slug) return { ...site, changed: false };
   const now = context.now();
   const owned = await context.db
     .select({ releasedAt: siteSlugs.releasedAt })
@@ -183,17 +238,75 @@ export async function changeSlug(context: Context, siteId: string, input: string
     .where(and(eq(siteSlugs.slug, slug), eq(siteSlugs.siteId, siteId)))
     .get();
   const takingBack = (owned?.releasedAt ?? 0) > now;
+  if (!takingBack && !(await isSlugFree(context, slug))) throw new DbError('SLUG_TAKEN');
   const availableAt = site.slugChangedAt === null ? now : site.slugChangedAt + SLUG_PERIOD_MS;
   if (!takingBack && availableAt > now) {
     const latest = await getSite(context, siteId);
-    if (latest.slug === slug) return latest;
+    if (latest.slug === slug) return { ...latest, changed: false };
     throw new DbError('SLUG_CHANGE_TOO_SOON', { availableAt });
   }
   const write = takingBack ? takeBackSlug : takeNewSlug;
-  await claimingSlug<unknown>(() => write(context, site, slug));
+  const { reserved, renamed } = await claimingSlug(() => write(context, site, slug, kvLimit));
   const result = await getSite(context, siteId);
-  if (result.slug !== slug) throw new DbError('CONFLICT');
-  return result;
+  if (result.slug === slug) return { ...result, changed: renamed };
+  throw await refusalOf(context, site, slug, reserved);
+}
+
+export async function findSiteHosts(context: Context, siteId: string) {
+  const site = await getSite(context, siteId);
+  const previous = await context.db
+    .select({ slug: siteSlugs.slug, releasedAt: sql<number>`${siteSlugs.releasedAt}` })
+    .from(siteSlugs)
+    .where(and(eq(siteSlugs.siteId, site.id), gt(siteSlugs.releasedAt, context.now())))
+    .orderBy(desc(siteSlugs.releasedAt))
+    .get();
+  return { site, previous };
+}
+
+export async function reserveHostWrites(
+  context: Context,
+  siteId: string,
+  input: { writes: number; kvDailyLimit: number },
+) {
+  const writes = hostWritesSchema.parse(input.writes);
+  const kvLimit = kvLimitSchema.parse(input.kvDailyLimit);
+  await getSite(context, siteId);
+  const cap = dailyCap(context.d1, {
+    key: `host-repair:${context.userId}`,
+    max: HOST_REPAIR_DAILY_LIMIT,
+    now: context.now(),
+  });
+  const owned = sql`exists (select 1 from sites where id = ${siteId}
+    and owner_user_id = ${context.userId}) and ${cap.open}`;
+  const [, reserved] = await batch(context, [
+    cap.clear,
+    reserveKvWrites(context.now(), writes, kvLimit, owned),
+    cap.spend,
+  ]);
+  if (reserved?.meta.changes === 0) throw new DbError('ADDRESS_DAILY_LIMIT');
+}
+
+const heldLimitSchema = z.int().min(1).max(500);
+
+export function listHeldHosts(d1: D1Database, now: number, limit: number) {
+  return drizzle(d1)
+    .select({
+      siteId: sites.id,
+      slug: sites.slug,
+      previous: siteSlugs.slug,
+      releasedAt: sql<number>`${siteSlugs.releasedAt}`,
+    })
+    .from(siteSlugs)
+    .innerJoin(sites, eq(sites.id, siteSlugs.siteId))
+    .where(gt(siteSlugs.releasedAt, now))
+    .orderBy(asc(siteSlugs.releasedAt))
+    .limit(heldLimitSchema.parse(limit));
+}
+
+export async function reserveSystemKvWrite(d1: D1Database, now: number, kvDailyLimit: number) {
+  const kvLimit = kvLimitSchema.parse(kvDailyLimit);
+  const [result] = await batch({ d1 }, [reserveKvWrites(now, 1, kvLimit, sql`1`)]);
+  return (result?.meta.changes ?? 0) > 0;
 }
 
 export async function purgeExpiredSlugs(d1: D1Database, now: number) {

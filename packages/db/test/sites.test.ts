@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { changeSlug, createSite, getSite, listSites, readDraft, renameSite } from '../src/index.ts';
-import { ana, bia, create, exec, site, START, useDatabase } from './setup.ts';
+import { createSite, getSite, listSites, readDraft, renameSite } from '../src/index.ts';
+import { ana, bia, create, exec, moveSlug, site, START, useDatabase } from './setup.ts';
 
 useDatabase();
 
@@ -57,7 +57,7 @@ describe('tenant isolation', () => {
     const { id } = await create(ana(), 'loja');
     await expect(getSite(bia(), id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(readDraft(bia(), id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(changeSlug(bia(), id, 'minha')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(moveSlug(bia(), id, 'minha')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(renameSite(bia(), id, 'Roubado')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(renameSite(bia(), id, 'loja')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await listSites(bia())).toEqual([]);

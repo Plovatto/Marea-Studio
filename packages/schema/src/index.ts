@@ -1,8 +1,10 @@
 export {
   addressOf,
   hostKey,
+  hostRedirect,
   isReservedSlug,
   publishedKey,
+  readHost,
   siteNameSchema,
   siteStoragePrefix,
   slugOfHost,

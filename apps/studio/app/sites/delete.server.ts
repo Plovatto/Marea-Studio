@@ -6,7 +6,7 @@ import {
   type DbErrorCode,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { addressOf, hostKey, siteStoragePrefix } from '@marea/schema';
+import { addressOf, hostKey, readHost, siteStoragePrefix } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from './context.server.ts';
@@ -43,7 +43,8 @@ async function releaseHosts(siteId: string, slugs: string[]) {
   const { SITE_HOSTS } = appEnv();
   for (const slug of slugs) {
     const key = hostKey(addressOf(slug));
-    if ((await SITE_HOSTS.get(key)) === siteId) await SITE_HOSTS.delete(key);
+    const value = await SITE_HOSTS.get(key);
+    if (value !== null && readHost(value)?.siteId === siteId) await SITE_HOSTS.delete(key);
   }
 }
 

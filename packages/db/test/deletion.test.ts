@@ -3,14 +3,13 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import {
   beginDeletion,
-  changeSlug,
   DELETE_DAILY_LIMIT,
   finishDeletion,
   getSite,
   isSlugFree,
   listSites,
 } from '../src/index.ts';
-import { ana, bia, clock, create, DAY, DB, exec, START, useSite } from './setup.ts';
+import { ana, bia, clock, create, DAY, DB, exec, moveSlug, START, useSite } from './setup.ts';
 
 const current = useSite('loja');
 
@@ -177,18 +176,18 @@ describe('address reservation after deleting', () => {
     await remove();
 
     clock.now = START + 15 * DAY - 1;
-    await expect(changeSlug(bia(), other.id, 'loja')).rejects.toMatchObject({
+    await expect(moveSlug(bia(), other.id, 'loja')).rejects.toMatchObject({
       code: 'SLUG_TAKEN',
     });
     await expect(getSite(bia(), other.id)).resolves.toMatchObject({ slug: 'outra' });
 
     clock.now = START + 15 * DAY;
-    await expect(changeSlug(bia(), other.id, 'loja')).resolves.toMatchObject({ slug: 'loja' });
+    await expect(moveSlug(bia(), other.id, 'loja')).resolves.toMatchObject({ slug: 'loja' });
     expect(await count('deleted_slugs')).toBe(0);
   });
 
   it('reserves the old addresses that are still held by the site as well', async () => {
-    await changeSlug(ana(), current.id, 'nova');
+    await moveSlug(ana(), current.id, 'nova');
 
     const begun = await remove(ana(), current.id, 'nova');
 
@@ -206,7 +205,7 @@ describe('address reservation after deleting', () => {
   });
 
   it('leaves out old addresses that are free to claim again', async () => {
-    await changeSlug(ana(), current.id, 'nova');
+    await moveSlug(ana(), current.id, 'nova');
     clock.now = START + 30 * DAY;
 
     await expect(beginDeletion(ana(), current.id, 'nova')).resolves.toEqual({

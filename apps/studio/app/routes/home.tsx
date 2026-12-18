@@ -2,12 +2,12 @@ import { createTranslator, studio } from '@marea/i18n';
 import { Button } from '@marea/ui';
 import { Form, Link, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { CreateSiteForm } from '../components/create-site-form.tsx';
+import { ChangeAddress, sendAddress } from '../features/address/index.ts';
 import { RenameSite, sendRename } from '../features/rename/index.ts';
 import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { guarded } from '../auth/guard.server.ts';
-import { addressOf } from '@marea/schema';
 import { createFromForm, sitesOf } from '../sites/sites.server.ts';
 import type { Route } from './+types/home.ts';
 
@@ -41,7 +41,11 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
                 name={site.name}
                 rename={sendRename(`/renomear/${site.id}`)}
               />
-              <span className="text-sm break-all">{addressOf(site.slug)}</span>
+              <ChangeAddress
+                locale={locale}
+                slug={site.slug}
+                change={sendAddress(`/editar/${site.id}/endereco`)}
+              />
               <span className="text-sm">{t(locale, STATUS[site.status])}</span>
               <Link to={`/editar/${site.id}`} className="font-semibold underline">
                 {t(locale, 'editSite')}
