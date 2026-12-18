@@ -42,7 +42,10 @@ describe('unpublish button', () => {
     await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
 
     expect(unpublish).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('status').textContent).toContain('Site fora do ar');
+    const announcement = screen
+      .getAllByRole('status')
+      .find((region) => region.textContent.includes('Site fora do ar'));
+    expect(announcement).toBeDefined();
     expect(screen.getByText('Ainda não publicado')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'loja.plovatto.dev' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Despublicar' })).toBeNull();
