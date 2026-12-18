@@ -51,6 +51,7 @@ export function useDatabase() {
       [
         'auth_limits',
         'kv_writes',
+        'deleted_slugs',
         'verification',
         'site_versions',
         'site_drafts',

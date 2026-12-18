@@ -14,7 +14,16 @@ type UnpublishResult = Failure | { type: 'unpublished' };
 
 export type Unpublish = () => Promise<UnpublishResult>;
 
-async function post(url: string, payload: object): Promise<Failure | { type: 'ok' }> {
+type DeleteResult = Failure | { type: 'deleted' };
+
+export type DeleteSite = (confirmation: string) => Promise<DeleteResult>;
+
+const DELETE_ATTEMPTS = 4;
+
+async function post(
+  url: string,
+  payload: object,
+): Promise<Failure | { type: 'ok'; unfinished: boolean }> {
   try {
     const response = await fetch(url, {
       method: 'POST',
@@ -23,7 +32,7 @@ async function post(url: string, payload: object): Promise<Failure | { type: 'ok
       body: JSON.stringify(payload),
     });
     if (response.type === 'opaqueredirect') return { type: 'signedOut' };
-    if (response.ok) return { type: 'ok' };
+    if (response.ok) return { type: 'ok', unfinished: response.status === 202 };
     const { error, params } = await response.json<{
       error: ErrorCode;
       params?: Record<string, number>;
@@ -46,4 +55,15 @@ export const sendUnpublish =
   async () => {
     const result = await post(url, {});
     return result.type === 'ok' ? { type: 'unpublished' } : result;
+  };
+
+export const sendDelete =
+  (url: string): DeleteSite =>
+  async (confirm) => {
+    for (let attempt = 0; attempt < DELETE_ATTEMPTS; attempt += 1) {
+      const result = await post(url, { confirm });
+      if (result.type !== 'ok') return result;
+      if (!result.unfinished) return { type: 'deleted' };
+    }
+    return { type: 'refused', error: 'delete.incomplete' };
   };

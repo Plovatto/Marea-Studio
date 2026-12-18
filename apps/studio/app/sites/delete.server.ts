@@ -1,0 +1,74 @@
+import {
+  beginDeletion,
+  DbError,
+  DELETE_DAILY_LIMIT,
+  finishDeletion,
+  type DbErrorCode,
+} from '@marea/db';
+import type { ErrorCode } from '@marea/i18n';
+import { addressOf, hostKey, siteStoragePrefix } from '@marea/schema';
+import { z } from 'zod';
+import { appEnv } from '../auth/services.server.ts';
+import { contextFor } from './context.server.ts';
+import { parseSiteRequest, refuse } from './json.server.ts';
+
+const MAX_DELETE_BYTES = 1000;
+const OBJECTS_PER_ROUND = 1000;
+const FIRST_SWEEP_ROUNDS = 6;
+const LAST_SWEEP_ROUNDS = 2;
+
+const body = z.strictObject({ confirm: z.string().max(200) });
+
+const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
+  NOT_FOUND: [404, 'site.not_found'],
+  DELETE_CONFIRMATION_MISMATCH: [400, 'delete.confirmation_mismatch'],
+  DELETE_DAILY_LIMIT: [429, 'delete.daily_limit', { max: DELETE_DAILY_LIMIT }],
+};
+
+async function emptyStorage(siteId: string, rounds: number) {
+  const { BUCKET } = appEnv();
+  const prefix = siteStoragePrefix(siteId);
+  for (let round = 0; round < rounds; round += 1) {
+    const { objects, truncated } = await BUCKET.list({ prefix, limit: OBJECTS_PER_ROUND });
+    if (objects.length === 0) return true;
+    await BUCKET.delete(objects.map((object) => object.key));
+    if (!truncated) return true;
+  }
+  return false;
+}
+
+const unfinished = () => Response.json({ deleted: false }, { status: 202 });
+
+async function releaseHosts(siteId: string, slugs: string[]) {
+  const { SITE_HOSTS } = appEnv();
+  for (const slug of slugs) {
+    const key = hostKey(addressOf(slug));
+    if ((await SITE_HOSTS.get(key)) === siteId) await SITE_HOSTS.delete(key);
+  }
+}
+
+export async function deleteFromRequest(
+  request: Request,
+  userId: string,
+  rawSiteId: string | undefined,
+) {
+  const input = await parseSiteRequest(request, rawSiteId, body, MAX_DELETE_BYTES);
+  if (input instanceof Response) return input;
+  const { siteId, data } = input;
+  try {
+    const context = contextFor(userId);
+    const begun = await beginDeletion(context, siteId, data.confirm);
+    if (begun.state === 'ready') {
+      if (!(await emptyStorage(siteId, FIRST_SWEEP_ROUNDS))) return unfinished();
+      await finishDeletion(context, siteId);
+    }
+    if (!(await emptyStorage(siteId, LAST_SWEEP_ROUNDS))) return unfinished();
+    await releaseHosts(siteId, begun.slugs);
+    return Response.json({ deleted: true });
+  } catch (error) {
+    const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
+    if (known) return refuse(...known);
+    console.error('site deletion failed');
+    return refuse(500, 'error.unexpected');
+  }
+}

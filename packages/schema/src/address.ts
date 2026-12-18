@@ -43,7 +43,9 @@ export const addressOf = (slug: string) => `${slug}.${SITE_DOMAIN}`;
 
 export const hostKey = (address: string) => `host:${address}`;
 
-export const publishedKey = (siteId: string) => `sites/${siteId}/published.json`;
+export const siteStoragePrefix = (siteId: string) => `sites/${siteId}/`;
+
+export const publishedKey = (siteId: string) => `${siteStoragePrefix(siteId)}published.json`;
 
 export function slugOfHost(hostname: string, allowLocalhost: boolean): string | undefined {
   const name = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;

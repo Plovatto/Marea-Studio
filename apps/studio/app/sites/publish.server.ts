@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
 import { contextFor } from './context.server.ts';
-import { readSmallJson, refuse, siteIdOf } from './json.server.ts';
+import { parseSiteRequest, refuse } from './json.server.ts';
 
 const KEPT_VERSIONS = 20;
 const MAX_PUBLISH_BYTES = 100;
@@ -65,6 +65,19 @@ async function upload(siteId: string, version: number, json: string) {
   await BUCKET.put(publishedKey(siteId), json, options);
 }
 
+async function discardWhenGone(keys: string[], settle: () => Promise<unknown>) {
+  try {
+    await settle();
+  } catch (error) {
+    if (error instanceof DbError && error.code === 'NOT_FOUND') await appEnv().BUCKET.delete(keys);
+    throw error;
+  }
+}
+
+async function stillLive(context: Context, siteId: string) {
+  if (!(await findLiveVersion(context, siteId))) throw new DbError('NOT_FOUND');
+}
+
 async function publish(context: Context, siteId: string, rev: number) {
   const draft = await readDraft(context, siteId);
   if (draft.rev !== rev) return refuse(409, 'draft.conflict');
@@ -81,11 +94,13 @@ async function publish(context: Context, siteId: string, rev: number) {
     const { BUCKET } = appEnv();
     if (!(await BUCKET.head(publishedKey(siteId)))) {
       await BUCKET.put(publishedKey(siteId), json, options);
+      await discardWhenGone([publishedKey(siteId)], () => stillLive(context, siteId));
     }
   } else {
     const { version } = await reserveVersion(context, siteId, rev, hash);
     await upload(siteId, version, json);
-    await markVersionLive(context, siteId, version);
+    const keys = [versionKey(siteId, version), publishedKey(siteId)];
+    await discardWhenGone(keys, () => markVersionLive(context, siteId, version));
     await removeOldVersion(siteId, version);
   }
   return Response.json({ published: true });
@@ -96,12 +111,10 @@ export async function publishFromRequest(
   userId: string,
   rawSiteId: string | undefined,
 ) {
-  const siteId = siteIdOf(rawSiteId);
-  if (!siteId) return refuse(404, 'site.not_found');
-  const parsed = body.safeParse(await readSmallJson(request, MAX_PUBLISH_BYTES));
-  if (!parsed.success) return refuse(400, 'request.invalid');
+  const input = await parseSiteRequest(request, rawSiteId, body, MAX_PUBLISH_BYTES);
+  if (input instanceof Response) return input;
   try {
-    return await publish(contextFor(userId), siteId, parsed.data.rev);
+    return await publish(contextFor(userId), input.siteId, input.data.rev);
   } catch (error) {
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
     if (known) return refuse(...known);

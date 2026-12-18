@@ -1,6 +1,6 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { Button } from '@marea/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useAsk } from './use-ask.ts';
 
 const t = createTranslator(studio);
 
@@ -11,18 +11,7 @@ export interface UnpublishButtonProps {
 }
 
 export function UnpublishButton({ locale, busy, onConfirm }: Readonly<UnpublishButtonProps>) {
-  const [asking, setAsking] = useState(false);
-  const opener = useRef<HTMLButtonElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (asking) cancel.current?.focus();
-  }, [asking]);
-
-  const close = () => {
-    setAsking(false);
-    queueMicrotask(() => opener.current?.focus());
-  };
+  const { asking, ask, close, opener, group } = useAsk();
 
   const confirm = async () => {
     await onConfirm();
@@ -31,15 +20,7 @@ export function UnpublishButton({ locale, busy, onConfirm }: Readonly<UnpublishB
 
   if (!asking) {
     return (
-      <Button
-        ref={opener}
-        size="sm"
-        variant="secondary"
-        disabled={busy}
-        onClick={() => {
-          setAsking(true);
-        }}
-      >
+      <Button ref={opener} size="sm" variant="secondary" disabled={busy} onClick={ask}>
         {t(locale, 'unpublish')}
       </Button>
     );
@@ -47,6 +28,7 @@ export function UnpublishButton({ locale, busy, onConfirm }: Readonly<UnpublishB
 
   return (
     <div
+      ref={group}
       role="group"
       aria-label={t(locale, 'unpublish')}
       className="flex items-center gap-2"
@@ -55,7 +37,7 @@ export function UnpublishButton({ locale, busy, onConfirm }: Readonly<UnpublishB
       }}
     >
       <p>{t(locale, 'unpublishAsk')}</p>
-      <Button size="sm" variant="secondary" disabled={busy} ref={cancel} onClick={close}>
+      <Button size="sm" variant="secondary" disabled={busy} onClick={close}>
         {t(locale, 'unpublishCancel')}
       </Button>
       <Button size="sm" disabled={busy} onClick={() => void confirm()}>
