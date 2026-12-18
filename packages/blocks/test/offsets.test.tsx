@@ -2,16 +2,7 @@ import { MOVABLE_PARTS, sectionSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { offsetScale, sideRoom } from '../src/index.ts';
 import styles from '../src/styles.css?raw';
-import {
-  benefits,
-  cardFan,
-  cardStack,
-  carousel,
-  cta,
-  hero,
-  html,
-  tiltCards,
-} from './fixtures.ts';
+import { benefits, cardFan, cardStack, carousel, cta, hero, html, tiltCards } from './fixtures.ts';
 
 type Section = Parameters<typeof html>[0][number];
 
@@ -66,7 +57,13 @@ describe('moved parts', () => {
   it('moves the heading of the interactive blocks and never their cards', () => {
     const blocks = [tiltCards, cardStack, cardFan, carousel];
     const page = html(
-      blocks.map((section) => moved(section, { titulo: { x: 8, y: 0 }, texto: { x: 0, y: 8 } })),
+      blocks.map((section) =>
+        moved(
+          section,
+          { titulo: { x: 8, y: 0 }, texto: { x: 0, y: 8 } },
+          { content: { title: 'Title', subtitle: 'Text' } },
+        ),
+      ),
     );
     expect(page.match(/data-moved/g)).toHaveLength(blocks.length * 2);
     const still = html(blocks.map((section) => moved(section, { itens: { x: 8, y: 8 } })));
