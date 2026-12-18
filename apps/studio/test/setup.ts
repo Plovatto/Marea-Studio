@@ -64,6 +64,7 @@ export function useApp() {
         'sites',
         'auth_limits',
         'kv_writes',
+        'deleted_slugs',
         'verification',
         'session',
         'account',

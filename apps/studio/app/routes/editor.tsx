@@ -1,9 +1,15 @@
 import { blocksStylesUrl } from '@marea/blocks/assets';
 import { useEffect, useState } from 'react';
-import { type LoaderFunctionArgs } from 'react-router';
+import { useNavigate, type LoaderFunctionArgs } from 'react-router';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
-import { Editor, sendDraft, sendPublish, sendUnpublish } from '../features/editor/index.ts';
+import {
+  Editor,
+  sendDelete,
+  sendDraft,
+  sendPublish,
+  sendUnpublish,
+} from '../features/editor/index.ts';
 import { loadEditor } from '../sites/draft.server.ts';
 import type { Route } from './+types/editor.ts';
 
@@ -18,6 +24,7 @@ export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, 
 
 export default function EditSite({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
+  const navigate = useNavigate();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -36,6 +43,8 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
       publication={publication}
       publish={sendPublish(`/editar/${id}/publicar`)}
       unpublish={sendUnpublish(`/editar/${id}/despublicar`)}
+      deleteSite={sendDelete(`/editar/${id}/apagar`)}
+      onDeleted={() => void navigate('/')}
     />
   );
 }

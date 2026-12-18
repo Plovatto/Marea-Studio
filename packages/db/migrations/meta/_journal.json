@@ -29,6 +29,13 @@
       "when": 1797199894752,
       "tag": "0003_publish",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797570982341,
+      "tag": "0004_deleted_slugs",
+      "breakpoints": true
     }
   ]
 }

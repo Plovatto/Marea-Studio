@@ -1,5 +1,6 @@
 export * from './auth-limits.ts';
 export * from './auth.ts';
+export * from './deleted-slugs.ts';
 export * from './kv-writes.ts';
 export * from './site-drafts.ts';
 export * from './site-slugs.ts';

@@ -2,7 +2,8 @@ import { createTranslator, studio, translateError, type Locale } from '@marea/i1
 import { fontsMissingGlyphs, hasVisibleSection, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { Publication, Publish, PublishResult, Unpublish } from './publish.ts';
+import { DeleteSiteButton } from './delete-site-button.tsx';
+import type { DeleteSite, Publication, Publish, PublishResult, Unpublish } from './publish.ts';
 import { UnpublishButton } from './unpublish-button.tsx';
 
 const t = createTranslator(studio);
@@ -20,20 +21,25 @@ const STATE_KEYS = {
 
 export interface PublishControlsProps {
   locale: Locale;
+  name: string;
   site: Site;
   address: string;
   publication: Publication;
   publish: Publish;
   unpublish: Unpublish;
+  deleteSite: DeleteSite;
+  onDeleted: () => void;
   settle: () => Promise<number | undefined>;
   latest: () => Site;
 }
 
 export function PublishControls(props: Readonly<PublishControlsProps>) {
-  const { locale, site, address, publication, publish, unpublish, settle, latest } = props;
+  const { locale, name, site, address, publication, publish, unpublish, settle, latest } = props;
+  const { deleteSite, onDeleted } = props;
   const reasonId = useId();
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const publishButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -73,6 +79,19 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
     setBusy(false);
   };
 
+  const remove = async (confirmation: string) => {
+    setBusy(true);
+    setFailure(undefined);
+    const result = await deleteSite(confirmation);
+    if (result.type === 'deleted') {
+      setDeleted(true);
+      onDeleted();
+    } else {
+      setFailure(result);
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="flex items-center gap-3 text-sm">
       {failure ? (
@@ -82,7 +101,10 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
             : t(locale, 'signedOutNotice')}
         </p>
       ) : null}
-      <p role="status">{offline ? t(locale, 'unpublishedNotice') : null}</p>
+      <p role="status">
+        {deleted ? t(locale, 'deletedNotice') : null}
+        {offline && !deleted ? t(locale, 'unpublishedNotice') : null}
+      </p>
       {blocker ? (
         <p id={reasonId}>{translateError(locale, blocker)}</p>
       ) : (
@@ -94,6 +116,15 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
         </a>
       ) : null}
       {live.ever ? <UnpublishButton locale={locale} busy={busy} onConfirm={takeDown} /> : null}
+      {deleted ? null : (
+        <DeleteSiteButton
+          locale={locale}
+          name={name}
+          address={address}
+          busy={busy}
+          onConfirm={remove}
+        />
+      )}
       <Button
         ref={publishButton}
         size="sm"

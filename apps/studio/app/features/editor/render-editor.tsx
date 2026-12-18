@@ -46,6 +46,8 @@ const defaults: EditorProps = {
   publication: 'never',
   publish: () => Promise.resolve({ type: 'published' }),
   unpublish: () => Promise.resolve({ type: 'unpublished' }),
+  deleteSite: () => Promise.resolve({ type: 'deleted' }),
+  onDeleted: () => undefined,
 };
 
 export function open(props: Partial<EditorProps> = {}) {
