@@ -82,6 +82,7 @@ export function SectionList({ locale, sections, selectedId, actions }: Readonly<
       <h2 className="font-semibold">{t(locale, 'sections')}</h2>
       <button
         type="button"
+        data-nav-row
         aria-pressed={selectedId === NAV_ID}
         onClick={() => {
           actions.select(selectedId === NAV_ID ? null : NAV_ID);

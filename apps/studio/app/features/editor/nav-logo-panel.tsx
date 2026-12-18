@@ -1,6 +1,6 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LOGO_FONTS, LOGO_ICONS, type Site } from '@marea/schema';
-import { TileGrid } from '@marea/ui';
+import { ChoiceGrid } from '@marea/ui';
 import { PANEL, SegmentedField, SizeField } from './nav-fields.tsx';
 import { setLogoType, setNav, type LogoKind } from './nav-ops.ts';
 import { SamplePreview } from './nav-previews.tsx';
@@ -38,7 +38,7 @@ export function NavLogoPanel({ locale, site, change }: Readonly<NavPanelProps>) 
   };
   return (
     <div className={PANEL}>
-      <TileGrid<LogoKind | 'imagem'>
+      <ChoiceGrid<LogoKind | 'imagem'>
         label={t(locale, 'navLogoType')}
         min={128}
         value={logo.type}
@@ -52,7 +52,7 @@ export function NavLogoPanel({ locale, site, change }: Readonly<NavPanelProps>) 
         }}
       />
       {logo.type === 'icone' ? (
-        <TileGrid<NonNullable<Logo['icon']>>
+        <ChoiceGrid<NonNullable<Logo['icon']>>
           compact
           label={t(locale, 'navLogoIconPick')}
           min={38}

@@ -1,7 +1,6 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LINK_STYLES, MOBILE_MENUS, NAV_LAYOUTS, NAV_STYLES, type Site } from '@marea/schema';
-import { Switch, TileGrid } from '@marea/ui';
-import { useState } from 'react';
+import { ChoiceGrid, Switch } from '@marea/ui';
 import { PANEL, SegmentedField, SizeField } from './nav-fields.tsx';
 import { clearSocial, setNav } from './nav-ops.ts';
 import { LayoutPreview, StyleBarPreview } from './nav-previews.tsx';
@@ -37,16 +36,17 @@ const LINK_KEYS = {
 
 const MOBILE_KEYS = { menu: 'navMobileMenu', links: 'navMobileLinks' } as const;
 
-export function NavLookPanel(props: Readonly<NavPanelProps>) {
-  const { locale, site, change } = props;
+export function NavLookPanel(
+  props: Readonly<NavPanelProps & { socialOpen: boolean; onSocialOpen: (open: boolean) => void }>,
+) {
+  const { locale, site, change, announce, socialOpen, onSocialOpen } = props;
   const { nav } = site;
-  const [socialOpen, setSocialOpen] = useState(false);
   const set = (key: keyof Nav, value: unknown) => {
     change((current) => setNav(current, [key], value));
   };
   return (
     <div className={PANEL}>
-      <TileGrid<Nav['layout']>
+      <ChoiceGrid<Nav['layout']>
         label={t(locale, 'navLayout')}
         min={128}
         value={nav.layout}
@@ -59,7 +59,7 @@ export function NavLookPanel(props: Readonly<NavPanelProps>) {
           set('layout', value);
         }}
       />
-      <TileGrid<Nav['style']>
+      <ChoiceGrid<Nav['style']>
         label={t(locale, 'navStyle')}
         min={86}
         value={nav.style}
@@ -121,8 +121,8 @@ export function NavLookPanel(props: Readonly<NavPanelProps>) {
         hint={t(locale, 'navSocialHint')}
         checked={socialOpen || nav.social.length > 0}
         onChange={(checked) => {
-          setSocialOpen(checked);
-          if (!checked) change(clearSocial);
+          onSocialOpen(checked);
+          if (!checked && change(clearSocial)) announce(t(locale, 'navSocialCleared'));
         }}
       />
       {socialOpen || nav.social.length > 0 ? <NavSocialFields {...props} /> : null}

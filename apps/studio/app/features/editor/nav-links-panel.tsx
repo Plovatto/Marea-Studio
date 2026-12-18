@@ -77,7 +77,7 @@ export function NavLinksPanel({ locale, site, change, onDone, announce }: Readon
               <button
                 type="button"
                 disabled={index === 0}
-                aria-label={t(locale, 'moveUp')}
+                aria-label={t(locale, 'navMoveUp')}
                 onClick={() => {
                   raise(index, link.text);
                 }}
@@ -102,7 +102,7 @@ export function NavLinksPanel({ locale, site, change, onDone, announce }: Readon
                 onClick={() => {
                   remove(index, link.text);
                 }}
-                className={`${ICON_BUTTON} text-[#b3261e]`}
+                className={`${ICON_BUTTON} text-er`}
               >
                 <svg
                   width="13"
@@ -121,7 +121,9 @@ export function NavLinksPanel({ locale, site, change, onDone, announce }: Readon
             <Chips
               label={t(locale, 'navLinkTarget')}
               value={link.targetSectionId}
-              options={site.sections.map((section) => ({ value: section.id, label: section.name }))}
+              options={site.sections
+                .filter((section) => !section.hidden || section.id === link.targetSectionId)
+                .map((section) => ({ value: section.id, label: section.name }))}
               onChange={(id) => {
                 change((current) => setNavLinkTarget(current, index, id));
               }}

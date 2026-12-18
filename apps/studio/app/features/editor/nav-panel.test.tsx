@@ -47,7 +47,25 @@ describe('selecting the menu', () => {
   });
 });
 
+describe('closing the menu panel', () => {
+  it('returns focus to the Menu do topo row', async () => {
+    const user = await openMenu();
+
+    await user.click(screen.getByRole('button', { name: 'Desmarcar e fechar' }));
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menu do topo' }));
+  });
+});
+
 describe('menu tabs', () => {
+  it('keeps the header and the tab strip in one sticky block', async () => {
+    await openMenu();
+
+    const block = screen.getByRole('heading', { name: 'Menu do topo' }).closest('.sticky');
+
+    expect(block?.contains(screen.getByRole('tablist', { name: 'Seções do menu' }))).toBe(true);
+  });
+
   it('offers the five groups with accessible names', async () => {
     await openMenu();
 
@@ -144,10 +162,8 @@ describe('menu links', () => {
     const user = await openMenu('Links');
     await user.click(add());
 
-    expect(
-      link(1).getByRole<HTMLButtonElement>('button', { name: 'Mover para cima' }).disabled,
-    ).toBe(true);
-    await user.click(link(2).getByRole('button', { name: 'Mover para cima' }));
+    expect(link(1).getByRole<HTMLButtonElement>('button', { name: 'Subir' }).disabled).toBe(true);
+    await user.click(link(2).getByRole('button', { name: 'Subir' }));
 
     expect(announced()).toBe('Link Novo link movido para a posição 1 de 2.');
     expect(link(1).getByRole<HTMLInputElement>('textbox').value).toBe('Novo link');
@@ -185,6 +201,24 @@ describe('menu links', () => {
       .getAllByRole('button', { pressed: true })
       .map((button) => button.textContent);
     expect(pressed).toEqual([site.sections[index]?.name]);
+  });
+
+  it('offers only visible sections as targets, keeping a hidden current target', async () => {
+    const user = open();
+    const hidden = site.sections[1];
+    const current = site.sections[4];
+    const rows = within(found(document.querySelector('aside'))).getAllByRole('listitem');
+    await user.click(within(found(rows[1])).getByRole('button', { name: 'Ocultar' }));
+    await user.click(within(found(rows[4])).getByRole('button', { name: 'Ocultar' }));
+    await user.click(screen.getByRole('button', { name: 'Menu do topo' }));
+    await user.click(screen.getByRole('tab', { name: 'Links' }));
+
+    expect(link(1).queryByRole('button', { name: hidden?.name ?? '' })).toBeNull();
+    expect(
+      link(1)
+        .getByRole('button', { name: current?.name ?? '' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
   it('does not announce when the store refuses the change', () => {
@@ -259,9 +293,24 @@ describe('social links', () => {
     await user.tab();
     expect(textbox('Instagram: endereço do perfil').value).toBe('https://instagram.com/loja');
 
+    await user.click(screen.getByRole('tab', { name: 'Logo' }));
+    await user.click(screen.getByRole('tab', { name: 'Visual' }));
+    expect(textbox('Instagram: endereço do perfil').value).toBe('https://instagram.com/loja');
+
     await user.click(toggle('Ícones de redes sociais'));
     expect(screen.queryByRole('textbox', { name: /Instagram/ })).toBeNull();
+    expect(announced()).toBe('Endereços das redes sociais removidos.');
+    await user.click(undo());
+    expect(textbox('Instagram: endereço do perfil').value).toBe('https://instagram.com/loja');
+  });
+
+  it('keeps the fields open across tabs even before an address is typed', async () => {
+    const user = await openMenu('Visual');
+
     await user.click(toggle('Ícones de redes sociais'));
+    await user.click(screen.getByRole('tab', { name: 'Logo' }));
+    await user.click(screen.getByRole('tab', { name: 'Visual' }));
+
     expect(textbox('Instagram: endereço do perfil').value).toBe('');
   });
 });

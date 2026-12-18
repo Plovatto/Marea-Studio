@@ -315,6 +315,7 @@ export function Editor(props: Readonly<EditorProps>) {
                     announce={setAnnouncement}
                     onClose={() => {
                       select(null);
+                      document.querySelector<HTMLElement>('[data-nav-row]')?.focus();
                     }}
                   />
                 )}

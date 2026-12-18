@@ -9,4 +9,3 @@ export { Chips } from './controls/chips.tsx';
 export { Select } from './controls/select.tsx';
 export { Switch } from './controls/switch.tsx';
 export { TextArea } from './controls/text-area.tsx';
-export { TileGrid } from './controls/tile-grid.tsx';
