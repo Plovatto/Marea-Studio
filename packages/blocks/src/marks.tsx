@@ -18,6 +18,7 @@ export interface PickedMark {
 interface SectionMarks {
   tabbable: boolean;
   picked: PickedMark | null;
+  hintId: string | undefined;
 }
 
 export const MarksContext = createContext<SectionMarks | null>(null);
@@ -39,5 +40,6 @@ export function useMarks(mark: Mark | undefined) {
     'data-part': mark.part,
     'data-picked': pickedState(marks.picked, mark),
     tabIndex: marks.tabbable && mark.focusable !== false ? 0 : undefined,
+    'aria-describedby': marks.tabbable ? marks.hintId : undefined,
   };
 }

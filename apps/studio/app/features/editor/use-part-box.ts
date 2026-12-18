@@ -49,7 +49,7 @@ export function usePartBox(
   frame: RefObject<HTMLElement | null>,
   selector: string | null,
   base: number,
-  zoom: number,
+  layout: string,
 ): Box | null {
   const [box, setBox] = useState<Box | null>(null);
 
@@ -73,7 +73,7 @@ export function usePartBox(
     return () => {
       observer.disconnect();
     };
-  }, [frame, selector, base, zoom]);
+  }, [frame, selector, base, layout]);
 
   return box;
 }

@@ -15,6 +15,27 @@ export interface PartRef {
 
 export const PART_SELECTOR = '[data-field]';
 
+export type SectionTab = 'texts' | 'items';
+type PartKind = 'text' | 'button' | 'items';
+
+const TEXT_FIELDS = new Set(['title', 'subtitle', 'eyebrow']);
+
+export function partKind(ref: PartRef): PartKind {
+  if (ref.itemId !== undefined) return 'items';
+  return TEXT_FIELDS.has(ref.field) ? 'text' : 'button';
+}
+
+export const partTab = (ref: PartRef): SectionTab =>
+  partKind(ref) === 'items' ? 'items' : 'texts';
+
+export function focusHidePart(sectionId: string, hide: string) {
+  const element = document.querySelector<HTMLElement>(
+    `section[id="${sectionId}"] [data-part="${hide}"]`,
+  );
+  element?.focus({ preventScroll: true });
+  return element !== null;
+}
+
 export function readPart(element: Element): PartRef | undefined {
   const sectionId = element.closest('section.mb-section')?.id;
   const { field, item, line, part } = (element as HTMLElement).dataset;

@@ -1,16 +1,14 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import type { ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Box } from './use-part-box.ts';
 
 const t = createTranslator(studio);
-
-const BELOW_LIMIT = 52;
 
 interface PartBarProps {
   locale: Locale;
   box: Box;
   name: string;
-  onEdit: () => void;
+  primary: { label: string; shortcut: string; onClick: () => void };
   onRemove: (() => void) | undefined;
 }
 
@@ -19,6 +17,8 @@ interface BarButtonProps {
   title?: string;
   shortcut: string;
   danger?: boolean;
+  active: boolean;
+  onFocus: () => void;
   onClick: () => void;
   children: ReactNode;
 }
@@ -28,6 +28,8 @@ function BarButton({
   title,
   shortcut,
   danger,
+  active,
+  onFocus,
   onClick,
   children,
 }: Readonly<BarButtonProps>) {
@@ -37,6 +39,8 @@ function BarButton({
       aria-label={label}
       title={title}
       aria-keyshortcuts={shortcut}
+      tabIndex={active ? 0 : -1}
+      onFocus={onFocus}
       onClick={onClick}
       className={`inline-flex h-[30px] items-center justify-center rounded-lg border-0 bg-transparent text-xs focus-visible:outline-2 focus-visible:outline-white ${danger ? 'w-[30px] text-[13px] text-[#ff9b95]' : 'px-2.5 font-medium text-white'}`}
     >
@@ -45,23 +49,51 @@ function BarButton({
   );
 }
 
-export function PartBar({ locale, box, name, onEdit, onRemove }: Readonly<PartBarProps>) {
-  const below = box.top < BELOW_LIMIT;
+export function PartBar({ locale, box, name, primary, onRemove }: Readonly<PartBarProps>) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
   const remove = t(locale, 'partRemove');
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const buttons = Array.from(bar.current?.querySelectorAll('button') ?? []);
+    const index = buttons.findIndex((button) => button === document.activeElement);
+    if (index === -1) return;
+    const last = buttons.length - 1;
+    const target = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    buttons[target]?.focus();
+  };
+
   return (
     <div
+      ref={bar}
       role="toolbar"
       aria-label={t(locale, 'partBar', { part: name })}
       data-edit-ui
+      onKeyDown={onKeyDown}
       style={{
         left: box.left + box.width / 2,
-        top: below ? box.top + box.height : box.top,
-        transform: `translate(-50%, ${below ? '8px' : 'calc(-100% - 8px)'})`,
+        top: box.top,
+        transform: 'translate(-50%, calc(-100% - 8px))',
       }}
       className="absolute z-[14] flex gap-0.5 rounded-[11px] bg-[#1b1a1f] p-1 font-[Figtree,sans-serif] whitespace-nowrap shadow-[0_10px_24px_rgba(0,0,0,0.3)]"
     >
-      <BarButton label={t(locale, 'partEdit')} shortcut="Enter F2" onClick={onEdit}>
-        {t(locale, 'partEdit')}
+      <BarButton
+        label={primary.label}
+        shortcut={primary.shortcut}
+        active={active === 0}
+        onFocus={() => {
+          setActive(0);
+        }}
+        onClick={primary.onClick}
+      >
+        {primary.label}
       </BarButton>
       {onRemove ? (
         <BarButton
@@ -69,6 +101,10 @@ export function PartBar({ locale, box, name, onEdit, onRemove }: Readonly<PartBa
           title={remove}
           shortcut="Delete"
           danger
+          active={active === 1}
+          onFocus={() => {
+            setActive(1);
+          }}
           onClick={onRemove}
         >
           <span aria-hidden="true">✕</span>

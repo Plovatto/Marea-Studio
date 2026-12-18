@@ -1,5 +1,14 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { DEVICE_WIDTHS } from './layout-prefs.ts';
 import { found, open, site } from './render-editor.tsx';
 
 const canvas = () => within(screen.getByTestId('canvas'));
@@ -47,16 +56,20 @@ describe('selecting parts in the page', () => {
     expect(rowPressed(0)).toBe('true');
     expect(heading().getAttribute('data-picked')).toBe('true');
     expect(screen.getByRole('toolbar', { name: 'Ações de Título' })).toBeTruthy();
-    expect(announced()).toBe('Selecionado: Título. Enter ou F2 para editar, Esc para soltar.');
+    expect(announced()).toBe('Selecionado: Título.');
   });
 
-  it('never follows a button link, and selects its label instead', async () => {
+  it('never follows a button link, and offers the texts tab instead of editing the label', async () => {
     const user = open();
 
     await user.click(ctaButton());
 
     expect(window.location.hash).toBe('');
-    expect(screen.getByRole('toolbar', { name: 'Ações de Texto do botão principal' })).toBeTruthy();
+    const bar = within(screen.getByRole('toolbar', { name: 'Ações de Texto do botão principal' }));
+    expect(bar.getByRole('button', { name: 'Textos' })).toBeTruthy();
+    expect(bar.queryByRole('button', { name: 'Editar' })).toBeNull();
+    await user.dblClick(ctaButton());
+    expect(screen.queryByRole('textbox', { name: /^Editar/ })).toBeNull();
   });
 
   it('releases the part with Esc first and the section with the next Esc', async () => {
@@ -208,62 +221,6 @@ describe('editing text in place', () => {
     expect(undoButton()).toHaveProperty('disabled', true);
   });
 
-  it('refuses an empty required field and keeps the previous text', async () => {
-    const user = open();
-    const card = () => found(canvas().getAllByRole('heading', { level: 3 })[0]);
-    const before = card().textContent;
-    await user.dblClick(card());
-
-    await user.clear(screen.getByRole('textbox', { name: 'Editar Título, item 1' }));
-
-    expect(screen.getByRole('alert').textContent).toBe('Preencha este campo.');
-    await user.keyboard('{Enter}');
-    expect(card().textContent).toBe(before);
-  });
-
-  it('edits an item text and names the item', async () => {
-    const user = open();
-    const card = found(canvas().getAllByRole('heading', { level: 3 })[1]);
-
-    await user.dblClick(card);
-    const box = screen.getByRole('textbox', { name: 'Editar Título, item 2' });
-    await user.clear(box);
-    await user.type(box, 'Segundo');
-    await user.keyboard('{Enter}');
-    await user.click(screen.getByRole('tab', { name: 'Itens' }));
-
-    expect(canvas().getAllByRole('heading', { level: 3 })[1]?.textContent).toBe('Segundo');
-    expect(panel().getAllByLabelText('Título')[1]).toHaveProperty('value', 'Segundo');
-  });
-
-  it('edits one line of the plan features and keeps the others', async () => {
-    const user = open();
-    const lines = () => Array.from(document.querySelectorAll('[data-field="features"]'));
-    const before = lines().map((line) => line.textContent);
-    const first = found(lines()[0]) as HTMLElement;
-
-    await user.dblClick(first);
-    const box = screen.getByRole('textbox', { name: /Recursos \(um por linha\), item 1/ });
-    await user.clear(box);
-    await user.type(box, 'Linha nova');
-    await user.keyboard('{Enter}');
-
-    expect(lines().map((line) => line.textContent)).toEqual(['Linha nova', ...before.slice(1)]);
-  });
-
-  it('edits the label of a button without following it', async () => {
-    const user = open();
-
-    await user.dblClick(ctaButton());
-    const box = screen.getByRole('textbox', { name: 'Editar Texto do botão principal' });
-    await user.clear(box);
-    await user.type(box, 'Vamos');
-    await user.keyboard('{Enter}');
-
-    expect(ctaButton().textContent).toContain('Vamos');
-    expect(window.location.hash).toBe('');
-  });
-
   it('closes the box without error when the section is removed while editing', async () => {
     const user = open();
     await user.dblClick(heading());
@@ -296,7 +253,7 @@ describe('taking a part off the page', () => {
     expect(canvas().queryByRole('heading', { level: 1 })).toBeNull();
     expect(announced()).toContain('Título tirado da página.');
     expect(screen.queryByRole('toolbar')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Mostrar: Título' }));
+    await user.click(screen.getByRole('button', { name: 'Mostrar título' }));
     expect(heading().textContent).toBe(title);
     expect(screen.queryByText('Partes tiradas desta seção')).toBeNull();
   });
@@ -309,15 +266,6 @@ describe('taking a part off the page', () => {
     await user.click(undoButton());
 
     expect(heading().textContent).toBe(title);
-  });
-
-  it('offers no remove button for an item text', async () => {
-    const user = open();
-
-    await user.click(found(canvas().getAllByRole('heading', { level: 3 })[0]));
-
-    expect(screen.getByRole('toolbar', { name: 'Ações de Título, item 1' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Tirar da página/ })).toBeNull();
   });
 });
 
@@ -371,5 +319,248 @@ describe('keyboard', () => {
     await user.keyboard('{Enter}{F2}');
 
     expect(screen.queryByRole('textbox', { name: /Editar/ })).toBeNull();
+  });
+});
+
+const tabSelected = (name: string) =>
+  screen.getByRole('tab', { name }).getAttribute('aria-selected') === 'true';
+
+describe('as the mockup does it', () => {
+  it('shows the toast text when a part is removed and takes it away after 2.4 s', async () => {
+    const user = open();
+    await user.click(heading());
+
+    await user.click(screen.getByRole('button', { name: 'Tirar da página: Título' }));
+
+    expect(
+      screen.getByText('Tirado da página. Para trazer de volta: aba Textos › Mostrar'),
+    ).toBeTruthy();
+    await waitFor(
+      () => {
+        expect(
+          screen.queryByText('Tirado da página. Para trazer de volta: aba Textos › Mostrar'),
+        ).toBeNull();
+      },
+      { timeout: 4000 },
+    );
+  });
+
+  it('moves the focus to the restored part and announces it', async () => {
+    const user = open();
+    await user.click(heading());
+    await user.click(screen.getByRole('button', { name: 'Tirar da página: Título' }));
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar título' }));
+
+    expect(document.activeElement).toBe(heading());
+    expect(announced()).toBe('título voltou para a página.');
+  });
+
+  it('moves the focus to a restore button when no part is left to focus', async () => {
+    const user = open();
+    await user.click(found(within(found(rows()[0])).getAllByRole('button')[0]));
+    heading().focus();
+
+    for (
+      let guard = 0;
+      guard < 12 && document.querySelector('#hero000001 [data-field]');
+      guard += 1
+    ) {
+      await user.keyboard('{Delete}');
+    }
+
+    expect(document.querySelector('#hero000001 [data-field]')).toBeNull();
+    expect(document.activeElement?.hasAttribute('data-restore')).toBe(true);
+  });
+
+  it('opens the texts tab for a text part and the items tab for an item part', async () => {
+    const user = open();
+
+    await user.click(found(canvas().getAllByRole('heading', { level: 3 })[0]));
+    expect(tabSelected('Itens')).toBe(true);
+    await user.click(heading());
+    expect(tabSelected('Textos')).toBe(true);
+  });
+
+  it('selects an item text without a bar or a text box, and a second click unselects the section', async () => {
+    const user = open();
+    const card = () => found(canvas().getAllByRole('heading', { level: 3 })[0]);
+
+    await user.click(card());
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(rowPressed(1)).toBe('true');
+    await user.click(card());
+    expect(screen.queryByRole('textbox', { name: /^Editar/ })).toBeNull();
+    expect(rowPressed(1)).toBe('false');
+  });
+
+  it('unselects the section with a second click on a selected button', async () => {
+    const user = open();
+
+    await user.click(ctaButton());
+    await user.click(ctaButton());
+
+    expect(rowPressed(0)).toBe('false');
+    expect(screen.queryByRole('textbox', { name: /^Editar/ })).toBeNull();
+  });
+
+  it('goes back to the texts tab when an edit starts', async () => {
+    const user = open();
+    await user.click(found(canvas().getAllByRole('heading', { level: 3 })[0]));
+
+    await user.dblClick(found(canvas().getAllByRole('heading', { level: 2 })[0]));
+
+    expect(tabSelected('Textos')).toBe(true);
+  });
+
+  it('gives every tab stop of the selected section a localized hint', async () => {
+    const user = open();
+    await user.click(heading());
+
+    const stops = Array.from(document.querySelectorAll('[data-field][tabindex="0"]'));
+    const ids = new Set(stops.map((stop) => stop.getAttribute('aria-describedby')));
+    expect(ids.size).toBe(1);
+    const hint = document.getElementById([...ids][0] ?? '');
+    expect(hint?.textContent).toContain('Alt+F10');
+  });
+
+  it('reaches the bar with Alt+F10, moves with the arrows and returns to the part with Esc', async () => {
+    const user = open();
+    await user.click(heading());
+
+    await user.keyboard('{Alt>}{F10}{/Alt}');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Editar' }));
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Tirar da página: Título' }),
+    );
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Editar' }));
+    await user.keyboard('{End}{Home}{Escape}');
+    expect(document.activeElement).toBe(heading());
+    expect(screen.getByRole('toolbar', { name: 'Ações de Título' })).toBeTruthy();
+  });
+});
+
+describe('selection rules', () => {
+  const lastButton = () => found(document.querySelector<HTMLElement>('[data-field="button"]'));
+
+  it('selects the section when a part of another section takes the focus', async () => {
+    const user = open();
+    await user.click(heading());
+
+    act(() => {
+      lastButton().focus();
+    });
+
+    expect(rowPressed(0)).toBe('false');
+    expect(rowPressed(5)).toBe('true');
+    expect(screen.getByRole('toolbar', { name: 'Ações de Texto do botão' })).toBeTruthy();
+  });
+
+  it('only selects on Delete when the part is in another section', () => {
+    open();
+
+    fireEvent.keyDown(lastButton(), { key: 'Delete' });
+
+    expect(rowPressed(5)).toBe('true');
+    expect(document.querySelector('[data-field="button"]')).toBeTruthy();
+  });
+});
+
+describe('composition and position', () => {
+  it('ignores Enter and Esc while an IME composes', async () => {
+    const user = open();
+    await user.dblClick(heading());
+    const box = textbox('Editar Título');
+
+    for (const key of ['Enter', 'Escape']) {
+      const event = createEvent.keyDown(box, { key });
+      Object.defineProperty(event, 'isComposing', { value: true });
+      fireEvent(box, event);
+    }
+    fireEvent.keyDown(box, { key: 'Process' });
+    fireEvent.compositionStart(box);
+    fireEvent.keyDown(box, { key: 'Escape' });
+
+    expect(textbox('Editar Título')).toBe(box);
+    fireEvent.compositionEnd(box);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 80);
+    });
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('textbox', { name: 'Editar Título' })).toBeNull();
+  });
+
+  it('ignores the Enter that arrives right after the composition ends, then accepts the next one', async () => {
+    const user = open();
+    await user.dblClick(heading());
+    const box = textbox('Editar Título');
+
+    fireEvent.compositionStart(box);
+    fireEvent.compositionEnd(box);
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(textbox('Editar Título')).toBe(box);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 80);
+    });
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryByRole('textbox', { name: 'Editar Título' })).toBeNull();
+  });
+
+  it('keeps the text typed through a composition', async () => {
+    const user = open();
+    await user.dblClick(heading());
+    const box = textbox('Editar Título');
+
+    fireEvent.compositionStart(box);
+    fireEvent.change(box, { target: { value: `${title}か` } });
+    fireEvent.compositionEnd(box);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 80);
+    });
+    await user.keyboard('{Enter}');
+
+    expect(heading().textContent).toBe(`${title}か`);
+  });
+
+  it('moves the bar with the section', async () => {
+    const rect = (top: number, left: number, width: number, height: number) =>
+      ({
+        top,
+        left,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        x: left,
+        y: top,
+      }) as DOMRect;
+    const spy = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function boxOf(this: Element) {
+        if (this.getAttribute('data-testid') === 'frame')
+          return rect(0, 0, DEVICE_WIDTHS.desktop, 4000);
+        if (!this.hasAttribute('data-field')) return rect(0, 0, 0, 0);
+        const sections = Array.from(
+          this.closest('.mb-site')?.querySelectorAll(':scope > section') ?? [],
+        );
+        return rect(200 * sections.indexOf(this.closest('section') as Element) + 10, 100, 300, 40);
+      });
+    try {
+      const user = open();
+      await user.click(heading());
+      const top = () => screen.getByRole('toolbar', { name: 'Ações de Título' }).style.top;
+      expect(top()).toBe('10px');
+
+      await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+
+      await waitFor(() => {
+        expect(top()).toBe('210px');
+      });
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

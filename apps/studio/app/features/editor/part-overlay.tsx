@@ -5,6 +5,8 @@ import { textError } from './text-input.tsx';
 import { useAfterPaint } from './use-after-paint.ts';
 import type { Box } from './use-part-box.ts';
 
+const COMPOSITION_GRACE_MS = 50;
+
 export type CloseResult = 'commit' | 'cancel';
 
 interface PartOverlayProps {
@@ -14,6 +16,7 @@ interface PartOverlayProps {
   label: string;
   initial: string;
   rule: FormField;
+  offset: number;
   onText: (text: string) => void;
   onClose: (result: CloseResult, focusPart: boolean) => void;
 }
@@ -25,6 +28,7 @@ export function PartOverlay({
   label,
   initial,
   rule,
+  offset,
   onText,
   onClose,
 }: Readonly<PartOverlayProps>) {
@@ -32,6 +36,8 @@ export function PartOverlay({
   const [error, setError] = useState<string | undefined>();
   const field = useRef<HTMLTextAreaElement>(null);
   const finished = useRef(false);
+  const composing = useRef(false);
+  const composedAt = useRef(Number.NEGATIVE_INFINITY);
   const queue = useAfterPaint(onText);
   const errorId = useId();
 
@@ -51,6 +57,15 @@ export function PartOverlay({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    const composition =
+      event.nativeEvent.isComposing ||
+      composing.current ||
+      event.key === 'Process' ||
+      event.timeStamp - composedAt.current < COMPOSITION_GRACE_MS;
+    if (composition) {
+      event.stopPropagation();
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -84,8 +99,21 @@ export function PartOverlay({
           close('commit', false);
         }}
         onKeyDown={onKeyDown}
-        style={{ ...look, left: box.left, top: box.top, width: box.width }}
-        className="absolute z-[13] m-0 box-border block min-h-[1lh] resize-none overflow-hidden border-0 [field-sizing:content] outline-2 outline-offset-[6px] outline-[#0e6e78] outline-dashed"
+        onCompositionStart={() => {
+          composing.current = true;
+        }}
+        onCompositionEnd={(event) => {
+          composing.current = false;
+          composedAt.current = event.timeStamp;
+        }}
+        style={{
+          ...look,
+          left: box.left,
+          top: box.top,
+          width: box.width,
+          outlineOffset: offset,
+        }}
+        className="absolute z-[13] m-0 box-border block min-h-[1lh] resize-none overflow-hidden border-0 [field-sizing:content] outline-2 outline-[#0e6e78] outline-dashed"
       />
       {error ? (
         <p

@@ -4,7 +4,7 @@ import { renderSite, type EditorView } from '../src/index.ts';
 import { benefits, faq, hero, pricing, site } from './fixtures.ts';
 
 const EDITOR_ATTRIBUTES =
-  / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex)="[^"]*"/g;
+  / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex|aria-describedby)="[^"]*"/g;
 
 const published = () => renderToStaticMarkup(renderSite(site, 'pt-BR'));
 
@@ -61,6 +61,13 @@ describe('editor marks', () => {
     expect(sectionOf(page, hero.id)).toContain('data-selected="true"');
     expect(sectionOf(page, benefits.id)).not.toContain('tabindex');
     expect(sectionOf(page, benefits.id)).not.toContain('data-selected');
+  });
+
+  it('points the tab stops of the selected section to the hint, and no other part', () => {
+    const page = draw({ selectedId: hero.id, hintId: 'hint-1' });
+    expect(sectionOf(page, hero.id)).toMatch(/data-field="title"[^>]*aria-describedby="hint-1"/);
+    expect(sectionOf(page, benefits.id)).not.toContain('aria-describedby');
+    expect(draw({ hintId: 'hint-1' })).not.toContain('aria-describedby');
   });
 
   it('keeps the question out of the tab order because the summary already is one', () => {

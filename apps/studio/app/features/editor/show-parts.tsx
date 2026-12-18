@@ -1,7 +1,9 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { sectionForm, type Site } from '@marea/schema';
+import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
 import { setHidden } from './items.ts';
+import { focusHidePart } from './part-edit.ts';
 
 const t = createTranslator(studio);
 
@@ -21,13 +23,28 @@ interface ShowPartsProps {
   locale: Locale;
   section: Section;
   change: (operation: (site: Site) => Site) => void;
+  announce: (message: string) => void;
 }
 
-export function ShowParts({ locale, section, change }: Readonly<ShowPartsProps>) {
+export function ShowParts({ locale, section, change, announce }: Readonly<ShowPartsProps>) {
   const hidden = section.hide as Record<string, boolean | undefined>;
   const parts = sectionForm(section.type).parts.filter(isPartKey);
   const removed = parts.filter((part) => hidden[part]);
   if (removed.length === 0) return null;
+
+  const restore = (part: (typeof removed)[number]) => {
+    flushSync(() => {
+      change((site) => setHidden(site, section.id, part, false));
+    });
+    if (!focusHidePart(section.id, part)) {
+      const next =
+        document.querySelector<HTMLElement>('[data-restore]') ??
+        document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      next?.focus();
+    }
+    announce(t(locale, 'partShown', { part: t(locale, PART_LABELS[part]) }));
+  };
+
   return (
     <div className="grid gap-2 rounded-xl bg-s2 p-3">
       <span className="text-[12.5px] font-semibold">{t(locale, 'hiddenParts')}</span>
@@ -36,8 +53,9 @@ export function ShowParts({ locale, section, change }: Readonly<ShowPartsProps>)
           <button
             key={part}
             type="button"
+            data-restore
             onClick={() => {
-              change((site) => setHidden(site, section.id, part, false));
+              restore(part);
             }}
             className="h-8 rounded-[9px] border border-line bg-surface px-[11px] text-xs font-medium focus-visible:outline-2 focus-visible:outline-ink"
           >

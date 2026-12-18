@@ -17,6 +17,7 @@ import type { BlockSite, Section } from './types.ts';
 export interface EditorView {
   selectedId: string | null;
   picked: PickedMark | null;
+  hintId?: string;
 }
 
 export class UnknownSectionError extends Error {
@@ -61,6 +62,7 @@ interface SectionViewProps {
   editor: boolean;
   selected: boolean;
   picked: PickedMark | null;
+  hintId: string | undefined;
 }
 
 const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
@@ -73,7 +75,8 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.lead.cel === after.lead.cel &&
   before.editor === after.editor &&
   before.selected === after.selected &&
-  before.picked === after.picked;
+  before.picked === after.picked &&
+  before.hintId === after.hintId;
 
 const SectionView = memo(function SectionView({
   section,
@@ -84,10 +87,11 @@ const SectionView = memo(function SectionView({
   editor,
   selected,
   picked,
+  hintId,
 }: Readonly<SectionViewProps>) {
   const marks = useMemo(
-    () => (editor ? { tabbable: selected, picked } : null),
-    [editor, selected, picked],
+    () => (editor ? { tabbable: selected, picked, hintId } : null),
+    [editor, selected, picked, hintId],
   );
   const frame = (
     <SectionFrame
@@ -149,6 +153,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
             editor={editor !== undefined}
             selected={selected}
             picked={selected ? editor.picked : null}
+            hintId={editor?.hintId}
           />
         );
       })}
