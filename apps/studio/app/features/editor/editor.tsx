@@ -20,6 +20,7 @@ import {
 import { PanelTabs } from './panel-tabs.tsx';
 import { PublishControls } from './publish-controls.tsx';
 import type { Publication, Publish } from './publish.ts';
+import { applyReadyStyle } from './ready-styles.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import { useAutosave } from './use-autosave.ts';
@@ -203,6 +204,9 @@ export function Editor(props: Readonly<EditorProps>) {
                       i18n={site.i18n}
                       onChange={(key, value, editing) => {
                         change((current) => setTheme(current, key, value), editing);
+                      }}
+                      onReadyStyle={(id) => {
+                        change((current) => applyReadyStyle(current, id));
                       }}
                       onDone={endEdit}
                     />
