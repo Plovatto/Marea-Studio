@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { expect, vi } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
 import type { EditorProps } from './editor.tsx';
 import { Editor } from './index.ts';
@@ -24,8 +25,42 @@ class FakeObserver {
   };
 }
 
-Object.assign(globalThis, { IntersectionObserver: FakeObserver });
-Object.assign(Element.prototype, { scrollIntoView: () => undefined });
+class FakeResizeObserver {
+  observe() {
+    return undefined;
+  }
+
+  disconnect() {
+    return undefined;
+  }
+}
+
+class FakePointerEvent extends MouseEvent {
+  readonly pointerId: number;
+  readonly isPrimary: boolean;
+
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    this.pointerId = init.pointerId ?? 1;
+    this.isPrimary = init.isPrimary ?? true;
+  }
+}
+
+const captured = new Set<number>();
+
+Object.assign(globalThis, {
+  IntersectionObserver: FakeObserver,
+  ResizeObserver: FakeResizeObserver,
+  PointerEvent: FakePointerEvent,
+});
+export const lightSystem = (query: string) => ({ matches: false, media: query });
+
+Object.assign(window, { PointerEvent: FakePointerEvent, matchMedia: lightSystem });
+Object.assign(Element.prototype, {
+  scrollIntoView: () => undefined,
+  setPointerCapture: (id: number) => captured.add(id),
+  releasePointerCapture: (id: number) => captured.delete(id),
+});
 
 export const revealAll = () => {
   for (const reveal of watched) reveal();
@@ -45,10 +80,31 @@ const defaults: EditorProps = {
   address: 'loja.plovatto.dev',
   publication: 'never',
   publish: () => Promise.resolve({ type: 'published' }),
+  uiTheme: null,
   unpublish: () => Promise.resolve({ type: 'unpublished' }),
 };
+
+export const props = (overrides: Partial<EditorProps> = {}): EditorProps => ({
+  ...defaults,
+  ...overrides,
+});
 
 export function open(props: Partial<EditorProps> = {}) {
   render(<Editor {...defaults} {...props} />);
   return userEvent.setup();
+}
+
+export async function openWithConflict() {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  open({ locale: 'en', send: () => Promise.resolve({ type: 'conflict' }) });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  await user.click(screen.getAllByRole('button', { name: 'Hide' })[0] ?? document.body);
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  return user;
+}
+
+export function expectConflictNotice() {
+  expect(screen.getByRole('alert').textContent).toContain('saved in another tab');
+  expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
+  vi.useRealTimers();
 }
