@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MareaLogo } from '../src/index.ts';
 import theme from '../src/theme.css?raw';
-import { dark, light, type ThemeColors } from '../src/tokens.ts';
+import { dark, light } from '../src/tokens.ts';
 
 afterEach(cleanup);
 
@@ -19,15 +19,37 @@ function contrast(first: string, second: string) {
   return (high + 0.05) / (low + 0.05);
 }
 
-const declarations = (colors: ThemeColors) =>
-  Object.entries(colors).map(([name, hex]) => `--marea-${name}: ${hex.toLowerCase()};`);
+const declaration = (name: keyof typeof light) =>
+  light[name] === dark[name]
+    ? `--marea-${name}: ${light[name].toLowerCase()};`
+    : `--marea-${name}: light-dark(${light[name].toLowerCase()}, ${dark[name].toLowerCase()});`;
 
 describe('theme', () => {
-  const [lightCss = '', darkCss = ''] = theme.split('@media (prefers-color-scheme: dark)');
+  it('declares each token once, following the system unless the editor forces a theme', () => {
+    for (const name of Object.keys(light) as (keyof typeof light)[]) {
+      expect(theme).toContain(declaration(name));
+    }
+    expect(theme).toContain('@supports (color: light-dark(#000000, #ffffff))');
+    for (const name of Object.keys(light) as (keyof typeof light)[]) {
+      expect(theme).toContain(`  --marea-${name}: ${light[name].toLowerCase()};`);
+    }
+    expect(theme).toContain(":root[data-theme='light'] {\n  color-scheme: light;");
+    expect(theme).toContain(":root[data-theme='dark'] {\n  color-scheme: dark;");
+  });
 
-  it('declares the light tokens and switches to the dark ones with the system', () => {
-    for (const line of declarations(light)) expect(lightCss).toContain(line);
-    for (const line of declarations(dark)) expect(darkCss).toContain(line);
+  it.each([
+    ['the dark theme forced by the editor', ":root[data-theme='dark'] {"],
+    ['the dark system', '@media (prefers-color-scheme: dark) {'],
+  ])('has plain dark values for %s that match light-dark()', (_name, opening) => {
+    const block = theme.slice(theme.indexOf(opening)).split('\n}\n')[0] ?? '';
+    const names = (Object.keys(light) as (keyof typeof light)[]).filter(
+      (name) => light[name] !== dark[name],
+    );
+
+    expect(names.length).toBeGreaterThan(10);
+    for (const name of names) {
+      expect(block).toContain(`--marea-${name}: ${dark[name].toLowerCase()};`);
+    }
   });
 
   it.each([
@@ -39,6 +61,23 @@ describe('theme', () => {
       expect(contrast(colors.muted, background)).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(colors['on-action'], colors.action)).toBeGreaterThanOrEqual(4.5);
+    for (const background of [colors.cv, colors.panel, colors.surface, colors.s2, colors.s3]) {
+      expect(contrast(colors.ink, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors['text-2'], background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.muted, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.actx, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.er, background)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(colors.actx, colors.acbg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ['light', light],
+    ['dark', dark],
+  ])('keeps selected-state cues at 3:1 in the %s theme', (_name, colors) => {
+    for (const background of [colors.cv, colors.panel, colors.surface]) {
+      expect(contrast(colors.actx, background)).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

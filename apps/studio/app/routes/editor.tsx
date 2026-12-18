@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, type LoaderFunctionArgs } from 'react-router';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
+import { useUiThemeChoice } from '../components/use-ui-theme.ts';
 import {
   Editor,
   sendDelete,
@@ -25,6 +26,7 @@ export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, 
 export default function EditSite({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
   const navigate = useNavigate();
+  const uiTheme = useUiThemeChoice();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
@@ -35,6 +37,7 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
     <Editor
       key={id}
       locale={locale}
+      uiTheme={uiTheme}
       name={name}
       site={site}
       rev={rev}

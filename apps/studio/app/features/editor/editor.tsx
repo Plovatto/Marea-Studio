@@ -1,22 +1,28 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { Button } from '@marea/ui';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useStore } from 'zustand';
 import { createSection } from '../../lib/sections.ts';
+import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
 import { Inspector } from './inspector.tsx';
+import { NavPanel } from './nav-panel.tsx';
+import { NAV_ID } from './nav-selection.ts';
 import {
   addSection,
   moveSection,
   newSectionId,
   removeSection,
   renameSection,
+  setFonts,
   setTheme,
   toggleHidden,
 } from './ops.ts';
+import { LEFT_PANEL, RIGHT_PANEL, type Device } from './layout-prefs.ts';
+import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
 import { PublishControls } from './publish-controls.tsx';
 import type { DeleteSite, Publication, Publish, Unpublish } from './publish.ts';
@@ -24,7 +30,9 @@ import { applyReadyStyle } from './ready-styles.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import { useAutosave } from './use-autosave.ts';
+import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
+import { APPEARANCE_ICON, DeviceSwitch, PAGE_ICON, ThemeToggle } from './view-controls.tsx';
 
 const t = createTranslator(studio);
 
@@ -46,6 +54,7 @@ export interface EditorProps {
   address: string;
   publication: Publication;
   publish: Publish;
+  uiTheme: UiTheme | null;
   unpublish: Unpublish;
   deleteSite: DeleteSite;
   onDeleted: () => void;
@@ -68,10 +77,18 @@ export function Editor(props: Readonly<EditorProps>) {
   const [store] = useState(() => createEditorStore(initial));
   const { site, selectedId, full, change, endEdit, select } = useStore(store);
   const selected = site.sections.find((section) => section.id === selectedId);
+  const menuSelected = selectedId === NAV_ID;
   const history = useStore(store.temporal);
   const { status, settle } = useAutosave(store, rev, send);
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
+  const left = usePanelWidth(LEFT_PANEL);
+  const right = usePanelWidth(RIGHT_PANEL);
+  const panel = usePanelOpen();
+  const groups = useOpenGroups();
+  const uiTheme = useUiTheme(props.uiTheme);
+  const [device, setDevice] = useState<Device>('desktop');
+  const [zoom, setZoom] = useState(1);
 
   const move = (id: string, to: number) => {
     change((current) => moveSection(current, id, to));
@@ -124,129 +141,212 @@ export function Editor(props: Readonly<EditorProps>) {
     },
   });
 
+  const onZoom = useCallback((value: number) => {
+    setZoom(value);
+  }, []);
+  const showAlerts = status === 'conflict' || status === 'failed' || status === 'signedOut' || full;
+
   return (
     <>
       <p className="p-8 lg:hidden">{t(locale, 'openOnComputer')}</p>
-      <div className="hidden h-dvh grid-rows-[auto_1fr] lg:grid">
-        <header className="flex items-center gap-3 border-b border-line px-4 py-2">
-          <a href="/" className="underline">
-            {t(locale, 'backToSites')}
-          </a>
-          <h1 className="min-w-0 flex-1 truncate font-semibold">{name}</h1>
-          <p role="status" className="text-sm">
-            {status === 'conflict' ? null : t(locale, STATUS_KEYS[status])}
-          </p>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={history.pastStates.length === 0}
-            onClick={() => {
-              history.undo();
-            }}
-          >
-            {t(locale, 'undo')}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={history.futureStates.length === 0}
-            onClick={() => {
-              history.redo();
-            }}
-          >
-            {t(locale, 'redo')}
-          </Button>
-          <PublishControls
-            locale={locale}
-            name={name}
-            site={site}
-            address={address}
-            publication={publication}
-            publish={publish}
-            unpublish={unpublish}
-            deleteSite={deleteSite}
-            onDeleted={onDeleted}
-            settle={settle}
-            latest={() => store.getState().site}
-          />
-        </header>
-        <div
-          className={`grid min-h-0 ${selected ? 'grid-cols-[16rem_1fr_20rem] xl:grid-cols-[20rem_1fr_22rem]' : 'grid-cols-[20rem_1fr]'}`}
-        >
-          <aside className="min-h-0 overflow-auto border-r border-line p-4">
-            {status === 'conflict' || status === 'failed' || status === 'signedOut' ? (
-              <div role="alert" className="mb-4 grid gap-2 rounded-lg border-2 border-ink p-3">
-                <p className="text-sm">
-                  {status === 'conflict'
-                    ? translateError(locale, 'draft.conflict')
-                    : t(locale, STATUS_KEYS[status])}
-                </p>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    window.location.reload();
-                  }}
-                >
-                  {t(locale, 'reload')}
-                </Button>
-              </div>
-            ) : null}
-            {full ? (
-              <p role="alert" className="mb-4 rounded-lg border-2 border-ink p-3 text-sm">
-                {t(locale, 'siteFull')}
-              </p>
-            ) : null}
-            <PanelTabs
-              label={t(locale, 'panels')}
-              selected={tab}
-              onSelect={setTab}
-              tabs={[
-                {
-                  id: 'page',
-                  label: t(locale, 'tabPage'),
-                  content: (
-                    <SectionList
-                      locale={locale}
-                      sections={site.sections}
-                      selectedId={selectedId}
-                      actions={actions}
-                    />
-                  ),
-                },
-                {
-                  id: 'appearance',
-                  label: t(locale, 'tabAppearance'),
-                  content: (
-                    <AppearancePanel
-                      locale={locale}
-                      theme={site.theme}
-                      i18n={site.i18n}
-                      onChange={(key, value, editing) => {
-                        change((current) => setTheme(current, key, value), editing);
-                      }}
-                      onReadyStyle={(id) => {
-                        change((current) => applyReadyStyle(current, id));
-                      }}
-                      onDone={endEdit}
-                    />
-                  ),
-                },
-              ]}
+      <div className="hidden h-dvh grid-rows-[auto_auto_1fr] bg-cv text-ink lg:grid">
+        <header className="flex min-h-[61px] flex-wrap items-center gap-3.5 border-b border-line bg-surface px-3.5 py-[9px]">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <a href="/" className="underline">
+              {t(locale, 'backToSites')}
+            </a>
+            <span aria-hidden="true" className="h-[22px] w-px bg-line" />
+            <h1 className="min-w-0 truncate text-[13.5px] font-medium">{name}</h1>
+            <p role="status" className="text-sm">
+              {status === 'conflict' ? null : t(locale, STATUS_KEYS[status])}
+            </p>
+          </div>
+          <div className="flex flex-[1_1_240px] flex-wrap items-center justify-center gap-2.5">
+            <DeviceSwitch locale={locale} device={device} onChange={setDevice} />
+            <span className="text-xs text-muted tabular-nums">
+              {new Intl.NumberFormat(locale, { style: 'percent' }).format(
+                Math.round(zoom * 100) / 100,
+              )}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={history.pastStates.length === 0}
+              onClick={() => {
+                history.undo();
+              }}
+            >
+              {t(locale, 'undo')}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={history.futureStates.length === 0}
+              onClick={() => {
+                history.redo();
+              }}
+            >
+              {t(locale, 'redo')}
+            </Button>
+            <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
+            <PublishControls
+              locale={locale}
+              name={name}
+              site={site}
+              address={address}
+              publication={publication}
+              publish={publish}
+              unpublish={unpublish}
+              deleteSite={deleteSite}
+              onDeleted={onDeleted}
+              settle={settle}
+              latest={() => store.getState().site}
             />
-          </aside>
-          <Canvas site={site} selectedId={selectedId} onSelect={select} />
-          {selected ? (
-            <aside className="min-h-0 overflow-auto border-l border-line p-4">
-              <Inspector
-                key={selected.id}
-                locale={locale}
-                language={site.i18n.main}
-                section={selected}
-                change={change}
-                onDone={endEdit}
-                announce={setAnnouncement}
+          </div>
+        </header>
+        <div className={showAlerts ? 'grid gap-2 border-b border-line bg-surface p-3' : 'hidden'}>
+          {status === 'conflict' || status === 'failed' || status === 'signedOut' ? (
+            <div
+              role="alert"
+              className="flex items-center gap-3 rounded-lg border-2 border-ink p-3"
+            >
+              <p className="flex-1 text-sm">
+                {status === 'conflict'
+                  ? translateError(locale, 'draft.conflict')
+                  : t(locale, STATUS_KEYS[status])}
+              </p>
+              <Button
+                size="sm"
+                onClick={() => {
+                  window.location.reload();
+                }}
+              >
+                {t(locale, 'reload')}
+              </Button>
+            </div>
+          ) : null}
+          {full ? (
+            <p role="alert" className="rounded-lg border-2 border-ink p-3 text-sm">
+              {t(locale, 'siteFull')}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex min-h-0">
+          <PanelTabs
+            label={t(locale, 'panels')}
+            closeLabel={t(locale, 'closePanel')}
+            selected={tab}
+            onSelect={setTab}
+            open={panel.open}
+            onOpenChange={panel.setOpen}
+            width={left.width}
+            tabs={[
+              {
+                id: 'page',
+                label: t(locale, 'tabPage'),
+                hint: t(locale, 'tabPageHint'),
+                icon: PAGE_ICON,
+                content: (
+                  <SectionList
+                    locale={locale}
+                    sections={site.sections}
+                    selectedId={selectedId}
+                    actions={actions}
+                  />
+                ),
+              },
+              {
+                id: 'appearance',
+                label: t(locale, 'tabAppearance'),
+                hint: t(locale, 'tabAppearanceHint'),
+                icon: APPEARANCE_ICON,
+                content: (
+                  <AppearancePanel
+                    locale={locale}
+                    theme={site.theme}
+                    i18n={site.i18n}
+                    groups={groups.groups}
+                    onToggleGroup={groups.toggle}
+                    onChange={(key, value, editing) => {
+                      change((current) => setTheme(current, key, value), editing);
+                    }}
+                    onFonts={(heading, body, weight) => {
+                      change((current) => setFonts(current, heading, body, weight));
+                    }}
+                    onReadyStyle={(id) => {
+                      change((current) => applyReadyStyle(current, id));
+                    }}
+                    onDone={endEdit}
+                  />
+                ),
+              },
+            ]}
+          />
+          {panel.open ? (
+            <PanelResizer
+              label={t(locale, 'panelWidth')}
+              range={LEFT_PANEL}
+              width={left.width}
+              side="left"
+              onResize={left.setWidth}
+              onReset={left.reset}
+            />
+          ) : null}
+          <div className="relative flex min-w-0 flex-[999_1_560px] flex-col">
+            {panel.open ? null : (
+              <span className="absolute top-4 left-4 z-[12] rounded-[9px] bg-surface/94 px-2.5 py-1.5 text-xs text-muted">
+                {t(locale, 'pickTool')}
+              </span>
+            )}
+            <Canvas
+              site={site}
+              selectedId={selectedId}
+              onSelect={select}
+              device={device}
+              onZoom={onZoom}
+            />
+          </div>
+          {selected || menuSelected ? (
+            <>
+              <PanelResizer
+                label={t(locale, 'inspectorWidth')}
+                range={RIGHT_PANEL}
+                width={right.width}
+                side="right"
+                onResize={right.setWidth}
+                onReset={right.reset}
               />
-            </aside>
+              <aside
+                style={{ flex: `0 0 ${String(right.width)}px`, minWidth: 0 }}
+                className="min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
+              >
+                {selected ? (
+                  <Inspector
+                    key={selected.id}
+                    locale={locale}
+                    language={site.i18n.main}
+                    section={selected}
+                    change={change}
+                    onDone={endEdit}
+                    announce={setAnnouncement}
+                  />
+                ) : (
+                  <NavPanel
+                    locale={locale}
+                    site={site}
+                    change={change}
+                    onDone={endEdit}
+                    announce={setAnnouncement}
+                    onClose={() => {
+                      select(null);
+                      document.querySelector<HTMLElement>('[data-nav-row]')?.focus();
+                    }}
+                  />
+                )}
+              </aside>
+            </>
           ) : null}
         </div>
         <p aria-live="polite" className="sr-only">

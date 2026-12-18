@@ -6,7 +6,6 @@ import {
   FONTS_WITHOUT_LATIN_EXT,
   type FontCategory,
 } from '@marea/schema';
-import { Field, Select } from '@marea/ui';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 const t = createTranslator(studio);
@@ -53,68 +52,82 @@ interface OptionProps {
   font: string;
   selected: boolean;
   active: boolean;
+  follow: boolean;
+  focused: boolean;
   blocked: boolean;
   onChoose: () => void;
 }
 
 function Option(props: Readonly<OptionProps>) {
-  const { id, locale, font, selected, active, blocked, onChoose } = props;
+  const { id, locale, font, selected, active, follow, focused, blocked, onChoose } = props;
   const { ref, seen } = useSeen();
   const extended = !FONTS_WITHOUT_LATIN_EXT.includes(font);
 
   useEffect(() => {
-    if (active) ref.current?.scrollIntoView({ block: 'nearest' });
-  }, [active, ref]);
+    if (active && follow) ref.current?.scrollIntoView({ block: 'nearest' });
+  }, [active, follow, ref]);
 
   return (
     <li
       ref={ref}
       id={id}
       role="option"
+      title={font}
       aria-selected={selected}
       aria-disabled={blocked && !extended}
       onClick={onChoose}
       onMouseDown={(event) => {
         event.preventDefault();
       }}
-      className={`cursor-pointer rounded-md px-3 py-2 aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-selected:font-bold ${active ? 'outline-2 outline-ink outline-solid' : ''}`}
+      className={`flex cursor-pointer flex-col items-start gap-[3px] rounded-xl border-[1.5px] px-2.5 py-[9px] text-left text-[11.5px] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${selected ? 'border-action bg-acbg font-semibold text-actx' : 'border-line bg-surface font-medium text-text-2'} ${active && follow && focused ? 'outline-2 outline-ink outline-solid' : ''}`}
     >
-      <span className="block text-lg" style={seen ? { fontFamily: `'${font}'` } : undefined}>
-        {font}
+      <span
+        aria-hidden="true"
+        className="block max-w-full text-[22px] leading-[1.15] text-ink"
+        style={seen ? { fontFamily: `'${font}'` } : undefined}
+      >
+        Aa Bb
       </span>
-      {extended ? <span className="text-xs">{t(locale, 'fontLatinExt')}</span> : null}
+      <span className="max-w-full truncate text-[11px] font-normal text-muted">{font}</span>
+      {extended ? <span className="sr-only">{t(locale, 'fontLatinExt')}</span> : null}
       {blocked && !extended ? (
-        <span className="block text-xs">{t(locale, 'fontNoGlyphs')}</span>
+        <span className="block text-[11px]">{t(locale, 'fontNoGlyphs')}</span>
       ) : null}
     </li>
   );
 }
 
-interface CatalogProps {
+const chip = (on: boolean) =>
+  `shrink-0 whitespace-nowrap rounded-full border px-[11px] py-1.5 text-[12.5px] ${on ? 'border-action bg-acbg font-semibold text-actx' : 'border-line bg-surface font-medium text-text-2'}`;
+
+interface FontCatalogProps {
   locale: Locale;
   label: string;
   value: string;
   blocked: boolean;
   onChoose: (font: string) => void;
-  onClose: () => void;
 }
 
-function Catalog({ locale, label, value, blocked, onChoose, onClose }: Readonly<CatalogProps>) {
+export function FontCatalog({
+  locale,
+  label,
+  value,
+  blocked,
+  onChoose,
+}: Readonly<FontCatalogProps>) {
   const prefix = useId();
-  const search = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [active, setActive] = useState(() => Math.max(FONTS.indexOf(value), 0));
+  const [follow, setFollow] = useState(false);
+  const [focused, setFocused] = useState(false);
   const fonts = matching(query, filter);
   const optionId = (index: number) => `${prefix}-option-${String(index)}`;
   const listId = `${prefix}-list`;
 
-  useEffect(() => {
-    search.current?.querySelector('input')?.focus();
-  }, []);
-
   const choose = (font: string) => {
     if (blocked && FONTS_WITHOUT_LATIN_EXT.includes(font)) return;
+    setFollow(false);
     onChoose(font);
   };
 
@@ -124,59 +137,86 @@ function Catalog({ locale, label, value, blocked, onChoose, onClose }: Readonly<
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-    if (!(event.target instanceof HTMLInputElement)) return;
     const target = moves[event.key];
     const font = fonts[active];
-    if (target !== undefined) setActive(Math.max(target, 0));
-    else if (event.key === 'Enter' && font) choose(font);
+    if (target !== undefined) {
+      setActive(Math.max(target, 0));
+      setFollow(true);
+    } else if (event.key === 'Enter' && font) choose(font);
     else return;
     event.preventDefault();
   };
 
   return (
-    <div className="grid gap-2 rounded-lg border border-line p-2" onKeyDown={onKeyDown}>
-      <div ref={search}>
-        <Field
-          label={t(locale, 'fontSearch')}
-          type="search"
+    <>
+      <div className="relative">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+          className="absolute top-3 left-[11px] text-muted"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="text"
           role="combobox"
+          aria-label={t(locale, 'fontSearch')}
           aria-expanded
           aria-controls={listId}
-          aria-activedescendant={fonts[active] ? optionId(active) : undefined}
+          aria-activedescendant={follow && focused && fonts[active] ? optionId(active) : undefined}
           autoComplete="off"
+          placeholder={t(locale, 'fontSearchPlaceholder', { count: String(FONTS.length) })}
           value={query}
+          className="h-[39px] w-full rounded-[11px] border border-line bg-surface pr-3 pl-[33px] text-[13px]"
+          onKeyDown={onKeyDown}
+          onFocus={() => {
+            setFocused(true);
+          }}
+          onBlur={() => {
+            setFocused(false);
+          }}
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);
+            setFollow(false);
           }}
         />
       </div>
-      <Select<Filter>
-        label={t(locale, 'fontCategory')}
-        value={filter}
-        options={(['all', ...FONT_CATEGORIES] as const).map((category) => ({
-          value: category,
-          label: t(locale, CATEGORY_KEYS[category]),
-        }))}
-        onChange={(category) => {
-          setFilter(category);
-          setActive(0);
-        }}
-      />
-      <p role="status" className="text-xs">
+      <fieldset>
+        <legend className="sr-only">{t(locale, 'fontCategory')}</legend>
+        <div className="flex gap-[5px] overflow-x-auto pb-0.5">
+          {(['all', ...FONT_CATEGORIES] as const).map((category) => (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={filter === category}
+              className={chip(filter === category)}
+              onClick={() => {
+                setFilter(category);
+                setActive(0);
+                setFollow(false);
+              }}
+            >
+              {t(locale, CATEGORY_KEYS[category])}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <p role="status" className="sr-only">
         {t(locale, 'fontCount', { count: String(fonts.length) })}
       </p>
       <ul
         id={listId}
         role="listbox"
         aria-label={label}
-        className="grid max-h-72 gap-1 overflow-auto"
+        className="grid max-h-[300px] grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-1.5 overflow-y-auto p-0.5"
       >
         {fonts.map((font, index) => (
           <Option
@@ -186,6 +226,8 @@ function Catalog({ locale, label, value, blocked, onChoose, onClose }: Readonly<
             font={font}
             selected={font === value}
             active={index === active}
+            follow={follow}
+            focused={focused}
             blocked={blocked}
             onChoose={() => {
               choose(font);
@@ -193,56 +235,9 @@ function Catalog({ locale, label, value, blocked, onChoose, onClose }: Readonly<
           />
         ))}
       </ul>
-    </div>
-  );
-}
-
-interface FontPickerProps {
-  locale: Locale;
-  label: string;
-  value: string;
-  blocked: boolean;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onChange: (font: string) => void;
-}
-
-export function FontPicker(props: Readonly<FontPickerProps>) {
-  const { locale, label, value, blocked, open, onOpenChange, onChange } = props;
-  const trigger = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    onOpenChange(false);
-    trigger.current?.focus();
-  };
-
-  return (
-    <div className="grid gap-2">
-      <button
-        ref={trigger}
-        type="button"
-        aria-expanded={open}
-        aria-label={`${label}: ${value}`}
-        onClick={() => {
-          onOpenChange(!open);
-        }}
-        className="grid rounded-lg border border-line px-3 py-2 text-left text-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-solid"
-      >
-        <span>{label}</span>
-        <span className="font-bold">{value}</span>
-      </button>
-      {open ? (
-        <Catalog
-          locale={locale}
-          label={label}
-          value={value}
-          blocked={blocked}
-          onChoose={(font) => {
-            onChange(font);
-            close();
-          }}
-          onClose={close}
-        />
+      {fonts.length === 0 ? (
+        <span className="text-[12.5px] text-muted">{t(locale, 'fontNone')}</span>
       ) : null}
-    </div>
+    </>
   );
 }

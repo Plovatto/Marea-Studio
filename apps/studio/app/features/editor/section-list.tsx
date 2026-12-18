@@ -9,6 +9,7 @@ import {
   type SectionType,
 } from '../../lib/sections.ts';
 import { MoveButtons } from './move-buttons.tsx';
+import { NAV_ID } from './nav-selection.ts';
 
 const t = createTranslator(studio);
 const sectionName = createTranslator(templates);
@@ -79,6 +80,29 @@ export function SectionList({ locale, sections, selectedId, actions }: Readonly<
   return (
     <div className="grid content-start gap-3">
       <h2 className="font-semibold">{t(locale, 'sections')}</h2>
+      <button
+        type="button"
+        data-nav-row
+        aria-pressed={selectedId === NAV_ID}
+        onClick={() => {
+          actions.select(selectedId === NAV_ID ? null : NAV_ID);
+        }}
+        className="flex items-center gap-1.5 rounded-[10px] border border-line bg-panel px-1.5 py-[9px] text-left text-[13px] font-medium hover:bg-s3 aria-pressed:border-[#0e6e78] aria-pressed:bg-acbg focus-visible:outline-2 focus-visible:outline-ink"
+      >
+        <span aria-hidden="true" className="grid w-[22px] place-items-center text-muted">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <rect x="3" y="5" width="18" height="4" rx="1" />
+          </svg>
+        </span>
+        <span className="flex-1">{t(locale, 'navTitle')}</span>
+      </button>
       {sections.length === 0 ? <p className="text-sm">{t(locale, 'noSections')}</p> : null}
       <ol className="grid gap-2">
         {sections.map((section, index) => {

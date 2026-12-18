@@ -12,20 +12,81 @@
   --marea-ink: #0d1f24;
   --marea-muted: #55696e;
   --marea-line: #d5e0e1;
+  --marea-cv: #e4ecec;
+  --marea-panel: #f2f6f6;
+  --marea-s2: #e9f0f0;
+  --marea-s3: #eef3f3;
+  --marea-line-strong: #b8c6c8;
+  --marea-text-2: #2a3c41;
+  --marea-acbg: #dceeef;
+  --marea-actx: #0a5c64;
+  --marea-dot: #c9d7d8;
+  --marea-er: #b4372f;
   --marea-action: #0e6e78;
   --marea-on-action: #ffffff;
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --marea-canvas: #0d1f2b;
+  --marea-surface: #132a38;
+  --marea-ink: #f2f6f6;
+  --marea-muted: #9fb4b8;
+  --marea-line: #22404f;
+  --marea-cv: #081720;
+  --marea-panel: #0d1f2b;
+  --marea-s2: #183344;
+  --marea-s3: #1d3b4d;
+  --marea-line-strong: #3a5c6d;
+  --marea-text-2: #dcebec;
+  --marea-acbg: #0f3b44;
+  --marea-actx: #8fd3d9;
+  --marea-dot: #17313d;
+  --marea-er: #ff9b95;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --marea-canvas: #0d1f2b;
-    --marea-surface: #132a38;
+  :root:not([data-theme='light']) {
+    --marea-dot: #17313d;
+    --marea-er: #ff9b95;
+    --marea-actx: #8fd3d9;
+    --marea-acbg: #0f3b44;
+    --marea-text-2: #dcebec;
+    --marea-line-strong: #3a5c6d;
+    --marea-s3: #1d3b4d;
+    --marea-s2: #183344;
+    --marea-panel: #0d1f2b;
+    --marea-cv: #081720;
+    --marea-line: #22404f;
+    --marea-muted: #9fb4b8;
     --marea-ink: #f2f6f6;
-    --marea-muted: #a7babe;
-    --marea-line: #2a4658;
-    --marea-action: #0e6e78;
-    --marea-on-action: #ffffff;
+    --marea-surface: #132a38;
+    --marea-canvas: #0d1f2b;
   }
+}
+
+@supports (color: light-dark(#000000, #ffffff)) {
+  :root {
+    --marea-canvas: light-dark(#f2f6f6, #0d1f2b);
+    --marea-surface: light-dark(#ffffff, #132a38);
+    --marea-ink: light-dark(#0d1f24, #f2f6f6);
+    --marea-muted: light-dark(#55696e, #9fb4b8);
+    --marea-line: light-dark(#d5e0e1, #22404f);
+    --marea-cv: light-dark(#e4ecec, #081720);
+    --marea-panel: light-dark(#f2f6f6, #0d1f2b);
+    --marea-s2: light-dark(#e9f0f0, #183344);
+    --marea-s3: light-dark(#eef3f3, #1d3b4d);
+    --marea-line-strong: light-dark(#b8c6c8, #3a5c6d);
+    --marea-text-2: light-dark(#2a3c41, #dcebec);
+    --marea-acbg: light-dark(#dceeef, #0f3b44);
+    --marea-actx: light-dark(#0a5c64, #8fd3d9);
+    --marea-dot: light-dark(#c9d7d8, #17313d);
+    --marea-er: light-dark(#b4372f, #ff9b95);
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 @theme inline {
@@ -36,6 +97,16 @@
   --color-line: var(--marea-line);
   --color-action: var(--marea-action);
   --color-on-action: var(--marea-on-action);
+  --color-cv: var(--marea-cv);
+  --color-panel: var(--marea-panel);
+  --color-s2: var(--marea-s2);
+  --color-s3: var(--marea-s3);
+  --color-line-strong: var(--marea-line-strong);
+  --color-text-2: var(--marea-text-2);
+  --color-acbg: var(--marea-acbg);
+  --color-actx: var(--marea-actx);
+  --color-dot: var(--marea-dot);
+  --color-er: var(--marea-er);
   --font-sans: 'Figtree', var(--marea-cjk, system-ui, sans-serif);
   --font-display: 'Fraunces', var(--marea-cjk, Georgia, serif);
 }

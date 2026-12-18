@@ -1,7 +1,6 @@
-import { act, cleanup, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { found, open } from './render-editor.tsx';
+import { cleanup, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { expectConflictNotice, found, open, openWithConflict } from './render-editor.tsx';
 
 const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
 const names = () => rows().map((row) => row.querySelector('button')?.textContent);
@@ -89,16 +88,9 @@ describe('editor', () => {
   });
 
   it('shows the conflict notice with a reload button', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    open({ locale: 'en', send: () => Promise.resolve({ type: 'conflict' }) });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await openWithConflict();
 
-    await user.click(row(0).getByRole('button', { name: 'Hide' }));
-    await act(() => vi.advanceTimersByTimeAsync(5000));
-
-    expect(screen.getByRole('alert').textContent).toContain('saved in another tab');
-    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
-    vi.useRealTimers();
+    expectConflictNotice();
   });
 });
 
