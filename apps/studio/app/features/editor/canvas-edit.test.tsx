@@ -1,5 +1,5 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { found, open, site } from './render-editor.tsx';
 
 const canvas = () => within(screen.getByTestId('canvas'));
@@ -17,7 +17,17 @@ const heading = () => canvas().getByRole('heading', { level: 1 });
 const textbox = (name: string) => screen.getByRole('textbox', { name });
 const panelTitle = () => panel().getAllByLabelText('Título')[0] as HTMLInputElement;
 
-let errors: ReturnType<typeof vi.spyOn>;
+async function typeInTitle() {
+  const user = open();
+  await user.dblClick(heading());
+  await user.type(textbox('Editar Título'), ' novo');
+  await waitFor(() => {
+    expect(heading().textContent).toBe(`${title} novo`);
+  });
+  return user;
+}
+
+let errors: MockInstance;
 
 beforeEach(() => {
   errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -75,7 +85,7 @@ describe('selecting parts in the page', () => {
     const user = open();
 
     await user.click(heading());
-    await user.click(canvas().getAllByRole('heading', { level: 2 })[0] as HTMLElement);
+    await user.click(found(canvas().getAllByRole('heading', { level: 2 })[0]));
 
     expect(rowPressed(0)).toBe('false');
     expect(rowPressed(1)).toBe('true');
@@ -117,13 +127,7 @@ describe('editing text in place', () => {
   });
 
   it('writes to the page and the side panel while typing, and commits with Enter', async () => {
-    const user = open();
-    await user.dblClick(heading());
-
-    await user.type(textbox('Editar Título'), ' novo');
-    await waitFor(() => {
-      expect(heading().textContent).toBe(`${title} novo`);
-    });
+    const user = await typeInTitle();
     expect(panelTitle().value).toBe(`${title} novo`);
     await user.keyboard('{Enter}');
 
@@ -146,12 +150,7 @@ describe('editing text in place', () => {
   });
 
   it('cancels with Esc and leaves no trace in the text or in the history', async () => {
-    const user = open();
-    await user.dblClick(heading());
-    await user.type(textbox('Editar Título'), ' novo');
-    await waitFor(() => {
-      expect(heading().textContent).toBe(`${title} novo`);
-    });
+    const user = await typeInTitle();
 
     await user.keyboard('{Escape}');
 
@@ -211,7 +210,7 @@ describe('editing text in place', () => {
 
   it('refuses an empty required field and keeps the previous text', async () => {
     const user = open();
-    const card = () => canvas().getAllByRole('heading', { level: 3 })[0] as HTMLElement;
+    const card = () => found(canvas().getAllByRole('heading', { level: 3 })[0]);
     const before = card().textContent;
     await user.dblClick(card());
 
@@ -224,7 +223,7 @@ describe('editing text in place', () => {
 
   it('edits an item text and names the item', async () => {
     const user = open();
-    const card = canvas().getAllByRole('heading', { level: 3 })[1] as HTMLElement;
+    const card = found(canvas().getAllByRole('heading', { level: 3 })[1]);
 
     await user.dblClick(card);
     const box = screen.getByRole('textbox', { name: 'Editar Título, item 2' });
@@ -315,7 +314,7 @@ describe('taking a part off the page', () => {
   it('offers no remove button for an item text', async () => {
     const user = open();
 
-    await user.click(canvas().getAllByRole('heading', { level: 3 })[0] as HTMLElement);
+    await user.click(found(canvas().getAllByRole('heading', { level: 3 })[0]));
 
     expect(screen.getByRole('toolbar', { name: 'Ações de Título, item 1' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Tirar da página/ })).toBeNull();
@@ -324,7 +323,7 @@ describe('taking a part off the page', () => {
 
 describe('keyboard', () => {
   const selectHero = (user: ReturnType<typeof open>) =>
-    user.click(within(found(rows()[0])).getAllByRole('button')[0] as HTMLElement);
+    user.click(found(within(found(rows()[0])).getAllByRole('button')[0]));
 
   it('makes the parts of the selected section tab stops and no other', async () => {
     const user = open();

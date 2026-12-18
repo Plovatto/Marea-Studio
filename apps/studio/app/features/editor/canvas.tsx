@@ -179,9 +179,11 @@ export function Canvas({
       setPicked(null);
     });
     announce(t(locale, 'partRemoved', { part: nameOf(ref) }));
+    pointer.current = true;
     frame.current
       ?.querySelector<HTMLElement>(`section[id="${ref.sectionId}"] ${PART_SELECTOR}`)
       ?.focus({ preventScroll: true });
+    pointer.current = false;
   };
 
   const pick = (event: MouseEvent) => {
@@ -241,7 +243,7 @@ export function Canvas({
   };
 
   const onFocus = (event: FocusEvent) => {
-    const target = event.target as Element;
+    const { target } = event;
     if (pointer.current || !target.matches(PART_SELECTOR)) return;
     const ref = readPart(target);
     if (ref && !samePart(ref, part)) choose(ref);

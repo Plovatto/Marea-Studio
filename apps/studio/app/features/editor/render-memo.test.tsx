@@ -1,14 +1,6 @@
 import { renderSite } from '@marea/blocks';
+import type { Site } from '@marea/schema';
 import { act, cleanup, render } from '@testing-library/react';
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  Profiler,
-  type ProfilerOnRenderCallback,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
 import { setContent, setHidden } from './items.ts';
@@ -16,100 +8,110 @@ import { setTheme } from './ops.ts';
 
 afterEach(cleanup);
 
-const site = defaultSite('Loja', 'pt-BR');
-const [first, second, third] = site.sections;
+const base = defaultSite('Loja', 'pt-BR');
+const [first, second, third] = base.sections.map((section) => section.id);
 
 type View = Parameters<typeof renderSite>[2];
 
-function counted(
-  current: typeof site,
-  rendered: string[],
-  view: View = { selectedId: null, picked: null },
-) {
-  const root = renderSite(current, 'pt-BR', view) as ReactElement<{ children: ReactNode }>;
-  const onRender: ProfilerOnRenderCallback = (id) => {
-    rendered.push(id);
+const sorted = (list: readonly (string | undefined)[]) =>
+  list.map((entry) => entry ?? '').sort((a, b) => a.localeCompare(b));
+
+function tracker() {
+  const reads = new Map<string, number>();
+  const tracked = new WeakSet<object>();
+  const track = (section: Site['sections'][number]) => {
+    if (tracked.has(section)) return section;
+    const spy = <T extends object>(target: T) =>
+      new Proxy(target, {
+        get(object, key, receiver) {
+          reads.set(section.id, (reads.get(section.id) ?? 0) + 1);
+          return Reflect.get(object, key, receiver) as unknown;
+        },
+      });
+    const watched = { ...section, content: spy(section.content), items: spy(section.items) };
+    tracked.add(watched);
+    return watched as typeof section;
   };
-  const children = Children.map(root.props.children, (child) =>
-    isValidElement(child) && typeof child.key === 'string' ? (
-      <Profiler key={child.key} id={child.key} onRender={onRender}>
-        {child}
-      </Profiler>
-    ) : (
-      child
-    ),
-  );
-  return cloneElement(root, undefined, children);
+  const watch = (value: Site) => ({ ...value, sections: value.sections.map(track) });
+  return { reads, watch };
 }
 
-function draw(initial: typeof site, view?: View) {
-  const rendered: string[] = [];
-  const result = render(counted(initial, rendered, view));
-  rendered.length = 0;
+function draw(view: View = { selectedId: null, picked: null }) {
+  const { reads, watch } = tracker();
+  const site = watch(base);
+  const result = render(renderSite(site, 'pt-BR', view));
   return {
-    rendered,
-    update: (next: typeof site, nextView?: View) => {
+    site,
+    redrawn: () => sorted([...reads.keys()]),
+    update: (next: Site, nextView: View = view) => {
+      const watchedNext = watch(next);
+      reads.clear();
       act(() => {
-        result.rerender(counted(next, rendered, nextView ?? view));
+        result.rerender(renderSite(watchedNext, 'pt-BR', nextView));
       });
     },
   };
 }
 
 describe('drawing the sections', () => {
-  it('draws again only the section whose text changed', () => {
-    const { rendered, update } = draw(site);
+  it('draws again only the changed section and the one above it', () => {
+    const { site, redrawn, update } = draw();
 
-    update(setContent(site, second?.id ?? '', ['title'], 'Outro título'));
+    update(setContent(site, second ?? '', ['title'], 'Outro título'));
 
-    expect(rendered).toEqual([second?.id]);
+    expect(redrawn()).toEqual(sorted([first, second]));
   });
 
   it('draws nothing when the same site is drawn again', () => {
-    const { rendered, update } = draw(site);
+    const { site, redrawn, update } = draw();
 
     update({ ...site });
 
-    expect(rendered).toEqual([]);
+    expect(redrawn()).toEqual([]);
   });
 
-  it('draws the neighbour above too, because its divider takes the colour of the next one', () => {
-    const { rendered, update } = draw(site);
+  it('draws the section above too, because its divider takes the colour of the next one', () => {
+    const { site, redrawn, update } = draw();
 
-    update(setContent(site, third?.id ?? '', ['title'], 'Outro título'));
+    update(setContent(site, third ?? '', ['title'], 'Outro título'));
 
-    expect(new Set(rendered)).toEqual(new Set([third?.id, second?.id]));
+    expect(redrawn()).toEqual(sorted([second, third]));
   });
 
   it('draws every section again when the theme changes', () => {
-    const { rendered, update } = draw(site);
+    const { site, redrawn, update } = draw();
 
     update(setTheme(site, 'accent', '#112233'));
 
-    expect(new Set(rendered)).toEqual(new Set(site.sections.map((section) => section.id)));
+    expect(redrawn()).toEqual(sorted(site.sections.map((section) => section.id)));
   });
 
   it('draws the other sections again when one is hidden, because buttons may point to it', () => {
-    const { rendered, update } = draw(site);
+    const { site, redrawn, update } = draw();
 
-    update({ ...site, sections: site.sections.map((s, i) => (i === 0 ? { ...s, hidden: true } : s)) });
+    update({
+      ...site,
+      sections: site.sections.map((entry, index) =>
+        index === 0 ? { ...entry, hidden: true } : entry,
+      ),
+    });
 
-    expect(rendered.length).toBeGreaterThan(1);
+    expect(redrawn().length).toBeGreaterThan(1);
   });
 
   it('draws only the changed section when a part is taken off the page', () => {
-    const { rendered, update } = draw(site);
+    const { site, redrawn, update } = draw();
 
-    update(setHidden(site, first?.id ?? '', 'titulo', true));
+    update(setHidden(site, first ?? '', 'titulo', true));
 
-    expect(rendered).toEqual([first?.id]);
+    expect(redrawn()).toEqual([first]);
   });
 
   it('draws only the two sections whose selection changed', () => {
-    const { rendered, update } = draw(site, { selectedId: first?.id ?? null, picked: null });
+    const { site, redrawn, update } = draw({ selectedId: first ?? null, picked: null });
 
-    update(site, { selectedId: second?.id ?? null, picked: null });
+    update(site, { selectedId: second ?? null, picked: null });
 
-    expect(new Set(rendered)).toEqual(new Set([first?.id, second?.id]));
+    expect(redrawn()).toEqual(sorted([first, second]));
   });
 });

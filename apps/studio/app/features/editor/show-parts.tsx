@@ -15,8 +15,7 @@ const PART_LABELS = {
   itens: 'partItems',
 } as const;
 
-const isPartKey = (key: string): key is keyof typeof PART_LABELS =>
-  Object.hasOwn(PART_LABELS, key);
+const isPartKey = (key: string): key is keyof typeof PART_LABELS => Object.hasOwn(PART_LABELS, key);
 
 interface ShowPartsProps {
   locale: Locale;

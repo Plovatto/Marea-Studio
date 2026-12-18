@@ -23,12 +23,7 @@ interface SectionMarks {
 export const MarksContext = createContext<SectionMarks | null>(null);
 
 function pickedState(picked: PickedMark | null, mark: Mark) {
-  if (
-    !picked ||
-    picked.field !== mark.field ||
-    picked.item !== mark.item ||
-    picked.line !== mark.line
-  ) {
+  if (picked?.field !== mark.field || picked.item !== mark.item || picked.line !== mark.line) {
     return undefined;
   }
   return picked.editing ? 'editing' : 'true';

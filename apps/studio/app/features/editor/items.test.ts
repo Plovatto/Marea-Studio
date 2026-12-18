@@ -118,12 +118,17 @@ describe('plans', () => {
   });
 });
 
+const titleEditor = () => {
+  const store = createEditorStore(site);
+  const type = (value: string) => {
+    store.getState().change((current) => setContent(current, hero, ['title'], value), 'title');
+  };
+  return { store, type };
+};
+
 describe('editor history and size', () => {
   it('groups the keystrokes of one field into one undo step', () => {
-    const store = createEditorStore(site);
-    const type = (value: string) => {
-      store.getState().change((current) => setContent(current, hero, ['title'], value), 'title');
-    };
+    const { store, type } = titleEditor();
 
     type('N');
     type('No');
@@ -137,10 +142,7 @@ describe('editor history and size', () => {
   });
 
   it('cancels a field edit: the site and the undo history go back as if it never happened', () => {
-    const store = createEditorStore(site);
-    const type = (value: string) => {
-      store.getState().change((current) => setContent(current, hero, ['title'], value), 'title');
-    };
+    const { store, type } = titleEditor();
 
     type('N');
     type('No');
@@ -154,7 +156,9 @@ describe('editor history and size', () => {
 
   it('keeps earlier history steps when a later field edit is cancelled', () => {
     const store = createEditorStore(site);
-    const first = store.getState().change((current) => setContent(current, hero, ['title'], 'A'), 'a');
+    const first = store
+      .getState()
+      .change((current) => setContent(current, hero, ['title'], 'A'), 'a');
     store.getState().endEdit();
     const before = store.getState().site;
     store.getState().change((current) => setContent(current, hero, ['title'], 'AB'), 'b');

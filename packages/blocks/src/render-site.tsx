@@ -85,11 +85,10 @@ const SectionView = memo(function SectionView({
   selected,
   picked,
 }: Readonly<SectionViewProps>) {
-  const marks = useMemo(() => (editor ? { tabbable: selected, picked } : null), [
-    editor,
-    selected,
-    picked,
-  ]);
+  const marks = useMemo(
+    () => (editor ? { tabbable: selected, picked } : null),
+    [editor, selected, picked],
+  );
   const frame = (
     <SectionFrame
       section={section}
@@ -106,7 +105,7 @@ const SectionView = memo(function SectionView({
 }, unchanged);
 
 const linkKey = (section: Section) =>
-  `${section.id}:${section.type}:${section.hidden ? 1 : 0}:${section.showOn}`;
+  `${section.id}:${section.type}:${section.hidden ? 'h' : 'v'}:${section.showOn}`;
 
 export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: EditorView) {
   const { theme } = site;
@@ -149,7 +148,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
             }}
             editor={editor !== undefined}
             selected={selected}
-            picked={selected ? (editor?.picked ?? null) : null}
+            picked={selected ? editor.picked : null}
           />
         );
       })}

@@ -354,7 +354,8 @@ export const studio = defineCatalog({
       partEditing: 'Editando {part}. Enter confirma, Esc cancela.',
       partEditDone: 'Edição de {part} concluída.',
       partEditCancelled: 'Edição de {part} cancelada.',
-      partRemoved: '{part} tirado da página. Para trazer de volta, use o botão Mostrar na aba Textos.',
+      partRemoved:
+        '{part} tirado da página. Para trazer de volta, use o botão Mostrar na aba Textos.',
       partEditField: 'Editar {part}',
       hiddenParts: 'Partes tiradas desta seção',
       showPart: 'Mostrar: {part}',
@@ -718,7 +719,8 @@ export const studio = defineCatalog({
       partEditing: 'Editing {part}. Enter confirms, Esc cancels.',
       partEditDone: 'Finished editing {part}.',
       partEditCancelled: 'Cancelled editing {part}.',
-      partRemoved: '{part} removed from the page. To bring it back, use the Show button in the Texts tab.',
+      partRemoved:
+        '{part} removed from the page. To bring it back, use the Show button in the Texts tab.',
       partEditField: 'Edit {part}',
       hiddenParts: 'Parts removed from this section',
       showPart: 'Show: {part}',
@@ -1084,7 +1086,8 @@ export const studio = defineCatalog({
       partEditing: 'Editando {part}. Enter confirma, Esc cancela.',
       partEditDone: 'Edición de {part} terminada.',
       partEditCancelled: 'Edición de {part} cancelada.',
-      partRemoved: '{part} quitado de la página. Para recuperarlo, usa el botón Mostrar en la pestaña Textos.',
+      partRemoved:
+        '{part} quitado de la página. Para recuperarlo, usa el botón Mostrar en la pestaña Textos.',
       partEditField: 'Editar {part}',
       hiddenParts: 'Partes quitadas de esta sección',
       showPart: 'Mostrar: {part}',
@@ -1445,11 +1448,13 @@ export const studio = defineCatalog({
       partRemoveNamed: 'Retirer de la page : {part}',
       partBar: 'Actions pour {part}',
       partOfItem: '{field}, élément {position}',
-      partSelected: 'Sélectionné : {part}. Appuyez sur Entrée ou F2 pour modifier, Échap pour relâcher.',
+      partSelected:
+        'Sélectionné : {part}. Appuyez sur Entrée ou F2 pour modifier, Échap pour relâcher.',
       partEditing: 'Modification de {part}. Entrée valide, Échap annule.',
       partEditDone: 'Modification de {part} terminée.',
       partEditCancelled: 'Modification de {part} annulée.',
-      partRemoved: '{part} retiré de la page. Pour le remettre, utilisez le bouton Afficher dans l’onglet Textes.',
+      partRemoved:
+        '{part} retiré de la page. Pour le remettre, utilisez le bouton Afficher dans l’onglet Textes.',
       partEditField: 'Modifier {part}',
       hiddenParts: 'Parties retirées de cette section',
       showPart: 'Afficher : {part}',
@@ -1813,7 +1818,8 @@ export const studio = defineCatalog({
       partEditing: '{part} wird bearbeitet. Enter bestätigt, Esc bricht ab.',
       partEditDone: 'Bearbeitung von {part} abgeschlossen.',
       partEditCancelled: 'Bearbeitung von {part} abgebrochen.',
-      partRemoved: '{part} von der Seite entfernt. Zum Zurückholen nutze die Schaltfläche Anzeigen im Tab Texte.',
+      partRemoved:
+        '{part} von der Seite entfernt. Zum Zurückholen nutze die Schaltfläche Anzeigen im Tab Texte.',
       partEditField: '{part} bearbeiten',
       hiddenParts: 'Aus diesem Abschnitt entfernte Teile',
       showPart: 'Anzeigen: {part}',
@@ -2178,7 +2184,8 @@ export const studio = defineCatalog({
       partEditing: 'Modifica di {part}. Invio conferma, Esc annulla.',
       partEditDone: 'Modifica di {part} completata.',
       partEditCancelled: 'Modifica di {part} annullata.',
-      partRemoved: '{part} tolto dalla pagina. Per riaverlo, usa il pulsante Mostra nella scheda Testi.',
+      partRemoved:
+        '{part} tolto dalla pagina. Per riaverlo, usa il pulsante Mostra nella scheda Testi.',
       partEditField: 'Modifica {part}',
       hiddenParts: 'Parti tolte da questa sezione',
       showPart: 'Mostra: {part}',
@@ -2540,11 +2547,13 @@ export const studio = defineCatalog({
       partRemoveNamed: 'Van de pagina halen: {part}',
       partBar: 'Acties voor {part}',
       partOfItem: '{field}, onderdeel {position}',
-      partSelected: 'Geselecteerd: {part}. Druk op Enter of F2 om te bewerken, op Esc om los te laten.',
+      partSelected:
+        'Geselecteerd: {part}. Druk op Enter of F2 om te bewerken, op Esc om los te laten.',
       partEditing: '{part} wordt bewerkt. Enter bevestigt, Esc annuleert.',
       partEditDone: 'Bewerken van {part} voltooid.',
       partEditCancelled: 'Bewerken van {part} geannuleerd.',
-      partRemoved: '{part} van de pagina gehaald. Gebruik de knop Tonen op het tabblad Teksten om het terug te zetten.',
+      partRemoved:
+        '{part} van de pagina gehaald. Gebruik de knop Tonen op het tabblad Teksten om het terug te zetten.',
       partEditField: '{part} bewerken',
       hiddenParts: 'Uit deze sectie gehaalde onderdelen',
       showPart: 'Tonen: {part}',
@@ -2908,7 +2917,8 @@ export const studio = defineCatalog({
       partEditing: 'Edycja: {part}. Enter zatwierdza, Esc anuluje.',
       partEditDone: 'Zakończono edycję: {part}.',
       partEditCancelled: 'Anulowano edycję: {part}.',
-      partRemoved: 'Usunięto ze strony: {part}. Aby to przywrócić, użyj przycisku Pokaż na karcie Teksty.',
+      partRemoved:
+        'Usunięto ze strony: {part}. Aby to przywrócić, użyj przycisku Pokaż na karcie Teksty.',
       partEditField: 'Edytuj: {part}',
       hiddenParts: 'Elementy usunięte z tej sekcji',
       showPart: 'Pokaż: {part}',
@@ -3268,11 +3278,13 @@ export const studio = defineCatalog({
       partRemoveNamed: 'Sayfadan kaldır: {part}',
       partBar: '{part} işlemleri',
       partOfItem: '{field}, öğe {position}',
-      partSelected: 'Seçildi: {part}. Düzenlemek için Enter veya F2, bırakmak için Esc tuşuna basın.',
+      partSelected:
+        'Seçildi: {part}. Düzenlemek için Enter veya F2, bırakmak için Esc tuşuna basın.',
       partEditing: '{part} düzenleniyor. Enter onaylar, Esc iptal eder.',
       partEditDone: '{part} düzenlemesi tamamlandı.',
       partEditCancelled: '{part} düzenlemesi iptal edildi.',
-      partRemoved: '{part} sayfadan kaldırıldı. Geri getirmek için Metinler sekmesindeki Göster düğmesini kullanın.',
+      partRemoved:
+        '{part} sayfadan kaldırıldı. Geri getirmek için Metinler sekmesindeki Göster düğmesini kullanın.',
       partEditField: '{part} düzenle',
       hiddenParts: 'Bu bölümden kaldırılan parçalar',
       showPart: 'Göster: {part}',
@@ -3635,7 +3647,8 @@ export const studio = defineCatalog({
       partEditing: '{part}を編集中。Enter で確定、Esc で取り消します。',
       partEditDone: '{part}の編集を完了しました。',
       partEditCancelled: '{part}の編集を取り消しました。',
-      partRemoved: '{part}をページから外しました。戻すには、テキストタブの「表示」ボタンを使います。',
+      partRemoved:
+        '{part}をページから外しました。戻すには、テキストタブの「表示」ボタンを使います。',
       partEditField: '{part}を編集',
       hiddenParts: 'このセクションから外した部分',
       showPart: '表示: {part}',
@@ -3998,7 +4011,8 @@ export const studio = defineCatalog({
       partEditing: '{part} 편집 중. Enter로 확정하고, Esc로 취소합니다.',
       partEditDone: '{part} 편집을 마쳤습니다.',
       partEditCancelled: '{part} 편집을 취소했습니다.',
-      partRemoved: '{part}을(를) 페이지에서 뺐습니다. 다시 넣으려면 텍스트 탭의 표시 버튼을 사용하세요.',
+      partRemoved:
+        '{part}을(를) 페이지에서 뺐습니다. 다시 넣으려면 텍스트 탭의 표시 버튼을 사용하세요.',
       partEditField: '{part} 편집',
       hiddenParts: '이 섹션에서 뺀 부분',
       showPart: '표시: {part}',

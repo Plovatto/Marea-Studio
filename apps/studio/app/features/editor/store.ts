@@ -43,10 +43,11 @@ export function createEditorStore(initial: Site) {
           const history = store.temporal.getState();
           if (editing && editing === before.editing) history.pause();
           const continuing = editing !== undefined && editing === before.editing;
+          const base = editing ? before.site : null;
           set({
             site,
             editing: editing ?? null,
-            editBase: continuing ? before.editBase : editing ? before.site : null,
+            editBase: continuing ? before.editBase : base,
             full: false,
           });
           history.resume();

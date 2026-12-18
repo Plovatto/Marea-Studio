@@ -29,7 +29,8 @@ export function readPart(element: Element): PartRef | undefined {
 }
 
 export const closestPart = (target: Element) =>
-  target.closest(PART_SELECTOR) ?? (target.tagName === 'SUMMARY' ? target.querySelector(PART_SELECTOR) : null);
+  target.closest(PART_SELECTOR) ??
+  (target.tagName === 'SUMMARY' ? target.querySelector(PART_SELECTOR) : null);
 
 export const samePart = (a: PartRef | null, b: PartRef | null) =>
   a !== null &&

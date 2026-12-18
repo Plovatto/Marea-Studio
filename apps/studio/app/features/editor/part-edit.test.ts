@@ -70,23 +70,25 @@ describe('part references', () => {
 
     expect(partKey(line)).toBe('s1.p1.features.3');
     expect(partKey(title)).toBe(`${hero.id}.title`);
-    expect(partSelector(line)).toBe('section[id="s1"] [data-field="features"][data-item="p1"][data-line="3"]');
+    expect(partSelector(line)).toBe(
+      'section[id="s1"] [data-field="features"][data-item="p1"][data-line="3"]',
+    );
   });
 });
 
 describe('part text and rules', () => {
   it('reads content, item and line values', () => {
     expect(partText(site, title)).toBe((hero.content as { title: string }).title);
-    expect(partText(site, { sectionId: benefits.id, itemId: firstBenefit, field: 'text' })).toBeTypeOf(
-      'string',
-    );
+    expect(
+      partText(site, { sectionId: benefits.id, itemId: firstBenefit, field: 'text' }),
+    ).toBeTypeOf('string');
     const plan = pricing.items[0] as { features: string[] };
-    expect(partText(site, { sectionId: pricing.id, itemId: firstPlan, field: 'features', line: 1 })).toBe(
-      plan.features[1],
-    );
-    expect(partText(site, { sectionId: pricing.id, itemId: firstPlan, field: 'button.text' })).toBeTypeOf(
-      'string',
-    );
+    expect(
+      partText(site, { sectionId: pricing.id, itemId: firstPlan, field: 'features', line: 1 }),
+    ).toBe(plan.features[1]);
+    expect(
+      partText(site, { sectionId: pricing.id, itemId: firstPlan, field: 'button.text' }),
+    ).toBeTypeOf('string');
   });
 
   it('answers undefined for a missing section, item or line', () => {
@@ -108,8 +110,12 @@ describe('part text and rules', () => {
   it('names the part from the field label, with the item position when it has one', () => {
     expect(partName('pt-BR', title)).toBe('Título');
     expect(partName('en', title, 2)).toBe('Title, item 2');
-    expect(itemPosition(site, { sectionId: benefits.id, itemId: firstBenefit, field: 'title' })).toBe(1);
-    expect(itemPosition(site, { sectionId: benefits.id, itemId: 'nope', field: 'title' })).toBeUndefined();
+    expect(
+      itemPosition(site, { sectionId: benefits.id, itemId: firstBenefit, field: 'title' }),
+    ).toBe(1);
+    expect(
+      itemPosition(site, { sectionId: benefits.id, itemId: 'nope', field: 'title' }),
+    ).toBeUndefined();
   });
 });
 
@@ -119,7 +125,9 @@ describe('writing a part', () => {
 
     expect(partText(next, title)).toBe('Novo título');
     expect(next.sections[0]).not.toBe(site.sections[0]);
-    expect(next.sections.slice(1).every((entry, index) => entry === site.sections[index + 1])).toBe(true);
+    expect(next.sections.slice(1).every((entry, index) => entry === site.sections[index + 1])).toBe(
+      true,
+    );
   });
 
   it('replaces one line of the plan features and keeps the others', () => {
@@ -133,7 +141,9 @@ describe('writing a part', () => {
 
   it('ignores a value that breaks the field rule and returns the same site', () => {
     expect(writePart(site, title, 'a'.repeat(121))).toBe(site);
-    expect(writePart(site, { sectionId: benefits.id, itemId: firstBenefit, field: 'title' }, '')).toBe(site);
+    expect(
+      writePart(site, { sectionId: benefits.id, itemId: firstBenefit, field: 'title' }, ''),
+    ).toBe(site);
   });
 
   it('returns the same site when the text is unchanged or the target is gone', () => {

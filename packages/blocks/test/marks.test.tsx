@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { renderSite, type EditorView } from '../src/index.ts';
 import { benefits, faq, hero, pricing, site } from './fixtures.ts';
 
-const EDITOR_ATTRIBUTES = / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex)="[^"]*"/g;
+const EDITOR_ATTRIBUTES =
+  / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex)="[^"]*"/g;
 
 const published = () => renderToStaticMarkup(renderSite(site, 'pt-BR'));
 
@@ -18,7 +19,6 @@ const sectionOf = (page: string, id: string) => {
 describe('editor marks', () => {
   it('leaves the published output free of any editor attribute', () => {
     expect(published()).not.toMatch(EDITOR_ATTRIBUTES);
-    expect(renderToStaticMarkup(renderSite(site, 'pt-BR', undefined))).toBe(published());
   });
 
   it('only adds attributes: removing them gives the published output back', () => {
@@ -38,9 +38,13 @@ describe('editor marks', () => {
     const page = draw();
     const [firstBenefit] = benefits.items;
     const [firstPlan] = pricing.items;
-    expect(sectionOf(page, benefits.id)).toContain(`data-field="title" data-item="${firstBenefit?.id ?? ''}"`);
+    expect(sectionOf(page, benefits.id)).toContain(
+      `data-field="title" data-item="${firstBenefit?.id ?? ''}"`,
+    );
     const plan = sectionOf(page, pricing.id);
-    expect(plan).toContain(`data-field="features" data-item="${firstPlan?.id ?? ''}" data-line="0"`);
+    expect(plan).toContain(
+      `data-field="features" data-item="${firstPlan?.id ?? ''}" data-line="0"`,
+    );
     expect(plan).toContain(`data-field="button.text" data-item="${firstPlan?.id ?? ''}"`);
     expect(plan).not.toMatch(/data-field="name"[^>]*data-part/);
   });
@@ -75,10 +79,10 @@ describe('editor marks', () => {
     expect(sectionOf(editing, hero.id)).toContain('data-picked="editing"');
     const line = draw({
       selectedId: pricing.id,
-      picked: { field: 'features', item: plan?.id, line: 1, editing: false },
+      picked: { field: 'features', item: plan?.id, line: 0, editing: false },
     });
     expect(line.match(/data-picked/g)).toHaveLength(1);
-    expect(line).toMatch(/data-line="1"[^>]*data-picked="true"/);
+    expect(line).toMatch(/data-line="0"[^>]*data-picked="true"/);
   });
 
   it('renders hostile text as text with the marks on', () => {

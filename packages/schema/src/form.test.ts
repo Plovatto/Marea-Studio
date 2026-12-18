@@ -36,7 +36,14 @@ describe('sectionForm', () => {
   });
 
   it('lists the parts each section can take off the page', () => {
-    expect(sectionForm('hero').parts).toEqual(['titulo', 'texto', 'selo', 'botoes', 'btn2', 'midia']);
+    expect(sectionForm('hero').parts).toEqual([
+      'titulo',
+      'texto',
+      'selo',
+      'botoes',
+      'btn2',
+      'midia',
+    ]);
     expect(sectionForm('faq').parts).toEqual(['titulo', 'texto', 'itens']);
     expect(sectionForm('pricing').parts).toEqual(['titulo', 'texto', 'itens', 'botoes']);
     expect(sectionForm('cta').parts).toEqual(['titulo', 'texto', 'botoes']);
