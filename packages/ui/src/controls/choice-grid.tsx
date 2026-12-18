@@ -17,6 +17,11 @@ const LOOKS = {
     tile: 'flex-col items-stretch gap-1.5 p-1.5 text-center',
     label: 'text-[11px]',
   },
+  fill: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(86px,1fr))] gap-1.5',
+    tile: 'flex-col items-stretch gap-1.5 p-2 text-center',
+    label: '',
+  },
   swatch: {
     grid: 'grid-cols-[repeat(auto-fill,minmax(62px,1fr))] gap-1.5',
     tile: 'flex-col items-center gap-1.5 px-1 py-2 text-center',
@@ -55,8 +60,10 @@ interface ChoiceGridProps<Value extends string> {
     readonly label: string;
     readonly preview: ReactNode;
     readonly disabled?: boolean;
+    readonly suffix?: ReactNode;
   }[];
   onChange: (value: Value) => void;
+  onReselect?: (value: Value) => void;
 }
 
 export function ChoiceGrid<Value extends string>({
@@ -67,6 +74,7 @@ export function ChoiceGrid<Value extends string>({
   value,
   options,
   onChange,
+  onReselect,
 }: Readonly<ChoiceGridProps<Value>>) {
   const name = useId();
   const classes = LOOKS[look];
@@ -87,11 +95,15 @@ export function ChoiceGrid<Value extends string>({
               selected={value}
               disabled={option.disabled ?? false}
               onChange={onChange}
+              onReselect={onReselect}
             />
             <span aria-hidden="true" className="block">
               {option.preview}
             </span>
-            <span className={classes.label}>{option.label}</span>
+            <span className={classes.label}>
+              {option.label}
+              {option.suffix}
+            </span>
           </label>
         ))}
         {extra}

@@ -99,5 +99,6 @@ export const PADDINGS = ['s', 'm', 'l'] as const;
 export const ALIGNS = ['left', 'center'] as const;
 export const DIVIDERS = ['none', 'onda', 'diagonal'] as const;
 export const GRADIENT_ANGLES = [135, 180, 90, 'radial'] as const;
+export const BACKGROUND_PATTERNS = ['pontos', 'grade', 'listras', 'granulado', 'holofote'] as const;
 export const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP'] as const;
 export const PERIODS = ['month', 'year', 'once'] as const;

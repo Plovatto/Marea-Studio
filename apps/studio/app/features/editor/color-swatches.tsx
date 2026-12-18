@@ -11,7 +11,7 @@ interface NativeColorProps {
   onCommit: () => void;
 }
 
-function NativeColor({ label, value, onPick, onCommit }: Readonly<NativeColorProps>) {
+function useCommit(onCommit: () => void) {
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -23,6 +23,16 @@ function NativeColor({ label, value, onPick, onCommit }: Readonly<NativeColorPro
     };
   }, [onCommit]);
 
+  return input;
+}
+
+function pickHex(raw: string, onPick: (value: string) => void) {
+  const parsed = colorSchema.safeParse(raw);
+  if (parsed.success) onPick(parsed.data);
+}
+
+function NativeColor({ label, value, onPick, onCommit }: Readonly<NativeColorProps>) {
+  const input = useCommit(onCommit);
   return (
     <input
       ref={input}
@@ -31,8 +41,23 @@ function NativeColor({ label, value, onPick, onCommit }: Readonly<NativeColorPro
       className="absolute inset-0 size-full cursor-pointer opacity-0"
       value={value.toLowerCase()}
       onChange={(event) => {
-        const parsed = colorSchema.safeParse(event.target.value);
-        if (parsed.success) onPick(parsed.data);
+        pickHex(event.target.value, onPick);
+      }}
+    />
+  );
+}
+
+export function ColorBox({ label, value, onPick, onCommit }: Readonly<NativeColorProps>) {
+  const input = useCommit(onCommit);
+  return (
+    <input
+      ref={input}
+      type="color"
+      aria-label={label}
+      className="h-[34px] w-11 cursor-pointer rounded-[9px] border border-line bg-surface p-0.5 focus-visible:outline-2 focus-visible:outline-ink"
+      value={value.toLowerCase()}
+      onChange={(event) => {
+        pickHex(event.target.value, onPick);
       }}
     />
   );

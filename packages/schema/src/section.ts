@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { button } from './button.ts';
 import {
   ALIGNS,
+  BACKGROUND_PATTERNS,
   CURRENCIES,
   DIVIDERS,
   GRADIENT_ANGLES,
@@ -32,6 +33,7 @@ const background = z.discriminatedUnion('type', [
     to: color,
     angle: z.literal(GRADIENT_ANGLES),
   }),
+  z.strictObject({ type: z.literal('efeito'), pattern: z.enum(BACKGROUND_PATTERNS) }),
 ]);
 
 const notYet = z.strictObject({});

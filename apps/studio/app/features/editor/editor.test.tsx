@@ -105,6 +105,12 @@ describe('inspector', () => {
     return user;
   }
 
+  async function selectItems() {
+    const user = await select();
+    await user.click(screen.getByRole('tab', { name: 'Itens' }));
+    return user;
+  }
+
   it('updates the preview while typing', async () => {
     const user = await select();
     const title = found(panel().getAllByLabelText('Título')[0]);
@@ -116,7 +122,7 @@ describe('inspector', () => {
   });
 
   it('shows why a required field is invalid', async () => {
-    const user = await select();
+    const user = await selectItems();
 
     await user.clear(item(0).getByLabelText('Título'));
 
@@ -124,7 +130,7 @@ describe('inspector', () => {
   });
 
   it('adds, removes and moves items, with undo', async () => {
-    const user = await select();
+    const user = await selectItems();
 
     await user.click(panel().getByRole('button', { name: 'Adicionar item' }));
     expect(items()).toHaveLength(4);
@@ -138,7 +144,7 @@ describe('inspector', () => {
   });
 
   it('moves an item with Alt+Arrow without moving the section', async () => {
-    const user = await select();
+    const user = await selectItems();
 
     await user.click(item(1).getByLabelText('Título'));
     await user.keyboard('{Alt>}{ArrowUp}{/Alt}');
@@ -148,7 +154,7 @@ describe('inspector', () => {
   });
 
   it('disables removing the last item and says why', async () => {
-    const user = await select();
+    const user = await selectItems();
 
     await user.click(item(0).getByRole('button', { name: 'Remover item' }));
     await user.click(item(0).getByRole('button', { name: 'Remover item' }));
