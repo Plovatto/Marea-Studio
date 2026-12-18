@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertCanUnpublish,
   findLiveVersion,
   getSite,
   listVersions,
@@ -8,6 +9,8 @@ import {
   PUBLISH_DAILY_LIMIT,
   reserveVersion,
   saveDraft,
+  UNPUBLISH_DAILY_LIMIT,
+  unpublishSite,
 } from '../src/index.ts';
 import { ana, bia, clock, DAY, exec, site, START, useSite } from './setup.ts';
 
@@ -118,6 +121,109 @@ describe('versions', () => {
       code: 'NOT_FOUND',
     });
     expect(await listVersions(bia(), current.id)).toEqual([]);
+    expect(await getSite(ana(), current.id)).toMatchObject({ status: 'draft' });
+  });
+
+  it('takes the site back to draft and keeps the versions, repeating without effect', async () => {
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await markVersionLive(ana(), current.id, 1);
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+
+    await unpublishSite(ana(), current.id, await assertCanUnpublish(ana(), current.id));
+    await unpublishSite(ana(), current.id, await assertCanUnpublish(ana(), current.id));
+
+    expect(await getSite(ana(), current.id)).toMatchObject({ status: 'draft' });
+    expect(await findLiveVersion(ana(), current.id)).toBeUndefined();
+    expect(await listVersions(ana(), current.id)).toMatchObject([{ version: 1, state: 'pending' }]);
+    await markVersionLive(ana(), current.id, 1);
+    expect(await getSite(ana(), current.id)).toMatchObject({ status: 'published' });
+  });
+
+  it('allows unpublishing a draft and refuses another owner', async () => {
+    await expect(assertCanUnpublish(ana(), current.id)).resolves.toBeUndefined();
+    await expect(assertCanUnpublish(bia(), current.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await markVersionLive(ana(), current.id, 1);
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+    const seen = await assertCanUnpublish(ana(), current.id);
+
+    await expect(unpublishSite(bia(), current.id, seen)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+
+    expect(await getSite(ana(), current.id)).toMatchObject({ status: 'published' });
+    expect(await findLiveVersion(ana(), current.id)).toMatchObject({ contentHash: HASH });
+  });
+
+  it('refuses to unpublish inside the cooldown of the last publication', async () => {
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await markVersionLive(ana(), current.id, 1);
+
+    await expect(assertCanUnpublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'UNPUBLISH_TOO_SOON',
+    });
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+    const seen = await assertCanUnpublish(ana(), current.id);
+    await unpublishSite(ana(), current.id, seen);
+    await markVersionLive(ana(), current.id, 1);
+
+    await expect(assertCanUnpublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'UNPUBLISH_TOO_SOON',
+    });
+  });
+
+  it('caps unpublishing per site and UTC day, then starts again the next day', async () => {
+    await reserveVersion(ana(), current.id, 1, HASH);
+    for (let cycle = 0; cycle < UNPUBLISH_DAILY_LIMIT; cycle += 1) {
+      await markVersionLive(ana(), current.id, 1);
+      clock.now += PUBLISH_COOLDOWN_MS + 1;
+      await unpublishSite(ana(), current.id, await assertCanUnpublish(ana(), current.id));
+    }
+    await markVersionLive(ana(), current.id, 1);
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+
+    await expect(assertCanUnpublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'UNPUBLISH_DAILY_LIMIT',
+    });
+    clock.now = START + DAY;
+
+    expect(await assertCanUnpublish(ana(), current.id)).toMatchObject({ version: 1 });
+  });
+
+  it('does not demote a publication that changed after it was seen', async () => {
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await markVersionLive(ana(), current.id, 1);
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+    const seen = await assertCanUnpublish(ana(), current.id);
+    await saveDraft(ana(), current.id, site, 1);
+    await reserveVersion(ana(), current.id, 2, 'b'.repeat(64));
+    await markVersionLive(ana(), current.id, 2);
+
+    await expect(unpublishSite(ana(), current.id, seen)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+
+    expect(await getSite(ana(), current.id)).toMatchObject({ status: 'published' });
+    expect(await findLiveVersion(ana(), current.id)).toMatchObject({ version: 2 });
+  });
+
+  it('demotes every live version when the newest one is the one seen', async () => {
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await markVersionLive(ana(), current.id, 1);
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+    await saveDraft(ana(), current.id, site, 1);
+    await reserveVersion(ana(), current.id, 2, 'b'.repeat(64));
+    await markVersionLive(ana(), current.id, 2);
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+
+    await unpublishSite(ana(), current.id, await assertCanUnpublish(ana(), current.id));
+
+    expect(await listVersions(ana(), current.id)).toMatchObject([
+      { version: 2, state: 'pending' },
+      { version: 1, state: 'pending' },
+    ]);
     expect(await getSite(ana(), current.id)).toMatchObject({ status: 'draft' });
   });
 
