@@ -26,6 +26,7 @@ export function NavNoticePanel({ locale, site, change, onDone }: Readonly<NavPan
   return (
     <div className={PANEL}>
       <Switch
+        large
         strong
         label={t(locale, 'navNoticeOn')}
         hint={t(locale, 'navNoticeHint')}
@@ -61,6 +62,7 @@ export function NavNoticePanel({ locale, site, change, onDone }: Readonly<NavPan
             }}
           />
           <Switch
+            large
             label={t(locale, 'navNoticeMarquee')}
             checked={announcement.marquee}
             onChange={(checked) => {
@@ -68,6 +70,7 @@ export function NavNoticePanel({ locale, site, change, onDone }: Readonly<NavPan
             }}
           />
           <Switch
+            large
             label={t(locale, 'navNoticeClosable')}
             checked={announcement.closable}
             onChange={(checked) => {

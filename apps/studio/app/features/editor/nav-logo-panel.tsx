@@ -39,8 +39,9 @@ export function NavLogoPanel({ locale, site, change }: Readonly<NavPanelProps>) 
   return (
     <div className={PANEL}>
       <ChoiceGrid<LogoKind | 'imagem'>
+        look="button"
+        showLabel
         label={t(locale, 'navLogoType')}
-        min={128}
         value={logo.type}
         options={TYPES.map(({ value, label, sample }) => ({
           value,
@@ -53,9 +54,9 @@ export function NavLogoPanel({ locale, site, change }: Readonly<NavPanelProps>) 
       />
       {logo.type === 'icone' ? (
         <ChoiceGrid<NonNullable<Logo['icon']>>
-          compact
+          look="icon"
+          showLabel
           label={t(locale, 'navLogoIconPick')}
-          min={38}
           value={logo.icon ?? 'onda'}
           options={LOGO_ICONS.map((icon) => ({
             value: icon,

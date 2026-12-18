@@ -119,7 +119,7 @@ export function PanelTabs({
             </svg>
           </button>
         </div>
-        <div className="p-4">
+        <div className="px-3.5 pt-3.5 pb-12">
           <TabPanels prefix={prefix} selected={selected} tabs={tabs} />
         </div>
       </aside>

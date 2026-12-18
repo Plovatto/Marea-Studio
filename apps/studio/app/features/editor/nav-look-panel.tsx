@@ -47,8 +47,9 @@ export function NavLookPanel(
   return (
     <div className={PANEL}>
       <ChoiceGrid<Nav['layout']>
+        look="button"
+        showLabel
         label={t(locale, 'navLayout')}
-        min={128}
         value={nav.layout}
         options={NAV_LAYOUTS.map((layout) => ({
           value: layout,
@@ -60,8 +61,9 @@ export function NavLookPanel(
         }}
       />
       <ChoiceGrid<Nav['style']>
+        look="card"
+        showLabel
         label={t(locale, 'navStyle')}
-        min={86}
         value={nav.style}
         options={NAV_STYLES.map((style) => ({
           value: style,
@@ -101,6 +103,7 @@ export function NavLookPanel(
         }}
       />
       <Switch
+        large
         label={t(locale, 'navShowButton')}
         hint={t(locale, 'navShowButtonHint')}
         checked={nav.showButton}
@@ -109,6 +112,7 @@ export function NavLookPanel(
         }}
       />
       <Switch
+        large
         label={t(locale, 'navSticky')}
         hint={t(locale, 'navStickyHint')}
         checked={nav.sticky}
@@ -117,6 +121,7 @@ export function NavLookPanel(
         }}
       />
       <Switch
+        large
         label={t(locale, 'navSocialSwitch')}
         hint={t(locale, 'navSocialHint')}
         checked={socialOpen || nav.social.length > 0}

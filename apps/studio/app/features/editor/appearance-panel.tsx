@@ -1,9 +1,21 @@
 import { StylePreview } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import { BUTTON_STYLES, CARD_STYLES, RADII, SIZES, type Site } from '@marea/schema';
-import { Checkbox, ChoiceGrid, ColorInput, Select } from '@marea/ui';
-import type { ReactNode } from 'react';
+import {
+  BUTTON_STYLES,
+  CARD_STYLES,
+  HEADING_WEIGHTS,
+  RADII,
+  SIZES,
+  TITLE_CASES,
+  TITLE_SIZES,
+  type Site,
+} from '@marea/schema';
+import { ChoiceGrid, ColorInput, OptionBar, Switch } from '@marea/ui';
+import { AccordionGroup } from './accordion-group.tsx';
+import { ColorSwatches } from './color-swatches.tsx';
 import { FontFields } from './font-fields.tsx';
+import type { AppearanceGroup, OpenGroups } from './layout-prefs.ts';
+import { ACCENTS, PAGE_BACKGROUNDS, SUPPORT_COLORS } from './palettes.ts';
 import { matchingReadyStyle, READY_STYLES, type ReadyStyleId } from './ready-styles.ts';
 
 const t = createTranslator(studio);
@@ -58,6 +70,25 @@ const CARD_KEYS = {
 
 const SIZE_KEYS = { p: 'sizeSmall', m: 'sizeMedium', g: 'sizeLarge' } as const;
 
+const TITLE_SIZE_KEYS = {
+  p: 'titleSizeP',
+  m: 'titleSizeM',
+  g: 'titleSizeG',
+  gg: 'titleSizeGG',
+} as const satisfies Record<Theme['titleSize'], string>;
+
+const WEIGHT_KEYS = {
+  300: 'weightThin',
+  400: 'weightNormal',
+  600: 'weightStrong',
+  800: 'weightExtra',
+} as const satisfies Record<Theme['headingWeight'], string>;
+
+const CASE_KEYS = {
+  normal: 'caseNormal',
+  upper: 'caseUpper',
+} as const satisfies Record<Theme['titleCase'], string>;
+
 const CORNER_KEYS = {
   0: 'cornersSquare',
   6: 'cornersSlight',
@@ -66,49 +97,102 @@ const CORNER_KEYS = {
   32: 'cornersVeryRound',
 } as const;
 
+const CORNER_ROUNDING = 2.2;
+
 interface AppearancePanelProps {
   locale: Locale;
   theme: Theme;
   i18n: Site['i18n'];
+  groups: OpenGroups;
+  onToggleGroup: (group: AppearanceGroup) => void;
   onChange: <Key extends keyof Theme>(key: Key, value: Theme[Key], editing?: string) => void;
   onReadyStyle: (id: ReadyStyleId) => void;
   onDone: () => void;
-}
-
-function Group({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-2 font-semibold">{title}</legend>
-      {children}
-    </fieldset>
-  );
 }
 
 export function AppearancePanel({
   locale,
   theme,
   i18n,
+  groups,
+  onToggleGroup,
   onChange,
   onReadyStyle,
   onDone,
 }: Readonly<AppearancePanelProps>) {
+  const group = (id: AppearanceGroup, title: string, hint?: string) => ({
+    title,
+    hint,
+    open: groups[id],
+    onToggle: () => {
+      onToggleGroup(id);
+    },
+  });
+  const previewText = {
+    title: t(locale, 'previewTitle'),
+    body: t(locale, 'previewBody'),
+    action: t(locale, 'previewAction'),
+  };
+
   return (
-    <div className="grid content-start gap-6" onBlur={onDone}>
-      <ChoiceGrid<ReadyStyleId | ''>
-        label={t(locale, 'readyStyles')}
-        value={matchingReadyStyle(theme) ?? ''}
-        options={READY_STYLES.map((entry) => ({
-          value: entry.id,
-          label: t(locale, READY_STYLE_KEYS[entry.id]),
-          preview: (
-            <StylePreview part="page" theme={{ ...theme, ...entry.theme, buttonSize: 'p' }} />
-          ),
-        }))}
-        onChange={(value) => {
-          if (value) onReadyStyle(value);
-        }}
-      />
-      <Group title={t(locale, 'groupColors')}>
+    <div className="flex flex-col gap-2.5" onBlur={onDone}>
+      <AccordionGroup {...group('kits', t(locale, 'readyStyles'), t(locale, 'readyStylesHint'))}>
+        <ChoiceGrid<ReadyStyleId | ''>
+          label={t(locale, 'readyStyles')}
+          look="kit"
+          value={matchingReadyStyle(theme) ?? ''}
+          options={READY_STYLES.map((entry) => ({
+            value: entry.id,
+            label: t(locale, READY_STYLE_KEYS[entry.id]),
+            preview: <StylePreview part="page" theme={{ ...theme, ...entry.theme }} />,
+          }))}
+          onChange={(value) => {
+            if (value) onReadyStyle(value);
+          }}
+        />
+      </AccordionGroup>
+      <AccordionGroup {...group('colors', t(locale, 'groupColors'))}>
+        <StylePreview part="colors" theme={theme} text={previewText} />
+        <ChoiceGrid<string>
+          label={t(locale, 'colorPage')}
+          look="swatch"
+          showLabel
+          value={
+            PAGE_BACKGROUNDS.find(
+              ([hex]) => hex.toLowerCase() === theme.pageBg.toLowerCase(),
+            )?.[0] ?? ''
+          }
+          options={PAGE_BACKGROUNDS.map(([hex, key]) => ({
+            value: hex,
+            label: t(locale, key),
+            preview: (
+              <span
+                className="block size-[26px] rounded-full shadow-[inset_0_0_0_1px_rgba(127,127,127,0.4)]"
+                style={{ background: hex }}
+              />
+            ),
+          }))}
+          onChange={(value) => {
+            onChange('pageBg', value);
+          }}
+        />
+        <ColorSwatches
+          label={t(locale, 'colorBrand')}
+          value={theme.accent}
+          options={ACCENTS.map(([value, key]) => ({ value, label: t(locale, key) }))}
+          onChange={(value) => {
+            onChange('accent', value);
+          }}
+        />
+        <ColorSwatches
+          label={t(locale, 'colorSupport')}
+          note={t(locale, 'colorSupportNote')}
+          value={theme.accent2}
+          options={SUPPORT_COLORS.map((value) => ({ value, label: value }))}
+          onChange={(value) => {
+            onChange('accent2', value);
+          }}
+        />
         {COLORS.map(([key, label]) => (
           <ColorInput
             key={key}
@@ -120,8 +204,10 @@ export function AppearancePanel({
             }}
           />
         ))}
-      </Group>
-      <Group title={t(locale, 'groupFonts')}>
+      </AccordionGroup>
+      <AccordionGroup
+        {...group('fonts', t(locale, 'groupFonts'), `${theme.fontHeading} + ${theme.fontBody}`)}
+      >
         <FontFields
           locale={locale}
           theme={theme}
@@ -130,23 +216,61 @@ export function AppearancePanel({
             onChange(key, font);
           }}
         />
-      </Group>
-      <Group title={t(locale, 'groupButtons')}>
+        <OptionBar<Theme['titleSize']>
+          label={t(locale, 'titleSize')}
+          value={theme.titleSize}
+          options={TITLE_SIZES.map((size) => ({
+            value: size,
+            label: t(locale, TITLE_SIZE_KEYS[size]),
+          }))}
+          onChange={(value) => {
+            onChange('titleSize', value);
+          }}
+        />
+        <OptionBar
+          label={t(locale, 'titleWeight')}
+          value={String(theme.headingWeight)}
+          options={HEADING_WEIGHTS.map((weight) => ({
+            value: String(weight),
+            label: t(locale, WEIGHT_KEYS[weight]),
+          }))}
+          onChange={(value) => {
+            const weight = HEADING_WEIGHTS.find((entry) => String(entry) === value);
+            if (weight !== undefined) onChange('headingWeight', weight);
+          }}
+        />
+        <OptionBar<Theme['titleCase']>
+          label={t(locale, 'titleCase')}
+          value={theme.titleCase}
+          options={TITLE_CASES.map((mode) => ({ value: mode, label: t(locale, CASE_KEYS[mode]) }))}
+          onChange={(value) => {
+            onChange('titleCase', value);
+          }}
+        />
+      </AccordionGroup>
+      <AccordionGroup
+        {...group('buttons', t(locale, 'groupButtons'), t(locale, STYLE_KEYS[theme.button]))}
+      >
         <ChoiceGrid<Theme['button']>
           label={t(locale, 'buttonStyle')}
+          look="button"
           value={theme.button}
           options={BUTTON_STYLES.map((style) => ({
             value: style,
             label: t(locale, STYLE_KEYS[style]),
             preview: (
-              <StylePreview part="button" theme={{ ...theme, button: style, buttonSize: 'p' }} />
+              <StylePreview
+                part="button"
+                theme={{ ...theme, button: style }}
+                text={{ action: t(locale, 'previewBuy') }}
+              />
             ),
           }))}
           onChange={(value) => {
             onChange('button', value);
           }}
         />
-        <Select<Theme['buttonSize']>
+        <OptionBar<Theme['buttonSize']>
           label={t(locale, 'buttonSize')}
           value={theme.buttonSize}
           options={SIZES.map((size) => ({ value: size, label: t(locale, SIZE_KEYS[size]) }))}
@@ -154,30 +278,53 @@ export function AppearancePanel({
             onChange('buttonSize', value);
           }}
         />
-        <Checkbox
-          label={t(locale, 'buttonUpper')}
-          checked={theme.buttonUpper}
+        <OptionBar
+          label={t(locale, 'buttonText')}
+          value={theme.buttonUpper ? 'upper' : 'normal'}
+          options={TITLE_CASES.map((mode) => ({ value: mode, label: t(locale, CASE_KEYS[mode]) }))}
           onChange={(value) => {
-            onChange('buttonUpper', value);
+            onChange('buttonUpper', value === 'upper');
           }}
         />
-        <Checkbox
+        <Switch
           label={t(locale, 'buttonArrow')}
           checked={theme.buttonArrow}
           onChange={(value) => {
             onChange('buttonArrow', value);
           }}
         />
-        <ChoiceGrid
-          label={t(locale, 'corners')}
+      </AccordionGroup>
+      <AccordionGroup
+        {...group('cards', t(locale, 'groupCards'), t(locale, CARD_KEYS[theme.card]))}
+      >
+        <p className="text-xs leading-[1.45] text-muted">{t(locale, 'cardsHint')}</p>
+        <ChoiceGrid<Theme['card']>
+          label={t(locale, 'cardStyle')}
+          look="card"
+          value={theme.card}
+          options={CARD_STYLES.map((style) => ({
+            value: style,
+            label: t(locale, CARD_KEYS[style]),
+            preview: <StylePreview part="card" theme={{ ...theme, card: style }} />,
+          }))}
+          onChange={(value) => {
+            onChange('card', value);
+          }}
+        />
+      </AccordionGroup>
+      <AccordionGroup {...group('corners', t(locale, 'corners'))}>
+        <ChoiceGrid<string>
+          label={t(locale, 'cornersLabel')}
+          look="shape"
+          showLabel
           value={String(theme.radius)}
           options={RADII.map((radius) => ({
             value: String(radius),
             label: t(locale, CORNER_KEYS[radius]),
             preview: (
-              <StylePreview
-                part="button"
-                theme={{ ...theme, button: 'solido', buttonSize: 'g', radius }}
+              <span
+                className="block size-[26px] border-2 border-current"
+                style={{ borderRadius: Math.round(radius / CORNER_ROUNDING) }}
               />
             ),
           }))}
@@ -186,19 +333,7 @@ export function AppearancePanel({
             if (radius !== undefined) onChange('radius', radius);
           }}
         />
-      </Group>
-      <ChoiceGrid<Theme['card']>
-        label={t(locale, 'cardStyle')}
-        value={theme.card}
-        options={CARD_STYLES.map((style) => ({
-          value: style,
-          label: t(locale, CARD_KEYS[style]),
-          preview: <StylePreview part="card" theme={{ ...theme, card: style }} />,
-        }))}
-        onChange={(value) => {
-          onChange('card', value);
-        }}
-      />
+      </AccordionGroup>
     </div>
   );
 }

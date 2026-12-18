@@ -1,11 +1,44 @@
 import { useId, type ReactNode } from 'react';
 import { RadioInput } from './radio-input.tsx';
 
+const LOOKS = {
+  kit: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-2',
+    tile: 'p-1.5',
+    label: 'px-0.5 text-left text-xs font-semibold',
+  },
+  button: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-1.5',
+    tile: 'p-1.5',
+    label: '',
+  },
+  card: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(86px,1fr))] gap-1.5',
+    tile: 'p-1.5',
+    label: 'text-[11px]',
+  },
+  swatch: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(62px,1fr))] gap-1.5',
+    tile: 'items-center px-1 py-2',
+    label: '',
+  },
+  icon: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(38px,1fr))] gap-1.5',
+    tile: 'h-10 items-center justify-center rounded-[10px] p-0 text-lg',
+    label: 'sr-only',
+  },
+  shape: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(50px,1fr))] gap-1.5',
+    tile: 'items-center px-1 py-2',
+    label: '',
+  },
+} as const;
+
 interface ChoiceGridProps<Value extends string> {
   label: string;
+  look: keyof typeof LOOKS;
+  showLabel?: boolean;
   value: NoInfer<Value>;
-  min?: number;
-  compact?: boolean;
   options: readonly {
     readonly value: Value;
     readonly label: string;
@@ -14,47 +47,32 @@ interface ChoiceGridProps<Value extends string> {
   onChange: (value: Value) => void;
 }
 
-const FOCUS = 'has-focus-visible:outline-2 has-focus-visible:outline-ink';
-
-const TILE = `cursor-pointer rounded-xl border-[1.5px] border-line bg-surface text-center text-[11.5px] font-medium text-text-2 has-checked:border-[#0e6e78] has-checked:bg-acbg has-checked:font-semibold has-checked:text-actx has-focus-visible:outline-offset-2 ${FOCUS}`;
-
 export function ChoiceGrid<Value extends string>({
   label,
+  look,
+  showLabel = false,
   value,
-  min,
-  compact,
   options,
   onChange,
 }: Readonly<ChoiceGridProps<Value>>) {
   const name = useId();
-  const tiles = min !== undefined;
+  const classes = LOOKS[look];
   return (
-    <fieldset className={tiles ? 'grid gap-4' : 'grid grid-cols-2 gap-2'}>
-      <legend
-        className={tiles ? 'mb-4 text-xs font-semibold text-text-2' : 'mb-2 text-sm font-medium'}
-      >
+    <fieldset>
+      <legend className={showLabel ? 'mb-2.5 text-xs font-semibold text-text-2' : 'sr-only'}>
         {label}
       </legend>
-      <div
-        className={tiles ? 'grid gap-1.5' : 'contents'}
-        style={
-          tiles
-            ? { gridTemplateColumns: `repeat(auto-fill, minmax(${String(min)}px, 1fr))` }
-            : undefined
-        }
-      >
+      <div className={`grid ${classes.grid}`}>
         {options.map((option) => (
           <label
             key={option.value}
-            className={
-              tiles
-                ? `${TILE} ${compact ? 'grid h-10 place-items-center rounded-[10px] text-lg' : 'flex w-full flex-col items-stretch gap-1.5 p-2'}`
-                : `grid cursor-pointer content-between gap-1 rounded-lg border-2 border-transparent p-1 text-center text-xs has-checked:border-actx ${FOCUS}`
-            }
+            className={`flex w-full cursor-pointer flex-col items-stretch gap-1.5 rounded-xl border-[1.5px] border-line bg-surface text-center text-[11.5px] font-medium text-text-2 has-checked:border-action has-checked:bg-acbg has-checked:font-semibold has-checked:text-actx has-focus-visible:outline-2 has-focus-visible:outline-ink ${classes.tile}`}
           >
             <RadioInput name={name} value={option.value} selected={value} onChange={onChange} />
-            <span aria-hidden="true">{option.preview}</span>
-            <span className={compact ? 'sr-only' : undefined}>{option.label}</span>
+            <span aria-hidden="true" className="block">
+              {option.preview}
+            </span>
+            <span className={classes.label}>{option.label}</span>
           </label>
         ))}
       </div>
