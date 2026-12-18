@@ -144,6 +144,36 @@ describe('publishing', () => {
     },
   );
 
+  it('refuses to save or publish an image from another site', async () => {
+    const { cookie, id } = await owner();
+    const foreign = `sites/${id.replace(/.$/, id.endsWith('0') ? '1' : '0')}/img/abcdefghij12.webp`;
+    const stolen = { ...site, meta: { ...site.meta, ogImage: foreign } };
+
+    const saved = await save(id, cookie, stolen, 1);
+    await DB.prepare('update site_drafts set json = ? where site_id = ?')
+      .bind(JSON.stringify(stolen), id)
+      .run();
+    const response = await publish(id, cookie);
+
+    expect(saved.status).toBe(400);
+    expect(response.status).toBe(400);
+    expect(await errorOf(response)).toBe('request.invalid');
+    expect(await versions()).toEqual([]);
+    expect(await published(id)).toBeUndefined();
+  });
+
+  it('answers not found to a site id that is not an id', async () => {
+    const { cookie } = await owner();
+
+    for (const bad of ['x', 'not-an-id', '0190b1c2-d3e4-4f50-8a6b-7c8d9e0f1a2b']) {
+      const response = await publish(bad, cookie);
+      expect(response.status).toBe(404);
+      expect(await errorOf(response)).toBe('site.not_found');
+      expect((await save(bad, cookie, site, 1)).status).toBe(404);
+      expect((await get(`/editar/${bad}`, cookie)).status).toBe(404);
+    }
+  });
+
   it('hides the site from another account and needs a session and the same origin', async () => {
     const { cookie, id } = await owner();
     const other = await signInByCode('bia@example.com');

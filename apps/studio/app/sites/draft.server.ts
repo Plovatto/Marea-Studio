@@ -4,7 +4,7 @@ import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { contextFor } from './context.server.ts';
-import { parseJson, refuse } from './json.server.ts';
+import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
 
 export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
@@ -13,7 +13,9 @@ const body = z.strictObject({ rev: revSchema, site: siteSchema });
 
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 
-export async function loadEditor(userId: string, siteId: string) {
+export async function loadEditor(userId: string, rawSiteId: string | undefined) {
+  const siteId = siteIdOf(rawSiteId);
+  if (!siteId) throw new Response(null, { status: 404 });
   const context = contextFor(userId);
   try {
     const { id, name, slug } = await getSite(context, siteId);
@@ -31,6 +33,7 @@ export async function loadEditor(userId: string, siteId: string) {
 const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode]>> = {
   NOT_FOUND: [404, 'site.not_found'],
   CONFLICT: [409, 'draft.conflict'],
+  FOREIGN_IMAGE: [400, 'request.invalid'],
 };
 
 async function save(userId: string, siteId: string, site: Site, rev: number) {
@@ -44,8 +47,14 @@ async function save(userId: string, siteId: string, site: Site, rev: number) {
   }
 }
 
-export async function saveFromRequest(request: Request, userId: string, siteId: string) {
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
+export async function saveFromRequest(
+  request: Request,
+  userId: string,
+  rawSiteId: string | undefined,
+) {
+  const siteId = siteIdOf(rawSiteId);
+  if (!siteId) return refuse(404, 'site.not_found');
+  if (declaredLength(request) > MAX_BODY_BYTES) {
     return refuse(413, 'draft.too_large');
   }
   const text = await request.text();

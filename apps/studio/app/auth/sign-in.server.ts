@@ -1,4 +1,4 @@
-import { consumeLimit } from '@marea/db';
+import { consumeDailyLimit, consumeLimit } from '@marea/db';
 import { loginCodeEmail } from '@marea/email';
 import type { ErrorCode } from '@marea/i18n';
 import { codeFor, failure, type Failure } from '@marea/worker-kit';
@@ -10,7 +10,6 @@ import { appEnv, emailSender, passesTurnstile } from './services.server.ts';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
@@ -53,7 +52,8 @@ async function sendCode(request: Request, address: string, token: string) {
     (await consume(`code:cooldown:${who}`, 1, MINUTE)) &&
     (await consume(`code:hour:${who}`, 5, HOUR));
   if (!allowed) return failure(429, { error: 'request.rate_limited' });
-  if (!(await consume('code:day', 90, DAY))) return failure(429, { error: 'code.daily_limit' });
+  if (!(await consumeDailyLimit(appEnv().DB, { key: 'code:day', max: 90, now: Date.now() })))
+    return failure(429, { error: 'code.daily_limit' });
 
   const code = await issueSignInCode(address);
   const locale = await resolveLocale(request, { email: address });

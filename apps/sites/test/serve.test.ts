@@ -137,8 +137,13 @@ describe('missing site', () => {
     expect(html).toContain('Site introuvable');
   });
 
-  it.each(['{', '{"schemaVersion":1}'])('answers 500 to the broken content %s', async (json) => {
-    const slug = `quebrado${String(json.length)}`;
+  it.each([
+    ['broken', '{'],
+    ['empty', '{"schemaVersion":1}'],
+    ['newer', JSON.stringify({ ...example, schemaVersion: 2 })],
+    ['older', JSON.stringify({ ...example, schemaVersion: 0 })],
+  ])('answers 500 to the %s content', async (name, json) => {
+    const slug = `quebrado${name}`;
     await publish(slug, json);
 
     const response = await visit(slug, { 'accept-language': 'en' });

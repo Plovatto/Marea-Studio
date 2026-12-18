@@ -13,4 +13,4 @@ export * from './enums.ts';
 export * from './font-glyphs.ts';
 export { LIMITS } from './limits.ts';
 export { sectionSchema } from './section.ts';
-export { hasVisibleSection, siteSchema, type Site } from './site.ts';
+export { hasVisibleSection, ownsImageKeys, siteSchema, type Site } from './site.ts';

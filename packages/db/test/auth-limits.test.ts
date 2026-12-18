@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { consumeLimit } from '../src/index.ts';
+import { consumeDailyLimit, consumeLimit } from '../src/index.ts';
 import { DB, START, useDatabase } from './setup.ts';
 
 useDatabase();
@@ -34,5 +34,26 @@ describe('auth limits', () => {
     const results = await Promise.all(Array.from({ length: 6 }, () => consume(START)));
 
     expect(results.filter(Boolean)).toHaveLength(2);
+  });
+});
+
+describe('daily auth limits', () => {
+  const day = (now: number) => consumeDailyLimit(DB, { key: 'd', max: 2, now });
+  const midnight = Date.parse('2026-03-10T00:00:00Z');
+
+  it('resets at 00:00 UTC, not 24 hours after the first call', async () => {
+    const late = midnight - 60_000;
+    expect([await day(late), await day(late), await day(late)]).toEqual([true, true, false]);
+
+    expect(await day(midnight)).toBe(true);
+    expect(await day(midnight)).toBe(true);
+    expect(await day(midnight)).toBe(false);
+  });
+
+  it('keeps counting until the end of the UTC day', async () => {
+    await day(midnight);
+    await day(midnight);
+
+    expect(await day(midnight + 23 * 3_600_000)).toBe(false);
   });
 });

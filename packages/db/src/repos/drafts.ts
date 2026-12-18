@@ -1,4 +1,4 @@
-import { type Site } from '@marea/schema';
+import { ownsImageKeys, type Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -24,7 +24,9 @@ export async function readDraft(context: Context, siteId: string) {
 
 export async function saveDraft(context: Context, siteId: string, site: Site, rev: number) {
   const expected = revSchema.parse(rev);
-  const json = JSON.stringify(migrate(site));
+  const valid = migrate(site);
+  if (!ownsImageKeys(valid, siteId)) throw new DbError('FOREIGN_IMAGE');
+  const json = JSON.stringify(valid);
   const result = await context.db
     .update(siteDrafts)
     .set({ json, rev: sql`${siteDrafts.rev} + 1`, updatedAt: context.now() })

@@ -1,6 +1,7 @@
 import { preloadFont } from '@marea/blocks';
 import { createTranslator, sites, type Locale } from '@marea/i18n';
-import { siteSchema, type Site } from '@marea/schema';
+import type { Site } from '@marea/schema';
+import { migrate } from '@marea/schema/migrations';
 import stylesUrl from '../../client/site.css?url';
 import clientUrl from '../../client/site.tsx?worker&url';
 import { escapeHtml, htmlDocument, jsonForScript } from './html.ts';
@@ -36,11 +37,11 @@ function meta(site: Site, address: string) {
 }
 
 export function sitePage(json: string, address: string) {
-  const site = siteSchema.parse(JSON.parse(json));
+  const site = migrate(JSON.parse(json));
   const lang = site.i18n.main;
   const script = `<script type="module" src="${escapeHtml(clientUrl)}"></script>`;
   const noscript = escapeHtml(t(lang, 'noscript'));
-  const data = jsonForScript(json);
+  const data = jsonForScript(JSON.stringify(site));
   return htmlDocument({
     lang,
     title: site.meta.title,

@@ -18,5 +18,6 @@ export {
   PUBLISH_DAILY_LIMIT,
   reserveVersion,
 } from './repos/versions.ts';
-export { authDatabase, consumeLimit } from './auth.ts';
+export { siteIdSchema } from './ids.ts';
+export { authDatabase, consumeDailyLimit, consumeLimit } from './auth.ts';
 export { findUserLocale, saveChosenLocale, saveDetectedLocale } from './repos/users.ts';

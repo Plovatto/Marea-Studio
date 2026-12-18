@@ -10,12 +10,18 @@ import {
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { sha256Hex } from '@marea/worker-kit';
-import { fontsMissingGlyphs, hasVisibleSection, publishedKey, type Site } from '@marea/schema';
+import {
+  fontsMissingGlyphs,
+  hasVisibleSection,
+  ownsImageKeys,
+  publishedKey,
+  type Site,
+} from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
 import { contextFor } from './context.server.ts';
-import { parseJson, refuse } from './json.server.ts';
+import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
 
 const KEPT_VERSIONS = 20;
 const MAX_PUBLISH_BYTES = 100;
@@ -25,6 +31,7 @@ const body = z.strictObject({ rev: revSchema });
 const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<string, number>?]>> = {
   NOT_FOUND: [404, 'site.not_found'],
   CONFLICT: [409, 'draft.conflict'],
+  FOREIGN_IMAGE: [400, 'request.invalid'],
   PUBLISH_TOO_SOON: [429, 'publish.too_soon'],
   PUBLISH_DAILY_LIMIT: [429, 'publish.daily_limit', { max: PUBLISH_DAILY_LIMIT }],
 };
@@ -61,6 +68,7 @@ async function upload(siteId: string, version: number, json: string) {
 async function publish(context: Context, siteId: string, rev: number) {
   const draft = await readDraft(context, siteId);
   if (draft.rev !== rev) return refuse(409, 'draft.conflict');
+  if (!ownsImageKeys(draft.site, siteId)) throw new DbError('FOREIGN_IMAGE');
   if (!hasVisibleSection(draft.site)) return refuse(422, 'publish.no_visible_section');
   if (fontsMissingGlyphs(draft.site).length > 0) {
     return refuse(422, 'publish.font_missing_glyphs');
@@ -77,7 +85,16 @@ async function publish(context: Context, siteId: string, rev: number) {
   return Response.json({ published: true });
 }
 
-export async function publishFromRequest(request: Request, userId: string, siteId: string) {
+export async function publishFromRequest(
+  request: Request,
+  userId: string,
+  rawSiteId: string | undefined,
+) {
+  const siteId = siteIdOf(rawSiteId);
+  if (!siteId) return refuse(404, 'site.not_found');
+  if (declaredLength(request) > MAX_PUBLISH_BYTES) {
+    return refuse(400, 'request.invalid');
+  }
   const text = await request.text();
   const parsed = body.safeParse(parseJson(text));
   if (text.length > MAX_PUBLISH_BYTES || !parsed.success) return refuse(400, 'request.invalid');

@@ -13,7 +13,7 @@ export const links = () => [
 ];
 
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
-  loadEditor(session.user.id, params.siteId ?? ''),
+  loadEditor(session.user.id, params.siteId),
 );
 
 export default function EditSite({ loaderData }: Route.ComponentProps) {
