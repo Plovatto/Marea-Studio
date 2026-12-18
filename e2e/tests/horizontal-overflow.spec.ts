@@ -4,6 +4,8 @@ import { createSite, signIn, ui } from '../support/studio.ts';
 
 const templateText = createTranslator(templates);
 
+test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
+
 const LONG_WORD = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenabzeichen';
 
 async function expectNoHorizontalScroll(page: Page, width: number) {

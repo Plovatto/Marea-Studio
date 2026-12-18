@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { PANEL_BIG_STEP, PANEL_STEP, type PanelRange } from './layout-prefs.ts';
 
 interface PanelResizerProps {
@@ -11,6 +11,12 @@ interface PanelResizerProps {
 }
 
 const SIGN = { left: 1, right: -1 } as const;
+
+const panelOf = (handle: Element | null, side: 'left' | 'right') =>
+  side === 'left' ? handle?.previousElementSibling : handle?.nextElementSibling;
+
+const drawnWidth = (panel: Element | null | undefined) =>
+  Math.round(panel?.getBoundingClientRect().width ?? 0);
 
 function keyboardWidth(key: string, width: number, big: boolean, range: PanelRange, sign: number) {
   const step = (big ? PANEL_BIG_STEP : PANEL_STEP) * sign;
@@ -29,10 +35,27 @@ export function PanelResizer({
   onReset,
 }: Readonly<PanelResizerProps>) {
   const start = useRef<{ x: number; width: number; last: number } | null>(null);
+  const handle = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState(0);
   const sign = SIGN[side];
+  const current = drawn > 0 ? Math.min(width, drawn) : width;
+
+  useEffect(() => {
+    const panel = panelOf(handle.current, side);
+    if (!panel) return;
+    const measure = () => {
+      setDrawn(drawnWidth(panel));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+    };
+  }, [side]);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const next = keyboardWidth(event.key, width, event.shiftKey, range, sign);
+    const next = keyboardWidth(event.key, current, event.shiftKey, range, sign);
     if (next === undefined) return;
     event.preventDefault();
     onResize(next, true);
@@ -41,12 +64,8 @@ export function PanelResizer({
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault();
-    const handle = event.currentTarget;
-    handle.setPointerCapture(event.pointerId);
-    const panel = side === 'left' ? handle.previousElementSibling : handle.nextElementSibling;
-    const drawn = panel ? Math.round(panel.getBoundingClientRect().width) : 0;
-    const from = drawn > 0 ? Math.min(width, drawn) : width;
-    start.current = { x: event.clientX, width: from, last: width };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    start.current = { x: event.clientX, width: current, last: width };
   };
 
   const onPointerMove = (event: PointerEvent) => {
@@ -64,10 +83,11 @@ export function PanelResizer({
 
   return (
     <div
+      ref={handle}
       role="separator"
       aria-orientation="vertical"
       aria-label={label}
-      aria-valuenow={width}
+      aria-valuenow={current}
       aria-valuemin={range.min}
       aria-valuemax={range.max}
       tabIndex={0}
