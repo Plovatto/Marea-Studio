@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { RadioInput } from './radio-input.tsx';
 
 interface ChoiceGridProps<Value extends string> {
   label: string;
@@ -26,16 +27,7 @@ export function ChoiceGrid<Value extends string>({
           key={option.value}
           className="grid cursor-pointer content-between gap-1 rounded-lg border-2 border-transparent p-1 text-center text-xs has-checked:border-action has-focus-visible:outline-2 has-focus-visible:outline-ink"
         >
-          <input
-            type="radio"
-            className="sr-only"
-            name={name}
-            value={option.value}
-            checked={option.value === value}
-            onChange={() => {
-              onChange(option.value);
-            }}
-          />
+          <RadioInput name={name} value={option.value} selected={value} onChange={onChange} />
           <span aria-hidden="true">{option.preview}</span>
           {option.label}
         </label>

@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Editor: drag or keyboard resize of the left panel, collapse and expand, light, dark or system editor theme, and a desktop, tablet and phone preview width, all in 12 languages.
 - Nine ready styles in the Appearance tab change colors, fonts, heading weight, button, card and corners in one click and one undo step.
 - Button style, card style and corners are picked from visual catalogs in the Appearance tab, each option drawn with the site's own colors and fonts.
 - End-to-end test in CI (`pnpm e2e`, Playwright): sign in with an e-mail code, create a site, edit a title, change and undo a color, publish and open the site at `<slug>.localhost`; deploys wait for it.

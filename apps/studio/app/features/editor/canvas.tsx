@@ -6,9 +6,10 @@ interface CanvasProps {
   site: Site;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  width?: number | undefined;
 }
 
-export function Canvas({ site, selectedId, onSelect }: Readonly<CanvasProps>) {
+export function Canvas({ site, selectedId, onSelect, width }: Readonly<CanvasProps>) {
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +32,9 @@ export function Canvas({ site, selectedId, onSelect }: Readonly<CanvasProps>) {
       onClickCapture={pick}
       className="min-h-0 overflow-auto [&_[data-selected]]:-outline-offset-4 [&_[data-selected]]:outline-4 [&_[data-selected]]:outline-action [&_[data-selected]]:outline-solid"
     >
-      {renderSite(site, site.i18n.main)}
+      <div data-testid="frame" className="mx-auto max-w-full" style={{ width }}>
+        {renderSite(site, site.i18n.main)}
+      </div>
     </div>
   );
 }

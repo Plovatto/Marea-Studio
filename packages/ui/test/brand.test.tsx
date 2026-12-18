@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MareaLogo } from '../src/index.ts';
 import theme from '../src/theme.css?raw';
-import { dark, light, type ThemeColors } from '../src/tokens.ts';
+import { dark, light } from '../src/tokens.ts';
 
 afterEach(cleanup);
 
@@ -19,15 +19,18 @@ function contrast(first: string, second: string) {
   return (high + 0.05) / (low + 0.05);
 }
 
-const declarations = (colors: ThemeColors) =>
-  Object.entries(colors).map(([name, hex]) => `--marea-${name}: ${hex.toLowerCase()};`);
+const declaration = (name: keyof typeof light) =>
+  light[name] === dark[name]
+    ? `--marea-${name}: ${light[name].toLowerCase()};`
+    : `--marea-${name}: light-dark(${light[name].toLowerCase()}, ${dark[name].toLowerCase()});`;
 
 describe('theme', () => {
-  const [lightCss = '', darkCss = ''] = theme.split('@media (prefers-color-scheme: dark)');
-
-  it('declares the light tokens and switches to the dark ones with the system', () => {
-    for (const line of declarations(light)) expect(lightCss).toContain(line);
-    for (const line of declarations(dark)) expect(darkCss).toContain(line);
+  it('declares each token once, following the system unless the editor forces a theme', () => {
+    for (const name of Object.keys(light) as (keyof typeof light)[]) {
+      expect(theme).toContain(declaration(name));
+    }
+    expect(theme).toContain(":root[data-theme='light'] {\n  color-scheme: light;");
+    expect(theme).toContain(":root[data-theme='dark'] {\n  color-scheme: dark;");
   });
 
   it.each([

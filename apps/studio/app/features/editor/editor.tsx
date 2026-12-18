@@ -6,7 +6,6 @@ import { useStore } from 'zustand';
 import { createSection } from '../../lib/sections.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
-import { Canvas } from './canvas.tsx';
 import { Inspector } from './inspector.tsx';
 import {
   addSection,
@@ -17,13 +16,18 @@ import {
   setTheme,
   toggleHidden,
 } from './ops.ts';
+import { panelColumns } from './layout-prefs.ts';
+import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
+import { Preview } from './preview.tsx';
 import { PublishControls } from './publish-controls.tsx';
 import type { Publication, Publish } from './publish.ts';
 import { applyReadyStyle } from './ready-styles.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
+import { ThemeSwitch } from './theme-switch.tsx';
 import { useAutosave } from './use-autosave.ts';
+import { useEditorTheme, usePanelLayout } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
 
 const t = createTranslator(studio);
@@ -57,6 +61,8 @@ export function Editor(props: Readonly<EditorProps>) {
   const { status, settle } = useAutosave(store, rev, send);
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
+  const layout = usePanelLayout();
+  const editorTheme = useEditorTheme();
 
   const move = (id: string, to: number) => {
     change((current) => moveSection(current, id, to));
@@ -124,6 +130,16 @@ export function Editor(props: Readonly<EditorProps>) {
           <Button
             size="sm"
             variant="secondary"
+            aria-expanded={!layout.collapsed}
+            aria-controls="left-panel"
+            onClick={layout.toggle}
+          >
+            {t(locale, layout.collapsed ? 'expandPanel' : 'collapsePanel')}
+          </Button>
+          <ThemeSwitch locale={locale} theme={editorTheme.theme} onChange={editorTheme.setTheme} />
+          <Button
+            size="sm"
+            variant="secondary"
             disabled={history.pastStates.length === 0}
             onClick={() => {
               history.undo();
@@ -152,70 +168,90 @@ export function Editor(props: Readonly<EditorProps>) {
           />
         </header>
         <div
-          className={`grid min-h-0 ${selected ? 'grid-cols-[16rem_1fr_20rem] xl:grid-cols-[20rem_1fr_22rem]' : 'grid-cols-[20rem_1fr]'}`}
+          className="grid min-h-0"
+          style={{
+            gridTemplateColumns: panelColumns(
+              layout.collapsed,
+              layout.width,
+              selected !== undefined,
+            ),
+          }}
         >
-          <aside className="min-h-0 overflow-auto border-r border-line p-4">
-            {status === 'conflict' || status === 'failed' || status === 'signedOut' ? (
-              <div role="alert" className="mb-4 grid gap-2 rounded-lg border-2 border-ink p-3">
-                <p className="text-sm">
-                  {status === 'conflict'
-                    ? translateError(locale, 'draft.conflict')
-                    : t(locale, STATUS_KEYS[status])}
+          <div className="relative min-h-0">
+            <aside
+              id="left-panel"
+              hidden={layout.collapsed}
+              className="h-full min-h-0 overflow-auto border-r border-line p-4"
+            >
+              {status === 'conflict' || status === 'failed' || status === 'signedOut' ? (
+                <div role="alert" className="mb-4 grid gap-2 rounded-lg border-2 border-ink p-3">
+                  <p className="text-sm">
+                    {status === 'conflict'
+                      ? translateError(locale, 'draft.conflict')
+                      : t(locale, STATUS_KEYS[status])}
+                  </p>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      window.location.reload();
+                    }}
+                  >
+                    {t(locale, 'reload')}
+                  </Button>
+                </div>
+              ) : null}
+              {full ? (
+                <p role="alert" className="mb-4 rounded-lg border-2 border-ink p-3 text-sm">
+                  {t(locale, 'siteFull')}
                 </p>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    window.location.reload();
-                  }}
-                >
-                  {t(locale, 'reload')}
-                </Button>
-              </div>
-            ) : null}
-            {full ? (
-              <p role="alert" className="mb-4 rounded-lg border-2 border-ink p-3 text-sm">
-                {t(locale, 'siteFull')}
-              </p>
-            ) : null}
-            <PanelTabs
-              label={t(locale, 'panels')}
-              selected={tab}
-              onSelect={setTab}
-              tabs={[
-                {
-                  id: 'page',
-                  label: t(locale, 'tabPage'),
-                  content: (
-                    <SectionList
-                      locale={locale}
-                      sections={site.sections}
-                      selectedId={selectedId}
-                      actions={actions}
-                    />
-                  ),
-                },
-                {
-                  id: 'appearance',
-                  label: t(locale, 'tabAppearance'),
-                  content: (
-                    <AppearancePanel
-                      locale={locale}
-                      theme={site.theme}
-                      i18n={site.i18n}
-                      onChange={(key, value, editing) => {
-                        change((current) => setTheme(current, key, value), editing);
-                      }}
-                      onReadyStyle={(id) => {
-                        change((current) => applyReadyStyle(current, id));
-                      }}
-                      onDone={endEdit}
-                    />
-                  ),
-                },
-              ]}
-            />
-          </aside>
-          <Canvas site={site} selectedId={selectedId} onSelect={select} />
+              ) : null}
+              <PanelTabs
+                label={t(locale, 'panels')}
+                selected={tab}
+                onSelect={setTab}
+                tabs={[
+                  {
+                    id: 'page',
+                    label: t(locale, 'tabPage'),
+                    content: (
+                      <SectionList
+                        locale={locale}
+                        sections={site.sections}
+                        selectedId={selectedId}
+                        actions={actions}
+                      />
+                    ),
+                  },
+                  {
+                    id: 'appearance',
+                    label: t(locale, 'tabAppearance'),
+                    content: (
+                      <AppearancePanel
+                        locale={locale}
+                        theme={site.theme}
+                        i18n={site.i18n}
+                        onChange={(key, value, editing) => {
+                          change((current) => setTheme(current, key, value), editing);
+                        }}
+                        onReadyStyle={(id) => {
+                          change((current) => applyReadyStyle(current, id));
+                        }}
+                        onDone={endEdit}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </aside>
+            {layout.collapsed ? null : (
+              <PanelResizer
+                label={t(locale, 'panelWidth')}
+                width={layout.width}
+                onResize={layout.setWidth}
+              />
+            )}
+          </div>
+          <Preview locale={locale} site={site} selectedId={selectedId} onSelect={select} />
           {selected ? (
             <aside className="min-h-0 overflow-auto border-l border-line p-4">
               <Inspector
