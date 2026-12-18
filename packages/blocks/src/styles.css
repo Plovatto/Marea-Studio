@@ -869,8 +869,6 @@ h2.mb-title {
 }
 
 .mb-brand {
-  min-width: 0;
-  max-width: 100%;
   color: inherit;
   text-decoration: none;
 }
@@ -1114,6 +1112,10 @@ h2.mb-title {
     display: flex;
   }
 
+  .mb-brand:not(:has(.mb-logo-img)) {
+    min-width: 0;
+  }
+
   .mb-nav-social,
   .mb-nav-links > [data-show='pc'],
   .mb-nav-cta[data-show='pc'] {
@@ -1169,13 +1171,8 @@ h2.mb-title {
     display: none;
   }
 
-  .mb-nav-links {
-    flex-wrap: wrap;
-    row-gap: 8px;
-  }
-
-  .mb-nav-right {
-    flex: none;
+  .mb-nav {
+    overflow-x: clip;
   }
 
   .mb-nav-links > [data-show='cel'],

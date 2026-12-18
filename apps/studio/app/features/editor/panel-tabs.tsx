@@ -1,5 +1,5 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { LEFT_PANEL, panelFlex } from './layout-prefs.ts';
+import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { TOOL_RAIL } from './layout-prefs.ts';
 import { tabAttributes, TabPanels } from './tab-parts.tsx';
 
 interface PanelTabsProps {
@@ -16,7 +16,7 @@ interface PanelTabsProps {
   onSelect: (id: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  width: number;
+  style: CSSProperties;
 }
 
 function nextIndex(key: string, index: number, total: number) {
@@ -34,7 +34,7 @@ export function PanelTabs({
   onSelect,
   open,
   onOpenChange,
-  width,
+  style,
 }: Readonly<PanelTabsProps>) {
   const prefix = useId();
   const list = useRef<HTMLDivElement>(null);
@@ -66,7 +66,8 @@ export function PanelTabs({
         role="tablist"
         aria-label={label}
         aria-orientation="vertical"
-        className="flex w-[78px] flex-none flex-col items-center gap-1 border-r border-line bg-surface px-[7px] py-3"
+        style={{ width: TOOL_RAIL }}
+        className="flex flex-none flex-col items-center gap-1 border-r border-line bg-surface px-[7px] py-3"
       >
         {tabs.map((tab, index) => (
           <button
@@ -89,7 +90,7 @@ export function PanelTabs({
       <aside
         id="left-panel"
         hidden={!open}
-        style={panelFlex(width, LEFT_PANEL)}
+        style={style}
         className="relative min-h-0 overflow-x-hidden overflow-y-auto border-r border-line bg-panel"
       >
         <div className="sticky top-0 z-[3] flex items-start justify-between gap-2.5 border-b border-line bg-panel/94 pt-4 pr-3.5 pb-3 pl-[18px] backdrop-blur-sm">

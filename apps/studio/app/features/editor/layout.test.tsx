@@ -3,12 +3,15 @@ import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  CANVAS_MIN,
   CLOSED_KEY,
   DEVICE_WIDTHS,
   LEFT_PANEL,
   RIGHT_PANEL,
+  TOOL_RAIL,
   clampWidth,
   frameZoom,
+  panelStyles,
   parseClosed,
   parseWidth,
 } from './layout-prefs.ts';
@@ -70,6 +73,22 @@ describe('stored values', () => {
     expect(chosenUiTheme(`${UI_THEME_COOKIE}=neon`)).toBeNull();
     expect(chosenUiTheme(null)).toBeNull();
     expect(uiThemeCookie('dark')).toContain('Secure');
+  });
+
+  it('lets the panels give up their share of the room beside a canvas that fits the frame', () => {
+    const left = { width: 332, range: LEFT_PANEL };
+    const right = { width: 340, range: RIGHT_PANEL };
+    expect(CANVAS_MIN).toBe(412);
+    expect(frameZoom('desktop', CANVAS_MIN) * DEVICE_WIDTHS.desktop).toBeCloseTo(360, 5);
+    expect(TOOL_RAIL + CANVAS_MIN).toBe(490);
+    expect(panelStyles(left, right, { left: true, right: true }).left).toEqual({
+      flex: '0 0 332px',
+      minWidth: 240,
+      maxWidth: 'max(240px, min(calc((100% - 490px) * 0.494), calc(100% - 490px - 280px)))',
+    });
+    expect(panelStyles(left, right, { left: false, right: true }).right.maxWidth).toBe(
+      'max(280px, min(calc((100% - 490px) * 1), calc(100% - 490px - 0px)))',
+    );
   });
 
   it('keeps the frame at its nominal width and only scales it', () => {
@@ -327,8 +346,8 @@ describe('mockup details', () => {
 
     const left = found(document.querySelector('aside')).style;
     const right = found(document.querySelectorAll('aside')[1]).style;
-    expect([left.flex, left.minWidth]).toEqual(['0 1 332px', '240px']);
-    expect([right.flex, right.minWidth]).toEqual(['0 1 340px', '280px']);
+    expect([left.flex, left.minWidth]).toEqual(['0 0 332px', '240px']);
+    expect([right.flex, right.minWidth]).toEqual(['0 0 340px', '280px']);
     expect(screen.getByTestId('canvas').className).toContain('outline-[#0e6e78]');
   });
 
@@ -392,7 +411,7 @@ describe('hydration', () => {
     });
 
     expect(error).not.toHaveBeenCalled();
-    expect(markup).toContain('flex:0 1 332px');
+    expect(markup).toContain('flex:0 0 332px');
     expect(within(container).queryByRole('separator', { name: 'Largura do painel' })).toBeNull();
   });
 });

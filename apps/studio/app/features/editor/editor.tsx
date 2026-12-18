@@ -23,7 +23,7 @@ import {
   setTheme,
   toggleHidden,
 } from './ops.ts';
-import { LEFT_PANEL, panelFlex, RIGHT_PANEL, type Device } from './layout-prefs.ts';
+import { CANVAS_MIN, LEFT_PANEL, panelStyles, RIGHT_PANEL, type Device } from './layout-prefs.ts';
 import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
 import { PublishControls } from './publish-controls.tsx';
@@ -112,6 +112,12 @@ export function Editor(props: Readonly<EditorProps>) {
   const left = usePanelWidth(LEFT_PANEL);
   const right = usePanelWidth(RIGHT_PANEL);
   const panel = usePanelOpen();
+  const inspecting = Boolean(selected) || menuSelected;
+  const sizes = panelStyles(
+    { width: left.width, range: LEFT_PANEL },
+    { width: right.width, range: RIGHT_PANEL },
+    { left: panel.open, right: inspecting },
+  );
   const groups = useOpenGroups();
   const uiTheme = useUiTheme(props.uiTheme);
   const [device, setDevice] = useState<Device>('desktop');
@@ -275,7 +281,7 @@ export function Editor(props: Readonly<EditorProps>) {
             onSelect={setTab}
             open={panel.open}
             onOpenChange={panel.setOpen}
-            width={left.width}
+            style={sizes.left}
             tabs={[
               {
                 id: 'page',
@@ -328,7 +334,10 @@ export function Editor(props: Readonly<EditorProps>) {
               onReset={left.reset}
             />
           ) : null}
-          <div className="relative flex min-w-0 flex-[999_1_560px] flex-col">
+          <div
+            style={{ minWidth: CANVAS_MIN }}
+            className="relative flex flex-[999_1_560px] flex-col"
+          >
             {panel.open ? null : (
               <span className="absolute top-4 left-4 z-[12] rounded-[9px] bg-surface/94 px-2.5 py-1.5 text-xs text-muted">
                 {t(locale, 'pickTool')}
@@ -353,7 +362,7 @@ export function Editor(props: Readonly<EditorProps>) {
             />
             <Toast message={toast.message} />
           </div>
-          {selected || menuSelected ? (
+          {inspecting ? (
             <>
               <PanelResizer
                 label={t(locale, 'inspectorWidth')}
@@ -364,7 +373,7 @@ export function Editor(props: Readonly<EditorProps>) {
                 onReset={right.reset}
               />
               <aside
-                style={panelFlex(right.width, RIGHT_PANEL)}
+                style={sizes.right}
                 className="min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
               >
                 {selected ? (

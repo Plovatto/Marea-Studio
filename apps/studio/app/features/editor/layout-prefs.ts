@@ -91,9 +91,33 @@ export function parseWidth(raw: string | null, range: PanelRange) {
   return value >= range.min && value <= range.max ? value : range.fallback;
 }
 
-export const panelFlex = (width: number, range: PanelRange) => ({
-  flex: `0 1 ${String(width)}px`,
-  minWidth: range.min,
+export const TOOL_RAIL = 78;
+export const CANVAS_MIN = Math.ceil(MIN_ZOOM * DEVICE_WIDTHS.desktop) + FRAME_MARGIN;
+
+interface PanelSize {
+  readonly width: number;
+  readonly range: PanelRange;
+}
+
+function panelStyle(panel: PanelSize, others: readonly PanelSize[]) {
+  const total = others.reduce((sum, other) => sum + other.width, panel.width);
+  const share = String(Math.floor((panel.width / total) * 10_000) / 10_000);
+  const reserved = others.reduce((sum, other) => sum + other.range.min, 0);
+  const room = `100% - ${String(TOOL_RAIL + CANVAS_MIN)}px`;
+  return {
+    flex: `0 0 ${String(panel.width)}px`,
+    minWidth: panel.range.min,
+    maxWidth: `max(${String(panel.range.min)}px, min(calc((${room}) * ${share}), calc(${room} - ${String(reserved)}px)))`,
+  };
+}
+
+export const panelStyles = (
+  left: PanelSize,
+  right: PanelSize,
+  shown: Readonly<Record<'left' | 'right', boolean>>,
+) => ({
+  left: panelStyle(left, shown.right ? [right] : []),
+  right: panelStyle(right, shown.left ? [left] : []),
 });
 
 export const parseClosed = (raw: string | null) => raw === 'true';

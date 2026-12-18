@@ -41,8 +41,12 @@ export function PanelResizer({
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    start.current = { x: event.clientX, width, last: width };
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    const panel = side === 'left' ? handle.previousElementSibling : handle.nextElementSibling;
+    const drawn = panel ? Math.round(panel.getBoundingClientRect().width) : 0;
+    const from = drawn > 0 ? Math.min(width, drawn) : width;
+    start.current = { x: event.clientX, width: from, last: width };
   };
 
   const onPointerMove = (event: PointerEvent) => {

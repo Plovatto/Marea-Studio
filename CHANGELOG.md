@@ -6,9 +6,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
-- The editor no longer scrolls sideways: the page grid stays as wide as the window instead of growing to the preview frame, the side panels give up width (down to their minimum) when the window is narrow, the preview frame stays reachable from its left edge when it is wider than the canvas, and option groups in the Appearance tab no longer cut off their chip rows.
+- The editor no longer scrolls sideways: the page grid stays as wide as the window instead of growing to the preview frame, the side panels keep their chosen width while the canvas has room for the whole preview frame and otherwise give up width (down to their minimum) so the canvas keeps at least 412 px, the preview frame stays reachable from its left edge when it is wider than the canvas, dragging a narrowed panel starts from its drawn width, the settings tab strip has the mockup's thin scrollbar, and option groups in the Appearance tab no longer cut off their chip rows or long font pair names.
 - Long site names, section names and e-mail addresses wrap instead of widening the site list and the section list.
-- Published pages no longer scroll sideways with many or long top menu links, or a long brand name: links wrap on wide screens, the brand shrinks with an ellipsis and the menu button keeps its width.
+- Published pages no longer scroll sideways with very long top menu links or brand names: menus that fit look exactly as before, a menu wider than the screen is cut at its own edge on wide screens, and on phones a text brand shrinks with an ellipsis (image logos keep their size).
 - The daily cap of 90 sign-in e-mails now resets at 00:00 UTC instead of rolling over 24 hours, so at most 90 leave per UTC day.
 - Published pages migrate the stored document before rendering and inline the validated copy; unknown schema versions answer the error page.
 - Publishing refuses an oversized body by its declared length before reading it.
