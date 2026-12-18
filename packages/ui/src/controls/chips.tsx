@@ -1,0 +1,32 @@
+interface ChipsProps {
+  label: string;
+  value: string | undefined;
+  options: readonly { readonly value: string; readonly label: string }[];
+  onChange: (value: string | undefined) => void;
+}
+
+export function Chips({ label, value, options, onChange }: Readonly<ChipsProps>) {
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-2 text-xs font-semibold text-text-2">{label}</legend>
+      <div className="flex gap-[5px] overflow-x-auto pb-0.5">
+        {options.map((option) => {
+          const on = option.value === value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                onChange(on ? undefined : option.value);
+              }}
+              className="flex-none rounded-full border border-line bg-surface px-[11px] py-1.5 text-[12.5px] font-medium whitespace-nowrap text-text-2 aria-pressed:border-[#0e6e78] aria-pressed:bg-acbg aria-pressed:font-semibold aria-pressed:text-actx focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}

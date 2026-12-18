@@ -1,8 +1,8 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
-import { Checkbox, Segmented } from '@marea/ui';
-import { NavText, textAt } from './nav-fields.tsx';
-import { setNav } from './nav-ops.ts';
+import { Switch } from '@marea/ui';
+import { NavText, PANEL, SegmentedField, textAt } from './nav-fields.tsx';
+import { setAnnouncementOn, setNav } from './nav-ops.ts';
 import type { NavPanelProps } from './nav-props.ts';
 
 const t = createTranslator(studio);
@@ -20,59 +20,62 @@ export function NavNoticePanel({ locale, site, change, onDone }: Readonly<NavPan
     dark: DARK,
   };
   const current = (Object.keys(colors) as Swatch[]).find((id) => colors[id] === announcement.color);
-  const empty = announcement.text === '';
-  const set = (key: 'on' | 'closable' | 'marquee', value: boolean) => {
+  const set = (key: 'closable' | 'marquee', value: boolean) => {
     change((state) => setNav(state, ['announcement', key], value));
   };
   return (
-    <div className="grid content-start gap-4">
-      <Checkbox
+    <div className={PANEL}>
+      <Switch
+        strong
         label={t(locale, 'navNoticeOn')}
+        hint={t(locale, 'navNoticeHint')}
         checked={announcement.on}
         onChange={(checked) => {
-          set('on', checked);
+          change((state) => setAnnouncementOn(state, checked, t(locale, 'navNoticeDefault')));
         }}
       />
-      <NavText
-        locale={locale}
-        label={t(locale, 'navNoticeText')}
-        value={announcement.text}
-        editing="nav.announcement.text"
-        min={announcement.on ? 1 : 0}
-        max={LIMITS.announcement}
-        update={textAt(['announcement', 'text'])}
-        change={change}
-        onDone={onDone}
-      />
-      {empty && !announcement.on ? (
-        <p className="text-sm">{t(locale, 'navNoticeNeedsText')}</p>
+      {announcement.on ? (
+        <>
+          <NavText
+            locale={locale}
+            label={t(locale, 'navNoticeText')}
+            value={announcement.text}
+            editing="nav.announcement.text"
+            min={1}
+            max={LIMITS.announcement}
+            update={textAt(['announcement', 'text'])}
+            change={change}
+            onDone={onDone}
+          />
+          <SegmentedField<Swatch | ''>
+            label={t(locale, 'navNoticeColor')}
+            value={current ?? ''}
+            options={[
+              { value: 'brand', label: t(locale, 'navNoticeBrand') },
+              { value: 'support', label: t(locale, 'navNoticeSupport') },
+              { value: 'dark', label: t(locale, 'navNoticeDark') },
+            ]}
+            onChange={(id) => {
+              if (id !== '')
+                change((state) => setNav(state, ['announcement', 'color'], colors[id]));
+            }}
+          />
+          <Switch
+            label={t(locale, 'navNoticeMarquee')}
+            checked={announcement.marquee}
+            onChange={(checked) => {
+              set('marquee', checked);
+            }}
+          />
+          <Switch
+            label={t(locale, 'navNoticeClosable')}
+            checked={announcement.closable}
+            onChange={(checked) => {
+              set('closable', checked);
+            }}
+          />
+        </>
       ) : null}
-      <Segmented<Swatch | ''>
-        label={t(locale, 'navNoticeColor')}
-        value={current ?? ''}
-        options={[
-          { value: 'brand', label: t(locale, 'navNoticeBrand') },
-          { value: 'support', label: t(locale, 'navNoticeSupport') },
-          { value: 'dark', label: t(locale, 'navNoticeDark') },
-        ]}
-        onChange={(id) => {
-          if (id !== '') change((state) => setNav(state, ['announcement', 'color'], colors[id]));
-        }}
-      />
-      <Checkbox
-        label={t(locale, 'navNoticeMarquee')}
-        checked={announcement.marquee}
-        onChange={(checked) => {
-          set('marquee', checked);
-        }}
-      />
-      <Checkbox
-        label={t(locale, 'navNoticeClosable')}
-        checked={announcement.closable}
-        onChange={(checked) => {
-          set('closable', checked);
-        }}
-      />
     </div>
   );
 }

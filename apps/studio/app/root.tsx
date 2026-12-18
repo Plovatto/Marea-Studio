@@ -4,21 +4,27 @@ import { Links, Meta, Scripts, ScrollRestoration, type LoaderFunctionArgs } from
 import { getAuth } from './auth/auth.server.ts';
 import { guarded } from './auth/guard.server.ts';
 import { useLocale } from './components/use-locale.ts';
+import { useUiThemeChoice } from './components/use-ui-theme.ts';
 import { resolveLocale } from './i18n/locale.server.ts';
+import { chosenUiTheme } from './lib/ui-theme.ts';
 
 export const loader = guarded('public', async ({ request }: LoaderFunctionArgs) => {
   const session = await getAuth().api.getSession({
     headers: request.headers,
     query: { disableRefresh: true },
   });
-  return { locale: await resolveLocale(request, session ? { id: session.user.id } : undefined) };
+  return {
+    locale: await resolveLocale(request, session ? { id: session.user.id } : undefined),
+    theme: chosenUiTheme(request.headers.get('cookie')),
+  };
 });
 
 export function Layout({ children }: Readonly<{ children: ReactNode }>) {
   const locale = useLocale();
+  const theme = useUiThemeChoice();
 
   return (
-    <html lang={locale}>
+    <html lang={locale} data-theme={theme ?? undefined}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

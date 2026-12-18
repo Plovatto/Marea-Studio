@@ -1,7 +1,7 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LOGO_FONTS, LOGO_ICONS, type Site } from '@marea/schema';
-import { ChoiceGrid, Segmented } from '@marea/ui';
-import { SizeSegmented } from './nav-fields.tsx';
+import { TileGrid } from '@marea/ui';
+import { PANEL, SegmentedField, SizeField } from './nav-fields.tsx';
 import { setLogoType, setNav, type LogoKind } from './nav-ops.ts';
 import { SamplePreview } from './nav-previews.tsx';
 import type { NavPanelProps } from './nav-props.ts';
@@ -37,9 +37,10 @@ export function NavLogoPanel({ locale, site, change }: Readonly<NavPanelProps>) 
     change((current) => setNav(current, ['logo', key], value));
   };
   return (
-    <div className="grid content-start gap-5">
-      <ChoiceGrid<LogoKind | 'imagem'>
+    <div className={PANEL}>
+      <TileGrid<LogoKind | 'imagem'>
         label={t(locale, 'navLogoType')}
+        min={128}
         value={logo.type}
         options={TYPES.map(({ value, label, sample }) => ({
           value,
@@ -51,32 +52,34 @@ export function NavLogoPanel({ locale, site, change }: Readonly<NavPanelProps>) 
         }}
       />
       {logo.type === 'icone' ? (
-        <ChoiceGrid<NonNullable<Logo['icon']>>
+        <TileGrid<NonNullable<Logo['icon']>>
+          compact
           label={t(locale, 'navLogoIconPick')}
+          min={38}
           value={logo.icon ?? 'onda'}
           options={LOGO_ICONS.map((icon) => ({
             value: icon,
             label: t(locale, ICONS[icon].label),
-            preview: <SamplePreview sample={ICONS[icon].glyph} />,
+            preview: ICONS[icon].glyph,
           }))}
           onChange={(value) => {
             set('icon', value);
           }}
         />
       ) : null}
-      <SizeSegmented
+      <SizeField
         label={t(locale, 'navLogoSize')}
         value={logo.size}
         labels={{
-          p: t(locale, 'sizeSmall'),
-          m: t(locale, 'sizeMedium'),
-          g: t(locale, 'sizeLarge'),
+          p: t(locale, 'navLogoSizeS'),
+          m: t(locale, 'navLogoSizeM'),
+          g: t(locale, 'navLogoSizeL'),
         }}
         onChange={(value) => {
           set('size', value);
         }}
       />
-      <Segmented<Logo['font']>
+      <SegmentedField<Logo['font']>
         label={t(locale, 'navLogoFont')}
         value={logo.font}
         options={LOGO_FONTS.map((font) => ({ value: font, label: t(locale, FONT_KEYS[font]) }))}

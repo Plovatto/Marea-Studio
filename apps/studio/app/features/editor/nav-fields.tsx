@@ -1,11 +1,11 @@
-import { createTranslator, studio } from '@marea/i18n';
 import { SIZES, type Site } from '@marea/schema';
-import { Segmented, Select } from '@marea/ui';
+import { Segmented } from '@marea/ui';
+import type { ReactNode } from 'react';
 import { setNav } from './nav-ops.ts';
 import type { NavPanelProps } from './nav-props.ts';
 import { textError, TextInput } from './text-input.tsx';
 
-const t = createTranslator(studio);
+type Size = Site['nav']['size'];
 
 interface NavTextProps extends Pick<NavPanelProps, 'locale' | 'change' | 'onDone'> {
   label: string;
@@ -13,6 +13,7 @@ interface NavTextProps extends Pick<NavPanelProps, 'locale' | 'change' | 'onDone
   editing: string;
   min: number;
   max: number;
+  bare?: boolean;
   update: (text: string) => (site: Site) => Site;
   check?: (text: string) => string | undefined;
 }
@@ -24,6 +25,7 @@ export function NavText({
   editing,
   min,
   max,
+  bare,
   update,
   check,
   change,
@@ -33,6 +35,7 @@ export function NavText({
     <TextInput
       label={label}
       value={value}
+      bare={bare}
       onDone={onDone}
       onEdit={(text) => {
         change(update(text), editing);
@@ -45,51 +48,50 @@ export function NavText({
 export const textAt = (path: readonly string[]) => (text: string) => (site: Site) =>
   setNav(site, path, text);
 
-export function TargetSelect({
-  locale,
+export function SegmentedField<Value extends string>({
   label,
-  site,
   value,
+  options,
   onChange,
 }: Readonly<{
-  locale: NavPanelProps['locale'];
   label: string;
-  site: Site;
-  value: string | undefined;
-  onChange: (id: string | undefined) => void;
+  value: NoInfer<Value>;
+  options: readonly { readonly value: Value; readonly label: string }[];
+  onChange: (value: Value) => void;
 }>) {
   return (
-    <Select<string>
-      label={label}
-      value={value ?? ''}
-      options={[
-        { value: '', label: t(locale, 'navNoTarget') },
-        ...site.sections.map((section) => ({ value: section.id, label: section.name })),
-      ]}
-      onChange={(id) => {
-        onChange(id === '' ? undefined : id);
-      }}
-    />
+    <div className="grid gap-4">
+      <span aria-hidden="true" className="text-xs font-semibold text-text-2">
+        {label}
+      </span>
+      <Segmented<Value> label={label} value={value} options={options} onChange={onChange} />
+    </div>
   );
 }
 
-export function SizeSegmented({
+export function SizeField({
   label,
   value,
   labels,
   onChange,
 }: Readonly<{
   label: string;
-  value: Site['nav']['size'];
-  labels: Record<Site['nav']['size'], string>;
-  onChange: (size: Site['nav']['size']) => void;
+  value: Size;
+  labels: Record<Size, string>;
+  onChange: (size: Size) => void;
 }>) {
   return (
-    <Segmented<Site['nav']['size']>
+    <SegmentedField<Size>
       label={label}
       value={value}
       options={SIZES.map((size) => ({ value: size, label: labels[size] }))}
       onChange={onChange}
     />
   );
+}
+
+export const PANEL = 'grid content-start gap-4';
+
+export function Hint({ children }: Readonly<{ children: ReactNode }>) {
+  return <p className="text-[12.5px] leading-normal text-muted">{children}</p>;
 }

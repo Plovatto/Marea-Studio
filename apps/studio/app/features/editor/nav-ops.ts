@@ -27,9 +27,6 @@ const editLink = (nav: Nav, index: number, update: (link: Button) => Button) => 
 export const setNav = (site: Site, path: readonly string[], value: unknown) =>
   editNav(site, (nav) => withValue(nav, path, value));
 
-export const setNavButtonTarget = (site: Site, id: string | undefined) =>
-  editNav(site, (nav) => ({ ...nav, button: retarget(nav.button, id) }));
-
 export const addNavLink = (site: Site, text: string) =>
   editNav(site, (nav) =>
     nav.links.length >= LIMITS.navLinks ? nav : { ...nav, links: [...nav.links, { text }] },
@@ -72,3 +69,15 @@ export const setLogoType = (site: Site, type: LogoKind) =>
     const base = { type, size: logo.size, font: logo.font };
     return { ...nav, logo: type === 'icone' ? { ...base, icon: logo.icon ?? 'onda' } : base };
   });
+
+export const setAnnouncementOn = (site: Site, on: boolean, fallbackText: string) =>
+  editNav(site, ({ announcement, ...nav }) => ({
+    ...nav,
+    announcement: {
+      ...announcement,
+      on,
+      text: on && announcement.text === '' ? fallbackText : announcement.text,
+    },
+  }));
+
+export const clearSocial = (site: Site) => editNav(site, (nav) => ({ ...nav, social: [] }));

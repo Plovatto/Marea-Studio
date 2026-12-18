@@ -1,10 +1,12 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LINK_STYLES, MOBILE_MENUS, NAV_LAYOUTS, NAV_STYLES, type Site } from '@marea/schema';
-import { Checkbox, ChoiceGrid, Segmented } from '@marea/ui';
-import { SizeSegmented } from './nav-fields.tsx';
-import { setNav } from './nav-ops.ts';
-import type { NavPanelProps } from './nav-props.ts';
+import { Switch, TileGrid } from '@marea/ui';
+import { useState } from 'react';
+import { PANEL, SegmentedField, SizeField } from './nav-fields.tsx';
+import { clearSocial, setNav } from './nav-ops.ts';
 import { LayoutPreview, StyleBarPreview } from './nav-previews.tsx';
+import type { NavPanelProps } from './nav-props.ts';
+import { NavSocialFields } from './nav-social-fields.tsx';
 
 const t = createTranslator(studio);
 
@@ -35,15 +37,18 @@ const LINK_KEYS = {
 
 const MOBILE_KEYS = { menu: 'navMobileMenu', links: 'navMobileLinks' } as const;
 
-export function NavLookPanel({ locale, site, change }: Readonly<NavPanelProps>) {
+export function NavLookPanel(props: Readonly<NavPanelProps>) {
+  const { locale, site, change } = props;
   const { nav } = site;
+  const [socialOpen, setSocialOpen] = useState(false);
   const set = (key: keyof Nav, value: unknown) => {
     change((current) => setNav(current, [key], value));
   };
   return (
-    <div className="grid content-start gap-5">
-      <ChoiceGrid<Nav['layout']>
+    <div className={PANEL}>
+      <TileGrid<Nav['layout']>
         label={t(locale, 'navLayout')}
+        min={128}
         value={nav.layout}
         options={NAV_LAYOUTS.map((layout) => ({
           value: layout,
@@ -54,8 +59,9 @@ export function NavLookPanel({ locale, site, change }: Readonly<NavPanelProps>) 
           set('layout', value);
         }}
       />
-      <ChoiceGrid<Nav['style']>
+      <TileGrid<Nav['style']>
         label={t(locale, 'navStyle')}
+        min={86}
         value={nav.style}
         options={NAV_STYLES.map((style) => ({
           value: style,
@@ -66,7 +72,7 @@ export function NavLookPanel({ locale, site, change }: Readonly<NavPanelProps>) 
           set('style', value);
         }}
       />
-      <SizeSegmented
+      <SizeField
         label={t(locale, 'navSize')}
         value={nav.size}
         labels={{
@@ -78,7 +84,7 @@ export function NavLookPanel({ locale, site, change }: Readonly<NavPanelProps>) 
           set('size', value);
         }}
       />
-      <Segmented<Nav['linkStyle']>
+      <SegmentedField<Nav['linkStyle']>
         label={t(locale, 'navLinkStyle')}
         value={nav.linkStyle}
         options={LINK_STYLES.map((style) => ({ value: style, label: t(locale, LINK_KEYS[style]) }))}
@@ -86,7 +92,7 @@ export function NavLookPanel({ locale, site, change }: Readonly<NavPanelProps>) 
           set('linkStyle', value);
         }}
       />
-      <Segmented<Nav['mobile']>
+      <SegmentedField<Nav['mobile']>
         label={t(locale, 'navMobile')}
         value={nav.mobile}
         options={MOBILE_MENUS.map((mode) => ({ value: mode, label: t(locale, MOBILE_KEYS[mode]) }))}
@@ -94,20 +100,32 @@ export function NavLookPanel({ locale, site, change }: Readonly<NavPanelProps>) 
           set('mobile', value);
         }}
       />
-      <Checkbox
+      <Switch
         label={t(locale, 'navShowButton')}
+        hint={t(locale, 'navShowButtonHint')}
         checked={nav.showButton}
         onChange={(checked) => {
           set('showButton', checked);
         }}
       />
-      <Checkbox
+      <Switch
         label={t(locale, 'navSticky')}
+        hint={t(locale, 'navStickyHint')}
         checked={nav.sticky}
         onChange={(checked) => {
           set('sticky', checked);
         }}
       />
+      <Switch
+        label={t(locale, 'navSocialSwitch')}
+        hint={t(locale, 'navSocialHint')}
+        checked={socialOpen || nav.social.length > 0}
+        onChange={(checked) => {
+          setSocialOpen(checked);
+          if (!checked) change(clearSocial);
+        }}
+      />
+      {socialOpen || nav.social.length > 0 ? <NavSocialFields {...props} /> : null}
     </div>
   );
 }

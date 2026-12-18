@@ -12,11 +12,12 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   addNavLink,
+  clearSocial,
+  setAnnouncementOn,
   moveNavLink,
   removeNavLink,
   setLogoType,
   setNav,
-  setNavButtonTarget,
   setNavLinkTarget,
   setNavLinkText,
   setSocial,
@@ -98,20 +99,17 @@ describe('targets', () => {
   const first = site.sections[0];
   const id = first?.id ?? '';
 
-  it('points the button at an existing section and clears it', () => {
-    const changed = setNavButtonTarget(site, id);
-    expect(changed.nav.button.targetSectionId).toBe(id);
-    expect('targetSectionId' in setNavButtonTarget(changed, undefined).nav.button).toBe(false);
-  });
-
   it('ignores a section that does not exist', () => {
-    expect(setNavButtonTarget(site, 'missing0001')).toBe(site);
     expect(setNavLinkTarget(site, 0, 'missing0001')).toBe(site);
   });
 
   it('keeps the same site when the target is already set', () => {
-    const target = site.nav.button.targetSectionId;
-    expect(setNavButtonTarget(site, target)).toBe(site);
+    expect(setNavLinkTarget(site, 0, site.nav.links[0]?.targetSectionId)).toBe(site);
+  });
+
+  it('clears a target', () => {
+    const cleared = setNavLinkTarget(site, 0, undefined);
+    expect('targetSectionId' in (cleared.nav.links[0] ?? {})).toBe(false);
   });
 
   it('retargets a link and ignores an index that does not exist', () => {
@@ -262,6 +260,42 @@ describe('announcement', () => {
   it('toggles closable and marquee', () => {
     expect(setNav(lit, ['announcement', 'marquee'], true).nav.announcement.marquee).toBe(true);
     expect(setNav(lit, ['announcement', 'closable'], false).nav.announcement.closable).toBe(false);
+  });
+});
+
+describe('turning the notice bar on', () => {
+  it('fills a default text only when the text is empty', () => {
+    const lit = setAnnouncementOn(site, true, 'Novidade');
+    expect(lit.nav.announcement).toMatchObject({ on: true, text: 'Novidade' });
+    const typed = setNav(site, ['announcement', 'text'], 'Frete');
+    expect(setAnnouncementOn(typed, true, 'Novidade').nav.announcement.text).toBe('Frete');
+    expect(setAnnouncementOn(lit, false, 'Novidade').nav.announcement.on).toBe(false);
+  });
+
+  it('keeps the same site when already in that state and refuses an empty default', () => {
+    expect(setAnnouncementOn(site, false, 'x')).toBe(site);
+    expect(setAnnouncementOn(site, true, '')).toBe(site);
+  });
+});
+
+describe('clearing social links', () => {
+  it('removes them all and is a no-op when there are none', () => {
+    const added = setSocial(site, 'instagram', 'https://instagram.com/loja');
+    expect(clearSocial(added).nav.social).toEqual([]);
+    expect(clearSocial(site)).toBe(site);
+  });
+});
+
+describe('size limit', () => {
+  it('reports a refused change and keeps the site', () => {
+    const store = createEditorStore(site);
+    const huge = { ...site, pad: 'a'.repeat(LIMITS.siteBytes) };
+
+    expect(store.getState().change(() => huge)).toBe(false);
+    expect(store.getState()).toMatchObject({ site, full: true });
+    expect(store.getState().change((current) => addNavLink(current, 'Novo'))).toBe(true);
+    expect(store.getState().full).toBe(false);
+    expect(store.getState().change((current) => addNavLink(current, ''))).toBe(false);
   });
 });
 
