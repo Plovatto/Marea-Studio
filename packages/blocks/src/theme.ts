@@ -8,10 +8,8 @@ const fontStack = (name: string) => `'${name}', var(--marea-cjk, system-ui, sans
 
 export type Variables = CSSProperties & Partial<Record<`--mb-${string}`, string | number>>;
 
-export function paletteVariables(palette: ReturnType<typeof pagePalette>): Variables {
+export function paletteColors(palette: ReturnType<typeof pagePalette>): Variables {
   return {
-    background: palette.background,
-    color: palette.fg,
     '--mb-fg': palette.fg,
     '--mb-muted': palette.muted,
     '--mb-surface': palette.surface,
@@ -19,6 +17,10 @@ export function paletteVariables(palette: ReturnType<typeof pagePalette>): Varia
     '--mb-accent-text': palette.accentText,
     '--mb-border': palette.border,
   };
+}
+
+export function paletteVariables(palette: ReturnType<typeof pagePalette>): Variables {
+  return { background: palette.background, color: palette.fg, ...paletteColors(palette) };
 }
 
 export function themeVariables(theme: Site['theme']): Variables {
