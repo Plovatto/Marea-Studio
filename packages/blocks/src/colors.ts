@@ -181,7 +181,7 @@ export const mareOverlay = (mare: Mare, accent: string) => mareLook(mare, accent
 function shadeForText(mare: Mare, accent: string): MareLook {
   let look: MareLook | undefined;
   for (const overlay of shadeLevels(mare.overlay)) {
-    const [from, ...rest] = [mare.background, ...mare.colors].map((color) =>
+    const [from, ...rest] = [mare.background, ...mare.colors, WHITE].map((color) =>
       mix(color, BLACK, overlay / 100),
     );
     const stops = [from ?? BLACK, ...rest] as const;

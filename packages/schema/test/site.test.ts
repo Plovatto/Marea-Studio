@@ -3,6 +3,7 @@ import example from '../examples/basic-site.json' with { type: 'json' };
 import { migrate, SiteError } from '../migrations/index.ts';
 import {
   imageKeysIn,
+  LIMITS,
   MARE_POINTERS,
   MARE_PRESETS,
   MARE_RANGES,
@@ -593,6 +594,19 @@ describe('section backgrounds', () => {
     { ...MARE, type: 'animado' },
   ])('rejects %j', (background) => {
     expect(at(background)).toBe(false);
+  });
+
+  it('takes at most three animated backgrounds per site', () => {
+    const animated = (count: number) =>
+      Array.from(
+        { length: count },
+        (_, index) => [`sections.${String(index)}.background`, MARE] as [string, unknown],
+      );
+
+    expect(LIMITS.mareSections).toBe(3);
+    expect(accepts(...animated(3))).toBe(true);
+    expect(accepts(...animated(4))).toBe(false);
+    expect(accepts(...animated(6))).toBe(false);
   });
 
   it('upper-cases the colors of a mare background', () => {

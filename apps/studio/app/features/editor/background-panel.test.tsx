@@ -477,6 +477,7 @@ describe('animated (Maré) background', () => {
     await user.click(group('Escolha um').getByRole('radio', { name: 'Maré' }));
 
     expect(mare.runs).toHaveLength(1);
+    expect(run().durations.at(-1)).toBe(900);
     expect(lastSent()).toMatchObject({
       style: 'waves',
       colors: ['#9FD3E0', '#4FA3C4', '#1F6F9F', '#0F4A7A', '#0A2E55'],
@@ -549,7 +550,7 @@ describe('animated (Maré) background', () => {
     await user.click(screen.getByRole('switch', { name: 'Respingo ao clicar' }));
     await user.click(screen.getByRole('switch', { name: 'Acompanhar a rolagem' }));
 
-    expect(lastSent()).toMatchObject({ scale: 1.8, ripples: 0.3, parallax: 0.4 });
+    expect(lastSent()).toMatchObject({ scale: 1.8, ripples: 0, parallax: 0.4 });
     await user.click(screen.getByRole('button', { name: 'Mudar o desenho' }));
     const { seed } = lastSent();
     expect(seed).toBeGreaterThanOrEqual(0);
@@ -611,10 +612,53 @@ describe('animated (Maré) background', () => {
       }),
     });
 
-    await openMare();
+    const user = await openMare();
 
     expect(run().options).toMatchObject({ autoplay: false });
     expect(run().playing).toBe(false);
+    await user.click(group('Escolha um').getByRole('radio', { name: 'Maré' }));
+    expect(lastSent()).toMatchObject({ style: 'waves' });
+    expect(run().durations.at(-1)).toBe(0);
+  });
+
+  it('says nothing about brand colors when the background changed while they loaded', async () => {
+    const user = await openMare();
+    mare.holding = true;
+
+    await user.click(screen.getByRole('button', { name: 'Usar as cores da minha marca' }));
+    await user.click(radio('Cor'));
+    await act(() => {
+      mare.release();
+      return Promise.resolve();
+    });
+
+    expect(painted()).toBe(ACCENT);
+    expect(live()).not.toBe('Fundo com as cores da sua marca');
+    expect(document.querySelector('.animate-pop')).toBeNull();
+  });
+
+  it('turns the animated tile off, with the reason, once three sections use it', async () => {
+    const user = open();
+    const pick = async (row: number) => {
+      await user.click(within(found(rows()[row])).getAllByRole('button')[0] ?? document.body);
+      await user.click(screen.getByRole('tab', { name: 'Fundo' }));
+    };
+    for (const row of [0, 1, 2]) {
+      await pick(row);
+      await user.click(radio('Animado'));
+    }
+    await pick(3);
+
+    const tile = screen.getByRole<HTMLInputElement>('radio', { name: /^Animado/ });
+    expect(tile.disabled).toBe(true);
+    expect(found(tile.closest('label')).textContent).toContain(
+      'Cada site pode ter até 3 seções com fundo animado.',
+    );
+    expect(screen.getByText('Cada site pode ter até 3 seções com fundo animado.').tagName).toBe(
+      'P',
+    );
+    await pick(0);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /^Animado/ }).disabled).toBe(false);
   });
 
   it('keeps the plain color when the drawing cannot run', async () => {

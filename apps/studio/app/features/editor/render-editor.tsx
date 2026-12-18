@@ -105,6 +105,7 @@ export interface MareRun {
   host: HTMLElement;
   options: MareOptions;
   updates: MareOptions[];
+  durations: number[];
   playing: boolean;
   destroyed: boolean;
 }
@@ -114,11 +115,18 @@ export const mare = {
   supported: true,
   failing: false,
   breaking: false,
+  held: [] as (() => void)[],
+  holding: false,
   reset() {
     this.runs = [];
     this.supported = true;
     this.failing = false;
     this.breaking = false;
+    this.held = [];
+    this.holding = false;
+  },
+  release() {
+    for (const resume of this.held.splice(0)) resume();
   },
 };
 
@@ -129,13 +137,17 @@ const fakeEngine: MareEngine = {
       host,
       options,
       updates: [],
+      durations: [],
       playing: options.autoplay !== false,
       destroyed: false,
     };
     mare.runs.push(run);
     return {
       supported: mare.supported,
-      set: (next) => run.updates.push(next),
+      set: (next, transition) => {
+        run.updates.push(next);
+        run.durations.push(transition.duration);
+      },
       play: () => (run.playing = true),
       pause: () => (run.playing = false),
       destroy: () => {
@@ -146,8 +158,15 @@ const fakeEngine: MareEngine = {
   brandColors: (accent) => [accent, '#112233', '#445566', '#778899', '#AABBCC'],
 };
 
-const loadFakeMare = () =>
-  mare.failing ? Promise.reject(new Error('offline')) : Promise.resolve(fakeEngine);
+function loadFakeMare() {
+  if (mare.failing) return Promise.reject(new Error('offline'));
+  if (!mare.holding) return Promise.resolve(fakeEngine);
+  return new Promise<MareEngine>((resolve) => {
+    mare.held.push(() => {
+      resolve(fakeEngine);
+    });
+  });
+}
 
 export function open(props: Partial<EditorProps> = {}) {
   render(

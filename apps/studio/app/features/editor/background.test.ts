@@ -1,3 +1,4 @@
+import { presets } from '@marea/blocks/mare-library';
 import { LIMITS, sectionSchema, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
@@ -6,6 +7,7 @@ import {
   backgroundOf,
   editMare,
   photoOf,
+  roomForMare,
   setBackground,
   swatches,
   type PaintType,
@@ -199,6 +201,55 @@ describe('animated (Maré) looks', () => {
       background: '#07070C',
     });
     expect(withBrandColors(DEFAULT_MARE, colors, false).background).toBe('#F6F4F0');
+  });
+
+  it('matches the presets of the library the published page draws with', () => {
+    const tuning = [
+      'speed',
+      'scale',
+      'amplitude',
+      'warp',
+      'sheen',
+      'tilt',
+      'grain',
+      'seed',
+    ] as const;
+
+    expect(new Set(Object.keys(presets))).toEqual(new Set(MARE_PRESET_NAMES));
+    for (const preset of MARE_PRESET_NAMES) {
+      const library = presets[preset];
+      const look: Partial<Record<(typeof tuning)[number], number>> = MARE_LOOKS[preset];
+      expect({
+        style: library.style,
+        background: library.background?.toUpperCase(),
+        colors: Array.isArray(library.colors)
+          ? library.colors.map((color) => color.toUpperCase())
+          : library.colors,
+      }).toEqual({
+        style: MARE_LOOKS[preset].style,
+        background: MARE_LOOKS[preset].background,
+        colors: [...MARE_LOOKS[preset].colors],
+      });
+      for (const key of tuning) expect(look[key]).toBe(library[key]);
+    }
+  });
+
+  it('keeps at most three animated backgrounds on a site', () => {
+    const ids = site.sections.map((section) => section.id);
+    const animated = ids
+      .slice(0, 3)
+      .reduce((current, sectionId) => setBackground(current, sectionId, DEFAULT_MARE), site);
+    const fourth = ids[3] ?? '';
+
+    expect(animated.sections.filter((section) => section.background.type === 'mare')).toHaveLength(
+      3,
+    );
+    expect(roomForMare(animated, fourth)).toBe(false);
+    expect(roomForMare(animated, ids[0] ?? '')).toBe(true);
+    expect(setBackground(animated, fourth, DEFAULT_MARE)).toBe(animated);
+    expect(
+      backgroundAt(editMare(animated, ids[1] ?? '', (mare) => ({ ...mare, speed: 1.6 }))),
+    ).toMatchObject({ speed: 1.6 });
   });
 
   it('edits only an animated background', () => {

@@ -4,7 +4,7 @@ import { MareLoader, mareSettings, type MareMotion } from './mare.ts';
 import type { Variables } from './theme.ts';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
-const TRANSITION = { duration: 900 };
+const TRANSITION = { moving: { duration: 900 }, still: { duration: 0 } } as const;
 
 const keepPlainColor = () => undefined;
 
@@ -38,6 +38,7 @@ export const MareLayer = memo(function MareLayer({
   const load = use(MareLoader);
   const settings = useMemo(() => mareSettings(mare, energy), [mare, energy]);
   const latest = useRef(settings);
+  const still = useRef(false);
   const [motion, setMotion] = useState<MareMotion>();
 
   useEffect(() => {
@@ -46,14 +47,16 @@ export const MareLayer = memo(function MareLayer({
     let alive = true;
     let started: MareMotion | undefined;
     const reduced = reducedMotion();
+    still.current = reduced?.matches === true;
     const follow = () => {
-      if (reduced?.matches) started?.pause();
+      still.current = reduced?.matches === true;
+      if (still.current) started?.pause();
       else started?.play();
     };
     void load()
       .then((engine) => {
         if (!alive) return;
-        const made = engine.start(element, { ...latest.current, autoplay: !reduced?.matches });
+        const made = engine.start(element, { ...latest.current, autoplay: !still.current });
         if (!made.supported) {
           made.destroy();
           return;
@@ -72,7 +75,7 @@ export const MareLayer = memo(function MareLayer({
 
   useEffect(() => {
     latest.current = settings;
-    motion?.set(settings, TRANSITION);
+    motion?.set(settings, still.current ? TRANSITION.still : TRANSITION.moving);
   }, [motion, settings]);
 
   const style: Variables = {

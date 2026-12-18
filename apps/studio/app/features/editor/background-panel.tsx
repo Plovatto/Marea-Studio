@@ -5,6 +5,7 @@ import {
   GRADIENT_ANGLES,
   IMAGE_EFFECTS,
   IMAGE_OVERLAYS,
+  LIMITS,
   type Site,
 } from '@marea/schema';
 import { ChoiceGrid, Segmented } from '@marea/ui';
@@ -83,7 +84,8 @@ interface BackgroundPanelProps {
   locale: Locale;
   theme: Site['theme'];
   section: Section;
-  change: (operation: (site: Site) => Site, editing?: string) => void;
+  change: (operation: (site: Site) => Site, editing?: string) => boolean;
+  mareFull: boolean;
   onDone: () => void;
   flash: (message: string) => void;
   announce: (message: string) => void;
@@ -127,6 +129,7 @@ export function BackgroundPanel({
   theme,
   section,
   change,
+  mareFull,
   onDone,
   flash,
   announce,
@@ -145,8 +148,29 @@ export function BackgroundPanel({
   const set = (next: Background, editing?: string) => {
     change((current) => setBackground(current, section.id, next), editingKey(editing));
   };
-  const editBackground: MareEdit = (update, editing) => {
+  const editBackground: MareEdit = (update, editing) =>
     change((current) => editMare(current, section.id, update), editingKey(editing));
+  const mareLocked = mareFull && background.type !== 'mare';
+  const mareLimit = t(locale, 'bgMareLimit', { max: LIMITS.mareSections });
+  const suffixOf = (type: BackgroundType) => {
+    if (type === shown && type !== 'tema') {
+      return (
+        <>
+          <span aria-hidden="true">{'  ×'}</span>
+          <span className="sr-only">
+            {', '}
+            {t(locale, 'bgPickedHint', { plain: t(locale, TYPE_KEYS.tema) })}
+          </span>
+        </>
+      );
+    }
+    if (type !== 'mare' || !mareLocked) return undefined;
+    return (
+      <span className="sr-only">
+        {', '}
+        {mareLimit}
+      </span>
+    );
   };
   const plain = () => {
     set(backgroundOf('tema', theme));
@@ -163,16 +187,8 @@ export function BackgroundPanel({
         options={BACKGROUND_TYPES.map((type) => ({
           value: type,
           label: t(locale, TYPE_KEYS[type]),
-          suffix:
-            type === shown && type !== 'tema' ? (
-              <>
-                <span aria-hidden="true">{'  ×'}</span>
-                <span className="sr-only">
-                  {', '}
-                  {t(locale, 'bgPickedHint', { plain: t(locale, TYPE_KEYS.tema) })}
-                </span>
-              </>
-            ) : undefined,
+          disabled: type === 'mare' && mareLocked,
+          suffix: suffixOf(type),
           preview: previewOf(type),
         }))}
         onChange={(type) => {
@@ -184,6 +200,7 @@ export function BackgroundPanel({
           else plain();
         }}
       />
+      {mareLocked ? <p className="text-xs text-muted">{mareLimit}</p> : null}
       {shown === 'imagem' ? (
         <ImageUploadField
           locale={locale}

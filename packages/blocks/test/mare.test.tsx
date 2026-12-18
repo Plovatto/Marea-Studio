@@ -81,6 +81,27 @@ describe('text over the animated background', () => {
     expect(mareOverlay({ ...OCEAN, overlay: 65 }, '#0E6E78')).toBe(65);
   });
 
+  it.each([
+    ['aurora', ['#00E6A0', '#00B8F0', '#7A5CFF', '#FF5FD2'], '#030712'],
+    ['dusk', ['#1A1446', '#4F2A80', '#B53D7A', '#F07A58', '#FFD07A'], '#100B2A'],
+    ['neon', ['#FF0080', '#7928CA', '#0070F3', '#00DFD8', '#F9CB28'], '#000000'],
+    ['lava', ['#2A0505', '#8F1416', '#E0401C', '#FF8A1F', '#FFD25A'], '#0A0101'],
+    ['marca', ['#0E6E78', '#123456', '#2A4D5E'], '#07070C'],
+  ] as const)(
+    'also keeps text readable over the white highlights of %s',
+    (_name, colors, background) => {
+      const mare: Mare = { ...OCEAN, colors: [...colors], background, sheen: 1.2, overlay: 25 };
+      const palette = sectionPalette(mare, '#FFFFFF', '#0E6E78');
+      const level = mareOverlay(mare, '#0E6E78');
+
+      expect(level).toBe(65);
+      expect(palette.stops).toContain(shaded('#FFFFFF', level));
+      for (const text of [palette.fg, palette.muted, palette.accentText]) {
+        expect(contrast(text, shaded('#FFFFFF', level))).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
   it('does not depend on the page colour', () => {
     expect(sectionPalette(OCEAN, '#000000', '#0E6E78')).toEqual(
       sectionPalette(OCEAN, '#FFFFFF', '#0E6E78'),
@@ -109,7 +130,7 @@ describe('animated background settings', () => {
     expect(mareSettings(OCEAN, 0).speed).toBeCloseTo(0.3);
     expect(mareSettings(OCEAN, 100).speed).toBeCloseTo(0.9);
     expect(mareSettings({ ...OCEAN, splash: false, parallax: true }, 50)).toMatchObject({
-      ripples: 0.3,
+      ripples: 0,
       parallax: 0.4,
     });
   });

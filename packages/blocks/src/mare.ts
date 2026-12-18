@@ -2,7 +2,7 @@ import type * as Library from '@plovatto/marea-animations';
 import { createContext } from 'react';
 import type { Mare } from './colors.ts';
 
-export interface MareOptions {
+interface MareOptions {
   style: Mare['style'];
   colors: string[];
   background: string;
@@ -56,7 +56,7 @@ const withoutEngine = () => Promise.reject(new Error('no Marea animations engine
 
 export const MareLoader = createContext<() => Promise<MareEngine>>(withoutEngine);
 
-const SPLASH = { on: 0.8, off: 0.3 } as const;
+const SPLASH = { on: 0.8, off: 0 } as const;
 const PARALLAX = 0.4;
 
 export const mareSettings = (mare: Mare, energy: number): MareOptions => ({

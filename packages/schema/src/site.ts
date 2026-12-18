@@ -20,7 +20,16 @@ export const siteSchema = z
     }),
     theme,
     nav,
-    sections: z.array(sectionSchema).max(LIMITS.sections).refine(uniqueIds, 'repeats an id'),
+    sections: z
+      .array(sectionSchema)
+      .max(LIMITS.sections)
+      .refine(uniqueIds, 'repeats an id')
+      .refine(
+        (sections) =>
+          sections.filter((section) => section.background.type === 'mare').length <=
+          LIMITS.mareSections,
+        'too many animated backgrounds',
+      ),
     apps: z.strictObject({}),
     i18n,
     customStyles: z.strictObject({ buttons: noCustomStyles, cards: noCustomStyles }),

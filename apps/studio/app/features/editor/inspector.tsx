@@ -39,7 +39,8 @@ interface InspectorProps {
   onTab: (tab: string) => void;
   part: AnimationPart | undefined;
   onPart: (part: AnimationPart) => void;
-  change: (operation: (site: Site) => Site, editing?: string) => void;
+  change: (operation: (site: Site) => Site, editing?: string) => boolean;
+  mareFull: boolean;
   onDone: () => void;
   onClose: () => void;
   announce: (message: string) => void;
@@ -62,6 +63,7 @@ export function Inspector({
   part,
   onPart,
   change,
+  mareFull,
   onDone,
   onClose,
   announce,
@@ -217,6 +219,7 @@ export function Inspector({
           theme={theme}
           section={section}
           change={change}
+          mareFull={mareFull}
           onDone={onDone}
           flash={flash}
           announce={announce}

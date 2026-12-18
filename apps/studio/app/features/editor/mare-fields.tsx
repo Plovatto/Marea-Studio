@@ -122,7 +122,8 @@ export function MareFields({
     void load()
       .then((engine) => {
         const colors = engine.brandColors(theme.accent);
-        edit((current) => withBrandColors(current, colors, luminance(theme.pageBg) < DARK_PAGE));
+        const dark = luminance(theme.pageBg) < DARK_PAGE;
+        if (!edit((current) => withBrandColors(current, colors, dark))) return;
         flash(t(locale, 'mareBrandDone'));
         announce(t(locale, 'mareBrandDone'));
       })

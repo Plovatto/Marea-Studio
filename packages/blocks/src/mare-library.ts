@@ -1,1 +1,1 @@
-export { Marea, paletteFrom } from '@plovatto/marea-animations';
+export { Marea, paletteFrom, presets } from '@plovatto/marea-animations';
