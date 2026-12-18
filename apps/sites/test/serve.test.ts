@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { hostRedirect } from '@marea/schema';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
@@ -122,6 +123,41 @@ describe('unpublished site', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.text()).toContain('Site not found');
   });
+});
+
+describe('old address', () => {
+  beforeAll(async () => {
+    await publish('nova');
+    await SITE_HOSTS.put('host:velha.plovatto.dev', hostRedirect('id-nova', 'nova'));
+  });
+
+  it('sends visitors of the old address to the new one for a short cache', async () => {
+    const response = await visit('velha');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('https://nova.plovatto.dev/');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=30');
+    expect((await request('https://velha.plovatto.dev/', {}, 'HEAD')).status).toBe(302);
+  });
+
+  it('answers the redirect within the CPU budget', async () => {
+    await expect(assertCpuBudget(() => visit('velha'))).resolves.toBeUndefined();
+  });
+
+  it('keeps the redirect out of the page cache', async () => {
+    await visit('velha');
+
+    expect(await caches.default.match('https://velha.plovatto.dev/')).toBeUndefined();
+  });
+
+  it.each(['redirect:id-nova:evil.example.com', 'redirect:id-nova:admin', 'redirect:'])(
+    'answers 404 to the broken redirect %j',
+    async (value) => {
+      await SITE_HOSTS.put('host:quebrada.plovatto.dev', value);
+
+      expect((await visit('quebrada')).status).toBe(404);
+    },
+  );
 });
 
 describe('missing site', () => {

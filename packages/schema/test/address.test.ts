@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   addressOf,
   hostKey,
+  hostRedirect,
   isReservedSlug,
+  readHost,
   siteNameSchema,
   slugOfHost,
   slugSchema,
@@ -82,5 +84,28 @@ describe('site address', () => {
   it('reads a localhost address only when allowed', () => {
     expect(slugOfHost('loja.localhost', true)).toBe('loja');
     expect(slugOfHost('localhost', true)).toBeUndefined();
+  });
+});
+
+describe('host value', () => {
+  it('reads a site id and a redirect to a new address of the same site', () => {
+    expect(readHost('0190b6a8-0000-7000-8000-000000000000')).toEqual({
+      siteId: '0190b6a8-0000-7000-8000-000000000000',
+    });
+    expect(readHost('smoke-test')).toEqual({ siteId: 'smoke-test' });
+    expect(readHost(hostRedirect('id-1', 'nova'))).toEqual({ siteId: 'id-1', redirectTo: 'nova' });
+  });
+
+  it.each([
+    'redirect:',
+    'redirect:nova',
+    'redirect::nova',
+    'redirect:id-1:',
+    'redirect:id-1:admin',
+    'redirect:id-1:Nova',
+    'redirect:id-1:evil.example.com',
+    'redirect:id-1:a/b',
+  ])('refuses the redirect %j', (value) => {
+    expect(readHost(value)).toBeUndefined();
   });
 });

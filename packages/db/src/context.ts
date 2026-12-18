@@ -27,7 +27,7 @@ export function inOwnedSite(context: Context, siteId: string, column: SQLiteColu
   );
 }
 
-export function batch(context: Context, queries: SQL[]) {
+export function batch(context: Pick<Context, 'd1'>, queries: SQL[]) {
   return context.d1.batch(
     queries.map((query) => {
       const { sql, params } = dialect.sqlToQuery(query);

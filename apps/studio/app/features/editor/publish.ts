@@ -1,20 +1,16 @@
-import type { ErrorCode } from '@marea/i18n';
+import { postJson, type PostFailure } from '../../lib/post-json.ts';
 
 export type Publication = 'never' | 'changed' | 'published';
 
-export type PublishResult =
-  | { type: 'published' | 'signedOut' }
-  | { type: 'refused'; error: ErrorCode; params?: Record<string, number> };
+export type PublishResult = { type: 'published' } | PostFailure;
 
 export type Publish = (rev: number) => Promise<PublishResult>;
 
-type Failure = Exclude<PublishResult, { type: 'published' }>;
-
-type UnpublishResult = Failure | { type: 'unpublished' };
+type UnpublishResult = PostFailure | { type: 'unpublished' };
 
 export type Unpublish = () => Promise<UnpublishResult>;
 
-type DeleteResult = Failure | { type: 'deleted' };
+type DeleteResult = PostFailure | { type: 'deleted' };
 
 export type DeleteSite = (confirmation: string) => Promise<DeleteResult>;
 
@@ -23,24 +19,9 @@ const DELETE_ATTEMPTS = 4;
 async function post(
   url: string,
   payload: object,
-): Promise<Failure | { type: 'ok'; unfinished: boolean }> {
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (response.type === 'opaqueredirect') return { type: 'signedOut' };
-    if (response.ok) return { type: 'ok', unfinished: response.status === 202 };
-    const { error, params } = await response.json<{
-      error: ErrorCode;
-      params?: Record<string, number>;
-    }>();
-    return { type: 'refused', error, ...(params && { params }) };
-  } catch {
-    return { type: 'refused', error: 'error.unexpected' };
-  }
+): Promise<PostFailure | { type: 'ok'; unfinished: boolean }> {
+  const result = await postJson<unknown>(url, payload);
+  return result.type === 'ok' ? { type: 'ok', unfinished: result.status === 202 } : result;
 }
 
 export const sendPublish =

@@ -1,25 +1,12 @@
-import type { ErrorCode } from '@marea/i18n';
+import { postJson, type PostFailure } from '../../lib/post-json.ts';
 
-type RenameResult =
-  { type: 'renamed'; name: string } | { type: 'signedOut' } | { type: 'refused'; error: ErrorCode };
+type RenameResult = { type: 'renamed'; name: string } | PostFailure;
 
 export type Rename = (name: string) => Promise<RenameResult>;
 
 export const sendRename =
   (url: string): Rename =>
   async (name) => {
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        redirect: 'manual',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name }),
-      });
-      if (response.type === 'opaqueredirect') return { type: 'signedOut' };
-      if (response.ok) return { type: 'renamed', ...(await response.json<{ name: string }>()) };
-      const { error } = await response.json<{ error: ErrorCode }>();
-      return { type: 'refused', error };
-    } catch {
-      return { type: 'refused', error: 'error.unexpected' };
-    }
+    const result = await postJson<{ name: string }>(url, { name });
+    return result.type === 'ok' ? { type: 'renamed', name: result.body.name } : result;
   };
