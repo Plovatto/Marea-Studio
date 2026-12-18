@@ -1,4 +1,4 @@
-import { ActionLink, scrollTarget } from './action-link.tsx';
+import { ActionLink, ActionRow, scrollTarget } from './action-link.tsx';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
@@ -30,14 +30,13 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
           mark={{ field: 'subtitle', part: 'texto' }}
         />
         {hide.botoes ? null : (
-          <div className="mb-actions">
+          <ActionRow mark={{ field: 'cta', part: 'botoes' }}>
             <ActionLink
               text={content.cta}
               target={scrollTarget(site, section, 'cta')}
               look={theme.button}
               theme={theme}
               arrow={theme.buttonArrow}
-              mark={{ field: 'cta', part: 'botoes' }}
             />
             {hide.btn2 ? null : (
               <ActionLink
@@ -45,10 +44,9 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
                 target={scrollTarget(site, section, 'pricing')}
                 look="secundario"
                 theme={theme}
-                mark={{ field: 'cta2', part: 'btn2' }}
               />
             )}
-          </div>
+          </ActionRow>
         )}
       </div>
       {variant === 'split' && !hide.midia ? <div className="mb-visual" aria-hidden="true" /> : null}

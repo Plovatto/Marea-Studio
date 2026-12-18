@@ -29,7 +29,7 @@ export function Toast({ message }: Readonly<{ message: string }>) {
   return (
     <div
       aria-hidden="true"
-      className="absolute bottom-[22px] left-1/2 z-[14] -translate-x-1/2 rounded-full bg-ink px-4 py-[9px] text-[12.5px] whitespace-nowrap text-surface shadow-[0_12px_30px_rgba(0,0,0,0.25)]"
+      className="animate-pop motion-reduce:animate-none absolute bottom-[22px] left-1/2 z-[14] -translate-x-1/2 rounded-full bg-ink px-4 py-[9px] text-[12.5px] whitespace-nowrap text-surface shadow-[0_12px_30px_rgba(0,0,0,0.25)]"
     >
       {message}
     </div>

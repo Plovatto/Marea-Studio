@@ -1,4 +1,5 @@
 import type { Site } from '@marea/schema';
+import type { ReactNode } from 'react';
 import { useMarks, type Mark } from './marks.tsx';
 import type { BlockSite, Section, SectionLink } from './types.ts';
 
@@ -29,6 +30,15 @@ export function buttonTarget(site: BlockSite, from: SectionLink, targetId: strin
   return targetId
     ? reachable(site, from, (entry) => entry.id === targetId)
     : scrollTarget(site, from, 'cta');
+}
+
+export function ActionRow({ mark, children }: Readonly<{ mark: Mark; children: ReactNode }>) {
+  const marks = useMarks(mark);
+  return (
+    <div className="mb-actions" {...marks}>
+      {children}
+    </div>
+  );
 }
 
 interface ActionLinkProps {

@@ -371,7 +371,7 @@ describe('as the mockup does it', () => {
       guard < 12 && document.querySelector('#hero000001 [data-field]');
       guard += 1
     ) {
-      await user.keyboard('{Delete}');
+      await user.keyboard('{Delete}{Delete}');
     }
 
     expect(document.querySelector('#hero000001 [data-field]')).toBeNull();
@@ -455,12 +455,34 @@ describe('selection rules', () => {
     await user.click(heading());
 
     act(() => {
+      lastButton().tabIndex = 0;
       lastButton().focus();
     });
 
     expect(rowPressed(0)).toBe('false');
     expect(rowPressed(5)).toBe('true');
     expect(screen.getByRole('toolbar', { name: 'Ações de Texto do botão' })).toBeTruthy();
+  });
+
+  it('treats the buttons of a row as one part', async () => {
+    const user = open();
+
+    await user.click(found(document.querySelector('[data-field="cta"] a')));
+
+    expect(document.querySelector('[data-field="cta"]')?.getAttribute('data-picked')).toBe('true');
+    expect(document.querySelector('[data-field="cta2"]')).toBeNull();
+  });
+
+  it('selects an unselected part on the first Delete and removes it on the second', async () => {
+    const user = open();
+    await user.click(heading());
+    const subtitle = () => found(document.querySelector('#hero000001 [data-field="subtitle"]'));
+
+    fireEvent.keyDown(subtitle(), { key: 'Delete' });
+    expect(subtitle().getAttribute('data-picked')).toBe('true');
+    fireEvent.keyDown(subtitle(), { key: 'Delete' });
+
+    expect(document.querySelector('#hero000001 [data-field="subtitle"]')).toBeNull();
   });
 
   it('only selects on Delete when the part is in another section', () => {

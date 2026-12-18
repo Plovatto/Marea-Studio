@@ -89,6 +89,17 @@
   color-scheme: light;
 }
 
+@theme {
+  --animate-pop: pop 0.25s ease-out;
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+}
+
 @theme inline {
   --color-canvas: var(--marea-canvas);
   --color-surface: var(--marea-surface);

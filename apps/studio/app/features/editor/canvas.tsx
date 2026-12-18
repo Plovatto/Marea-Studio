@@ -257,6 +257,17 @@ export function Canvas({
     frame.current?.querySelector<HTMLElement>('[role="toolbar"] button[tabindex="0"]')?.focus();
   };
 
+  const pressDelete = (ref: PartRef) => {
+    if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
+    if (ref.sectionId !== selectedId || !samePart(ref, part)) choose(ref);
+    else remove(ref);
+  };
+
+  const release = (target: Element, current: PartRef) => {
+    if (target.closest('[role="toolbar"]')) focusPart(current);
+    else setPicked(null);
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
     pointer.current = false;
     const target = event.target as Element;
@@ -268,8 +279,7 @@ export function Canvas({
     if (event.key === 'Escape' && part) {
       event.preventDefault();
       event.stopPropagation();
-      if (target.closest('[role="toolbar"]')) focusPart(part);
-      else setPicked(null);
+      release(target, part);
       return;
     }
     if (target.closest('[data-edit-ui]')) return;
@@ -281,12 +291,7 @@ export function Canvas({
       act(ref);
     } else if (event.key === 'Delete') {
       event.preventDefault();
-      if (ref.sectionId !== selectedId) {
-        onSelect(ref.sectionId);
-        choose(ref);
-      } else {
-        remove(ref);
-      }
+      pressDelete(ref);
     }
   };
 
