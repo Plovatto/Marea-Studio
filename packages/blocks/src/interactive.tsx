@@ -26,7 +26,7 @@ interface InteractiveProps {
 export function Interactive({ section, hint, said, children }: Readonly<InteractiveProps>) {
   return (
     <div className="mb-stack">
-      <Heading content={section.content} hide={section.hide} />
+      <Heading content={section.content} hide={section.hide} offsets={section.offsets} />
       {section.hide.itens ? null : (
         <>
           {children}

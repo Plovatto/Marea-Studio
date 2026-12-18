@@ -4,6 +4,7 @@ import {
   ANIMATION_PARTS,
   LIMITS,
   ITEM_MOTION,
+  MOVABLE_PARTS,
   presetAnimation,
   sectionForm,
   sectionSchema,
@@ -59,6 +60,15 @@ describe('interactive sections', () => {
     expect(sectionForm(type).parts).toEqual(['titulo', 'texto', 'itens']);
     expect(ANIMATION_PARTS[type]).toEqual(['titulo', 'texto', 'itens']);
     expect(valid({ ...section, animation: presetAnimation(type, 'divertido') })).toBe(true);
+  });
+
+  it.each(TYPES)('moves only the title and text of a %s section', (type) => {
+    const section = sectionOf(type);
+    const at = { x: -2000, y: 2000 };
+    expect(MOVABLE_PARTS[type]).toEqual(['titulo', 'texto']);
+    expect(valid({ ...section, offsets: { titulo: at, texto: at } })).toBe(true);
+    expect(valid({ ...section, offsets: { titulo: { x: 2001, y: 0 } } })).toBe(false);
+    expect(valid({ ...section, offsets: { botoes: at } })).toBe(false);
   });
 
   it.each(TYPES)('rejects repeated ids and unknown item fields on a %s section', (type) => {
