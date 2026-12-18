@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { LIMITS } from '@marea/schema';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { sniffImage } from '../app/sites/image-format.ts';
+import { MAX_JPEG_MARKERS, sniffImage } from '../app/sites/image-format.ts';
 import { ORPHAN_AGE_MS, UPLOADS_PER_DAY, UPLOADS_PER_HOUR } from '../app/sites/images.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import { jpeg, png, text, webpExtended, webpLossless, webpLossy } from './images.ts';
@@ -53,18 +53,33 @@ describe('reading image bytes', () => {
     expect(sniffImage(bytes)).toBeUndefined();
   });
 
-  it('reads a large JPEG full of small segments inside the CPU budget', async () => {
+  const withComments = (count: number, size = LIMITS.imageBytes) => {
     const frame = jpeg(9, 9).slice(2);
-    const bytes = new Uint8Array(LIMITS.imageBytes);
+    const bytes = new Uint8Array(size);
     bytes.set([0xff, 0xd8]);
     let offset = 2;
-    for (; offset + 4 + frame.length <= bytes.length; offset += 4) {
+    for (let index = 0; index < count && offset + 4 + frame.length <= size; index += 1) {
       bytes.set([0xff, 0xfe, 0, 2], offset);
+      offset += 4;
     }
     bytes.set(frame, offset);
+    return bytes;
+  };
+
+  it('reads a JPEG whose frame follows many small segments', () => {
+    expect(sniffImage(withComments(MAX_JPEG_MARKERS - 2))).toEqual({
+      format: 'jpg',
+      width: 9,
+      height: 9,
+    });
+    expect(sniffImage(withComments(MAX_JPEG_MARKERS - 1))).toBeUndefined();
+  });
+
+  it('gives up on a 1 MiB JPEG of tiny segments inside the CPU budget', async () => {
+    const bytes = withComments(Number.POSITIVE_INFINITY);
 
     await expect(assertCpuBudget(() => sniffImage(bytes))).resolves.toBeUndefined();
-    expect(sniffImage(bytes)).toEqual({ format: 'jpg', width: 9, height: 9 });
+    expect(sniffImage(bytes)).toBeUndefined();
   });
 });
 

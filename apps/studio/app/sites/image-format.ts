@@ -15,6 +15,7 @@ const JPEG_FRAMES = new Set([
 ]);
 const JPEG_STOPS = new Set([0xd9, 0xda]);
 const MARKER = 0xff;
+export const MAX_JPEG_MARKERS = 256;
 const FOURTEEN_BITS = 0x3fff;
 
 const has = (view: DataView, offset: number, expected: readonly number[]) =>
@@ -38,7 +39,7 @@ function png(view: DataView): ImageInfo | undefined {
 function jpeg(view: DataView): ImageInfo | undefined {
   if (!has(view, 0, JPEG_START)) return undefined;
   let offset = 2;
-  while (offset + 9 <= view.byteLength) {
+  for (let seen = 0; seen < MAX_JPEG_MARKERS && offset + 9 <= view.byteLength; seen += 1) {
     if (view.getUint8(offset) !== MARKER) return undefined;
     const marker = view.getUint8(offset + 1);
     if (marker === MARKER) {
