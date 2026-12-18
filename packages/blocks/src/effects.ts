@@ -33,7 +33,8 @@ const EFFECTS: Record<Pattern, Effect> = {
   listras: {
     ink: 'accent',
     alpha: 0x22,
-    image: (paint) => `repeating-linear-gradient(135deg,${paint(0x22)} 0 14px,transparent 14px 32px)`,
+    image: (paint) =>
+      `repeating-linear-gradient(135deg,${paint(0x22)} 0 14px,transparent 14px 32px)`,
     thumb: (paint) => `repeating-linear-gradient(135deg,${paint(0x44)} 0 4px,transparent 4px 9px)`,
   },
   granulado: {
@@ -53,7 +54,8 @@ const EFFECTS: Record<Pattern, Effect> = {
 
 export function effectPaint(pattern: Pattern, accent: string, dark: boolean) {
   const effect = EFFECTS[pattern];
-  const ink = effect.ink === 'accent' ? accent : dark ? '#FFFFFF' : '#000000';
+  const grain = dark ? '#FFFFFF' : '#000000';
+  const ink = effect.ink === 'accent' ? accent : grain;
   const paint: Paint = (alpha) => `${ink}${hex(alpha)}`;
   return {
     ink,

@@ -476,41 +476,44 @@ describe('section backgrounds', () => {
   const GRADIENT = { type: 'degrade', from: '#112233', to: '#AABBCC', angle: 135 };
 
   it.each([
-    [{ type: 'tema' }],
-    [{ type: 'cor', color: '#0b0b10' }],
-    [GRADIENT],
-    [{ ...GRADIENT, angle: 'radial' }],
-    [{ ...GRADIENT, angle: 90 }],
-    [{ ...GRADIENT, angle: 180 }],
-    ...['pontos', 'grade', 'listras', 'granulado', 'holofote'].map((pattern) => [
-      { type: 'efeito', pattern },
-    ]),
+    { type: 'tema' },
+    { type: 'cor', color: '#0b0b10' },
+    GRADIENT,
+    { ...GRADIENT, angle: 'radial' },
+    { ...GRADIENT, angle: 90 },
+    { ...GRADIENT, angle: 180 },
+    ...['pontos', 'grade', 'listras', 'granulado', 'holofote'].map((pattern) => ({
+      type: 'efeito',
+      pattern,
+    })),
   ])('accepts %j', (background) => {
     expect(at(background)).toBe(true);
   });
 
   it.each([
-    [{ type: 'cor' }],
-    [{ type: 'cor', color: '#12345' }],
-    [{ type: 'cor', color: 'red' }],
-    [{ type: 'cor', color: '#GGGGGG' }],
-    [{ type: 'cor', color: '#112233', extra: 1 }],
-    [{ type: 'tema', color: '#112233' }],
-    [{ ...GRADIENT, angle: 45 }],
-    [{ ...GRADIENT, angle: '135' }],
-    [{ ...GRADIENT, to: undefined }],
-    [{ ...GRADIENT, from: 'url(x)' }],
-    [{ ...GRADIENT, stops: [] }],
-    [{ type: 'efeito' }],
-    [{ type: 'efeito', pattern: 'ondas' }],
-    [{ type: 'efeito', pattern: 'pontos', color: '#112233' }],
-    [{ type: 'efeito', pattern: 'url(x)' }],
+    { type: 'cor' },
+    { type: 'cor', color: '#12345' },
+    { type: 'cor', color: 'red' },
+    { type: 'cor', color: '#GGGGGG' },
+    { type: 'cor', color: '#112233', extra: 1 },
+    { type: 'tema', color: '#112233' },
+    { ...GRADIENT, angle: 45 },
+    { ...GRADIENT, angle: '135' },
+    { ...GRADIENT, to: undefined },
+    { ...GRADIENT, from: 'url(x)' },
+    { ...GRADIENT, stops: [] },
+    { type: 'efeito' },
+    { type: 'efeito', pattern: 'ondas' },
+    { type: 'efeito', pattern: 'pontos', color: '#112233' },
+    { type: 'efeito', pattern: 'url(x)' },
   ])('rejects %j', (background) => {
     expect(at(background)).toBe(false);
   });
 
   it('upper-cases a color', () => {
-    const parsed = siteSchema.parse(siteWith([`${HERO}.background`, { type: 'cor', color: '#0b0b10' }]));
+    const parsed = siteSchema.parse(
+      siteWith([`${HERO}.background`, { type: 'cor', color: '#0b0b10' }]),
+    );
     expect(parsed.sections[0]?.background).toEqual({ type: 'cor', color: '#0B0B10' });
   });
 });

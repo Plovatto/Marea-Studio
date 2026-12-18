@@ -145,10 +145,19 @@ function gradient(from: string, to: string, angle: number | 'radial') {
     : `linear-gradient(${String(angle)}deg,${from},${to})`;
 }
 
+function everyTextReadable(palette: ReturnType<typeof pagePalette>) {
+  return [...palette.stops, palette.surface, palette.tint].every((background) =>
+    [palette.fg, palette.muted, palette.accentText].every(
+      (text) => contrast(text, background) >= TEXT_CONTRAST,
+    ),
+  );
+}
+
 function effectPalette(pattern: Pattern, pageBg: string, accent: string) {
   const dark = prefersLight(pageBg);
   const { ink, weight, image } = effectPaint(pattern, accent, dark);
-  return pagePalette(pageBg, accent, { image, worst: mix(pageBg, ink, weight) });
+  const drawn = pagePalette(pageBg, accent, { image, worst: mix(pageBg, ink, weight) });
+  return everyTextReadable(drawn) ? drawn : pagePalette(pageBg, accent);
 }
 
 export function sectionPalette(background: Background, pageBg: string, accent: string) {

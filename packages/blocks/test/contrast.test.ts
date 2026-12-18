@@ -85,12 +85,14 @@ describe('section backgrounds', () => {
     PAGES.flatMap((pageBg) =>
       PATTERNS.flatMap((pattern) => HARD.map((accent) => [pageBg, pattern, accent] as const)),
     ),
-  )('keeps text readable on page %s with the %s effect and accent %s', (pageBg, pattern, accent) => {
-    const palette = sectionPalette({ type: 'efeito', pattern }, pageBg, accent);
-    expect(palette.stops).toContain(pageBg);
-    expect(palette.stops.length).toBe(2);
-    everyTextReadable(palette);
-  });
+  )(
+    'keeps text readable on page %s with the %s effect and accent %s',
+    (pageBg, pattern, accent) => {
+      const palette = sectionPalette({ type: 'efeito', pattern }, pageBg, accent);
+      expect(palette.stops).toContain(pageBg);
+      everyTextReadable(palette);
+    },
+  );
 
   it.each(ANGLES.flatMap((angle) => HARD.map((from) => [angle, from] as const)))(
     'keeps text readable on a %s gradient from %s to every color',
@@ -106,9 +108,14 @@ describe('section backgrounds', () => {
     expect(palette.stops).toEqual(['#FFFFFF', '#AFCFD2']);
   });
 
+  it('drops the drawing when no text colour could stay readable over it', () => {
+    const palette = sectionPalette({ type: 'efeito', pattern: 'pontos' }, '#777777', '#000000');
+    expect(palette.background).toBe('#777777');
+    expect(palette.stops).toEqual(['#777777']);
+  });
+
   it('lets a dark page keep light text under an effect', () => {
     const palette = sectionPalette({ type: 'efeito', pattern: 'granulado' }, '#0B0B10', '#0E6E78');
     expect(contrast(palette.fg, '#0B0B10')).toBeGreaterThan(10);
   });
 });
-
