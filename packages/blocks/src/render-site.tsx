@@ -6,6 +6,7 @@ import { Faq } from './faq.tsx';
 import { Hero } from './hero.tsx';
 import { Pricing } from './pricing.tsx';
 import { SectionFrame } from './section-frame.tsx';
+import { SiteNav } from './site-nav.tsx';
 import { Steps } from './steps.tsx';
 import { themeVariables, type Variables } from './theme.ts';
 import type { Section } from './types.ts';
@@ -59,6 +60,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main']) {
       data-button={theme.button}
       style={style}
     >
+      <SiteNav site={site} lang={lang} />
       {sections.map((section, index) => (
         <SectionFrame
           key={section.id}
