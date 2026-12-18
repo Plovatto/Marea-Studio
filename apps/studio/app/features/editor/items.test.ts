@@ -11,6 +11,7 @@ import {
   setHidden,
   setHighlighted,
   setItem,
+  setOffset,
   type Plan,
 } from './items.ts';
 import { newSectionId } from './ops.ts';
@@ -211,5 +212,44 @@ describe('parts that leave the page', () => {
 
   it('ignores an unknown section', () => {
     expect(setHidden(site, 'nope', 'titulo', true)).toBe(site);
+  });
+});
+
+describe('moved parts', () => {
+  const offsets = (value: Site, type: string) =>
+    section(value, type).offsets as Record<string, { x: number; y: number } | undefined>;
+
+  it('stores a move as integers and drops the entry when the part is back at zero', () => {
+    const moved = setOffset(site, hero, 'titulo', { x: 24, y: -8 });
+    expect(offsets(moved, 'hero')).toEqual({ titulo: { x: 24, y: -8 } });
+    expect(offsets(setOffset(moved, hero, 'titulo', { x: 0, y: -0 }), 'hero')).toEqual({});
+  });
+
+  it('keeps the other parts when one part moves', () => {
+    const both = setOffset(setOffset(site, hero, 'titulo', { x: 4, y: 0 }), hero, 'selo', {
+      x: 0,
+      y: 4,
+    });
+    expect(offsets(both, 'hero')).toEqual({ titulo: { x: 4, y: 0 }, selo: { x: 0, y: 4 } });
+  });
+
+  it.each([
+    ['a value past the limit', 'titulo', { x: LIMITS.offset + 1, y: 0 }],
+    ['a fraction', 'titulo', { x: 1.5, y: 0 }],
+    ['a part the editor does not move', 'btn2', { x: 4, y: 4 }],
+    ['a part the section type lacks', 'midia', { x: 4, y: 4 }],
+  ])('refuses %s', (_, part, offset) => {
+    const target = part === 'midia' ? benefits : hero;
+    expect(setOffset(site, target, part, offset)).toBe(site);
+  });
+
+  it('accepts both ends of the range', () => {
+    const edge = { x: -LIMITS.offset, y: LIMITS.offset };
+    expect(offsets(setOffset(site, hero, 'texto', edge), 'hero').texto).toEqual(edge);
+  });
+
+  it('returns the same object when nothing changes and ignores an unknown section', () => {
+    expect(setOffset(site, hero, 'titulo', { x: 0, y: 0 })).toBe(site);
+    expect(setOffset(site, 'nope', 'titulo', { x: 4, y: 4 })).toBe(site);
   });
 });

@@ -1,4 +1,11 @@
-import { LIMITS, sectionForm, sectionSchema, type Site } from '@marea/schema';
+import {
+  LIMITS,
+  MOVABLE_PARTS,
+  sectionForm,
+  sectionSchema,
+  type Offset,
+  type Site,
+} from '@marea/schema';
 import { createSection, type Section } from '../../lib/sections.ts';
 import { replaceSection } from './ops.ts';
 
@@ -39,6 +46,18 @@ export const setHidden = (site: Site, id: string, part: string, hidden: boolean)
     if (Boolean(current[part]) === hidden) return section;
     const kept = Object.entries(current).filter(([key]) => key !== part);
     return { ...section, hide: Object.fromEntries(hidden ? [...kept, [part, true]] : kept) };
+  });
+
+export const setOffset = (site: Site, id: string, part: string, offset: Offset) =>
+  editSection(site, id, (section) => {
+    if (!(MOVABLE_PARTS[section.type] as readonly string[]).includes(part)) return section;
+    const current = section.offsets as Partial<Record<string, Offset>>;
+    const kept = Object.entries(current).filter(([key]) => key !== part);
+    const x = offset.x || 0;
+    const y = offset.y || 0;
+    const entries: [string, Offset | undefined][] =
+      x === 0 && y === 0 ? kept : [...kept, [part, { x, y }]];
+    return { ...section, offsets: Object.fromEntries(entries) };
   });
 
 const editItems = (site: Site, id: string, update: (items: readonly Item[]) => readonly object[]) =>

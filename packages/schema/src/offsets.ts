@@ -1,0 +1,20 @@
+import { z } from 'zod';
+import type { AnimatedType } from './animation.ts';
+import { LIMITS } from './limits.ts';
+
+const coordinate = z.int().min(-LIMITS.offset).max(LIMITS.offset);
+
+export const offsetSchema = z.strictObject({ x: coordinate, y: coordinate });
+
+export type Offset = z.infer<typeof offsetSchema>;
+
+const HEADING_PARTS = ['titulo', 'texto'] as const;
+
+export const MOVABLE_PARTS = {
+  hero: ['titulo', 'texto', 'selo', 'botoes', 'midia'],
+  benefits: HEADING_PARTS,
+  how_it_works: HEADING_PARTS,
+  pricing: HEADING_PARTS,
+  faq: HEADING_PARTS,
+  cta: HEADING_PARTS,
+} as const satisfies Record<AnimatedType, readonly string[]>;
