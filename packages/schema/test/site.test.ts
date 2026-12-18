@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import { migrate, SiteError } from '../migrations/index.ts';
-import { siteSchema } from '../src/index.ts';
+import { imageKeysIn, siteSchema } from '../src/index.ts';
 
 const REMOVE = Symbol('remove');
 
@@ -536,5 +536,20 @@ describe('section backgrounds', () => {
       siteWith([`${HERO}.background`, { type: 'cor', color: '#0b0b10' }]),
     );
     expect(parsed.sections[0]?.background).toEqual({ type: 'cor', color: '#0B0B10' });
+  });
+});
+
+describe('image keys in a document', () => {
+  it('finds every well-formed key and nothing else', () => {
+    const good = 'sites/0190a1b2-0000-7000-8000-000000000000/img/abcdefghij.webp';
+    const text = JSON.stringify({
+      a: good,
+      b: [good.replace('abcdefghij', 'klmnopqrst')],
+      c: good.replace('webp', 'svg'),
+      d: 'sites/x/img/short.png',
+    });
+
+    expect(imageKeysIn(text)).toEqual([good, good.replace('abcdefghij', 'klmnopqrst')]);
+    expect(imageKeysIn('{ not json')).toEqual([]);
   });
 });

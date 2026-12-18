@@ -50,7 +50,12 @@ export const imageName = z.string().regex(new RegExp(`^${IMAGE_NAME}$`));
 export const imageTypeOf = (name: string) =>
   IMAGE_TYPES[IMAGE_FORMATS.find((format) => name.endsWith(`.${format}`)) ?? 'webp'];
 
-export const imageKey = z.string().regex(new RegExp(`^sites/[a-z0-9-]{1,36}/img/${IMAGE_NAME}$`));
+const IMAGE_KEY = `sites/[a-z0-9-]{1,36}/img/${IMAGE_NAME}`;
+
+export const imageKey = z.string().regex(new RegExp(`^${IMAGE_KEY}$`));
+
+export const imageKeysIn = (text: string) =>
+  Array.from(text.matchAll(new RegExp(IMAGE_KEY, 'g')), (match) => match[0]);
 
 export const color = z
   .string()

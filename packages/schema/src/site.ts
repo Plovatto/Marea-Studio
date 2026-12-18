@@ -58,7 +58,7 @@ export type Site = z.infer<typeof siteSchema>;
 
 export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
 
-export function imageKeysOf(site: Site): string[] {
+function imageKeysOf(site: Site): string[] {
   const backgrounds = site.sections.map(({ background }) =>
     background.type === 'imagem' ? background.imageKey : undefined,
   );

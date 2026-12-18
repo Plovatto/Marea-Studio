@@ -1,5 +1,5 @@
 import { blocksStylesUrl } from '@marea/blocks/assets';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, type LoaderFunctionArgs } from 'react-router';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
@@ -33,6 +33,10 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     setMounted(true);
   }, []);
+  const upload = useMemo(
+    () => uploadWith(sendImage(`/editar/${loaderData.id}/imagens`)),
+    [loaderData.id],
+  );
   if (!mounted) return null;
   const { id, name, site, rev, address, publication } = loaderData;
   return (
@@ -50,7 +54,7 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
       unpublish={sendUnpublish(`/editar/${id}/despublicar`)}
       deleteSite={sendDelete(`/editar/${id}/apagar`)}
       onDeleted={() => void navigate('/')}
-      upload={uploadWith(sendImage(`/editar/${id}/imagens`))}
+      upload={upload}
       imageRoot={`/editar/${id}/imagens/`}
     />
   );

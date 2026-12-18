@@ -2,23 +2,22 @@ import {
   consumeDailyLimit,
   consumeLimit,
   DbError,
+  findDraft,
   getSite,
-  readDraft,
   type Context,
 } from '@marea/db';
 import {
-  imageKeysOf,
+  imageKeysIn,
   imageName,
   imagePrefix,
   imageTypeOf,
   LIMITS,
   publishedKey,
 } from '@marea/schema';
-import { migrate } from '@marea/schema/migrations';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from './context.server.ts';
 import { sniffImage } from './image-format.ts';
-import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
+import { declaredLength, refuse, siteIdOf } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
 
 export const UPLOADS_PER_HOUR = 30;
@@ -56,9 +55,12 @@ async function readBytes(request: Request, maxBytes: number) {
   return bytes;
 }
 
-async function publishedKeys(siteId: string) {
-  const json = await (await appEnv().BUCKET.get(publishedKey(siteId)))?.text();
-  return json === undefined ? [] : imageKeysOf(migrate(parseJson(json)));
+const MEGABYTE = 1024 * 1024;
+
+async function referencedKeys(context: Context, siteId: string) {
+  const { json } = await findDraft(context, siteId);
+  const published = (await (await appEnv().BUCKET.get(publishedKey(siteId)))?.text()) ?? '';
+  return new Set([...imageKeysIn(json), ...imageKeysIn(published)]);
 }
 
 async function storedImages(siteId: string) {
@@ -70,8 +72,7 @@ async function storedImages(siteId: string) {
 }
 
 async function sweepOrphans(context: Context, siteId: string, objects: R2Object[]) {
-  const { site } = await readDraft(context, siteId);
-  const kept = new Set([...imageKeysOf(site), ...(await publishedKeys(siteId))]);
+  const kept = await referencedKeys(context, siteId);
   const cutoff = context.now() - ORPHAN_AGE_MS;
   const orphans = objects.filter(
     (object) => !kept.has(object.key) && object.uploaded.getTime() < cutoff,
@@ -81,14 +82,21 @@ async function sweepOrphans(context: Context, siteId: string, objects: R2Object[
   return objects.filter((object) => !gone.has(object.key));
 }
 
-const fits = (objects: R2Object[], size: number) =>
-  objects.length < LIMITS.imagesPerSite &&
-  objects.reduce((total, object) => total + object.size, size) <= LIMITS.siteImageBytes;
+function fullness(objects: R2Object[], size: number) {
+  if (objects.length >= LIMITS.imagesPerSite) {
+    return refuse(409, 'image.limit_reached', { max: LIMITS.imagesPerSite });
+  }
+  const total = objects.reduce((sum, object) => sum + object.size, size);
+  if (total > LIMITS.siteImageBytes) {
+    return refuse(409, 'image.storage_full', { max: LIMITS.siteImageBytes / MEGABYTE });
+  }
+  return undefined;
+}
 
-async function hasRoom(context: Context, siteId: string, size: number) {
+async function refuseWhenFull(context: Context, siteId: string, size: number) {
   const objects = await storedImages(siteId);
-  if (fits(objects, size)) return true;
-  return fits(await sweepOrphans(context, siteId, objects), size);
+  if (!fullness(objects, size)) return undefined;
+  return fullness(await sweepOrphans(context, siteId, objects), size);
 }
 
 async function withinRate(userId: string) {
@@ -111,9 +119,9 @@ async function store(context: Context, siteId: string, bytes: Uint8Array) {
   if (sides.some((side) => side < 1 || side > LIMITS.imageSide)) {
     return tooLarge();
   }
-  if (!(await hasRoom(context, siteId, bytes.byteLength))) {
-    return refuse(409, 'image.limit_reached', { max: LIMITS.imagesPerSite });
-  }
+  const refused =
+    (await withinRate(context.userId)) ?? (await refuseWhenFull(context, siteId, bytes.byteLength));
+  if (refused) return refused;
   const name = `${crypto.randomUUID().replaceAll('-', '').slice(0, 24)}.${info.format}`;
   const key = `${imagePrefix(siteId)}${name}`;
   await appEnv().BUCKET.put(key, bytes, {
@@ -134,8 +142,6 @@ export async function uploadFromRequest(
   try {
     const context = contextFor(userId);
     await getSite(context, siteId);
-    const limited = await withinRate(userId);
-    if (limited) return limited;
     const bytes = await readBytes(request, LIMITS.imageBytes);
     if (!bytes) return tooLarge();
     return await store(context, siteId, bytes);
@@ -149,6 +155,7 @@ export async function uploadFromRequest(
 }
 
 export async function imageFromRequest(
+  request: Request,
   userId: string,
   rawSiteId: string | undefined,
   rawName: string | undefined,
@@ -160,13 +167,15 @@ export async function imageFromRequest(
     await getSite(contextFor(userId), siteId);
     const object = await appEnv().BUCKET.get(`${imagePrefix(siteId)}${name.data}`);
     if (!object) return missing();
-    return new Response(object.body, {
-      headers: {
-        'content-type': imageTypeOf(name.data),
-        'cache-control': IMMUTABLE,
-        etag: object.httpEtag,
-      },
-    });
+    const headers = {
+      'content-type': imageTypeOf(name.data),
+      'cache-control': IMMUTABLE,
+      etag: object.httpEtag,
+    };
+    if (request.headers.get('if-none-match') === object.httpEtag) {
+      return new Response(null, { status: 304, headers });
+    }
+    return new Response(object.body, { headers });
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND') return missing();
     console.error('image read failed');

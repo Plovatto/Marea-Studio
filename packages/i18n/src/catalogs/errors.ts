@@ -19,14 +19,16 @@ export const errors = defineCatalog({
       'delete.incomplete': 'Ainda restam arquivos a remover. Tente apagar de novo.',
       'image.invalid': 'Este arquivo não é uma imagem que dá para usar. Envie JPG, PNG ou WebP.',
       'image.too_large': 'A imagem é grande demais. Tente uma menor.',
-      'image.limit_reached':
-        'Este site chegou ao limite de {max} imagens. Imagens que você tirou da página são liberadas em até 1 dia.',
       'image.daily_limit': 'Você já enviou {max} imagens hoje. Tente de novo amanhã.',
       'slug.change_too_soon':
         'O endereço só pode mudar uma vez a cada 30 dias. Dias até a próxima troca: {days}.',
       'slug.change_daily_limit':
         'Você já trocou o endereço {max} vezes hoje. Tente de novo amanhã.',
       'address.incomplete': 'O novo endereço ainda não ficou pronto. Tente salvar de novo.',
+      'image.limit_reached':
+        'Este site chegou ao limite de {max} imagens. Imagens que não estão na página nem no site publicado são apagadas depois de 1 dia.',
+      'image.storage_full':
+        'As imagens deste site chegaram ao limite de {max} MB. Imagens que não estão na página nem no site publicado são apagadas depois de 1 dia.',
       'request.invalid': 'Pedido inválido. Recarregue a página e tente de novo.',
       'request.forbidden': 'Este pedido não foi permitido.',
       'error.unexpected': 'Algo deu errado. Tente de novo.',
@@ -63,14 +65,16 @@ export const errors = defineCatalog({
       'delete.incomplete': 'Some files are still being removed. Try deleting again.',
       'image.invalid': 'This file is not an image we can use. Send a JPG, PNG or WebP.',
       'image.too_large': 'The image is too large. Try a smaller one.',
-      'image.limit_reached':
-        'This site reached its limit of {max} images. Images you removed from the page are freed within a day.',
       'image.daily_limit': 'You already uploaded {max} images today. Try again tomorrow.',
       'slug.change_too_soon':
         'The address can change only once every 30 days. Days until the next change: {days}.',
       'slug.change_daily_limit':
         'You already changed the address {max} times today. Try again tomorrow.',
       'address.incomplete': 'The new address is not ready yet. Try saving again.',
+      'image.limit_reached':
+        'This site reached its limit of {max} images. Images used neither on the page nor on the published site are deleted after a day.',
+      'image.storage_full':
+        "This site's images reached their limit of {max} MB. Images used neither on the page nor on the published site are deleted after a day.",
       'request.invalid': 'Invalid request. Reload the page and try again.',
       'request.forbidden': 'This request is not allowed.',
       'error.unexpected': 'Something went wrong. Try again.',
@@ -108,13 +112,15 @@ export const errors = defineCatalog({
       'delete.incomplete': 'Aún quedan archivos por eliminar. Vuelve a intentar eliminar el sitio.',
       'image.invalid': 'Este archivo no es una imagen que podamos usar. Envía un JPG, PNG o WebP.',
       'image.too_large': 'La imagen es demasiado grande. Prueba con una más pequeña.',
-      'image.limit_reached':
-        'Este sitio llegó al límite de {max} imágenes. Las imágenes que quitaste de la página se liberan en un día.',
       'image.daily_limit': 'Ya subiste {max} imágenes hoy. Inténtalo mañana.',
       'slug.change_too_soon':
         'La dirección solo puede cambiar una vez cada 30 días. Días hasta el próximo cambio: {days}.',
       'slug.change_daily_limit': 'Ya cambiaste la dirección {max} veces hoy. Inténtalo mañana.',
       'address.incomplete': 'La nueva dirección aún no está lista. Intenta guardar de nuevo.',
+      'image.limit_reached':
+        'Este sitio llegó al límite de {max} imágenes. Las imágenes que no están en la página ni en el sitio publicado se borran después de un día.',
+      'image.storage_full':
+        'Las imágenes de este sitio llegaron al límite de {max} MB. Las imágenes que no están en la página ni en el sitio publicado se borran después de un día.',
       'request.invalid': 'Solicitud no válida. Recarga la página e inténtalo de nuevo.',
       'request.forbidden': 'Esta solicitud no está permitida.',
       'error.unexpected': 'Algo ha fallado. Inténtalo de nuevo.',
@@ -154,14 +160,16 @@ export const errors = defineCatalog({
       'delete.incomplete': 'Il reste des fichiers à supprimer. Réessayez de supprimer le site.',
       'image.invalid': 'Ce fichier n’est pas une image utilisable. Envoyez un JPG, PNG ou WebP.',
       'image.too_large': 'L’image est trop grande. Essayez-en une plus petite.',
-      'image.limit_reached':
-        'Ce site a atteint sa limite de {max} images. Les images retirées de la page sont libérées sous un jour.',
       'image.daily_limit': 'Vous avez déjà envoyé {max} images aujourd’hui. Réessayez demain.',
       'slug.change_too_soon':
         'L’adresse ne peut changer qu’une fois tous les 30 jours. Jours avant le prochain changement : {days}.',
       'slug.change_daily_limit':
         'Vous avez déjà changé l’adresse {max} fois aujourd’hui. Réessayez demain.',
       'address.incomplete': 'La nouvelle adresse n’est pas encore prête. Réessayez d’enregistrer.',
+      'image.limit_reached':
+        'Ce site a atteint sa limite de {max} images. Les images absentes de la page et du site publié sont supprimées après un jour.',
+      'image.storage_full':
+        'Les images de ce site ont atteint leur limite de {max} Mo. Les images absentes de la page et du site publié sont supprimées après un jour.',
       'request.invalid': 'Demande non valide. Rechargez la page et réessayez.',
       'request.forbidden': "Cette demande n'est pas autorisée.",
       'error.unexpected': "Une erreur s'est produite. Réessayez.",
@@ -205,8 +213,6 @@ export const errors = defineCatalog({
         'Es müssen noch Dateien entfernt werden. Versuche, die Website erneut zu löschen.',
       'image.invalid': 'Diese Datei ist kein verwendbares Bild. Senden Sie ein JPG, PNG oder WebP.',
       'image.too_large': 'Das Bild ist zu groß. Versuchen Sie ein kleineres.',
-      'image.limit_reached':
-        'Diese Website hat ihr Limit von {max} Bildern erreicht. Von der Seite entfernte Bilder werden innerhalb eines Tages freigegeben.',
       'image.daily_limit':
         'Sie haben heute schon {max} Bilder hochgeladen. Versuchen Sie es morgen erneut.',
       'slug.change_too_soon':
@@ -215,6 +221,10 @@ export const errors = defineCatalog({
         'Sie haben die Adresse heute schon {max}-mal geändert. Versuchen Sie es morgen erneut.',
       'address.incomplete':
         'Die neue Adresse ist noch nicht bereit. Versuchen Sie erneut zu speichern.',
+      'image.limit_reached':
+        'Diese Website hat ihr Limit von {max} Bildern erreicht. Bilder, die weder auf der Seite noch auf der veröffentlichten Website stehen, werden nach einem Tag gelöscht.',
+      'image.storage_full':
+        'Die Bilder dieser Website haben ihr Limit von {max} MB erreicht. Bilder, die weder auf der Seite noch auf der veröffentlichten Website stehen, werden nach einem Tag gelöscht.',
       'request.invalid': 'Ungültige Anfrage. Laden Sie die Seite neu und versuchen Sie es erneut.',
       'request.forbidden': 'Diese Anfrage ist nicht erlaubt.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
@@ -259,13 +269,15 @@ export const errors = defineCatalog({
       'delete.incomplete': 'Restano ancora file da rimuovere. Riprova a eliminare il sito.',
       'image.invalid': 'Questo file non è un’immagine utilizzabile. Invia un JPG, PNG o WebP.',
       'image.too_large': 'L’immagine è troppo grande. Prova con una più piccola.',
-      'image.limit_reached':
-        'Questo sito ha raggiunto il limite di {max} immagini. Le immagini tolte dalla pagina vengono liberate entro un giorno.',
       'image.daily_limit': 'Hai già caricato {max} immagini oggi. Riprova domani.',
       'slug.change_too_soon':
         'L’indirizzo può cambiare solo una volta ogni 30 giorni. Giorni al prossimo cambio: {days}.',
       'slug.change_daily_limit': 'Hai già cambiato l’indirizzo {max} volte oggi. Riprova domani.',
       'address.incomplete': 'Il nuovo indirizzo non è ancora pronto. Prova a salvare di nuovo.',
+      'image.limit_reached':
+        'Questo sito ha raggiunto il limite di {max} immagini. Le immagini che non sono né nella pagina né nel sito pubblicato vengono eliminate dopo un giorno.',
+      'image.storage_full':
+        'Le immagini di questo sito hanno raggiunto il limite di {max} MB. Le immagini che non sono né nella pagina né nel sito pubblicato vengono eliminate dopo un giorno.',
       'request.invalid': 'Richiesta non valida. Ricarica la pagina e riprova.',
       'request.forbidden': 'Questa richiesta non è consentita.',
       'error.unexpected': 'Qualcosa è andato storto. Riprova.',
@@ -308,8 +320,6 @@ export const errors = defineCatalog({
         'Er moeten nog bestanden worden verwijderd. Probeer de site opnieuw te verwijderen.',
       'image.invalid': 'Dit bestand is geen bruikbare afbeelding. Stuur een JPG, PNG of WebP.',
       'image.too_large': 'De afbeelding is te groot. Probeer een kleinere.',
-      'image.limit_reached':
-        'Deze site heeft de limiet van {max} afbeeldingen bereikt. Afbeeldingen die je van de pagina haalt, komen binnen een dag vrij.',
       'image.daily_limit':
         'Je hebt vandaag al {max} afbeeldingen geüpload. Probeer het morgen opnieuw.',
       'slug.change_too_soon':
@@ -317,6 +327,10 @@ export const errors = defineCatalog({
       'slug.change_daily_limit':
         'Je hebt het adres vandaag al {max} keer gewijzigd. Probeer het morgen opnieuw.',
       'address.incomplete': 'Het nieuwe adres is nog niet klaar. Probeer opnieuw op te slaan.',
+      'image.limit_reached':
+        'Deze site heeft de limiet van {max} afbeeldingen bereikt. Afbeeldingen die niet op de pagina of de gepubliceerde site staan, worden na een dag verwijderd.',
+      'image.storage_full':
+        'De afbeeldingen van deze site hebben de limiet van {max} MB bereikt. Afbeeldingen die niet op de pagina of de gepubliceerde site staan, worden na een dag verwijderd.',
       'request.invalid': 'Ongeldige aanvraag. Laad de pagina opnieuw en probeer het nog eens.',
       'request.forbidden': 'Deze aanvraag is niet toegestaan.',
       'error.unexpected': 'Er ging iets mis. Probeer het opnieuw.',
@@ -358,13 +372,15 @@ export const errors = defineCatalog({
       'delete.incomplete': 'Zostały jeszcze pliki do usunięcia. Spróbuj usunąć stronę ponownie.',
       'image.invalid': 'Ten plik nie jest obrazem, którego można użyć. Wyślij JPG, PNG lub WebP.',
       'image.too_large': 'Obraz jest za duży. Spróbuj mniejszego.',
-      'image.limit_reached':
-        'Ta strona osiągnęła limit {max} obrazów. Obrazy usunięte ze strony zwalniają miejsce w ciągu doby.',
       'image.daily_limit': 'Dzisiaj wysłano już {max} obrazów. Spróbuj ponownie jutro.',
       'slug.change_too_soon':
         'Adres można zmienić tylko raz na 30 dni. Dni do następnej zmiany: {days}.',
       'slug.change_daily_limit': 'Dzisiaj zmieniono już adres {max} razy. Spróbuj ponownie jutro.',
       'address.incomplete': 'Nowy adres nie jest jeszcze gotowy. Spróbuj zapisać ponownie.',
+      'image.limit_reached':
+        'Ta strona osiągnęła limit {max} obrazów. Obrazy, których nie ma na stronie ani w opublikowanej witrynie, są usuwane po jednym dniu.',
+      'image.storage_full':
+        'Obrazy tej strony osiągnęły limit {max} MB. Obrazy, których nie ma na stronie ani w opublikowanej witrynie, są usuwane po jednym dniu.',
       'request.invalid': 'Nieprawidłowe żądanie. Odśwież stronę i spróbuj ponownie.',
       'request.forbidden': 'To żądanie nie jest dozwolone.',
       'error.unexpected': 'Coś poszło nie tak. Spróbuj ponownie.',
@@ -403,14 +419,16 @@ export const errors = defineCatalog({
       'delete.incomplete': 'Hâlâ kaldırılacak dosyalar var. Siteyi yeniden silmeyi deneyin.',
       'image.invalid': 'Bu dosya kullanılabilir bir görsel değil. JPG, PNG veya WebP gönderin.',
       'image.too_large': 'Görsel çok büyük. Daha küçük bir tane deneyin.',
-      'image.limit_reached':
-        'Bu site {max} görsel sınırına ulaştı. Sayfadan kaldırdığınız görseller bir gün içinde serbest kalır.',
       'image.daily_limit': 'Bugün zaten {max} görsel yüklediniz. Yarın tekrar deneyin.',
       'slug.change_too_soon':
         'Adres 30 günde yalnızca bir kez değişebilir. Sonraki değişikliğe kalan gün: {days}.',
       'slug.change_daily_limit':
         'Bugün adresi zaten {max} kez değiştirdiniz. Yarın tekrar deneyin.',
       'address.incomplete': 'Yeni adres henüz hazır değil. Yeniden kaydetmeyi deneyin.',
+      'image.limit_reached':
+        'Bu site {max} görsel sınırına ulaştı. Ne sayfada ne de yayındaki sitede olan görseller bir gün sonra silinir.',
+      'image.storage_full':
+        'Bu sitenin görselleri {max} MB sınırına ulaştı. Ne sayfada ne de yayındaki sitede olan görseller bir gün sonra silinir.',
       'request.invalid': 'Geçersiz istek. Sayfayı yenileyip tekrar deneyin.',
       'request.forbidden': 'Bu isteğe izin verilmiyor.',
       'error.unexpected': 'Bir sorun oluştu. Tekrar deneyin.',
@@ -449,8 +467,6 @@ export const errors = defineCatalog({
       'delete.incomplete': '削除されていないファイルが残っています。もう一度削除してください。',
       'image.invalid': 'このファイルは使える画像ではありません。JPG、PNG、WebP を送ってください。',
       'image.too_large': '画像が大きすぎます。もっと小さい画像を試してください。',
-      'image.limit_reached':
-        'このサイトは画像の上限 {max} 枚に達しました。ページから外した画像は 1 日以内に解放されます。',
       'image.daily_limit': '今日はすでに {max} 枚の画像を送りました。明日もう一度お試しください。',
       'slug.change_too_soon':
         'アドレスの変更は30日に1回までです。次に変更できるまでの日数：{days}。',
@@ -458,6 +474,10 @@ export const errors = defineCatalog({
         '今日はすでにアドレスを{max}回変更しました。明日もう一度お試しください。',
       'address.incomplete':
         '新しいアドレスの準備がまだ終わっていません。もう一度保存してください。',
+      'image.limit_reached':
+        'このサイトは画像の上限 {max} 枚に達しました。ページにも公開中のサイトにもない画像は 1 日後に削除されます。',
+      'image.storage_full':
+        'このサイトの画像は上限の {max} MB に達しました。ページにも公開中のサイトにもない画像は 1 日後に削除されます。',
       'request.invalid': '無効なリクエストです。ページを再読み込みして、もう一度お試しください。',
       'request.forbidden': 'このリクエストは許可されていません。',
       'error.unexpected': '問題が発生しました。もう一度お試しください。',
@@ -496,13 +516,15 @@ export const errors = defineCatalog({
       'delete.incomplete': '아직 삭제할 파일이 남아 있습니다. 사이트를 다시 삭제해 주세요.',
       'image.invalid': '사용할 수 있는 이미지가 아닙니다. JPG, PNG 또는 WebP를 보내 주세요.',
       'image.too_large': '이미지가 너무 큽니다. 더 작은 이미지를 사용해 보세요.',
-      'image.limit_reached':
-        '이 사이트는 이미지 한도 {max}개에 도달했습니다. 페이지에서 뺀 이미지는 하루 안에 정리됩니다.',
       'image.daily_limit': '오늘 이미 이미지 {max}개를 올렸습니다. 내일 다시 시도해 주세요.',
       'slug.change_too_soon':
         '주소는 30일에 한 번만 변경할 수 있습니다. 다음 변경까지 남은 일수: {days}.',
       'slug.change_daily_limit': '오늘 이미 주소를 {max}번 변경했습니다. 내일 다시 시도하세요.',
       'address.incomplete': '새 주소가 아직 준비되지 않았습니다. 다시 저장해 보세요.',
+      'image.limit_reached':
+        '이 사이트는 이미지 한도 {max}개에 도달했습니다. 페이지와 게시된 사이트 어디에도 없는 이미지는 하루 뒤에 삭제됩니다.',
+      'image.storage_full':
+        '이 사이트의 이미지가 한도 {max}MB에 도달했습니다. 페이지와 게시된 사이트 어디에도 없는 이미지는 하루 뒤에 삭제됩니다.',
       'request.invalid': '잘못된 요청입니다. 페이지를 새로 고친 후 다시 시도하세요.',
       'request.forbidden': '허용되지 않는 요청입니다.',
       'error.unexpected': '문제가 발생했습니다. 다시 시도하세요.',
@@ -539,11 +561,14 @@ export const errors = defineCatalog({
       'delete.incomplete': '仍有文件待删除。请再次尝试删除网站。',
       'image.invalid': '此文件不是可用的图片。请发送 JPG、PNG 或 WebP。',
       'image.too_large': '图片太大了。请换一张小一点的。',
-      'image.limit_reached': '此网站的图片已达上限 {max} 张。从页面移除的图片会在一天内释放。',
       'image.daily_limit': '你今天已上传 {max} 张图片。请明天再试。',
       'slug.change_too_soon': '网址每 30 天只能更改一次。距下次可更改还有 {days} 天。',
       'slug.change_daily_limit': '你今天已更改网址 {max} 次。请明天再试。',
       'address.incomplete': '新网址尚未就绪。请再次保存。',
+      'image.limit_reached':
+        '此网站的图片已达上限 {max} 张。页面和已发布网站都未使用的图片会在一天后删除。',
+      'image.storage_full':
+        '此网站的图片已达上限 {max} MB。页面和已发布网站都未使用的图片会在一天后删除。',
       'request.invalid': '请求无效，请刷新页面后重试。',
       'request.forbidden': '不允许执行此请求。',
       'error.unexpected': '出了点问题，请重试。',

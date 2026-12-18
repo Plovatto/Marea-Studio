@@ -13,8 +13,8 @@ import type { Section } from '../../lib/sections.ts';
 import {
   BACKGROUND_TYPES,
   backgroundOf,
-  photoOf,
   setBackground,
+  setPhoto,
   swatches,
   type Background,
   type BackgroundType,
@@ -155,7 +155,7 @@ export function BackgroundPanel({
           upload={upload}
           onUploaded={(key) => {
             setPicking(false);
-            set(photoOf(key, background));
+            change((current) => setPhoto(current, section.id, key));
           }}
           announce={announce}
         />

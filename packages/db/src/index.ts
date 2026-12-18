@@ -1,7 +1,7 @@
 export { openContext, type Context } from './context.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
-export { readDraft, revSchema, saveDraft } from './repos/drafts.ts';
+export { findDraft, readDraft, revSchema, saveDraft } from './repos/drafts.ts';
 export {
   changeSlug,
   createSite,

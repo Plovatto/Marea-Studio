@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorProps } from './editor.tsx';
 import { found, open, site } from './render-editor.tsx';
@@ -299,6 +299,31 @@ describe('image background', () => {
     expect(photo()).toBeNull();
   });
 
+  it('keeps a pick made while a new image is uploading', async () => {
+    const second = 'sites/site-1/img/second12345.webp';
+    const gate: { open?: (result: { type: 'uploaded'; key: string }) => void } = {};
+    const pending = new Promise<{ type: 'uploaded'; key: string }>((resolve) => {
+      gate.open = resolve;
+    });
+    const upload = vi
+      .fn<EditorProps['upload']>()
+      .mockResolvedValueOnce({ type: 'uploaded', key })
+      .mockReturnValueOnce(pending);
+    const user = await openBackground('pt-BR', upload);
+    await user.click(imageTile());
+    await user.upload(screen.getByLabelText('Enviar imagem do computador'), file);
+
+    await user.upload(screen.getByLabelText('Trocar imagem'), file);
+    await user.click(radio('Fica fixa ao rolar'));
+    await act(async () => {
+      gate.open?.({ type: 'uploaded', key: second });
+      await Promise.resolve();
+    });
+
+    expect(found(photo()).dataset.effect).toBe('paralaxe');
+    expect(found(photo()).style.backgroundImage).toContain('second12345.webp');
+  });
+
   it('keeps the background and shows the reason when the upload is refused', async () => {
     const upload = vi.fn(() =>
       Promise.resolve({
@@ -313,7 +338,7 @@ describe('image background', () => {
     await user.upload(screen.getByLabelText('Upload an image from your computer'), file);
 
     expect(screen.getByRole('alert').textContent).toBe(
-      'This site reached its limit of 40 images. Images you removed from the page are freed within a day.',
+      'This site reached its limit of 40 images. Images used neither on the page nor on the published site are deleted after a day.',
     );
     expect(photo()).toBeNull();
   });

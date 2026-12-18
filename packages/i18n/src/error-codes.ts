@@ -29,6 +29,7 @@ export const ERROR_CODES = [
   'image.invalid',
   'image.too_large',
   'image.limit_reached',
+  'image.storage_full',
   'image.daily_limit',
   'address.incomplete',
   'slug.change_too_soon',

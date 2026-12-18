@@ -34,3 +34,9 @@ export const photoOf = (imageKey: string, current: Background): Photo =>
   current.type === 'imagem'
     ? { ...current, imageKey }
     : { type: 'imagem', imageKey, effect: IMAGE_EFFECTS[0], overlay: 45 };
+
+export const setPhoto = (site: Site, id: string, imageKey: string) =>
+  editSection(site, id, (section) => ({
+    ...section,
+    background: photoOf(imageKey, section.background),
+  }));

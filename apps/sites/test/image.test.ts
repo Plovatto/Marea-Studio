@@ -30,6 +30,18 @@ describe('published images', () => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG);
   });
 
+  it('answers again from the edge cache without reading storage', async () => {
+    const url = 'https://fotos.plovatto.dev/_img/abcdefghij12.png';
+    await fetchImage(url);
+    const read = vi.spyOn(BUCKET, 'get');
+
+    const response = await fetchImage(url);
+
+    expect(response.status).toBe(200);
+    expect(read).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
   it('still serves the images of a site from its old address', async () => {
     const response = await fetchImage('https://antiga.plovatto.dev/_img/abcdefghij12.png');
 
