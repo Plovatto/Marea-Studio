@@ -88,3 +88,22 @@ export async function markVersionLive(context: Context, siteId: string, version:
   ]);
   if (updated.meta.changes === 0) throw new DbError('NOT_FOUND');
 }
+
+export async function unpublishSite(context: Context, siteId: string) {
+  const owned = await context.db
+    .select({ id: sites.id })
+    .from(sites)
+    .where(ownedSite(context, siteId))
+    .get();
+  if (!owned) throw new DbError('NOT_FOUND');
+  await context.db.batch([
+    context.db
+      .update(sites)
+      .set({ status: 'draft' })
+      .where(and(ownedSite(context, siteId), eq(sites.status, 'published'))),
+    context.db
+      .update(siteVersions)
+      .set({ state: 'pending' })
+      .where(and(ownedVersions(context, siteId), eq(siteVersions.state, 'live'))),
+  ]);
+}

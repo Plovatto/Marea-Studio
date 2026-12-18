@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Owners can unpublish a site from the editor after confirming: it goes back to draft, the public address answers the translated 404 and stays reserved, and publishing again brings it back. Needs a sign-in under 15 minutes old.
 - Nine ready styles in the Appearance tab change colors, fonts, heading weight, button, card and corners in one click and one undo step.
 - Button style, card style and corners are picked from visual catalogs in the Appearance tab, each option drawn with the site's own colors and fonts.
 - End-to-end test in CI (`pnpm e2e`, Playwright): sign in with an e-mail code, create a site, edit a title, change and undo a color, publish and open the site at `<slug>.localhost`; deploys wait for it.

@@ -19,7 +19,7 @@ import {
 } from './ops.ts';
 import { PanelTabs } from './panel-tabs.tsx';
 import { PublishControls } from './publish-controls.tsx';
-import type { Publication, Publish } from './publish.ts';
+import type { Publication, Publish, Unpublish } from './publish.ts';
 import { applyReadyStyle } from './ready-styles.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
@@ -46,10 +46,21 @@ export interface EditorProps {
   address: string;
   publication: Publication;
   publish: Publish;
+  unpublish: Unpublish;
 }
 
 export function Editor(props: Readonly<EditorProps>) {
-  const { locale, name, site: initial, rev, send, address, publication, publish } = props;
+  const {
+    locale,
+    name,
+    site: initial,
+    rev,
+    send,
+    address,
+    publication,
+    publish,
+    unpublish,
+  } = props;
   const [store] = useState(() => createEditorStore(initial));
   const { site, selectedId, full, change, endEdit, select } = useStore(store);
   const selected = site.sections.find((section) => section.id === selectedId);
@@ -147,6 +158,7 @@ export function Editor(props: Readonly<EditorProps>) {
             address={address}
             publication={publication}
             publish={publish}
+            unpublish={unpublish}
             settle={settle}
             latest={() => store.getState().site}
           />

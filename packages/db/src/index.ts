@@ -17,6 +17,7 @@ export {
   PUBLISH_COOLDOWN_MS,
   PUBLISH_DAILY_LIMIT,
   reserveVersion,
+  unpublishSite,
 } from './repos/versions.ts';
 export { siteIdSchema } from './ids.ts';
 export { authDatabase, consumeDailyLimit, consumeLimit } from './auth.ts';

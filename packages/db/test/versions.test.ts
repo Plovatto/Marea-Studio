@@ -8,6 +8,7 @@ import {
   PUBLISH_DAILY_LIMIT,
   reserveVersion,
   saveDraft,
+  unpublishSite,
 } from '../src/index.ts';
 import { ana, bia, clock, DAY, exec, site, START, useSite } from './setup.ts';
 
@@ -119,6 +120,30 @@ describe('versions', () => {
     });
     expect(await listVersions(bia(), current.id)).toEqual([]);
     expect(await getSite(ana(), current.id)).toMatchObject({ status: 'draft' });
+  });
+
+  it('takes the site back to draft and keeps the versions, repeating without effect', async () => {
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await markVersionLive(ana(), current.id, 1);
+
+    await unpublishSite(ana(), current.id);
+    await unpublishSite(ana(), current.id);
+
+    expect(await getSite(ana(), current.id)).toMatchObject({ status: 'draft' });
+    expect(await findLiveVersion(ana(), current.id)).toBeUndefined();
+    expect(await listVersions(ana(), current.id)).toMatchObject([{ version: 1, state: 'pending' }]);
+    await markVersionLive(ana(), current.id, 1);
+    expect(await getSite(ana(), current.id)).toMatchObject({ status: 'published' });
+  });
+
+  it('succeeds on a draft and refuses another owner without touching the site', async () => {
+    await expect(unpublishSite(ana(), current.id)).resolves.toBeUndefined();
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await markVersionLive(ana(), current.id, 1);
+
+    await expect(unpublishSite(bia(), current.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await getSite(ana(), current.id)).toMatchObject({ status: 'published' });
+    expect(await findLiveVersion(ana(), current.id)).toMatchObject({ contentHash: HASH });
   });
 
   it('rejects a prefix that does not match the row', async () => {

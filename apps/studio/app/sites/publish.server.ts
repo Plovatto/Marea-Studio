@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
 import { contextFor } from './context.server.ts';
-import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
+import { readSmallJson, refuse, siteIdOf } from './json.server.ts';
 
 const KEPT_VERSIONS = 20;
 const MAX_PUBLISH_BYTES = 100;
@@ -92,12 +92,8 @@ export async function publishFromRequest(
 ) {
   const siteId = siteIdOf(rawSiteId);
   if (!siteId) return refuse(404, 'site.not_found');
-  if (declaredLength(request) > MAX_PUBLISH_BYTES) {
-    return refuse(400, 'request.invalid');
-  }
-  const text = await request.text();
-  const parsed = body.safeParse(parseJson(text));
-  if (text.length > MAX_PUBLISH_BYTES || !parsed.success) return refuse(400, 'request.invalid');
+  const parsed = body.safeParse(await readSmallJson(request, MAX_PUBLISH_BYTES));
+  if (!parsed.success) return refuse(400, 'request.invalid');
   try {
     return await publish(contextFor(userId), siteId, parsed.data.rev);
   } catch (error) {
