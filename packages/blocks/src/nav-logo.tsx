@@ -1,4 +1,5 @@
 import type { Site } from '@marea/schema';
+import { useImageSrc } from './images.ts';
 
 type Logo = Site['nav']['logo'];
 
@@ -24,6 +25,10 @@ function Icon({ icon }: Readonly<{ icon: NonNullable<Logo['icon']> }>) {
   );
 }
 
+function LogoImage({ imageKey, brand }: Readonly<{ imageKey: string; brand: string }>) {
+  return <img className="mb-logo-img" src={useImageSrc(imageKey)} alt={brand} decoding="async" />;
+}
+
 export function NavLogo({ logo, brand }: Readonly<{ logo: Logo; brand: string }>) {
   return (
     <span className="mb-logo" data-font={logo.font} data-logo={logo.type}>
@@ -33,7 +38,11 @@ export function NavLogo({ logo, brand }: Readonly<{ logo: Logo; brand: string }>
         </span>
       ) : null}
       {logo.type === 'ponto' ? <span className="mb-logo-dot" aria-hidden="true" /> : null}
-      <span className="mb-brand-text">{brand}</span>
+      {logo.type === 'imagem' && logo.imageKey ? (
+        <LogoImage imageKey={logo.imageKey} brand={brand} />
+      ) : (
+        <span className="mb-brand-text">{brand}</span>
+      )}
     </span>
   );
 }

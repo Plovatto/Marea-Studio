@@ -29,4 +29,8 @@ export const LIMITS = {
   overrideText: 2000,
   energy: 100,
   offset: 2000,
+  imageBytes: 1024 * 1024,
+  imageSide: 2048,
+  imagesPerSite: 40,
+  siteImageBytes: 20 * 1024 * 1024,
 } as const;

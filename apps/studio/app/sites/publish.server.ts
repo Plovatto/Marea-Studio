@@ -22,6 +22,7 @@ import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
 import { contextFor } from './context.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
+import { discardWhenGone } from './storage.server.ts';
 
 const KEPT_VERSIONS = 20;
 const MAX_PUBLISH_BYTES = 100;
@@ -63,15 +64,6 @@ async function upload(siteId: string, version: number, json: string) {
   const options = { httpMetadata: { contentType: 'application/json' } };
   await BUCKET.put(versionKey(siteId, version), json, options);
   await BUCKET.put(publishedKey(siteId), json, options);
-}
-
-async function discardWhenGone(keys: string[], settle: () => Promise<unknown>) {
-  try {
-    await settle();
-  } catch (error) {
-    if (error instanceof DbError && error.code === 'NOT_FOUND') await appEnv().BUCKET.delete(keys);
-    throw error;
-  }
 }
 
 async function stillLive(context: Context, siteId: string) {

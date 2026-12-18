@@ -1,6 +1,7 @@
 import { LIMITS } from '@marea/schema';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { EditorProps } from './editor.tsx';
 import { NavLinksPanel } from './nav-links-panel.tsx';
 import { NavPanel } from './nav-panel.tsx';
 import { found, open, site } from './render-editor.tsx';
@@ -231,6 +232,7 @@ describe('menu links', () => {
         change={change}
         onDone={vi.fn()}
         announce={announce}
+        upload={vi.fn()}
       />,
     );
 
@@ -316,6 +318,14 @@ describe('social links', () => {
 });
 
 describe('menu logo', () => {
+  async function pickImageLogo(upload: EditorProps['upload']) {
+    const user = open({ upload });
+    await user.click(screen.getByRole('button', { name: 'Menu do topo' }));
+    await user.click(screen.getByRole('tab', { name: 'Logo' }));
+    await user.click(radio('Imagem do logo'));
+    return user;
+  }
+
   it('shows the icons only for an icon logo and switches the type', async () => {
     const user = await openMenu('Logo');
 
@@ -324,7 +334,46 @@ describe('menu logo', () => {
     await user.click(radio('Nome com bolinha'));
 
     expect(screen.queryByRole('radio', { name: 'Estrela' })).toBeNull();
-    expect(screen.queryByRole('radio', { name: 'Imagem do logo' })).toBeNull();
+  });
+
+  it('uploads an image logo and draws it with the brand as its text', async () => {
+    const key = 'sites/site-1/img/logo1234567.webp';
+    const upload = vi.fn(() => Promise.resolve({ type: 'uploaded' as const, key }));
+    const user = await pickImageLogo(upload);
+
+    expect(header()?.querySelector('img')).toBeNull();
+    const file = new File(['logo'], 'logo.png', { type: 'image/png' });
+    await user.upload(screen.getByLabelText('Enviar o arquivo do logo'), file);
+
+    expect(upload).toHaveBeenCalledWith(file, 'logo');
+    const image = found(header()?.querySelector('img'));
+    expect(image.getAttribute('src')).toBe('/editar/site-1/imagens/logo1234567.webp');
+    expect(image.getAttribute('alt')).toBe(site.nav.brand);
+    expect(screen.getByLabelText('Trocar imagem')).toBeTruthy();
+    expect(announced()).toBe('Imagem aplicada');
+
+    await user.click(radio('Só o nome'));
+    expect(header()?.querySelector('img')).toBeNull();
+    await user.click(undo());
+    expect(header()?.querySelector('img')).not.toBeNull();
+  });
+
+  it('keeps the logo and explains a refused upload', async () => {
+    const upload = vi.fn(() =>
+      Promise.resolve({ type: 'refused' as const, error: 'image.invalid' as const }),
+    );
+    const user = await pickImageLogo(upload);
+
+    await user.upload(
+      screen.getByLabelText('Enviar o arquivo do logo'),
+      new File(['x'], 'x.png', { type: 'image/png' }),
+    );
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Este arquivo não é uma imagem que dá para usar. Envie JPG, PNG ou WebP.',
+    );
+    expect(header()?.querySelector('img')).toBeNull();
+    expect(radio('Imagem do logo').checked).toBe(true);
   });
 
   it('chooses the logo size as P, M or G and the font', async () => {
@@ -379,6 +428,7 @@ describe('panel header', () => {
         change={vi.fn(() => true)}
         onDone={vi.fn()}
         announce={vi.fn()}
+        upload={vi.fn()}
         onClose={onClose}
       />,
     );

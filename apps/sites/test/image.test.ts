@@ -1,0 +1,81 @@
+import { env } from 'cloudflare:workers';
+import { assertCpuBudget } from '@marea/worker-kit/testing';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { serveImage } from '../app/page/image.ts';
+import worker from '../workers/app.ts';
+
+const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+const fetchImage = (url: string, init: RequestInit = {}) => worker.fetch(new Request(url, init));
+
+describe('published images', () => {
+  beforeAll(async () => {
+    await SITE_HOSTS.put('host:fotos.plovatto.dev', 'id-fotos');
+    await SITE_HOSTS.put('host:outra.plovatto.dev', 'id-outra');
+    await BUCKET.put('sites/id-fotos/img/abcdefghij12.png', PNG, {
+      httpMetadata: { contentType: 'text/html' },
+    });
+  });
+
+  it('serves an image of the site with its type from the name and a long cache', async () => {
+    const response = await fetchImage('https://fotos.plovatto.dev/_img/abcdefghij12.png');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG);
+  });
+
+  it('answers 304 to a matching etag and no body to HEAD', async () => {
+    const url = 'https://fotos.plovatto.dev/_img/abcdefghij12.png';
+    const etag = (await fetchImage(url)).headers.get('etag') ?? '';
+
+    const unchanged = await fetchImage(url, { headers: { 'if-none-match': etag } });
+    const head = await fetchImage(url, { method: 'HEAD' });
+
+    expect(unchanged.status).toBe(304);
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe('');
+  });
+
+  it.each([
+    'https://outra.plovatto.dev/_img/abcdefghij12.png',
+    'https://nada.plovatto.dev/_img/abcdefghij12.png',
+    'https://fotos.plovatto.dev/_img/abcdefghij99.png',
+    'https://fotos.plovatto.dev/_img/abcdefghij12.svg',
+    'https://fotos.plovatto.dev/_img/ABCDEFGHIJ12.png',
+    'https://fotos.plovatto.dev/_img/short.png',
+    'https://fotos.plovatto.dev/_img/..%2Fpublished.json',
+    'https://example.com/_img/abcdefghij12.png',
+  ])('answers 404 without a cache for %s', async (url) => {
+    const response = await fetchImage(url);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('refuses writes', async () => {
+    const response = await fetchImage('https://fotos.plovatto.dev/_img/abcdefghij12.png', {
+      method: 'POST',
+    });
+
+    expect(response.status).toBe(405);
+  });
+
+  it('stays inside the CPU budget without counting the storage wait', async () => {
+    const object = await BUCKET.get('sites/id-fotos/img/abcdefghij12.png');
+    vi.spyOn(SITE_HOSTS, 'get').mockResolvedValue('id-fotos' as never);
+    vi.spyOn(BUCKET, 'get').mockImplementation(() => Promise.resolve(object));
+    const request = new Request('https://fotos.plovatto.dev/_img/abcdefghij12.png', {
+      headers: { 'if-none-match': object?.httpEtag ?? '' },
+    });
+
+    await expect(
+      assertCpuBudget(() => serveImage(request, 'abcdefghij12.png')),
+    ).resolves.toBeUndefined();
+    vi.restoreAllMocks();
+  });
+});

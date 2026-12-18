@@ -18,11 +18,18 @@ function message(request: Request, status: 404 | 500) {
   });
 }
 
+export function siteIdAt(address: string) {
+  const { SITE_HOSTS } = parseEnv(env);
+  return SITE_HOSTS.get(hostKey(address), { cacheTtl: KV_TTL_SECONDS });
+}
+
+export const slugOfRequest = (url: URL) =>
+  slugOfHost(url.hostname, import.meta.env.MODE === 'development');
+
 async function publishedJson(address: string) {
-  const { BUCKET, SITE_HOSTS } = parseEnv(env);
-  const siteId = await SITE_HOSTS.get(hostKey(address), { cacheTtl: KV_TTL_SECONDS });
+  const siteId = await siteIdAt(address);
   if (!siteId) return undefined;
-  return (await BUCKET.get(publishedKey(siteId)))?.text();
+  return (await parseEnv(env).BUCKET.get(publishedKey(siteId)))?.text();
 }
 
 async function render(address: string) {
@@ -47,13 +54,13 @@ async function cachedPage(address: string) {
   return page;
 }
 
-const matches = (header: string | null, etag: string | null) =>
+export const matches = (header: string | null, etag: string | null) =>
   (header ?? '').split(',').some((entry) => entry.trim().replace(/^W\//, '') === etag);
 
 export async function servePage(request: Request) {
-  const { hostname, pathname } = new URL(request.url);
-  const slug = slugOfHost(hostname, import.meta.env.MODE === 'development');
-  if (!slug || pathname !== '/') return message(request, 404);
+  const url = new URL(request.url);
+  const slug = slugOfRequest(url);
+  if (!slug || url.pathname !== '/') return message(request, 404);
   try {
     const page = await cachedPage(addressOf(slug));
     if (!page) return message(request, 404);

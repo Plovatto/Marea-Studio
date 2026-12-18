@@ -8,8 +8,10 @@ import {
   Editor,
   sendDelete,
   sendDraft,
+  sendImage,
   sendPublish,
   sendUnpublish,
+  uploadWith,
 } from '../features/editor/index.ts';
 import { loadEditor } from '../sites/draft.server.ts';
 import type { Route } from './+types/editor.ts';
@@ -48,6 +50,8 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
       unpublish={sendUnpublish(`/editar/${id}/despublicar`)}
       deleteSite={sendDelete(`/editar/${id}/apagar`)}
       onDeleted={() => void navigate('/')}
+      upload={uploadWith(sendImage(`/editar/${id}/imagens`))}
+      imageRoot={`/editar/${id}/imagens/`}
     />
   );
 }

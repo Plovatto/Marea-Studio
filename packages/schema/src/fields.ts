@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IMAGE_FORMATS, IMAGE_TYPES } from './enums.ts';
 
 const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u;
 const MULTI_LINE_FORBIDDEN = /[^\P{Cc}\n]|[\p{Cs}\p{Zl}\p{Zp}]/u;
@@ -42,9 +43,14 @@ export const paragraph = (min: number, max: number) => textField(min, max, true)
 
 export const id = z.string().regex(/^[a-z0-9]{10,24}$/);
 
-export const imageKey = z
-  .string()
-  .regex(/^sites\/[a-z0-9-]{1,36}\/img\/[a-z0-9]{10,24}\.(webp|png|jpg)$/);
+const IMAGE_NAME = String.raw`[a-z0-9]{10,24}\.(?:${IMAGE_FORMATS.join('|')})`;
+
+export const imageName = z.string().regex(new RegExp(`^${IMAGE_NAME}$`));
+
+export const imageTypeOf = (name: string) =>
+  IMAGE_TYPES[IMAGE_FORMATS.find((format) => name.endsWith(`.${format}`)) ?? 'webp'];
+
+export const imageKey = z.string().regex(new RegExp(`^sites/[a-z0-9-]{1,36}/img/${IMAGE_NAME}$`));
 
 export const color = z
   .string()

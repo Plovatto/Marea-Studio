@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { imagePrefix } from './address.ts';
 import { imageKey, line, uniqueIds } from './fields.ts';
 import { i18n } from './i18n.ts';
 import { LIMITS } from './limits.ts';
@@ -57,8 +58,15 @@ export type Site = z.infer<typeof siteSchema>;
 
 export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
 
+export function imageKeysOf(site: Site): string[] {
+  const backgrounds = site.sections.map(({ background }) =>
+    background.type === 'imagem' ? background.imageKey : undefined,
+  );
+  const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey, ...backgrounds];
+  return keys.filter((key) => key !== undefined);
+}
+
 export function ownsImageKeys(site: Site, siteId: string): boolean {
-  const prefix = `sites/${siteId}/`;
-  const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey];
-  return keys.every((key) => key === undefined || key.startsWith(prefix));
+  const prefix = imagePrefix(siteId);
+  return imageKeysOf(site).every((key) => key.startsWith(prefix));
 }

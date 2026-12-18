@@ -474,6 +474,12 @@ describe('section offsets', () => {
 describe('section backgrounds', () => {
   const at = (value: unknown) => accepts([`${HERO}.background`, value]);
   const GRADIENT = { type: 'degrade', from: '#112233', to: '#AABBCC', angle: 135 };
+  const PHOTO = {
+    type: 'imagem',
+    imageKey: 'sites/0190a1b2-0000-7000-8000-000000000000/img/abcdefghij.webp',
+    effect: 'parada',
+    overlay: 45,
+  };
 
   it.each([
     { type: 'tema' },
@@ -486,6 +492,11 @@ describe('section backgrounds', () => {
       type: 'efeito',
       pattern,
     })),
+    ...['parada', 'zoom', 'paralaxe'].flatMap((effect) =>
+      [0, 25, 45, 65].map((overlay) => ({ ...PHOTO, effect, overlay })),
+    ),
+    { ...PHOTO, imageKey: PHOTO.imageKey.replace('webp', 'png') },
+    { ...PHOTO, imageKey: PHOTO.imageKey.replace('webp', 'jpg') },
   ])('accepts %j', (background) => {
     expect(at(background)).toBe(true);
   });
@@ -506,6 +517,16 @@ describe('section backgrounds', () => {
     { type: 'efeito', pattern: 'ondas' },
     { type: 'efeito', pattern: 'pontos', color: '#112233' },
     { type: 'efeito', pattern: 'url(x)' },
+    { type: 'imagem' },
+    { ...PHOTO, imageKey: undefined },
+    { ...PHOTO, imageKey: 'https://example.com/a.webp' },
+    { ...PHOTO, imageKey: PHOTO.imageKey.replace('webp', 'svg') },
+    { ...PHOTO, imageKey: PHOTO.imageKey.replace('img', '..') },
+    { ...PHOTO, effect: 'girar' },
+    { ...PHOTO, overlay: 30 },
+    { ...PHOTO, overlay: '45' },
+    { ...PHOTO, overlay: 100 },
+    { ...PHOTO, url: 'https://example.com/a.webp' },
   ])('rejects %j', (background) => {
     expect(at(background)).toBe(false);
   });

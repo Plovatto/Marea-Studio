@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BackgroundPreview } from '../src/index.ts';
+import { BackgroundPreview, ImageRoot } from '../src/index.ts';
 import { site } from './fixtures.ts';
 
 const theme = { ...site.theme, pageBg: '#FFFFFF', accent: '#0E6E78', accent2: '#FF7A3D' };
@@ -24,6 +24,24 @@ describe('background preview', () => {
       'radial-gradient(#0E6E78FF 1.2px,transparent 1.4px) 0 0/7px 7px,#FFFFFF',
     );
     expect(draw({ type: 'efeito', pattern: 'holofote' })).toContain('#0E6E7888');
+  });
+
+  it('shows the uploaded image under its overlay from the image root', () => {
+    const photo = {
+      type: 'imagem' as const,
+      imageKey: 'sites/a/img/photo12345.webp',
+      effect: 'zoom' as const,
+      overlay: 45 as const,
+    };
+    expect(draw(photo)).toContain(
+      'linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)),url(&quot;/_img/photo12345.webp&quot;) center/cover no-repeat,#1B1A1F',
+    );
+    const editor = renderToStaticMarkup(
+      <ImageRoot value="/editar/s1/imagens/">
+        <BackgroundPreview background={photo} theme={theme} />
+      </ImageRoot>,
+    );
+    expect(editor).toContain('/editar/s1/imagens/photo12345.webp');
   });
 
   it('measures like the mockup tiles', () => {

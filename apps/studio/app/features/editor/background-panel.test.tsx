@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { EditorProps } from './editor.tsx';
 import { found, open, site } from './render-editor.tsx';
 
 const rgb = (hex: string) =>
@@ -19,8 +20,11 @@ const picked = () =>
   screen.getByRole<HTMLInputElement>('radio', { name: /^Cor, selecionado, ative de novo/ });
 const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 
-async function openBackground(locale: 'pt-BR' | 'en' = 'pt-BR') {
-  const user = open({ locale });
+async function openBackground(
+  locale: 'pt-BR' | 'en' = 'pt-BR',
+  upload: EditorProps['upload'] = vi.fn(),
+) {
+  const user = open({ locale, upload });
   await user.click(within(found(rows()[1])).getByRole('button', { name: 'Benefícios' }));
   await user.click(screen.getByRole('tab', { name: locale === 'en' ? 'Background' : 'Fundo' }));
   return user;
@@ -41,7 +45,7 @@ describe('background tab', () => {
     expect(found(screen.getByText('Seção').parentElement).textContent).toContain('Benefícios');
   });
 
-  it('offers only the backgrounds that need no upload and no script', async () => {
+  it('offers the image background and leaves out the animated one', async () => {
     await openBackground();
 
     const group = within(screen.getByRole('group', { name: 'Tipo de fundo' }));
@@ -50,10 +54,11 @@ describe('background tab', () => {
       'tema',
       'cor',
       'degrade',
+      'imagem',
       'efeito',
     ]);
     expect(radio('Liso').checked).toBe(true);
-    expect(screen.queryByRole('radio', { name: /Imagem|Animado/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /Animado/ })).toBeNull();
   });
 
   it('follows the editor language', async () => {
@@ -233,5 +238,83 @@ describe('effect', () => {
       const preview = found(tile.parentElement?.querySelector<HTMLElement>('span[aria-hidden]'));
       expect(preview.innerHTML).toContain('style=');
     }
+  });
+});
+
+describe('image background', () => {
+  const key = 'sites/site-1/img/photo1234567.jpg';
+  const photo = () => section().querySelector<HTMLElement>('.mb-photo');
+  const file = new File(['photo'], 'foto.jpg', { type: 'image/jpeg' });
+  const imageTile = () => screen.getByRole<HTMLInputElement>('radio', { name: /^Imagem\b/ });
+  const uploaded = () => vi.fn(() => Promise.resolve({ type: 'uploaded' as const, key }));
+
+  it('asks for a file first and leaves the section as it was', async () => {
+    const user = await openBackground();
+    const before = painted();
+
+    await user.click(imageTile());
+
+    expect(imageTile().checked).toBe(true);
+    expect(screen.getByLabelText('Enviar imagem do computador')).toBeTruthy();
+    expect(screen.getByText('JPG, PNG ou WebP. A imagem é reduzida antes de enviar.')).toBeTruthy();
+    expect(painted()).toBe(before);
+    expect(photo()).toBeNull();
+    await user.click(imageTile());
+    expect(screen.queryByLabelText('Enviar imagem do computador')).toBeNull();
+    expect(radio('Liso').checked).toBe(true);
+  });
+
+  it('draws the uploaded image under a medium overlay and announces it', async () => {
+    const upload = uploaded();
+    const user = await openBackground('pt-BR', upload);
+    await user.click(imageTile());
+
+    await user.upload(screen.getByLabelText('Enviar imagem do computador'), file);
+
+    expect(upload).toHaveBeenCalledWith(file, 'background');
+    const layer = found(photo());
+    expect(layer.dataset.effect).toBe('parada');
+    expect(layer.style.backgroundImage).toContain('/editar/site-1/imagens/photo1234567.jpg');
+    expect(layer.style.backgroundImage).toContain('rgba(0, 0, 0, 0.45)');
+    expect(radio('Parada').checked).toBe(true);
+    expect(radio('Médio').checked).toBe(true);
+    expect(screen.getByLabelText('Trocar imagem')).toBeTruthy();
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Imagem aplicada');
+  });
+
+  it('changes the effect and the overlay and undoes each pick', async () => {
+    const user = await openBackground('pt-BR', uploaded());
+    await user.click(imageTile());
+    await user.upload(screen.getByLabelText('Enviar imagem do computador'), file);
+
+    await user.click(radio('Zoom lento'));
+    await user.click(radio('Bastante'));
+
+    expect(found(photo()).dataset.effect).toBe('zoom');
+    expect(found(photo()).style.backgroundImage).toContain('rgba(0, 0, 0, 0.65)');
+    await user.click(undo());
+    expect(found(photo()).style.backgroundImage).toContain('rgba(0, 0, 0, 0.45)');
+    await user.click(undo());
+    await user.click(undo());
+    expect(photo()).toBeNull();
+  });
+
+  it('keeps the background and shows the reason when the upload is refused', async () => {
+    const upload = vi.fn(() =>
+      Promise.resolve({
+        type: 'refused' as const,
+        error: 'image.limit_reached' as const,
+        params: { max: 40 },
+      }),
+    );
+    const user = await openBackground('en', upload);
+    await user.click(screen.getByRole('radio', { name: /^Image\b/ }));
+
+    await user.upload(screen.getByLabelText('Upload an image from your computer'), file);
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'This site reached its limit of 40 images. Images you removed from the page are freed within a day.',
+    );
+    expect(photo()).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
 import { BackgroundPanel } from './background-panel.tsx';
 import { FormFields } from './form-fields.tsx';
+import type { UploadImage } from './image-upload.ts';
 import { InspectorHeader } from './inspector-header.tsx';
 import { InspectorTabs } from './inspector-tabs.tsx';
 import {
@@ -39,6 +40,7 @@ interface InspectorProps {
   onDone: () => void;
   onClose: () => void;
   announce: (message: string) => void;
+  upload: UploadImage;
 }
 
 const itemName = (item: Item) => {
@@ -57,6 +59,7 @@ export function Inspector({
   onDone,
   onClose,
   announce,
+  upload,
 }: Readonly<InspectorProps>) {
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
@@ -209,6 +212,7 @@ export function Inspector({
           change={change}
           onDone={onDone}
           announce={announce}
+          upload={upload}
         />
       ),
     },
