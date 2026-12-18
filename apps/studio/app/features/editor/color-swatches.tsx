@@ -17,8 +17,26 @@ function NativeColor({ label, value, onPick }: Readonly<NativeColorProps>) {
       className="absolute inset-0 size-full cursor-pointer opacity-0"
       value={value.toLowerCase()}
       onChange={(event) => {
-        const parsed = colorSchema.safeParse(event.target.value);
-        if (parsed.success) onPick(parsed.data);
+        pickHex(event.target.value, onPick);
+      }}
+    />
+  );
+}
+
+function pickHex(raw: string, onPick: (value: string) => void) {
+  const parsed = colorSchema.safeParse(raw);
+  if (parsed.success) onPick(parsed.data);
+}
+
+export function ColorBox({ label, value, onPick }: Readonly<NativeColorProps>) {
+  return (
+    <input
+      type="color"
+      aria-label={label}
+      className="h-[34px] w-11 cursor-pointer rounded-[9px] border border-line bg-surface p-0.5 focus-visible:outline-2 focus-visible:outline-ink"
+      value={value.toLowerCase()}
+      onChange={(event) => {
+        pickHex(event.target.value, onPick);
       }}
     />
   );
@@ -56,6 +74,7 @@ interface ColorSwatchesProps {
   options: readonly { readonly value: string; readonly label: string }[];
   pick: { readonly title: string; readonly label: string };
   onChange: (value: string) => void;
+  onPickOther?: ((value: string) => void) | undefined;
 }
 
 export function ColorSwatches({
@@ -65,6 +84,7 @@ export function ColorSwatches({
   options,
   pick,
   onChange,
+  onPickOther,
 }: Readonly<ColorSwatchesProps>) {
   return (
     <fieldset>
@@ -95,7 +115,7 @@ export function ColorSwatches({
           className={`relative grid size-[30px] cursor-pointer place-items-center overflow-hidden rounded-full border-[1.5px] border-dashed border-line-strong text-base text-muted ${FOCUS}`}
         >
           <span aria-hidden="true">+</span>
-          <NativeColor label={pick.label} value={value} onPick={onChange} />
+          <NativeColor label={pick.label} value={value} onPick={onPickOther ?? onChange} />
         </label>
       </div>
     </fieldset>

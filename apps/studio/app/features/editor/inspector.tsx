@@ -1,10 +1,13 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { sectionForm, type FormField, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
-import { useId, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
+import { BackgroundPanel } from './background-panel.tsx';
 import { FormFields } from './form-fields.tsx';
+import { InspectorHeader } from './inspector-header.tsx';
+import { InspectorTabs } from './inspector-tabs.tsx';
 import {
   addItem,
   moveItem,
@@ -17,6 +20,7 @@ import {
   type Plan,
 } from './items.ts';
 import { MoveButtons } from './move-buttons.tsx';
+import { PANEL } from './nav-fields.tsx';
 import { newSectionId } from './ops.ts';
 import { PlanFields, type PlanActions } from './plan-fields.tsx';
 import { arrowDelta } from './use-shortcuts.ts';
@@ -26,9 +30,11 @@ const t = createTranslator(studio);
 interface InspectorProps {
   locale: Locale;
   language: string;
+  theme: Site['theme'];
   section: Section;
   change: (operation: (site: Site) => Site, editing?: string) => void;
   onDone: () => void;
+  onClose: () => void;
   announce: (message: string) => void;
 }
 
@@ -40,11 +46,14 @@ const itemName = (item: Item) => {
 export function Inspector({
   locale,
   language,
+  theme,
   section,
   change,
   onDone,
+  onClose,
   announce,
 }: Readonly<InspectorProps>) {
+  const [tab, setTab] = useState('texts');
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
   const reason = useId();
@@ -105,77 +114,110 @@ export function Inspector({
     done: onDone,
   });
 
-  return (
-    <div className="grid content-start gap-3">
-      <h2 className="font-semibold break-words">{section.name}</h2>
-      {fields(section.content, form.content)}
-      {form.maxItems > 0 ? (
-        <>
-          <h3 className="font-semibold">{t(locale, 'items')}</h3>
-          <ol className="grid gap-3">
-            {items.map((item, index) => (
-              <li
-                key={item.id}
-                aria-label={t(locale, 'itemNumber', { position: index + 1 })}
-                onKeyDown={onKeyDown(item, index)}
-                className="grid gap-2 rounded-lg border border-line p-2"
-              >
-                {fields(item, form.item, item)}
-                {'price' in item ? (
-                  <PlanFields
-                    locale={locale}
-                    language={language}
-                    plan={item}
-                    plans={items as readonly Plan[]}
-                    actions={planActions(item)}
-                  />
-                ) : null}
-                <div className="flex flex-wrap gap-1">
-                  <MoveButtons
-                    locale={locale}
-                    index={index}
-                    total={items.length}
-                    onMove={(to) => {
-                      move(item, to);
-                    }}
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={atMinimum}
-                    aria-describedby={atMinimum ? `${reason}-min` : undefined}
-                    onClick={() => {
-                      change((site) => removeItem(site, section.id, item.id));
-                    }}
-                  >
-                    {t(locale, 'removeItem')}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ol>
-          {atMinimum ? (
-            <p id={`${reason}-min`} className="text-sm">
-              {t(locale, 'itemMinimum', { min: form.minItems })}
-            </p>
-          ) : null}
-          <Button
-            variant="secondary"
-            disabled={atMaximum}
-            aria-describedby={atMaximum ? `${reason}-max` : undefined}
-            onClick={() => {
-              change((site) => addItem(site, section.id, newSectionId()));
-            }}
+  const itemsPanel = (
+    <div className={PANEL}>
+      <h3 className="font-semibold">{t(locale, 'items')}</h3>
+      <ol className="grid gap-3">
+        {items.map((item, index) => (
+          <li
+            key={item.id}
+            aria-label={t(locale, 'itemNumber', { position: index + 1 })}
+            onKeyDown={onKeyDown(item, index)}
+            className="grid gap-2 rounded-lg border border-line p-2"
           >
-            {t(locale, 'addItem')}
-          </Button>
-          {atMaximum ? (
-            <p id={`${reason}-max`} className="text-sm">
-              {t(locale, 'itemMaximum', { max: form.maxItems })}
-            </p>
-          ) : null}
-        </>
+            {fields(item, form.item, item)}
+            {'price' in item ? (
+              <PlanFields
+                locale={locale}
+                language={language}
+                plan={item}
+                plans={items as readonly Plan[]}
+                actions={planActions(item)}
+              />
+            ) : null}
+            <div className="flex flex-wrap gap-1">
+              <MoveButtons
+                locale={locale}
+                index={index}
+                total={items.length}
+                onMove={(to) => {
+                  move(item, to);
+                }}
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={atMinimum}
+                aria-describedby={atMinimum ? `${reason}-min` : undefined}
+                onClick={() => {
+                  change((site) => removeItem(site, section.id, item.id));
+                }}
+              >
+                {t(locale, 'removeItem')}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {atMinimum ? (
+        <p id={`${reason}-min`} className="text-sm">
+          {t(locale, 'itemMinimum', { min: form.minItems })}
+        </p>
+      ) : null}
+      <Button
+        variant="secondary"
+        disabled={atMaximum}
+        aria-describedby={atMaximum ? `${reason}-max` : undefined}
+        onClick={() => {
+          change((site) => addItem(site, section.id, newSectionId()));
+        }}
+      >
+        {t(locale, 'addItem')}
+      </Button>
+      {atMaximum ? (
+        <p id={`${reason}-max`} className="text-sm">
+          {t(locale, 'itemMaximum', { max: form.maxItems })}
+        </p>
       ) : null}
     </div>
+  );
+
+  const tabs = [
+    {
+      id: 'texts',
+      label: t(locale, 'navTabTexts'),
+      content: <div className={PANEL}>{fields(section.content, form.content)}</div>,
+    },
+    ...(form.maxItems > 0 ? [{ id: 'items', label: t(locale, 'items'), content: itemsPanel }] : []),
+    {
+      id: 'background',
+      label: t(locale, 'sectionTabBackground'),
+      content: (
+        <BackgroundPanel
+          locale={locale}
+          theme={theme}
+          section={section}
+          change={change}
+          onDone={onDone}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <InspectorTabs
+      header={
+        <InspectorHeader
+          kicker={t(locale, 'sectionKicker')}
+          title={section.name}
+          closeLabel={t(locale, 'navClose')}
+          onClose={onClose}
+        />
+      }
+      label={t(locale, 'sectionPanels')}
+      selected={tab}
+      onSelect={setTab}
+      tabs={tabs}
+    />
   );
 }
