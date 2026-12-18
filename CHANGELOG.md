@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- A site can be renamed from the site list with a keyboard-friendly inline form; only the name changes, never the address or the page content.
 - Nine ready styles in the Appearance tab change colors, fonts, heading weight, button, card and corners in one click and one undo step.
 - Button style, card style and corners are picked from visual catalogs in the Appearance tab, each option drawn with the site's own colors and fonts.
 - End-to-end test in CI (`pnpm e2e`, Playwright): sign in with an e-mail code, create a site, edit a title, change and undo a color, publish and open the site at `<slug>.localhost`; deploys wait for it.

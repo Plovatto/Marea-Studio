@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeSlug, createSite, getSite, listSites, readDraft } from '../src/index.ts';
+import { changeSlug, createSite, getSite, listSites, readDraft, renameSite } from '../src/index.ts';
 import { ana, bia, create, exec, site, START, useDatabase } from './setup.ts';
 
 useDatabase();
@@ -58,8 +58,27 @@ describe('tenant isolation', () => {
     await expect(getSite(bia(), id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(readDraft(bia(), id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(changeSlug(bia(), id, 'minha')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(renameSite(bia(), id, 'Roubado')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(renameSite(bia(), id, 'loja')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await listSites(bia())).toEqual([]);
-    expect(await getSite(ana(), id)).toMatchObject({ slug: 'loja' });
+    expect(await getSite(ana(), id)).toMatchObject({ slug: 'loja', name: 'loja' });
+  });
+});
+
+describe('renameSite', () => {
+  it('changes only the name and reports whether it wrote', async () => {
+    const { id } = await create(ana(), 'loja');
+
+    await expect(renameSite(ana(), id, ' Nova ')).resolves.toEqual({ name: 'Nova', changed: true });
+    await expect(renameSite(ana(), id, 'Nova')).resolves.toEqual({ name: 'Nova', changed: false });
+    expect(await getSite(ana(), id)).toMatchObject({ slug: 'loja', name: 'Nova' });
+  });
+
+  it('rejects an invalid name before writing', async () => {
+    const { id } = await create(ana(), 'loja');
+
+    await expect(renameSite(ana(), id, '   ')).rejects.toThrow();
+    expect(await getSite(ana(), id)).toMatchObject({ name: 'loja' });
   });
 });
 
