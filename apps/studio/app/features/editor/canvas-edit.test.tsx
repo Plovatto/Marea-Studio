@@ -322,6 +322,11 @@ describe('keyboard', () => {
   });
 });
 
+const pause = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 80);
+  });
+
 const tabSelected = (name: string) =>
   screen.getByRole('tab', { name }).getAttribute('aria-selected') === 'true';
 
@@ -485,9 +490,7 @@ describe('composition and position', () => {
 
     expect(textbox('Editar Título')).toBe(box);
     fireEvent.compositionEnd(box);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 80);
-    });
+    await pause();
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('textbox', { name: 'Editar Título' })).toBeNull();
   });
@@ -501,9 +504,7 @@ describe('composition and position', () => {
     fireEvent.compositionEnd(box);
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(textbox('Editar Título')).toBe(box);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 80);
-    });
+    await pause();
     await user.keyboard('{Enter}');
 
     expect(screen.queryByRole('textbox', { name: 'Editar Título' })).toBeNull();
@@ -517,9 +518,7 @@ describe('composition and position', () => {
     fireEvent.compositionStart(box);
     fireEvent.change(box, { target: { value: `${title}か` } });
     fireEvent.compositionEnd(box);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 80);
-    });
+    await pause();
     await user.keyboard('{Enter}');
 
     expect(heading().textContent).toBe(`${title}か`);
