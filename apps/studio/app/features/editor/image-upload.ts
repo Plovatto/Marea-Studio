@@ -4,7 +4,7 @@ import { postBody, type PostFailure } from '../../lib/post-json.ts';
 
 export type ImageUse = 'background' | 'logo';
 
-export type UploadResult = PostFailure | { type: 'uploaded'; key: string };
+type UploadResult = PostFailure | { type: 'uploaded'; key: string };
 
 export type UploadImage = (file: Blob, use: ImageUse) => Promise<UploadResult>;
 
