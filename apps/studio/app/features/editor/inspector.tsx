@@ -49,6 +49,7 @@ interface InspectorProps {
 
 const itemName = (item: Item) => {
   if ('question' in item) return item.question;
+  if ('author' in item) return item.text;
   return 'name' in item ? item.name : item.title;
 };
 

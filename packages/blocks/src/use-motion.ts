@@ -30,6 +30,7 @@ export function usePointerFollow(hovers: HoverAttributes) {
   if (targets.length === 0) return {};
   const release = () => {
     last.current?.style.removeProperty('--mb-follow');
+    last.current?.style.removeProperty('--mb-glare');
     last.current = null;
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
@@ -40,9 +41,12 @@ export function usePointerFollow(hovers: HoverAttributes) {
         if (last.current !== element) release();
         const box = element.getBoundingClientRect();
         if (box.width === 0 || box.height === 0) return;
+        const x = event.clientX - box.left;
+        const y = event.clientY - box.top;
+        element.style.setProperty('--mb-follow', follow(box, x, y));
         element.style.setProperty(
-          '--mb-follow',
-          follow(box, event.clientX - box.left, event.clientY - box.top),
+          '--mb-glare',
+          `${((x / box.width) * 100).toFixed(1)}% ${((y / box.height) * 100).toFixed(1)}%`,
         );
         last.current = element;
         return;

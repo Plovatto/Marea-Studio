@@ -30,6 +30,11 @@ function pickedState(picked: PickedMark | null, mark: Mark) {
   return picked.editing ? 'editing' : 'true';
 }
 
+export function useBlockTabStop() {
+  const marks = useContext(MarksContext);
+  return !marks || marks.tabbable ? 0 : undefined;
+}
+
 export function useMarks(mark: Mark | undefined) {
   const marks = useContext(MarksContext);
   if (!marks || !mark) return undefined;

@@ -11,6 +11,10 @@ export const SECTION_TYPES = [
   'pricing',
   'faq',
   'cta',
+  'tilt_cards',
+  'card_stack',
+  'card_fan',
+  'carousel',
 ] as const satisfies readonly SectionType[];
 
 export const SECTION_NAME_KEYS = {
@@ -20,18 +24,29 @@ export const SECTION_NAME_KEYS = {
   pricing: 'plansName',
   faq: 'faqName',
   cta: 'ctaName',
+  tilt_cards: 'tiltName',
+  card_stack: 'stackName',
+  card_fan: 'fanName',
+  carousel: 'carouselName',
 } as const satisfies Record<SectionType, string>;
 
 const t = createTranslator(templates);
 
+type TemplateKey = Parameters<typeof t>[1];
+
 export function createSection(type: SectionType, id: string, locale: Locale): Section {
-  const text = (key: Parameters<typeof t>[1]) => t(locale, key);
+  const text = (key: TemplateKey) => t(locale, key);
   const titled = (prefix: 'benefit' | 'step') =>
     (['1', '2', '3'] as const).map((index) => ({
       id: `${prefix}${index.padStart(6, '0')}`,
       title: text(`${prefix}${index}Title`),
       text: text(`${prefix}${index}Text`),
     }));
+  const card = (id: string, title: TemplateKey, body: TemplateKey) => ({
+    id,
+    title: text(title),
+    text: text(body),
+  });
   const plan = (index: '1' | '2') => ({
     id: `plan00000${index}`,
     name: text(`plan${index}Name`),
@@ -83,6 +98,45 @@ export function createSection(type: SectionType, id: string, locale: Locale): Se
       padding: 'l',
       content: { title: text('ctaTitle'), subtitle: text('ctaSubtitle'), button: text('seePlans') },
       items: [],
+    },
+    tilt_cards: {
+      variant: 'padrao',
+      content: { title: text('tiltTitle') },
+      items: [
+        card('tilt000001', 'tilt1Title', 'tilt1Text'),
+        card('tilt000002', 'tilt2Title', 'tilt2Text'),
+        card('tilt000003', 'tilt3Title', 'tilt3Text'),
+      ],
+    },
+    card_stack: {
+      variant: 'padrao',
+      content: { title: text('stackTitle') },
+      items: (['1', '2', '3', '4'] as const).map((index) => ({
+        id: `stack0000${index}`,
+        text: text(`stack${index}Text`),
+        author: text('stackAuthor'),
+      })),
+    },
+    card_fan: {
+      variant: 'padrao',
+      content: { title: text('fanTitle') },
+      items: [
+        card('fan0000001', 'fan1Title', 'fan1Text'),
+        card('fan0000002', 'fan2Title', 'fan2Text'),
+        card('fan0000003', 'fan3Title', 'fan3Text'),
+        card('fan0000004', 'fan4Title', 'fan4Text'),
+      ],
+    },
+    carousel: {
+      variant: 'padrao',
+      content: { title: text('carouselTitle') },
+      items: [
+        card('carousel01', 'carousel1Title', 'carousel1Text'),
+        card('carousel02', 'carousel2Title', 'carousel2Text'),
+        card('carousel03', 'carousel3Title', 'carousel3Text'),
+        card('carousel04', 'carousel4Title', 'carousel4Text'),
+        card('carousel05', 'carousel5Title', 'carousel5Text'),
+      ],
     },
   };
 

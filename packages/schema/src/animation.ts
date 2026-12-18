@@ -24,14 +24,20 @@ export const PART_HOVERS = {
   midia: MEDIA_HOVERS,
 } as const;
 
+const stagger = z.int().min(0).max(LIMITS.animationStagger);
+
+const ITEM_SCHEMAS = {
+  full: z.strictObject({ ...timing, hover: z.enum(ITEM_HOVERS), stagger }),
+  sequence: z.strictObject({ ...timing, stagger }),
+  whole: z.strictObject(timing),
+};
+
+type ItemMotion = keyof typeof ITEM_SCHEMAS;
+
 const PART_SCHEMAS = {
   titulo: z.strictObject(timing),
   texto: z.strictObject(timing),
-  itens: z.strictObject({
-    ...timing,
-    hover: z.enum(ITEM_HOVERS),
-    stagger: z.int().min(0).max(LIMITS.animationStagger),
-  }),
+  itens: ITEM_SCHEMAS.full,
   botoes: z.strictObject({ ...timing, hover: z.enum(BUTTON_HOVERS) }),
   midia: z.strictObject({ ...timing, hover: z.enum(MEDIA_HOVERS) }),
 };
@@ -52,14 +58,43 @@ export const ANIMATION_PARTS = {
   pricing: LIST_PARTS,
   faq: LIST_PARTS,
   cta: ['titulo', 'texto', 'botoes'],
+  tilt_cards: LIST_PARTS,
+  card_stack: LIST_PARTS,
+  card_fan: LIST_PARTS,
+  carousel: LIST_PARTS,
 } as const satisfies Record<string, readonly AnimationPart[]>;
 
 export type AnimatedType = keyof typeof ANIMATION_PARTS;
 
-export function animationOf<const Parts extends readonly AnimationPart[]>(parts: Parts) {
-  const shape = Object.fromEntries(parts.map((part) => [part, PART_SCHEMAS[part].optional()]));
+export const ITEM_MOTION = {
+  hero: 'full',
+  benefits: 'full',
+  how_it_works: 'full',
+  pricing: 'full',
+  faq: 'full',
+  cta: 'full',
+  tilt_cards: 'sequence',
+  card_stack: 'whole',
+  card_fan: 'whole',
+  carousel: 'full',
+} as const satisfies Record<AnimatedType, ItemMotion>;
+
+type PartSchema<Part extends AnimationPart, Motion extends ItemMotion> = Part extends 'itens'
+  ? (typeof ITEM_SCHEMAS)[Motion]
+  : (typeof PART_SCHEMAS)[Part];
+
+export function animationOf<
+  const Parts extends readonly AnimationPart[],
+  Motion extends ItemMotion,
+>(parts: Parts, motion: Motion) {
+  const shape = Object.fromEntries(
+    parts.map((part) => [
+      part,
+      (part === 'itens' ? ITEM_SCHEMAS[motion] : PART_SCHEMAS[part]).optional(),
+    ]),
+  );
   return z.strictObject(
-    shape as { [Part in Parts[number]]: z.ZodOptional<(typeof PART_SCHEMAS)[Part]> },
+    shape as { [Part in Parts[number]]: z.ZodOptional<PartSchema<Part, Motion>> },
   );
 }
 
@@ -128,9 +163,16 @@ const PRESETS: Record<AnimationCombo | 'padrao', Preset> = {
 
 const isHoverPart = (part: AnimationPart): part is HoverPart => Object.hasOwn(PART_HOVERS, part);
 
-export function fitAnimation(part: AnimationPart, value: Animation): Animation {
+export function fitAnimation(
+  part: AnimationPart,
+  value: Animation,
+  motion: ItemMotion = 'full',
+): Animation {
   const { hover, stagger, ...rest } = value;
   if (!isHoverPart(part)) return rest;
+  if (part === 'itens' && motion !== 'full') {
+    return motion === 'whole' ? rest : { ...rest, stagger: stagger ?? DEFAULT_STAGGER };
+  }
   const allowed: readonly Hover[] = PART_HOVERS[part];
   const kept = hover !== undefined && allowed.includes(hover) ? hover : 'nenhum';
   return part === 'itens'
@@ -146,5 +188,7 @@ export function presetAnimation(
 ): SectionAnimation {
   const table = PRESETS[preset];
   const parts: readonly AnimationPart[] = ANIMATION_PARTS[type];
-  return Object.fromEntries(parts.map((part) => [part, fitAnimation(part, table[part])]));
+  return Object.fromEntries(
+    parts.map((part) => [part, fitAnimation(part, table[part], ITEM_MOTION[type])]),
+  );
 }

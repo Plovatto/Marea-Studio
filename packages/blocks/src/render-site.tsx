@@ -1,6 +1,9 @@
 import type { Site } from '@marea/schema';
 import { memo, useMemo } from 'react';
 import { Benefits } from './benefits.tsx';
+import { CardDeck } from './card-deck.tsx';
+import { CardFan } from './card-fan.tsx';
+import { Carousel } from './carousel.tsx';
 import { pagePalette } from './colors.ts';
 import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
@@ -35,6 +38,7 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
     case 'cta':
       return <Cta section={section} site={site} />;
     case 'benefits':
+    case 'tilt_cards':
       return <Benefits section={section} site={site} />;
     case 'how_it_works':
       return <Steps section={section} site={site} />;
@@ -42,6 +46,12 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
       return <Pricing section={section} site={site} lang={lang} />;
     case 'faq':
       return <Faq section={section} site={site} />;
+    case 'card_stack':
+      return <CardDeck section={section} site={site} lang={lang} />;
+    case 'card_fan':
+      return <CardFan section={section} site={site} lang={lang} />;
+    case 'carousel':
+      return <Carousel section={section} site={site} lang={lang} />;
     default:
       throw new UnknownSectionError((section as { type: string }).type);
   }

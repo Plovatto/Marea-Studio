@@ -17,4 +17,8 @@ export const MOVABLE_PARTS = {
   pricing: HEADING_PARTS,
   faq: HEADING_PARTS,
   cta: HEADING_PARTS,
+  tilt_cards: HEADING_PARTS,
+  card_stack: HEADING_PARTS,
+  card_fan: HEADING_PARTS,
+  carousel: HEADING_PARTS,
 } as const satisfies Record<AnimatedType, readonly string[]>;

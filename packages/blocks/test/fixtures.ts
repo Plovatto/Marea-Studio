@@ -19,6 +19,10 @@ export const benefits = find('benefits');
 export const steps = find('how_it_works');
 export const pricing = find('pricing');
 export const faq = find('faq');
+export const tiltCards = find('tilt_cards');
+export const cardStack = find('card_stack');
+export const cardFan = find('card_fan');
+export const carousel = find('carousel');
 
 const HEADER = /<header class="mb-header".*?<\/header>/su;
 
