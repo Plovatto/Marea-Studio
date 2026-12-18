@@ -1,6 +1,6 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Publish } from './publish.ts';
+import type { Publish, Unpublish } from './publish.ts';
 import { found, open, site } from './render-editor.tsx';
 
 afterEach(cleanup);
@@ -10,6 +10,88 @@ const first = (name: string) => {
   const aside = within(found(document.querySelector('aside')));
   return found(aside.getAllByRole('button', { name })[0]);
 };
+
+describe('unpublish button', () => {
+  const ask = () => screen.getByRole('button', { name: 'Despublicar' });
+
+  it('is hidden until the site has been published', () => {
+    open({ publication: 'never' });
+
+    expect(screen.queryByRole('button', { name: 'Despublicar' })).toBeNull();
+  });
+
+  it('asks first, can be cancelled with the keyboard and sends nothing', async () => {
+    const unpublish = vi.fn<Unpublish>();
+    const user = open({ publication: 'published', unpublish });
+
+    await user.click(ask());
+    expect(screen.getByText(/Tirar o site do ar/)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.keyboard('{Escape}');
+
+    expect(unpublish).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(ask());
+    expect(screen.getByText('Publicado')).toBeTruthy();
+  });
+
+  it('goes offline after the confirmation and announces it', async () => {
+    const unpublish = vi.fn<Unpublish>(() => Promise.resolve({ type: 'unpublished' }));
+    const user = open({ publication: 'published', unpublish });
+
+    await user.click(ask());
+    await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
+
+    expect(unpublish).toHaveBeenCalledTimes(1);
+    const announcement = screen
+      .getAllByRole('status')
+      .find((region) => region.textContent.includes('Site fora do ar'));
+    expect(announcement).toBeDefined();
+    expect(screen.getByText('Ainda não publicado')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'loja.plovatto.dev' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Despublicar' })).toBeNull();
+    expect(document.activeElement).toBe(button());
+  });
+
+  it('shows why the server refused and keeps the site published', async () => {
+    const user = open({
+      publication: 'published',
+      unpublish: () => Promise.resolve({ type: 'refused', error: 'error.unexpected' }),
+    });
+
+    await user.click(ask());
+    await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Publicado')).toBeTruthy();
+  });
+
+  it.each([
+    ['unpublish.too_soon', undefined, 'Aguarde alguns segundos antes de despublicar de novo.'],
+    ['unpublish.daily_limit', { max: 30 }, 'Você já despublicou 30 vezes hoje.'],
+  ] as const)('explains %s in the site language', async (error, params, text) => {
+    const user = open({
+      publication: 'published',
+      unpublish: () => Promise.resolve({ type: 'refused', error, ...(params && { params }) }),
+    });
+
+    await user.click(ask());
+    await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
+
+    expect(screen.getByRole('alert').textContent).toContain(text);
+  });
+
+  it('tells a signed-out visitor to sign in again', async () => {
+    const user = open({
+      publication: 'published',
+      unpublish: () => Promise.resolve({ type: 'signedOut' }),
+    });
+
+    await user.click(ask());
+    await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
+
+    expect(screen.getByRole('alert').textContent).toContain('Sua sessão expirou');
+  });
+});
 
 describe('publish button', () => {
   it('saves the pending edit before publishing and follows the three states', async () => {

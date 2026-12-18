@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
 import { contextFor } from './context.server.ts';
-import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
+import { readSmallJson, refuse, siteIdOf } from './json.server.ts';
 
 const KEPT_VERSIONS = 20;
 const MAX_PUBLISH_BYTES = 100;
@@ -76,7 +76,13 @@ async function publish(context: Context, siteId: string, rev: number) {
   const json = JSON.stringify(draft.site);
   const hash = await sha256Hex(json);
   const live = await findLiveVersion(context, siteId);
-  if (live?.contentHash !== hash) {
+  if (live?.contentHash === hash) {
+    const options = { httpMetadata: { contentType: 'application/json' } };
+    const { BUCKET } = appEnv();
+    if (!(await BUCKET.head(publishedKey(siteId)))) {
+      await BUCKET.put(publishedKey(siteId), json, options);
+    }
+  } else {
     const { version } = await reserveVersion(context, siteId, rev, hash);
     await upload(siteId, version, json);
     await markVersionLive(context, siteId, version);
@@ -92,12 +98,8 @@ export async function publishFromRequest(
 ) {
   const siteId = siteIdOf(rawSiteId);
   if (!siteId) return refuse(404, 'site.not_found');
-  if (declaredLength(request) > MAX_PUBLISH_BYTES) {
-    return refuse(400, 'request.invalid');
-  }
-  const text = await request.text();
-  const parsed = body.safeParse(parseJson(text));
-  if (text.length > MAX_PUBLISH_BYTES || !parsed.success) return refuse(400, 'request.invalid');
+  const parsed = body.safeParse(await readSmallJson(request, MAX_PUBLISH_BYTES));
+  if (!parsed.success) return refuse(400, 'request.invalid');
   try {
     return await publish(contextFor(userId), siteId, parsed.data.rev);
   } catch (error) {

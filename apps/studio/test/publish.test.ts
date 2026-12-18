@@ -189,6 +189,196 @@ describe('publishing', () => {
   });
 });
 
+const unpublish = (id: string, cookie: string, body = '{}', origin = ORIGIN) =>
+  send(`/editar/${id}/despublicar`, cookie, body, origin);
+
+const status = (id: string) =>
+  DB.prepare('select status from sites where id = ?').bind(id).first('status');
+
+describe('unpublishing', () => {
+  it('goes back to draft, deletes the published copy, keeps versions and never touches KV', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    later();
+    const put = vi.spyOn(SITE_HOSTS, 'put');
+    const del = vi.spyOn(SITE_HOSTS, 'delete');
+
+    const response = await unpublish(id, cookie);
+
+    expect(response.status).toBe(200);
+    expect(await status(id)).toBe('draft');
+    expect(await published(id)).toBeUndefined();
+    expect(await BUCKET.head(`sites/${id}/v1/site.json`)).not.toBeNull();
+    expect(await versions()).toEqual([{ version: 1, state: 'pending' }]);
+    expect(await SITE_HOSTS.get('host:loja.plovatto.dev')).toBe(id);
+    expect(put).not.toHaveBeenCalled();
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('answers success again and on a site that was never published', async () => {
+    const { cookie, id } = await owner();
+
+    expect((await unpublish(id, cookie)).status).toBe(200);
+    await publish(id, cookie);
+    later();
+    expect((await unpublish(id, cookie)).status).toBe(200);
+    expect((await unpublish(id, cookie)).status).toBe(200);
+    expect(await status(id)).toBe('draft');
+    expect(await versions()).toEqual([{ version: 1, state: 'pending' }]);
+  });
+
+  it('publishes again with the same content and restores the copy', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    later();
+    await unpublish(id, cookie);
+
+    expect((await publish(id, cookie)).status).toBe(200);
+
+    expect(await status(id)).toBe('published');
+    expect(await published(id)).toEqual(site);
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+  });
+
+  it('needs a sign-in less than 15 minutes old', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 15 * 60_000 + 1000);
+
+    const response = await unpublish(id, cookie);
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('/entrar?reauth=1');
+    vi.useRealTimers();
+    expect(await status(id)).toBe('published');
+    expect(await published(id)).toEqual(site);
+  });
+
+  it('hides the site from another account and needs a session and the same origin', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    const other = await signInByCode('bia@example.com');
+
+    const response = await unpublish(id, other);
+
+    expect(response.status).toBe(404);
+    expect(await errorOf(response)).toBe('site.not_found');
+    expect((await unpublish(id, '')).status).toBe(302);
+    expect((await unpublish(id, cookie, '{}', 'https://evil.test')).status).toBe(403);
+    expect(await status(id)).toBe('published');
+    expect(await published(id)).toEqual(site);
+  });
+
+  it.each(['', '{', '[]', '{"rev":1}', `{${' '.repeat(100)}}`])(
+    'refuses the body %j',
+    async (body) => {
+      const { cookie, id } = await owner();
+      await publish(id, cookie);
+
+      const response = await unpublish(id, cookie, body);
+
+      expect(response.status).toBe(400);
+      expect(await errorOf(response)).toBe('request.invalid');
+      expect(await status(id)).toBe('published');
+    },
+  );
+
+  it('answers not found to an id that is not an id', async () => {
+    const { cookie } = await owner();
+
+    const response = await unpublish('not-an-id', cookie);
+
+    expect(response.status).toBe(404);
+    expect(await errorOf(response)).toBe('site.not_found');
+  });
+
+  it('answers an unexpected error and finishes on retry when storage fails', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    later();
+    vi.spyOn(BUCKET, 'delete').mockRejectedValueOnce(new Error('r2'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const failed = await unpublish(id, cookie);
+
+    expect(failed.status).toBe(500);
+    expect(await errorOf(failed)).toBe('error.unexpected');
+    expect(await status(id)).toBe('published');
+    expect((await unpublish(id, cookie)).status).toBe(200);
+    expect(await published(id)).toBeUndefined();
+  });
+});
+
+describe('unpublishing safety', () => {
+  it('keeps the site published for the editor when the database fails after the copy is gone', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    later();
+    await DB.prepare(
+      "create trigger block_unpublish before update on sites begin select raise(abort, 'blocked'); end",
+    ).run();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const failed = await unpublish(id, cookie);
+    await DB.prepare('drop trigger block_unpublish').run();
+
+    expect(failed.status).toBe(500);
+    expect(await published(id)).toBeUndefined();
+    expect(await status(id)).toBe('published');
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+    expect((await unpublish(id, cookie)).status).toBe(200);
+    expect(await status(id)).toBe('draft');
+  });
+
+  it('restores a missing published copy when the same content is published again', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await BUCKET.delete(`sites/${id}/published.json`);
+
+    expect((await publish(id, cookie)).status).toBe(200);
+
+    expect(await published(id)).toEqual(site);
+    expect(await versions()).toHaveLength(1);
+  });
+
+  it('refuses to unpublish inside the cooldown, also right after republishing', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+
+    const early = await unpublish(id, cookie);
+
+    expect(early.status).toBe(429);
+    expect(await errorOf(early)).toBe('unpublish.too_soon');
+    expect(await status(id)).toBe('published');
+    expect(await published(id)).toEqual(site);
+    later();
+    expect((await unpublish(id, cookie)).status).toBe(200);
+    await publish(id, cookie);
+    expect((await unpublish(id, cookie)).status).toBe(429);
+    expect(await status(id)).toBe('published');
+  });
+});
+
+describe('unpublishing limits', () => {
+  it('refuses once the daily cap of the site is used and keeps everything online', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    later();
+    const day = new Date().toISOString().slice(0, 10);
+    await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, 30, ?)')
+      .bind(`unpublish:${id}:${day}`, Date.now() + 3_600_000)
+      .run();
+
+    const response = await unpublish(id, cookie);
+
+    expect(response.status).toBe(429);
+    expect(await errorOf(response)).toBe('unpublish.daily_limit');
+    expect(await status(id)).toBe('published');
+    expect(await published(id)).toEqual(site);
+  });
+});
+
 describe('site address', () => {
   it('points the host at the new site', async () => {
     const { id } = await owner('ana@example.com', 'endereco');
