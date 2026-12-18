@@ -33,6 +33,14 @@ const later = (ms: number) => {
   vi.setSystemTime(Date.now() + ms);
 };
 
+const goneBeforeUpload = (id: string) => {
+  const put = BUCKET.put.bind(BUCKET);
+  vi.spyOn(BUCKET, 'put').mockImplementation(async (...args: Parameters<R2Bucket['put']>) => {
+    await DB.prepare('delete from sites where id = ?').bind(id).run();
+    return put(...args);
+  });
+};
+
 const silenceErrors = () => vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 describe('deleting a site', () => {
@@ -105,7 +113,7 @@ describe('deleting a site', () => {
 
     expect(unfinished.status).toBe(202);
     expect(await unfinished.json()).toEqual({ deleted: false });
-    expect(list).toHaveBeenCalledTimes(8);
+    expect(list).toHaveBeenCalledTimes(6);
     expect(del).not.toHaveBeenCalled();
     expect(await rows('sites')).toBe(1);
     list.mockRestore();
@@ -131,11 +139,7 @@ describe('deleting a site', () => {
 
   it('discards what a publication uploaded while the site was being deleted', async () => {
     const { cookie, id } = await owner();
-    const put = BUCKET.put.bind(BUCKET);
-    vi.spyOn(BUCKET, 'put').mockImplementation(async (...args: Parameters<R2Bucket['put']>) => {
-      await DB.prepare('delete from sites where id = ?').bind(id).run();
-      return put(...args);
-    });
+    goneBeforeUpload(id);
     silenceErrors();
 
     const response = await publish(id, cookie);
@@ -155,8 +159,38 @@ describe('deleting a site', () => {
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual({ deleted: true });
     expect(del).not.toHaveBeenCalled();
-    expect(list).not.toHaveBeenCalled();
+    expect(list).toHaveBeenCalledTimes(1);
     expect(await rows('deleted_slugs')).toBe(1);
+  });
+
+  it('sweeps again after the database step, also on a repeat', async () => {
+    const { cookie, id } = await owner();
+    const list = BUCKET.list.bind(BUCKET);
+    vi.spyOn(BUCKET, 'list').mockImplementationOnce(async (options) => {
+      const result = await list(options);
+      await BUCKET.put(`sites/${id}/published.json`, 'late');
+      return result;
+    });
+
+    expect((await remove(id, cookie)).status).toBe(200);
+    expect(await keysOf(`sites/${id}/`)).toEqual([]);
+
+    await BUCKET.put(`sites/${id}/v9/site.json`, 'stray');
+    expect((await remove(id, cookie)).status).toBe(200);
+    expect(await keysOf(`sites/${id}/`)).toEqual([]);
+  });
+
+  it('discards a same-content publication that lands after the site is gone', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await BUCKET.delete(`sites/${id}/published.json`);
+    goneBeforeUpload(id);
+    silenceErrors();
+
+    const response = await publish(id, cookie);
+
+    expect(response.status).toBe(404);
+    expect(await BUCKET.head(`sites/${id}/published.json`)).toBeNull();
   });
 });
 

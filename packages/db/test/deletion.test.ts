@@ -187,7 +187,7 @@ describe('address reservation after deleting', () => {
     expect(await count('deleted_slugs')).toBe(0);
   });
 
-  it('keeps the old addresses of the deleted site out of the reservation', async () => {
+  it('reserves the old addresses that are still held by the site as well', async () => {
     await changeSlug(ana(), current.id, 'nova');
 
     const begun = await remove(ana(), current.id, 'nova');
@@ -195,9 +195,14 @@ describe('address reservation after deleting', () => {
     const slugs = begun.state === 'ready' ? [...begun.slugs] : [];
     slugs.sort((a, b) => a.localeCompare(b));
     expect(slugs).toEqual(['loja', 'nova']);
-    expect(await DB.prepare('select slug from deleted_slugs').all()).toMatchObject({
-      results: [{ slug: 'nova' }],
-    });
+    const reserved = await DB.prepare('select slug, reserved_until from deleted_slugs').all();
+    const until = START + 15 * DAY;
+    expect(reserved.results).toHaveLength(2);
+    expect(reserved.results).toContainEqual({ slug: 'nova', reserved_until: until });
+    expect(reserved.results).toContainEqual({ slug: 'loja', reserved_until: until });
+    await expect(create(bia(), 'loja')).rejects.toMatchObject({ code: 'SLUG_TAKEN' });
+    const again = await beginDeletion(ana(), current.id, 'x');
+    expect(again.state === 'gone' && again.slugs).toHaveLength(2);
   });
 
   it('leaves out old addresses that are free to claim again', async () => {

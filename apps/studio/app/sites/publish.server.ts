@@ -65,15 +65,17 @@ async function upload(siteId: string, version: number, json: string) {
   await BUCKET.put(publishedKey(siteId), json, options);
 }
 
-async function markLiveOrDiscard(context: Context, siteId: string, version: number) {
+async function discardWhenGone(keys: string[], settle: () => Promise<unknown>) {
   try {
-    await markVersionLive(context, siteId, version);
+    await settle();
   } catch (error) {
-    if (error instanceof DbError && error.code === 'NOT_FOUND') {
-      await appEnv().BUCKET.delete([versionKey(siteId, version), publishedKey(siteId)]);
-    }
+    if (error instanceof DbError && error.code === 'NOT_FOUND') await appEnv().BUCKET.delete(keys);
     throw error;
   }
+}
+
+async function stillLive(context: Context, siteId: string) {
+  if (!(await findLiveVersion(context, siteId))) throw new DbError('NOT_FOUND');
 }
 
 async function publish(context: Context, siteId: string, rev: number) {
@@ -92,11 +94,13 @@ async function publish(context: Context, siteId: string, rev: number) {
     const { BUCKET } = appEnv();
     if (!(await BUCKET.head(publishedKey(siteId)))) {
       await BUCKET.put(publishedKey(siteId), json, options);
+      await discardWhenGone([publishedKey(siteId)], () => stillLive(context, siteId));
     }
   } else {
     const { version } = await reserveVersion(context, siteId, rev, hash);
     await upload(siteId, version, json);
-    await markLiveOrDiscard(context, siteId, version);
+    const keys = [versionKey(siteId, version), publishedKey(siteId)];
+    await discardWhenGone(keys, () => markVersionLive(context, siteId, version));
     await removeOldVersion(siteId, version);
   }
   return Response.json({ published: true });

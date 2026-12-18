@@ -14,7 +14,8 @@ import { parseSiteRequest, refuse } from './json.server.ts';
 
 const MAX_DELETE_BYTES = 1000;
 const OBJECTS_PER_ROUND = 1000;
-const MAX_ROUNDS = 8;
+const FIRST_SWEEP_ROUNDS = 6;
+const LAST_SWEEP_ROUNDS = 2;
 
 const body = z.strictObject({ confirm: z.string().max(200) });
 
@@ -24,10 +25,10 @@ const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, 
   DELETE_DAILY_LIMIT: [429, 'delete.daily_limit', { max: DELETE_DAILY_LIMIT }],
 };
 
-async function emptyStorage(siteId: string) {
+async function emptyStorage(siteId: string, rounds: number) {
   const { BUCKET } = appEnv();
   const prefix = siteStoragePrefix(siteId);
-  for (let round = 0; round < MAX_ROUNDS; round += 1) {
+  for (let round = 0; round < rounds; round += 1) {
     const { objects, truncated } = await BUCKET.list({ prefix, limit: OBJECTS_PER_ROUND });
     if (objects.length === 0) return true;
     await BUCKET.delete(objects.map((object) => object.key));
@@ -35,6 +36,8 @@ async function emptyStorage(siteId: string) {
   }
   return false;
 }
+
+const unfinished = () => Response.json({ deleted: false }, { status: 202 });
 
 async function releaseHosts(siteId: string, slugs: string[]) {
   const { SITE_HOSTS } = appEnv();
@@ -56,9 +59,10 @@ export async function deleteFromRequest(
     const context = contextFor(userId);
     const begun = await beginDeletion(context, siteId, data.confirm);
     if (begun.state === 'ready') {
-      if (!(await emptyStorage(siteId))) return Response.json({ deleted: false }, { status: 202 });
+      if (!(await emptyStorage(siteId, FIRST_SWEEP_ROUNDS))) return unfinished();
       await finishDeletion(context, siteId);
     }
+    if (!(await emptyStorage(siteId, LAST_SWEEP_ROUNDS))) return unfinished();
     await releaseHosts(siteId, begun.slugs);
     return Response.json({ deleted: true });
   } catch (error) {

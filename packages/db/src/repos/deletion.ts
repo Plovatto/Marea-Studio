@@ -74,8 +74,10 @@ export async function finishDeletion(context: Context, siteId: string) {
   const owned = sql`exists (select 1 from sites where id = ${siteId} and owner_user_id = ${userId})`;
   await batch(context, [
     sql`insert into deleted_slugs (slug, site_id, owner_user_id, deleted_at, reserved_until)
-      select slug, id, owner_user_id, ${now}, ${now + SLUG_RESERVATION_MS}
-      from sites where id = ${siteId} and owner_user_id = ${userId}
+      select site_slugs.slug, sites.id, sites.owner_user_id, ${now}, ${now + SLUG_RESERVATION_MS}
+      from site_slugs join sites on sites.id = site_slugs.site_id
+      where sites.id = ${siteId} and sites.owner_user_id = ${userId}
+      and (site_slugs.released_at is null or site_slugs.released_at > ${now})
       on conflict (slug) do update set site_id = excluded.site_id,
         owner_user_id = excluded.owner_user_id, deleted_at = excluded.deleted_at,
         reserved_until = excluded.reserved_until`,
