@@ -44,7 +44,6 @@ export function Slider({
           onChange(Number(event.target.value));
         }}
         onPointerUp={onCommit}
-        onKeyUp={onCommit}
         className="m-0 w-full accent-action"
       />
     </div>

@@ -218,6 +218,7 @@ export function Inspector({
           section={section}
           change={change}
           onDone={onDone}
+          flash={flash}
           announce={announce}
           upload={upload}
         />

@@ -12,7 +12,7 @@ import {
   type Hover,
   type Site,
 } from '@marea/schema';
-import { ChoiceGrid, Chips, Segmented } from '@marea/ui';
+import { ChoiceGrid, Chips, Segmented, Slider } from '@marea/ui';
 import { useId, useState } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import {
@@ -139,56 +139,6 @@ function Sample({
         style={animation ? { animation, filter: GLOW } : undefined}
       />
     </span>
-  );
-}
-
-interface SliderProps {
-  label: string;
-  value: number;
-  max: number;
-  min: number;
-  step: number;
-  shown: string;
-  onChange: (value: number) => void;
-  onCommit: () => void;
-}
-
-function Slider({
-  label,
-  value,
-  min,
-  max,
-  step,
-  shown,
-  onChange,
-  onCommit,
-}: Readonly<SliderProps>) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-[5px]">
-      <div className="flex justify-between text-xs">
-        <label htmlFor={id} className={LABEL}>
-          {label}
-        </label>
-        <span aria-hidden="true" className="text-muted tabular-nums">
-          {shown}
-        </span>
-      </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        aria-valuetext={shown}
-        onChange={(event) => {
-          onChange(Number(event.target.value));
-        }}
-        onPointerUp={onCommit}
-        className="m-0 w-full accent-action"
-      />
-    </div>
   );
 }
 

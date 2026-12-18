@@ -101,6 +101,7 @@ interface MareFieldsProps {
   mare: Mare;
   edit: MareEdit;
   onDone: () => void;
+  flash: (message: string) => void;
   announce: (message: string) => void;
 }
 
@@ -110,6 +111,7 @@ export function MareFields({
   mare,
   edit,
   onDone,
+  flash,
   announce,
 }: Readonly<MareFieldsProps>) {
   const load = use(MareLoader);
@@ -121,6 +123,7 @@ export function MareFields({
       .then((engine) => {
         const colors = engine.brandColors(theme.accent);
         edit((current) => withBrandColors(current, colors, luminance(theme.pageBg) < DARK_PAGE));
+        flash(t(locale, 'mareBrandDone'));
         announce(t(locale, 'mareBrandDone'));
       })
       .catch(() => {

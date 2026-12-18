@@ -573,6 +573,9 @@ describe('animated (Maré) background', () => {
     });
     expect(group('Escolha um').queryByRole('radio', { checked: true })).toBeNull();
     expect(live()).toBe('Fundo com as cores da sua marca');
+    expect(document.querySelector('.animate-pop')?.textContent).toBe(
+      'Fundo com as cores da sua marca',
+    );
   });
 
   it('says so when the brand colors cannot be loaded and keeps the look', async () => {

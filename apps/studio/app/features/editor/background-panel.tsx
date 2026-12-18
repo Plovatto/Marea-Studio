@@ -85,6 +85,7 @@ interface BackgroundPanelProps {
   section: Section;
   change: (operation: (site: Site) => Site, editing?: string) => void;
   onDone: () => void;
+  flash: (message: string) => void;
   announce: (message: string) => void;
   upload: UploadImage;
 }
@@ -127,6 +128,7 @@ export function BackgroundPanel({
   section,
   change,
   onDone,
+  flash,
   announce,
   upload,
 }: Readonly<BackgroundPanelProps>) {
@@ -227,6 +229,7 @@ export function BackgroundPanel({
             mare={background}
             edit={editBackground}
             onDone={onDone}
+            flash={flash}
             announce={announce}
           />
           <OverlayField
