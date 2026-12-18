@@ -30,6 +30,18 @@ describe('rename site', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Renomear' }));
   });
 
+  it('does not take focus on mount', () => {
+    const rename = vi.fn<Rename>();
+    render(
+      <>
+        <RenameSite locale="pt-BR" name="A" rename={rename} />
+        <RenameSite locale="pt-BR" name="B" rename={rename} />
+      </>,
+    );
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('cancels with Escape and with the button without sending', async () => {
     const rename = vi.fn<Rename>();
     const user = open(rename);

@@ -21,11 +21,17 @@ export function RenameSite({ locale, name, rename }: Readonly<RenameSiteProps>) 
   const opener = useRef<HTMLButtonElement>(null);
   const editing = draft !== undefined;
 
+  const restoreFocus = useRef(false);
+
   useEffect(() => {
-    if (!editing) opener.current?.focus({ preventScroll: true });
+    if (!editing && restoreFocus.current) {
+      restoreFocus.current = false;
+      opener.current?.focus({ preventScroll: true });
+    }
   }, [editing]);
 
   const close = () => {
+    restoreFocus.current = true;
     setDraft(undefined);
     setProblem(undefined);
   };
