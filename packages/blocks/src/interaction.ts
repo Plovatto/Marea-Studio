@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 
 const CLICK_SLOP = 3;
+const DRAG_MARK_MS = 300;
 
 export const DRAGGED = '[data-dragged]';
 
@@ -34,6 +35,19 @@ interface Press {
 export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => boolean = () => true) {
   const press = useRef<Press | null>(null);
   const moved = useRef(false);
+  const marked = useRef<HTMLElement | null>(null);
+  const unmark = useTimeout();
+  const clearMark = () => {
+    clearTimeout(unmark.current);
+    if (marked.current) delete marked.current.dataset.dragged;
+    marked.current = null;
+  };
+  useEffect(() => {
+    const held = marked;
+    return () => {
+      if (held.current) delete held.current.dataset.dragged;
+    };
+  }, []);
   const travel = (event: PointerEvent) => {
     const current = press.current;
     if (current?.id !== event.pointerId) return null;
@@ -45,6 +59,10 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
   const finish = (event: PointerEvent<HTMLElement>) => {
     const distance = travel(event);
     press.current = null;
+    if (marked.current) {
+      clearTimeout(unmark.current);
+      unmark.current = setTimeout(clearMark, DRAG_MARK_MS);
+    }
     if (distance) steps.end(event.currentTarget, ...distance);
   };
   return {
@@ -59,7 +77,7 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
         scale: width > 0 ? element.getBoundingClientRect().width / width : 1,
       };
       moved.current = false;
-      delete element.dataset.dragged;
+      clearMark();
       steps.start(element);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
@@ -72,6 +90,7 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
       if (!moved.current) {
         if (Math.hypot(...distance) <= CLICK_SLOP) return;
         moved.current = true;
+        marked.current = event.currentTarget;
         event.currentTarget.dataset.dragged = '';
         event.currentTarget.setPointerCapture(event.pointerId);
       }
@@ -82,7 +101,7 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
     onClickCapture: (event: MouseEvent<HTMLElement>) => {
       if (!moved.current) return;
       moved.current = false;
-      delete event.currentTarget.dataset.dragged;
+      clearMark();
       event.stopPropagation();
     },
   };

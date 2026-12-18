@@ -1,4 +1,4 @@
-import { presetAnimation, sectionSchema } from '@marea/schema';
+import { LIMITS, presetAnimation, sectionSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { depthOf } from '../src/card-deck.tsx';
 import { FAN_EDGE, FAN_SIZES, fanHalf, fanOffset, fanReach } from '../src/card-fan.tsx';
@@ -99,17 +99,14 @@ describe('card fan', () => {
     expect(page).toContain('Toque ou passe o mouse para abrir as cartas');
   });
 
+  const fits = (width: number, count: number, size: (typeof FAN_SIZES)[keyof typeof FAN_SIZES]) => {
+    const reach = fanReach(count, size);
+    const room = width / 2 - reach - FAN_EDGE;
+    const spread = Math.max(0, Math.min(size.step, room / fanHalf(count)));
+    return { room, extent: ((count - 1) / 2) * spread + reach };
+  };
+
   it('keeps the open fan, rotation included, inside the screen at every width', () => {
-    const fits = (
-      width: number,
-      count: number,
-      size: (typeof FAN_SIZES)[keyof typeof FAN_SIZES],
-    ) => {
-      const reach = fanReach(count, size);
-      const room = width / 2 - reach - FAN_EDGE;
-      const spread = Math.max(0, Math.min(size.step, room / fanHalf(count)));
-      return { room, extent: ((count - 1) / 2) * spread + reach };
-    };
     for (const count of [1, 2, 3, 4, 5, 6]) {
       for (const width of [600, 768, 1000, 1280, 1440, 1920]) {
         expect(fits(width, count, FAN_SIZES.wide).extent).toBeLessThanOrEqual(width / 2 - FAN_EDGE);
@@ -125,9 +122,37 @@ describe('card fan', () => {
     );
   });
 
+  it('keeps six cards of the longest text at the size the room is computed for', () => {
+    const items = Array.from({ length: LIMITS.fanCards }, (_, index) => ({
+      id: `fanlong${String(index).padStart(3, '0')}`,
+      title: `${String(index)}${'T'.repeat(LIMITS.title - 1)}`,
+      text: `${String(index)}${'x '.repeat((LIMITS.text - 2) / 2)}y`,
+    }));
+    const page = html([sectionSchema.parse({ ...cardFan, items })]);
+    for (const item of items) {
+      expect(page).toContain(item.title);
+      expect(page).toContain(item.text);
+    }
+    expect(page).toContain(`--mb-half:${String(fanHalf(LIMITS.fanCards))}`);
+    expect(fits(390, LIMITS.fanCards, FAN_SIZES.narrow).extent).toBeLessThanOrEqual(
+      390 / 2 - FAN_EDGE,
+    );
+    expect(fits(1200, LIMITS.fanCards, FAN_SIZES.wide).extent).toBeLessThanOrEqual(
+      1200 / 2 - FAN_EDGE,
+    );
+    const fanRules = styles.match(/\.mb-fan > \.mb-card \{[^}]*\}/gu) ?? [];
+    expect(fanRules.join('')).not.toContain('min-height');
+    expect(styles).toMatch(
+      /\.mb-fan \.mb-item-title,\s*\.mb-fan \.mb-item-text \{[^}]*overflow: hidden;[^}]*-webkit-line-clamp: var\(--mb-lines\);/u,
+    );
+    expect(styles).toMatch(/\.mb-fan \.mb-item-text \{\s*--mb-lines: 4;/u);
+    expect(styles).toMatch(/ {2}\.mb-fan \.mb-item-text \{\s*--mb-lines: 2;/u);
+    expect(styles).toMatch(/\.mb-card \{[^}]*overflow: hidden;/u);
+  });
+
   it('draws the cards at the sizes the room is computed for', () => {
-    expect(styles).toMatch(/\.mb-fan > \.mb-card \{[^}]*width: 220px;[^}]*min-height: 280px;/u);
-    expect(styles).toMatch(/ {2}\.mb-fan > \.mb-card \{\s*width: 170px;\s*min-height: 220px;/u);
+    expect(styles).toMatch(/\.mb-fan > \.mb-card \{[^}]*width: 220px;\s*height: 280px;/u);
+    expect(styles).toMatch(/ {2}\.mb-fan > \.mb-card \{\s*width: 170px;\s*height: 220px;/u);
     expect(styles).toContain('min(150px, (50cqw - var(--mb-reach) - 8px) / var(--mb-half))');
     expect(styles).toContain('min(46px, (50cqw - var(--mb-reach-narrow) - 8px) / var(--mb-half))');
   });

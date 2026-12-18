@@ -29,6 +29,12 @@ const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)
 
 const scrollTo = vi.fn();
 
+function mousePress() {
+  const event = new MouseEvent('pointerdown', { bubbles: true, button: 0, buttons: 1 });
+  Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+  return event;
+}
+
 function selectSection(name: string) {
   fireEvent.click(screen.getByRole('button', { name }));
 }
@@ -107,6 +113,19 @@ describe('interactive blocks on the canvas', () => {
     expect(document.querySelector('[data-picked]')).not.toBeNull();
   });
 
+  it('drops the drag mark soon after a drag that no click follows, and on unmount', async () => {
+    open({ site: withBlocks });
+    const card = topCard();
+    drag(card, 60);
+    expect(card.hasAttribute('data-dragged')).toBe(true);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+    expect(card.hasAttribute('data-dragged')).toBe(false);
+    drag(card, 60);
+    expect(card.hasAttribute('data-dragged')).toBe(true);
+    cleanup();
+    expect(card.hasAttribute('data-dragged')).toBe(false);
+  });
+
   it('walks the carousel card by card even where the track cannot scroll further', async () => {
     open({ site: withBlocks });
     const element = desktopTrack();
@@ -135,6 +154,35 @@ describe('interactive blocks on the canvas', () => {
     await settle();
     press(element, 'ArrowRight');
     expect(said()).toContain('Cartão 4 de 5');
+  });
+
+  it.each([
+    ['a wheel turn', (element: HTMLElement) => fireEvent.wheel(element)],
+    ['a touch', (element: HTMLElement) => fireEvent.touchStart(element)],
+    ['a mouse drag', (element: HTMLElement) => fireEvent(element, mousePress())],
+  ])('follows the real position when %s interrupts a keyboard scroll', async (_, interrupt) => {
+    open({ site: withBlocks });
+    const element = desktopTrack();
+    scrollTo.mockImplementation(() => undefined);
+    press(element, 'ArrowRight');
+    interrupt(element);
+    element.scrollLeft = 460;
+    fireEvent.scroll(element);
+    await settle();
+    press(element, 'ArrowRight');
+    expect(said()).toContain('Cartão 4 de 5');
+  });
+
+  it('lets go of a keyboard scroll that fires no scroll event', async () => {
+    open({ site: withBlocks });
+    const element = desktopTrack();
+    scrollTo.mockImplementation(() => undefined);
+    press(element, 'ArrowRight');
+    await settle();
+    fireEvent.scroll(element);
+    await settle();
+    press(element, 'ArrowRight');
+    expect(said()).toContain('Cartão 2 de 5');
   });
 
   it('gives every carousel card a position and hides the decoration', () => {

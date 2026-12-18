@@ -1412,13 +1412,31 @@ h2.mb-title {
   --mb-off: 0;
 
   width: 220px;
-  min-height: 280px;
+  height: 280px;
   box-sizing: border-box;
   box-shadow: 0 18px 40px rgb(0 0 0 / 18%);
   grid-area: 1 / 1;
   transform: translateX(calc(var(--mb-off) * var(--mb-spread) * var(--mb-open)))
     rotate(calc(var(--mb-off) * (4deg + 5deg * var(--mb-open))));
   transform-origin: 50% 120%;
+}
+
+.mb-fan .mb-item-title,
+.mb-fan .mb-item-text {
+  display: -webkit-box;
+  flex-shrink: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--mb-lines);
+  line-clamp: var(--mb-lines);
+}
+
+.mb-fan .mb-item-title {
+  --mb-lines: 2;
+}
+
+.mb-fan .mb-item-text {
+  --mb-lines: 4;
 }
 
 .mb-deck > .mb-card[data-style='limpo'],
@@ -1496,7 +1514,11 @@ h2.mb-title {
 
   .mb-fan > .mb-card {
     width: 170px;
-    min-height: 220px;
+    height: 220px;
+  }
+
+  .mb-fan .mb-item-text {
+    --mb-lines: 2;
   }
 
   .mb-carousel .mb-card {

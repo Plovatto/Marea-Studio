@@ -1,5 +1,5 @@
 import type { Locale } from '@marea/i18n';
-import { useRef, useState, type KeyboardEvent, type UIEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { reducedMotion, useDrag, useTimeout } from './interaction.ts';
 import { CardBody, Interactive, regionProps } from './interactive.tsx';
 import { translate } from './labels.ts';
@@ -54,9 +54,23 @@ export function Carousel({
   const steering = useRef(false);
   const settling = useTimeout();
   const tabStop = useBlockTabStop();
+  const takeOver = () => {
+    steering.current = false;
+  };
+  const settle = (track: HTMLElement) => {
+    clearTimeout(settling.current);
+    settling.current = setTimeout(() => {
+      if (steering.current) {
+        steering.current = false;
+        return;
+      }
+      current.current = nearestCard(cardStarts(track), track.scrollLeft);
+    }, SETTLE_MS);
+  };
   const drag = useDrag(
     {
       start: (track) => {
+        takeOver();
         from.current = track.scrollLeft;
       },
       move: (track, dx) => {
@@ -78,20 +92,9 @@ export function Carousel({
     if (Math.abs(left - track.scrollLeft) >= 1) {
       steering.current = true;
       track.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      settle(track);
     }
     setSaid(translate(lang, 'cards.position', { position: target + 1, total: count }));
-  };
-
-  const onScroll = (event: UIEvent<HTMLElement>) => {
-    const track = event.currentTarget;
-    clearTimeout(settling.current);
-    settling.current = setTimeout(() => {
-      if (steering.current) {
-        steering.current = false;
-        return;
-      }
-      current.current = nearestCard(cardStarts(track), track.scrollLeft);
-    }, SETTLE_MS);
   };
 
   return (
@@ -100,7 +103,11 @@ export function Carousel({
         className="mb-carousel"
         {...regionProps(section, translate(lang, 'carousel.role'), tabStop)}
         onKeyDown={onKeyDown}
-        onScroll={onScroll}
+        onScroll={(event) => {
+          settle(event.currentTarget);
+        }}
+        onWheel={takeOver}
+        onTouchStart={takeOver}
         {...drag}
       >
         <div className="mb-grid">
