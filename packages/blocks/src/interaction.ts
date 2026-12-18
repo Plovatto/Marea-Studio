@@ -106,6 +106,7 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
     },
     onPointerUp: finish,
     onPointerCancel: finish,
+    onLostPointerCapture: finish,
     onClickCapture: (event: MouseEvent<HTMLElement>) => {
       if (!moved.current) return;
       moved.current = false;

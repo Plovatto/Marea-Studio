@@ -77,18 +77,23 @@ describe('prize wheel', () => {
       )?.groups?.turn,
     );
 
-  it('spins from the keyboard to the drawn prize and announces it', async () => {
+  const draw = (word: number) =>
     vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
-      (array as Uint32Array)[0] = 2;
+      (array as Uint32Array)[0] = word;
       return array;
     });
+
+  it('spins from the keyboard to the drawn prize and announces it', async () => {
+    draw(2);
     const user = open({ site: playSite() });
     expect(spinButton().tabIndex).toBe(-1);
     selectSection('Roleta de prêmios');
     expect(spinButton().tabIndex).toBe(0);
     spinButton().focus();
     await user.keyboard('{Enter}');
-    expect(said()).toContain('Você ganhou: 10% OFF!');
+    await vi.waitFor(() => {
+      expect(said()).toContain('Você ganhou: 10% OFF!');
+    });
     expect(sectionEl('prize_wheel').hasAttribute('data-selected')).toBe(true);
     const turn = turnOf();
     const slice = 360 / 6;
@@ -100,10 +105,7 @@ describe('prize wheel', () => {
   it('turns for a while when motion is allowed and ignores clicks until it stops', () => {
     reduceMotion(false);
     vi.useFakeTimers();
-    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
-      (array as Uint32Array)[0] = 5;
-      return array;
-    });
+    draw(5);
     open({ site: playSite() });
     fireEvent.click(spinButton());
     const turn = turnOf();
@@ -117,6 +119,20 @@ describe('prize wheel', () => {
     });
     expect(said()).toContain('Você ganhou: Tente amanhã!');
     expect(spinButton().textContent).toBe('Girar a roleta');
+  });
+
+  it('clears the announcement before each result so the same prize is read again', () => {
+    vi.useFakeTimers();
+    draw(2);
+    open({ site: playSite() });
+    for (let round = 0; round < 2; round += 1) {
+      fireEvent.click(spinButton());
+      expect(said()).not.toContain('Você ganhou');
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(said()).toContain('Você ganhou: 10% OFF!');
+    }
   });
 });
 
@@ -150,10 +166,11 @@ describe('scratch card', () => {
         data: new Uint8ClampedArray(1600).fill(cleared ? 0 : 255),
       })),
     };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      context as unknown as CanvasRenderingContext2D,
-    );
+    const brush = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(context as unknown as CanvasRenderingContext2D);
     open({ site: playSite() });
+    expect(brush).toHaveBeenCalledWith('2d', { willReadFrequently: true });
     const cover = found(sectionEl('scratch_card').querySelector<HTMLCanvasElement>('canvas'));
     boxAt(cover, 400, 200);
     const scratch = () => {
@@ -164,6 +181,7 @@ describe('scratch card', () => {
       fireEvent.pointerUp(cover, { clientX: 120, clientY: 20 });
     };
     scratch();
+    expect(brush).not.toHaveBeenCalledWith('2d');
     expect(context.arc).toHaveBeenCalledTimes(12);
     expect(context.getImageData).toHaveBeenCalledTimes(1);
     expect(prize().getAttribute('aria-hidden')).toBe('true');
@@ -239,6 +257,13 @@ describe('countdown', () => {
       sectionEl('countdown').querySelectorAll('.mb-count-num'),
       (cell) => cell.textContent,
     );
+  const soon = (section: Section): Section =>
+    section.type === 'countdown'
+      ? {
+          ...section,
+          content: { ...section.content, target: '2027-01-01T10:31:00.000Z', ended: 'message' },
+        }
+      : section;
 
   it('counts down every second and reads the time left by the minute', () => {
     vi.useFakeTimers({ now: NOW });
@@ -255,13 +280,6 @@ describe('countdown', () => {
 
   it('shows the end text once the time is up and announces it a single time', () => {
     vi.useFakeTimers({ now: NOW });
-    const soon = (section: Section): Section =>
-      section.type === 'countdown'
-        ? {
-            ...section,
-            content: { ...section.content, target: '2027-01-01T10:31:00.000Z', ended: 'message' },
-          }
-        : section;
     open({ site: playSite(soon) });
     expect(numbers()).toEqual(['00', '00', '00', '02']);
     act(() => {
@@ -277,23 +295,65 @@ describe('countdown', () => {
     expect(said().match(/Já começou!/gu)).toHaveLength(1);
   });
 
-  it('edits the date in the owner time zone and stores it in UTC', () => {
+  it('edits the date in the owner time zone, keeps what is being typed and stores only valid dates', () => {
+    vi.useFakeTimers({ now: NOW });
     open({ site: playSite() });
     selectSection('Contagem regressiva');
     const field = screen.getByLabelText<HTMLInputElement>('Data e hora do evento');
+    const range = 'Escolha uma data entre 2020 e 2099.';
+    const type = (value: string) => {
+      fireEvent.change(field, { target: { value } });
+      expect(field.value).toBe(value);
+    };
     expect(field.value).toBe(localInput(countdownTarget(NOW)));
-    fireEvent.change(field, { target: { value: '2027-02-01T09:15' } });
-    expect(field.value).toBe('2027-02-01T09:15');
+    expect([field.min, field.max]).toEqual(['2020-01-01T00:00', '2099-12-31T23:59']);
     expect(screen.getByText(/^Horário de /u)).toBeTruthy();
-    fireEvent.change(field, { target: { value: '2101-01-01T00:00' } });
-    expect(field.value).toBe('2027-02-01T09:15');
+    const stored = numbers();
+    for (const year of ['0002', '0020', '0202']) {
+      type(`${year}-02-01T09:15`);
+      expect(screen.getByText(range)).toBeTruthy();
+      expect(numbers()).toEqual(stored);
+    }
+    type('2028-02-01T09:15');
+    expect(screen.queryByText(range)).toBeNull();
+    expect(numbers()).not.toEqual(stored);
+    const typed = numbers();
+    type('2101-01-01T00:00');
+    expect(screen.getByText(range)).toBeTruthy();
+    type('');
+    expect(screen.getByText('Preencha este campo.')).toBeTruthy();
+    expect(numbers()).toEqual(typed);
   });
 
-  it('turns local minutes into UTC instants and back', () => {
+  it('does not announce an end caused by moving the date into the past', () => {
+    vi.useFakeTimers({ now: NOW });
+    open({ site: playSite(soon) });
+    selectSection('Contagem regressiva');
+    const field = screen.getByLabelText('Data e hora do evento');
+    fireEvent.change(field, { target: { value: localInput('2026-06-01T10:00:00.000Z') } });
+    expect(sectionEl('countdown').querySelector('.mb-countdown-end')?.textContent).toBe(
+      'Já começou!',
+    );
+    expect(said()).not.toContain('Já começou!');
+    fireEvent.change(field, { target: { value: localInput('2027-01-01T10:32:00.000Z') } });
+    act(() => {
+      vi.advanceTimersByTime(62_000);
+    });
+    expect(said().match(/Já começou!/gu)).toHaveLength(1);
+  });
+
+  it('turns local minutes into UTC instants inside 2020 to 2099 and back', () => {
     expect(countdownTarget(NOW)).toBe('2027-01-08T11:00:00.000Z');
     expect(instantOf('2027-02-01T09:15')).toBe(new Date('2027-02-01T09:15').toISOString());
     expect(localInput(instantOf('2027-02-01T09:15') ?? '')).toBe('2027-02-01T09:15');
-    for (const text of ['', '2027-02-01', '2027-02-01T09:15:30', '27-02-01T09:15']) {
+    for (const text of [
+      '',
+      '2027-02-01',
+      '2027-02-01T09:15:30',
+      '27-02-01T09:15',
+      '0002-02-01T09:15',
+      '2101-01-01T00:00',
+    ]) {
       expect(instantOf(text)).toBeUndefined();
     }
   });
@@ -309,6 +369,46 @@ describe('gravity tags', () => {
     expect(list().hasAttribute('data-physics')).toBe(false);
     expect(frame).not.toHaveBeenCalled();
     expect(within(list()).getAllByRole('listitem')).toHaveLength(8);
+    expect(sectionEl('gravity_tags').querySelector('.mb-hint')).toBeNull();
+    const pill = found(list().querySelector<HTMLElement>('.mb-tag'));
+    fireEvent.pointerDown(pill, { button: 0, buttons: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(pill, { buttons: 1, clientX: 40, clientY: 0 });
+    fireEvent.pointerUp(pill, { clientX: 40, clientY: 0 });
+    expect(pill.hasAttribute('data-dragged')).toBe(false);
+  });
+
+  it('lets go of a tag released anywhere, even after a tiny move, and then comes to rest', () => {
+    reduceMotion(false);
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    );
+    const capture = vi.spyOn(Element.prototype, 'setPointerCapture');
+    open({ site: playSite() });
+    expect(sectionEl('gravity_tags').querySelector('.mb-hint')?.textContent).toContain(
+      'Pegue, jogue e empilhe as etiquetas',
+    );
+    const pill = found(list().querySelector<HTMLElement>('.mb-tag'));
+    let ran = 0;
+    const stopsWithin = (count: number) => {
+      const until = ran + count;
+      act(() => {
+        for (; ran < frames.length && ran < until; ran += 1) frames[ran]?.(ran * 17);
+      });
+      return ran < until;
+    };
+    expect(stopsWithin(1300)).toBe(true);
+    for (const [pointerId, release] of [
+      [7, 'pointerUp'],
+      [8, 'lostPointerCapture'],
+    ] as const) {
+      fireEvent.pointerDown(pill, { button: 0, buttons: 1, pointerId, clientX: 0, clientY: 0 });
+      expect(capture).toHaveBeenLastCalledWith(pointerId);
+      fireEvent.pointerMove(pill, { buttons: 1, pointerId, clientX: 2, clientY: 0 });
+      expect(stopsWithin(1300)).toBe(false);
+      fireEvent[release](pill, { pointerId, clientX: 2, clientY: 0 });
+      expect(stopsWithin(1300)).toBe(true);
+    }
   });
 
   it('runs the fall frame by frame while shown and stops it on unmount', () => {

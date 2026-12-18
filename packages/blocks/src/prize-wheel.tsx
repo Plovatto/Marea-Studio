@@ -15,6 +15,17 @@ const FULL_TURN = 360;
 const SPIN_TURNS = 5 * FULL_TURN;
 const SPIN_MS = 4300;
 const JITTER = 0.35;
+const ANNOUNCE_MS = 100;
+const WIDE_CHAR = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+const CAPITAL = /\p{Lu}/u;
+
+const charEms = (char: string) => {
+  if (WIDE_CHAR.test(char)) return 1;
+  return CAPITAL.test(char) ? 0.74 : 0.62;
+};
+
+export const textEms = (text: string) =>
+  Array.from(text).reduce((sum, char) => sum + charEms(char), 0);
 
 export function fairIndex(count: number, random: (word: Uint32Array<ArrayBuffer>) => void) {
   const limit = Math.floor(2 ** 32 / count) * count;
@@ -72,15 +83,16 @@ export function PrizeWheel({
     if (spin.spinning) return;
     const index = fairIndex(count, randomWord);
     const turn = landing(spin.turn, index, count, randomUnit() * 2 - 1);
-    if (reducedMotion()) {
-      setSpin({ turn, won: index, spinning: false });
-      return;
-    }
-    setSpin({ turn, won: null, spinning: true });
-    timer.current = setTimeout(() => {
-      setSpin({ turn, won: index, spinning: false });
-      burst();
-    }, SPIN_MS);
+    const still = reducedMotion();
+    clearTimeout(timer.current);
+    setSpin({ turn, won: null, spinning: !still });
+    timer.current = setTimeout(
+      () => {
+        setSpin({ turn, won: index, spinning: false });
+        burst();
+      },
+      still ? ANNOUNCE_MS : SPIN_MS,
+    );
   };
 
   return (
@@ -99,6 +111,7 @@ export function PrizeWheel({
             {items.map((item, index) => {
               const style: Variables = {
                 '--mb-turn': `${String(segment * index + segment / 2 - FULL_TURN / 4)}deg`,
+                '--mb-ems': textEms(item.prize).toFixed(2),
                 color: tone(index).ink,
               };
               return (

@@ -1632,6 +1632,7 @@ button.mb-button[aria-disabled='true'] {
   position: relative;
   width: min(380px, 100%);
   aspect-ratio: 1;
+  container-type: inline-size;
 }
 
 .mb-wheel-pointer {
@@ -1662,12 +1663,13 @@ button.mb-button[aria-disabled='true'] {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 46%;
+  box-sizing: border-box;
+  width: 50%;
   margin-top: -12px;
-  padding-right: 14px;
+  padding: 0 8px 0 36px;
   overflow: hidden;
   font-family: var(--mb-font-body);
-  font-size: 14px;
+  font-size: min(14px, (50cqw - 50px) / var(--mb-ems));
   font-weight: 700;
   line-height: 24px;
   text-align: right;
@@ -1725,14 +1727,11 @@ button.mb-button[aria-disabled='true'] {
   overflow: hidden;
   border: 1px solid var(--mb-border);
   border-radius: 999px;
-  cursor: grab;
   font-family: var(--mb-font-heading);
   font-size: 24px;
   font-weight: max(var(--mb-heading-weight), 500);
   line-height: 1.2;
   text-overflow: ellipsis;
-  touch-action: none;
-  user-select: none;
   white-space: nowrap;
 }
 
@@ -1745,6 +1744,9 @@ button.mb-button[aria-disabled='true'] {
   position: absolute;
   top: 0;
   left: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
 
 .mb-compare {
@@ -1796,6 +1798,8 @@ button.mb-button[aria-disabled='true'] {
 
 .mb-compare-label {
   position: relative;
+  box-sizing: border-box;
+  max-width: calc(50% - 18px);
   overflow-wrap: anywhere;
 }
 
@@ -1884,10 +1888,6 @@ button.mb-button[aria-disabled='true'] {
 @container (width < 600px) {
   .mb-scratch-prize {
     font-size: 26px;
-  }
-
-  .mb-wheel-label {
-    font-size: 12px;
   }
 
   .mb-wheel-won {

@@ -26,8 +26,11 @@ export function clearedShare(alpha: Uint8ClampedArray) {
   return total === 0 ? 0 : clear / total;
 }
 
+const brushOf = (canvas: HTMLCanvasElement) =>
+  canvas.getContext('2d', { willReadFrequently: true });
+
 function paintCover(canvas: HTMLCanvasElement, label: string) {
-  const context = canvas.getContext('2d');
+  const context = brushOf(canvas);
   if (!context) return false;
   const width = canvas.offsetWidth;
   const height = canvas.offsetHeight;
@@ -90,7 +93,7 @@ export function ScratchCard({
 
   const scratch = (element: HTMLElement, event: PointerEvent) => {
     const canvas = element as HTMLCanvasElement;
-    const context = canvas.getContext('2d');
+    const context = brushOf(canvas);
     const box = canvas.getBoundingClientRect();
     if (!context || box.width === 0) {
       show();

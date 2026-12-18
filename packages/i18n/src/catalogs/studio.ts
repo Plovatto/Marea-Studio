@@ -127,6 +127,7 @@ export const studio = defineCatalog({
       itemMoved: 'Item {name} movido para a posição {position} de {total}.',
       errorRequired: 'Preencha este campo.',
       errorTooLong: 'Use no máximo {max} caracteres.',
+      errorDateRange: 'Escolha uma data entre {from} e {until}.',
       errorAmount: 'Digite um valor de 0 a 1000000, com até 2 casas e sem separador de milhar.',
       errorLines: 'Use até {max} linhas, cada uma com até {length} caracteres.',
       siteFull: 'A página chegou ao tamanho máximo. Remova algum conteúdo.',
@@ -630,6 +631,7 @@ export const studio = defineCatalog({
       itemMoved: 'Item {name} moved to position {position} of {total}.',
       errorRequired: 'Fill in this field.',
       errorTooLong: 'Use at most {max} characters.',
+      errorDateRange: 'Pick a date between {from} and {until}.',
       errorAmount:
         'Enter a value from 0 to 1000000, with up to 2 decimals and no thousands separator.',
       errorLines: 'Use up to {max} lines, each with up to {length} characters.',
@@ -1135,6 +1137,7 @@ export const studio = defineCatalog({
       itemMoved: 'Elemento {name} movido a la posición {position} de {total}.',
       errorRequired: 'Rellena este campo.',
       errorTooLong: 'Usa como máximo {max} caracteres.',
+      errorDateRange: 'Elige una fecha entre {from} y {until}.',
       errorAmount:
         'Escribe un valor de 0 a 1000000, con hasta 2 decimales y sin separador de miles.',
       errorLines: 'Usa hasta {max} líneas de hasta {length} caracteres cada una.',
@@ -1642,6 +1645,7 @@ export const studio = defineCatalog({
       itemMoved: 'Élément {name} déplacé en position {position} sur {total}.',
       errorRequired: 'Remplissez ce champ.',
       errorTooLong: '{max} caractères au maximum.',
+      errorDateRange: 'Choisissez une date entre {from} et {until}.',
       errorAmount:
         'Saisissez une valeur de 0 à 1000000, avec 2 décimales au plus et sans séparateur de milliers.',
       errorLines: '{max} lignes au maximum, de {length} caractères chacune.',
@@ -2151,6 +2155,7 @@ export const studio = defineCatalog({
       itemMoved: 'Eintrag {name} an Position {position} von {total} verschoben.',
       errorRequired: 'Fülle dieses Feld aus.',
       errorTooLong: 'Höchstens {max} Zeichen.',
+      errorDateRange: 'Wählen Sie ein Datum zwischen {from} und {until}.',
       errorAmount:
         'Gib einen Wert von 0 bis 1000000 mit höchstens 2 Nachkommastellen und ohne Tausendertrennzeichen ein.',
       errorLines: 'Höchstens {max} Zeilen mit je höchstens {length} Zeichen.',
@@ -2656,6 +2661,7 @@ export const studio = defineCatalog({
       itemMoved: 'Elemento {name} spostato alla posizione {position} di {total}.',
       errorRequired: 'Compila questo campo.',
       errorTooLong: 'Usa al massimo {max} caratteri.',
+      errorDateRange: 'Scegli una data tra il {from} e il {until}.',
       errorAmount:
         'Inserisci un valore da 0 a 1000000, con al massimo 2 decimali e senza separatore delle migliaia.',
       errorLines: 'Usa fino a {max} righe, ognuna di massimo {length} caratteri.',
@@ -3162,6 +3168,7 @@ export const studio = defineCatalog({
       itemMoved: 'Item {name} verplaatst naar positie {position} van {total}.',
       errorRequired: 'Vul dit veld in.',
       errorTooLong: 'Gebruik maximaal {max} tekens.',
+      errorDateRange: 'Kies een datum tussen {from} en {until}.',
       errorAmount:
         'Voer een waarde van 0 tot 1000000 in, met maximaal 2 decimalen en zonder duizendtalscheiding.',
       errorLines: 'Gebruik maximaal {max} regels van elk maximaal {length} tekens.',
@@ -3669,6 +3676,7 @@ export const studio = defineCatalog({
       itemMoved: 'Element {name} przeniesiony na pozycję {position} z {total}.',
       errorRequired: 'Wypełnij to pole.',
       errorTooLong: 'Użyj maksymalnie {max} znaków.',
+      errorDateRange: 'Wybierz datę z lat {from}–{until}.',
       errorAmount:
         'Wpisz wartość od 0 do 1000000, maksymalnie z 2 miejscami po przecinku i bez separatora tysięcy.',
       errorLines: 'Użyj maksymalnie {max} wierszy po maksymalnie {length} znaków.',
@@ -4173,6 +4181,7 @@ export const studio = defineCatalog({
       itemMoved: '{name} öğesi {total} içinde {position}. konuma taşındı.',
       errorRequired: 'Bu alanı doldurun.',
       errorTooLong: 'En fazla {max} karakter kullanın.',
+      errorDateRange: '{from} ile {until} arasında bir tarih seçin.',
       errorAmount:
         '0 ile 1000000 arasında, en fazla 2 ondalıklı ve binlik ayırıcısız bir değer girin.',
       errorLines: 'Her biri en fazla {length} karakter olan en fazla {max} satır kullanın.',
@@ -4678,6 +4687,7 @@ export const studio = defineCatalog({
       itemMoved: '項目「{name}」を{total}件中{position}番目に移動しました。',
       errorRequired: 'この項目を入力してください。',
       errorTooLong: '{max}文字以内で入力してください。',
+      errorDateRange: '{from}年から{until}年までの日付を選んでください。',
       errorAmount: '0～1000000の値を、小数2桁まで、桁区切りなしで入力してください。',
       errorLines: '{max}行以内、各行{length}文字以内で入力してください。',
       siteFull: 'ページが最大サイズに達しました。内容を減らしてください。',
@@ -5182,6 +5192,7 @@ export const studio = defineCatalog({
       itemMoved: '{name} 항목을 {total}개 중 {position}번째로 옮겼습니다.',
       errorRequired: '이 항목을 입력하세요.',
       errorTooLong: '{max}자 이내로 입력하세요.',
+      errorDateRange: '{from}년부터 {until}년 사이의 날짜를 고르세요.',
       errorAmount: '0에서 1000000 사이의 값을 소수점 2자리까지, 천 단위 구분 기호 없이 입력하세요.',
       errorLines: '{max}줄 이내, 한 줄에 {length}자 이내로 입력하세요.',
       siteFull: '페이지가 최대 크기에 도달했습니다. 일부 내용을 삭제하세요.',
@@ -5683,6 +5694,7 @@ export const studio = defineCatalog({
       itemMoved: '条目“{name}”已移到第 {position} 位，共 {total} 个。',
       errorRequired: '请填写此项。',
       errorTooLong: '最多 {max} 个字符。',
+      errorDateRange: '请选择 {from} 年到 {until} 年之间的日期。',
       errorAmount: '请输入 0 到 1000000 之间的数值，最多 2 位小数，不使用千位分隔符。',
       errorLines: '最多 {max} 行，每行最多 {length} 个字符。',
       siteFull: '页面已达到大小上限，请删除部分内容。',

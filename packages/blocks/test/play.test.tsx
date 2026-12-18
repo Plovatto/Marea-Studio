@@ -11,7 +11,7 @@ import {
 } from '../src/colors.ts';
 import { spokenLeft, timeLeft } from '../src/countdown.tsx';
 import { dropBodies, pileHeight, REST_MOVE, stepBodies, type Body } from '../src/physics.ts';
-import { fairIndex, landing, pointedIndex } from '../src/prize-wheel.tsx';
+import { fairIndex, landing, pointedIndex, textEms } from '../src/prize-wheel.tsx';
 import { clearedShare, COVER_INK, COVER_STOPS } from '../src/scratch-card.tsx';
 import { beforeAfter, countdown, gravityTags, html, prizeWheel, scratchCard } from './fixtures.ts';
 import { BACKGROUNDS, hostile, mediaBlock, PAGE_ACCENTS, styles } from './samples.ts';
@@ -127,6 +127,18 @@ describe('prize wheel', () => {
     },
   );
 
+  it('shrinks each prize to fit its slice between the hub and the rim instead of cutting it', () => {
+    expect(textEms('grátis')).toBeCloseTo(6 * 0.62);
+    expect(textEms('10% OFF')).toBeCloseTo(4 * 0.62 + 3 * 0.74);
+    expect(textEms('送料無料')).toBe(4);
+    expect(textEms('경품 룰렛')).toBeCloseTo(4.62);
+    expect(html([prizeWheel])).toContain(`--mb-ems:${textEms('10% OFF').toFixed(2)}`);
+    expect(styles).toMatch(/\.mb-wheel-box \{[^}]*container-type: inline-size;/u);
+    expect(styles).toMatch(
+      /\.mb-wheel-label \{[^}]*width: 50%;[^}]*padding: 0 8px 0 36px;[^}]*font-size: min\(14px, \(50cqw - 50px\) \/ var\(--mb-ems\)\);/u,
+    );
+  });
+
   it('spins only when motion is allowed and keeps the hub centred', () => {
     expect(mediaBlock('@media (prefers-reduced-motion: no-preference) {')).toContain(
       '.mb-wheel-disc {\n    transition: transform 4.2s',
@@ -139,11 +151,11 @@ describe('prize wheel', () => {
 });
 
 describe('gravity tags', () => {
-  it('draws the tags as a list of text', () => {
+  it('draws the tags as a list of text with no drag hint before the fall runs', () => {
     const page = html([gravityTags]);
     expect(page).toContain('<ul class="mb-items mb-tags">');
     expect(page.match(/<li class="mb-tag"/gu)).toHaveLength(gravityTags.items.length);
-    expect(page).toContain('Pegue, jogue e empilhe as etiquetas');
+    expect(page).not.toContain('mb-hint');
     const items = gravityTags.items.map((item) => ({ ...item, text: hostile }));
     expect(html([{ ...gravityTags, items }])).not.toContain('<script>');
   });
@@ -195,9 +207,23 @@ describe('gravity tags', () => {
     expect(pileHeight([{ w: 100, h: 58 }], 600)).toBe(Math.ceil(58 * 1.8));
     expect(styles).toMatch(/\.mb-tag \{[^}]*max-width: 100%;[^}]*text-overflow: ellipsis;/u);
   });
+
+  it('only grabs the tags and blocks page scrolling on them while the fall runs', () => {
+    const still = /^\.mb-tag \{[^}]*\}/mu.exec(styles)?.[0] ?? '';
+    expect(still).not.toMatch(/cursor|touch-action|user-select/u);
+    expect(styles).toMatch(
+      /\.mb-tags\[data-physics\] > \.mb-tag \{[^}]*cursor: grab;[^}]*touch-action: none;[^}]*user-select: none;/u,
+    );
+  });
 });
 
 describe('before and after', () => {
+  it('keeps each label on its own half so the other pane never covers it', () => {
+    expect(styles).toMatch(
+      /\.mb-compare-label \{[^}]*box-sizing: border-box;[^}]*max-width: calc\(50% - 18px\);[^}]*overflow-wrap: anywhere;/u,
+    );
+  });
+
   it('is a labelled slider at the stored starting position', () => {
     const page = html([beforeAfter]);
     expect(page).toContain(

@@ -204,6 +204,7 @@ describe('play sections', () => {
     expect(valid(listed('prize_wheel', LIMITS.wheelPrizes))).toBe(true);
     expect(valid(listed('prize_wheel', LIMITS.wheelPrizes + 1))).toBe(false);
     expect(valid(listed('prize_wheel', 2, { prize: '' }))).toBe(false);
+    expect(valid(listed('prize_wheel', 2, { prize: 'x'.repeat(LIMITS.wheelPrize) }))).toBe(true);
     expect(valid(listed('prize_wheel', 2, { prize: 'x'.repeat(LIMITS.wheelPrize + 1) }))).toBe(
       false,
     );
@@ -228,9 +229,11 @@ describe('play sections', () => {
 
   it('needs both labels of before and after and a whole starting position from 0 to 100', () => {
     expect(valid(withContent('before_after', { before: '' }))).toBe(false);
-    expect(valid(withContent('before_after', { after: 'x'.repeat(LIMITS.compareLabel + 1) }))).toBe(
-      false,
-    );
+    for (const side of ['before', 'after']) {
+      const longest = 'x'.repeat(LIMITS.compareLabel);
+      expect(valid(withContent('before_after', { [side]: longest }))).toBe(true);
+      expect(valid(withContent('before_after', { [side]: `${longest}x` }))).toBe(false);
+    }
     for (const position of [0, 100]) {
       expect(valid(withContent('before_after', { position }))).toBe(true);
     }
@@ -244,6 +247,8 @@ describe('play sections', () => {
     expect(valid(withContent('before_after', { beforeImage: { key, alt: 'Sala antiga' } }))).toBe(
       true,
     );
+    const longest = 'x'.repeat(LIMITS.imageAlt);
+    expect(valid(withContent('before_after', { afterImage: { key, alt: longest } }))).toBe(true);
     for (const image of [
       { key, alt: '' },
       { key },

@@ -31,16 +31,16 @@ export function spokenLeft(lang: Locale, left: Left) {
 }
 
 interface Clock {
-  opened: number;
   now: number;
+  watching: string | null;
 }
 
 function useClock(target: string) {
   const [clock, setClock] = useState<Clock | null>(null);
   useLayoutEffect(() => {
-    const opened = Date.now();
-    setClock({ opened, now: opened });
-  }, []);
+    const now = Date.now();
+    setClock({ now, watching: Date.parse(target) > now ? target : null });
+  }, [target]);
   const running = clock !== null && Date.parse(target) > clock.now;
   useEffect(() => {
     if (!running) return undefined;
@@ -68,8 +68,7 @@ export function Countdown({ section, lang }: Readonly<BlockProps<'countdown'> & 
   const clock = useClock(target);
   const left = clock && timeLeft(target, clock.now);
   const over = left?.left === 0;
-  const endedHere = over && clock !== null && Date.parse(target) > clock.opened;
-  const said = endedHere ? endNotice(lang, section.content) : '';
+  const said = over && clock?.watching === target ? endNotice(lang, section.content) : '';
 
   const units = [
     [left?.days, 'countdown.days'],

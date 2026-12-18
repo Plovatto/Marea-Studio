@@ -33,7 +33,7 @@ export const LIMITS = {
   scratchPrize: 60,
   wheelPrizesMin: 2,
   wheelPrizes: 12,
-  wheelPrize: 24,
+  wheelPrize: 16,
   tags: 12,
   tag: 24,
   compareLabel: 40,

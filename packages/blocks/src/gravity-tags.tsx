@@ -1,5 +1,5 @@
 import type { Locale } from '@marea/i18n';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { tagPaint } from './colors.ts';
 import { randomUnit, reducedMotion, useDrag } from './interaction.ts';
 import { Interactive } from './interactive.tsx';
@@ -39,13 +39,15 @@ function paint(world: World) {
   });
 }
 
+const sizeOf = (pill: HTMLElement) => ({ w: pill.offsetWidth, h: pill.offsetHeight });
+
 function run(area: HTMLElement, pills: HTMLElement[]) {
-  const sizes = pills.map((pill) => ({ w: pill.offsetWidth, h: pill.offsetHeight }));
+  const sizes = pills.map(sizeOf);
   const base = area.offsetHeight;
   let width = area.clientWidth;
   const fit = () => {
     width = area.clientWidth;
-    area.style.height = `${String(Math.max(base, pileHeight(sizes, width)))}px`;
+    area.style.height = `${String(Math.max(base, pileHeight(pills.map(sizeOf), width)))}px`;
     return area.clientHeight;
   };
   let height = fit();
@@ -100,12 +102,11 @@ function run(area: HTMLElement, pills: HTMLElement[]) {
   const resized =
     typeof ResizeObserver === 'function'
       ? new ResizeObserver(() => {
-          if (area.clientWidth === width) return;
           height = fit();
           world.wake();
         })
       : null;
-  resized?.observe(area);
+  for (const element of [area, ...pills]) resized?.observe(element);
   world.wake();
   const stop = () => {
     cancelAnimationFrame(frame);
@@ -133,6 +134,7 @@ export function GravityTags({
     [palette, site.theme.accent, site.theme.pageBg],
   );
   const layout = items.map((item) => `${item.id}:${item.text}`).join('|');
+  const [moving, setMoving] = useState(false);
 
   useEffect(() => {
     const element = area.current;
@@ -140,6 +142,7 @@ export function GravityTags({
     const pills = Array.from(element.querySelectorAll<HTMLElement>('[data-tag]'));
     const physics = run(element, pills);
     world.current = physics.world;
+    setMoving(true);
     return () => {
       world.current = null;
       physics.stop();
@@ -149,9 +152,10 @@ export function GravityTags({
   const bodyOf = (pill: HTMLElement) => world.current?.bodies[Number(pill.dataset.tag)];
 
   const drag = useDrag({
-    start: (pill) => {
+    start: (pill, event) => {
       const body = bodyOf(pill);
       if (!body) return;
+      pill.setPointerCapture(event.pointerId);
       body.drag = true;
       grip.current = { x: body.x, y: body.y, lastX: body.x, lastY: body.y };
       world.current?.wake();
@@ -175,13 +179,19 @@ export function GravityTags({
   });
 
   return (
-    <Interactive section={section} hint={translate(lang, 'tags.hint')}>
+    <Interactive section={section} hint={moving ? translate(lang, 'tags.hint') : undefined}>
       <ul ref={area} className="mb-items mb-tags">
         {items.map((item, index) => {
           const tone = tones[index % tones.length];
           const style: Variables = { background: tone?.fill, color: tone?.ink };
           return (
-            <li key={item.id} className="mb-tag" data-tag={index} style={style} {...drag}>
+            <li
+              key={item.id}
+              className="mb-tag"
+              data-tag={index}
+              style={style}
+              {...(moving ? drag : undefined)}
+            >
               <Text as="span" value={item.text} mark={{ field: 'text', item: item.id }} />
             </li>
           );

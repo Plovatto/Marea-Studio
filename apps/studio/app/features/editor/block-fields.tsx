@@ -1,9 +1,10 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { COUNTDOWN_ENDS, LIMITS, type Site } from '@marea/schema';
 import { Button, Field, Segmented } from '@marea/ui';
+import { useState } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import { Slider } from './animation-panel.tsx';
-import { editorTimeZone, instantOf, localInput } from './countdown-time.ts';
+import { editorTimeZone, instantOf, localInput, TARGET_RANGE } from './countdown-time.ts';
 import { ImageUploadField } from './image-upload-field.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { setContent } from './items.ts';
@@ -113,19 +114,30 @@ function CountdownFields({
   change,
 }: Readonly<BlockFieldsProps & { section: Countdown }>) {
   const { target, ended } = section.content;
+  const [draft, setDraft] = useState({ target, text: localInput(target) });
   const set = (key: string, value: unknown) => {
     change((site) => setContent(site, section.id, [key], value));
   };
+  const text = draft.target === target ? draft.text : localInput(target);
+  const { min, max, from, until } = TARGET_RANGE;
+  let error: string | undefined;
+  if (text === '') error = t(locale, 'errorRequired');
+  else if (!instantOf(text)) error = t(locale, 'errorDateRange', { from, until });
   return (
     <>
       <Field
         type="datetime-local"
         step={60}
+        min={min}
+        max={max}
         label={t(locale, 'fieldTarget')}
         hint={t(locale, 'targetZone', { zone: editorTimeZone() })}
-        value={localInput(target)}
+        error={error}
+        value={text}
         onChange={(event) => {
-          const instant = instantOf(event.target.value);
+          const typed = event.target.value;
+          setDraft({ target, text: typed });
+          const instant = instantOf(typed);
           if (instant) set('target', instant);
         }}
       />
