@@ -20,6 +20,8 @@ export const ERROR_CODES = [
   'publish.font_missing_glyphs',
   'publish.too_soon',
   'publish.daily_limit',
+  'unpublish.too_soon',
+  'unpublish.daily_limit',
   'address.daily_limit',
   'request.invalid',
   'request.forbidden',

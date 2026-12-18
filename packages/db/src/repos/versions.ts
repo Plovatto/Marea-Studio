@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { inOwnedSite, ownedSite, type Context } from '../context.ts';
+import { consumeDailyLimit } from '../auth.ts';
 import { startOfUtcDay } from '../day.ts';
 import { DbError } from '../errors.ts';
 import { sites, siteVersions } from '../schema/index.ts';
@@ -8,6 +9,7 @@ import { findDraft, revSchema } from './drafts.ts';
 
 export const PUBLISH_COOLDOWN_MS = 30_000;
 export const PUBLISH_DAILY_LIMIT = 30;
+export const UNPUBLISH_DAILY_LIMIT = 30;
 
 const hashSchema = z.string().regex(/^[0-9a-f]{64}$/);
 
@@ -97,20 +99,34 @@ export async function assertCanUnpublish(context: Context, siteId: string) {
     .get();
   if (!owned) throw new DbError('NOT_FOUND');
   const live = await findLiveVersion(context, siteId);
-  if (live && live.publishedAt > context.now() - PUBLISH_COOLDOWN_MS) {
-    throw new DbError('PUBLISH_TOO_SOON');
+  if (!live) return undefined;
+  if (live.publishedAt > context.now() - PUBLISH_COOLDOWN_MS) {
+    throw new DbError('UNPUBLISH_TOO_SOON');
   }
+  const allowed = await consumeDailyLimit(context.d1, {
+    key: `unpublish:${siteId}`,
+    max: UNPUBLISH_DAILY_LIMIT,
+    now: context.now(),
+  });
+  if (!allowed) throw new DbError('UNPUBLISH_DAILY_LIMIT');
+  return live;
 }
 
-export async function unpublishSite(context: Context, siteId: string) {
-  await context.db.batch([
+type SeenLive = NonNullable<Awaited<ReturnType<typeof assertCanUnpublish>>>;
+
+export async function unpublishSite(context: Context, siteId: string, seen: SeenLive | undefined) {
+  if (!seen) return;
+  const stillNewest = sql`exists (select 1 from site_versions where site_id = ${siteId} and version = ${seen.version} and state = 'live' and published_at = ${seen.publishedAt})
+    and not exists (select 1 from site_versions where site_id = ${siteId} and state = 'live' and version > ${seen.version})`;
+  const [, demoted] = await context.db.batch([
     context.db
       .update(sites)
       .set({ status: 'draft' })
-      .where(and(ownedSite(context, siteId), eq(sites.status, 'published'))),
+      .where(and(ownedSite(context, siteId), eq(sites.status, 'published'), stillNewest)),
     context.db
       .update(siteVersions)
       .set({ state: 'pending' })
-      .where(and(ownedVersions(context, siteId), eq(siteVersions.state, 'live'))),
+      .where(and(ownedVersions(context, siteId), eq(siteVersions.state, 'live'), stillNewest)),
   ]);
+  if (demoted.meta.changes === 0) throw new DbError('CONFLICT');
 }

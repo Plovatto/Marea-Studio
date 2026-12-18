@@ -1,4 +1,11 @@
-import { assertCanUnpublish, DbError, unpublishSite } from '@marea/db';
+import {
+  assertCanUnpublish,
+  DbError,
+  UNPUBLISH_DAILY_LIMIT,
+  unpublishSite,
+  type DbErrorCode,
+} from '@marea/db';
+import type { ErrorCode } from '@marea/i18n';
 import { publishedKey } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
@@ -8,6 +15,13 @@ import { readSmallJson, refuse, siteIdOf } from './json.server.ts';
 const MAX_UNPUBLISH_BYTES = 100;
 
 const body = z.strictObject({});
+
+const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
+  NOT_FOUND: [404, 'site.not_found'],
+  CONFLICT: [409, 'draft.conflict'],
+  UNPUBLISH_TOO_SOON: [429, 'unpublish.too_soon'],
+  UNPUBLISH_DAILY_LIMIT: [429, 'unpublish.daily_limit', { max: UNPUBLISH_DAILY_LIMIT }],
+};
 
 export async function unpublishFromRequest(
   request: Request,
@@ -21,17 +35,13 @@ export async function unpublishFromRequest(
   }
   try {
     const context = contextFor(userId);
-    await assertCanUnpublish(context, siteId);
+    const seen = await assertCanUnpublish(context, siteId);
     await appEnv().BUCKET.delete(publishedKey(siteId));
-    await unpublishSite(context, siteId);
+    await unpublishSite(context, siteId, seen);
     return Response.json({ unpublished: true });
   } catch (error) {
-    if (error instanceof DbError && error.code === 'NOT_FOUND') {
-      return refuse(404, 'site.not_found');
-    }
-    if (error instanceof DbError && error.code === 'PUBLISH_TOO_SOON') {
-      return refuse(429, 'publish.too_soon');
-    }
+    const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
+    if (known) return refuse(...known);
     console.error('unpublish failed');
     return refuse(500, 'error.unexpected');
   }

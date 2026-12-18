@@ -62,6 +62,21 @@ describe('unpublish button', () => {
     expect(screen.getByText('Publicado')).toBeTruthy();
   });
 
+  it.each([
+    ['unpublish.too_soon', undefined, 'Aguarde alguns segundos antes de despublicar de novo.'],
+    ['unpublish.daily_limit', { max: 30 }, 'Você já despublicou 30 vezes hoje.'],
+  ] as const)('explains %s in the site language', async (error, params, text) => {
+    const user = open({
+      publication: 'published',
+      unpublish: () => Promise.resolve({ type: 'refused', error, ...(params && { params }) }),
+    });
+
+    await user.click(ask());
+    await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
+
+    expect(screen.getByRole('alert').textContent).toContain(text);
+  });
+
   it('tells a signed-out visitor to sign in again', async () => {
     const user = open({
       publication: 'published',

@@ -349,7 +349,7 @@ describe('unpublishing safety', () => {
     const early = await unpublish(id, cookie);
 
     expect(early.status).toBe(429);
-    expect(await errorOf(early)).toBe('publish.too_soon');
+    expect(await errorOf(early)).toBe('unpublish.too_soon');
     expect(await status(id)).toBe('published');
     expect(await published(id)).toEqual(site);
     later();
@@ -357,6 +357,25 @@ describe('unpublishing safety', () => {
     await publish(id, cookie);
     expect((await unpublish(id, cookie)).status).toBe(429);
     expect(await status(id)).toBe('published');
+  });
+});
+
+describe('unpublishing limits', () => {
+  it('refuses once the daily cap of the site is used and keeps everything online', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    later();
+    const day = new Date().toISOString().slice(0, 10);
+    await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, 30, ?)')
+      .bind(`unpublish:${id}:${day}`, Date.now() + 3_600_000)
+      .run();
+
+    const response = await unpublish(id, cookie);
+
+    expect(response.status).toBe(429);
+    expect(await errorOf(response)).toBe('unpublish.daily_limit');
+    expect(await status(id)).toBe('published');
+    expect(await published(id)).toEqual(site);
   });
 });
 

@@ -18,6 +18,7 @@ export {
   PUBLISH_COOLDOWN_MS,
   PUBLISH_DAILY_LIMIT,
   reserveVersion,
+  UNPUBLISH_DAILY_LIMIT,
   unpublishSite,
 } from './repos/versions.ts';
 export { siteIdSchema } from './ids.ts';
