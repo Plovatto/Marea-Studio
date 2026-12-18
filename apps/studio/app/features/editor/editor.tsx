@@ -15,6 +15,7 @@ import {
   newSectionId,
   removeSection,
   renameSection,
+  setFonts,
   setTheme,
   toggleHidden,
 } from './ops.ts';
@@ -248,6 +249,9 @@ export function Editor(props: Readonly<EditorProps>) {
                     onToggleGroup={groups.toggle}
                     onChange={(key, value, editing) => {
                       change((current) => setTheme(current, key, value), editing);
+                    }}
+                    onFonts={(heading, body) => {
+                      change((current) => setFonts(current, heading, body));
                     }}
                     onReadyStyle={(id) => {
                       change((current) => applyReadyStyle(current, id));

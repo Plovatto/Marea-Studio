@@ -1,8 +1,60 @@
+import { colorSchema } from '@marea/schema';
+
+const FOCUS =
+  'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink';
+
+interface NativeColorProps {
+  label: string;
+  value: string;
+  onPick: (value: string) => void;
+}
+
+function NativeColor({ label, value, onPick }: Readonly<NativeColorProps>) {
+  return (
+    <input
+      type="color"
+      aria-label={label}
+      className="absolute inset-0 size-full cursor-pointer opacity-0"
+      value={value.toLowerCase()}
+      onChange={(event) => {
+        const parsed = colorSchema.safeParse(event.target.value);
+        if (parsed.success) onPick(parsed.data);
+      }}
+    />
+  );
+}
+
+interface OtherColorTileProps {
+  text: string;
+  label: string;
+  value: string;
+  onPick: (value: string) => void;
+}
+
+export function OtherColorTile({ text, label, value, onPick }: Readonly<OtherColorTileProps>) {
+  return (
+    <label
+      className={`relative flex cursor-pointer flex-col items-center gap-[5px] overflow-hidden rounded-[11px] border-[1.5px] border-dashed border-line-strong px-1 py-2 text-[11px] text-muted ${FOCUS}`}
+    >
+      <span
+        aria-hidden="true"
+        className="block size-[26px] rounded-full"
+        style={{
+          background: 'conic-gradient(#ff5f5f,#ffd25a,#5fe07a,#5fb8ff,#a06bff,#ff5f5f)',
+        }}
+      />
+      <span aria-hidden="true">{text}</span>
+      <NativeColor label={label} value={value} onPick={onPick} />
+    </label>
+  );
+}
+
 interface ColorSwatchesProps {
   label: string;
-  note?: string;
+  note?: string | undefined;
   value: string;
   options: readonly { readonly value: string; readonly label: string }[];
+  pick: { readonly title: string; readonly label: string };
   onChange: (value: string) => void;
 }
 
@@ -11,6 +63,7 @@ export function ColorSwatches({
   note,
   value,
   options,
+  pick,
   onChange,
 }: Readonly<ColorSwatchesProps>) {
   return (
@@ -37,6 +90,13 @@ export function ColorSwatches({
             />
           );
         })}
+        <label
+          title={pick.title}
+          className={`relative grid size-[30px] cursor-pointer place-items-center overflow-hidden rounded-full border-[1.5px] border-dashed border-line-strong text-base text-muted ${FOCUS}`}
+        >
+          <span aria-hidden="true">+</span>
+          <NativeColor label={pick.label} value={value} onPick={onChange} />
+        </label>
       </div>
     </fieldset>
   );

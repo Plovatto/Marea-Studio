@@ -6,6 +6,7 @@ import {
   newSectionId,
   removeSection,
   renameSection,
+  setFonts,
   toggleHidden,
 } from './ops.ts';
 import { createEditorStore, HISTORY_LIMIT } from './store.ts';
@@ -83,6 +84,16 @@ describe('section operations', () => {
     ['two lines', 'a\u000Ab'],
   ])('refuses a %s name', (_case, name) => {
     expect(renameSection(site, 'hero000001', name)).toBe(site);
+  });
+});
+
+describe('font pair', () => {
+  it('sets both fonts at once and keeps the same site when nothing changes', () => {
+    const site = defaultSite('Loja', 'pt-BR');
+    const changed = setFonts(site, 'Lora', 'Karla');
+
+    expect(changed.theme).toEqual({ ...site.theme, fontHeading: 'Lora', fontBody: 'Karla' });
+    expect(setFonts(changed, 'Lora', 'Karla')).toBe(changed);
   });
 });
 
