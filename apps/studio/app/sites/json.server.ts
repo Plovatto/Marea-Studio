@@ -1,3 +1,4 @@
+import { siteIdSchema } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 
 export const refuse = (status: number, error: ErrorCode, params?: Record<string, number>) =>
@@ -10,3 +11,11 @@ export function parseJson(text: string): unknown {
     return undefined;
   }
 }
+
+export const siteIdOf = (raw: string | undefined) => {
+  const parsed = siteIdSchema.safeParse(raw);
+  return parsed.success ? parsed.data : undefined;
+};
+
+export const declaredLength = (request: Request) =>
+  Number(request.headers.get('content-length') ?? 0);

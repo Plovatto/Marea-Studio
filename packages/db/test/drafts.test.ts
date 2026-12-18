@@ -41,6 +41,43 @@ describe('draft save', () => {
     });
   });
 
+  const imageOf = (siteId: string) => `sites/${siteId}/img/abcdefghij12.webp`;
+  const imageLogo = (siteId: string) => ({
+    ...site.nav.logo,
+    icon: undefined,
+    type: 'imagem' as const,
+    imageKey: imageOf(siteId),
+  });
+  const withImages = (siteId: string) => ({
+    ...site,
+    meta: { ...site.meta, ogImage: imageOf(siteId), favicon: imageOf(siteId) },
+    nav: {
+      ...site.nav,
+      logo: imageLogo(siteId),
+    },
+  });
+
+  it('keeps the images that belong to the same site', async () => {
+    await expect(saveDraft(ana(), current.id, withImages(current.id), 1)).resolves.toEqual({
+      rev: 2,
+    });
+  });
+
+  it('refuses an image key under another site prefix', async () => {
+    const foreign = '0190b1c2-d3e4-7f50-8a6b-7c8d9e0f1a2b';
+
+    for (const changed of [
+      { ...site, meta: { ...site.meta, ogImage: imageOf(foreign) } },
+      { ...site, meta: { ...site.meta, favicon: imageOf(foreign) } },
+      { ...site, nav: { ...site.nav, logo: imageLogo(foreign) } },
+    ]) {
+      await expect(saveDraft(ana(), current.id, changed, 1)).rejects.toMatchObject({
+        code: 'FOREIGN_IMAGE',
+      });
+    }
+    await expect(readDraft(ana(), current.id)).resolves.toMatchObject({ rev: 1 });
+  });
+
   it('does not save the draft of another owner', async () => {
     await expect(saveDraft(bia(), current.id, site, 1)).rejects.toMatchObject({
       code: 'NOT_FOUND',

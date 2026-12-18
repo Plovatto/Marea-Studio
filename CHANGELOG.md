@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- The daily cap of 90 sign-in e-mails now resets at 00:00 UTC instead of rolling over 24 hours, so at most 90 leave per UTC day.
+- Published pages migrate the stored document before rendering and inline the validated copy; unknown schema versions answer the error page.
+- Publishing refuses an oversized body by its declared length before reading it.
+- Site ids in editor, draft and publish routes are validated and unknown ones answer 404.
+- A draft or publication can no longer reference an image stored under another site.
+
 ### Added
 
 - Nine ready styles in the Appearance tab change colors, fonts, heading weight, button, card and corners in one click and one undo step.

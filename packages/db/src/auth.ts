@@ -1,6 +1,7 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
+import { startOfUtcDay, utcDay } from './day.ts';
 import { account, authLimits, session, user, verification } from './schema/index.ts';
 
 export function authDatabase(d1: D1Database) {
@@ -28,4 +29,18 @@ export async function consumeLimit(
       .returning({ count: authLimits.count }),
   ]);
   return (row[0]?.count ?? Number.POSITIVE_INFINITY) <= limit.max;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function consumeDailyLimit(
+  d1: D1Database,
+  limit: { key: string; max: number; now: number },
+): Promise<boolean> {
+  return consumeLimit(d1, {
+    key: `${limit.key}:${utcDay(limit.now)}`,
+    max: limit.max,
+    windowMs: startOfUtcDay(limit.now) + DAY_MS - limit.now,
+    now: limit.now,
+  });
 }

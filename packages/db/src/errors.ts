@@ -1,6 +1,7 @@
 export type DbErrorCode =
   | 'NOT_FOUND'
   | 'CONFLICT'
+  | 'FOREIGN_IMAGE'
   | 'LIMIT_REACHED'
   | 'SLUG_TAKEN'
   | 'SLUG_CHANGE_TOO_SOON'

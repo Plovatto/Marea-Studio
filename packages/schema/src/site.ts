@@ -56,3 +56,9 @@ export const siteSchema = z
 export type Site = z.infer<typeof siteSchema>;
 
 export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
+
+export function ownsImageKeys(site: Site, siteId: string): boolean {
+  const prefix = `sites/${siteId}/`;
+  const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey];
+  return keys.every((key) => key === undefined || key.startsWith(prefix));
+}
