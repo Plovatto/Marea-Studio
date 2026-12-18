@@ -14,6 +14,7 @@ interface SectionFrameProps {
   next: Section | undefined;
   theme: Site['theme'];
   align: Section['align'];
+  lead: { pc: boolean; cel: boolean };
   children: ReactNode;
 }
 
@@ -22,6 +23,7 @@ export function SectionFrame({
   next,
   theme,
   align,
+  lead,
   children,
 }: Readonly<SectionFrameProps>) {
   const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
@@ -36,6 +38,8 @@ export function SectionFrame({
       data-show={section.showOn}
       data-padding={section.padding}
       data-align={align}
+      data-lead-pc={lead.pc || undefined}
+      data-lead-cel={lead.cel || undefined}
       data-divider={divider}
     >
       <div className="mb-inner">{children}</div>

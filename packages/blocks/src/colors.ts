@@ -29,7 +29,7 @@ export function contrast(first: string, second: string) {
   return (high + 0.05) / (low + 0.05);
 }
 
-function mix(from: string, to: string, weight: number) {
+export function mix(from: string, to: string, weight: number) {
   const target = channels(to);
   const blended = channels(from).map((value, index) =>
     Math.round(value + ((target[index] ?? 0) - value) * weight)
