@@ -1,7 +1,7 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LOGO_FONTS, LOGO_ICONS, type Site } from '@marea/schema';
-import { ChoiceGrid } from '@marea/ui';
-import { PANEL, SegmentedField, SizeField } from './nav-fields.tsx';
+import { ChoiceGrid, Segmented } from '@marea/ui';
+import { PANEL, SizeField } from './nav-fields.tsx';
 import { setLogoType, setNav, type LogoKind } from './nav-ops.ts';
 import { SamplePreview } from './nav-previews.tsx';
 import type { NavPanelProps } from './nav-props.ts';
@@ -80,7 +80,8 @@ export function NavLogoPanel({ locale, site, change }: Readonly<NavPanelProps>) 
           set('size', value);
         }}
       />
-      <SegmentedField<Logo['font']>
+      <Segmented<Logo['font']>
+        showLabel
         label={t(locale, 'navLogoFont')}
         value={logo.font}
         options={LOGO_FONTS.map((font) => ({ value: font, label: t(locale, FONT_KEYS[font]) }))}

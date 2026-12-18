@@ -1,7 +1,7 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
-import { Switch } from '@marea/ui';
-import { NavText, PANEL, SegmentedField, textAt } from './nav-fields.tsx';
+import { Segmented, Switch } from '@marea/ui';
+import { NavText, PANEL, textAt } from './nav-fields.tsx';
 import { setAnnouncementOn, setNav } from './nav-ops.ts';
 import type { NavPanelProps } from './nav-props.ts';
 
@@ -48,7 +48,8 @@ export function NavNoticePanel({ locale, site, change, onDone }: Readonly<NavPan
             change={change}
             onDone={onDone}
           />
-          <SegmentedField<Swatch | ''>
+          <Segmented<Swatch | ''>
+            showLabel
             label={t(locale, 'navNoticeColor')}
             value={current ?? ''}
             options={[

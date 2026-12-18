@@ -187,6 +187,7 @@ describe('server rendering', () => {
         onToggleGroup={() => undefined}
         onChange={() => undefined}
         onReadyStyle={() => undefined}
+        onFonts={() => undefined}
         onDone={() => undefined}
       />,
     );
@@ -204,14 +205,14 @@ describe('title personality', () => {
       within(group(name))
         .getAllByRole<HTMLInputElement>('radio')
         .filter((radio) => radio.checked)
-        .map((radio) => radio.labels?.[0]?.textContent);
+        .map((radio) => radio.value);
 
     expect(within(group('Tamanho dos títulos')).getAllByRole('radio')).toHaveLength(4);
     expect(within(group('Grossura dos títulos')).getAllByRole('radio')).toHaveLength(4);
     expect(within(group('Títulos escritos em')).getAllByRole('radio')).toHaveLength(2);
-    expect(checked('Tamanho dos títulos')).toEqual(['M']);
-    expect(checked('Grossura dos títulos')).toEqual(['Forte']);
-    expect(checked('Títulos escritos em')).toEqual(['Normal']);
+    expect(checked('Tamanho dos títulos')).toEqual(['m']);
+    expect(checked('Grossura dos títulos')).toEqual(['600']);
+    expect(checked('Títulos escritos em')).toEqual(['normal']);
   });
 
   it('writes the title size, weight and capitals to the theme and undoes each change alone', async () => {
@@ -250,6 +251,7 @@ describe('render of the panel in isolation', () => {
         onToggleGroup={onToggleGroup}
         onChange={() => undefined}
         onReadyStyle={() => undefined}
+        onFonts={() => undefined}
         onDone={() => undefined}
       />,
     );

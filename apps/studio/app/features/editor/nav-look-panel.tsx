@@ -1,7 +1,7 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LINK_STYLES, MOBILE_MENUS, NAV_LAYOUTS, NAV_STYLES, type Site } from '@marea/schema';
-import { ChoiceGrid, Switch } from '@marea/ui';
-import { PANEL, SegmentedField, SizeField } from './nav-fields.tsx';
+import { ChoiceGrid, Segmented, Switch } from '@marea/ui';
+import { PANEL, SizeField } from './nav-fields.tsx';
 import { clearSocial, setNav } from './nav-ops.ts';
 import { LayoutPreview, StyleBarPreview } from './nav-previews.tsx';
 import type { NavPanelProps } from './nav-props.ts';
@@ -86,7 +86,8 @@ export function NavLookPanel(
           set('size', value);
         }}
       />
-      <SegmentedField<Nav['linkStyle']>
+      <Segmented<Nav['linkStyle']>
+        showLabel
         label={t(locale, 'navLinkStyle')}
         value={nav.linkStyle}
         options={LINK_STYLES.map((style) => ({ value: style, label: t(locale, LINK_KEYS[style]) }))}
@@ -94,7 +95,8 @@ export function NavLookPanel(
           set('linkStyle', value);
         }}
       />
-      <SegmentedField<Nav['mobile']>
+      <Segmented<Nav['mobile']>
+        showLabel
         label={t(locale, 'navMobile')}
         value={nav.mobile}
         options={MOBILE_MENUS.map((mode) => ({ value: mode, label: t(locale, MOBILE_KEYS[mode]) }))}

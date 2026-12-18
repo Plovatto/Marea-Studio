@@ -10,31 +10,33 @@ const options = () => {
   const list = screen.queryByRole('listbox');
   return list ? within(list).queryAllByRole('option') : [];
 };
-const heading = () => named('button', /^Fonte dos títulos:/);
 const polish = { ...site.i18n, main: 'pl' as const, enabled: ['pl' as const] };
 
-async function openCatalog() {
+function openCatalog() {
   const user = userEvent.setup();
   const onChange = vi.fn();
+  const onPair = vi.fn();
   render(
     <FontFields
       locale="pt-BR"
       theme={{ ...site.theme, fontHeading: 'Inter' }}
       i18n={polish}
       onChange={onChange}
+      onPair={onPair}
     />,
   );
-  await user.click(heading());
-  return { user, onChange, search: named('combobox', 'Buscar fonte') };
+  return { user, onChange, onPair, search: named('combobox', 'Buscar fonte') };
 }
 
 afterEach(cleanup);
 
 describe('font catalog', () => {
-  it('focuses the search and announces how many fonts match', async () => {
-    const { user, search } = await openCatalog();
+  it('shows the whole catalog and announces how many fonts match', async () => {
+    const { user, search } = openCatalog();
 
-    expect(document.activeElement).toBe(search);
+    expect(search.getAttribute('placeholder')).toBe(
+      `Procurar entre ${String(FONTS.length)} fontes…`,
+    );
     expect(options()).toHaveLength(FONTS.length);
     await user.type(search, 'playfair');
 
@@ -43,15 +45,15 @@ describe('font catalog', () => {
   });
 
   it('filters by category', async () => {
-    const { user } = await openCatalog();
+    const { user } = openCatalog();
 
-    await user.selectOptions(named('combobox', 'Categoria'), 'mono');
+    await user.click(named('button', 'Monoespaçada'));
 
     expect(options()).toHaveLength(9);
   });
 
-  it('chooses with the arrows and Enter and returns focus to the button', async () => {
-    const { user, onChange, search } = await openCatalog();
+  it('chooses with the arrows and Enter and keeps the catalog open', async () => {
+    const { user, onChange, search } = openCatalog();
 
     await user.type(search, 'mono');
     await user.keyboard('{ArrowDown}');
@@ -60,22 +62,50 @@ describe('font catalog', () => {
     await user.keyboard('{Enter}');
 
     expect(onChange).toHaveBeenCalledWith('fontHeading', expect.stringMatching(/mono/i));
-    expect(options()).toHaveLength(0);
-    expect(document.activeElement).toBe(heading());
+    expect(options().length).toBeGreaterThan(0);
   });
 
-  it('closes with Escape without choosing', async () => {
-    const { user, onChange } = await openCatalog();
+  it('says so when no font has the typed name', async () => {
+    const { user, search } = openCatalog();
 
-    await user.keyboard('{Escape}');
+    await user.type(search, 'zzzz');
 
-    expect(onChange).not.toHaveBeenCalled();
     expect(options()).toHaveLength(0);
-    expect(document.activeElement).toBe(heading());
+    expect(screen.getByText('Nenhuma fonte com esse nome. Tente outra palavra.')).toBeTruthy();
+  });
+
+  it('changes the body font after choosing the texts target', async () => {
+    const { user, onChange, search } = openCatalog();
+
+    await user.click(named('radio', 'Textos'));
+    expect(named('listbox', 'Fonte dos textos')).toBeTruthy();
+    await user.type(search, 'lora');
+    await user.keyboard('{Enter}');
+
+    expect(onChange).toHaveBeenCalledWith('fontBody', 'Lora');
+  });
+
+  it('disables a pair that needs letters the site language lacks', async () => {
+    const { user, onPair } = openCatalog();
+    const tech = named('radio', 'Tecnológica: Orbitron + Space Grotesk');
+
+    await user.click(tech);
+
+    expect(tech.hasAttribute('disabled')).toBe(true);
+    expect(onPair).not.toHaveBeenCalled();
+  });
+
+  it('applies a font pair through its own callback', async () => {
+    const { user, onChange, onPair } = openCatalog();
+
+    await user.click(named('radio', 'Elegante: Instrument Serif + Inter'));
+
+    expect(onPair).toHaveBeenCalledExactlyOnceWith('Instrument Serif', 'Inter');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('refuses a font without latin-ext on a Polish site and says why', async () => {
-    const { user, onChange, search } = await openCatalog();
+    const { user, onChange, search } = openCatalog();
 
     await user.type(search, 'prata');
     const [prata] = options();
@@ -88,7 +118,7 @@ describe('font catalog', () => {
   });
 
   it('loads the preview face only when the item is seen', async () => {
-    const { user, search } = await openCatalog();
+    const { user, search } = openCatalog();
     await user.type(search, 'lora');
     const name = () => options()[0]?.querySelector('span');
 
@@ -102,7 +132,7 @@ describe('font catalog', () => {
 describe('font warning', () => {
   const theme = { ...site.theme, fontBody: 'Satisfy' };
   const fields = (i18n: typeof site.i18n) => (
-    <FontFields locale="pt-BR" theme={theme} i18n={i18n} onChange={vi.fn()} />
+    <FontFields locale="pt-BR" theme={theme} i18n={i18n} onChange={vi.fn()} onPair={vi.fn()} />
   );
 
   it('appears as soon as the site language needs other letters', async () => {

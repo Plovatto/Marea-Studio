@@ -73,3 +73,14 @@ export function setTheme<Key extends keyof Site['theme']>(
 ): Site {
   return site.theme[key] === value ? site : { ...site, theme: { ...site.theme, [key]: value } };
 }
+
+export function setFonts(
+  site: Site,
+  fontHeading: Site['theme']['fontHeading'],
+  fontBody: Site['theme']['fontBody'],
+): Site {
+  const { theme } = site;
+  return theme.fontHeading === fontHeading && theme.fontBody === fontBody
+    ? site
+    : { ...site, theme: { ...theme, fontHeading, fontBody } };
+}

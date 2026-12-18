@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button, ColorInput, Field, OptionBar, Select, Switch } from '../src/index.ts';
+import { Button, ColorInput, Field, Segmented, Select, Switch } from '../src/index.ts';
 
 const options = [
   { value: 'sm', label: 'Pequeno' },
@@ -94,10 +94,10 @@ describe('Select', () => {
   });
 });
 
-describe('OptionBar', () => {
+describe('Segmented', () => {
   it('is a radio group with the current option checked that emits the chosen one', async () => {
     const change = vi.fn();
-    render(<OptionBar label="Tamanho" options={options} value="sm" onChange={change} />);
+    render(<Segmented label="Tamanho" showLabel options={options} value="sm" onChange={change} />);
     const group = screen.getByRole('group', { name: 'Tamanho' });
     expect(group).toBeTruthy();
     expect(screen.getByRole<HTMLInputElement>('radio', { name: options[0].label }).checked).toBe(
@@ -111,7 +111,7 @@ describe('OptionBar', () => {
 describe('Switch', () => {
   it('is a named switch that reports the opposite of its state', async () => {
     const change = vi.fn();
-    render(<Switch label="Setinha" checked={false} onChange={change} />);
+    render(<Switch label="Setinha" decoration=" →" checked={false} onChange={change} />);
     const control = screen.getByRole('switch', { name: 'Setinha' });
     expect(control.getAttribute('aria-checked')).toBe('false');
     await userEvent.click(control);

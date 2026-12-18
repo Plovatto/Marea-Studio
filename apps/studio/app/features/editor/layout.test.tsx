@@ -310,7 +310,7 @@ describe('mockup details', () => {
     const label = screen.getByRole('radio', { name: 'Tablet' }).closest('label');
 
     expect(label?.querySelector('[aria-hidden="true"].font-semibold')?.textContent).toBe('Tablet');
-    expect(label?.className).toContain('flex-1');
+    expect(label?.className).toContain('flex-[1_1_auto]');
   });
 
   it('hints at the tools when the panel is closed', async () => {

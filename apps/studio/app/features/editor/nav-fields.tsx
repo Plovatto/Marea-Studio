@@ -48,27 +48,6 @@ export function NavText({
 export const textAt = (path: readonly string[]) => (text: string) => (site: Site) =>
   setNav(site, path, text);
 
-export function SegmentedField<Value extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: Readonly<{
-  label: string;
-  value: NoInfer<Value>;
-  options: readonly { readonly value: Value; readonly label: string }[];
-  onChange: (value: Value) => void;
-}>) {
-  return (
-    <div className="grid gap-4">
-      <span aria-hidden="true" className="text-xs font-semibold text-text-2">
-        {label}
-      </span>
-      <Segmented<Value> label={label} value={value} options={options} onChange={onChange} />
-    </div>
-  );
-}
-
 export function SizeField({
   label,
   value,
@@ -81,7 +60,8 @@ export function SizeField({
   onChange: (size: Size) => void;
 }>) {
   return (
-    <SegmentedField<Size>
+    <Segmented<Size>
+      showLabel
       label={label}
       value={value}
       options={SIZES.map((size) => ({ value: size, label: labels[size] }))}

@@ -10,9 +10,9 @@ import {
   TITLE_SIZES,
   type Site,
 } from '@marea/schema';
-import { ChoiceGrid, ColorInput, OptionBar, Switch } from '@marea/ui';
+import { ChoiceGrid, Segmented, Switch } from '@marea/ui';
 import { AccordionGroup } from './accordion-group.tsx';
-import { ColorSwatches } from './color-swatches.tsx';
+import { ColorSwatches, OtherColorTile } from './color-swatches.tsx';
 import { FontFields } from './font-fields.tsx';
 import type { AppearanceGroup, OpenGroups } from './layout-prefs.ts';
 import { ACCENTS, PAGE_BACKGROUNDS, SUPPORT_COLORS } from './palettes.ts';
@@ -33,12 +33,6 @@ const READY_STYLE_KEYS = {
   impact: 'styleImpact',
   luxury: 'styleLuxury',
 } as const satisfies Record<ReadyStyleId, string>;
-
-const COLORS = [
-  ['pageBg', 'colorPage'],
-  ['accent', 'colorAccent'],
-  ['accent2', 'colorAccent2'],
-] as const;
 
 const STYLE_KEYS = {
   solido: 'buttonSolid',
@@ -107,6 +101,7 @@ interface AppearancePanelProps {
   onToggleGroup: (group: AppearanceGroup) => void;
   onChange: <Key extends keyof Theme>(key: Key, value: Theme[Key], editing?: string) => void;
   onReadyStyle: (id: ReadyStyleId) => void;
+  onFonts: (heading: Theme['fontHeading'], body: Theme['fontBody']) => void;
   onDone: () => void;
 }
 
@@ -118,6 +113,7 @@ export function AppearancePanel({
   onToggleGroup,
   onChange,
   onReadyStyle,
+  onFonts,
   onDone,
 }: Readonly<AppearancePanelProps>) {
   const group = (id: AppearanceGroup, title: string, hint?: string) => ({
@@ -172,6 +168,16 @@ export function AppearancePanel({
               />
             ),
           }))}
+          extra={
+            <OtherColorTile
+              text={t(locale, 'colorOther')}
+              label={t(locale, 'colorOtherBackground')}
+              value={theme.pageBg}
+              onPick={(value) => {
+                onChange('pageBg', value);
+              }}
+            />
+          }
           onChange={(value) => {
             onChange('pageBg', value);
           }}
@@ -180,6 +186,7 @@ export function AppearancePanel({
           label={t(locale, 'colorBrand')}
           value={theme.accent}
           options={ACCENTS.map(([value, key]) => ({ value, label: t(locale, key) }))}
+          pick={{ title: t(locale, 'colorOtherTitle'), label: t(locale, 'colorChooseOther') }}
           onChange={(value) => {
             onChange('accent', value);
           }}
@@ -189,21 +196,11 @@ export function AppearancePanel({
           note={t(locale, 'colorSupportNote')}
           value={theme.accent2}
           options={SUPPORT_COLORS.map((value) => ({ value, label: value }))}
+          pick={{ title: t(locale, 'colorOtherTitle'), label: t(locale, 'colorChooseSupport') }}
           onChange={(value) => {
             onChange('accent2', value);
           }}
         />
-        {COLORS.map(([key, label]) => (
-          <ColorInput
-            key={key}
-            label={t(locale, label)}
-            errorMessage={t(locale, 'errorColor')}
-            value={theme[key]}
-            onChange={(value) => {
-              onChange(key, value, `theme.${key}`);
-            }}
-          />
-        ))}
       </AccordionGroup>
       <AccordionGroup
         {...group('fonts', t(locale, 'groupFonts'), `${theme.fontHeading} + ${theme.fontBody}`)}
@@ -215,8 +212,10 @@ export function AppearancePanel({
           onChange={(key, font) => {
             onChange(key, font);
           }}
+          onPair={onFonts}
         />
-        <OptionBar<Theme['titleSize']>
+        <Segmented<Theme['titleSize']>
+          showLabel
           label={t(locale, 'titleSize')}
           value={theme.titleSize}
           options={TITLE_SIZES.map((size) => ({
@@ -227,7 +226,8 @@ export function AppearancePanel({
             onChange('titleSize', value);
           }}
         />
-        <OptionBar
+        <Segmented
+          showLabel
           label={t(locale, 'titleWeight')}
           value={String(theme.headingWeight)}
           options={HEADING_WEIGHTS.map((weight) => ({
@@ -239,7 +239,8 @@ export function AppearancePanel({
             if (weight !== undefined) onChange('headingWeight', weight);
           }}
         />
-        <OptionBar<Theme['titleCase']>
+        <Segmented<Theme['titleCase']>
+          showLabel
           label={t(locale, 'titleCase')}
           value={theme.titleCase}
           options={TITLE_CASES.map((mode) => ({ value: mode, label: t(locale, CASE_KEYS[mode]) }))}
@@ -270,7 +271,8 @@ export function AppearancePanel({
             onChange('button', value);
           }}
         />
-        <OptionBar<Theme['buttonSize']>
+        <Segmented<Theme['buttonSize']>
+          showLabel
           label={t(locale, 'buttonSize')}
           value={theme.buttonSize}
           options={SIZES.map((size) => ({ value: size, label: t(locale, SIZE_KEYS[size]) }))}
@@ -278,7 +280,8 @@ export function AppearancePanel({
             onChange('buttonSize', value);
           }}
         />
-        <OptionBar
+        <Segmented
+          showLabel
           label={t(locale, 'buttonText')}
           value={theme.buttonUpper ? 'upper' : 'normal'}
           options={TITLE_CASES.map((mode) => ({ value: mode, label: t(locale, CASE_KEYS[mode]) }))}
@@ -288,6 +291,7 @@ export function AppearancePanel({
         />
         <Switch
           label={t(locale, 'buttonArrow')}
+          decoration=" →"
           checked={theme.buttonArrow}
           onChange={(value) => {
             onChange('buttonArrow', value);
