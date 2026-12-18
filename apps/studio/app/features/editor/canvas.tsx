@@ -1,8 +1,44 @@
-import { renderSite } from '@marea/blocks';
+import { renderSite, type EditorView } from '@marea/blocks';
+import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { NAV_ID } from './nav-selection.ts';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
+import { flushSync } from 'react-dom';
+import { setHidden } from './items.ts';
 import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
+import { NAV_ID } from './nav-selection.ts';
+import {
+  closestPart,
+  focusTarget,
+  itemPosition,
+  PART_SELECTOR,
+  partKey,
+  partKind,
+  partName,
+  partRule,
+  partSelector,
+  partTab,
+  partText,
+  readPart,
+  samePart,
+  writePart,
+  type PartRef,
+  type SectionTab,
+} from './part-edit.ts';
+import { PartLayer } from './part-layer.tsx';
+import type { CloseResult } from './part-overlay.tsx';
+import { readLook, usePartBox } from './use-part-box.ts';
+
+const t = createTranslator(studio);
 
 const FLAT_FRAME =
   'rounded-2xl shadow-[0_30px_80px_rgba(20,18,30,0.22),0_0_0_1px_rgba(0,0,0,0.06)]';
@@ -14,27 +50,92 @@ const FRAME_CLASSES = {
     'rounded-[36px] shadow-[0_30px_80px_rgba(20,18,30,0.22),0_0_0_1px_rgba(0,0,0,0.06),0_0_0_10px_#1b1a1f]',
 } as const satisfies Record<Device, string>;
 
+const PART_OUTLINE =
+  '[&_[data-field]:hover]:outline-[1.5px] [&_[data-field]:hover]:outline-offset-4 [&_[data-field]:hover]:outline-[rgba(14,110,120,0.8)] [&_[data-field]:hover]:outline-dashed [&_[data-picked=true]]:outline-2 [&_[data-picked=true]]:outline-offset-[6px] [&_[data-picked=true]]:outline-[#0e6e78] [&_[data-picked=true]]:outline-dashed [&_[data-picked=editing]]:invisible';
+
 interface CanvasProps {
+  locale: Locale;
   site: Site;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   device: Device;
   onZoom: (zoom: number) => void;
+  change: (operation: (site: Site) => Site, editing?: string) => boolean;
+  endEdit: () => void;
+  cancelEdit: () => void;
+  announce: (message: string) => void;
+  flash: (message: string) => void;
+  onTab: (sectionId: string, tab: SectionTab) => void;
 }
 
-export function Canvas({ site, selectedId, onSelect, device, onZoom }: Readonly<CanvasProps>) {
+export function Canvas({
+  locale,
+  site,
+  selectedId,
+  onSelect,
+  device,
+  onZoom,
+  change,
+  endEdit,
+  cancelEdit,
+  announce,
+  flash,
+  onTab,
+}: Readonly<CanvasProps>) {
   const root = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const pointer = useRef(false);
+  const takeFocus = useRef(false);
   const [available, setAvailable] = useState(900);
+  const [picked, setPicked] = useState<PartRef | null>(null);
+  const [look, setLook] = useState<CSSProperties | null>(null);
   const zoom = frameZoom(device, available);
+  const section = site.sections.find((entry) => entry.id === selectedId);
+  const part =
+    picked && section && !section.hidden && picked.sectionId === section.id ? picked : null;
+  const editing = part !== null && look !== null;
+  const text = part ? partText(site, part) : undefined;
+  const rule = part ? partRule(site, part) : undefined;
+  const hintId = useId();
+  const barred = part !== null && partKind(part) !== 'items';
+  const layout = [
+    zoom,
+    site.sections.map((entry) => entry.id).join(),
+    section?.items.map((entry) => entry.id).join(),
+  ].join('|');
+  const box = usePartBox(
+    frame,
+    part && barred ? partSelector(part) : null,
+    DEVICE_WIDTHS[device],
+    layout,
+  );
+
+  const view = useMemo<EditorView>(
+    () => ({
+      selectedId,
+      hintId,
+      picked: part ? { field: part.field, item: part.itemId, line: part.line, editing } : null,
+    }),
+    [selectedId, hintId, part, editing],
+  );
 
   useEffect(() => {
-    for (const section of root.current?.querySelectorAll('section.mb-section') ?? []) {
-      section.toggleAttribute('data-selected', section.id === selectedId);
-    }
     root.current
       ?.querySelector('header.mb-header')
       ?.toggleAttribute('data-selected', selectedId === NAV_ID);
-  });
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!part) {
+      setPicked(null);
+      setLook(null);
+      return;
+    }
+    if (takeFocus.current) {
+      takeFocus.current = false;
+      focusTarget(frame.current?.querySelector<HTMLElement>(partSelector(part)));
+    }
+  }, [part]);
 
   useEffect(() => {
     const element = root.current;
@@ -54,13 +155,154 @@ export function Canvas({ site, selectedId, onSelect, device, onZoom }: Readonly<
     onZoom(zoom);
   }, [zoom, onZoom]);
 
+  const nameOf = (ref: PartRef) =>
+    partName(locale, ref, ref.itemId === undefined ? undefined : itemPosition(site, ref));
+
+  const focusPart = (ref: PartRef) => {
+    focusTarget(frame.current?.querySelector<HTMLElement>(partSelector(ref)));
+  };
+
+  const choose = (ref: PartRef) => {
+    setPicked(ref);
+    onTab(ref.sectionId, partTab(ref));
+    announce(t(locale, 'partSelected', { part: nameOf(ref) }));
+  };
+
+  const startEdit = (ref: PartRef) => {
+    const element = frame.current?.querySelector(partSelector(ref));
+    if (partKind(ref) !== 'text' || !element || !partRule(site, ref)) return;
+    if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
+    onTab(ref.sectionId, 'texts');
+    setPicked(ref);
+    setLook(readLook(element));
+    announce(t(locale, 'partEditing', { part: nameOf(ref) }));
+  };
+
+  const finishEdit = (result: CloseResult, focusAfter: boolean) => {
+    if (!part) return;
+    if (result === 'commit') endEdit();
+    else cancelEdit();
+    announce(
+      t(locale, result === 'commit' ? 'partEditDone' : 'partEditCancelled', { part: nameOf(part) }),
+    );
+    if (!focusAfter) {
+      setLook(null);
+      return;
+    }
+    flushSync(() => {
+      setLook(null);
+    });
+    focusPart(part);
+  };
+
+  const remove = (ref: PartRef) => {
+    const { hide } = ref;
+    if (!hide) return;
+    change((current) => setHidden(current, ref.sectionId, hide, true));
+    flushSync(() => {
+      setPicked(null);
+    });
+    announce(t(locale, 'partRemoved', { part: nameOf(ref) }));
+    flash(t(locale, 'partRemovedToast'));
+    pointer.current = true;
+    const remaining = frame.current?.querySelectorAll<HTMLElement>(
+      `section[id="${ref.sectionId}"] ${PART_SELECTOR}`,
+    );
+    if (!Array.from(remaining ?? []).some(focusTarget)) {
+      document.querySelector<HTMLElement>('[data-restore]')?.focus({ preventScroll: true });
+    }
+    pointer.current = false;
+  };
+
+  const act = (ref: PartRef) => {
+    if (partKind(ref) === 'text') startEdit(ref);
+    else onTab(ref.sectionId, partTab(ref));
+  };
+
   const pick = (event: MouseEvent) => {
-    event.preventDefault();
+    pointer.current = false;
     const target = event.target as Element;
-    const id =
-      target.closest('section.mb-section')?.id ??
-      (target.closest('header.mb-header') ? NAV_ID : null);
+    if (target.closest('[data-edit-ui]')) return;
+    event.preventDefault();
+    const sectionElement = target.closest('section.mb-section');
+    const id = sectionElement?.id ?? (target.closest('header.mb-header') ? NAV_ID : null);
+    const element = sectionElement ? closestPart(target) : null;
+    const ref = element ? readPart(element) : undefined;
+    if (ref) {
+      if (id !== selectedId) onSelect(id);
+      if (!samePart(ref, part)) {
+        takeFocus.current = true;
+        choose(ref);
+      } else if (partKind(ref) === 'text') {
+        startEdit(ref);
+      } else {
+        onSelect(null);
+      }
+      return;
+    }
+    if (part && id === selectedId) {
+      setPicked(null);
+      return;
+    }
     onSelect(id === selectedId ? null : id);
+  };
+
+  const onDoubleClick = (event: MouseEvent) => {
+    const target = event.target as Element;
+    if (target.closest('[data-edit-ui]') || !target.closest('section.mb-section')) return;
+    const element = closestPart(target);
+    const ref = element ? readPart(element) : undefined;
+    if (ref) startEdit(ref);
+  };
+
+  const focusBar = () => {
+    frame.current?.querySelector<HTMLElement>('[role="toolbar"] button[tabindex="0"]')?.focus();
+  };
+
+  const pressDelete = (ref: PartRef) => {
+    if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
+    if (ref.sectionId !== selectedId || !samePart(ref, part)) choose(ref);
+    else remove(ref);
+  };
+
+  const release = (target: Element, current: PartRef) => {
+    if (target.closest('[role="toolbar"]')) focusPart(current);
+    else setPicked(null);
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    pointer.current = false;
+    const target = event.target as Element;
+    if (event.key === 'F10' && event.altKey && part) {
+      event.preventDefault();
+      focusBar();
+      return;
+    }
+    if (event.key === 'Escape' && part) {
+      event.preventDefault();
+      event.stopPropagation();
+      release(target, part);
+      return;
+    }
+    if (target.closest('[data-edit-ui]')) return;
+    const element = closestPart(target);
+    const ref = element ? readPart(element) : undefined;
+    if (!ref) return;
+    if (event.key === 'Enter' || event.key === 'F2') {
+      event.preventDefault();
+      act(ref);
+    } else if (event.key === 'Delete') {
+      event.preventDefault();
+      pressDelete(ref);
+    }
+  };
+
+  const onFocus = (event: FocusEvent) => {
+    const element = pointer.current ? null : closestPart(event.target);
+    const ref = element ? readPart(element) : undefined;
+    if (!ref || samePart(ref, part)) return;
+    if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
+    choose(ref);
   };
 
   return (
@@ -68,15 +310,49 @@ export function Canvas({ site, selectedId, onSelect, device, onZoom }: Readonly<
       ref={root}
       data-testid="canvas"
       role="presentation"
+      onMouseDownCapture={() => {
+        pointer.current = true;
+      }}
       onClickCapture={pick}
-      className="flex min-h-0 justify-center overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid"
+      onDoubleClick={onDoubleClick}
+      onKeyDown={onKeyDown}
+      onFocusCapture={onFocus}
+      className={`flex min-h-0 justify-center overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE}`}
     >
+      <span id={hintId} className="sr-only">
+        {t(locale, 'partHint')}
+      </span>
       <div
+        ref={frame}
         data-testid="frame"
         className={`relative flex-none self-start overflow-hidden bg-surface ${FRAME_CLASSES[device]}`}
         style={{ width: DEVICE_WIDTHS[device], zoom }}
       >
-        {renderSite(site, site.i18n.main)}
+        {renderSite(site, site.i18n.main, view)}
+        {part ? (
+          <PartLayer
+            locale={locale}
+            part={part}
+            name={nameOf(part)}
+            box={box}
+            text={text}
+            rule={rule}
+            look={look}
+            onEdit={() => {
+              startEdit(part);
+            }}
+            onTexts={() => {
+              onTab(part.sectionId, 'texts');
+            }}
+            onRemove={() => {
+              remove(part);
+            }}
+            onText={(value) => {
+              change((current) => writePart(current, part, value), partKey(part));
+            }}
+            onClose={finishEdit}
+          />
+        ) : null}
       </div>
     </div>
   );

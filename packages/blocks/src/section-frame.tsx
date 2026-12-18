@@ -15,6 +15,7 @@ interface SectionFrameProps {
   theme: Site['theme'];
   align: Section['align'];
   lead: { pc: boolean; cel: boolean };
+  selected?: boolean;
   children: ReactNode;
 }
 
@@ -24,6 +25,7 @@ export function SectionFrame({
   theme,
   align,
   lead,
+  selected = false,
   children,
 }: Readonly<SectionFrameProps>) {
   const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
@@ -41,6 +43,7 @@ export function SectionFrame({
       data-lead-pc={lead.pc || undefined}
       data-lead-cel={lead.cel || undefined}
       data-divider={divider}
+      data-selected={selected || undefined}
     >
       <div className="mb-inner">{children}</div>
       {next && divider ? (

@@ -14,6 +14,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Click-to-edit in the editor canvas, as in the mockup: clicking a part of a section selects it (dashed outline) and opens its tab in the side panel. Title, text and label edit in place (double click, a second click, Enter or F2) as plain text, with the same rules as the side panel, one undo step per field, Esc to cancel, blur to commit, and no action while an input method is composing. A floating bar offers Edit (or Texts for buttons) and Remove from page, which shows a notice and can be undone or reversed with the Show buttons in the Texts tab. Keyboard and screen reader operation (Alt+F10 reaches the bar), announcements and hints in 12 languages.
+- Parts taken off a section can be brought back from the Texts tab ("Parts removed from this section").
+- The editor canvas redraws only the sections that changed while typing.
 - Owners can delete a site from the editor by typing its name or address: the draft, versions, published copy, stored images and host mapping are removed in a safe, retryable order, and the address stays reserved for 15 days (unpublishing keeps it). Needs a sign-in under 15 minutes old; at most 20 deletions per account per day.
 - Section settings open in tabs (texts, items, background) with the same header as the top menu panel. The Background tab picks a plain, colour, gradient or effect background from tiles drawn with the site's own colours; the effect is one of five drawings (dots, grid, stripes, grain, spotlight) that need no image and no script, and every text on it keeps 4.5:1 against the page colour blended with the strongest ink of the drawing.
 - `ChoiceGrid` gains a `fill` look, a reselect callback and an option suffix, used to turn a picked background back into the plain one.

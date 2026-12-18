@@ -4,6 +4,15 @@ const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u;
 const MULTI_LINE_FORBIDDEN = /[^\P{Cc}\n]|[\p{Cs}\p{Zl}\p{Zp}]/u;
 const SURROGATE_PAIR = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
 
+const LINE_BREAKS = /\r\n?/g;
+
+export function plainText(text: string, multiline: boolean) {
+  const unified = text.replaceAll(LINE_BREAKS, '\n').replaceAll('\t', ' ');
+  const flat = multiline ? unified : unified.replaceAll('\n', ' ');
+  const forbidden = multiline ? MULTI_LINE_FORBIDDEN : SINGLE_LINE_FORBIDDEN;
+  return flat.replaceAll(new RegExp(forbidden.source, 'gu'), '');
+}
+
 export interface TextRule {
   min: number;
   max: number;

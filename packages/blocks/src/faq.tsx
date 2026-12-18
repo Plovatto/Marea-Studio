@@ -1,4 +1,5 @@
 import { ItemList } from './item-list.tsx';
+import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
 export function Faq({ section }: Readonly<BlockProps<'faq'>>) {
@@ -8,12 +9,21 @@ export function Faq({ section }: Readonly<BlockProps<'faq'>>) {
         <li key={item.id}>
           <details className="mb-question">
             <summary>
-              <span>{item.question}</span>
+              <Text
+                as="span"
+                value={item.question}
+                mark={{ field: 'question', item: item.id, focusable: false }}
+              />
               <span className="mb-sign" aria-hidden="true">
                 +
               </span>
             </summary>
-            <p className="mb-item-text">{item.answer}</p>
+            <Text
+              as="p"
+              className="mb-item-text"
+              value={item.answer}
+              mark={{ field: 'answer', item: item.id }}
+            />
           </details>
         </li>
       ))}

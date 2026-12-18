@@ -33,6 +33,14 @@ export const setContent = (site: Site, id: string, path: readonly string[], valu
     content: withValue(section.content, path, value),
   }));
 
+export const setHidden = (site: Site, id: string, part: string, hidden: boolean) =>
+  editSection(site, id, (section) => {
+    const current = section.hide as Record<string, boolean | undefined>;
+    if (Boolean(current[part]) === hidden) return section;
+    const kept = Object.entries(current).filter(([key]) => key !== part);
+    return { ...section, hide: Object.fromEntries(hidden ? [...kept, [part, true]] : kept) };
+  });
+
 const editItems = (site: Site, id: string, update: (items: readonly Item[]) => readonly object[]) =>
   editSection(site, id, (section) => ({ ...section, items: update(section.items) }));
 

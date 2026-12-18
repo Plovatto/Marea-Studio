@@ -1,4 +1,4 @@
-import { ActionLink, scrollTarget } from './action-link.tsx';
+import { ActionLink, ActionRow, scrollTarget } from './action-link.tsx';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
@@ -8,11 +8,29 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
   return (
     <div className="mb-hero">
       <div className="mb-stack">
-        <Text as="span" className="mb-eyebrow" value={content.eyebrow} hidden={hide.selo} />
-        <Text as="h1" className="mb-title" value={content.title} hidden={hide.titulo} />
-        <Text as="p" className="mb-lead" value={content.subtitle} hidden={hide.texto} />
+        <Text
+          as="span"
+          className="mb-eyebrow"
+          value={content.eyebrow}
+          hidden={hide.selo}
+          mark={{ field: 'eyebrow', part: 'selo' }}
+        />
+        <Text
+          as="h1"
+          className="mb-title"
+          value={content.title}
+          hidden={hide.titulo}
+          mark={{ field: 'title', part: 'titulo' }}
+        />
+        <Text
+          as="p"
+          className="mb-lead"
+          value={content.subtitle}
+          hidden={hide.texto}
+          mark={{ field: 'subtitle', part: 'texto' }}
+        />
         {hide.botoes ? null : (
-          <div className="mb-actions">
+          <ActionRow mark={{ field: 'cta', part: 'botoes', focusable: false }}>
             <ActionLink
               text={content.cta}
               target={scrollTarget(site, section, 'cta')}
@@ -28,7 +46,7 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
                 theme={theme}
               />
             )}
-          </div>
+          </ActionRow>
         )}
       </div>
       {variant === 'split' && !hide.midia ? <div className="mb-visual" aria-hidden="true" /> : null}

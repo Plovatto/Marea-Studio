@@ -29,6 +29,7 @@ import type { DeleteSite, Publication, Publish, Unpublish } from './publish.ts';
 import { applyReadyStyle } from './ready-styles.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
+import { Toast, useToast } from './toast.tsx';
 import { useAutosave } from './use-autosave.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
@@ -75,7 +76,7 @@ export function Editor(props: Readonly<EditorProps>) {
     onDeleted,
   } = props;
   const [store] = useState(() => createEditorStore(initial));
-  const { site, selectedId, full, change, endEdit, select } = useStore(store);
+  const { site, selectedId, full, change, endEdit, cancelEdit, select } = useStore(store);
   const selected = site.sections.find((section) => section.id === selectedId);
   const menuSelected = selectedId === NAV_ID;
   const history = useStore(store.temporal);
@@ -89,6 +90,9 @@ export function Editor(props: Readonly<EditorProps>) {
   const uiTheme = useUiTheme(props.uiTheme);
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState(1);
+  const [tabFor, setTabFor] = useState({ sectionId: '', tab: 'texts' });
+  const toast = useToast();
+  const sectionTab = tabFor.sectionId === selectedId ? tabFor.tab : 'texts';
 
   const move = (id: string, to: number) => {
     change((current) => moveSection(current, id, to));
@@ -301,12 +305,22 @@ export function Editor(props: Readonly<EditorProps>) {
               </span>
             )}
             <Canvas
+              locale={locale}
               site={site}
               selectedId={selectedId}
               onSelect={select}
               device={device}
               onZoom={onZoom}
+              change={change}
+              endEdit={endEdit}
+              cancelEdit={cancelEdit}
+              announce={setAnnouncement}
+              flash={toast.flash}
+              onTab={(sectionId, tab) => {
+                setTabFor({ sectionId, tab });
+              }}
             />
+            <Toast message={toast.message} />
           </div>
           {selected || menuSelected ? (
             <>
@@ -329,6 +343,10 @@ export function Editor(props: Readonly<EditorProps>) {
                     language={site.i18n.main}
                     theme={site.theme}
                     section={selected}
+                    tab={sectionTab}
+                    onTab={(tab) => {
+                      setTabFor({ sectionId: selected.id, tab });
+                    }}
                     change={change}
                     onDone={endEdit}
                     onClose={() => {

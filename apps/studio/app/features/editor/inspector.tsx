@@ -1,7 +1,7 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { sectionForm, type FormField, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
 import { BackgroundPanel } from './background-panel.tsx';
@@ -23,6 +23,7 @@ import { MoveButtons } from './move-buttons.tsx';
 import { PANEL } from './nav-fields.tsx';
 import { newSectionId } from './ops.ts';
 import { PlanFields, type PlanActions } from './plan-fields.tsx';
+import { ShowParts } from './show-parts.tsx';
 import { arrowDelta } from './use-shortcuts.ts';
 
 const t = createTranslator(studio);
@@ -32,6 +33,8 @@ interface InspectorProps {
   language: string;
   theme: Site['theme'];
   section: Section;
+  tab: string;
+  onTab: (tab: string) => void;
   change: (operation: (site: Site) => Site, editing?: string) => void;
   onDone: () => void;
   onClose: () => void;
@@ -48,12 +51,13 @@ export function Inspector({
   language,
   theme,
   section,
+  tab,
+  onTab,
   change,
   onDone,
   onClose,
   announce,
 }: Readonly<InspectorProps>) {
-  const [tab, setTab] = useState('texts');
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
   const reason = useId();
@@ -186,7 +190,12 @@ export function Inspector({
     {
       id: 'texts',
       label: t(locale, 'navTabTexts'),
-      content: <div className={PANEL}>{fields(section.content, form.content)}</div>,
+      content: (
+        <div className={PANEL}>
+          {fields(section.content, form.content)}
+          <ShowParts locale={locale} section={section} change={change} announce={announce} />
+        </div>
+      ),
     },
     ...(form.maxItems > 0 ? [{ id: 'items', label: t(locale, 'items'), content: itemsPanel }] : []),
     {
@@ -217,7 +226,7 @@ export function Inspector({
       }
       label={t(locale, 'sectionPanels')}
       selected={tab}
-      onSelect={setTab}
+      onSelect={onTab}
       tabs={tabs}
     />
   );

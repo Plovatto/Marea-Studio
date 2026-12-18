@@ -1,0 +1,113 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { renderSite, type EditorView } from '../src/index.ts';
+import { benefits, faq, hero, pricing, site } from './fixtures.ts';
+
+const EDITOR_ATTRIBUTES =
+  / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex|aria-describedby)="[^"]*"/g;
+
+const published = () => renderToStaticMarkup(renderSite(site, 'pt-BR'));
+
+const draw = (view: Partial<EditorView> = {}) =>
+  renderToStaticMarkup(renderSite(site, 'pt-BR', { selectedId: null, picked: null, ...view }));
+
+const sectionOf = (page: string, id: string) => {
+  const start = page.indexOf(`<section id="${id}"`);
+  return page.slice(start, page.indexOf('</section>', start));
+};
+
+describe('editor marks', () => {
+  it('leaves the published output free of any editor attribute', () => {
+    expect(published()).not.toMatch(EDITOR_ATTRIBUTES);
+  });
+
+  it('only adds attributes: removing them gives the published output back', () => {
+    const view = { selectedId: hero.id, picked: { field: 'title', editing: false } };
+    expect(draw(view).replaceAll(EDITOR_ATTRIBUTES, '')).toBe(published());
+    expect(draw().replaceAll(EDITOR_ATTRIBUTES, '')).toBe(published());
+  });
+
+  it('marks the text of the hero with its field and the part that can leave the page', () => {
+    const section = sectionOf(draw(), hero.id);
+    expect(section).toContain('data-field="title" data-part="titulo"');
+    expect(section).toContain('data-field="subtitle" data-part="texto"');
+    expect(section).toContain('data-field="cta" data-part="botoes"');
+  });
+
+  it('marks item texts with the item id and plan features with their line', () => {
+    const page = draw();
+    const [firstBenefit] = benefits.items;
+    const [firstPlan] = pricing.items;
+    expect(sectionOf(page, benefits.id)).toContain(
+      `data-field="title" data-item="${firstBenefit?.id ?? ''}"`,
+    );
+    const plan = sectionOf(page, pricing.id);
+    expect(plan).toContain(
+      `data-field="features" data-item="${firstPlan?.id ?? ''}" data-line="0"`,
+    );
+    expect(plan).toContain(`data-field="button.text" data-item="${firstPlan?.id ?? ''}"`);
+    expect(plan).not.toMatch(/data-field="name"[^>]*data-part/);
+  });
+
+  it('marks the question and answer of each faq item', () => {
+    const section = sectionOf(draw(), faq.id);
+    expect(section).toContain('data-field="question"');
+    expect(section).toContain('data-field="answer"');
+  });
+
+  it('makes only the parts of the selected section tab stops, and marks it selected', () => {
+    const page = draw({ selectedId: hero.id });
+    expect(sectionOf(page, hero.id)).toContain('tabindex="0"');
+    expect(sectionOf(page, hero.id)).toContain('data-selected="true"');
+    expect(sectionOf(page, benefits.id)).not.toContain('tabindex');
+    expect(sectionOf(page, benefits.id)).not.toContain('data-selected');
+  });
+
+  it('points the tab stops of the selected section to the hint, and no other part', () => {
+    const page = draw({ selectedId: hero.id, hintId: 'hint-1' });
+    expect(sectionOf(page, hero.id)).toMatch(/data-field="title"[^>]*aria-describedby="hint-1"/);
+    expect(sectionOf(page, benefits.id)).not.toContain('aria-describedby');
+    expect(draw({ hintId: 'hint-1' })).not.toContain('aria-describedby');
+  });
+
+  it('keeps the button row out of the tab order because its links are tab stops', () => {
+    const page = draw({ selectedId: hero.id, hintId: 'hint-1' });
+    expect(sectionOf(page, hero.id)).toMatch(/data-field="cta"[^>]*aria-describedby/);
+    expect(sectionOf(page, hero.id)).not.toMatch(/data-field="cta"[^>]*tabindex/);
+  });
+
+  it('keeps the question out of the tab order because the summary already is one', () => {
+    const page = draw({ selectedId: faq.id });
+    expect(sectionOf(page, faq.id)).not.toMatch(/data-field="question"[^>]*tabindex/);
+    expect(sectionOf(page, faq.id)).toMatch(/data-field="answer"[^>]*tabindex="0"/);
+  });
+
+  it('marks the picked part, and the editing state, only in the selected section', () => {
+    const [plan] = pricing.items;
+    const picked = { field: 'title', item: undefined, line: undefined, editing: false };
+    const page = draw({ selectedId: hero.id, picked });
+    expect(sectionOf(page, hero.id)).toMatch(/data-field="title"[^>]*data-picked="true"/);
+    expect(page.match(/data-picked/g)).toHaveLength(1);
+    const editing = draw({ selectedId: hero.id, picked: { ...picked, editing: true } });
+    expect(sectionOf(editing, hero.id)).toContain('data-picked="editing"');
+    const line = draw({
+      selectedId: pricing.id,
+      picked: { field: 'features', item: plan?.id, line: 0, editing: false },
+    });
+    expect(line.match(/data-picked/g)).toHaveLength(1);
+    expect(line).toMatch(/data-line="0"[^>]*data-picked="true"/);
+  });
+
+  it('renders hostile text as text with the marks on', () => {
+    const hostile = '<img src=x onerror=x()>';
+    const page = renderToStaticMarkup(
+      renderSite(
+        { ...site, sections: [{ ...hero, content: { ...hero.content, title: hostile } }] },
+        'pt-BR',
+        { selectedId: hero.id, picked: null },
+      ),
+    );
+    expect(page).not.toContain('<img');
+    expect(page).toContain('&lt;img');
+  });
+});

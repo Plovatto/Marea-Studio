@@ -28,7 +28,12 @@ export function Pricing({
             data-highlighted={plan.highlighted || undefined}
           >
             {plan.highlighted ? <span className="mb-badge">{mostPopular(lang)}</span> : null}
-            <h3 className="mb-item-title">{plan.name}</h3>
+            <Text
+              as="h3"
+              className="mb-item-title"
+              value={plan.name}
+              mark={{ field: 'name', item: plan.id }}
+            />
             <div>
               <span className="mb-price">{amount}</span>
               <Text as="span" className="mb-per" value={per} />
@@ -39,7 +44,11 @@ export function Pricing({
                   <span className="mb-check" aria-hidden="true">
                     ✓
                   </span>
-                  <span>{feature}</span>
+                  <Text
+                    as="span"
+                    value={feature}
+                    mark={{ field: 'features', item: plan.id, line: index }}
+                  />
                 </li>
               ))}
             </ul>
@@ -49,6 +58,7 @@ export function Pricing({
                 target={buttonTarget(site, section, plan.button.targetSectionId)}
                 look={theme.button}
                 theme={theme}
+                mark={{ field: 'button.text', item: plan.id }}
               />
             )}
           </li>
