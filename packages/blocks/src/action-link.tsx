@@ -1,11 +1,23 @@
 import type { Site } from '@marea/schema';
 import type { Section } from './types.ts';
 
-function reachable(site: Site, from: Section, matches: (entry: Section) => boolean) {
-  return site.sections.find(
-    (entry) =>
-      matches(entry) && !entry.hidden && (entry.showOn === 'todos' || entry.showOn === from.showOn),
-  )?.id;
+function findReachable(
+  site: Site,
+  matches: (entry: Section) => boolean,
+  from?: Section,
+): Section | undefined {
+  const open = site.sections.filter((entry) => matches(entry) && !entry.hidden);
+  if (!from) return open.find((entry) => entry.showOn === 'todos') ?? open[0];
+  return open.find((entry) => entry.showOn === 'todos' || entry.showOn === from.showOn);
+}
+
+const reachable = (site: Site, from: Section, matches: (entry: Section) => boolean) =>
+  findReachable(site, matches, from)?.id;
+
+export function navTarget(site: Site, targetId: string | undefined) {
+  return findReachable(site, (entry) =>
+    targetId === undefined ? entry.type === 'cta' : entry.id === targetId,
+  );
 }
 
 export function scrollTarget(site: Site, from: Section, type: Section['type']) {
