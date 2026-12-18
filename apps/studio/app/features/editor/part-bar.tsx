@@ -9,13 +9,14 @@ interface PartBarProps {
   box: Box;
   name: string;
   primary: { label: string; shortcut: string; onClick: () => void };
+  onAnimate: (() => void) | undefined;
   onRemove: (() => void) | undefined;
 }
 
 interface BarButtonProps {
   label: string;
   title?: string;
-  shortcut: string;
+  shortcut?: string;
   danger?: boolean;
   active: boolean;
   onFocus: () => void;
@@ -49,10 +50,18 @@ function BarButton({
   );
 }
 
-export function PartBar({ locale, box, name, primary, onRemove }: Readonly<PartBarProps>) {
+export function PartBar({
+  locale,
+  box,
+  name,
+  primary,
+  onAnimate,
+  onRemove,
+}: Readonly<PartBarProps>) {
   const bar = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const remove = t(locale, 'partRemove');
+  const removeIndex = onAnimate ? 2 : 1;
 
   const onKeyDown = (event: KeyboardEvent) => {
     const buttons = Array.from(bar.current?.querySelectorAll('button') ?? []);
@@ -95,15 +104,27 @@ export function PartBar({ locale, box, name, primary, onRemove }: Readonly<PartB
       >
         {primary.label}
       </BarButton>
+      {onAnimate ? (
+        <BarButton
+          label={t(locale, 'partAnimate')}
+          active={active === 1}
+          onFocus={() => {
+            setActive(1);
+          }}
+          onClick={onAnimate}
+        >
+          {t(locale, 'partAnimate')}
+        </BarButton>
+      ) : null}
       {onRemove ? (
         <BarButton
           label={t(locale, 'partRemoveNamed', { part: name })}
           title={remove}
           shortcut="Delete"
           danger
-          active={active === 1}
+          active={active === removeIndex}
           onFocus={() => {
-            setActive(1);
+            setActive(removeIndex);
           }}
           onClick={onRemove}
         >

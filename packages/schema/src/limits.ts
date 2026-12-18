@@ -28,5 +28,8 @@ export const LIMITS = {
   overrides: 2000,
   overrideText: 2000,
   energy: 100,
+  animationDuration: 2000,
+  animationDelay: 1500,
+  animationStagger: 400,
   offset: 2000,
 } as const;

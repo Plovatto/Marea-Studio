@@ -8,6 +8,19 @@ export {
   slugOfHost,
   slugSchema,
 } from './address.ts';
+export {
+  ANIMATION_PARTS,
+  fitAnimation,
+  PART_HOVERS,
+  presetAnimation,
+  STILL_ANIMATION,
+  type Animation,
+  type AnimationCombo,
+  type AnimationPart,
+  type Hover,
+  type HoverPart,
+  type SectionAnimation,
+} from './animation.ts';
 export { color as colorSchema, plainText, type TextRule } from './fields.ts';
 export { sectionForm, type FormField, type SectionForm } from './form.ts';
 export * from './enums.ts';

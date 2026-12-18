@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ANIMATION_PARTS, animationOf, type AnimatedType } from './animation.ts';
 import { button } from './button.ts';
 import {
   ALIGNS,
@@ -98,7 +99,7 @@ const question = z.strictObject({
 });
 
 function section<
-  Type extends string,
+  Type extends AnimatedType,
   const Variants extends readonly [string, ...string[]],
   Content extends z.ZodRawShape,
   Items extends z.ZodType,
@@ -120,7 +121,7 @@ function section<
     offsets: perPart(parts, offset),
     partStyles: notYet,
     background,
-    animation: notYet,
+    animation: animationOf(ANIMATION_PARTS[type]),
     free: noItems,
   });
 }

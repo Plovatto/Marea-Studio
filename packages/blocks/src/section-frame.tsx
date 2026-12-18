@@ -1,8 +1,10 @@
 import type { Site } from '@marea/schema';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { sectionPalette } from './colors.ts';
+import { sectionMotion } from './motion.ts';
 import { paletteVariables } from './theme.ts';
 import type { Section } from './types.ts';
+import { usePointerFollow, useReveal } from './use-motion.ts';
 
 const DIVIDER_PATHS = {
   onda: 'M0 30 C 200 70 400 0 600 30 S 1000 60 1200 24 V60 H0Z',
@@ -30,11 +32,18 @@ export function SectionFrame({
 }: Readonly<SectionFrameProps>) {
   const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
   const divider = next && section.divider !== 'none' ? section.divider : undefined;
+  const frame = useRef<HTMLElement>(null);
+  const motion = sectionMotion(section, theme.energy);
+  const follow = usePointerFollow(motion.hovers);
+  useReveal(frame, motion.moving);
   return (
     <section
+      ref={frame}
       id={section.id}
       className="mb-section"
-      style={paletteVariables(palette)}
+      style={{ ...paletteVariables(palette), ...motion.style }}
+      {...motion.hovers}
+      {...follow}
       data-type={section.type}
       data-variant={section.variant}
       data-show={section.showOn}

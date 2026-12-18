@@ -1,5 +1,5 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
-import type { Site } from '@marea/schema';
+import type { AnimationPart, Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useCallback, useState } from 'react';
 import { useStore } from 'zustand';
@@ -46,6 +46,28 @@ const STATUS_KEYS = {
   signedOut: 'signedOutNotice',
 } as const;
 
+interface SectionView {
+  sectionId: string;
+  tab: string;
+  part?: AnimationPart | undefined;
+}
+
+const keptTab = (current: SectionView, sectionId: string, tab: string) =>
+  current.sectionId === sectionId && current.tab === 'animation' && tab !== 'items'
+    ? 'animation'
+    : tab;
+
+const viewOf = (
+  current: SectionView,
+  sectionId: string,
+  tab: string,
+  part: AnimationPart | undefined,
+): SectionView => ({
+  sectionId,
+  tab,
+  part: part ?? (current.sectionId === sectionId ? current.part : undefined),
+});
+
 export interface EditorProps {
   locale: Locale;
   name: string;
@@ -90,9 +112,13 @@ export function Editor(props: Readonly<EditorProps>) {
   const uiTheme = useUiTheme(props.uiTheme);
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState(1);
-  const [tabFor, setTabFor] = useState({ sectionId: '', tab: 'texts' });
+  const [tabFor, setTabFor] = useState<SectionView>({ sectionId: '', tab: 'texts' });
   const toast = useToast();
   const sectionTab = tabFor.sectionId === selectedId ? tabFor.tab : 'texts';
+  const motionPart = tabFor.sectionId === selectedId ? tabFor.part : undefined;
+  const showTab = (sectionId: string, tab: string, part?: AnimationPart) => {
+    setTabFor((current) => viewOf(current, sectionId, tab, part));
+  };
 
   const move = (id: string, to: number) => {
     change((current) => moveSection(current, id, to));
@@ -316,8 +342,11 @@ export function Editor(props: Readonly<EditorProps>) {
               cancelEdit={cancelEdit}
               announce={setAnnouncement}
               flash={toast.flash}
-              onTab={(sectionId, tab) => {
-                setTabFor({ sectionId, tab });
+              onTab={showTab}
+              onPick={(sectionId, tab, part) => {
+                setTabFor((current) =>
+                  viewOf(current, sectionId, keptTab(current, sectionId, tab), part),
+                );
               }}
             />
             <Toast message={toast.message} />
@@ -345,7 +374,11 @@ export function Editor(props: Readonly<EditorProps>) {
                     section={selected}
                     tab={sectionTab}
                     onTab={(tab) => {
-                      setTabFor({ sectionId: selected.id, tab });
+                      showTab(selected.id, tab);
+                    }}
+                    part={motionPart}
+                    onPart={(part) => {
+                      showTab(selected.id, 'animation', part);
                     }}
                     change={change}
                     onDone={endEdit}
@@ -353,6 +386,7 @@ export function Editor(props: Readonly<EditorProps>) {
                       select(null);
                     }}
                     announce={setAnnouncement}
+                    flash={toast.flash}
                   />
                 ) : (
                   <NavPanel

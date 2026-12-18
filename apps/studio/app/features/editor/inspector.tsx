@@ -1,9 +1,10 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import { sectionForm, type FormField, type Site } from '@marea/schema';
+import { sectionForm, type AnimationPart, type FormField, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useId, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
+import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
 import { FormFields } from './form-fields.tsx';
 import { InspectorHeader } from './inspector-header.tsx';
@@ -35,10 +36,13 @@ interface InspectorProps {
   section: Section;
   tab: string;
   onTab: (tab: string) => void;
+  part: AnimationPart | undefined;
+  onPart: (part: AnimationPart) => void;
   change: (operation: (site: Site) => Site, editing?: string) => void;
   onDone: () => void;
   onClose: () => void;
   announce: (message: string) => void;
+  flash: (message: string) => void;
 }
 
 const itemName = (item: Item) => {
@@ -53,10 +57,13 @@ export function Inspector({
   section,
   tab,
   onTab,
+  part,
+  onPart,
   change,
   onDone,
   onClose,
   announce,
+  flash,
 }: Readonly<InspectorProps>) {
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
@@ -208,6 +215,22 @@ export function Inspector({
           section={section}
           change={change}
           onDone={onDone}
+          announce={announce}
+        />
+      ),
+    },
+    {
+      id: 'animation',
+      label: t(locale, 'sectionTabAnimation'),
+      content: (
+        <AnimationPanel
+          locale={locale}
+          section={section}
+          part={part}
+          onPart={onPart}
+          change={change}
+          onDone={onDone}
+          flash={flash}
           announce={announce}
         />
       ),
