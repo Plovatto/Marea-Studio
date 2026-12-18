@@ -9,7 +9,6 @@ import {
 } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../src/colors.ts';
-import { siteFamilies } from '../src/fonts.ts';
 import { navPalette } from '../src/nav-palette.ts';
 import { cta, faq, hero, pricing, site, withNav } from './fixtures.ts';
 
@@ -297,14 +296,5 @@ describe('top menu targets and extras', () => {
   it('never draws a social link that is not https', () => {
     const social = [{ network: 'instagram' as const, url: 'javascript:alert(1)' }];
     expect(withNav({ social })).not.toContain('javascript:');
-  });
-
-  it('asks for the handwritten font only when the logo uses it', () => {
-    const hand = {
-      ...site,
-      nav: { ...site.nav, logo: { ...site.nav.logo, font: 'mao' as const } },
-    };
-    expect(siteFamilies(hand)).toContain('Caveat');
-    expect(siteFamilies(site)).not.toContain('Caveat');
   });
 });

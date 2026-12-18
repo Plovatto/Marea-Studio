@@ -14,7 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
-- The published page and the editor canvas draw the top menu like the mockup, over the first section: brand or logo, links to sections, button, social links, layouts, styles, sizes, link styles, sticky bar, a pausable marquee, closable announcement bar and a mobile menu, all without script. A handwritten logo font loads Caveat on the published page.
+- The published page and the editor canvas draw the top menu like the mockup, over the first section: brand or logo, links to sections, button, social links, layouts, styles, sizes, link styles, sticky bar, a pausable marquee, closable announcement bar and a mobile menu, all without script.
 - Nine ready styles in the Appearance tab change colors, fonts, heading weight, button, card and corners in one click and one undo step.
 - Button style, card style and corners are picked from visual catalogs in the Appearance tab, each option drawn with the site's own colors and fonts.
 - End-to-end test in CI (`pnpm e2e`, Playwright): sign in with an e-mail code, create a site, edit a title, change and undo a color, publish and open the site at `<slug>.localhost`; deploys wait for it.

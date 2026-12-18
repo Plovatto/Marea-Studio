@@ -1,4 +1,4 @@
-import { preloadFont, siteFamilies } from '@marea/blocks';
+import { preloadFont } from '@marea/blocks';
 import { createTranslator, sites, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
@@ -11,9 +11,8 @@ const stylesheet = (href: string) => `<link rel="stylesheet" href="${escapeHtml(
 const preloadLink = (href: string) =>
   `<link rel="preload" href="${escapeHtml(href)}" as="font" type="font/woff2" crossorigin>`;
 
-function fontLinks(site: Site) {
-  const { theme } = site;
-  const families = siteFamilies(site);
+function fontLinks({ theme }: Site) {
+  const families = [...new Set([theme.fontHeading, theme.fontBody])];
   const query = new URLSearchParams(families.map((family) => ['family', family]));
   const preload = preloadFont(theme);
   const hint = preload ? preloadLink(preload) : '';

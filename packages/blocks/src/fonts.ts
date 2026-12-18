@@ -47,11 +47,6 @@ export const themeFontStylesheet = ({
 }: Pick<Site['theme'], 'fontHeading' | 'fontBody'>) =>
   fontStylesheet([...new Set([fontHeading, fontBody])]);
 
-export function siteFamilies({ theme, nav }: Pick<Site, 'theme' | 'nav'>) {
-  const logoFamily = nav.logo.font === 'mao' ? ['Caveat'] : [];
-  return [...new Set([theme.fontHeading, theme.fontBody, ...logoFamily])];
-}
-
 export function preloadFont({ fontBody }: Pick<Site['theme'], 'fontBody'>) {
   const latin = facesOf(fontBody).filter((face) => face.subset === 'latin');
   return (latin.find((face) => face.weight === '400') ?? latin[0])?.url;

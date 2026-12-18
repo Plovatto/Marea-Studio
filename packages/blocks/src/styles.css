@@ -806,7 +806,7 @@ h2.mb-title {
 }
 
 .mb-logo[data-font='mao'] {
-  font-family: 'Caveat', var(--mb-cjk, system-ui, sans-serif);
+  font-style: italic;
 }
 
 .mb-brand-text {
