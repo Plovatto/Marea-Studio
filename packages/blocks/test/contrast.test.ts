@@ -61,3 +61,54 @@ describe('section palette', () => {
     }
   });
 });
+
+const PATTERNS = ['pontos', 'grade', 'listras', 'granulado', 'holofote'] as const;
+const ANGLES = [135, 180, 90, 'radial'] as const;
+
+function everyTextReadable(palette: ReturnType<typeof sectionPalette>) {
+  for (const background of [...palette.stops, palette.surface, palette.tint]) {
+    for (const text of [palette.fg, palette.muted, palette.accentText]) {
+      expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+}
+
+describe('section backgrounds', () => {
+  it.each(PAGES.flatMap((pageBg) => HARD.map((color) => [pageBg, color] as const)))(
+    'keeps text readable on page %s with a plain color %s',
+    (pageBg, color) => {
+      everyTextReadable(sectionPalette({ type: 'cor', color }, pageBg, '#0E6E78'));
+    },
+  );
+
+  it.each(
+    PAGES.flatMap((pageBg) =>
+      PATTERNS.flatMap((pattern) => HARD.map((accent) => [pageBg, pattern, accent] as const)),
+    ),
+  )('keeps text readable on page %s with the %s effect and accent %s', (pageBg, pattern, accent) => {
+    const palette = sectionPalette({ type: 'efeito', pattern }, pageBg, accent);
+    expect(palette.stops).toContain(pageBg);
+    expect(palette.stops.length).toBe(2);
+    everyTextReadable(palette);
+  });
+
+  it.each(ANGLES.flatMap((angle) => HARD.map((from) => [angle, from] as const)))(
+    'keeps text readable on a %s gradient from %s to every color',
+    (angle, from) => {
+      for (const to of HARD) {
+        everyTextReadable(sectionPalette({ type: 'degrade', from, to, angle }, '#FFFFFF', from));
+      }
+    },
+  );
+
+  it('checks an effect against the page color blended with its ink', () => {
+    const palette = sectionPalette({ type: 'efeito', pattern: 'pontos' }, '#FFFFFF', '#0E6E78');
+    expect(palette.stops).toEqual(['#FFFFFF', '#AFCFD2']);
+  });
+
+  it('lets a dark page keep light text under an effect', () => {
+    const palette = sectionPalette({ type: 'efeito', pattern: 'granulado' }, '#0B0B10', '#0E6E78');
+    expect(contrast(palette.fg, '#0B0B10')).toBeGreaterThan(10);
+  });
+});
+

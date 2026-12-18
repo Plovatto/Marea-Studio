@@ -6,6 +6,8 @@ import { benefits, cta, faq, hero, html, pricing, site, steps } from './fixtures
 
 const hostile = '<script>x()</script>"><img src=x onerror=x()>';
 
+const LIGHT_PAGE = { pageBg: '#FFFFFF', accent: '#0E6E78' };
+
 const linksTo = (page: string, id: string) => page.split(`href="#${id}"`).length - 1;
 
 const benefitVariants = [
@@ -357,6 +359,39 @@ describe('section frame', () => {
     const page = html([{ ...cta, background }]);
     expect(page).toContain(`background:${expected}`);
     expect(page).toContain('--mb-fg:#16151A');
+  });
+
+  it('paints the theme background with no drawing', () => {
+    const page = html([{ ...cta, background: { type: 'tema' } }]);
+    expect(page).toContain(`id="${cta.id}"`);
+    expect(page).toMatch(/<section[^>]*style="background:#[0-9A-F]{6};/);
+  });
+
+  it.each([
+    ['pontos', 'radial-gradient(#0E6E7855 1.4px,transparent 1.6px) 0 0/22px 22px'],
+    ['grade', 'linear-gradient(#0E6E7833 1px,transparent 1px) 0 0/32px 32px'],
+    ['listras', 'repeating-linear-gradient(135deg,#0E6E7822 0 14px,transparent 14px 32px)'],
+    ['granulado', 'radial-gradient(#00000018 1px,transparent 1px) 0 0/4px 4px'],
+    ['holofote', 'radial-gradient(ellipse at 50% 0%,#0E6E7855,transparent 65%)'],
+  ] as const)('paints the %s effect from closed values over the page colour', (pattern, layer) => {
+    const page = html([{ ...cta, background: { type: 'efeito', pattern } }], LIGHT_PAGE);
+    expect(page).toContain(layer);
+    expect(page).toContain(',#FFFFFF;');
+    expect(page).not.toMatch(/url\(|javascript|<script|expression/i);
+  });
+
+  it('uses light grain on a dark page', () => {
+    const page = html([{ ...cta, background: { type: 'efeito', pattern: 'granulado' } }], {
+      pageBg: '#0B0B10',
+      accent: '#0E6E78',
+    });
+    expect(page).toContain('radial-gradient(#FFFFFF22 1px,transparent 1px)');
+  });
+
+  it('keeps the effect out of the next divider colour', () => {
+    const effect = { ...cta, background: { type: 'efeito', pattern: 'pontos' } } as const;
+    const page = html([{ ...hero, divider: 'onda' }, effect], LIGHT_PAGE);
+    expect(page).toContain('fill="#FFFFFF"');
   });
 
   it.each(['onda', 'diagonal'] as const)('draws the %s divider over the next section', (shape) => {

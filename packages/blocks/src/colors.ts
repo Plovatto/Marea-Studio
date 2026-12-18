@@ -1,4 +1,5 @@
 import type { Site } from '@marea/schema';
+import { effectPaint, type Pattern } from './effects.ts';
 
 type Background = Site['sections'][number]['background'];
 
@@ -102,13 +103,19 @@ function pageSurface(pageBg: string, dark: boolean) {
   return luminance(pageBg) > NEARLY_WHITE ? mix(pageBg, BLACK, 0.05) : WHITE;
 }
 
-export function pagePalette(pageBg: string, accent: string) {
+interface Drawing {
+  image: string;
+  worst: string;
+}
+
+export function pagePalette(pageBg: string, accent: string, drawing?: Drawing) {
   const dark = prefersLight(pageBg);
+  const stops = drawing ? [pageBg, drawing.worst] : [pageBg];
   return palette({
-    background: pageBg,
+    background: drawing ? `${drawing.image},${pageBg}` : pageBg,
     edge: pageBg,
-    stops: [pageBg],
-    fg: readable(dark ? LIGHT_TEXT : DARK_TEXT, [pageBg]),
+    stops,
+    fg: readable(dark ? LIGHT_TEXT : DARK_TEXT, stops),
     muted: dark ? '#ABA9B5' : '#5E5C66',
     surface: pageSurface(pageBg, dark),
     border: dark ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.09)',
@@ -138,8 +145,15 @@ function gradient(from: string, to: string, angle: number | 'radial') {
     : `linear-gradient(${String(angle)}deg,${from},${to})`;
 }
 
+function effectPalette(pattern: Pattern, pageBg: string, accent: string) {
+  const dark = prefersLight(pageBg);
+  const { ink, weight, image } = effectPaint(pattern, accent, dark);
+  return pagePalette(pageBg, accent, { image, worst: mix(pageBg, ink, weight) });
+}
+
 export function sectionPalette(background: Background, pageBg: string, accent: string) {
   if (background.type === 'tema') return pagePalette(pageBg, accent);
+  if (background.type === 'efeito') return effectPalette(background.pattern, pageBg, accent);
   if (background.type === 'cor') {
     const { color } = background;
     return paintedPalette(color, color, color, accent);
@@ -148,4 +162,10 @@ export function sectionPalette(background: Background, pageBg: string, accent: s
   const text = readable(prefersLight(from) ? PAINTED_LIGHT_TEXT : DARK_TEXT, [from]);
   const to = gradientEnd(from, background.to, text);
   return paintedPalette(from, to, gradient(from, to, angle), accent);
+}
+
+export function previewPaint(background: Background, pageBg: string, accent: string) {
+  if (background.type !== 'efeito') return sectionPalette(background, pageBg, accent).background;
+  const { thumb } = effectPaint(background.pattern, accent, prefersLight(pageBg));
+  return `${thumb},${pageBg}`;
 }
