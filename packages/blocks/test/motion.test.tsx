@@ -138,7 +138,7 @@ describe('motion styles', () => {
       'translate',
     ]);
     const hover = blocks('@media (hover: hover) {');
-    expect(hover).toContain('brightness(calc(var(--mb-glow) * 1.14))');
+    expect(hover).toContain('brightness(calc(var(--mb-glow, 1) * 1.14))');
     expect(hover).toContain("[data-hover-itens='contorno']");
   });
 

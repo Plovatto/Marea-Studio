@@ -30,6 +30,7 @@ const realObserver = globalThis.IntersectionObserver;
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   globalThis.IntersectionObserver = realObserver;
 });
 
@@ -51,6 +52,28 @@ describe('entrances on the published page', () => {
       vi.advanceTimersByTime(2000);
     });
 
+    expect(sectionOf('hero').dataset.reveal).toBeUndefined();
+  });
+
+  it('start the fallback only once the tab is visible', () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    publish();
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(sectionOf('hero').dataset.reveal).toBe('wait');
+
+    visibility.mockReturnValue('visible');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      vi.advanceTimersByTime(1999);
+    });
+    expect(sectionOf('hero').dataset.reveal).toBe('wait');
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(sectionOf('hero').dataset.reveal).toBeUndefined();
   });
 

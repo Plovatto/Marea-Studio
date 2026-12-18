@@ -77,7 +77,7 @@ describe('animation tab', () => {
     expect(motion('hero', 'titulo')).toContain('1100ms');
   });
 
-  it('shows no speed for a still part and keeps the slider and its value in step', async () => {
+  it('shows no speed and no duration for a still part', async () => {
     const user = await openAnimation();
 
     await user.click(screen.getByRole('button', { name: /^Sem animação/ }));
@@ -85,9 +85,14 @@ describe('animation tab', () => {
 
     const speeds = group('Velocidade').getAllByRole<HTMLInputElement>('radio');
     expect(speeds.some((speed) => speed.checked)).toBe(false);
+    expect(screen.queryByRole('slider', { name: 'Duração' })).toBeNull();
+    expect(screen.getByRole('slider', { name: 'Espera antes de começar' })).toBeTruthy();
+
+    await user.click(radio('Subir'));
+
     const duration = screen.getByRole<HTMLInputElement>('slider', { name: 'Duração' });
-    expect(duration.value).toBe('200');
-    expect(duration.getAttribute('aria-valuetext')).toBe('0,2 s');
+    expect(duration.value).toBe('700');
+    expect(duration.getAttribute('aria-valuetext')).toBe('0,7 s');
   });
 
   it('shows the item sequence only for items', async () => {

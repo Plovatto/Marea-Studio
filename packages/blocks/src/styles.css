@@ -1249,7 +1249,7 @@ h2.mb-title {
   .mb-section[data-glow~='botoes'] .mb-actions,
   .mb-section[data-glow~='midia'] .mb-visual,
   .mb-section[data-glow~='itens'] .mb-grid > * {
-    filter: brightness(var(--mb-glow)) saturate(var(--mb-glow-sat));
+    filter: brightness(var(--mb-glow, 1)) saturate(var(--mb-glow-sat, 1));
   }
 }
 
@@ -1262,7 +1262,7 @@ h2.mb-title {
 @media (hover: hover) {
   .mb-section[data-hover-itens='brilho'] .mb-grid > :hover,
   .mb-section[data-hover-botoes='brilho'] .mb-button:hover {
-    filter: brightness(calc(var(--mb-glow) * 1.14)) saturate(calc(var(--mb-glow-sat) * 1.1));
+    filter: brightness(calc(var(--mb-glow, 1) * 1.14)) saturate(calc(var(--mb-glow-sat, 1) * 1.1));
   }
 
   .mb-section[data-hover-itens='contorno'] .mb-grid > :hover {

@@ -58,16 +58,27 @@ export function useReveal(ref: RefObject<HTMLElement | null>, moving: boolean) {
     const element = ref.current;
     if (!moving || !element || typeof IntersectionObserver === 'undefined') return undefined;
     element.dataset.reveal = 'wait';
-    const reveal = () => {
+    let fallback: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => {
       clearTimeout(fallback);
+      document.removeEventListener('visibilitychange', arm);
+    };
+    const reveal = () => {
+      settle();
       observer.disconnect();
       delete element.dataset.reveal;
     };
+    const arm = () => {
+      if (fallback === undefined && document.visibilityState === 'visible') {
+        fallback = setTimeout(reveal, FALLBACK_MS);
+      }
+    };
     const observer = new IntersectionObserver((entries) => {
-      clearTimeout(fallback);
+      settle();
       if (entries.some((entry) => entry.isIntersecting)) reveal();
     });
-    const fallback = setTimeout(reveal, FALLBACK_MS);
+    document.addEventListener('visibilitychange', arm);
+    arm();
     observer.observe(element);
     return reveal;
   }, [ref, moving]);

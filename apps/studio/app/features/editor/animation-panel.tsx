@@ -100,7 +100,7 @@ const COMBO_KEYS = {
 } as const satisfies Record<AnimationCombo, readonly [string, string]>;
 
 const SAMPLE_CURVE = 'cubic-bezier(.2,.7,.2,1)';
-const GLOW = 'brightness(var(--mb-glow)) saturate(var(--mb-glow-sat))';
+const GLOW = 'brightness(var(--mb-glow, 1)) saturate(var(--mb-glow-sat, 1))';
 const DURATION_MIN = 200;
 const LABEL = 'text-xs font-semibold text-text-2';
 
@@ -361,18 +361,20 @@ export function AnimationPanel({
                 edit({ easing });
               }}
             />
-            <Slider
-              label={t(locale, 'animDuration')}
-              min={DURATION_MIN}
-              max={LIMITS.animationDuration}
-              step={50}
-              value={duration}
-              shown={seconds(duration, 1)}
-              onChange={(value) => {
-                edit({ duration: value }, 'duration');
-              }}
-              onCommit={onDone}
-            />
+            {current.entrance === 'nenhuma' ? null : (
+              <Slider
+                label={t(locale, 'animDuration')}
+                min={DURATION_MIN}
+                max={LIMITS.animationDuration}
+                step={50}
+                value={duration}
+                shown={seconds(duration, 1)}
+                onChange={(value) => {
+                  edit({ duration: value }, 'duration');
+                }}
+                onCommit={onDone}
+              />
+            )}
             <Slider
               label={t(locale, 'animDelay')}
               min={0}
