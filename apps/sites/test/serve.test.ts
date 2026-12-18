@@ -112,6 +112,18 @@ describe('data escaping', () => {
   });
 });
 
+describe('unpublished site', () => {
+  it('answers a translated 404 once the published copy is gone', async () => {
+    await publish('retirado');
+    await BUCKET.delete('sites/id-retirado/published.json');
+    const response = await visit('retirado', { 'accept-language': 'en' });
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.text()).toContain('Site not found');
+  });
+});
+
 describe('missing site', () => {
   beforeAll(async () => {
     await publish('loja');

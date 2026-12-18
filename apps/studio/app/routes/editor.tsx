@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { type LoaderFunctionArgs } from 'react-router';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
-import { Editor, sendDraft, sendPublish } from '../features/editor/index.ts';
+import { Editor, sendDraft, sendPublish, sendUnpublish } from '../features/editor/index.ts';
 import { loadEditor } from '../sites/draft.server.ts';
 import type { Route } from './+types/editor.ts';
 
@@ -35,6 +35,7 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
       address={address}
       publication={publication}
       publish={sendPublish(`/editar/${id}/publicar`)}
+      unpublish={sendUnpublish(`/editar/${id}/despublicar`)}
     />
   );
 }

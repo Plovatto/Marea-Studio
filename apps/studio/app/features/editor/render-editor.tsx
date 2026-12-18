@@ -45,6 +45,7 @@ const defaults: EditorProps = {
   address: 'loja.plovatto.dev',
   publication: 'never',
   publish: () => Promise.resolve({ type: 'published' }),
+  unpublish: () => Promise.resolve({ type: 'unpublished' }),
 };
 
 export function open(props: Partial<EditorProps> = {}) {

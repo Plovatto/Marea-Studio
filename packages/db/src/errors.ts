@@ -7,7 +7,9 @@ export type DbErrorCode =
   | 'SLUG_CHANGE_TOO_SOON'
   | 'ADDRESS_DAILY_LIMIT'
   | 'PUBLISH_TOO_SOON'
-  | 'PUBLISH_DAILY_LIMIT';
+  | 'PUBLISH_DAILY_LIMIT'
+  | 'UNPUBLISH_TOO_SOON'
+  | 'UNPUBLISH_DAILY_LIMIT';
 
 export class DbError extends Error {
   readonly code: DbErrorCode;

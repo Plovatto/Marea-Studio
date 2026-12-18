@@ -19,3 +19,9 @@ export const siteIdOf = (raw: string | undefined) => {
 
 export const declaredLength = (request: Request) =>
   Number(request.headers.get('content-length') ?? 0);
+
+export async function readSmallJson(request: Request, maxBytes: number): Promise<unknown> {
+  if (declaredLength(request) > maxBytes) return undefined;
+  const text = await request.text();
+  return text.length > maxBytes ? undefined : parseJson(text);
+}
