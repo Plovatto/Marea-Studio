@@ -320,9 +320,13 @@ export function Editor(props: Readonly<EditorProps>) {
                     key={selected.id}
                     locale={locale}
                     language={site.i18n.main}
+                    theme={site.theme}
                     section={selected}
                     change={change}
                     onDone={endEdit}
+                    onClose={() => {
+                      select(null);
+                    }}
                     announce={setAnnouncement}
                   />
                 ) : (

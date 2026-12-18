@@ -163,7 +163,7 @@ describe('closed sets', () => {
     expect(accepts([path, 'custom:abc'])).toBe(false);
   });
 
-  it.each(['efeito', 'mare', 'imagem'])('rejects the %s background until Phase 2', (type) => {
+  it.each(['mare', 'imagem'])('rejects the %s background until Phase 2', (type) => {
     expect(accepts([`${HERO}.background`, { type }])).toBe(false);
   });
 
@@ -468,5 +468,52 @@ describe('section offsets', () => {
     const offsets = { midia: { x: 1, y: 1 } };
     expect(accepts([`${CTA}.offsets`, offsets])).toBe(false);
     expect(accepts([`${CTA}.offsets`, { botoes: { x: 1, y: 1 } }])).toBe(true);
+  });
+});
+
+describe('section backgrounds', () => {
+  const at = (value: unknown) => accepts([`${HERO}.background`, value]);
+  const GRADIENT = { type: 'degrade', from: '#112233', to: '#AABBCC', angle: 135 };
+
+  it.each([
+    { type: 'tema' },
+    { type: 'cor', color: '#0b0b10' },
+    GRADIENT,
+    { ...GRADIENT, angle: 'radial' },
+    { ...GRADIENT, angle: 90 },
+    { ...GRADIENT, angle: 180 },
+    ...['pontos', 'grade', 'listras', 'granulado', 'holofote'].map((pattern) => ({
+      type: 'efeito',
+      pattern,
+    })),
+  ])('accepts %j', (background) => {
+    expect(at(background)).toBe(true);
+  });
+
+  it.each([
+    { type: 'cor' },
+    { type: 'cor', color: '#12345' },
+    { type: 'cor', color: 'red' },
+    { type: 'cor', color: '#GGGGGG' },
+    { type: 'cor', color: '#112233', extra: 1 },
+    { type: 'tema', color: '#112233' },
+    { ...GRADIENT, angle: 45 },
+    { ...GRADIENT, angle: '135' },
+    { ...GRADIENT, to: undefined },
+    { ...GRADIENT, from: 'url(x)' },
+    { ...GRADIENT, stops: [] },
+    { type: 'efeito' },
+    { type: 'efeito', pattern: 'ondas' },
+    { type: 'efeito', pattern: 'pontos', color: '#112233' },
+    { type: 'efeito', pattern: 'url(x)' },
+  ])('rejects %j', (background) => {
+    expect(at(background)).toBe(false);
+  });
+
+  it('upper-cases a color', () => {
+    const parsed = siteSchema.parse(
+      siteWith([`${HERO}.background`, { type: 'cor', color: '#0b0b10' }]),
+    );
+    expect(parsed.sections[0]?.background).toEqual({ type: 'cor', color: '#0B0B10' });
   });
 });

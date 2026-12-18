@@ -9,7 +9,7 @@ type Currency = Extract<Plan['price'], { type: 'amount' }>['currency'];
 const AMOUNT = /^(\d{1,9})(?:[.,](\d{0,2}))?$/;
 const EURO_LANGUAGES = new Set(['es', 'fr', 'de', 'it', 'nl']);
 
-function editSection(site: Site, id: string, update: (section: Section) => unknown): Site {
+export function editSection(site: Site, id: string, update: (section: Section) => unknown): Site {
   return replaceSection(site, id, (section) => {
     const parsed = sectionSchema.safeParse(update(section));
     if (!parsed.success) return section;
