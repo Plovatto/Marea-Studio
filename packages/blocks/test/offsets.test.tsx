@@ -1,0 +1,76 @@
+import { MOVABLE_PARTS, sectionSchema } from '@marea/schema';
+import { describe, expect, it } from 'vitest';
+import { offsetScale } from '../src/index.ts';
+import styles from '../src/styles.css?raw';
+import { benefits, cta, hero, html } from './fixtures.ts';
+
+type Section = Parameters<typeof html>[0][number];
+
+const moved = (section: Section, offsets: unknown, extra: object = {}) =>
+  sectionSchema.parse({ ...section, ...extra, offsets });
+
+const tagWith = (page: string, marker: string) => {
+  const at = page.indexOf(marker);
+  return page.slice(page.lastIndexOf('<', at), page.indexOf('>', at) + 1);
+};
+
+describe('moved parts', () => {
+  it('draws nothing extra without offsets or with zero offsets', () => {
+    expect(html([hero])).not.toContain('data-moved');
+    expect(html([moved(hero, { titulo: { x: 0, y: 0 } })])).not.toContain('data-moved');
+  });
+
+  it('moves each hero part with two numbers and no other style', () => {
+    const page = html([
+      moved(
+        hero,
+        {
+          selo: { x: 4, y: 8 },
+          titulo: { x: 24, y: -8 },
+          texto: { x: -2000, y: 2000 },
+          botoes: { x: 12, y: 0 },
+          midia: { x: 0, y: -40 },
+        },
+        { variant: 'split' },
+      ),
+    ]);
+    expect(tagWith(page, 'class="mb-eyebrow"')).toContain(
+      'data-moved="" style="--mb-dx:4;--mb-dy:8"',
+    );
+    expect(tagWith(page, 'class="mb-title"')).toContain(
+      'data-moved="" style="--mb-dx:24;--mb-dy:-8"',
+    );
+    expect(tagWith(page, 'class="mb-lead"')).toContain('style="--mb-dx:-2000;--mb-dy:2000"');
+    expect(tagWith(page, 'class="mb-actions"')).toContain('style="--mb-dx:12;--mb-dy:0"');
+    expect(tagWith(page, 'class="mb-visual"')).toContain('style="--mb-dx:0;--mb-dy:-40"');
+  });
+
+  it('moves the heading of list and closing sections', () => {
+    const page = html([
+      moved(benefits, { titulo: { x: 8, y: 0 }, texto: { x: 0, y: 8 } }),
+      moved(cta, { titulo: { x: -8, y: 0 } }),
+    ]);
+    expect(page.match(/data-moved/g)).toHaveLength(2);
+    expect(tagWith(page, 'data-moved')).toContain('mb-title');
+  });
+
+  it('leaves the parts the editor cannot move where they are', () => {
+    const page = html([
+      moved(benefits, { itens: { x: 8, y: 8 } }),
+      moved(cta, { botoes: { x: 8, y: 8 } }),
+      moved(hero, { btn2: { x: 8, y: 8 } }),
+    ]);
+    expect(page).not.toContain('data-moved');
+    expect(MOVABLE_PARTS.cta).not.toContain('botoes');
+  });
+
+  it('places the part with relative positioning only, scaled across on narrow pages', () => {
+    const rule = styles.slice(styles.indexOf('.mb-section [data-moved]'));
+    expect(rule.slice(0, rule.indexOf('}'))).toMatch(
+      /position: relative;\s+top: calc\(var\(--mb-dy, 0\) \* 1px\);\s+left: calc\(var\(--mb-dx, 0\) \* min\(1px, 100cqw \/ 1200\)\);/,
+    );
+    expect(offsetScale(1200)).toBe(1);
+    expect(offsetScale(1600)).toBe(1);
+    expect(offsetScale(390)).toBeCloseTo(0.325, 6);
+  });
+});

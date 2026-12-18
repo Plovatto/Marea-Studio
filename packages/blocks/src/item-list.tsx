@@ -16,7 +16,7 @@ export const gridColumns = (count: number) => Math.min(count, 3);
 export function ItemList({ section, as: List, columns, children }: Readonly<ItemListProps>) {
   return (
     <div className="mb-stack">
-      <Heading content={section.content} hide={section.hide} />
+      <Heading content={section.content} hide={section.hide} offsets={section.offsets} />
       {section.hide.itens ? null : (
         <List className="mb-grid" data-columns={columns}>
           {children}

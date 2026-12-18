@@ -38,6 +38,7 @@ import {
 import { PartLayer } from './part-layer.tsx';
 import type { CloseResult } from './part-overlay.tsx';
 import { readLook, usePartBox } from './use-part-box.ts';
+import { usePartMove } from './use-part-move.ts';
 
 const t = createTranslator(studio);
 
@@ -107,6 +108,7 @@ export function Canvas({
     zoom,
     site.sections.map((entry) => entry.id).join(),
     section?.items.map((entry) => entry.id).join(),
+    JSON.stringify(section?.offsets),
   ].join('|');
   const box = usePartBox(
     frame,
@@ -123,6 +125,22 @@ export function Canvas({
     }),
     [selectedId, hintId, part, editing],
   );
+  const page = useMemo(() => renderSite(site, site.i18n.main, view), [site, view]);
+
+  const nameOf = (ref: PartRef) =>
+    partName(locale, ref, ref.itemId === undefined ? undefined : itemPosition(site, ref));
+
+  const moving = usePartMove({
+    frame,
+    width: DEVICE_WIDTHS[device],
+    section,
+    part,
+    box,
+    locale,
+    nameOf,
+    announce,
+    change,
+  });
 
   useEffect(() => {
     root.current
@@ -159,9 +177,6 @@ export function Canvas({
   useEffect(() => {
     onZoom(zoom);
   }, [zoom, onZoom]);
-
-  const nameOf = (ref: PartRef) =>
-    partName(locale, ref, ref.itemId === undefined ? undefined : itemPosition(site, ref));
 
   const focusPart = (ref: PartRef) => {
     focusTarget(frame.current?.querySelector<HTMLElement>(partSelector(ref)));
@@ -333,13 +348,13 @@ export function Canvas({
         className={`relative flex-none self-start overflow-hidden bg-surface ${FRAME_CLASSES[device]}`}
         style={{ width: DEVICE_WIDTHS[device], zoom }}
       >
-        {renderSite(site, site.i18n.main, view)}
+        {page}
         {part ? (
           <PartLayer
             locale={locale}
             part={part}
             name={nameOf(part)}
-            box={box}
+            box={moving.box ?? box}
             text={text}
             rule={rule}
             look={look}
@@ -356,6 +371,7 @@ export function Canvas({
                   }
                 : undefined
             }
+            move={moving.move}
             onRemove={() => {
               remove(part);
             }}

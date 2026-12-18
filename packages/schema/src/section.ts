@@ -15,9 +15,7 @@ import {
 } from './enums.ts';
 import { color, id, imageKey, line, paragraph, uniqueIds } from './fields.ts';
 import { LIMITS } from './limits.ts';
-
-const coordinate = z.int().min(-LIMITS.offset).max(LIMITS.offset);
-const offset = z.strictObject({ x: coordinate, y: coordinate });
+import { offsetSchema } from './offsets.ts';
 
 function perPart<const Parts extends readonly string[], Value extends z.ZodType>(
   parts: Parts,
@@ -126,7 +124,7 @@ function section<
     content: z.strictObject(content),
     items,
     hide: perPart(parts, z.boolean()),
-    offsets: perPart(parts, offset),
+    offsets: perPart(parts, offsetSchema),
     partStyles: notYet,
     background,
     animation: animationOf(ANIMATION_PARTS[type]),

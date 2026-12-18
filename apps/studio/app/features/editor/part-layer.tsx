@@ -5,6 +5,7 @@ import { PartBar } from './part-bar.tsx';
 import { partKey, partKind, type PartRef } from './part-edit.ts';
 import { PartOverlay, type CloseResult } from './part-overlay.tsx';
 import type { Box } from './use-part-box.ts';
+import type { PartMove } from './use-part-move.ts';
 
 const t = createTranslator(studio);
 
@@ -19,6 +20,7 @@ interface PartLayerProps {
   onEdit: () => void;
   onTexts: () => void;
   onAnimate: (() => void) | undefined;
+  move: PartMove | undefined;
   onRemove: () => void;
   onText: (value: string) => void;
   onClose: (result: CloseResult, focusPart: boolean) => void;
@@ -35,6 +37,7 @@ export function PartLayer({
   onEdit,
   onTexts,
   onAnimate,
+  move,
   onRemove,
   onText,
   onClose,
@@ -69,6 +72,7 @@ export function PartLayer({
         onClick: isText ? onEdit : onTexts,
       }}
       onAnimate={onAnimate}
+      move={move}
       onRemove={part.hide ? onRemove : undefined}
     />
   );

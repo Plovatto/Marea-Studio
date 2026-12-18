@@ -1,9 +1,10 @@
 import { ActionLink, ActionRow, scrollTarget } from './action-link.tsx';
+import { moved } from './offsets.ts';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
 export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
-  const { content, hide, variant } = section;
+  const { content, hide, offsets, variant } = section;
   const { theme } = site;
   return (
     <div className="mb-hero">
@@ -14,6 +15,7 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
           value={content.eyebrow}
           hidden={hide.selo}
           mark={{ field: 'eyebrow', part: 'selo' }}
+          offset={offsets.selo}
         />
         <Text
           as="h1"
@@ -21,6 +23,7 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
           value={content.title}
           hidden={hide.titulo}
           mark={{ field: 'title', part: 'titulo' }}
+          offset={offsets.titulo}
         />
         <Text
           as="p"
@@ -28,9 +31,13 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
           value={content.subtitle}
           hidden={hide.texto}
           mark={{ field: 'subtitle', part: 'texto' }}
+          offset={offsets.texto}
         />
         {hide.botoes ? null : (
-          <ActionRow mark={{ field: 'cta', part: 'botoes', focusable: false }}>
+          <ActionRow
+            mark={{ field: 'cta', part: 'botoes', focusable: false }}
+            offset={offsets.botoes}
+          >
             <ActionLink
               text={content.cta}
               target={scrollTarget(site, section, 'cta')}
@@ -49,7 +56,9 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
           </ActionRow>
         )}
       </div>
-      {variant === 'split' && !hide.midia ? <div className="mb-visual" aria-hidden="true" /> : null}
+      {variant === 'split' && !hide.midia ? (
+        <div className="mb-visual" aria-hidden="true" {...moved(offsets.midia)} />
+      ) : null}
     </div>
   );
 }
