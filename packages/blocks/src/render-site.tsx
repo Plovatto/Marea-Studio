@@ -5,6 +5,7 @@ import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
 import { Hero } from './hero.tsx';
 import { Pricing } from './pricing.tsx';
+import { announcementOn, firstOn } from './nav-palette.ts';
 import { SectionFrame } from './section-frame.tsx';
 import { SiteNav } from './site-nav.tsx';
 import { Steps } from './steps.tsx';
@@ -58,6 +59,10 @@ export function renderSite(site: Site, lang: Site['i18n']['main']) {
       lang={lang}
       data-title-case={theme.titleCase}
       data-button={theme.button}
+      data-nav-size={site.nav.size}
+      data-nav-style={site.nav.style}
+      data-nav-layout={site.nav.layout}
+      data-nav-ann={announcementOn(site) || undefined}
       style={style}
     >
       <SiteNav site={site} lang={lang} />
@@ -68,6 +73,10 @@ export function renderSite(site: Site, lang: Site['i18n']['main']) {
           next={sections[index + 1]}
           theme={theme}
           align={alignment(section)}
+          lead={{
+            pc: firstOn(site, 'pc')?.id === section.id,
+            cel: firstOn(site, 'cel')?.id === section.id,
+          }}
         >
           {content(section, site, lang)}
         </SectionFrame>

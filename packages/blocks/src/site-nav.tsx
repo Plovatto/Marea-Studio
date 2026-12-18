@@ -6,7 +6,7 @@ import { ActionLink, navTarget } from './action-link.tsx';
 import { translate } from './labels.ts';
 import { NavLogo } from './nav-logo.tsx';
 import { NavSocial } from './nav-social.tsx';
-import { navVariables } from './nav-palette.ts';
+import { announcementOn, navVariables } from './nav-palette.ts';
 
 function Announcement({
   announcement,
@@ -28,6 +28,9 @@ function Announcement({
         className="mb-announce"
         data-marquee={marquee || undefined}
         data-closable={closable || undefined}
+        role={marquee && !closable ? 'group' : undefined}
+        tabIndex={marquee && !closable ? 0 : undefined}
+        aria-label={marquee && !closable ? translate(lang, 'nav.announcement') : undefined}
         style={{ background: color, color: onColor(color) }}
       >
         <span className="mb-announce-text">{text}</span>
@@ -44,14 +47,13 @@ function Announcement({
 export function SiteNav({ site, lang }: Readonly<{ site: Site; lang: Locale }>) {
   const { nav, theme } = site;
   const id = useId();
-  const first = site.sections.find((section) => !section.hidden);
   const home = site.sections.find((section) => !section.hidden && section.showOn === 'todos');
   const links = nav.links.flatMap((link) => {
     const target = navTarget(site, link.targetSectionId);
     return target ? [{ text: link.text, target }] : [];
   });
   const buttonTarget = navTarget(site, nav.button.targetSectionId);
-  const announce = nav.announcement.on && nav.announcement.text !== '';
+  const announce = announcementOn(site);
   const brand = <NavLogo logo={nav.logo} brand={nav.brand} />;
   return (
     <header
@@ -61,7 +63,7 @@ export function SiteNav({ site, lang }: Readonly<{ site: Site; lang: Locale }>) 
       data-size={nav.size}
       data-link-style={nav.linkStyle}
       data-sticky={nav.sticky || undefined}
-      style={navVariables(site, first)}
+      style={navVariables(site)}
     >
       {announce ? (
         <Announcement announcement={nav.announcement} lang={lang} id={`${id}-ann`} />

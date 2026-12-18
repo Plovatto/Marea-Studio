@@ -11,6 +11,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menu',
       'nav.main': 'Navegação principal',
       'nav.dismiss': 'Fechar aviso',
+      'nav.announcement': 'Aviso',
     },
     en: {
       'pricing.onRequest': 'On request',
@@ -20,6 +21,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menu',
       'nav.main': 'Main navigation',
       'nav.dismiss': 'Dismiss notice',
+      'nav.announcement': 'Announcement',
     },
     es: {
       'pricing.onRequest': 'A consultar',
@@ -29,6 +31,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menú',
       'nav.main': 'Navegación principal',
       'nav.dismiss': 'Cerrar aviso',
+      'nav.announcement': 'Aviso',
     },
     fr: {
       'pricing.onRequest': 'Sur devis',
@@ -38,6 +41,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menu',
       'nav.main': 'Navigation principale',
       'nav.dismiss': 'Fermer l’annonce',
+      'nav.announcement': 'Annonce',
     },
     de: {
       'pricing.onRequest': 'Auf Anfrage',
@@ -47,6 +51,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menü',
       'nav.main': 'Hauptnavigation',
       'nav.dismiss': 'Hinweis schließen',
+      'nav.announcement': 'Hinweis',
     },
     it: {
       'pricing.onRequest': 'Su richiesta',
@@ -56,6 +61,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menu',
       'nav.main': 'Navigazione principale',
       'nav.dismiss': 'Chiudi avviso',
+      'nav.announcement': 'Avviso',
     },
     nl: {
       'pricing.onRequest': 'Op aanvraag',
@@ -65,6 +71,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menu',
       'nav.main': 'Hoofdnavigatie',
       'nav.dismiss': 'Melding sluiten',
+      'nav.announcement': 'Melding',
     },
     pl: {
       'pricing.onRequest': 'Na zapytanie',
@@ -74,6 +81,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menu',
       'nav.main': 'Nawigacja główna',
       'nav.dismiss': 'Zamknij komunikat',
+      'nav.announcement': 'Komunikat',
     },
     tr: {
       'pricing.onRequest': 'Teklif alın',
@@ -83,6 +91,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'Menü',
       'nav.main': 'Ana gezinme',
       'nav.dismiss': 'Duyuruyu kapat',
+      'nav.announcement': 'Duyuru',
     },
     ja: {
       'pricing.onRequest': 'お問い合わせ',
@@ -92,6 +101,7 @@ export const blocks = defineCatalog({
       'nav.menu': 'メニュー',
       'nav.main': 'メインナビゲーション',
       'nav.dismiss': 'お知らせを閉じる',
+      'nav.announcement': 'お知らせ',
     },
     ko: {
       'pricing.onRequest': '별도 문의',
@@ -101,6 +111,7 @@ export const blocks = defineCatalog({
       'nav.menu': '메뉴',
       'nav.main': '주 메뉴',
       'nav.dismiss': '공지 닫기',
+      'nav.announcement': '공지',
     },
     'zh-Hans': {
       'pricing.onRequest': '价格面议',
@@ -110,6 +121,7 @@ export const blocks = defineCatalog({
       'nav.menu': '菜单',
       'nav.main': '主导航',
       'nav.dismiss': '关闭通知',
+      'nav.announcement': '通知',
     },
   },
 });

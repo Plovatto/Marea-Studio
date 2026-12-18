@@ -254,13 +254,13 @@ describe('top menu contrast', () => {
 
   it('keeps the first section background untouched for a transparent menu', () => {
     const page = withNav({ style: 'transparente' });
-    expect(page).toContain('--mb-nav-bg:transparent');
-    expect(page).toContain('--mb-nav-blur:0px');
+    expect(page).toContain('--mb-nav-bg-d:transparent');
+    expect(page).toContain('--mb-nav-blur-d:0px');
   });
 
   it('blurs and tints the glass and floating menus', () => {
-    expect(withNav({ style: 'vidro' })).toContain('--mb-nav-blur:14px');
-    expect(withNav({ style: 'flutuante' })).toMatch(/--mb-nav-bg:rgba\(/u);
+    expect(withNav({ style: 'vidro' })).toContain('--mb-nav-blur-d:14px');
+    expect(withNav({ style: 'flutuante' })).toMatch(/--mb-nav-bg-d:rgba\(/u);
   });
 });
 
@@ -296,5 +296,48 @@ describe('top menu targets and extras', () => {
   it('never draws a social link that is not https', () => {
     const social = [{ network: 'instagram' as const, url: 'javascript:alert(1)' }];
     expect(withNav({ social })).not.toContain('javascript:');
+  });
+});
+
+describe('top menu per device', () => {
+  const dark = { type: 'cor' as const, color: '#000000' };
+  const light = { type: 'cor' as const, color: '#FFFFFF' };
+  const sections = [
+    { ...hero, id: 'heropc0001', showOn: 'pc' as const, background: dark },
+    { ...hero, id: 'herocel001', showOn: 'cel' as const, background: light },
+    cta,
+  ];
+  const fg = (page: string, suffix: 'd' | 'm') =>
+    new RegExp(`--mb-nav-fg-${suffix}:(#[0-9A-Fa-f]{6})`, 'u').exec(page)?.[1] ?? '';
+
+  it('takes the colors for each device from the first section that shows there', () => {
+    const page = withNav({ style: 'transparente' }, sections);
+    expect(contrast(fg(page, 'd'), '#000000')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(fg(page, 'm'), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('marks the first section of each device to clear the menu', () => {
+    const page = withNav({}, sections);
+    expect(page).toMatch(/id="heropc0001"[^>]*data-lead-pc="true"/u);
+    expect(page).toMatch(/id="herocel001"[^>]*data-lead-cel="true"/u);
+    expect(page.split('data-lead-pc').length - 1).toBe(1);
+  });
+
+  it('marks the announcement so the first section can clear it', () => {
+    expect(withNav({ announcement: announcement({}) }, sections)).toContain('data-nav-ann="true"');
+    expect(withNav({}, sections)).not.toContain('data-nav-ann');
+  });
+});
+
+describe('announcement marquee by keyboard', () => {
+  it('can be focused to pause when it cannot be closed', () => {
+    const page = withNav({ announcement: announcement({ marquee: true, closable: false }) });
+    expect(page).toContain('tabindex="0"');
+    expect(page).toContain('aria-label="Aviso"');
+  });
+
+  it('is paused through its close control when it can be closed', () => {
+    const page = withNav({ announcement: announcement({ marquee: true, closable: true }) });
+    expect(page).not.toContain('tabindex="0"');
   });
 });

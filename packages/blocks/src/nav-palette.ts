@@ -1,6 +1,6 @@
 import type { Site } from '@marea/schema';
 import { contrast, mix, pagePalette, readable, sectionPalette } from './colors.ts';
-import { paletteVariables, type Variables } from './theme.ts';
+import { paletteColors, type Variables } from './theme.ts';
 import type { Section } from './types.ts';
 
 type Palette = ReturnType<typeof pagePalette>;
@@ -69,7 +69,7 @@ export function navPalette(site: Site, first: Section | undefined) {
   return { palette: { ...palette, fg }, fg, backdrops, overlay, dim: dims ? DIMMED : 1 };
 }
 
-export function navVariables(site: Site, first: Section | undefined): Variables {
+function deviceVariables(site: Site, first: Section | undefined): Variables {
   const { nav } = site;
   const { palette, fg, overlay, dim } = navPalette(site, first);
   const seeThrough = nav.style === 'vidro' || nav.style === 'flutuante';
@@ -77,18 +77,33 @@ export function navVariables(site: Site, first: Section | undefined): Variables 
   const line = isLight(fg) ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.12)';
   const solid = nav.style === 'solido' || nav.style === 'colorido';
   const flat = solid ? palette.edge : 'transparent';
-  const background = overlay ? rgba(overlay) : flat;
-  const announce = nav.announcement.on && nav.announcement.text !== '';
   return {
-    ...paletteVariables(palette),
-    background: 'transparent',
-    '--mb-nav-bg': background,
+    ...paletteColors(palette),
+    '--mb-nav-bg': overlay ? rgba(overlay) : flat,
     '--mb-nav-fg': fg,
     '--mb-nav-blur': seeThrough ? `${String(BLUR)}px` : '0px',
     '--mb-nav-line': nav.style === 'linha' ? `1px solid ${line}` : 'none',
     '--mb-nav-edge': edge,
     '--mb-nav-menu': palette.edge,
     '--mb-nav-dim': dim,
-    '--mb-ann-h': announce ? '36px' : '0px',
+  };
+}
+
+const suffixed = (variables: Variables, suffix: string) =>
+  Object.fromEntries(Object.entries(variables).map(([key, value]) => [`${key}-${suffix}`, value]));
+
+export const announcementOn = ({ nav }: Pick<Site, 'nav'>) =>
+  nav.announcement.on && nav.announcement.text !== '';
+
+export function firstOn(site: Site, device: 'pc' | 'cel') {
+  const hidden = device === 'pc' ? 'cel' : 'pc';
+  return site.sections.find((section) => !section.hidden && section.showOn !== hidden);
+}
+
+export function navVariables(site: Site): Variables {
+  return {
+    background: 'transparent',
+    ...suffixed(deviceVariables(site, firstOn(site, 'pc')), 'd'),
+    ...suffixed(deviceVariables(site, firstOn(site, 'cel')), 'm'),
   };
 }
