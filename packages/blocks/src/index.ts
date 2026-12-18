@@ -1,5 +1,5 @@
 export { BackgroundPreview } from './background-preview.tsx';
-export { fontStylesheet, preloadFont, themeFontStylesheet } from './fonts.ts';
+export { fontStylesheet } from './fonts.ts';
 export { luminance, mareOverlay, mareSwatch } from './colors.ts';
 export { ImageRoot } from './images.ts';
 export { mareEngineFrom, MareLoader, type MareEngine } from './mare.ts';

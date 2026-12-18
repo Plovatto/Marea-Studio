@@ -1,4 +1,4 @@
-import { fontStylesheet } from '@marea/blocks';
+import { fontStylesheet } from '@marea/blocks/fonts';
 import { FONTS } from '@marea/schema';
 import type { Route } from './+types/fonts';
 

@@ -18,6 +18,7 @@ interface PartLayerProps {
   look: CSSProperties | null;
   onEdit: () => void;
   onTexts: () => void;
+  onAnimate: (() => void) | undefined;
   onRemove: () => void;
   onText: (value: string) => void;
   onClose: (result: CloseResult, focusPart: boolean) => void;
@@ -33,6 +34,7 @@ export function PartLayer({
   look,
   onEdit,
   onTexts,
+  onAnimate,
   onRemove,
   onText,
   onClose,
@@ -66,6 +68,7 @@ export function PartLayer({
         shortcut: 'Enter F2',
         onClick: isText ? onEdit : onTexts,
       }}
+      onAnimate={onAnimate}
       onRemove={part.hide ? onRemove : undefined}
     />
   );

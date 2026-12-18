@@ -12,6 +12,7 @@ import {
 } from '@marea/schema';
 import { ChoiceGrid, Segmented, Switch } from '@marea/ui';
 import { AccordionGroup } from './accordion-group.tsx';
+import { RHYTHMS, rhythmOf, type Rhythm } from './animation.ts';
 import { ColorSwatches, OtherColorTile } from './color-swatches.tsx';
 import { FontFields } from './font-fields.tsx';
 import type { AppearanceGroup, OpenGroups } from './layout-prefs.ts';
@@ -92,6 +93,12 @@ const CORNER_KEYS = {
 } as const;
 
 const CORNER_ROUNDING = 2.2;
+
+const RHYTHM_KEYS = {
+  calm: 'rhythmCalm',
+  normal: 'rhythmNormal',
+  lively: 'rhythmLively',
+} as const satisfies Record<Rhythm, string>;
 
 interface AppearancePanelProps {
   locale: Locale;
@@ -348,6 +355,19 @@ export function AppearancePanel({
           onChange={(value) => {
             const radius = RADII.find((entry) => String(entry) === value);
             if (radius !== undefined) onChange('radius', radius);
+          }}
+        />
+        <Segmented<Rhythm>
+          showLabel
+          label={t(locale, 'rhythmLabel')}
+          value={rhythmOf(theme.energy)}
+          options={RHYTHMS.map((rhythm) => ({
+            value: rhythm.id,
+            label: t(locale, RHYTHM_KEYS[rhythm.id]),
+          }))}
+          onChange={(value) => {
+            const rhythm = RHYTHMS.find((entry) => entry.id === value);
+            if (rhythm) onChange('energy', rhythm.energy);
           }}
         />
       </AccordionGroup>

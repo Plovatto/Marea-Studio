@@ -155,4 +155,47 @@ export const IMAGE_TYPES = {
   jpg: 'image/jpeg',
 } as const satisfies Record<(typeof IMAGE_FORMATS)[number], string>;
 export const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP'] as const;
+export const ENTRANCES = [
+  'nenhuma',
+  'surgir',
+  'esq',
+  'dir',
+  'descer',
+  'desfoque',
+  'zoomin',
+  'zoomout',
+  'girar',
+  'virar',
+  'desdobrar',
+  'revelar',
+  'elastico',
+  'balancar',
+] as const;
+export const EASINGS = ['suave', 'elastico', 'rapido', 'linear'] as const;
+export const LOOPS = [
+  'nenhuma',
+  'flutuar',
+  'pulsar',
+  'balancar',
+  'brilhar',
+  'girar',
+  'respirar',
+] as const;
+export const ITEM_HOVERS = [
+  'nenhum',
+  'elevar',
+  'crescer',
+  'inclinar',
+  'brilho',
+  'contorno',
+] as const;
+export const BUTTON_HOVERS = ['nenhum', 'magnetico', 'crescer', 'brilho', 'elevar'] as const;
+export const MEDIA_HOVERS = ['nenhum', 'inclinar', 'crescer'] as const;
+export const ANIMATION_COMBOS = [
+  'elegante',
+  'divertido',
+  'discreto',
+  'impactante',
+  'nenhuma',
+] as const;
 export const PERIODS = ['month', 'year', 'once'] as const;

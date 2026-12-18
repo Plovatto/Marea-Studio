@@ -1187,3 +1187,344 @@ h2.mb-title {
     display: none;
   }
 }
+
+.mb-section .mb-title {
+  --mb-run: var(--mb-an-titulo);
+  --mb-wait: var(--mb-an-titulo-wait);
+  --mb-hold: var(--mb-an-titulo-loop);
+}
+
+.mb-section .mb-eyebrow {
+  --mb-run: var(--mb-an-texto);
+  --mb-wait: var(--mb-an-texto-wait);
+  --mb-hold: var(--mb-an-texto-loop);
+}
+
+.mb-section .mb-lead {
+  --mb-run: var(--mb-an-lead);
+  --mb-wait: var(--mb-an-lead-wait);
+  --mb-hold: var(--mb-an-lead-loop);
+}
+
+.mb-section .mb-actions {
+  --mb-run: var(--mb-an-botoes);
+  --mb-wait: var(--mb-an-botoes-wait);
+  --mb-hold: var(--mb-an-botoes-loop);
+}
+
+.mb-section .mb-visual {
+  --mb-run: var(--mb-an-midia);
+  --mb-wait: var(--mb-an-midia-wait);
+  --mb-hold: var(--mb-an-midia-loop);
+}
+
+.mb-section .mb-grid > * {
+  --mb-run: var(--mb-an-itens);
+  --mb-wait: var(--mb-an-itens-wait);
+  --mb-hold: var(--mb-an-itens-loop);
+  --mb-step: var(--mb-an-step);
+}
+
+.mb-grid > :nth-child(2) {
+  --mb-i: 1;
+}
+.mb-grid > :nth-child(3) {
+  --mb-i: 2;
+}
+.mb-grid > :nth-child(4) {
+  --mb-i: 3;
+}
+.mb-grid > :nth-child(5) {
+  --mb-i: 4;
+}
+.mb-grid > :nth-child(6) {
+  --mb-i: 5;
+}
+.mb-grid > :nth-child(7) {
+  --mb-i: 6;
+}
+.mb-grid > :nth-child(8) {
+  --mb-i: 7;
+}
+.mb-grid > :nth-child(9) {
+  --mb-i: 8;
+}
+.mb-grid > :nth-child(10) {
+  --mb-i: 9;
+}
+.mb-grid > :nth-child(11) {
+  --mb-i: 10;
+}
+.mb-grid > :nth-child(12) {
+  --mb-i: 11;
+}
+.mb-grid > :nth-child(13) {
+  --mb-i: 12;
+}
+.mb-grid > :nth-child(14) {
+  --mb-i: 13;
+}
+.mb-grid > :nth-child(15) {
+  --mb-i: 14;
+}
+.mb-grid > :nth-child(16) {
+  --mb-i: 15;
+}
+.mb-grid > :nth-child(17) {
+  --mb-i: 16;
+}
+.mb-grid > :nth-child(18) {
+  --mb-i: 17;
+}
+.mb-grid > :nth-child(19) {
+  --mb-i: 18;
+}
+.mb-grid > :nth-child(20) {
+  --mb-i: 19;
+}
+
+@property --mb-glow {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --mb-glow-sat {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mb-section :is(.mb-title, .mb-eyebrow, .mb-lead, .mb-actions, .mb-visual, .mb-grid > *) {
+    animation: var(--mb-run, none);
+    animation-delay:
+      calc(var(--mb-wait, 0ms) + var(--mb-i, 0) * var(--mb-step, 0ms)),
+      calc(var(--mb-hold, 0ms) + var(--mb-i, 0) * var(--mb-step, 0ms));
+  }
+
+  .mb-section[data-reveal='wait']
+    :is(.mb-title, .mb-eyebrow, .mb-lead, .mb-actions, .mb-visual, .mb-grid > *) {
+    animation-play-state: paused;
+  }
+
+  .mb-section[data-glow~='titulo'] .mb-title,
+  .mb-section[data-glow~='texto'] :is(.mb-eyebrow, .mb-lead),
+  .mb-section[data-glow~='botoes'] .mb-actions,
+  .mb-section[data-glow~='midia'] .mb-visual,
+  .mb-section[data-glow~='itens'] .mb-grid > * {
+    filter: brightness(var(--mb-glow, 1)) saturate(var(--mb-glow-sat, 1));
+  }
+}
+
+@media print {
+  .mb-section :is(.mb-title, .mb-eyebrow, .mb-lead, .mb-actions, .mb-visual, .mb-grid > *) {
+    animation: none !important;
+  }
+}
+
+@media (hover: hover) {
+  .mb-section[data-hover-itens='brilho'] .mb-grid > :hover,
+  .mb-section[data-hover-botoes='brilho'] .mb-button:hover {
+    filter: brightness(calc(var(--mb-glow, 1) * 1.14)) saturate(calc(var(--mb-glow-sat, 1) * 1.1));
+  }
+
+  .mb-section[data-hover-itens='contorno'] .mb-grid > :hover {
+    box-shadow: 0 0 0 2px currentcolor;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .mb-section[data-hover-itens] .mb-grid > *,
+  .mb-section[data-hover-botoes] .mb-button,
+  .mb-section[data-hover-midia] .mb-visual {
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.3s,
+      filter 0.3s;
+  }
+
+  .mb-section[data-hover-itens='elevar'] .mb-grid > :hover,
+  .mb-section[data-hover-botoes='elevar'] .mb-button:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 40px rgb(0 0 0 / 18%);
+  }
+
+  .mb-section[data-hover-itens='crescer'] .mb-grid > :hover,
+  .mb-section[data-hover-botoes='crescer'] .mb-button:hover,
+  .mb-section[data-hover-midia='crescer'] .mb-visual:hover {
+    transform: scale(1.045);
+  }
+
+  .mb-section[data-hover-itens='inclinar'] .mb-grid > *,
+  .mb-section[data-hover-botoes='magnetico'] .mb-button,
+  .mb-section[data-hover-midia='inclinar'] .mb-visual {
+    transform: var(--mb-follow, none);
+  }
+}
+
+@keyframes mb-in-surgir {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+}
+
+@keyframes mb-in-esq {
+  from {
+    opacity: 0;
+    transform: translateX(-70px);
+  }
+}
+
+@keyframes mb-in-dir {
+  from {
+    opacity: 0;
+    transform: translateX(70px);
+  }
+}
+
+@keyframes mb-in-descer {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@keyframes mb-in-desfoque {
+  from {
+    opacity: 0;
+    filter: blur(16px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes mb-in-zoomin {
+  from {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+}
+
+@keyframes mb-in-zoomout {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes mb-in-girar {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(0.9);
+  }
+}
+
+@keyframes mb-in-virar {
+  from {
+    opacity: 0;
+    transform: perspective(700px) rotateX(75deg);
+  }
+}
+
+@keyframes mb-in-desdobrar {
+  from {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes mb-in-revelar {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes mb-in-elastico {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  75% {
+    transform: scale(0.97);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes mb-in-balancar {
+  0% {
+    opacity: 0;
+    transform: rotate(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: rotate(-7deg);
+  }
+
+  60% {
+    transform: rotate(4deg);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes mb-loop-flutuar {
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+@keyframes mb-loop-pulsar {
+  50% {
+    scale: 1.045;
+  }
+}
+
+@keyframes mb-loop-balancar {
+  25% {
+    rotate: -2.5deg;
+  }
+
+  75% {
+    rotate: 2.5deg;
+  }
+}
+
+@keyframes mb-loop-brilhar {
+  50% {
+    --mb-glow: 1.3;
+    --mb-glow-sat: 1.25;
+  }
+}
+
+@keyframes mb-loop-girar {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes mb-loop-respirar {
+  50% {
+    opacity: 0.65;
+  }
+}

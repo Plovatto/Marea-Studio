@@ -1,4 +1,4 @@
-import { preloadFont } from '@marea/blocks';
+import { preloadFont } from '@marea/blocks/fonts';
 import { createTranslator, sites, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
