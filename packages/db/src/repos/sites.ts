@@ -1,6 +1,6 @@
 import { siteNameSchema, slugSchema, type Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
-import { and, asc, eq, gt, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { z } from 'zod';
 import { batch, ownedSite, type Context } from '../context.ts';
@@ -109,6 +109,17 @@ export async function getSite(context: Context, siteId: string) {
   const site = await context.db.select().from(sites).where(ownedSite(context, siteId)).get();
   if (!site) throw new DbError('NOT_FOUND');
   return site;
+}
+
+export async function renameSite(context: Context, siteId: string, input: string) {
+  const name = siteNameSchema.parse(input);
+  const changed = await context.db
+    .update(sites)
+    .set({ name })
+    .where(and(ownedSite(context, siteId), ne(sites.name, name)))
+    .returning({ id: sites.id });
+  if (changed.length === 0) await getSite(context, siteId);
+  return { name, changed: changed.length > 0 };
 }
 
 type SiteRow = Awaited<ReturnType<typeof getSite>>;
