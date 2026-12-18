@@ -15,6 +15,11 @@ export const SECTION_TYPES = [
   'card_stack',
   'card_fan',
   'carousel',
+  'scratch_card',
+  'prize_wheel',
+  'gravity_tags',
+  'before_after',
+  'countdown',
 ] as const satisfies readonly SectionType[];
 
 export const SECTION_NAME_KEYS = {
@@ -28,13 +33,29 @@ export const SECTION_NAME_KEYS = {
   card_stack: 'stackName',
   card_fan: 'fanName',
   carousel: 'carouselName',
+  scratch_card: 'scratchName',
+  prize_wheel: 'wheelName',
+  gravity_tags: 'tagsName',
+  before_after: 'compareName',
+  countdown: 'countdownName',
 } as const satisfies Record<SectionType, string>;
 
 const t = createTranslator(templates);
 
 type TemplateKey = Parameters<typeof t>[1];
 
-export function createSection(type: SectionType, id: string, locale: Locale): Section {
+const HOUR = 60 * 60 * 1000;
+const COUNTDOWN_DAYS = 7;
+
+export const countdownTarget = (now: number) =>
+  new Date(Math.ceil(now / HOUR) * HOUR + COUNTDOWN_DAYS * 24 * HOUR).toISOString();
+
+export function createSection(
+  type: SectionType,
+  id: string,
+  locale: Locale,
+  now = Date.now(),
+): Section {
   const text = (key: TemplateKey) => t(locale, key);
   const titled = (prefix: 'benefit' | 'step') =>
     (['1', '2', '3'] as const).map((index) => ({
@@ -137,6 +158,51 @@ export function createSection(type: SectionType, id: string, locale: Locale): Se
         card('carousel04', 'carousel4Title', 'carousel4Text'),
         card('carousel05', 'carousel5Title', 'carousel5Text'),
       ],
+    },
+    scratch_card: {
+      variant: 'padrao',
+      content: {
+        title: text('scratchTitle'),
+        subtitle: text('scratchSubtitle'),
+        reveal: text('scratchPrize'),
+      },
+      items: [],
+    },
+    prize_wheel: {
+      variant: 'padrao',
+      content: { title: text('wheelTitle'), subtitle: text('wheelSubtitle') },
+      items: (['1', '2', '3', '4', '5', '6'] as const).map((index) => ({
+        id: `wheel0000${index}`,
+        prize: text(`wheel${index}`),
+      })),
+    },
+    gravity_tags: {
+      variant: 'padrao',
+      content: { title: text('tagsTitle') },
+      items: (['1', '2', '3', '4', '5', '6', '7', '8'] as const).map((index) => ({
+        id: `tag000000${index}`,
+        text: text(`tag${index}`),
+      })),
+    },
+    before_after: {
+      variant: 'padrao',
+      content: {
+        title: text('compareTitle'),
+        before: text('compareBefore'),
+        after: text('compareAfter'),
+        position: 50,
+      },
+      items: [],
+    },
+    countdown: {
+      variant: 'padrao',
+      content: {
+        title: text('countdownTitle'),
+        target: countdownTarget(now),
+        ended: 'zeros',
+        endText: text('countdownEnd'),
+      },
+      items: [],
     },
   };
 

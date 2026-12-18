@@ -21,4 +21,9 @@ export const MOVABLE_PARTS = {
   card_stack: HEADING_PARTS,
   card_fan: HEADING_PARTS,
   carousel: HEADING_PARTS,
+  scratch_card: HEADING_PARTS,
+  prize_wheel: HEADING_PARTS,
+  gravity_tags: HEADING_PARTS,
+  before_after: HEADING_PARTS,
+  countdown: HEADING_PARTS,
 } as const satisfies Record<AnimatedType, readonly string[]>;

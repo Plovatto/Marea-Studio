@@ -3,7 +3,20 @@ import { Heading } from './heading.tsx';
 import { Text } from './text.tsx';
 import type { Section } from './types.ts';
 
-type InteractiveSection = Extract<Section, { type: 'card_stack' | 'card_fan' | 'carousel' }>;
+type InteractiveSection = Extract<
+  Section,
+  {
+    type:
+      | 'card_stack'
+      | 'card_fan'
+      | 'carousel'
+      | 'scratch_card'
+      | 'prize_wheel'
+      | 'gravity_tags'
+      | 'before_after'
+      | 'countdown';
+  }
+>;
 
 export const regionProps = (
   section: InteractiveSection,
@@ -18,7 +31,7 @@ export const regionProps = (
 
 interface InteractiveProps {
   section: InteractiveSection;
-  hint: string;
+  hint?: string | undefined;
   said?: string;
   children: ReactNode;
 }
@@ -30,7 +43,7 @@ export function Interactive({ section, hint, said, children }: Readonly<Interact
       {section.hide.itens ? null : (
         <>
           {children}
-          <p className="mb-hint">{hint}</p>
+          {hint === undefined ? null : <p className="mb-hint">{hint}</p>}
           {said === undefined ? null : (
             <p className="mb-live" aria-live="polite">
               {said}

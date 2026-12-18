@@ -5,6 +5,14 @@ const DRAG_MARK_MS = 300;
 
 export const DRAGGED = '[data-dragged]';
 
+export const CONTROL = '[data-control]';
+
+const WORD = 2 ** 32;
+
+export const randomWord = (word: Uint32Array<ArrayBuffer>) => crypto.getRandomValues(word);
+
+export const randomUnit = () => (randomWord(new Uint32Array(1))[0] ?? 0) / WORD;
+
 export const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -20,8 +28,8 @@ export function useTimeout() {
 }
 
 interface DragSteps {
-  start: (element: HTMLElement) => void;
-  move: (element: HTMLElement, dx: number, dy: number) => void;
+  start: (element: HTMLElement, event: PointerEvent) => void;
+  move: (element: HTMLElement, dx: number, dy: number, event: PointerEvent) => void;
   end: (element: HTMLElement, dx: number, dy: number) => void;
 }
 
@@ -78,7 +86,7 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
       };
       moved.current = false;
       clearMark();
-      steps.start(element);
+      steps.start(element, event);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const distance = travel(event);
@@ -94,7 +102,7 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
         event.currentTarget.dataset.dragged = '';
         event.currentTarget.setPointerCapture(event.pointerId);
       }
-      steps.move(event.currentTarget, ...distance);
+      steps.move(event.currentTarget, ...distance, event);
     },
     onPointerUp: finish,
     onPointerCancel: finish,

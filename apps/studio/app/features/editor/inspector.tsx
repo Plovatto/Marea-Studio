@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
 import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
+import { BlockFields } from './block-fields.tsx';
 import { FormFields } from './form-fields.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { InspectorHeader } from './inspector-header.tsx';
@@ -49,8 +50,9 @@ interface InspectorProps {
 
 const itemName = (item: Item) => {
   if ('question' in item) return item.question;
-  if ('author' in item) return item.text;
-  return 'name' in item ? item.name : item.title;
+  if ('name' in item) return item.name;
+  if ('title' in item) return item.title;
+  return 'prize' in item ? item.prize : item.text;
 };
 
 export function Inspector({
@@ -204,6 +206,14 @@ export function Inspector({
       content: (
         <div className={PANEL}>
           {fields(section.content, form.content)}
+          <BlockFields
+            locale={locale}
+            section={section}
+            change={change}
+            onDone={onDone}
+            announce={announce}
+            upload={upload}
+          />
           <ShowParts locale={locale} section={section} change={change} announce={announce} />
         </div>
       ),

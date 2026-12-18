@@ -154,7 +154,7 @@ interface SliderProps {
   onCommit: () => void;
 }
 
-function Slider({
+export function Slider({
   label,
   value,
   min,

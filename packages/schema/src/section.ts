@@ -4,6 +4,7 @@ import { button } from './button.ts';
 import {
   ALIGNS,
   BACKGROUND_PATTERNS,
+  COUNTDOWN_ENDS,
   CURRENCIES,
   DIVIDERS,
   GRADIENT_ANGLES,
@@ -13,7 +14,7 @@ import {
   PERIODS,
   SHOW_ON,
 } from './enums.ts';
-import { color, id, imageKey, line, paragraph, uniqueIds } from './fields.ts';
+import { color, id, imageKey, line, minuteInstant, paragraph, uniqueIds } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import { offsetSchema } from './offsets.ts';
 
@@ -50,13 +51,13 @@ const subtitle = paragraph(0, LIMITS.text).optional();
 const buttonText = line(0, LIMITS.buttonText).optional();
 const heading = { title, subtitle };
 
-const itemList = <T extends z.ZodType<{ id: string }>>(item: T, max: number) =>
+const itemList = <T extends z.ZodType<{ id: string }>>(item: T, max: number, min = 1) =>
   z
     .array(item)
-    .min(1)
+    .min(min)
     .max(max)
     .refine(uniqueIds, 'repeats an id')
-    .meta({ minItems: 1, maxItems: max });
+    .meta({ minItems: min, maxItems: max });
 
 const noItems = z.array(z.never()).max(0);
 
@@ -71,6 +72,14 @@ const quoteItem = z.strictObject({
   text: paragraph(1, LIMITS.text),
   author: line(0, LIMITS.signature),
 });
+
+const wheelPrize = z.strictObject({ id, prize: line(1, LIMITS.wheelPrize) });
+
+const tag = z.strictObject({ id, text: line(1, LIMITS.tag) });
+
+const compareLabel = line(1, LIMITS.compareLabel);
+
+const compareImage = z.strictObject({ key: imageKey, alt: line(1, LIMITS.imageAlt) });
 
 const price = z.discriminatedUnion('type', [
   z.strictObject({
@@ -173,4 +182,45 @@ export const sectionSchema = z.discriminatedUnion('type', [
   section('card_stack', ['padrao'], heading, itemList(quoteItem, LIMITS.stackCards), LIST_PARTS),
   section('card_fan', ['padrao'], heading, itemList(titledItem, LIMITS.fanCards), LIST_PARTS),
   section('carousel', ['padrao'], heading, itemList(titledItem, LIMITS.carouselCards), LIST_PARTS),
+  section(
+    'scratch_card',
+    ['padrao'],
+    { ...heading, reveal: line(1, LIMITS.scratchPrize) },
+    noItems,
+    LIST_PARTS,
+  ),
+  section(
+    'prize_wheel',
+    ['padrao'],
+    heading,
+    itemList(wheelPrize, LIMITS.wheelPrizes, LIMITS.wheelPrizesMin),
+    LIST_PARTS,
+  ),
+  section('gravity_tags', ['padrao'], heading, itemList(tag, LIMITS.tags), LIST_PARTS),
+  section(
+    'before_after',
+    ['padrao'],
+    {
+      ...heading,
+      before: compareLabel,
+      after: compareLabel,
+      beforeImage: compareImage.optional(),
+      afterImage: compareImage.optional(),
+      position: z.int().min(0).max(LIMITS.comparePosition),
+    },
+    noItems,
+    LIST_PARTS,
+  ),
+  section(
+    'countdown',
+    ['padrao'],
+    {
+      ...heading,
+      target: minuteInstant(LIMITS.countdownFrom, LIMITS.countdownUntil),
+      ended: z.enum(COUNTDOWN_ENDS),
+      endText: line(1, LIMITS.countdownEnd),
+    },
+    noItems,
+    LIST_PARTS,
+  ),
 ]);

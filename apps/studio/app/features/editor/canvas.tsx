@@ -1,4 +1,4 @@
-import { DRAGGED, renderSite, type EditorView } from '@marea/blocks';
+import { CONTROL, DRAGGED, renderSite, type EditorView } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { AnimationPart, Site } from '@marea/schema';
 import {
@@ -242,7 +242,7 @@ export function Canvas({
   const pick = (event: MouseEvent) => {
     pointer.current = false;
     const target = event.target as Element;
-    if (target.closest('[data-edit-ui]')) return;
+    if (target.closest('[data-edit-ui]') || target.closest(CONTROL)) return;
     const dragged = target.closest<HTMLElement>(DRAGGED);
     if (dragged) {
       delete dragged.dataset.dragged;
