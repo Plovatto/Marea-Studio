@@ -6,7 +6,7 @@ interface PanelResizerProps {
   range: PanelRange;
   width: number;
   side: 'left' | 'right';
-  onResize: (width: number) => void;
+  onResize: (width: number, final: boolean) => void;
   onReset: () => void;
 }
 
@@ -28,29 +28,34 @@ export function PanelResizer({
   onResize,
   onReset,
 }: Readonly<PanelResizerProps>) {
-  const start = useRef<{ x: number; width: number } | null>(null);
+  const start = useRef<{ x: number; width: number; last: number } | null>(null);
   const sign = SIGN[side];
 
   const onKeyDown = (event: KeyboardEvent) => {
     const next = keyboardWidth(event.key, width, event.shiftKey, range, sign);
     if (next === undefined) return;
     event.preventDefault();
-    onResize(next);
+    onResize(next, true);
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    start.current = { x: event.clientX, width };
+    start.current = { x: event.clientX, width, last: width };
   };
 
   const onPointerMove = (event: PointerEvent) => {
-    if (start.current) onResize(start.current.width + (event.clientX - start.current.x) * sign);
+    const drag = start.current;
+    if (!drag) return;
+    drag.last = drag.width + (event.clientX - drag.x) * sign;
+    onResize(drag.last, false);
   };
 
   const end = () => {
+    const drag = start.current;
     start.current = null;
+    if (drag) onResize(drag.last, true);
   };
 
   return (

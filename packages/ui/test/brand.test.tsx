@@ -29,6 +29,10 @@ describe('theme', () => {
     for (const name of Object.keys(light) as (keyof typeof light)[]) {
       expect(theme).toContain(declaration(name));
     }
+    expect(theme).toContain('@supports (color: light-dark(#000000, #ffffff))');
+    for (const name of Object.keys(light) as (keyof typeof light)[]) {
+      expect(theme).toContain(`  --marea-${name}: ${light[name].toLowerCase()};`);
+    }
     expect(theme).toContain(":root[data-theme='light'] {\n  color-scheme: light;");
     expect(theme).toContain(":root[data-theme='dark'] {\n  color-scheme: dark;");
   });

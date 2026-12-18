@@ -53,10 +53,9 @@ Object.assign(globalThis, {
   ResizeObserver: FakeResizeObserver,
   PointerEvent: FakePointerEvent,
 });
-Object.assign(window, {
-  PointerEvent: FakePointerEvent,
-  matchMedia: (query: string) => ({ matches: false, media: query }),
-});
+export const lightSystem = (query: string) => ({ matches: false, media: query });
+
+Object.assign(window, { PointerEvent: FakePointerEvent, matchMedia: lightSystem });
 Object.assign(Element.prototype, {
   scrollIntoView: () => undefined,
   setPointerCapture: (id: number) => captured.add(id),
@@ -81,6 +80,7 @@ const defaults: EditorProps = {
   address: 'loja.plovatto.dev',
   publication: 'never',
   publish: () => Promise.resolve({ type: 'published' }),
+  uiTheme: null,
 };
 
 export const props = (overrides: Partial<EditorProps> = {}): EditorProps => ({

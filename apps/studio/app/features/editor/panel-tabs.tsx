@@ -3,13 +3,18 @@ import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 interface PanelTabsProps {
   label: string;
   closeLabel: string;
-  tabs: readonly { id: string; label: string; icon: ReactNode; content: ReactNode }[];
+  tabs: readonly {
+    id: string;
+    label: string;
+    hint: string;
+    icon: ReactNode;
+    content: ReactNode;
+  }[];
   selected: string;
   onSelect: (id: string) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   width: number;
-  minWidth: number;
 }
 
 function nextIndex(key: string, index: number, total: number) {
@@ -28,7 +33,6 @@ export function PanelTabs({
   open,
   onOpenChange,
   width,
-  minWidth,
 }: Readonly<PanelTabsProps>) {
   const prefix = useId();
   const list = useRef<HTMLDivElement>(null);
@@ -77,7 +81,7 @@ export function PanelTabs({
             onKeyDown={(event) => {
               move(event, index);
             }}
-            className="flex w-16 flex-col items-center gap-[5px] rounded-xl px-0.5 pt-[9px] pb-2 text-[11px] font-medium text-muted hover:bg-acbg hover:text-actx focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-solid aria-selected:bg-acbg aria-selected:font-semibold aria-selected:text-actx"
+            className="flex w-16 flex-col items-center gap-[5px] rounded-xl px-0.5 pt-[9px] pb-2 text-[11px] font-medium text-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-solid aria-selected:bg-acbg aria-selected:font-semibold aria-selected:text-actx"
           >
             <span aria-hidden="true">{tab.icon}</span>
             {tab.label}
@@ -87,11 +91,14 @@ export function PanelTabs({
       <aside
         id="left-panel"
         hidden={!open}
-        style={{ flex: `0 1 ${String(width)}px`, width, minWidth }}
+        style={{ flex: `0 0 ${String(width)}px`, minWidth: 0 }}
         className="relative min-h-0 overflow-x-hidden overflow-y-auto border-r border-line bg-panel"
       >
-        <div className="sticky top-0 z-[3] flex items-start justify-between gap-2.5 border-b border-line bg-panel/95 py-3 pr-3.5 pl-[18px] backdrop-blur-sm">
-          <h2 className="text-[17px] font-bold">{current?.label}</h2>
+        <div className="sticky top-0 z-[3] flex items-start justify-between gap-2.5 border-b border-line bg-panel/94 pt-4 pr-3.5 pb-3 pl-[18px] backdrop-blur-sm">
+          <div>
+            <h2 className="text-[17px] font-bold">{current?.label}</h2>
+            <p className="mt-[3px] text-[12.5px] leading-[1.45] text-muted">{current?.hint}</p>
+          </div>
           <button
             type="button"
             aria-label={closeLabel}

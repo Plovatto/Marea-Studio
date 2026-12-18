@@ -12,7 +12,14 @@ import {
   parseClosed,
   parseWidth,
 } from './layout-prefs.ts';
-import { expectConflictNotice, found, open, openWithConflict, props } from './render-editor.tsx';
+import {
+  expectConflictNotice,
+  found,
+  lightSystem,
+  open,
+  openWithConflict,
+  props,
+} from './render-editor.tsx';
 import { Editor } from './index.ts';
 import { UI_THEME_COOKIE, chosenUiTheme, parseUiTheme, uiThemeCookie } from '../../lib/ui-theme.ts';
 import userEvent from '@testing-library/user-event';
@@ -21,6 +28,7 @@ afterEach(() => {
   cleanup();
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
+  Object.assign(window, { matchMedia: lightSystem });
   vi.restoreAllMocks();
 });
 
@@ -119,15 +127,18 @@ describe('left panel', () => {
     expect(value(left())).toBe('332');
   });
 
-  it('drags with pointer capture and clamps', () => {
+  it('drags with pointer capture, clamps and saves only when released', () => {
     open();
 
     fireEvent.pointerDown(left(), { clientX: 100, pointerId: 4, button: 0 });
     fireEvent.pointerMove(left(), { clientX: 150, pointerId: 4 });
     expect(value(left())).toBe('382');
+    expect(window.localStorage.getItem(LEFT_PANEL.key)).toBeNull();
     fireEvent.pointerMove(left(), { clientX: 5000, pointerId: 4 });
     expect(value(left())).toBe('560');
+    expect(window.localStorage.getItem(LEFT_PANEL.key)).toBeNull();
     fireEvent.pointerUp(left(), { pointerId: 4 });
+    expect(window.localStorage.getItem(LEFT_PANEL.key)).toBe('560');
     fireEvent.pointerMove(left(), { clientX: 120, pointerId: 4 });
     expect(value(left())).toBe('560');
   });
@@ -259,14 +270,71 @@ describe('interface theme', () => {
 
     await user.click(toggle('Usar tema claro'));
     expect(cookie).toHaveBeenCalledWith(uiThemeCookie('light'));
-    Object.assign(window, { matchMedia: () => ({ matches: false }) });
   });
 
   it('shows the theme chosen on the server', () => {
-    document.documentElement.dataset.theme = 'dark';
-    open();
+    open({ uiTheme: 'dark' });
 
     expect(toggle('Usar tema claro')).toBeTruthy();
+  });
+
+  it('renders the saved theme on the server so the first frame matches', () => {
+    const markup = renderToString(<Editor {...props({ uiTheme: 'dark' })} />);
+
+    expect(markup).toContain('aria-label="Usar tema claro"');
+    expect(renderToString(<Editor {...props({ uiTheme: 'light' })} />)).toContain(
+      'aria-label="Usar tema escuro"',
+    );
+  });
+
+  it('writes a host-only cookie for the whole site', () => {
+    const cookie = uiThemeCookie('dark');
+
+    expect(cookie).toContain('Path=/');
+    expect(cookie).toContain('SameSite=Lax');
+    expect(cookie).toContain('Secure');
+    expect(cookie).not.toContain('Domain');
+    expect(cookie.startsWith('__Host-')).toBe(true);
+  });
+});
+
+describe('mockup details', () => {
+  it('shows the subtitle of the tab under the title of the panel', () => {
+    open();
+
+    expect(screen.getByText('Ordem das seções e primeiros passos.')).toBeTruthy();
+  });
+
+  it('reserves the bold width of every device label so selecting shifts nothing', () => {
+    open();
+    const label = screen.getByRole('radio', { name: 'Tablet' }).closest('label');
+
+    expect(label?.querySelector('[aria-hidden="true"].font-semibold')?.textContent).toBe('Tablet');
+    expect(label?.className).toContain('flex-1');
+  });
+
+  it('hints at the tools when the panel is closed', async () => {
+    const user = open();
+    expect(screen.queryByText('Escolha uma ferramenta à esquerda')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Fechar painel' }));
+    expect(screen.getByText('Escolha uma ferramenta à esquerda')).toBeTruthy();
+  });
+
+  it('sizes the panels like the mockup and outlines the selection in a fixed colour', async () => {
+    const user = open();
+    await select(user);
+
+    expect(found(document.querySelector('aside')).style.flex).toBe('0 0 332px');
+    expect(found(document.querySelectorAll('aside')[1]).style.flex).toBe('0 0 340px');
+    expect(screen.getByTestId('canvas').className).toContain('outline-[#0e6e78]');
+  });
+
+  it('keeps the phone ring over the thin ring', async () => {
+    const user = open();
+
+    await user.click(screen.getByRole('radio', { name: 'Celular' }));
+    expect(frame().className).toContain('0_0_0_1px_rgba(0,0,0,0.06),0_0_0_10px_#1b1a1f');
   });
 });
 
@@ -322,7 +390,7 @@ describe('hydration', () => {
     });
 
     expect(error).not.toHaveBeenCalled();
-    expect(markup).toContain('flex:0 1 332px');
+    expect(markup).toContain('flex:0 0 332px');
     expect(within(container).queryByRole('separator', { name: 'Largura do painel' })).toBeNull();
   });
 });

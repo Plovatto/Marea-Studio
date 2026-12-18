@@ -13,7 +13,7 @@ export function Checkbox({ label, checked, onChange }: Readonly<CheckboxProps>) 
       <input
         id={id}
         type="checkbox"
-        className="size-4 accent-action"
+        className="size-4 accent-actx"
         checked={checked}
         onChange={(event) => {
           onChange(event.target.checked);

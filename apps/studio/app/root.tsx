@@ -1,18 +1,12 @@
 import { faviconUrl, figtreeUrl, themeUrl } from '@marea/ui/assets';
 import type { ReactNode } from 'react';
-import {
-  Links,
-  Meta,
-  Scripts,
-  ScrollRestoration,
-  useRouteLoaderData,
-  type LoaderFunctionArgs,
-} from 'react-router';
+import { Links, Meta, Scripts, ScrollRestoration, type LoaderFunctionArgs } from 'react-router';
 import { getAuth } from './auth/auth.server.ts';
 import { guarded } from './auth/guard.server.ts';
 import { useLocale } from './components/use-locale.ts';
+import { useUiThemeChoice } from './components/use-ui-theme.ts';
 import { resolveLocale } from './i18n/locale.server.ts';
-import { chosenUiTheme, type UiTheme } from './lib/ui-theme.ts';
+import { chosenUiTheme } from './lib/ui-theme.ts';
 
 export const loader = guarded('public', async ({ request }: LoaderFunctionArgs) => {
   const session = await getAuth().api.getSession({
@@ -27,7 +21,7 @@ export const loader = guarded('public', async ({ request }: LoaderFunctionArgs) 
 
 export function Layout({ children }: Readonly<{ children: ReactNode }>) {
   const locale = useLocale();
-  const theme = useRouteLoaderData<{ theme: UiTheme | null }>('root')?.theme;
+  const theme = useUiThemeChoice();
 
   return (
     <html lang={locale} data-theme={theme ?? undefined}>

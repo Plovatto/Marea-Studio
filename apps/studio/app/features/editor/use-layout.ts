@@ -8,7 +8,7 @@ import {
   writeStored,
   type PanelRange,
 } from './layout-prefs.ts';
-import { parseUiTheme, uiThemeCookie, type UiTheme } from '../../lib/ui-theme.ts';
+import { uiThemeCookie, type UiTheme } from '../../lib/ui-theme.ts';
 
 export function usePanelWidth(range: PanelRange) {
   const [width, setWidthState] = useState(range.fallback);
@@ -17,17 +17,17 @@ export function usePanelWidth(range: PanelRange) {
     setWidthState(parseWidth(readStored(range.key), range));
   }, [range]);
 
-  const setWidth = (value: number) => {
+  const setWidth = (value: number, final: boolean) => {
     const next = clampWidth(value, range);
     setWidthState(next);
-    writeStored(range.key, String(next));
+    if (final) writeStored(range.key, String(next));
   };
 
   return {
     width,
     setWidth,
     reset: () => {
-      setWidth(range.fallback);
+      setWidth(range.fallback, true);
     },
   };
 }
@@ -51,12 +51,12 @@ export function usePanelOpen() {
 const systemTheme = (): UiTheme =>
   window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 
-export function useUiTheme() {
-  const [theme, setThemeState] = useState<UiTheme>('light');
+export function useUiTheme(initial: UiTheme | null) {
+  const [theme, setThemeState] = useState<UiTheme>(initial ?? 'light');
 
   useEffect(() => {
-    setThemeState(parseUiTheme(document.documentElement.dataset.theme) ?? systemTheme());
-  }, []);
+    if (initial === null) setThemeState(systemTheme());
+  }, [initial]);
 
   return {
     theme,

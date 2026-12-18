@@ -4,6 +4,7 @@ import { Button } from '@marea/ui';
 import { useCallback, useState } from 'react';
 import { useStore } from 'zustand';
 import { createSection } from '../../lib/sections.ts';
+import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
@@ -50,6 +51,7 @@ export interface EditorProps {
   address: string;
   publication: Publication;
   publish: Publish;
+  uiTheme: UiTheme | null;
 }
 
 export function Editor(props: Readonly<EditorProps>) {
@@ -64,7 +66,7 @@ export function Editor(props: Readonly<EditorProps>) {
   const left = usePanelWidth(LEFT_PANEL);
   const right = usePanelWidth(RIGHT_PANEL);
   const panel = usePanelOpen();
-  const uiTheme = useUiTheme();
+  const uiTheme = useUiTheme(props.uiTheme);
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState(1);
 
@@ -141,7 +143,7 @@ export function Editor(props: Readonly<EditorProps>) {
           </div>
           <div className="flex flex-[1_1_240px] flex-wrap items-center justify-center gap-2.5">
             <DeviceSwitch locale={locale} device={device} onChange={setDevice} />
-            <span className="text-xs text-muted">
+            <span className="text-xs text-muted tabular-nums">
               {new Intl.NumberFormat(locale, { style: 'percent' }).format(
                 Math.round(zoom * 100) / 100,
               )}
@@ -216,11 +218,11 @@ export function Editor(props: Readonly<EditorProps>) {
             open={panel.open}
             onOpenChange={panel.setOpen}
             width={left.width}
-            minWidth={LEFT_PANEL.min}
             tabs={[
               {
                 id: 'page',
                 label: t(locale, 'tabPage'),
+                hint: t(locale, 'tabPageHint'),
                 icon: PAGE_ICON,
                 content: (
                   <SectionList
@@ -234,6 +236,7 @@ export function Editor(props: Readonly<EditorProps>) {
               {
                 id: 'appearance',
                 label: t(locale, 'tabAppearance'),
+                hint: t(locale, 'tabAppearanceHint'),
                 icon: APPEARANCE_ICON,
                 content: (
                   <AppearancePanel
@@ -262,7 +265,12 @@ export function Editor(props: Readonly<EditorProps>) {
               onReset={left.reset}
             />
           ) : null}
-          <div className="flex min-w-0 flex-[999_1_560px] flex-col">
+          <div className="relative flex min-w-0 flex-[999_1_560px] flex-col">
+            {panel.open ? null : (
+              <span className="absolute top-4 left-4 z-[12] rounded-[9px] bg-surface/94 px-2.5 py-1.5 text-xs text-muted">
+                {t(locale, 'pickTool')}
+              </span>
+            )}
             <Canvas
               site={site}
               selectedId={selectedId}
@@ -282,11 +290,7 @@ export function Editor(props: Readonly<EditorProps>) {
                 onReset={right.reset}
               />
               <aside
-                style={{
-                  flex: `0 1 ${String(right.width)}px`,
-                  width: right.width,
-                  minWidth: RIGHT_PANEL.min,
-                }}
+                style={{ flex: `0 0 ${String(right.width)}px`, minWidth: 0 }}
                 className="min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
               >
                 <Inspector
