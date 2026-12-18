@@ -53,8 +53,16 @@ function closest(color: string, passes: (candidate: string) => boolean) {
 const worst = (color: string, against: readonly string[]) =>
   Math.min(...against.map((background) => contrast(color, background)));
 
-const prefersLight = (background: string) =>
+export const prefersLight = (background: string) =>
   contrast(WHITE, background) > contrast(BLACK, background);
+
+export const keepsText = (
+  palette: Readonly<{ fg: string; muted: string; accentText: string }>,
+  background: string,
+) =>
+  [palette.fg, palette.muted, palette.accentText].every(
+    (text) => contrast(text, background) >= TEXT_CONTRAST,
+  );
 
 export function readable(color: string, against: readonly string[]) {
   const found = closest(color, (candidate) => worst(candidate, against) >= TEXT_CONTRAST);

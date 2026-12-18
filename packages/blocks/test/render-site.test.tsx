@@ -40,7 +40,7 @@ describe('renderSite', () => {
   });
 
   it('throws a typed error on an unknown section type', () => {
-    const forced = { ...hero, type: 'carousel' } as unknown as typeof hero;
+    const forced = { ...hero, type: 'not_a_section' } as unknown as typeof hero;
     expect(() => html([forced])).toThrow(UnknownSectionError);
   });
 

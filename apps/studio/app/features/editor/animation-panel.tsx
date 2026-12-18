@@ -5,6 +5,7 @@ import {
   ENTRANCES,
   LIMITS,
   LOOPS,
+  OWN_ITEM_MOTION,
   PART_HOVERS,
   type Animation,
   type AnimationCombo,
@@ -219,7 +220,11 @@ export function AnimationPanel({
   const part = wanted && parts.includes(wanted) ? wanted : (parts[0] ?? 'titulo');
   const current = animationAt(section, part);
   const partLabel = t(locale, PART_KEYS[part]);
-  const hovers: readonly Hover[] = part === 'titulo' || part === 'texto' ? [] : PART_HOVERS[part];
+  const fixed =
+    part === 'titulo' ||
+    part === 'texto' ||
+    (part === 'itens' && OWN_ITEM_MOTION.includes(section.type));
+  const hovers: readonly Hover[] = fixed ? [] : PART_HOVERS[part];
   const seconds = (value: number, digits: number) =>
     new Intl.NumberFormat(locale, {
       style: 'unit',

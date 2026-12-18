@@ -6,7 +6,12 @@ import { benefits, faq, hero, pricing, site } from './fixtures.ts';
 const EDITOR_ATTRIBUTES =
   / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex|aria-describedby)="[^"]*"/g;
 
+const BLOCK_TAB_STOPS =
+  /(class="(?:mb-items mb-deck|mb-items mb-fan|mb-carousel)"(?: role="region")?) tabindex="0"/g;
+
 const published = () => renderToStaticMarkup(renderSite(site, 'pt-BR'));
+
+const withoutBlockStops = (page: string) => page.replaceAll(BLOCK_TAB_STOPS, '$1');
 
 const draw = (view: Partial<EditorView> = {}) =>
   renderToStaticMarkup(renderSite(site, 'pt-BR', { selectedId: null, picked: null, ...view }));
@@ -18,13 +23,15 @@ const sectionOf = (page: string, id: string) => {
 
 describe('editor marks', () => {
   it('leaves the published output free of any editor attribute', () => {
-    expect(published()).not.toMatch(EDITOR_ATTRIBUTES);
+    const page = published();
+    expect(page.match(BLOCK_TAB_STOPS)).toHaveLength(3);
+    expect(withoutBlockStops(page)).not.toMatch(EDITOR_ATTRIBUTES);
   });
 
   it('only adds attributes: removing them gives the published output back', () => {
     const view = { selectedId: hero.id, picked: { field: 'title', editing: false } };
-    expect(draw(view).replaceAll(EDITOR_ATTRIBUTES, '')).toBe(published());
-    expect(draw().replaceAll(EDITOR_ATTRIBUTES, '')).toBe(published());
+    expect(draw(view).replaceAll(EDITOR_ATTRIBUTES, '')).toBe(withoutBlockStops(published()));
+    expect(draw().replaceAll(EDITOR_ATTRIBUTES, '')).toBe(withoutBlockStops(published()));
   });
 
   it('marks the text of the hero with its field and the part that can leave the page', () => {

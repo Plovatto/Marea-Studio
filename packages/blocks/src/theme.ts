@@ -1,6 +1,6 @@
 import type { Site } from '@marea/schema';
 import type { CSSProperties } from 'react';
-import { gradientEnd, onColor, type pagePalette } from './colors.ts';
+import { gradientEnd, keepsText, mix, onColor, prefersLight, type pagePalette } from './colors.ts';
 
 const TITLE_SCALE = { p: 0.82, m: 1, g: 1.16, gg: 1.32 } as const;
 
@@ -19,8 +19,29 @@ export function paletteColors(palette: ReturnType<typeof pagePalette>): Variable
   };
 }
 
+const WHITE = '#FFFFFF';
+const DARK_PAPER = '#1C1B25';
+const SHINE = 0.35;
+const SHINE_COLOR = 'rgb(255 255 255 / 35%)';
+
+function cardLight(palette: ReturnType<typeof pagePalette>) {
+  const paper = prefersLight(palette.fg) ? WHITE : DARK_PAPER;
+  const lit = [...palette.stops, palette.surface, palette.tint].every((background) =>
+    keepsText(palette, mix(background, WHITE, SHINE)),
+  );
+  return {
+    '--mb-paper': keepsText(palette, paper) ? paper : palette.surface,
+    '--mb-shine': lit ? SHINE_COLOR : 'transparent',
+  };
+}
+
 export function paletteVariables(palette: ReturnType<typeof pagePalette>): Variables {
-  return { background: palette.background, color: palette.fg, ...paletteColors(palette) };
+  return {
+    background: palette.background,
+    color: palette.fg,
+    ...paletteColors(palette),
+    ...cardLight(palette),
+  };
 }
 
 export function themeVariables(theme: Site['theme']): Variables {

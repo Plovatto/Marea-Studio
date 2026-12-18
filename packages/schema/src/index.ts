@@ -14,6 +14,7 @@ export {
 export {
   ANIMATION_PARTS,
   fitAnimation,
+  OWN_ITEM_MOTION,
   PART_HOVERS,
   presetAnimation,
   STILL_ANIMATION,

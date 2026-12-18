@@ -52,9 +52,15 @@ export const ANIMATION_PARTS = {
   pricing: LIST_PARTS,
   faq: LIST_PARTS,
   cta: ['titulo', 'texto', 'botoes'],
+  tilt_cards: LIST_PARTS,
+  card_stack: LIST_PARTS,
+  card_fan: LIST_PARTS,
+  carousel: LIST_PARTS,
 } as const satisfies Record<string, readonly AnimationPart[]>;
 
 export type AnimatedType = keyof typeof ANIMATION_PARTS;
+
+export const OWN_ITEM_MOTION: readonly AnimatedType[] = ['tilt_cards', 'card_stack', 'card_fan'];
 
 export function animationOf<const Parts extends readonly AnimationPart[]>(parts: Parts) {
   const shape = Object.fromEntries(parts.map((part) => [part, PART_SCHEMAS[part].optional()]));

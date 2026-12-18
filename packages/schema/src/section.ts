@@ -68,6 +68,12 @@ const titledItem = z.strictObject({
   text: paragraph(0, LIMITS.text),
 });
 
+const quoteItem = z.strictObject({
+  id,
+  text: paragraph(1, LIMITS.text),
+  author: line(0, LIMITS.signature),
+});
+
 const price = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('amount'),
@@ -165,4 +171,8 @@ export const sectionSchema = z.discriminatedUnion('type', [
     'texto',
     'botoes',
   ]),
+  section('tilt_cards', ['padrao'], heading, itemList(titledItem, LIMITS.tiltCards), LIST_PARTS),
+  section('card_stack', ['padrao'], heading, itemList(quoteItem, LIMITS.stackCards), LIST_PARTS),
+  section('card_fan', ['padrao'], heading, itemList(titledItem, LIMITS.fanCards), LIST_PARTS),
+  section('carousel', ['padrao'], heading, itemList(titledItem, LIMITS.carouselCards), LIST_PARTS),
 ]);

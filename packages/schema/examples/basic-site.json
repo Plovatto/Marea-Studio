@@ -179,6 +179,95 @@
       "background": { "type": "tema" },
       "animation": {},
       "free": []
+    },
+    {
+      "id": "tiltsec001",
+      "type": "tilt_cards",
+      "name": "Cartões 3D",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "Nossos serviços" },
+      "items": [
+        { "id": "tilt000001", "title": "Branding", "text": "Uma marca com cara própria." },
+        { "id": "tilt000002", "title": "Sites", "text": "Rápidos e fáceis de editar." }
+      ],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
+    },
+    {
+      "id": "stacksec01",
+      "type": "card_stack",
+      "name": "Pilha de cartões",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "O que dizem por aí" },
+      "items": [
+        { "id": "stack00001", "text": "Atendimento impecável.", "author": "Ana · Recife" },
+        { "id": "stack00002", "text": "Chegou antes do prazo.", "author": "" }
+      ],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
+    },
+    {
+      "id": "fansec0001",
+      "type": "card_fan",
+      "name": "Leque de cartas",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "Escolha sua experiência" },
+      "items": [
+        { "id": "fan0000001", "title": "Básico", "text": "Para começar." },
+        { "id": "fan0000002", "title": "VIP", "text": "Tudo incluído." },
+        { "id": "fan0000003", "title": "Presente", "text": "Para dar a alguém." }
+      ],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
+    },
+    {
+      "id": "carousel00",
+      "type": "carousel",
+      "name": "Carrossel arrastável",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "Destaques" },
+      "items": [
+        { "id": "carousel01", "title": "Coleção nova", "text": "Peças que acabaram de chegar." },
+        { "id": "carousel02", "title": "Promoções", "text": "Ofertas da semana." }
+      ],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
     }
   ],
   "apps": {},

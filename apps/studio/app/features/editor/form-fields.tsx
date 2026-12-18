@@ -17,6 +17,7 @@ export const LABELS = {
   text: 'fieldText',
   question: 'fieldQuestion',
   answer: 'fieldAnswer',
+  author: 'fieldSignature',
   features: 'fieldFeatures',
 } as const;
 
