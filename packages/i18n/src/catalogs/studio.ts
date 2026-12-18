@@ -788,7 +788,7 @@ export const studio = defineCatalog({
       tabAppearance: 'Aussehen',
       tabPageHint: 'Reihenfolge der Abschnitte und erste Schritte.',
       tabAppearanceHint: 'Farben, Schriften und Stil der ganzen Seite.',
-      pickTool: 'Wähle links ein Werkzeug',
+      pickTool: 'Wählen Sie links ein Werkzeug',
       readyStyles: 'Fertige Stile',
       styleMarea: 'Marea',
       styleElegantNight: 'Elegante Nacht',

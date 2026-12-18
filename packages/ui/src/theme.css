@@ -25,6 +25,43 @@
   --marea-on-action: #ffffff;
 }
 
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --marea-canvas: #0d1f2b;
+  --marea-surface: #132a38;
+  --marea-ink: #f2f6f6;
+  --marea-muted: #9fb4b8;
+  --marea-line: #22404f;
+  --marea-cv: #081720;
+  --marea-panel: #0d1f2b;
+  --marea-s2: #183344;
+  --marea-s3: #1d3b4d;
+  --marea-line-strong: #3a5c6d;
+  --marea-text-2: #dcebec;
+  --marea-acbg: #0f3b44;
+  --marea-actx: #8fd3d9;
+  --marea-dot: #17313d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --marea-dot: #17313d;
+    --marea-actx: #8fd3d9;
+    --marea-acbg: #0f3b44;
+    --marea-text-2: #dcebec;
+    --marea-line-strong: #3a5c6d;
+    --marea-s3: #1d3b4d;
+    --marea-s2: #183344;
+    --marea-panel: #0d1f2b;
+    --marea-cv: #081720;
+    --marea-line: #22404f;
+    --marea-muted: #9fb4b8;
+    --marea-ink: #f2f6f6;
+    --marea-surface: #132a38;
+    --marea-canvas: #0d1f2b;
+  }
+}
+
 @supports (color: light-dark(#000000, #ffffff)) {
   :root {
     --marea-canvas: light-dark(#f2f6f6, #0d1f2b);
@@ -46,10 +83,6 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
 }
 
 @theme inline {

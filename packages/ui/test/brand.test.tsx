@@ -38,6 +38,21 @@ describe('theme', () => {
   });
 
   it.each([
+    ['the dark theme forced by the editor', ":root[data-theme='dark'] {"],
+    ['the dark system', '@media (prefers-color-scheme: dark) {'],
+  ])('has plain dark values for %s that match light-dark()', (_name, opening) => {
+    const block = theme.slice(theme.indexOf(opening)).split('\n}\n')[0] ?? '';
+    const names = (Object.keys(light) as (keyof typeof light)[]).filter(
+      (name) => light[name] !== dark[name],
+    );
+
+    expect(names.length).toBeGreaterThan(10);
+    for (const name of names) {
+      expect(block).toContain(`--marea-${name}: ${dark[name].toLowerCase()};`);
+    }
+  });
+
+  it.each([
     ['light', light],
     ['dark', dark],
   ])('keeps text readable in the %s theme', (_name, colors) => {
