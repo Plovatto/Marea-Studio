@@ -9,7 +9,7 @@ export interface EditorState {
   selectedId: string | null;
   editing: string | null;
   full: boolean;
-  change: (operation: (site: Site) => Site, editing?: string) => void;
+  change: (operation: (site: Site) => Site, editing?: string) => boolean;
   endEdit: () => void;
   select: (id: string | null) => void;
 }
@@ -32,15 +32,16 @@ export function createEditorStore(initial: Site) {
         change: (operation, editing) => {
           const before = get();
           const site = operation(before.site);
-          if (site === before.site) return;
+          if (site === before.site) return false;
           if (overflows(before.site, site)) {
             set({ full: true });
-            return;
+            return false;
           }
           const history = store.temporal.getState();
           if (editing && editing === before.editing) history.pause();
           set({ site, editing: editing ?? null, full: false });
           history.resume();
+          return true;
         },
         endEdit: () => {
           set({ editing: null });

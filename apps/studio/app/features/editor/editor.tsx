@@ -9,6 +9,8 @@ import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
 import { Inspector } from './inspector.tsx';
+import { NavPanel } from './nav-panel.tsx';
+import { NAV_ID } from './nav-selection.ts';
 import {
   addSection,
   moveSection,
@@ -71,6 +73,7 @@ export function Editor(props: Readonly<EditorProps>) {
   const [store] = useState(() => createEditorStore(initial));
   const { site, selectedId, full, change, endEdit, select } = useStore(store);
   const selected = site.sections.find((section) => section.id === selectedId);
+  const menuSelected = selectedId === NAV_ID;
   const history = useStore(store.temporal);
   const { status, settle } = useAutosave(store, rev, send);
   const [announcement, setAnnouncement] = useState('');
@@ -298,7 +301,7 @@ export function Editor(props: Readonly<EditorProps>) {
               onZoom={onZoom}
             />
           </div>
-          {selected ? (
+          {selected || menuSelected ? (
             <>
               <PanelResizer
                 label={t(locale, 'inspectorWidth')}
@@ -312,15 +315,29 @@ export function Editor(props: Readonly<EditorProps>) {
                 style={{ flex: `0 0 ${String(right.width)}px`, minWidth: 0 }}
                 className="min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
               >
-                <Inspector
-                  key={selected.id}
-                  locale={locale}
-                  language={site.i18n.main}
-                  section={selected}
-                  change={change}
-                  onDone={endEdit}
-                  announce={setAnnouncement}
-                />
+                {selected ? (
+                  <Inspector
+                    key={selected.id}
+                    locale={locale}
+                    language={site.i18n.main}
+                    section={selected}
+                    change={change}
+                    onDone={endEdit}
+                    announce={setAnnouncement}
+                  />
+                ) : (
+                  <NavPanel
+                    locale={locale}
+                    site={site}
+                    change={change}
+                    onDone={endEdit}
+                    announce={setAnnouncement}
+                    onClose={() => {
+                      select(null);
+                      document.querySelector<HTMLElement>('[data-nav-row]')?.focus();
+                    }}
+                  />
+                )}
               </aside>
             </>
           ) : null}

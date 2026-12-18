@@ -66,6 +66,7 @@ describe('theme', () => {
       expect(contrast(colors['text-2'], background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colors.muted, background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colors.actx, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors.er, background)).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(colors.actx, colors.acbg)).toBeGreaterThanOrEqual(4.5);
   });

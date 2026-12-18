@@ -22,6 +22,11 @@ const LOOKS = {
     tile: 'flex-col items-center gap-1.5 px-1 py-2 text-center',
     label: '',
   },
+  icon: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(38px,1fr))] gap-1.5',
+    tile: 'h-10 items-center justify-center rounded-[10px] p-0 text-lg',
+    label: 'sr-only',
+  },
   shape: {
     grid: 'grid-cols-[repeat(auto-fill,minmax(50px,1fr))] gap-1.5',
     tile: 'flex-col items-center gap-1.5 px-1 py-2 text-center',

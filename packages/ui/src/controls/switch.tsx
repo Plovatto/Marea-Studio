@@ -1,23 +1,48 @@
+import { useId } from 'react';
+
 interface SwitchProps {
   label: string;
   decoration?: string;
+  hint?: string;
+  strong?: boolean;
+  large?: boolean;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
-export function Switch({ label, decoration = '', checked, onChange }: Readonly<SwitchProps>) {
+export function Switch({
+  label,
+  decoration = '',
+  hint,
+  strong,
+  large,
+  checked,
+  onChange,
+}: Readonly<SwitchProps>) {
+  const id = useId();
   return (
     <div className="flex items-center justify-between gap-2.5">
-      <span aria-hidden="true" className="text-[12.5px] font-medium">
-        {label}
-        {decoration}
+      <span className="flex flex-col gap-0.5">
+        <span
+          aria-hidden="true"
+          className={`${large ? 'text-[13px]' : 'text-[12.5px]'} ${strong ? 'font-semibold' : 'font-medium'}`}
+        >
+          {label}
+          {decoration}
+        </span>
+        {hint ? (
+          <span id={`${id}-hint`} className="text-xs text-muted">
+            {hint}
+          </span>
+        ) : null}
       </span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         aria-label={label}
-        className={`flex h-6 w-10 flex-none rounded-full border-0 p-[3px] transition-colors duration-200 ${checked ? 'justify-end bg-action' : 'justify-start bg-line-strong'}`}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className={`flex h-6 w-10 flex-none rounded-full border-0 p-[3px] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${checked ? 'justify-end bg-action' : 'justify-start bg-line-strong'}`}
         onClick={() => {
           onChange(!checked);
         }}

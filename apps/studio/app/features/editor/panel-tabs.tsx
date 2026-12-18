@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { tabAttributes, TabPanels } from './tab-parts.tsx';
 
 interface PanelTabsProps {
   label: string;
@@ -70,11 +71,7 @@ export function PanelTabs({
           <button
             key={tab.id}
             type="button"
-            role="tab"
-            id={`${prefix}-tab-${tab.id}`}
-            aria-controls={`${prefix}-panel-${tab.id}`}
-            aria-selected={tab.id === selected && open}
-            tabIndex={tab.id === selected ? 0 : -1}
+            {...tabAttributes(prefix, tab.id, tab.id === selected && open, tab.id === selected)}
             onClick={() => {
               choose(tab.id);
             }}
@@ -123,17 +120,7 @@ export function PanelTabs({
           </button>
         </div>
         <div className="px-3.5 pt-3.5 pb-12">
-          {tabs.map((tab) => (
-            <div
-              key={tab.id}
-              role="tabpanel"
-              id={`${prefix}-panel-${tab.id}`}
-              aria-labelledby={`${prefix}-tab-${tab.id}`}
-              hidden={tab.id !== selected}
-            >
-              {tab.id === selected ? tab.content : null}
-            </div>
-          ))}
+          <TabPanels prefix={prefix} selected={selected} tabs={tabs} />
         </div>
       </aside>
     </>

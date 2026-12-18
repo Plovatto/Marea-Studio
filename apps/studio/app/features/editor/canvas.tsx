@@ -1,6 +1,7 @@
 import { renderSite } from '@marea/blocks';
 import type { Site } from '@marea/schema';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { NAV_ID } from './nav-selection.ts';
 import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
 
 const FLAT_FRAME =
@@ -30,6 +31,9 @@ export function Canvas({ site, selectedId, onSelect, device, onZoom }: Readonly<
     for (const section of root.current?.querySelectorAll('section.mb-section') ?? []) {
       section.toggleAttribute('data-selected', section.id === selectedId);
     }
+    root.current
+      ?.querySelector('header.mb-header')
+      ?.toggleAttribute('data-selected', selectedId === NAV_ID);
   });
 
   useEffect(() => {
@@ -52,7 +56,10 @@ export function Canvas({ site, selectedId, onSelect, device, onZoom }: Readonly<
 
   const pick = (event: MouseEvent) => {
     event.preventDefault();
-    const id = (event.target as Element).closest('section.mb-section')?.id ?? null;
+    const target = event.target as Element;
+    const id =
+      target.closest('section.mb-section')?.id ??
+      (target.closest('header.mb-header') ? NAV_ID : null);
     onSelect(id === selectedId ? null : id);
   };
 
