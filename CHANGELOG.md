@@ -14,6 +14,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Owners can change a site's address from the site list, once every 30 days. The old address leads visitors to the new one for 30 days (a temporary redirect that expires with the reservation) and then becomes free; taking back the previous address does not count as a change. Needs a sign-in under 15 minutes old; each change uses 2 of the daily address writes and an account can make at most 5 address changes per UTC day. A failed host write answers a retryable error and a repeat finishes it, rewriting only what is still wrong. Deleting a site also removes the redirect of its old address.
 - Click-to-edit in the editor canvas, as in the mockup: clicking a part of a section selects it (dashed outline) and opens its tab in the side panel. Title, text and label edit in place (double click, a second click, Enter or F2) as plain text, with the same rules as the side panel, one undo step per field, Esc to cancel, blur to commit, and no action while an input method is composing. A floating bar offers Edit (or Texts for buttons) and Remove from page, which shows a notice and can be undone or reversed with the Show buttons in the Texts tab. Keyboard and screen reader operation (Alt+F10 reaches the bar), announcements and hints in 12 languages.
 - Parts taken off a section can be brought back from the Texts tab ("Parts removed from this section").
 - The editor canvas redraws only the sections that changed while typing.

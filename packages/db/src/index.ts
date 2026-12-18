@@ -6,11 +6,14 @@ export {
   changeSlug,
   createSite,
   discardSite,
+  findSiteHosts,
   getSite,
   isSlugFree,
   listSites,
   purgeExpiredSlugs,
   renameSite,
+  reserveHostWrites,
+  SLUG_CHANGE_DAILY_LIMIT,
 } from './repos/sites.ts';
 export {
   assertCanUnpublish,

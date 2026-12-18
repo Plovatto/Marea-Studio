@@ -3,7 +3,7 @@ import { applyD1Migrations } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { beforeEach } from 'vitest';
 import example from '../../schema/examples/basic-site.json';
-import { createSite, openContext, type Context } from '../src/index.ts';
+import { changeSlug, createSite, openContext, type Context } from '../src/index.ts';
 
 interface TestEnv {
   DB: D1Database;
@@ -24,8 +24,13 @@ const contextFor = (userId: string) => openContext({ d1: DB, userId, now: () => 
 export const ana = () => contextFor('ana');
 export const bia = () => contextFor('bia');
 
+export const KV_LIMIT = 800;
+
 export const create = (context: Context, slug: string) =>
-  createSite(context, { name: slug, slug, site, maxSitesPerOwner: 3, kvDailyLimit: 800 });
+  createSite(context, { name: slug, slug, site, maxSitesPerOwner: 3, kvDailyLimit: KV_LIMIT });
+
+export const moveSlug = (context: Context, siteId: string, slug: string) =>
+  changeSlug(context, siteId, slug, { kvDailyLimit: KV_LIMIT });
 
 export const exec = (query: string, ...values: unknown[]) =>
   DB.prepare(query)
@@ -33,6 +38,9 @@ export const exec = (query: string, ...values: unknown[]) =>
     .run();
 
 export { DB };
+
+export const used = async () =>
+  (await DB.prepare('select sum(count) as total from kv_writes').first<{ total: number }>())?.total;
 
 export function useSite(slug: string) {
   useDatabase();

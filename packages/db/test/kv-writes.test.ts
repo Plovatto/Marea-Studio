@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createSite, discardSite, isSlugFree, listSites, type Context } from '../src/index.ts';
-import { ana, bia, clock, DAY, DB, site, useDatabase } from './setup.ts';
+import { ana, bia, clock, DAY, site, used, useDatabase } from './setup.ts';
 
 useDatabase();
 
 const createWith = (context: Context, slug: string, kvDailyLimit: number) =>
   createSite(context, { name: slug, slug, site, maxSitesPerOwner: 3, kvDailyLimit });
-
-const used = async () =>
-  (await DB.prepare('select sum(count) as total from kv_writes').first<{ total: number }>())?.total;
 
 describe('address writes', () => {
   it('lets only one of two creations take the last write of the day', async () => {
