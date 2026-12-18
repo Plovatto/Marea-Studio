@@ -1,6 +1,6 @@
 import { MOVABLE_PARTS, sectionSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { offsetScale } from '../src/index.ts';
+import { offsetScale, sideRoom } from '../src/index.ts';
 import styles from '../src/styles.css?raw';
 import { benefits, cta, hero, html } from './fixtures.ts';
 
@@ -72,5 +72,30 @@ describe('moved parts', () => {
     expect(offsetScale(1200)).toBe(1);
     expect(offsetScale(1600)).toBe(1);
     expect(offsetScale(390)).toBeCloseTo(0.325, 6);
+  });
+});
+
+describe('sideways room on every page width', () => {
+  it('keeps a part as wide as the content within the 22 px phone margin', () => {
+    expect(sideRoom(1104, true, 1200)).toEqual({ min: -44, max: 44 });
+  });
+
+  it('gives a narrower centred part the room left on the narrowest phone', () => {
+    expect(sideRoom(300, true, 1200)).toEqual({ min: -76, max: 76 });
+    expect(sideRoom(150, true, 1200)).toEqual({ min: -318, max: 318 });
+  });
+
+  it('measures a left-aligned part from the side margin', () => {
+    expect(sideRoom(300, false, 1200)).toEqual({ min: -44, max: 76 });
+  });
+
+  it('assumes the widest part on pages wider than the one being edited', () => {
+    expect(sideRoom(200, true, 390)).toEqual({ min: -44, max: 44 });
+  });
+
+  it('uses the side margins drawn by the page styles', () => {
+    expect(styles).toContain('padding: var(--mb-pad) 48px;');
+    const phone = styles.slice(styles.indexOf('@container (width < 600px)'));
+    expect(phone.slice(0, phone.indexOf('}'))).toContain('padding-inline: 22px;');
   });
 });

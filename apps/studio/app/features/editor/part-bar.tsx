@@ -138,6 +138,7 @@ export function PartBar({
           onPointerMove={move.controls.onPointerMove}
           onPointerUp={move.controls.onPointerUp}
           onPointerCancel={move.controls.onPointerCancel}
+          onLostPointerCapture={move.controls.onLostPointerCapture}
           onClick={move.controls.onClick}
           onKeyDown={move.controls.onKeyDown}
           onBlur={move.controls.onBlur}

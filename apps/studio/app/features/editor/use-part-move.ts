@@ -1,4 +1,4 @@
-import { offsetScale, paintOffset } from '@marea/blocks';
+import { offsetScale, paintOffset, sideRoom } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Offset, Site } from '@marea/schema';
 import {
@@ -78,6 +78,7 @@ interface MoveControls {
   onPointerMove: (event: PointerEvent<HTMLElement>) => void;
   onPointerUp: (event: PointerEvent<HTMLElement>) => void;
   onPointerCancel: (event: PointerEvent<HTMLElement>) => void;
+  onLostPointerCapture: (event: PointerEvent<HTMLElement>) => void;
   onClick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   onBlur: () => void;
@@ -97,6 +98,18 @@ const shifted = (session: Session): Box => ({
   left: session.anchor.left + (session.current.x - session.start.x) * session.scale,
   top: session.anchor.top + session.current.y - session.start.y,
 });
+
+function stillRect(element: HTMLElement) {
+  if (typeof element.getAnimations !== 'function') return element.getBoundingClientRect();
+  const animations = element.getAnimations();
+  const effects = animations.map((animation) => animation.effect);
+  for (const animation of animations) animation.effect = null;
+  const rect = element.getBoundingClientRect();
+  animations.forEach((animation, index) => {
+    animation.effect = effects[index] ?? null;
+  });
+  return rect;
+}
 
 export function usePartMove({
   frame,
@@ -122,6 +135,7 @@ export function usePartMove({
   useEffect(() => {
     const current = session.current;
     if (!current || (current.key === key && current.start === start)) return;
+    if (current.pointer) dragged.current = true;
     session.current = null;
     setView(null);
     paintOffset(current.element, current.key === key && start ? start : current.start);
@@ -148,12 +162,15 @@ export function usePartMove({
     if (!element || !holder) return null;
     const zoom = host.getBoundingClientRect().width / width || 1;
     const scale = offsetScale(width);
+    const rect = stillRect(element);
+    const centered = holder.getAttribute('data-align') !== 'left';
     const range = moveRange(
       target.start,
-      element.getBoundingClientRect(),
+      rect,
       holder.getBoundingClientRect(),
       zoom,
       scale,
+      sideRoom(rect.width / zoom, centered, width),
     );
     const next: Session = {
       ...target,
@@ -187,7 +204,9 @@ export function usePartMove({
       return;
     }
     paintOffset(current.element, current.start);
-    if (current.keyboard || changed) announce(t(locale, 'partMoveCancelled', { part: name }));
+    if (!keep && (current.keyboard || changed)) {
+      announce(t(locale, 'partMoveCancelled', { part: name }));
+    }
   };
 
   const release = (event: PointerEvent<HTMLElement>) => {
@@ -196,6 +215,12 @@ export function usePartMove({
     if (!current || pointer?.id !== event.pointerId) return undefined;
     current.pointer = undefined;
     return { current, moved: pointer.dragged };
+  };
+
+  const abort = (event: PointerEvent<HTMLElement>) => {
+    if (!release(event)) return;
+    dragged.current = true;
+    finish(false);
   };
 
   const controls: MoveControls = {
@@ -231,9 +256,8 @@ export function usePartMove({
       if (released.moved) finish(true);
       else if (!released.current.keyboard) session.current = null;
     },
-    onPointerCancel: (event) => {
-      if (release(event)) finish(false);
-    },
+    onPointerCancel: abort,
+    onLostPointerCapture: abort,
     onClick: () => {
       if (dragged.current) {
         dragged.current = false;
@@ -255,6 +279,7 @@ export function usePartMove({
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
+        if (current.pointer) dragged.current = true;
         finish(false);
         return;
       }
@@ -264,7 +289,13 @@ export function usePartMove({
       event.preventDefault();
       event.stopPropagation();
       place(current, next);
-      announce(t(locale, 'partMovePosition', { x: current.current.x, y: current.current.y }));
+      const count = new Intl.NumberFormat(locale);
+      announce(
+        t(locale, 'partMovePosition', {
+          x: count.format(current.current.x),
+          y: count.format(current.current.y),
+        }),
+      );
     },
     onBlur: () => {
       if (session.current?.keyboard && !session.current.pointer) finish(true);

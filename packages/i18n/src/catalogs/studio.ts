@@ -462,7 +462,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Segure e arraste',
       partMoveStart:
         'Movendo {part}. Setas movem, Shift com setas move mais longe, Enter confirma, Esc cancela.',
-      partMovePosition: 'Horizontal {x} px, vertical {y} px',
+      partMovePosition: 'Horizontal {x} px, vertical {y} px, em medidas do computador',
       partMoveDone: '{part} mudou de lugar.',
       partMoveCancelled: 'Movimento cancelado: {part}.',
       partReset: 'Voltar ao lugar',
@@ -949,7 +949,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Hold and drag',
       partMoveStart:
         'Moving {part}. Arrows move it, Shift with arrows moves further, Enter confirms, Esc cancels.',
-      partMovePosition: 'Horizontal {x} px, vertical {y} px',
+      partMovePosition: 'Horizontal {x} px, vertical {y} px, in desktop pixels',
       partMoveDone: '{part} moved.',
       partMoveCancelled: 'Move cancelled: {part}.',
       partReset: 'Back to its place',
@@ -1439,7 +1439,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Mantén pulsado y arrastra',
       partMoveStart:
         'Moviendo {part}. Las flechas lo mueven, Shift con flechas lo mueve más lejos, Enter confirma, Esc cancela.',
-      partMovePosition: 'Horizontal {x} px, vertical {y} px',
+      partMovePosition: 'Horizontal {x} px, vertical {y} px, en medidas de escritorio',
       partMoveDone: '{part} cambió de lugar.',
       partMoveCancelled: 'Movimiento cancelado: {part}.',
       partReset: 'Volver a su lugar',
@@ -1929,7 +1929,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Maintenez et faites glisser',
       partMoveStart:
         'Déplacement de {part}. Les flèches le déplacent, Maj avec les flèches va plus loin, Entrée valide, Échap annule.',
-      partMovePosition: 'Horizontal {x} px, vertical {y} px',
+      partMovePosition: 'Horizontal {x} px, vertical {y} px, en pixels d’ordinateur',
       partMoveDone: '{part} a été déplacé.',
       partMoveCancelled: 'Déplacement annulé : {part}.',
       partReset: 'Remettre en place',
@@ -2419,7 +2419,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Gedrückt halten und ziehen',
       partMoveStart:
         '{part} wird verschoben. Pfeiltasten verschieben, Umschalt mit Pfeiltasten verschiebt weiter, Enter bestätigt, Esc bricht ab.',
-      partMovePosition: 'Horizontal {x} px, vertikal {y} px',
+      partMovePosition: 'Horizontal {x} px, vertikal {y} px, in Desktop-Pixeln',
       partMoveDone: '{part} verschoben.',
       partMoveCancelled: 'Verschieben abgebrochen: {part}.',
       partReset: 'Zurück an den Platz',
@@ -2908,7 +2908,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Tieni premuto e trascina',
       partMoveStart:
         'Spostamento di {part}. Le frecce lo spostano, Maiusc con le frecce va più lontano, Invio conferma, Esc annulla.',
-      partMovePosition: 'Orizzontale {x} px, verticale {y} px',
+      partMovePosition: 'Orizzontale {x} px, verticale {y} px, in pixel desktop',
       partMoveDone: '{part} spostato.',
       partMoveCancelled: 'Spostamento annullato: {part}.',
       partReset: 'Rimetti a posto',
@@ -3398,7 +3398,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Vasthouden en slepen',
       partMoveStart:
         '{part} verplaatsen. Pijltjes verplaatsen, Shift met pijltjes gaat verder, Enter bevestigt, Esc annuleert.',
-      partMovePosition: 'Horizontaal {x} px, verticaal {y} px',
+      partMovePosition: 'Horizontaal {x} px, verticaal {y} px, in desktoppixels',
       partMoveDone: '{part} verplaatst.',
       partMoveCancelled: 'Verplaatsen geannuleerd: {part}.',
       partReset: 'Terug naar de plek',
@@ -3886,7 +3886,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Przytrzymaj i przeciągnij',
       partMoveStart:
         'Przesuwanie: {part}. Strzałki przesuwają, Shift ze strzałkami przesuwa dalej, Enter zatwierdza, Esc anuluje.',
-      partMovePosition: 'Poziomo {x} px, pionowo {y} px',
+      partMovePosition: 'Poziomo {x} px, pionowo {y} px, w pikselach komputera',
       partMoveDone: 'Przesunięto: {part}.',
       partMoveCancelled: 'Anulowano przesuwanie: {part}.',
       partReset: 'Przywróć miejsce',
@@ -4373,7 +4373,7 @@ export const studio = defineCatalog({
       partMoveHint: 'Basılı tutup sürükleyin',
       partMoveStart:
         '{part} taşınıyor. Oklar taşır, Shift ile oklar daha uzağa taşır, Enter onaylar, Esc iptal eder.',
-      partMovePosition: 'Yatay {x} px, dikey {y} px',
+      partMovePosition: 'Yatay {x} px, dikey {y} px, masaüstü pikseli olarak',
       partMoveDone: '{part} taşındı.',
       partMoveCancelled: 'Taşıma iptal edildi: {part}.',
       partReset: 'Yerine geri al',
@@ -4860,7 +4860,7 @@ export const studio = defineCatalog({
       partMoveHint: '押したままドラッグ',
       partMoveStart:
         '{part}を移動中。矢印キーで移動、Shift+矢印で大きく移動、Enterで確定、Escで取り消し。',
-      partMovePosition: '横 {x} px、縦 {y} px',
+      partMovePosition: '横 {x} px、縦 {y} px（パソコン基準）',
       partMoveDone: '{part}を移動しました。',
       partMoveCancelled: '移動を取り消しました: {part}。',
       partReset: '元の位置に戻す',
@@ -5347,7 +5347,7 @@ export const studio = defineCatalog({
       partMoveHint: '누른 채로 끌기',
       partMoveStart:
         '{part} 이동 중. 화살표로 이동, Shift+화살표로 더 멀리 이동, Enter로 확정, Esc로 취소.',
-      partMovePosition: '가로 {x}px, 세로 {y}px',
+      partMovePosition: '가로 {x}px, 세로 {y}px (데스크톱 기준)',
       partMoveDone: '{part}을(를) 이동했습니다.',
       partMoveCancelled: '이동 취소: {part}.',
       partReset: '원래 위치로',
@@ -5830,7 +5830,7 @@ export const studio = defineCatalog({
       partMoveNamed: '移动：{part}',
       partMoveHint: '按住并拖动',
       partMoveStart: '正在移动{part}。方向键移动，Shift+方向键移动更远，Enter 确认，Esc 取消。',
-      partMovePosition: '水平 {x} px，垂直 {y} px',
+      partMovePosition: '水平 {x} px，垂直 {y} px（以电脑为准）',
       partMoveDone: '已移动{part}。',
       partMoveCancelled: '已取消移动：{part}。',
       partReset: '恢复原位',

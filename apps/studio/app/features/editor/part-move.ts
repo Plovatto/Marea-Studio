@@ -1,3 +1,4 @@
+import type { Span } from '@marea/blocks';
 import { LIMITS, MOVABLE_PARTS, type Offset } from '@marea/schema';
 import type { Section } from '../../lib/sections.ts';
 import type { PartRef } from './part-edit.ts';
@@ -33,10 +34,18 @@ export const offsetOf = (section: Section, part: string): Offset =>
 
 export const sameOffset = (a: Offset, b: Offset) => a.x === b.x && a.y === b.y;
 
-function axis(at: number, before: number, after: number, scale: number): [number, number] {
-  const low = at + Math.ceil(before / scale);
-  const high = at + Math.floor(after / scale);
-  return [Math.max(-LIMITS.offset, Math.min(at, low)), Math.min(LIMITS.offset, Math.max(at, high))];
+const STORED: Span = { min: -LIMITS.offset, max: LIMITS.offset };
+
+function axis(
+  at: number,
+  before: number,
+  after: number,
+  scale: number,
+  limit: Span,
+): [number, number] {
+  const low = Math.max(at + Math.ceil(before / scale), limit.min, STORED.min);
+  const high = Math.min(at + Math.floor(after / scale), limit.max, STORED.max);
+  return [Math.min(at, low), Math.max(at, high)];
 }
 
 export function moveRange(
@@ -45,18 +54,21 @@ export function moveRange(
   holder: Rect,
   zoom: number,
   scale: number,
+  across: Span = STORED,
 ): MoveRange {
   const [minX, maxX] = axis(
     start.x,
     (holder.left - part.left) / zoom,
     (holder.right - part.right) / zoom,
     scale,
+    across,
   );
   const [minY, maxY] = axis(
     start.y,
     (holder.top - part.top) / zoom,
     (holder.bottom - part.bottom) / zoom,
     1,
+    STORED,
   );
   return { min: { x: minX, y: minY }, max: { x: maxX, y: maxY } };
 }

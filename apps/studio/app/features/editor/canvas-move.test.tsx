@@ -17,6 +17,11 @@ const rect = (left: number, top: number, width: number, height: number): DOMRect
 const SECTION = rect(0, 0, 1200, 600);
 const FRAME = rect(0, 0, 1200, 4000);
 const PART = rect(400, 100, 400, 80);
+const ANIMATED = rect(400, 150, 400, 80);
+
+const animating = (element: Element) =>
+  typeof element.getAnimations === 'function' &&
+  element.getAnimations().some((animation) => animation.effect !== null);
 
 const canvas = () => within(screen.getByTestId('canvas'));
 const heading = () => canvas().getByRole('heading', { level: 1 });
@@ -43,8 +48,13 @@ function drag(from: [number, number], to: [number, number], end = 'pointerUp') {
   fireEvent.pointerDown(button, { button: 0, pointerId: 7, clientX: from[0], clientY: from[1] });
   fireEvent.pointerMove(button, { pointerId: 7, clientX: to[0], clientY: to[1] });
   const during = position(heading());
-  if (end === 'pointerUp') fireEvent.pointerUp(button, { pointerId: 7 });
-  else fireEvent.pointerCancel(button, { pointerId: 7 });
+  if (end === 'pointerUp') {
+    fireEvent.pointerUp(button, { pointerId: 7 });
+    fireEvent.lostPointerCapture(button, { pointerId: 7 });
+    fireEvent.click(button);
+  } else {
+    fireEvent.pointerCancel(button, { pointerId: 7 });
+  }
   return during;
 }
 
@@ -54,7 +64,8 @@ beforeEach(() => {
   errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this.matches('section.mb-section')) return SECTION;
-    return this.matches('[data-testid="frame"]') ? FRAME : PART;
+    if (this.matches('[data-testid="frame"]')) return FRAME;
+    return animating(this) ? ANIMATED : PART;
   });
 });
 
@@ -124,7 +135,19 @@ describe('dragging a part', () => {
 
     drag([0, 0], [5000, -5000]);
 
-    expect(position(heading())).toEqual({ moved: true, x: '400', y: '-100' });
+    expect(position(heading())).toEqual({ moved: true, x: '60', y: '-100' });
+  });
+
+  it('measures the part without the transform of a running animation, and restores it', async () => {
+    await pickTitle();
+    const effect = {};
+    const animation = { effect };
+    Object.assign(heading(), { getAnimations: () => [animation] });
+
+    drag([0, 0], [0, -5000]);
+
+    expect(position(heading())).toEqual({ moved: true, x: '0', y: '-100' });
+    expect(animation.effect).toBe(effect);
   });
 
   it('snaps back to the original place when released within 10 px of it', async () => {
@@ -169,10 +192,41 @@ describe('dragging a part', () => {
 
     fireEvent.keyDown(button, { key: 'Escape' });
     fireEvent.pointerUp(button, { pointerId: 7 });
+    fireEvent.click(button);
 
     expect(position(heading())).toEqual(AT_REST);
     expect(screen.getByRole('toolbar')).toBeTruthy();
+    expect(mover().getAttribute('aria-pressed')).toBe('false');
     expect(announced()).toBe('Movimento cancelado: Título.');
+  });
+
+  it('ends without storing when the pointer capture is lost, and ignores the click after it', async () => {
+    await pickTitle();
+    const button = mover();
+    fireEvent.pointerDown(button, { button: 0, pointerId: 7, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(button, { pointerId: 7, clientX: 80, clientY: 0 });
+
+    fireEvent.lostPointerCapture(button, { pointerId: 7 });
+    fireEvent.click(button);
+
+    expect(position(heading())).toEqual(AT_REST);
+    expect(mover().getAttribute('aria-pressed')).toBe('false');
+    expect(undoButton()).toHaveProperty('disabled', true);
+  });
+
+  it('ignores the click after a drag cancelled from outside while the button is held', async () => {
+    await pickTitle();
+    drag([0, 0], [40, 40]);
+    const button = mover();
+    fireEvent.pointerDown(button, { button: 0, pointerId: 7, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(button, { pointerId: 7, clientX: -20, clientY: 0 });
+
+    fireEvent.click(undoButton());
+    fireEvent.pointerUp(button, { pointerId: 7 });
+    fireEvent.click(mover());
+
+    expect(position(heading())).toEqual(AT_REST);
+    expect(mover().getAttribute('aria-pressed')).toBe('false');
   });
 });
 
@@ -188,7 +242,7 @@ describe('moving with the keyboard', () => {
     );
     await user.keyboard('{ArrowRight}{ArrowRight}{Shift>}{ArrowDown}{/Shift}');
     expect(position(heading())).toEqual({ moved: true, x: '8', y: '40' });
-    expect(announced()).toBe('Horizontal 8 px, vertical 40 px');
+    expect(announced()).toBe('Horizontal 8 px, vertical 40 px, em medidas do computador');
     expect(document.activeElement).toBe(mover());
     expect(undoButton()).toHaveProperty('disabled', true);
     await user.keyboard('{Enter}');
@@ -211,6 +265,17 @@ describe('moving with the keyboard', () => {
     expect(document.activeElement).toBe(mover());
     expect(undoButton()).toHaveProperty('disabled', true);
     expect(announced()).toBe('Movimento cancelado: Título.');
+  });
+
+  it('says nothing about cancelling when move mode ends without a change', async () => {
+    const user = await pickTitle();
+    mover().focus();
+
+    await user.keyboard('{Enter}{Enter}');
+
+    expect(mover().getAttribute('aria-pressed')).toBe('false');
+    expect(announced()).not.toContain('cancelado');
+    expect(undoButton()).toHaveProperty('disabled', true);
   });
 
   it('commits when the focus leaves the control', async () => {

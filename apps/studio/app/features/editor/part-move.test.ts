@@ -90,6 +90,16 @@ describe('keeping the part inside its section', () => {
     });
   });
 
+  it('also keeps the part inside the sideways room shared by every page width', () => {
+    expect(moveRange(ORIGIN, PART, HOLDER, 1, 1, { min: -60, max: 60 })).toEqual({
+      min: { x: -60, y: -100 },
+      max: { x: 60, y: 420 },
+    });
+    const beyond = moveRange({ x: 100, y: 0 }, PART, HOLDER, 1, 1, { min: -60, max: 60 });
+    expect(beyond.min.x).toBe(-60);
+    expect(beyond.max.x).toBe(100);
+  });
+
   it('lets a part that is already outside move back without jumping', () => {
     const outside = { left: 1100, top: 100, right: 1400, bottom: 180 };
     const range = moveRange({ x: 300, y: 0 }, outside, HOLDER, 1, 1);
