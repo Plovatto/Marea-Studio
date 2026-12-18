@@ -2,6 +2,7 @@ import { LIMITS } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite, UnknownSectionError } from '../src/index.ts';
+import styles from '../src/styles.css?raw';
 import { benefits, cta, faq, hero, html, pricing, site, steps } from './fixtures.ts';
 
 const hostile = '<script>x()</script>"><img src=x onerror=x()>';
@@ -399,6 +400,36 @@ describe('section frame', () => {
     const page = html([{ ...hero, divider: shape }, next]);
     expect(page).toContain(`data-divider="${shape}"`);
     expect(page).toContain('fill="#123456"');
+  });
+
+  it.each(['parada', 'zoom', 'paralaxe'] as const)(
+    'draws the %s image under its overlay with light text on a dark base',
+    (effect) => {
+      const photo = {
+        type: 'imagem',
+        imageKey: 'sites/a/img/photo12345.jpg',
+        effect,
+        overlay: 65,
+      } as const;
+      const page = html([
+        { ...hero, divider: 'onda' },
+        { ...cta, background: photo },
+      ]);
+      expect(page).toContain(
+        `<span class="mb-photo" aria-hidden="true" data-effect="${effect}" style="background-image:linear-gradient(rgba(0,0,0,0.65),rgba(0,0,0,0.65)),url(&quot;/_img/photo12345.jpg&quot;)"></span><div class="mb-inner">`,
+      );
+      expect(page).toContain('background:#1B1A1F');
+      expect(page).toContain('fill="#1B1A1F"');
+      expect(page).toContain('--mb-fg:#F7F5F2');
+    },
+  );
+
+  it('keeps the image layer behind the text and still when motion is reduced', () => {
+    expect(styles).toMatch(/\.mb-photo \+ \.mb-inner \{\s*position: relative;/u);
+    const reduced = styles.slice(styles.indexOf('mb-photo-zoom {'));
+    expect(reduced).toMatch(
+      /prefers-reduced-motion: reduce\) \{\s*\.mb-photo\[data-effect='zoom'\] \{\s*animation: none;/u,
+    );
   });
 
   it('draws no divider on the last visible section', () => {

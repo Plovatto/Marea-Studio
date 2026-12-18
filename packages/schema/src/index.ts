@@ -2,6 +2,7 @@ export {
   addressOf,
   hostKey,
   hostRedirect,
+  imagePrefix,
   isReservedSlug,
   publishedKey,
   readHost,
@@ -23,7 +24,14 @@ export {
   type HoverPart,
   type SectionAnimation,
 } from './animation.ts';
-export { color as colorSchema, plainText, type TextRule } from './fields.ts';
+export {
+  color as colorSchema,
+  imageKeysIn,
+  imageName,
+  imageTypeOf,
+  plainText,
+  type TextRule,
+} from './fields.ts';
 export { sectionForm, type FormField, type SectionForm } from './form.ts';
 export * from './enums.ts';
 export * from './font-glyphs.ts';

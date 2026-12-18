@@ -7,11 +7,13 @@ import {
   CURRENCIES,
   DIVIDERS,
   GRADIENT_ANGLES,
+  IMAGE_EFFECTS,
+  IMAGE_OVERLAYS,
   PADDINGS,
   PERIODS,
   SHOW_ON,
 } from './enums.ts';
-import { color, id, line, paragraph, uniqueIds } from './fields.ts';
+import { color, id, imageKey, line, paragraph, uniqueIds } from './fields.ts';
 import { LIMITS } from './limits.ts';
 
 const coordinate = z.int().min(-LIMITS.offset).max(LIMITS.offset);
@@ -33,6 +35,12 @@ const background = z.discriminatedUnion('type', [
     from: color,
     to: color,
     angle: z.literal(GRADIENT_ANGLES),
+  }),
+  z.strictObject({
+    type: z.literal('imagem'),
+    imageKey,
+    effect: z.enum(IMAGE_EFFECTS),
+    overlay: z.literal(IMAGE_OVERLAYS),
   }),
   z.strictObject({ type: z.literal('efeito'), pattern: z.enum(BACKGROUND_PATTERNS) }),
 ]);

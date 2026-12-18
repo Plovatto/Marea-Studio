@@ -48,6 +48,20 @@ describe('draft save', () => {
     type: 'imagem' as const,
     imageKey: imageOf(siteId),
   });
+  const imageSections = (siteId: string) =>
+    site.sections.map((section, index) =>
+      index === 0
+        ? {
+            ...section,
+            background: {
+              type: 'imagem' as const,
+              imageKey: imageOf(siteId),
+              effect: 'parada' as const,
+              overlay: 45 as const,
+            },
+          }
+        : section,
+    );
   const withImages = (siteId: string) => ({
     ...site,
     meta: { ...site.meta, ogImage: imageOf(siteId), favicon: imageOf(siteId) },
@@ -55,6 +69,7 @@ describe('draft save', () => {
       ...site.nav,
       logo: imageLogo(siteId),
     },
+    sections: imageSections(siteId),
   });
 
   it('keeps the images that belong to the same site', async () => {
@@ -70,6 +85,7 @@ describe('draft save', () => {
       { ...site, meta: { ...site.meta, ogImage: imageOf(foreign) } },
       { ...site, meta: { ...site.meta, favicon: imageOf(foreign) } },
       { ...site, nav: { ...site.nav, logo: imageLogo(foreign) } },
+      { ...site, sections: imageSections(foreign) },
     ]) {
       await expect(saveDraft(ana(), current.id, changed, 1)).rejects.toMatchObject({
         code: 'FOREIGN_IMAGE',

@@ -60,6 +60,8 @@ export const siteStoragePrefix = (siteId: string) => `sites/${siteId}/`;
 
 export const publishedKey = (siteId: string) => `${siteStoragePrefix(siteId)}published.json`;
 
+export const imagePrefix = (siteId: string) => `${siteStoragePrefix(siteId)}img/`;
+
 export function slugOfHost(hostname: string, allowLocalhost: boolean): string | undefined {
   const name = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
   const suffixes = allowLocalhost ? [SITE_DOMAIN, 'localhost'] : [SITE_DOMAIN];

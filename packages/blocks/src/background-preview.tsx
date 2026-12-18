@@ -1,5 +1,7 @@
 import type { Site } from '@marea/schema';
+import { use } from 'react';
 import { previewPaint } from './colors.ts';
+import { ImageRoot, imageSrc, photoLayers } from './images.ts';
 
 interface BackgroundPreviewProps {
   background: Site['sections'][number]['background'];
@@ -12,6 +14,8 @@ export function BackgroundPreview({
   theme,
   framed = true,
 }: Readonly<BackgroundPreviewProps>) {
+  const root = use(ImageRoot);
+  const paint = previewPaint(background, theme.pageBg, theme.accent);
   return (
     <span
       className="block"
@@ -19,7 +23,10 @@ export function BackgroundPreview({
         height: framed ? 34 : 30,
         borderRadius: 7,
         border: framed ? '1px solid rgba(0,0,0,.06)' : undefined,
-        background: previewPaint(background, theme.pageBg, theme.accent),
+        background:
+          background.type === 'imagem'
+            ? `${photoLayers(imageSrc(root, background.imageKey), background.overlay)} center/cover no-repeat,${paint}`
+            : paint,
       }}
     />
   );

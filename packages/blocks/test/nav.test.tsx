@@ -104,16 +104,19 @@ describe('top menu logo', () => {
     expect(withNav({ logo: { type: 'ponto', size: 'g', font: 'mao' } })).toContain('mb-logo-dot');
   });
 
-  it('shows only the name for an image logo', () => {
+  it('draws an image logo from the site images with the name as its text', () => {
     const logo: Site['nav']['logo'] = {
       type: 'imagem',
-      imageKey: 'sites/a/logo.png',
+      imageKey: 'sites/a/img/logo123456.png',
       size: 'm',
       font: 'textos',
     };
-    const page = withNav({ logo });
-    expect(page).toContain(site.nav.brand);
-    expect(page).not.toContain('<img');
+    const page = withNav({ logo, brand: hostile });
+    expect(page).toContain(
+      '<img class="mb-logo-img" src="/_img/logo123456.png" alt="&lt;script&gt;',
+    );
+    expect(page).not.toContain('mb-brand-text');
+    expect(page).not.toContain('<script');
   });
 
   it('keeps the longest brand inside a wrapping box', () => {
@@ -216,6 +219,12 @@ const BACKGROUNDS = [
   { type: 'cor' as const, color: '#777777' },
   GRADIENT,
   { ...GRADIENT, from: '#0E6E78', to: '#FFFFFF', angle: 90 as const },
+  {
+    type: 'imagem' as const,
+    imageKey: 'sites/a/img/photo12345.webp',
+    effect: 'parada' as const,
+    overlay: 0 as const,
+  },
 ];
 
 describe('top menu contrast', () => {

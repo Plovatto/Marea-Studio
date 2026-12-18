@@ -2,6 +2,7 @@ import type { Site } from '@marea/schema';
 import { useRef, type ReactNode } from 'react';
 import { sectionPalette } from './colors.ts';
 import { sectionMotion } from './motion.ts';
+import { PhotoLayer } from './photo-layer.tsx';
 import { paletteVariables } from './theme.ts';
 import type { Section } from './types.ts';
 import { usePointerFollow, useReveal } from './use-motion.ts';
@@ -54,6 +55,7 @@ export function SectionFrame({
       data-divider={divider}
       data-selected={selected || undefined}
     >
+      {section.background.type === 'imagem' ? <PhotoLayer background={section.background} /> : null}
       <div className="mb-inner">{children}</div>
       {next && divider ? (
         <svg

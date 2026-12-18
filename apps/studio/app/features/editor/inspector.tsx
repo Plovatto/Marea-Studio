@@ -7,6 +7,7 @@ import type { Section } from '../../lib/sections.ts';
 import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
 import { FormFields } from './form-fields.tsx';
+import type { UploadImage } from './image-upload.ts';
 import { InspectorHeader } from './inspector-header.tsx';
 import { InspectorTabs } from './inspector-tabs.tsx';
 import {
@@ -43,6 +44,7 @@ interface InspectorProps {
   onClose: () => void;
   announce: (message: string) => void;
   flash: (message: string) => void;
+  upload: UploadImage;
 }
 
 const itemName = (item: Item) => {
@@ -64,6 +66,7 @@ export function Inspector({
   onClose,
   announce,
   flash,
+  upload,
 }: Readonly<InspectorProps>) {
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
@@ -216,6 +219,7 @@ export function Inspector({
           change={change}
           onDone={onDone}
           announce={announce}
+          upload={upload}
         />
       ),
     },

@@ -70,6 +70,12 @@ export const setLogoType = (site: Site, type: LogoKind) =>
     return { ...nav, logo: type === 'icone' ? { ...base, icon: logo.icon ?? 'onda' } : base };
   });
 
+export const setLogoImage = (site: Site, imageKey: string) =>
+  editNav(site, ({ logo, ...nav }) => ({
+    ...nav,
+    logo: { type: 'imagem', imageKey, size: logo.size, font: logo.font },
+  }));
+
 export const setAnnouncementOn = (site: Site, on: boolean, fallbackText: string) =>
   editNav(site, ({ announcement, ...nav }) => ({
     ...nav,

@@ -14,6 +14,46 @@
   color: var(--mb-fg);
 }
 
+.mb-photo {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.mb-photo + .mb-inner {
+  position: relative;
+}
+
+.mb-photo[data-effect='zoom'] {
+  animation: mb-photo-zoom 24s ease-in-out infinite alternate;
+}
+
+.mb-photo[data-effect='paralaxe'] {
+  background-attachment: fixed;
+}
+
+@keyframes mb-photo-zoom {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-photo[data-effect='zoom'] {
+    animation: none;
+  }
+
+  .mb-photo[data-effect='paralaxe'] {
+    background-attachment: scroll;
+  }
+}
+
 .mb-section[data-padding='s'] {
   --mb-pad: calc(56px * var(--mb-pad-scale));
 }
@@ -880,6 +920,15 @@ h2.mb-title {
 .mb-logo-icon {
   width: 0.7em;
   height: 0.7em;
+}
+
+.mb-logo-img {
+  display: block;
+  width: auto;
+  max-width: min(220px, 40cqi);
+  height: calc(var(--mb-logo) + 10px);
+  object-fit: contain;
+  object-position: left center;
 }
 
 .mb-logo-dot {

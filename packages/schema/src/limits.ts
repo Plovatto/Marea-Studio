@@ -32,4 +32,8 @@ export const LIMITS = {
   animationDelay: 1500,
   animationStagger: 400,
   offset: 2000,
+  imageBytes: 1024 * 1024,
+  imageSide: 2048,
+  imagesPerSite: 40,
+  siteImageBytes: 20 * 1024 * 1024,
 } as const;
