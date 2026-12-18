@@ -10,6 +10,7 @@ export {
   isSlugFree,
   listSites,
   purgeExpiredSlugs,
+  renameSite,
 } from './repos/sites.ts';
 export {
   assertCanUnpublish,

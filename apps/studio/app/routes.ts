@@ -6,6 +6,7 @@ export default [
   route('sair', 'routes/sign-out.ts'),
   route('idioma', 'routes/language.ts'),
   route('endereco', 'routes/address.ts'),
+  route('renomear/:siteId', 'routes/rename.ts'),
   route('editar/:siteId', 'routes/editor.tsx'),
   route('editar/:siteId/rascunho', 'routes/draft.ts'),
   route('editar/:siteId/publicar', 'routes/publish.ts'),

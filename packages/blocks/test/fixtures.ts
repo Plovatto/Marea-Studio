@@ -20,7 +20,26 @@ export const steps = find('how_it_works');
 export const pricing = find('pricing');
 export const faq = find('faq');
 
+const HEADER = /<header class="mb-header".*?<\/header>/su;
+
 export const html = (sections: Section[], theme: Partial<Site['theme']> = {}) =>
   renderToStaticMarkup(
     renderSite({ ...site, theme: { ...site.theme, ...theme }, sections }, 'pt-BR'),
+  ).replace(HEADER, '');
+
+export const withNav = (
+  nav: Partial<Site['nav']>,
+  sections: Section[] = site.sections,
+  theme: Partial<Site['theme']> = {},
+) =>
+  renderToStaticMarkup(
+    renderSite(
+      {
+        ...site,
+        theme: { ...site.theme, ...theme },
+        nav: { ...site.nav, ...nav },
+        sections,
+      },
+      'pt-BR',
+    ),
   );

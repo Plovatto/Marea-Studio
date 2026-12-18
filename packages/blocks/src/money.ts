@@ -1,9 +1,8 @@
 import type { Site } from '@marea/schema';
-import { blocks, createTranslator, type Locale } from '@marea/i18n';
+import type { Locale } from '@marea/i18n';
+import { translate } from './labels.ts';
 
 type Plan = Extract<Site['sections'][number], { type: 'pricing' }>['items'][number];
-
-const translate = createTranslator(blocks);
 
 const PERIOD_KEYS = { month: 'pricing.perMonth', year: 'pricing.perYear' } as const;
 
