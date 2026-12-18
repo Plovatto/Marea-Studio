@@ -34,10 +34,12 @@ export const SPEEDS = [
 
 export type Speed = (typeof SPEEDS)[number]['id'];
 
-export const speedOf = (duration: number): Speed =>
-  SPEEDS.reduce((best, speed) =>
+export function speedOf(duration: number): Speed | undefined {
+  if (duration === 0) return undefined;
+  return SPEEDS.reduce((best, speed) =>
     Math.abs(speed.duration - duration) < Math.abs(best.duration - duration) ? speed : best,
   ).id;
+}
 
 export const FIRST_DURATION = 700;
 

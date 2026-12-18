@@ -58,19 +58,36 @@ describe('animation tab', () => {
     expect(canvasSection('hero').getAttribute('data-hover-botoes')).toBe('crescer');
   });
 
-  it('opens the fine controls and keeps a slider drag as one undo step', async () => {
+  it('opens the fine controls and makes each slider drag one undo step', async () => {
     const user = await openAnimation();
 
     await user.click(screen.getByRole('button', { name: 'Mais opções' }));
     const duration = screen.getByRole<HTMLInputElement>('slider', { name: 'Duração' });
     fireEvent.change(duration, { target: { value: '1500' } });
     fireEvent.change(duration, { target: { value: '1600' } });
-    fireEvent.focusOut(duration);
+    fireEvent.pointerUp(duration);
+    fireEvent.change(duration, { target: { value: '1800' } });
+    fireEvent.pointerUp(duration);
 
-    expect(duration.getAttribute('aria-valuetext')).toBe('1,6 s');
+    expect(duration.getAttribute('aria-valuetext')).toBe('1,8 s');
+    expect(motion('hero', 'titulo')).toContain('1800ms');
+    await user.click(undo());
     expect(motion('hero', 'titulo')).toContain('1600ms');
     await user.click(undo());
     expect(motion('hero', 'titulo')).toContain('1100ms');
+  });
+
+  it('shows no speed for a still part and keeps the slider and its value in step', async () => {
+    const user = await openAnimation();
+
+    await user.click(screen.getByRole('button', { name: /^Sem animação/ }));
+    await user.click(screen.getByRole('button', { name: 'Mais opções' }));
+
+    const speeds = group('Velocidade').getAllByRole<HTMLInputElement>('radio');
+    expect(speeds.some((speed) => speed.checked)).toBe(false);
+    const duration = screen.getByRole<HTMLInputElement>('slider', { name: 'Duração' });
+    expect(duration.value).toBe('200');
+    expect(duration.getAttribute('aria-valuetext')).toBe('0,2 s');
   });
 
   it('shows the item sequence only for items', async () => {
@@ -82,6 +99,13 @@ describe('animation tab', () => {
 
     expect(screen.getByRole('slider', { name: 'Um item depois do outro' })).toBeTruthy();
     expect(group('Quando o mouse passa por cima').getAllByRole('button')).toHaveLength(6);
+
+    await user.click(radio('Flutuar'));
+    await user.click(
+      group('Quando o mouse passa por cima').getByRole('button', { name: 'Inclinar 3D' }),
+    );
+    expect(motion('benefits', 'itens')).toContain('mb-loop-flutuar');
+    expect(canvasSection('benefits').getAttribute('data-hover-itens')).toBe('inclinar');
   });
 
   it('applies a ready combination to the whole section', async () => {
@@ -133,6 +157,18 @@ describe('animating from the page', () => {
       'true',
     );
     expect(radio('Textos').checked).toBe(true);
+
+    const card = found(
+      document.querySelector<HTMLElement>(
+        '[data-testid="canvas"] section[data-type="benefits"] .mb-item-title',
+      ),
+    );
+    await user.click(card);
+
+    expect(screen.getByRole('tab', { name: 'Animação' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(radio('Cartões / itens').checked).toBe(true);
   });
 });
 

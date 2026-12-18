@@ -3,6 +3,7 @@ interface ChipsProps {
   value: string | undefined;
   options: readonly { readonly value: string; readonly label: string }[];
   wrap?: boolean;
+  showLabel?: boolean;
   none?: string;
   onChange: (value: string | undefined) => void;
 }
@@ -12,12 +13,15 @@ export function Chips({
   value,
   options,
   wrap = false,
+  showLabel = true,
   none,
   onChange,
 }: Readonly<ChipsProps>) {
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-xs font-semibold text-text-2">{label}</legend>
+      <legend className={showLabel ? 'mb-2 text-xs font-semibold text-text-2' : 'sr-only'}>
+        {label}
+      </legend>
       <div className={`flex gap-[5px] ${wrap ? 'flex-wrap' : 'overflow-x-auto pb-0.5'}`}>
         {options.map((option) => {
           const on = option.value === value;

@@ -16,6 +16,8 @@ const TARGETS = [
   ['data-hover-midia', '.mb-visual'],
 ] as const satisfies readonly (readonly [keyof HoverAttributes, string])[];
 
+const FALLBACK_MS = 2000;
+
 const isFollow = (hover: string | undefined): hover is keyof typeof FOLLOW =>
   hover === 'inclinar' || hover === 'magnetico';
 
@@ -37,6 +39,7 @@ export function usePointerFollow(hovers: HoverAttributes) {
       if (element && event.currentTarget.contains(element)) {
         if (last.current !== element) release();
         const box = element.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) return;
         element.style.setProperty(
           '--mb-follow',
           follow(box, event.clientX - box.left, event.clientY - box.top),
@@ -55,18 +58,17 @@ export function useReveal(ref: RefObject<HTMLElement | null>, moving: boolean) {
     const element = ref.current;
     if (!moving || !element || typeof IntersectionObserver === 'undefined') return undefined;
     element.dataset.reveal = 'wait';
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        delete element.dataset.reveal;
-        observer.disconnect();
-      },
-      { rootMargin: '0px 0px -10% 0px' },
-    );
-    observer.observe(element);
-    return () => {
+    const reveal = () => {
+      clearTimeout(fallback);
       observer.disconnect();
       delete element.dataset.reveal;
     };
+    const observer = new IntersectionObserver((entries) => {
+      clearTimeout(fallback);
+      if (entries.some((entry) => entry.isIntersecting)) reveal();
+    });
+    const fallback = setTimeout(reveal, FALLBACK_MS);
+    observer.observe(element);
+    return reveal;
   }, [ref, moving]);
 }

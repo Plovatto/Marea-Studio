@@ -52,10 +52,8 @@ interface SectionView {
   part?: AnimationPart | undefined;
 }
 
-const keptTab = (current: SectionView, sectionId: string, tab: string) =>
-  current.sectionId === sectionId && current.tab === 'animation' && tab !== 'items'
-    ? 'animation'
-    : tab;
+const keptTab = (current: SectionView, tab: string) =>
+  current.tab === 'animation' ? 'animation' : tab;
 
 const viewOf = (
   current: SectionView,
@@ -344,9 +342,7 @@ export function Editor(props: Readonly<EditorProps>) {
               flash={toast.flash}
               onTab={showTab}
               onPick={(sectionId, tab, part) => {
-                setTabFor((current) =>
-                  viewOf(current, sectionId, keptTab(current, sectionId, tab), part),
-                );
+                setTabFor((current) => viewOf(current, sectionId, keptTab(current, tab), part));
               }}
             />
             <Toast message={toast.message} />

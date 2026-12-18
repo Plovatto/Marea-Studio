@@ -1,6 +1,6 @@
 import { presetAnimation, sectionSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { energyFactor, sectionMotion } from '../src/motion.ts';
+import { sectionMotion } from '../src/motion.ts';
 import styles from '../src/styles.css?raw';
 import { benefits, cta, hero, html } from './fixtures.ts';
 
@@ -41,7 +41,6 @@ describe('section motion', () => {
   ])('scales durations with the rhythm %i', (energy, duration) => {
     const motion = motionOf(cta, { titulo: RISE }, energy);
     expect(motion.style['--mb-an-titulo']).toContain(`${String(duration)}ms`);
-    expect(energyFactor(energy)).toBeGreaterThan(0);
   });
 
   it('starts a loop after the entrance, or at once without one', () => {
@@ -74,6 +73,14 @@ describe('section motion', () => {
     expect(page).not.toContain('<script');
   });
 
+  it('marks the parts that glow so the glow and a hover can add up', () => {
+    const motion = motionOf(benefits, {
+      titulo: { ...RISE, loop: 'brilhar' },
+      itens: { ...RISE, loop: 'brilhar', hover: 'brilho', stagger: 0 },
+    });
+    expect(motion.hovers).toEqual({ 'data-hover-itens': 'brilho', 'data-glow': 'titulo itens' });
+  });
+
   it('leaves out the hover that does nothing', () => {
     const motion = motionOf(hero, presetAnimation('hero', 'elegante'));
     expect(motion.hovers).toEqual({ 'data-hover-botoes': 'brilho' });
@@ -100,20 +107,42 @@ describe('motion styles', () => {
     expect(styles.split('var(--mb-follow')).toHaveLength(2);
   });
 
-  it('animates only transform, opacity, filter and clip-path', () => {
-    const frames = styles.slice(styles.indexOf('@keyframes mb-in-surgir'));
-    const properties = new Set(
-      frames
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line.endsWith(';'))
-        .map((line) => line.slice(0, line.indexOf(':'))),
-    );
-    expect([...properties].toSorted((a, b) => a.localeCompare(b))).toEqual([
+  const propertiesOf = (from: string, to?: string) =>
+    [
+      ...new Set(
+        styles
+          .slice(styles.indexOf(from), to ? styles.indexOf(to) : styles.length)
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line.endsWith(';'))
+          .map((line) => line.slice(0, line.indexOf(':'))),
+      ),
+    ].toSorted((a, b) => a.localeCompare(b));
+
+  it('enters with transform, opacity, filter and clip-path only', () => {
+    expect(propertiesOf('@keyframes mb-in-surgir', '@keyframes mb-loop-flutuar')).toEqual([
       'clip-path',
       'filter',
       'opacity',
       'transform',
     ]);
+  });
+
+  it('loops without transform or filter, so a hover on the same part still shows', () => {
+    expect(propertiesOf('@keyframes mb-loop-flutuar')).toEqual([
+      '--mb-glow',
+      '--mb-glow-sat',
+      'opacity',
+      'rotate',
+      'scale',
+      'translate',
+    ]);
+    const hover = blocks('@media (hover: hover) {');
+    expect(hover).toContain('brightness(calc(var(--mb-glow) * 1.14))');
+    expect(hover).toContain("[data-hover-itens='contorno']");
+  });
+
+  it('shows every part when printing', () => {
+    expect(blocks('@media print {')).toContain('animation: none !important');
   });
 });

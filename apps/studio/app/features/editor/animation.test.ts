@@ -118,7 +118,8 @@ describe('rhythm and speed', () => {
   });
 
   it.each([
-    [0, 'fast'],
+    [0, undefined],
+    [200, 'fast'],
     [600, 'fast'],
     [700, 'normal'],
     [1050, 'normal'],

@@ -100,6 +100,17 @@ const COMBO_KEYS = {
 } as const satisfies Record<AnimationCombo, readonly [string, string]>;
 
 const SAMPLE_CURVE = 'cubic-bezier(.2,.7,.2,1)';
+const GLOW = 'brightness(var(--mb-glow)) saturate(var(--mb-glow-sat))';
+const DURATION_MIN = 200;
+const LABEL = 'text-xs font-semibold text-text-2';
+
+function Caption({ text }: Readonly<{ text: string }>) {
+  return (
+    <span aria-hidden="true" className={LABEL}>
+      {text}
+    </span>
+  );
+}
 const SPRING_CURVE = 'cubic-bezier(.34,1.56,.64,1)';
 
 const entranceSample = (entrance: Animation['entrance']) => {
@@ -124,8 +135,8 @@ function Sample({
   return (
     <span className={`grid place-items-center rounded-[7px] bg-s2 ${stage}`}>
       <span
-        className={`block rounded bg-[#0e6e78] motion-reduce:animate-none! ${dot} ${animation ? '' : 'opacity-50'}`}
-        style={animation ? { animation } : undefined}
+        className={`block rounded bg-action motion-reduce:animate-none! ${dot} ${animation ? '' : 'opacity-50'}`}
+        style={animation ? { animation, filter: GLOW } : undefined}
       />
     </span>
   );
@@ -139,14 +150,24 @@ interface SliderProps {
   step: number;
   shown: string;
   onChange: (value: number) => void;
+  onCommit: () => void;
 }
 
-function Slider({ label, value, min, max, step, shown, onChange }: Readonly<SliderProps>) {
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  shown,
+  onChange,
+  onCommit,
+}: Readonly<SliderProps>) {
   const id = useId();
   return (
     <div className="flex flex-col gap-[5px]">
       <div className="flex justify-between text-xs">
-        <label htmlFor={id} className="font-semibold text-text-2">
+        <label htmlFor={id} className={LABEL}>
           {label}
         </label>
         <span aria-hidden="true" className="text-muted tabular-nums">
@@ -164,7 +185,8 @@ function Slider({ label, value, min, max, step, shown, onChange }: Readonly<Slid
         onChange={(event) => {
           onChange(Number(event.target.value));
         }}
-        className="m-0 w-full accent-[#0e6e78]"
+        onPointerUp={onCommit}
+        className="m-0 w-full accent-action"
       />
     </div>
   );
@@ -205,6 +227,7 @@ export function AnimationPanel({
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     }).format(value / 1000);
+  const duration = Math.max(current.duration, DURATION_MIN);
   const millis = (value: number) =>
     new Intl.NumberFormat(locale, { style: 'unit', unit: 'millisecond' }).format(value);
 
@@ -223,17 +246,17 @@ export function AnimationPanel({
 
   return (
     <div className={PANEL} onBlur={onDone}>
+      <Caption text={t(locale, 'animPartLabel')} />
       <Segmented<AnimationPart>
-        showLabel
         label={t(locale, 'animPartLabel')}
         value={part}
         options={parts.map((value) => ({ value, label: t(locale, PART_KEYS[value]) }))}
         onChange={onPart}
       />
       <p className="-mt-2 text-xs text-muted">{t(locale, 'animPartHint')}</p>
+      <Caption text={t(locale, 'animEntrance', { part: partLabel })} />
       <ChoiceGrid<Animation['entrance']>
         look="entrance"
-        showLabel
         label={t(locale, 'animEntrance', { part: partLabel })}
         value={current.entrance}
         options={ENTRANCES.map((entrance) => ({
@@ -252,10 +275,10 @@ export function AnimationPanel({
           edit({ entrance: 'nenhuma' });
         }}
       />
-      <Segmented
-        showLabel
+      <Caption text={t(locale, 'animSpeed')} />
+      <Segmented<Speed | ''>
         label={t(locale, 'animSpeed')}
-        value={speedOf(current.duration)}
+        value={speedOf(current.duration) ?? ''}
         options={SPEEDS.map((speed) => ({
           value: speed.id,
           label: t(locale, SPEED_KEYS[speed.id]),
@@ -265,9 +288,9 @@ export function AnimationPanel({
           if (speed) edit({ duration: speed.duration });
         }}
       />
+      <Caption text={t(locale, 'animAfter')} />
       <ChoiceGrid<Animation['loop']>
         look="loop"
-        showLabel
         label={t(locale, 'animAfter')}
         value={current.loop}
         options={LOOPS.map((loop) => ({
@@ -283,17 +306,21 @@ export function AnimationPanel({
         }}
       />
       {hovers.length > 0 ? (
-        <Chips
-          wrap
-          none="nenhum"
-          label={t(locale, 'animHover')}
-          value={current.hover}
-          options={hovers.map((hover) => ({ value: hover, label: t(locale, HOVER_KEYS[hover]) }))}
-          onChange={(value) => {
-            const hover = hovers.find((entry) => entry === value) ?? 'nenhum';
-            edit({ hover });
-          }}
-        />
+        <>
+          <Caption text={t(locale, 'animHover')} />
+          <Chips
+            wrap
+            showLabel={false}
+            none="nenhum"
+            label={t(locale, 'animHover')}
+            value={current.hover}
+            options={hovers.map((hover) => ({ value: hover, label: t(locale, HOVER_KEYS[hover]) }))}
+            onChange={(value) => {
+              const hover = hovers.find((entry) => entry === value) ?? 'nenhum';
+              edit({ hover });
+            }}
+          />
+        </>
       ) : null}
       <div className="grid gap-4">
         <button
@@ -322,8 +349,8 @@ export function AnimationPanel({
         </button>
         {more ? (
           <div id={moreId} className="grid gap-4">
+            <Caption text={t(locale, 'animEasing')} />
             <Segmented<Animation['easing']>
-              showLabel
               label={t(locale, 'animEasing')}
               value={current.easing}
               options={EASINGS.map((easing) => ({
@@ -336,14 +363,15 @@ export function AnimationPanel({
             />
             <Slider
               label={t(locale, 'animDuration')}
-              min={200}
+              min={DURATION_MIN}
               max={LIMITS.animationDuration}
               step={50}
-              value={current.duration}
-              shown={seconds(current.duration, 1)}
-              onChange={(duration) => {
-                edit({ duration }, 'duration');
+              value={duration}
+              shown={seconds(duration, 1)}
+              onChange={(value) => {
+                edit({ duration: value }, 'duration');
               }}
+              onCommit={onDone}
             />
             <Slider
               label={t(locale, 'animDelay')}
@@ -355,6 +383,7 @@ export function AnimationPanel({
               onChange={(delay) => {
                 edit({ delay }, 'delay');
               }}
+              onCommit={onDone}
             />
             {current.stagger === undefined ? null : (
               <Slider
@@ -367,15 +396,15 @@ export function AnimationPanel({
                 onChange={(stagger) => {
                   edit({ stagger }, 'stagger');
                 }}
+                onCommit={onDone}
               />
             )}
           </div>
         ) : null}
       </div>
+      <Caption text={t(locale, 'animCombos')} />
       <fieldset>
-        <legend className="mb-2.5 text-xs font-semibold text-text-2">
-          {t(locale, 'animCombos')}
-        </legend>
+        <legend className="sr-only">{t(locale, 'animCombos')}</legend>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-1.5">
           {ANIMATION_COMBOS.map((combo) => {
             const [name, hint] = COMBO_KEYS[combo];
@@ -400,7 +429,7 @@ export function AnimationPanel({
         <button
           type="button"
           onClick={replay}
-          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] border-0 bg-[#0e6e78] text-[13px] font-semibold text-[#fffffe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] border-0 bg-action text-[13px] font-semibold text-on-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M7 5v14l12-7L7 5Z" />

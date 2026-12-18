@@ -13,7 +13,7 @@ const LEAD_DELAY = 120;
 const SPIN_SECONDS = 14;
 const LOOP_SECONDS = 3.6;
 
-export const energyFactor = (energy: Site['theme']['energy']) => 1.45 - (energy / 100) * 0.9;
+const energyFactor = (energy: Site['theme']['energy']) => 1.45 - (energy / 100) * 0.9;
 
 interface Track {
   run: string;
@@ -49,7 +49,7 @@ const PARTS = [
 
 const HOVER_PARTS = ['itens', 'botoes', 'midia'] as const satisfies readonly HoverPart[];
 
-export type HoverAttributes = Partial<Record<`data-hover-${HoverPart}`, string>>;
+export type HoverAttributes = Partial<Record<`data-hover-${HoverPart}` | 'data-glow', string>>;
 
 interface SectionMotion {
   style: Variables;
@@ -80,5 +80,7 @@ export function sectionMotion(section: Section, energy: Site['theme']['energy'])
     const hover = animation[part]?.hover;
     if (hover && hover !== 'nenhum') hovers[`data-hover-${part}`] = hover;
   }
+  const glowing = PARTS.filter((part) => animation[part]?.loop === 'brilhar');
+  if (glowing.length > 0) hovers['data-glow'] = glowing.join(' ');
   return { style, hovers, moving };
 }
