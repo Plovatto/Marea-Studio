@@ -22,28 +22,46 @@ const line = (width: string, opacity: number) => ({
   background: 'currentColor',
 });
 
-export function StylePreview({ theme, part }: Readonly<{ theme: Theme; part: 'button' | 'card' }>) {
+const button = (theme: Theme, label: string) => (
+  <span
+    className="mb-button"
+    data-style={theme.button}
+    data-size={theme.buttonSize}
+    data-upper={theme.buttonUpper}
+  >
+    {label}
+  </span>
+);
+
+const PARTS = {
+  button: (theme: Theme) => button(theme, 'Aa'),
+  card: (theme: Theme) => (
+    <span className="mb-card" data-style={theme.card} style={{ width: '100%', padding: 16 }}>
+      <span style={line('66%', 1)} />
+      <span style={line('100%', 0.4)} />
+    </span>
+  ),
+  page: (theme: Theme) => (
+    <>
+      <span className="mb-title" style={{ fontSize: 28 }}>
+        Aa
+      </span>
+      {button(theme, '→')}
+    </>
+  ),
+};
+
+export function StylePreview({
+  theme,
+  part,
+}: Readonly<{ theme: Theme; part: keyof typeof PARTS }>) {
   const palette = pagePalette(theme.pageBg, theme.accent);
   return (
     <span
       className="mb-site"
       style={{ ...FRAME, ...themeVariables(theme), ...paletteVariables(palette) }}
     >
-      {part === 'button' ? (
-        <span
-          className="mb-button"
-          data-style={theme.button}
-          data-size={theme.buttonSize}
-          data-upper={theme.buttonUpper}
-        >
-          Aa
-        </span>
-      ) : (
-        <span className="mb-card" data-style={theme.card} style={{ width: '100%', padding: 16 }}>
-          <span style={line('66%', 1)} />
-          <span style={line('100%', 0.4)} />
-        </span>
-      )}
+      {PARTS[part](theme)}
     </span>
   );
 }

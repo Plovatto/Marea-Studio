@@ -4,10 +4,23 @@ import { BUTTON_STYLES, CARD_STYLES, RADII, SIZES, type Site } from '@marea/sche
 import { Checkbox, ChoiceGrid, ColorInput, Select } from '@marea/ui';
 import type { ReactNode } from 'react';
 import { FontFields } from './font-fields.tsx';
+import { matchingReadyStyle, READY_STYLES, type ReadyStyleId } from './ready-styles.ts';
 
 const t = createTranslator(studio);
 
 type Theme = Site['theme'];
+
+const READY_STYLE_KEYS = {
+  marea: 'styleMarea',
+  elegantNight: 'styleElegantNight',
+  paperInk: 'stylePaperInk',
+  tech: 'styleTech',
+  sweet: 'styleSweet',
+  minimal: 'styleMinimal',
+  nature: 'styleNature',
+  impact: 'styleImpact',
+  luxury: 'styleLuxury',
+} as const satisfies Record<ReadyStyleId, string>;
 
 const COLORS = [
   ['pageBg', 'colorPage'],
@@ -58,6 +71,7 @@ interface AppearancePanelProps {
   theme: Theme;
   i18n: Site['i18n'];
   onChange: <Key extends keyof Theme>(key: Key, value: Theme[Key], editing?: string) => void;
+  onReadyStyle: (id: ReadyStyleId) => void;
   onDone: () => void;
 }
 
@@ -75,10 +89,25 @@ export function AppearancePanel({
   theme,
   i18n,
   onChange,
+  onReadyStyle,
   onDone,
 }: Readonly<AppearancePanelProps>) {
   return (
     <div className="grid content-start gap-6" onBlur={onDone}>
+      <ChoiceGrid<ReadyStyleId | ''>
+        label={t(locale, 'readyStyles')}
+        value={matchingReadyStyle(theme) ?? ''}
+        options={READY_STYLES.map((entry) => ({
+          value: entry.id,
+          label: t(locale, READY_STYLE_KEYS[entry.id]),
+          preview: (
+            <StylePreview part="page" theme={{ ...theme, ...entry.theme, buttonSize: 'p' }} />
+          ),
+        }))}
+        onChange={(value) => {
+          if (value) onReadyStyle(value);
+        }}
+      />
       <Group title={t(locale, 'groupColors')}>
         {COLORS.map(([key, label]) => (
           <ColorInput
