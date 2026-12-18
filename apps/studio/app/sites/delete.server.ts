@@ -36,6 +36,14 @@ async function emptyStorage(siteId: string) {
   return false;
 }
 
+async function releaseHosts(siteId: string, slugs: string[]) {
+  const { SITE_HOSTS } = appEnv();
+  for (const slug of slugs) {
+    const key = hostKey(addressOf(slug));
+    if ((await SITE_HOSTS.get(key)) === siteId) await SITE_HOSTS.delete(key);
+  }
+}
+
 export async function deleteFromRequest(
   request: Request,
   userId: string,
@@ -49,11 +57,9 @@ export async function deleteFromRequest(
     const begun = await beginDeletion(context, siteId, data.confirm);
     if (begun.state === 'ready') {
       if (!(await emptyStorage(siteId))) return Response.json({ deleted: false }, { status: 202 });
-      for (const slug of begun.slugs) {
-        await appEnv().SITE_HOSTS.delete(hostKey(addressOf(slug)));
-      }
       await finishDeletion(context, siteId);
     }
+    await releaseHosts(siteId, begun.slugs);
     return Response.json({ deleted: true });
   } catch (error) {
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;

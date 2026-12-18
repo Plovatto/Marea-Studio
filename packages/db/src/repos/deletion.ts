@@ -1,5 +1,5 @@
 import { addressOf } from '@marea/schema';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { consumeDailyLimit } from '../auth.ts';
 import { batch, ownedSite, type Context } from '../context.ts';
 import { DbError } from '../errors.ts';
@@ -29,8 +29,8 @@ function confirms(site: { slug: string; name: string }, confirmation: string) {
   return [site.slug, addressOf(site.slug), site.name.trim().toLowerCase()].includes(typed);
 }
 
-async function alreadyDeleted(context: Context, siteId: string) {
-  const row = await context.db
+function reservedSlugsOf(context: Context, siteId: string) {
+  return context.db
     .select({ slug: deletedSlugs.slug })
     .from(deletedSlugs)
     .where(
@@ -39,16 +39,15 @@ async function alreadyDeleted(context: Context, siteId: string) {
         eq(deletedSlugs.ownerUserId, context.userId),
         gt(deletedSlugs.reservedUntil, context.now()),
       ),
-    )
-    .get();
-  return row !== undefined;
+    );
 }
 
 export async function beginDeletion(context: Context, siteId: string, confirmation: string) {
   const site = await context.db.select().from(sites).where(ownedSite(context, siteId)).get();
   if (!site) {
-    if (await alreadyDeleted(context, siteId)) return { state: 'gone' as const };
-    throw new DbError('NOT_FOUND');
+    const reserved = await reservedSlugsOf(context, siteId);
+    if (reserved.length === 0) throw new DbError('NOT_FOUND');
+    return { state: 'gone' as const, slugs: reserved.map((row) => row.slug) };
   }
   if (!confirms(site, confirmation)) throw new DbError('DELETE_CONFIRMATION_MISMATCH');
   const allowed = await consumeDailyLimit(context.d1, {
@@ -60,7 +59,12 @@ export async function beginDeletion(context: Context, siteId: string, confirmati
   const rows = await context.db
     .select({ slug: siteSlugs.slug })
     .from(siteSlugs)
-    .where(eq(siteSlugs.siteId, siteId));
+    .where(
+      and(
+        eq(siteSlugs.siteId, siteId),
+        or(isNull(siteSlugs.releasedAt), gt(siteSlugs.releasedAt, context.now())),
+      ),
+    );
   return { state: 'ready' as const, slugs: rows.map((row) => row.slug) };
 }
 

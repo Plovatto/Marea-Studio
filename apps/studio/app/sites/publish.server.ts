@@ -65,6 +65,17 @@ async function upload(siteId: string, version: number, json: string) {
   await BUCKET.put(publishedKey(siteId), json, options);
 }
 
+async function markLiveOrDiscard(context: Context, siteId: string, version: number) {
+  try {
+    await markVersionLive(context, siteId, version);
+  } catch (error) {
+    if (error instanceof DbError && error.code === 'NOT_FOUND') {
+      await appEnv().BUCKET.delete([versionKey(siteId, version), publishedKey(siteId)]);
+    }
+    throw error;
+  }
+}
+
 async function publish(context: Context, siteId: string, rev: number) {
   const draft = await readDraft(context, siteId);
   if (draft.rev !== rev) return refuse(409, 'draft.conflict');
@@ -85,7 +96,7 @@ async function publish(context: Context, siteId: string, rev: number) {
   } else {
     const { version } = await reserveVersion(context, siteId, rev, hash);
     await upload(siteId, version, json);
-    await markVersionLive(context, siteId, version);
+    await markLiveOrDiscard(context, siteId, version);
     await removeOldVersion(siteId, version);
   }
   return Response.json({ published: true });

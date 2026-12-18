@@ -88,8 +88,9 @@ describe('deleting a site', () => {
   it('repeats without effect or error, and without spending the daily cap', async () => {
     await remove();
 
-    await expect(beginDeletion(ana(), current.id, 'loja')).resolves.toEqual({ state: 'gone' });
-    await expect(beginDeletion(ana(), current.id, 'anything')).resolves.toEqual({ state: 'gone' });
+    const gone = { state: 'gone', slugs: ['loja'] };
+    await expect(beginDeletion(ana(), current.id, 'loja')).resolves.toEqual(gone);
+    await expect(beginDeletion(ana(), current.id, 'anything')).resolves.toEqual(gone);
     await finishDeletion(ana(), current.id);
 
     expect(await count('deleted_slugs')).toBe(1);
@@ -196,6 +197,16 @@ describe('address reservation after deleting', () => {
     expect(slugs).toEqual(['loja', 'nova']);
     expect(await DB.prepare('select slug from deleted_slugs').all()).toMatchObject({
       results: [{ slug: 'nova' }],
+    });
+  });
+
+  it('leaves out old addresses that are free to claim again', async () => {
+    await changeSlug(ana(), current.id, 'nova');
+    clock.now = START + 30 * DAY;
+
+    await expect(beginDeletion(ana(), current.id, 'nova')).resolves.toEqual({
+      state: 'ready',
+      slugs: ['nova'],
     });
   });
 

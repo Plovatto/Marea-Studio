@@ -113,6 +113,37 @@ describe('deleting a site', () => {
     expect(await rows('sites')).toBe(0);
   });
 
+  it('leaves a host key that points to another site alone', async () => {
+    const { cookie, id } = await owner();
+    await DB.prepare(
+      "insert into site_slugs (slug, site_id, kind, released_at) values ('old', ?, 'previous', 1)",
+    )
+      .bind(id)
+      .run();
+    await SITE_HOSTS.put('host:old.plovatto.dev', 'someone-else');
+    await SITE_HOSTS.put('host:loja.plovatto.dev', 'taken-over');
+
+    expect((await remove(id, cookie)).status).toBe(200);
+
+    expect(await SITE_HOSTS.get('host:old.plovatto.dev')).toBe('someone-else');
+    expect(await SITE_HOSTS.get('host:loja.plovatto.dev')).toBe('taken-over');
+  });
+
+  it('discards what a publication uploaded while the site was being deleted', async () => {
+    const { cookie, id } = await owner();
+    const put = BUCKET.put.bind(BUCKET);
+    vi.spyOn(BUCKET, 'put').mockImplementation(async (...args: Parameters<R2Bucket['put']>) => {
+      await DB.prepare('delete from sites where id = ?').bind(id).run();
+      return put(...args);
+    });
+    silenceErrors();
+
+    const response = await publish(id, cookie);
+
+    expect(response.status).toBe(404);
+    expect(await keysOf(`sites/${id}/`)).toEqual([]);
+  });
+
   it('repeats without error, effect or a second host deletion', async () => {
     const { cookie, id } = await owner();
     await remove(id, cookie);
@@ -251,7 +282,7 @@ describe('deleting a site: failures and retry', () => {
     expect(await rows('sites')).toBe(0);
   });
 
-  it('finishes on retry after the host mapping failed', async () => {
+  it('finishes the host mapping on retry after it failed once the site was gone', async () => {
     const { cookie, id } = await owner();
     await publish(id, cookie);
     vi.spyOn(SITE_HOSTS, 'delete').mockRejectedValueOnce(new Error('kv'));
@@ -261,10 +292,11 @@ describe('deleting a site: failures and retry', () => {
 
     expect(failed.status).toBe(500);
     expect(await keysOf(`sites/${id}/`)).toEqual([]);
-    expect(await rows('sites')).toBe(1);
+    expect(await rows('sites')).toBe(0);
+    expect(await rows('deleted_slugs')).toBe(1);
+    expect(await SITE_HOSTS.get('host:loja.plovatto.dev')).toBe(id);
     expect((await remove(id, cookie)).status).toBe(200);
     expect(await SITE_HOSTS.get('host:loja.plovatto.dev')).toBeNull();
-    expect(await rows('sites')).toBe(0);
   });
 
   it('finishes on retry after the database failed, leaving nothing half deleted', async () => {
@@ -283,9 +315,11 @@ describe('deleting a site: failures and retry', () => {
     expect(await rows('site_drafts')).toBe(1);
     expect(await rows('site_versions')).toBe(1);
     expect(await rows('deleted_slugs')).toBe(0);
+    expect(await SITE_HOSTS.get('host:loja.plovatto.dev')).toBe(id);
     expect((await remove(id, cookie)).status).toBe(200);
     expect(await rows('sites')).toBe(0);
     expect(await rows('deleted_slugs')).toBe(1);
+    expect(await SITE_HOSTS.get('host:loja.plovatto.dev')).toBeNull();
   });
 });
 
