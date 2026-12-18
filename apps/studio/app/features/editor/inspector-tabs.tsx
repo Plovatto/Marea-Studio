@@ -31,7 +31,7 @@ export function InspectorTabs({
 
   return (
     <>
-      <div className="sticky -top-4 z-[3] -mx-4 -mt-4 mb-4 border-b border-line bg-panel/90 backdrop-blur-[8px]">
+      <div className="sticky -top-4 z-[3] -mx-4 -mt-4 mb-4 border-b border-line bg-panel/94 backdrop-blur-[8px]">
         {header}
         <div
           ref={list}
