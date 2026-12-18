@@ -1,13 +1,23 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite, type EditorView } from '../src/index.ts';
-import { benefits, faq, hero, pricing, site } from './fixtures.ts';
+import {
+  benefits,
+  cardFan,
+  cardStack,
+  carousel,
+  faq,
+  hero,
+  pricing,
+  site,
+  tiltCards,
+} from './fixtures.ts';
 
 const EDITOR_ATTRIBUTES =
   / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex|aria-describedby)="[^"]*"/g;
 
 const BLOCK_TAB_STOPS =
-  /(class="(?:mb-items mb-deck|mb-items mb-fan|mb-carousel)"(?: role="region")?) tabindex="0"/g;
+  /(class="(?:mb-items mb-deck|mb-items mb-fan|mb-carousel)"(?: role="(?:region|group)")?) tabindex="0"/g;
 
 const published = () => renderToStaticMarkup(renderSite(site, 'pt-BR'));
 
@@ -54,6 +64,29 @@ describe('editor marks', () => {
     );
     expect(plan).toContain(`data-field="button.text" data-item="${firstPlan?.id ?? ''}"`);
     expect(plan).not.toMatch(/data-field="name"[^>]*data-part/);
+  });
+
+  it('marks the card texts of the four interactive blocks', () => {
+    const page = draw();
+    const cards = [tiltCards, cardFan, carousel] as const;
+    for (const section of cards) {
+      const first = section.items[0]?.id ?? '';
+      expect(sectionOf(page, section.id)).toContain(`data-field="title" data-item="${first}"`);
+      expect(sectionOf(page, section.id)).toContain(`data-field="text" data-item="${first}"`);
+    }
+    const quote = cardStack.items[0]?.id ?? '';
+    expect(sectionOf(page, cardStack.id)).toContain(`data-field="text" data-item="${quote}"`);
+    expect(sectionOf(page, cardStack.id)).toContain(`data-field="author" data-item="${quote}"`);
+  });
+
+  it('makes the stack, fan and carousel tab stops only in the selected section', () => {
+    const stops = (page: string) => page.match(BLOCK_TAB_STOPS) ?? [];
+    expect(stops(draw())).toHaveLength(0);
+    for (const section of [cardStack, cardFan, carousel]) {
+      const page = draw({ selectedId: section.id });
+      expect(stops(sectionOf(page, section.id))).toHaveLength(1);
+      expect(stops(page)).toHaveLength(1);
+    }
   });
 
   it('marks the question and answer of each faq item', () => {

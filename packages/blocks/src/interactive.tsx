@@ -5,9 +5,13 @@ import type { Section } from './types.ts';
 
 type InteractiveSection = Extract<Section, { type: 'card_stack' | 'card_fan' | 'carousel' }>;
 
-export const regionProps = (section: InteractiveSection, role: string) => ({
+export const regionProps = (
+  section: InteractiveSection,
+  role: string,
+  tabIndex: number | undefined,
+) => ({
   role: 'region',
-  tabIndex: 0,
+  tabIndex,
   'aria-roledescription': role,
   'aria-label': section.content.title?.length ? section.content.title : role,
 });

@@ -3,7 +3,7 @@ import example from '../examples/basic-site.json' with { type: 'json' };
 import {
   ANIMATION_PARTS,
   LIMITS,
-  OWN_ITEM_MOTION,
+  ITEM_MOTION,
   presetAnimation,
   sectionForm,
   sectionSchema,
@@ -99,7 +99,24 @@ describe('interactive sections', () => {
     ]);
   });
 
-  it('lists the sections whose items move on their own', () => {
-    expect(OWN_ITEM_MOTION).toEqual(['tilt_cards', 'card_stack', 'card_fan']);
+  it('stores no item hover where the cards move on their own, and no sequence for whole decks', () => {
+    expect(ITEM_MOTION).toMatchObject({
+      tilt_cards: 'sequence',
+      card_stack: 'whole',
+      card_fan: 'whole',
+      carousel: 'full',
+    });
+    const itemsOf = (type: Type) => presetAnimation(type, 'divertido').itens;
+    expect(itemsOf('carousel')).toMatchObject({ hover: 'inclinar', stagger: 100 });
+    expect(itemsOf('tilt_cards')).toMatchObject({ stagger: 100 });
+    expect(itemsOf('tilt_cards')).not.toHaveProperty('hover');
+    for (const type of ['card_stack', 'card_fan'] as const) {
+      expect(itemsOf(type)).not.toHaveProperty('hover');
+      expect(itemsOf(type)).not.toHaveProperty('stagger');
+      const animation = { itens: { ...itemsOf(type), stagger: 100 } };
+      expect(valid({ ...sectionOf(type), animation })).toBe(false);
+    }
+    const hovering = { itens: { ...itemsOf('tilt_cards'), hover: 'elevar' } };
+    expect(valid({ ...sectionOf('tilt_cards'), animation: hovering })).toBe(false);
   });
 });

@@ -1,9 +1,22 @@
-import { useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 
 const CLICK_SLOP = 3;
 
+export const DRAGGED = '[data-dragged]';
+
 export const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function useTimeout() {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const pending = timer;
+    return () => {
+      clearTimeout(pending.current);
+    };
+  }, []);
+  return timer;
+}
 
 interface DragSteps {
   start: (element: HTMLElement) => void;
@@ -46,6 +59,7 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
         scale: width > 0 ? element.getBoundingClientRect().width / width : 1,
       };
       moved.current = false;
+      delete element.dataset.dragged;
       steps.start(element);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
@@ -58,15 +72,17 @@ export function useDrag(steps: DragSteps, accepts: (event: PointerEvent) => bool
       if (!moved.current) {
         if (Math.hypot(...distance) <= CLICK_SLOP) return;
         moved.current = true;
+        event.currentTarget.dataset.dragged = '';
         event.currentTarget.setPointerCapture(event.pointerId);
       }
       steps.move(event.currentTarget, ...distance);
     },
     onPointerUp: finish,
     onPointerCancel: finish,
-    onClickCapture: (event: MouseEvent) => {
+    onClickCapture: (event: MouseEvent<HTMLElement>) => {
       if (!moved.current) return;
       moved.current = false;
+      delete event.currentTarget.dataset.dragged;
       event.stopPropagation();
     },
   };

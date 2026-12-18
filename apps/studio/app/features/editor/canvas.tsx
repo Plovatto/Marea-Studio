@@ -1,4 +1,4 @@
-import { renderSite, type EditorView } from '@marea/blocks';
+import { DRAGGED, renderSite, type EditorView } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { AnimationPart, Site } from '@marea/schema';
 import {
@@ -228,6 +228,13 @@ export function Canvas({
     pointer.current = false;
     const target = event.target as Element;
     if (target.closest('[data-edit-ui]')) return;
+    const dragged = target.closest<HTMLElement>(DRAGGED);
+    if (dragged) {
+      delete dragged.dataset.dragged;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     event.preventDefault();
     const sectionElement = target.closest('section.mb-section');
     const id = sectionElement?.id ?? (target.closest('header.mb-header') ? NAV_ID : null);

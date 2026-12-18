@@ -1,7 +1,7 @@
 import { presetAnimation, sectionSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { depthOf } from '../src/card-deck.tsx';
-import { fanOffset } from '../src/card-fan.tsx';
+import { FAN_EDGE, FAN_SIZES, fanHalf, fanOffset, fanReach } from '../src/card-fan.tsx';
 import { artShade, nearestCard, stepCard } from '../src/carousel.tsx';
 import { contrast, mix, sectionPalette } from '../src/colors.ts';
 import styles from '../src/styles.css?raw';
@@ -53,7 +53,7 @@ describe('card stack', () => {
     expect(page).toContain(`aria-label="${cardStack.content.title ?? ''}"`);
     expect(page.match(/ inert=""/gu)).toHaveLength(cardStack.items.length - 1);
     expect(page).toContain('data-depth="0"');
-    expect(page).toContain('Arraste o cartão para o lado ←  →');
+    expect(page).toContain('Arraste o cartão para o lado ou use as setas ←  →');
     expect(page).toContain('aria-live="polite"');
   });
 
@@ -93,10 +93,49 @@ describe('card fan', () => {
     expect([0, 1, 2].map((index) => fanOffset(index, 3))).toEqual([-1, 0, 1]);
     expect(fanOffset(0, 1)).toBe(0);
     const page = html([cardFan]);
-    expect(page).toContain('--mb-gaps:2');
+    expect(page).toContain('--mb-half:1;--mb-reach:');
     expect(page).toContain('--mb-off:-1');
-    expect(page).toContain('aria-label="Leque de cartas"');
-    expect(page).toContain('Passe o mouse para abrir as cartas');
+    expect(page).toContain('role="group" tabindex="0" aria-label="Leque de cartas"');
+    expect(page).toContain('Toque ou passe o mouse para abrir as cartas');
+  });
+
+  it('keeps the open fan, rotation included, inside the screen at every width', () => {
+    const fits = (
+      width: number,
+      count: number,
+      size: (typeof FAN_SIZES)[keyof typeof FAN_SIZES],
+    ) => {
+      const reach = fanReach(count, size);
+      const room = width / 2 - reach - FAN_EDGE;
+      const spread = Math.max(0, Math.min(size.step, room / fanHalf(count)));
+      return { room, extent: ((count - 1) / 2) * spread + reach };
+    };
+    for (const count of [1, 2, 3, 4, 5, 6]) {
+      for (const width of [600, 768, 1000, 1280, 1440, 1920]) {
+        expect(fits(width, count, FAN_SIZES.wide).extent).toBeLessThanOrEqual(width / 2 - FAN_EDGE);
+      }
+      for (const width of [320, 360, 390, 414, 599]) {
+        const { room, extent } = fits(width, count, FAN_SIZES.narrow);
+        if (room >= 0) expect(extent).toBeLessThanOrEqual(width / 2 - FAN_EDGE);
+        else expect(width < 390 && count >= 5 && room > -FAN_EDGE * 4).toBe(true);
+      }
+    }
+    expect(fits(1440, 4, FAN_SIZES.wide).extent).toBeCloseTo(
+      1.5 * 150 + fanReach(4, FAN_SIZES.wide),
+    );
+  });
+
+  it('draws the cards at the sizes the room is computed for', () => {
+    expect(styles).toMatch(/\.mb-fan > \.mb-card \{[^}]*width: 220px;[^}]*min-height: 280px;/u);
+    expect(styles).toMatch(/ {2}\.mb-fan > \.mb-card \{\s*width: 170px;\s*min-height: 220px;/u);
+    expect(styles).toContain('min(150px, (50cqw - var(--mb-reach) - 8px) / var(--mb-half))');
+    expect(styles).toContain('min(46px, (50cqw - var(--mb-reach-narrow) - 8px) / var(--mb-half))');
+  });
+
+  it('keeps the padding and corners of the clean card style on paper cards', () => {
+    expect(styles).toMatch(
+      /\.mb-deck > \.mb-card\[data-style='limpo'\],\s*\.mb-fan > \.mb-card\[data-style='limpo'\] \{\s*padding: 28px;/u,
+    );
   });
 
   it('opens on hover only on hover devices and on focus everywhere', () => {
@@ -114,7 +153,7 @@ describe('carousel', () => {
     expect(page).toContain('aria-roledescription="carrossel"');
     expect(page).toContain('role="group" aria-roledescription="cartão" aria-label="1 de 2"');
     expect(page).toContain('<span class="mb-art" aria-hidden="true"');
-    expect(page).toContain('Arraste para o lado para ver mais');
+    expect(page).toContain('Arraste para o lado ou use as setas para ver mais');
   });
 
   it('steps one card with the arrows and jumps with Home and End', () => {

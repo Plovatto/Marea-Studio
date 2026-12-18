@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ANIMATION_PARTS, animationOf, type AnimatedType } from './animation.ts';
+import { ANIMATION_PARTS, animationOf, ITEM_MOTION, type AnimatedType } from './animation.ts';
 import { button } from './button.ts';
 import {
   ALIGNS,
@@ -135,7 +135,7 @@ function section<
     offsets: perPart(parts, offset),
     partStyles: notYet,
     background,
-    animation: animationOf(ANIMATION_PARTS[type]),
+    animation: animationOf(ANIMATION_PARTS[type], ITEM_MOTION[type]),
     free: noItems,
   });
 }

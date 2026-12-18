@@ -1385,7 +1385,7 @@ h2.mb-title {
 
 .mb-fan {
   --mb-open: 0;
-  --mb-spread: min(150px, (100cqw - 356px) / var(--mb-gaps, 1));
+  --mb-spread: max(0px, min(150px, (50cqw - var(--mb-reach) - 8px) / var(--mb-half)));
 
   display: grid;
   box-sizing: border-box;
@@ -1396,7 +1396,6 @@ h2.mb-title {
   min-height: 360px;
   margin: 16px 0 0;
   padding: 20px 0 60px;
-  list-style: none;
 }
 
 .mb-fan:focus-within {
@@ -1414,6 +1413,13 @@ h2.mb-title {
   transform: translateX(calc(var(--mb-off) * var(--mb-spread) * var(--mb-open)))
     rotate(calc(var(--mb-off) * (4deg + 5deg * var(--mb-open))));
   transform-origin: 50% 120%;
+}
+
+.mb-deck > .mb-card[data-style='limpo'],
+.mb-fan > .mb-card[data-style='limpo'] {
+  padding: 28px;
+  border-top: 0;
+  border-radius: calc(var(--mb-radius) + 4px);
 }
 
 .mb-fan > .mb-card:nth-child(odd) {
@@ -1477,7 +1483,7 @@ h2.mb-title {
   }
 
   .mb-fan {
-    --mb-spread: min(46px, (100cqw - 244px) / var(--mb-gaps, 1));
+    --mb-spread: max(0px, min(46px, (50cqw - var(--mb-reach-narrow) - 8px) / var(--mb-half)));
 
     min-height: 300px;
   }

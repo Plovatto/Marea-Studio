@@ -1,7 +1,8 @@
 import type { Locale } from '@marea/i18n';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { reducedMotion, useDrag } from './interaction.ts';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { reducedMotion, useDrag, useTimeout } from './interaction.ts';
 import { Interactive, regionProps } from './interactive.tsx';
+import { useBlockTabStop } from './marks.tsx';
 import { translate } from './labels.ts';
 import { Text } from './text.tsx';
 import type { Variables } from './theme.ts';
@@ -28,16 +29,10 @@ export function CardDeck({
   const count = items.length;
   const [top, setTop] = useState(0);
   const [said, setSaid] = useState('');
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const timer = useTimeout();
+  const tabStop = useBlockTabStop();
   const topCard = useRef<HTMLDivElement>(null);
   const current = top % count;
-
-  useEffect(() => {
-    const pending = timer;
-    return () => {
-      clearTimeout(pending.current);
-    };
-  }, []);
 
   const fling = (card: HTMLElement, direction: number) => {
     if (timer.current !== undefined) return;
@@ -82,7 +77,7 @@ export function CardDeck({
     <Interactive section={section} hint={translate(lang, 'deck.hint')} said={said}>
       <div
         className="mb-items mb-deck"
-        {...regionProps(section, translate(lang, 'deck.role'))}
+        {...regionProps(section, translate(lang, 'deck.role'), tabStop)}
         onKeyDown={onKeyDown}
       >
         {items.map((item, index) => {

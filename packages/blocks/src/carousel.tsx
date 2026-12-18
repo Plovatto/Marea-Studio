@@ -1,12 +1,14 @@
 import type { Locale } from '@marea/i18n';
-import { useRef, useState, type KeyboardEvent } from 'react';
-import { reducedMotion, useDrag } from './interaction.ts';
+import { useRef, useState, type KeyboardEvent, type UIEvent } from 'react';
+import { reducedMotion, useDrag, useTimeout } from './interaction.ts';
 import { CardBody, Interactive, regionProps } from './interactive.tsx';
 import { translate } from './labels.ts';
+import { useBlockTabStop } from './marks.tsx';
 import type { Variables } from './theme.ts';
 import type { BlockProps } from './types.ts';
 
 const ART_SHADES = 6;
+const SETTLE_MS = 150;
 
 export function nearestCard(starts: readonly number[], scrolled: number) {
   let best = 0;
@@ -14,6 +16,13 @@ export function nearestCard(starts: readonly number[], scrolled: number) {
     if (Math.abs(start - scrolled) < Math.abs((starts[best] ?? 0) - scrolled)) best = index;
   });
   return best;
+}
+
+function cardStarts(track: HTMLElement) {
+  const cards = Array.from(track.querySelectorAll<HTMLElement>('[data-slide]'));
+  const first = cards[0]?.offsetLeft ?? 0;
+  const end = Math.max(track.scrollWidth - track.clientWidth, 0);
+  return cards.map((card) => Math.min(card.offsetLeft - first, end));
 }
 
 export function stepCard(key: string, current: number, count: number) {
@@ -41,6 +50,10 @@ export function Carousel({
   const count = items.length;
   const [said, setSaid] = useState('');
   const from = useRef(0);
+  const current = useRef(0);
+  const steering = useRef(false);
+  const settling = useTimeout();
+  const tabStop = useBlockTabStop();
   const drag = useDrag(
     {
       start: (track) => {
@@ -55,24 +68,39 @@ export function Carousel({
   );
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    const track = event.currentTarget;
-    const cards = Array.from(track.querySelectorAll<HTMLElement>('[data-slide]'));
-    const first = cards[0]?.offsetLeft ?? 0;
-    const starts = cards.map((card) => card.offsetLeft - first);
-    const target = stepCard(event.key, nearestCard(starts, track.scrollLeft), count);
+    const target = stepCard(event.key, Math.min(current.current, count - 1), count);
     if (target === undefined) return;
     event.preventDefault();
     event.stopPropagation();
-    track.scrollTo({ left: starts[target] ?? 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const track = event.currentTarget;
+    const left = cardStarts(track)[target] ?? 0;
+    current.current = target;
+    if (Math.abs(left - track.scrollLeft) >= 1) {
+      steering.current = true;
+      track.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
     setSaid(translate(lang, 'cards.position', { position: target + 1, total: count }));
+  };
+
+  const onScroll = (event: UIEvent<HTMLElement>) => {
+    const track = event.currentTarget;
+    clearTimeout(settling.current);
+    settling.current = setTimeout(() => {
+      if (steering.current) {
+        steering.current = false;
+        return;
+      }
+      current.current = nearestCard(cardStarts(track), track.scrollLeft);
+    }, SETTLE_MS);
   };
 
   return (
     <Interactive section={section} hint={translate(lang, 'carousel.hint')} said={said}>
       <div
         className="mb-carousel"
-        {...regionProps(section, translate(lang, 'carousel.role'))}
+        {...regionProps(section, translate(lang, 'carousel.role'), tabStop)}
         onKeyDown={onKeyDown}
+        onScroll={onScroll}
         {...drag}
       >
         <div className="mb-grid">
