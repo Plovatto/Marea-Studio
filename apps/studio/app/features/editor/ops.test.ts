@@ -90,10 +90,16 @@ describe('section operations', () => {
 describe('font pair', () => {
   it('sets both fonts at once and keeps the same site when nothing changes', () => {
     const site = defaultSite('Loja', 'pt-BR');
-    const changed = setFonts(site, 'Lora', 'Karla');
+    const changed = setFonts(site, 'Lora', 'Karla', 800);
 
-    expect(changed.theme).toEqual({ ...site.theme, fontHeading: 'Lora', fontBody: 'Karla' });
-    expect(setFonts(changed, 'Lora', 'Karla')).toBe(changed);
+    expect(changed.theme).toEqual({
+      ...site.theme,
+      fontHeading: 'Lora',
+      fontBody: 'Karla',
+      headingWeight: 800,
+    });
+    expect(setFonts(changed, 'Lora', 'Karla', 800)).toBe(changed);
+    expect(setFonts(changed, 'Lora', 'Karla', 400)).not.toBe(changed);
   });
 });
 

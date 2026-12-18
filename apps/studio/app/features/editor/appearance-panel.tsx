@@ -101,7 +101,11 @@ interface AppearancePanelProps {
   onToggleGroup: (group: AppearanceGroup) => void;
   onChange: <Key extends keyof Theme>(key: Key, value: Theme[Key], editing?: string) => void;
   onReadyStyle: (id: ReadyStyleId) => void;
-  onFonts: (heading: Theme['fontHeading'], body: Theme['fontBody']) => void;
+  onFonts: (
+    heading: Theme['fontHeading'],
+    body: Theme['fontBody'],
+    weight: Theme['headingWeight'],
+  ) => void;
   onDone: () => void;
 }
 
@@ -174,8 +178,9 @@ export function AppearancePanel({
               label={t(locale, 'colorOtherBackground')}
               value={theme.pageBg}
               onPick={(value) => {
-                onChange('pageBg', value);
+                onChange('pageBg', value, 'theme.pageBg');
               }}
+              onCommit={onDone}
             />
           }
           onChange={(value) => {
@@ -190,6 +195,10 @@ export function AppearancePanel({
           onChange={(value) => {
             onChange('accent', value);
           }}
+          onFree={(value) => {
+            onChange('accent', value, 'theme.accent');
+          }}
+          onFreeDone={onDone}
         />
         <ColorSwatches
           label={t(locale, 'colorSupport')}
@@ -200,6 +209,10 @@ export function AppearancePanel({
           onChange={(value) => {
             onChange('accent2', value);
           }}
+          onFree={(value) => {
+            onChange('accent2', value, 'theme.accent2');
+          }}
+          onFreeDone={onDone}
         />
       </AccordionGroup>
       <AccordionGroup
