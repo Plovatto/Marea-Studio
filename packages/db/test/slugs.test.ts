@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { changeSlug, getSite, isSlugFree, purgeExpiredSlugs } from '../src/index.ts';
-import { ana, bia, clock, create, DAY, DB, START, useSite } from './setup.ts';
+import { getSite, isSlugFree, purgeExpiredSlugs } from '../src/index.ts';
+import { ana, bia, clock, create, DAY, DB, moveSlug, START, useSite } from './setup.ts';
 
 const current = useSite('antigo');
 
-const change = (slug: string) => changeSlug(ana(), current.id, slug);
+const change = (slug: string) => moveSlug(ana(), current.id, slug);
 
 describe('slug change', () => {
   it('reserves the old slug against other owners for 30 days', async () => {
@@ -19,7 +19,7 @@ describe('slug change', () => {
     await change('novo');
     const other = await create(bia(), 'outra');
     clock.now = START + 30 * DAY;
-    await expect(changeSlug(bia(), other.id, 'antigo')).resolves.toMatchObject({ slug: 'antigo' });
+    await expect(moveSlug(bia(), other.id, 'antigo')).resolves.toMatchObject({ slug: 'antigo' });
   });
 
   it('allows one change per 30 days', async () => {
@@ -72,7 +72,7 @@ describe('slug availability', () => {
     expect(await isSlugFree(bia(), 'primeiro')).toBe(false);
     expect(await isSlugFree(bia(), 'segundo')).toBe(true);
 
-    await changeSlug(ana(), created.id, 'segundo');
+    await moveSlug(ana(), created.id, 'segundo');
     expect(await isSlugFree(bia(), 'primeiro')).toBe(false);
 
     clock.now += 30 * DAY;

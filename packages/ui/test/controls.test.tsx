@@ -80,6 +80,19 @@ describe('Field', () => {
     const described = input.getAttribute('aria-describedby');
     expect(document.getElementById(described ?? '')?.textContent).toBe('Obrigatório');
   });
+
+  it('links the hint and then the error to the input', () => {
+    const { rerender } = render(<Field label="Endereço" hint="Uma vez por mês" />);
+    const input = screen.getByRole('textbox', { name: 'Endereço' });
+    const texts = () =>
+      (input.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent);
+
+    expect(texts()).toEqual(['Uma vez por mês']);
+    rerender(<Field label="Endereço" hint="Uma vez por mês" error="Ocupado" />);
+    expect(texts()).toEqual(['Uma vez por mês', 'Ocupado']);
+  });
 });
 
 describe('Select', () => {

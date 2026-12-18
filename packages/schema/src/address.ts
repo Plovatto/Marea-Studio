@@ -43,6 +43,19 @@ export const addressOf = (slug: string) => `${slug}.${SITE_DOMAIN}`;
 
 export const hostKey = (address: string) => `host:${address}`;
 
+const REDIRECT_PREFIX = 'redirect:';
+
+export const hostRedirect = (siteId: string, slug: string) => `${REDIRECT_PREFIX}${siteId}:${slug}`;
+
+export function readHost(value: string): { siteId: string; redirectTo?: string } | undefined {
+  if (!value.startsWith(REDIRECT_PREFIX)) return { siteId: value };
+  const target = value.slice(REDIRECT_PREFIX.length);
+  const split = target.lastIndexOf(':');
+  const slug = slugSchema.safeParse(target.slice(split + 1));
+  if (split < 1 || !slug.success) return undefined;
+  return { siteId: target.slice(0, split), redirectTo: slug.data };
+}
+
 export const siteStoragePrefix = (siteId: string) => `sites/${siteId}/`;
 
 export const publishedKey = (siteId: string) => `${siteStoragePrefix(siteId)}published.json`;

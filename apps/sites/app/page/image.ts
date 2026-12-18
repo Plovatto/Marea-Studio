@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { addressOf, imageName, imagePrefix, imageTypeOf } from '@marea/schema';
 import { parseEnv } from '../../workers/env.ts';
-import { matches, siteIdAt, slugOfRequest } from './serve.ts';
+import { hostAt, matches, slugOfRequest } from './serve.ts';
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
@@ -12,9 +12,9 @@ export async function serveImage(request: Request, file: string | undefined) {
   const name = imageName.safeParse(file);
   if (!slug || !name.success) return missing();
   try {
-    const siteId = await siteIdAt(addressOf(slug));
-    if (!siteId) return missing();
-    const object = await parseEnv(env).BUCKET.get(`${imagePrefix(siteId)}${name.data}`);
+    const host = await hostAt(addressOf(slug));
+    if (!host) return missing();
+    const object = await parseEnv(env).BUCKET.get(`${imagePrefix(host.siteId)}${name.data}`);
     if (!object) return missing();
     const headers = {
       'content-type': imageTypeOf(name.data),

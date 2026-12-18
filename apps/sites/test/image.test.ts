@@ -14,6 +14,7 @@ describe('published images', () => {
   beforeAll(async () => {
     await SITE_HOSTS.put('host:fotos.plovatto.dev', 'id-fotos');
     await SITE_HOSTS.put('host:outra.plovatto.dev', 'id-outra');
+    await SITE_HOSTS.put('host:antiga.plovatto.dev', 'redirect:id-fotos:fotos');
     await BUCKET.put('sites/id-fotos/img/abcdefghij12.png', PNG, {
       httpMetadata: { contentType: 'text/html' },
     });
@@ -26,6 +27,13 @@ describe('published images', () => {
     expect(response.headers.get('content-type')).toBe('image/png');
     expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG);
+  });
+
+  it('still serves the images of a site from its old address', async () => {
+    const response = await fetchImage('https://antiga.plovatto.dev/_img/abcdefghij12.png');
+
+    expect(response.status).toBe(200);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG);
   });
 

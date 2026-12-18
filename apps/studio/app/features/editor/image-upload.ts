@@ -1,10 +1,10 @@
 import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
-import { postTo, type Failure } from './publish.ts';
+import { postBody, type PostFailure } from '../../lib/post-json.ts';
 
 export type ImageUse = 'background' | 'logo';
 
-export type UploadResult = Failure | { type: 'uploaded'; key: string };
+export type UploadResult = PostFailure | { type: 'uploaded'; key: string };
 
 export type UploadImage = (file: Blob, use: ImageUse) => Promise<UploadResult>;
 
@@ -60,14 +60,8 @@ export async function prepareImage(file: Blob, use: ImageUse): Promise<Blob | Er
 export const sendImage =
   (url: string): SendImage =>
   async (image) => {
-    const result = await postTo(url, image, image.type);
-    if (result.type !== 'ok') return result;
-    try {
-      const { key } = await result.response.json<{ key: string }>();
-      return { type: 'uploaded', key };
-    } catch {
-      return { type: 'refused', error: 'error.unexpected' };
-    }
+    const result = await postBody<{ key: string }>(url, image, image.type);
+    return result.type === 'ok' ? { type: 'uploaded', key: result.body.key } : result;
   };
 
 export const uploadWith =

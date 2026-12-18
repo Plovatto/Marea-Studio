@@ -1,12 +1,11 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import { useId, useState } from 'react';
-import type { ImageUse, UploadImage, UploadResult } from './image-upload.ts';
+import type { PostFailure } from '../../lib/post-json.ts';
+import type { ImageUse, UploadImage } from './image-upload.ts';
 
 const t = createTranslator(studio);
 
 const ACCEPT = 'image/png,image/jpeg,image/webp';
-
-type Failure = Exclude<UploadResult, { type: 'uploaded' }>;
 
 interface ImageUploadFieldProps {
   locale: Locale;
@@ -27,7 +26,7 @@ export function ImageUploadField({
 }: Readonly<ImageUploadFieldProps>) {
   const hintId = useId();
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [failure, setFailure] = useState<PostFailure | null>(null);
 
   const send = async (file: File) => {
     setBusy(true);

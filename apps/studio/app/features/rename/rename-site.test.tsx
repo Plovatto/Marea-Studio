@@ -80,7 +80,8 @@ describe('rename site', () => {
     await user.click(screen.getByRole('button', { name: 'Renomear' }));
     await user.type(field(), ' 2{Enter}');
 
-    expect(screen.getByText('Este site não existe.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Este site não existe.');
+    expect(field().getAttribute('aria-invalid')).toBe('true');
     expect(field().value).toBe('Loja 2');
   });
 

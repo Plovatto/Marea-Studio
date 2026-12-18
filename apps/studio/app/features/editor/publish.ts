@@ -1,55 +1,27 @@
-import type { ErrorCode } from '@marea/i18n';
+import { postJson, type PostFailure } from '../../lib/post-json.ts';
 
 export type Publication = 'never' | 'changed' | 'published';
 
-export type PublishResult =
-  | { type: 'published' | 'signedOut' }
-  | { type: 'refused'; error: ErrorCode; params?: Record<string, number> };
+export type PublishResult = { type: 'published' } | PostFailure;
 
 export type Publish = (rev: number) => Promise<PublishResult>;
 
-export type Failure = Exclude<PublishResult, { type: 'published' }>;
-
-type UnpublishResult = Failure | { type: 'unpublished' };
+type UnpublishResult = PostFailure | { type: 'unpublished' };
 
 export type Unpublish = () => Promise<UnpublishResult>;
 
-type DeleteResult = Failure | { type: 'deleted' };
+type DeleteResult = PostFailure | { type: 'deleted' };
 
 export type DeleteSite = (confirmation: string) => Promise<DeleteResult>;
 
 const DELETE_ATTEMPTS = 4;
 
-export async function postTo(
-  url: string,
-  body: BodyInit,
-  contentType: string,
-): Promise<Failure | { type: 'ok'; response: Response }> {
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: { 'content-type': contentType },
-      body,
-    });
-    if (response.type === 'opaqueredirect') return { type: 'signedOut' };
-    if (response.ok) return { type: 'ok', response };
-    const { error, params } = await response.json<{
-      error: ErrorCode;
-      params?: Record<string, number>;
-    }>();
-    return { type: 'refused', error, ...(params && { params }) };
-  } catch {
-    return { type: 'refused', error: 'error.unexpected' };
-  }
-}
-
 async function post(
   url: string,
   payload: object,
-): Promise<Failure | { type: 'ok'; unfinished: boolean }> {
-  const result = await postTo(url, JSON.stringify(payload), 'application/json');
-  return result.type === 'ok' ? { type: 'ok', unfinished: result.response.status === 202 } : result;
+): Promise<PostFailure | { type: 'ok'; unfinished: boolean }> {
+  const result = await postJson<unknown>(url, payload);
+  return result.type === 'ok' ? { type: 'ok', unfinished: result.status === 202 } : result;
 }
 
 export const sendPublish =

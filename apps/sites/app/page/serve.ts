@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { localeFromHeader } from '@marea/i18n';
-import { addressOf, hostKey, publishedKey, slugOfHost } from '@marea/schema';
+import { addressOf, hostKey, publishedKey, readHost, slugOfHost } from '@marea/schema';
 import { sha256Hex } from '@marea/worker-kit';
 import { parseEnv } from '../../workers/env.ts';
 import { messagePage, sitePage } from './documents.ts';
@@ -18,22 +18,29 @@ function message(request: Request, status: 404 | 500) {
   });
 }
 
-export function siteIdAt(address: string) {
+export async function hostAt(address: string) {
   const { SITE_HOSTS } = parseEnv(env);
-  return SITE_HOSTS.get(hostKey(address), { cacheTtl: KV_TTL_SECONDS });
+  const value = await SITE_HOSTS.get(hostKey(address), { cacheTtl: KV_TTL_SECONDS });
+  return value ? readHost(value) : undefined;
 }
 
 export const slugOfRequest = (url: URL) =>
   slugOfHost(url.hostname, import.meta.env.MODE === 'development');
 
-async function publishedJson(address: string) {
-  const siteId = await siteIdAt(address);
-  if (!siteId) return undefined;
-  return (await parseEnv(env).BUCKET.get(publishedKey(siteId)))?.text();
-}
+const moved = (slug: string) =>
+  new Response(null, {
+    status: 302,
+    headers: {
+      location: `https://${addressOf(slug)}/`,
+      'cache-control': `public, max-age=${String(TTL_SECONDS)}`,
+    },
+  });
 
 async function render(address: string) {
-  const json = await publishedJson(address);
+  const target = await hostAt(address);
+  if (!target) return undefined;
+  if (target.redirectTo !== undefined) return moved(target.redirectTo);
+  const json = await (await parseEnv(env).BUCKET.get(publishedKey(target.siteId)))?.text();
   if (json === undefined) return undefined;
   const html = sitePage(json, address);
   return new Response(html, {
@@ -50,7 +57,7 @@ async function cachedPage(address: string) {
   const cached = await caches.default.match(key);
   if (cached) return cached;
   const page = await render(address);
-  if (page) await caches.default.put(key, page.clone());
+  if (page?.status === 200) await caches.default.put(key, page.clone());
   return page;
 }
 
