@@ -4,6 +4,7 @@ interface RadioInputProps<Value extends string> {
   selected: string;
   disabled?: boolean;
   onChange: (value: Value) => void;
+  onReselect?: ((value: Value) => void) | undefined;
 }
 
 export function RadioInput<Value extends string>({
@@ -12,6 +13,7 @@ export function RadioInput<Value extends string>({
   selected,
   disabled = false,
   onChange,
+  onReselect,
 }: Readonly<RadioInputProps<Value>>) {
   return (
     <input
@@ -23,6 +25,9 @@ export function RadioInput<Value extends string>({
       disabled={disabled}
       onChange={() => {
         onChange(value);
+      }}
+      onClick={() => {
+        if (value === selected) onReselect?.(value);
       }}
     />
   );
