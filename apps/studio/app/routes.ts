@@ -12,6 +12,8 @@ export default [
   route('editar/:siteId/publicar', 'routes/publish.ts'),
   route('editar/:siteId/despublicar', 'routes/unpublish.ts'),
   route('editar/:siteId/apagar', 'routes/delete.ts'),
+  route('editar/:siteId/imagens', 'routes/images.ts'),
+  route('editar/:siteId/imagens/:file', 'routes/image.ts'),
   route('editar/:siteId/endereco', 'routes/change-address.ts'),
   route('api/auth/callback/google', 'routes/google-callback.ts'),
   route('fontes.css', 'routes/fonts.ts'),

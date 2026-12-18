@@ -100,5 +100,13 @@ export const ALIGNS = ['left', 'center'] as const;
 export const DIVIDERS = ['none', 'onda', 'diagonal'] as const;
 export const GRADIENT_ANGLES = [135, 180, 90, 'radial'] as const;
 export const BACKGROUND_PATTERNS = ['pontos', 'grade', 'listras', 'granulado', 'holofote'] as const;
+export const IMAGE_EFFECTS = ['parada', 'zoom', 'paralaxe'] as const;
+export const IMAGE_OVERLAYS = [0, 25, 45, 65] as const;
+export const IMAGE_FORMATS = ['webp', 'png', 'jpg'] as const;
+export const IMAGE_TYPES = {
+  webp: 'image/webp',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+} as const satisfies Record<(typeof IMAGE_FORMATS)[number], string>;
 export const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP'] as const;
 export const PERIODS = ['month', 'year', 'once'] as const;

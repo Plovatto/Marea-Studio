@@ -1,7 +1,14 @@
 import { LIMITS, sectionSchema, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
-import { BACKGROUND_TYPES, backgroundOf, setBackground, swatches } from './background.ts';
+import {
+  BACKGROUND_TYPES,
+  backgroundOf,
+  photoOf,
+  setBackground,
+  swatches,
+  type PaintType,
+} from './background.ts';
 import { createEditorStore } from './store.ts';
 
 const site = defaultSite('Loja', 'pt-BR');
@@ -45,7 +52,9 @@ describe('setBackground', () => {
 });
 
 describe('background defaults', () => {
-  it.each(BACKGROUND_TYPES)('builds a valid %s from the site colours', (type) => {
+  const PAINTS = BACKGROUND_TYPES.filter((type): type is PaintType => type !== 'imagem');
+
+  it.each(PAINTS)('builds a valid %s from the site colours', (type) => {
     const background = backgroundOf(type, site.theme);
 
     expect(background.type).toBe(type);
@@ -100,5 +109,25 @@ describe('background history', () => {
 
     expect(changed).toBe(false);
     expect(store.getState()).toMatchObject({ site: tight, full: true });
+  });
+});
+
+describe('photoOf', () => {
+  const key = 'sites/site-1/img/photo1234567.webp';
+
+  it('starts a new image still and under a medium overlay', () => {
+    expect(photoOf(key, { type: 'tema' })).toEqual({
+      type: 'imagem',
+      imageKey: key,
+      effect: 'parada',
+      overlay: 45,
+    });
+  });
+
+  it('keeps the effect and overlay when the image is replaced', () => {
+    const current = { type: 'imagem', imageKey: key, effect: 'zoom', overlay: 65 } as const;
+    const next = 'sites/site-1/img/other123456.jpg';
+
+    expect(photoOf(next, current)).toEqual({ ...current, imageKey: next });
   });
 });

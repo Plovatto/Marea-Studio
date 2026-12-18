@@ -123,6 +123,8 @@ export function pagePalette(pageBg: string, accent: string, drawing?: Drawing) {
   });
 }
 
+const PHOTO_BASE = '#1B1A1F';
+
 function paintedPalette(from: string, to: string, background: string, accent: string) {
   const dark = prefersLight(from);
   const fg = readable(dark ? PAINTED_LIGHT_TEXT : DARK_TEXT, [from]);
@@ -163,8 +165,8 @@ function effectPalette(pattern: Pattern, pageBg: string, accent: string) {
 export function sectionPalette(background: Background, pageBg: string, accent: string) {
   if (background.type === 'tema') return pagePalette(pageBg, accent);
   if (background.type === 'efeito') return effectPalette(background.pattern, pageBg, accent);
-  if (background.type === 'cor') {
-    const { color } = background;
+  if (background.type === 'cor' || background.type === 'imagem') {
+    const color = background.type === 'cor' ? background.color : PHOTO_BASE;
     return paintedPalette(color, color, color, accent);
   }
   const { from, angle } = background;

@@ -1,0 +1,134 @@
+import { LIMITS } from '@marea/schema';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  LONGEST_SIDE,
+  MAX_SOURCE_BYTES,
+  prepareImage,
+  sendImage,
+  uploadWith,
+} from './image-upload.ts';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const sized = (size: number, type: string) => new Blob([new Uint8Array(size)], { type });
+
+function fakeBrowser(width: number, height: number, written: (type: string) => Blob | null) {
+  const draws: number[][] = [];
+  const bitmap = { width, height, close: vi.fn() };
+  const decode = vi.fn(() => Promise.resolve(bitmap));
+  vi.stubGlobal('createImageBitmap', decode);
+  const context = {
+    imageSmoothingQuality: 'low',
+    drawImage: (...args: unknown[]) => draws.push(args.slice(3).map(Number)),
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback, type) => {
+    callback(written(type ?? ''));
+  });
+  return { draws, bitmap, decode };
+}
+
+const photo = new File(['x'], 'foto.heic', { type: 'image/heic' });
+
+describe('prepareImage', () => {
+  it('shrinks a wide photo to the longest side and writes WebP', async () => {
+    const { draws, bitmap } = fakeBrowser(4000, 2000, (type) => sized(10, type));
+
+    const prepared = await prepareImage(photo, 'background');
+
+    expect(draws).toEqual([[LONGEST_SIDE.background, LONGEST_SIDE.background / 2]]);
+    expect(prepared).toBeInstanceOf(Blob);
+    expect((prepared as Blob).type).toBe('image/webp');
+    expect(bitmap.close).toHaveBeenCalled();
+  });
+
+  it('never enlarges a small image and keeps a logo small', async () => {
+    const small = fakeBrowser(300, 200, (type) => sized(10, type));
+    await prepareImage(photo, 'background');
+    expect(small.draws).toEqual([[300, 200]]);
+
+    const tall = fakeBrowser(1000, 4000, (type) => sized(10, type));
+    await prepareImage(photo, 'logo');
+    expect(tall.draws).toEqual([[LONGEST_SIDE.logo / 4, LONGEST_SIDE.logo]]);
+  });
+
+  it.each([
+    ['background', 'image/jpeg'],
+    ['logo', 'image/png'],
+  ] as const)('falls back for a %s to %s when the browser cannot write WebP', async (use, type) => {
+    fakeBrowser(800, 600, (asked) => sized(10, asked === 'image/webp' ? 'image/png' : asked));
+
+    const prepared = await prepareImage(photo, use);
+
+    expect((prepared as Blob).type).toBe(type);
+  });
+
+  it('refuses a file the browser cannot read', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(() => Promise.reject(new Error('broken'))),
+    );
+
+    await expect(prepareImage(photo, 'background')).resolves.toBe('image.invalid');
+  });
+
+  it('refuses a huge file before reading it', async () => {
+    const { decode } = fakeBrowser(10, 10, (type) => sized(10, type));
+    const huge = new File([], 'huge.jpg');
+    Object.defineProperty(huge, 'size', { value: MAX_SOURCE_BYTES + 1 });
+
+    await expect(prepareImage(huge, 'background')).resolves.toBe('image.too_large');
+    expect(decode).not.toHaveBeenCalled();
+  });
+
+  it('refuses when every format is over the upload limit', async () => {
+    fakeBrowser(1920, 1080, (type) => sized(LIMITS.imageBytes + 1, type));
+
+    await expect(prepareImage(photo, 'background')).resolves.toBe('image.too_large');
+  });
+});
+
+const answer = (status: number, body: object) => new Response(JSON.stringify(body), { status });
+
+describe('sending an image', () => {
+  const image = sized(10, 'image/webp');
+
+  it('posts the bytes with their type and returns the stored key', async () => {
+    const key = 'sites/site-1/img/abcdefghij12.webp';
+    const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer(201, { key }));
+
+    await expect(sendImage('/editar/x/imagens')(image)).resolves.toEqual({ type: 'uploaded', key });
+
+    const init = fetcher.mock.calls[0]?.[1];
+    expect(init?.method).toBe('POST');
+    expect(init?.body).toBe(image);
+    expect(init?.headers).toEqual({ 'content-type': 'image/webp' });
+  });
+
+  it('passes the error code of a refusal', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      answer(409, { error: 'image.limit_reached', params: { max: 40 } }),
+    );
+
+    await expect(sendImage('/editar/x/imagens')(image)).resolves.toEqual({
+      type: 'refused',
+      error: 'image.limit_reached',
+      params: { max: 40 },
+    });
+  });
+
+  it('sends only what the browser prepared', async () => {
+    const send = vi.fn(() => Promise.resolve({ type: 'uploaded' as const, key: 'k' }));
+
+    const refused = await uploadWith(send, () => Promise.resolve('image.invalid'))(photo, 'logo');
+    const sent = await uploadWith(send, () => Promise.resolve(image))(photo, 'logo');
+
+    expect(refused).toEqual({ type: 'refused', error: 'image.invalid' });
+    expect(sent).toEqual({ type: 'uploaded', key: 'k' });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(image);
+  });
+});

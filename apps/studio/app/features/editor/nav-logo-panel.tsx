@@ -1,8 +1,10 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { LOGO_FONTS, LOGO_ICONS, type Site } from '@marea/schema';
 import { ChoiceGrid, Segmented } from '@marea/ui';
+import { useState } from 'react';
+import { ImageUploadField } from './image-upload-field.tsx';
 import { PANEL, SizeField } from './nav-fields.tsx';
-import { setLogoType, setNav, type LogoKind } from './nav-ops.ts';
+import { setLogoImage, setLogoType, setNav } from './nav-ops.ts';
 import { SamplePreview } from './nav-previews.tsx';
 import type { NavPanelProps } from './nav-props.ts';
 
@@ -14,7 +16,8 @@ const TYPES = [
   { value: 'texto', label: 'navLogoText', sample: 'Aa' },
   { value: 'ponto', label: 'navLogoDot', sample: '● Aa' },
   { value: 'icone', label: 'navLogoIcon', sample: '✦ Aa' },
-] as const satisfies readonly { value: LogoKind; label: string; sample: string }[];
+  { value: 'imagem', label: 'navLogoImage', sample: '▣' },
+] as const satisfies readonly { value: Logo['type']; label: string; sample: string }[];
 
 const ICONS = {
   onda: { label: 'navIconWave', glyph: '≈' },
@@ -31,27 +34,43 @@ const FONT_KEYS = {
   mao: 'navFontHand',
 } as const satisfies Record<Logo['font'], string>;
 
-export function NavLogoPanel({ locale, site, change }: Readonly<NavPanelProps>) {
+export function NavLogoPanel({ locale, site, change, announce, upload }: Readonly<NavPanelProps>) {
   const { logo } = site.nav;
+  const [picking, setPicking] = useState(false);
+  const shown = picking ? 'imagem' : logo.type;
   const set = (key: 'icon' | 'size' | 'font', value: string) => {
     change((current) => setNav(current, ['logo', key], value));
   };
   return (
     <div className={PANEL}>
-      <ChoiceGrid<LogoKind | 'imagem'>
+      <ChoiceGrid<Logo['type']>
         look="button"
         showLabel
         label={t(locale, 'navLogoType')}
-        value={logo.type}
+        value={shown}
         options={TYPES.map(({ value, label, sample }) => ({
           value,
           label: t(locale, label),
           preview: <SamplePreview sample={sample} />,
         }))}
         onChange={(value) => {
+          setPicking(value === 'imagem');
           if (value !== 'imagem') change((current) => setLogoType(current, value));
         }}
       />
+      {shown === 'imagem' ? (
+        <ImageUploadField
+          locale={locale}
+          label={t(locale, logo.type === 'imagem' ? 'imageReplace' : 'navLogoUpload')}
+          use="logo"
+          upload={upload}
+          onUploaded={(key) => {
+            setPicking(false);
+            change((current) => setLogoImage(current, key));
+          }}
+          announce={announce}
+        />
+      ) : null}
       {logo.type === 'icone' ? (
         <ChoiceGrid<NonNullable<Logo['icon']>>
           look="icon"

@@ -1,0 +1,340 @@
+import { env } from 'cloudflare:workers';
+import { imageKeysIn, LIMITS } from '@marea/schema';
+import { assertCpuBudget } from '@marea/worker-kit/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { MAX_JPEG_MARKERS, sniffImage } from '../app/sites/image-format.ts';
+import { ORPHAN_AGE_MS, UPLOADS_PER_DAY, UPLOADS_PER_HOUR } from '../app/sites/images.server.ts';
+import { defaultSite } from '../app/sites/default-site.ts';
+import { jpeg, png, text, webpExtended, webpLossless, webpLossy } from './images.ts';
+import {
+  createOwnedSite as owner,
+  DB,
+  get,
+  jsonErrorOf as errorOf,
+  postBody,
+  signInByCode,
+  useApp,
+} from './setup.ts';
+
+useApp();
+
+const { BUCKET } = env as unknown as { BUCKET: R2Bucket };
+
+const upload = (id: string, cookie: string, body: BodyInit, type = 'image/png', origin?: string) =>
+  postBody(`/editar/${id}/imagens`, cookie, body, origin, type);
+
+const KEY = /^sites\/[0-9a-f-]{36}\/img\/[a-z0-9]{24}\.(webp|png|jpg)$/;
+
+const stored = async (id: string) =>
+  (await BUCKET.list({ prefix: `sites/${id}/img/` })).objects.map((object) => object.key);
+
+const keyOf = async (response: Response) => (await response.json<{ key: string }>()).key;
+
+describe('reading image bytes', () => {
+  it.each([
+    ['png', png(640, 480)],
+    ['jpg', jpeg(640, 480)],
+    ['webp', webpLossless(640, 480)],
+    ['webp', webpLossy(640, 480)],
+    ['webp', webpExtended(640, 480)],
+  ] as const)('reads %s and its size from the header', (format, bytes) => {
+    expect(sniffImage(bytes)).toEqual({ format, width: 640, height: 480 });
+  });
+
+  it.each([
+    ['an SVG', text('<svg xmlns="http://www.w3.org/2000/svg"><script>x()</script></svg>')],
+    ['HTML', text('<!doctype html><script>x()</script>')],
+    ['a GIF', text('GIF89a\u0001\u0000\u0001\u0000')],
+    ['an empty file', new Uint8Array()],
+    ['a cut PNG', png(10, 10).slice(0, 20)],
+    ['a JPEG without a frame', jpeg(10, 10).slice(0, 20)],
+    ['a RIFF that is not WebP', text('RIFF\u0000\u0000\u0000\u0000WAVEfmt ')],
+  ])('refuses %s', (_name, bytes) => {
+    expect(sniffImage(bytes)).toBeUndefined();
+  });
+
+  const withComments = (count: number, size = LIMITS.imageBytes) => {
+    const frame = jpeg(9, 9).slice(2);
+    const bytes = new Uint8Array(size);
+    bytes.set([0xff, 0xd8]);
+    let offset = 2;
+    for (let index = 0; index < count && offset + 4 + frame.length <= size; index += 1) {
+      bytes.set([0xff, 0xfe, 0, 2], offset);
+      offset += 4;
+    }
+    bytes.set(frame, offset);
+    return bytes;
+  };
+
+  it('reads a JPEG whose frame follows many small segments', () => {
+    expect(sniffImage(withComments(MAX_JPEG_MARKERS - 2))).toEqual({
+      format: 'jpg',
+      width: 9,
+      height: 9,
+    });
+    expect(sniffImage(withComments(MAX_JPEG_MARKERS - 1))).toBeUndefined();
+  });
+
+  it('gives up on a 1 MiB JPEG of tiny segments inside the CPU budget', async () => {
+    const bytes = withComments(Number.POSITIVE_INFINITY);
+
+    await expect(assertCpuBudget(() => sniffImage(bytes))).resolves.toBeUndefined();
+    expect(sniffImage(bytes)).toBeUndefined();
+  });
+});
+
+describe('uploading an image', () => {
+  it('stores the image under the site with an unguessable name and its real type', async () => {
+    const { cookie, id } = await owner();
+
+    const response = await upload(id, cookie, webpLossless(800, 600), 'image/png');
+
+    expect(response.status).toBe(201);
+    const key = await keyOf(response);
+    expect(key).toMatch(KEY);
+    expect(key.startsWith(`sites/${id}/img/`)).toBe(true);
+    expect(key.endsWith('.webp')).toBe(true);
+    const object = await BUCKET.head(key);
+    expect(object?.httpMetadata?.contentType).toBe('image/webp');
+  });
+
+  it('gives a new name to each upload of the same file', async () => {
+    const { cookie, id } = await owner();
+
+    const first = await keyOf(await upload(id, cookie, png(10, 10)));
+    const second = await keyOf(await upload(id, cookie, png(10, 10)));
+
+    expect(first).not.toBe(second);
+  });
+
+  it.each([
+    ['an SVG', text('<svg xmlns="http://www.w3.org/2000/svg"/>')],
+    ['HTML', text('<!doctype html><title>x</title>')],
+    ['an empty body', new Uint8Array()],
+  ])('refuses %s whatever the declared type', async (_name, body) => {
+    const { cookie, id } = await owner();
+
+    const response = await upload(id, cookie, body, 'image/png');
+
+    expect(response.status).toBe(415);
+    expect(await errorOf(response)).toBe('image.invalid');
+    expect(await stored(id)).toEqual([]);
+  });
+
+  it('accepts the largest size and refuses one pixel or one byte more', async () => {
+    const { cookie, id } = await owner();
+    const side = LIMITS.imageSide;
+    const padded = new Uint8Array(LIMITS.imageBytes);
+    padded.set(png(10, 10));
+
+    expect((await upload(id, cookie, png(side, side))).status).toBe(201);
+    expect((await upload(id, cookie, padded)).status).toBe(201);
+    for (const body of [
+      png(side + 1, 10),
+      jpeg(10, side + 1),
+      webpExtended(side + 1, 1),
+      png(0, 10),
+      new Uint8Array(LIMITS.imageBytes + 1),
+    ]) {
+      const response = await upload(id, cookie, body);
+      expect(response.status).toBe(413);
+      expect(await errorOf(response)).toBe('image.too_large');
+    }
+    expect(await stored(id)).toHaveLength(2);
+  });
+
+  it('answers not found for another owner and keeps its images private', async () => {
+    const ana = await owner();
+    const key = await keyOf(await upload(ana.id, ana.cookie, png(10, 10)));
+    const file = key.slice(key.lastIndexOf('/') + 1);
+    const bia = await signInByCode('bia@example.com');
+
+    const posted = await upload(ana.id, bia, png(10, 10));
+    const read = await get(`/editar/${ana.id}/imagens/${file}`, bia);
+
+    expect(posted.status).toBe(404);
+    expect(await errorOf(posted)).toBe('site.not_found');
+    expect(read.status).toBe(404);
+    expect(await stored(ana.id)).toEqual([key]);
+  });
+
+  it('refuses a request from another origin and a visitor without session', async () => {
+    const { cookie, id } = await owner();
+
+    expect((await upload(id, cookie, png(10, 10), 'image/png', 'https://evil.test')).status).toBe(
+      403,
+    );
+    expect((await upload(id, '', png(10, 10))).status).toBe(302);
+    expect(await stored(id)).toEqual([]);
+  });
+
+  it('shows the owner the image with its type and a private cache', async () => {
+    const { cookie, id } = await owner();
+    const bytes = jpeg(10, 10);
+    const key = await keyOf(await upload(id, cookie, bytes));
+
+    const response = await get(
+      `/editar/${id}/imagens/${key.slice(key.lastIndexOf('/') + 1)}`,
+      cookie,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(response.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
+  it.each(['abc.png', 'ABCDEFGHIJKL.png', 'abcdefghijkl.svg', 'abcdefghijkl.png'])(
+    'answers not found for the image name %s',
+    async (file) => {
+      const { cookie, id } = await owner();
+
+      expect((await get(`/editar/${id}/imagens/${file}`, cookie)).status).toBe(404);
+    },
+  );
+});
+
+describe('image limits', () => {
+  const ownerOf = async (id: string) =>
+    (
+      await DB.prepare('select owner_user_id as owner from sites where id = ?')
+        .bind(id)
+        .first<{ owner: string }>()
+    )?.owner ?? '';
+
+  const spend = (key: string, count: number) =>
+    DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(key, count, Date.now() + 60 * 60 * 1000)
+      .run();
+
+  it('limits uploads per hour and per day for the account', async () => {
+    const { cookie, id } = await owner();
+    const user = await ownerOf(id);
+    await spend(`image:${user}`, UPLOADS_PER_HOUR);
+
+    const hourly = await upload(id, cookie, png(10, 10));
+
+    expect(hourly.status).toBe(429);
+    expect(await errorOf(hourly)).toBe('request.rate_limited');
+
+    await DB.prepare('delete from auth_limits').run();
+    await spend(`image:${user}:day:${new Date().toISOString().slice(0, 10)}`, UPLOADS_PER_DAY);
+
+    const daily = await upload(id, cookie, png(10, 10));
+
+    expect(daily.status).toBe(429);
+    expect(await daily.json()).toEqual({ error: 'image.daily_limit', params: { max: 100 } });
+    expect(await stored(id)).toEqual([]);
+  });
+
+  function uploadADayLater(id: string, cookie: string) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + ORPHAN_AGE_MS + 60_000);
+    return upload(id, cookie, png(10, 10));
+  }
+
+  async function fill(id: string) {
+    const keys = Array.from(
+      { length: LIMITS.imagesPerSite },
+      (_, index) => `sites/${id}/img/${String(index).padStart(12, 'a')}.png`,
+    );
+    await Promise.all(keys.map((key) => BUCKET.put(key, png(1, 1))));
+    return keys;
+  }
+
+  it('counts only accepted uploads against the hourly allowance', async () => {
+    const { cookie, id } = await owner();
+    await spend(`image:${await ownerOf(id)}`, UPLOADS_PER_HOUR - 1);
+
+    expect((await upload(id, cookie, text('<svg/>'))).status).toBe(415);
+    expect((await upload(id, cookie, png(LIMITS.imageSide + 1, 1))).status).toBe(413);
+    expect((await upload(id, cookie, png(10, 10))).status).toBe(201);
+    expect((await upload(id, cookie, png(10, 10))).status).toBe(429);
+  });
+
+  it('refuses a new image when the stored bytes would pass the site cap', async () => {
+    const { cookie, id } = await owner();
+    await BUCKET.put(`sites/${id}/img/bigbigbigbig.png`, new Uint8Array(LIMITS.siteImageBytes));
+
+    const response = await upload(id, cookie, png(10, 10));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'image.storage_full', params: { max: 20 } });
+  });
+
+  it('refuses a new image when the site is full of recent images', async () => {
+    const { cookie, id } = await owner();
+    await fill(id);
+
+    const response = await upload(id, cookie, png(10, 10));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: 'image.limit_reached', params: { max: 40 } });
+    expect(await stored(id)).toHaveLength(LIMITS.imagesPerSite);
+  });
+
+  it('frees old images that the draft and the published page no longer use', async () => {
+    const { cookie, id } = await owner();
+    const [inDraft = '', inPublished = ''] = await fill(id);
+    const site = defaultSite('Loja', 'en');
+    const logo = (imageKey: string) => ({
+      ...site,
+      nav: { ...site.nav, logo: { type: 'imagem', imageKey, size: 'm', font: 'titulos' } },
+    });
+    await postBody(
+      `/editar/${id}/rascunho`,
+      cookie,
+      JSON.stringify({ rev: 1, site: logo(inDraft) }),
+    );
+    await BUCKET.put(`sites/${id}/published.json`, JSON.stringify(logo(inPublished)));
+
+    const response = await uploadADayLater(id, cookie);
+
+    expect(response.status).toBe(201);
+    const left = await stored(id);
+    expect(left).toHaveLength(3);
+    expect(left).toEqual(expect.arrayContaining([inDraft, inPublished, await keyOf(response)]));
+  });
+
+  it('still frees images when the published copy cannot be read', async () => {
+    const { cookie, id } = await owner();
+    await fill(id);
+    await BUCKET.put(`sites/${id}/published.json`, '{ not json');
+
+    const response = await uploadADayLater(id, cookie);
+
+    expect(response.status).toBe(201);
+    expect(await stored(id)).toEqual([await keyOf(response)]);
+  });
+
+  it('finds the referenced keys of two large documents inside the CPU budget', async () => {
+    const entry = (index: number) =>
+      `{"text":"${'x'.repeat(100)}","imageKey":"sites/0190a1b2-0000-7000-8000-000000000000/img/${String(index).padStart(12, 'a')}.webp"}`;
+    const document = `[${Array.from({ length: 1400 }, (_, index) => entry(index)).join(',')}]`;
+    expect(document.length).toBeGreaterThan(LIMITS.siteBytes);
+
+    await expect(
+      assertCpuBudget(() => [imageKeysIn(document), imageKeysIn(document)]),
+    ).resolves.toBeUndefined();
+    expect(imageKeysIn(document)).toHaveLength(1400);
+  });
+
+  it('removes the stored image when the site is deleted during the upload', async () => {
+    const { cookie, id } = await owner();
+    const remove = vi.spyOn(BUCKET, 'put').mockImplementation(async (...args) => {
+      await DB.batch(
+        ['site_slugs', 'site_versions', 'site_drafts', 'sites'].map((table) =>
+          DB.prepare(`delete from ${table}`),
+        ),
+      );
+      remove.mockRestore();
+      return BUCKET.put(...args);
+    });
+
+    const response = await upload(id, cookie, png(10, 10));
+
+    expect(response.status).toBe(404);
+    expect(await stored(id)).toEqual([]);
+  });
+});

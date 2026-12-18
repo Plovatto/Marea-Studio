@@ -129,12 +129,18 @@ export async function createOwnedSite(email = 'ana@example.com', slug = 'loja') 
   return { cookie, id: row?.id ?? '' };
 }
 
-export const postBody = (path: string, cookie: string, body: string, origin = ORIGIN) =>
+export const postBody = (
+  path: string,
+  cookie: string,
+  body: BodyInit,
+  origin = ORIGIN,
+  type = 'application/json',
+) =>
   worker.fetch(
     new Request(`${ORIGIN}${path}`, {
       method: 'POST',
       body,
-      headers: { cookie, origin, 'content-type': 'application/json' },
+      headers: { cookie, origin, 'content-type': type },
     }),
   );
 

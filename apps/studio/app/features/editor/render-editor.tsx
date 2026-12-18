@@ -84,6 +84,8 @@ const defaults: EditorProps = {
   unpublish: () => Promise.resolve({ type: 'unpublished' }),
   deleteSite: () => Promise.resolve({ type: 'deleted' }),
   onDeleted: () => undefined,
+  upload: () => Promise.resolve({ type: 'refused', error: 'error.unexpected' }),
+  imageRoot: '/editar/site-1/imagens/',
 };
 
 export const props = (overrides: Partial<EditorProps> = {}): EditorProps => ({

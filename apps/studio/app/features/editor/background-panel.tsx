@@ -1,17 +1,27 @@
 import { BackgroundPreview } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import { BACKGROUND_PATTERNS, GRADIENT_ANGLES, type Site } from '@marea/schema';
+import {
+  BACKGROUND_PATTERNS,
+  GRADIENT_ANGLES,
+  IMAGE_EFFECTS,
+  IMAGE_OVERLAYS,
+  type Site,
+} from '@marea/schema';
 import { ChoiceGrid, Segmented } from '@marea/ui';
+import { useState } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import {
   BACKGROUND_TYPES,
   backgroundOf,
   setBackground,
+  setPhoto,
   swatches,
   type Background,
   type BackgroundType,
 } from './background.ts';
 import { ColorBox, ColorSwatches } from './color-swatches.tsx';
+import { ImageUploadField } from './image-upload-field.tsx';
+import type { UploadImage } from './image-upload.ts';
 import { PANEL } from './nav-fields.tsx';
 
 const t = createTranslator(studio);
@@ -20,8 +30,30 @@ const TYPE_KEYS = {
   tema: 'bgTheme',
   cor: 'bgColor',
   degrade: 'bgGradient',
+  imagem: 'bgImage',
   efeito: 'bgEffect',
 } as const satisfies Record<BackgroundType, string>;
+
+const EFFECT_KEYS = {
+  parada: 'bgImageStill',
+  zoom: 'bgImageZoom',
+  paralaxe: 'bgImageFixed',
+} as const satisfies Record<(typeof IMAGE_EFFECTS)[number], string>;
+
+const OVERLAY_KEYS = {
+  0: 'bgOverlayNone',
+  25: 'bgOverlayLow',
+  45: 'bgOverlayMid',
+  65: 'bgOverlayHigh',
+} as const satisfies Record<(typeof IMAGE_OVERLAYS)[number], string>;
+
+const NO_IMAGE = {
+  height: 34,
+  borderRadius: 7,
+  border: '1px solid rgba(0,0,0,.06)',
+  background:
+    'repeating-linear-gradient(135deg,var(--color-line-strong) 0 5px,var(--color-dot) 5px 10px)',
+};
 
 const ANGLE_KEYS = {
   135: 'bgAngleDiagonal',
@@ -50,6 +82,7 @@ interface BackgroundPanelProps {
   change: (operation: (site: Site) => Site, editing?: string) => void;
   onDone: () => void;
   announce: (message: string) => void;
+  upload: UploadImage;
 }
 
 const LEGEND = 'mb-2.5 text-xs font-semibold text-text-2';
@@ -61,8 +94,17 @@ export function BackgroundPanel({
   change,
   onDone,
   announce,
+  upload,
 }: Readonly<BackgroundPanelProps>) {
   const { background } = section;
+  const [picking, setPicking] = useState(false);
+  const shown = picking ? 'imagem' : background.type;
+  const previewOf = (type: BackgroundType) => {
+    if (type === background.type)
+      return <BackgroundPreview background={background} theme={theme} />;
+    if (type === 'imagem') return <span className="block" style={NO_IMAGE} />;
+    return <BackgroundPreview background={backgroundOf(type, theme)} theme={theme} />;
+  };
   const set = (next: Background, editing?: string) => {
     change(
       (current) => setBackground(current, section.id, next),
@@ -80,12 +122,12 @@ export function BackgroundPanel({
         look="fill"
         showLabel
         label={t(locale, 'bgType')}
-        value={background.type}
+        value={shown}
         options={BACKGROUND_TYPES.map((type) => ({
           value: type,
           label: t(locale, TYPE_KEYS[type]),
           suffix:
-            type === background.type && type !== 'tema' ? (
+            type === shown && type !== 'tema' ? (
               <>
                 <span aria-hidden="true">{'  ×'}</span>
                 <span className="sr-only">
@@ -94,18 +136,62 @@ export function BackgroundPanel({
                 </span>
               </>
             ) : undefined,
-          preview: (
-            <BackgroundPreview
-              background={type === background.type ? background : backgroundOf(type, theme)}
-              theme={theme}
-            />
-          ),
+          preview: previewOf(type),
         }))}
         onChange={(type) => {
-          set(backgroundOf(type, theme));
+          setPicking(type === 'imagem');
+          if (type !== 'imagem') set(backgroundOf(type, theme));
         }}
-        onReselect={plain}
+        onReselect={() => {
+          if (picking) setPicking(false);
+          else plain();
+        }}
       />
+      {shown === 'imagem' ? (
+        <ImageUploadField
+          locale={locale}
+          label={t(locale, background.type === 'imagem' ? 'imageReplace' : 'imageUpload')}
+          use="background"
+          upload={upload}
+          onUploaded={(key) => {
+            setPicking(false);
+            change((current) => setPhoto(current, section.id, key));
+          }}
+          announce={announce}
+        />
+      ) : null}
+      {background.type === 'imagem' ? (
+        <>
+          <Segmented<(typeof IMAGE_EFFECTS)[number]>
+            showLabel
+            label={t(locale, 'bgImageEffect')}
+            value={background.effect}
+            options={IMAGE_EFFECTS.map((effect) => ({
+              value: effect,
+              label: t(locale, EFFECT_KEYS[effect]),
+            }))}
+            onChange={(effect) => {
+              set({ ...background, effect });
+            }}
+          />
+          <div className="grid gap-1.5">
+            <Segmented
+              showLabel
+              label={t(locale, 'bgOverlay')}
+              value={String(background.overlay)}
+              options={IMAGE_OVERLAYS.map((overlay) => ({
+                value: String(overlay),
+                label: t(locale, OVERLAY_KEYS[overlay]),
+              }))}
+              onChange={(value) => {
+                const overlay = IMAGE_OVERLAYS.find((entry) => String(entry) === value);
+                if (overlay !== undefined) set({ ...background, overlay });
+              }}
+            />
+            <p className="text-xs text-muted">{t(locale, 'bgOverlayHint')}</p>
+          </div>
+        </>
+      ) : null}
       {background.type === 'cor' ? (
         <ColorSwatches
           label={t(locale, 'bgColor')}

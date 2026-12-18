@@ -1,3 +1,4 @@
+import { ImageRoot } from '@marea/blocks';
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { Button } from '@marea/ui';
@@ -8,6 +9,7 @@ import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
+import type { UploadImage } from './image-upload.ts';
 import { Inspector } from './inspector.tsx';
 import { NavPanel } from './nav-panel.tsx';
 import { NAV_ID } from './nav-selection.ts';
@@ -59,6 +61,8 @@ export interface EditorProps {
   unpublish: Unpublish;
   deleteSite: DeleteSite;
   onDeleted: () => void;
+  upload: UploadImage;
+  imageRoot: string;
 }
 
 export function Editor(props: Readonly<EditorProps>) {
@@ -74,6 +78,8 @@ export function Editor(props: Readonly<EditorProps>) {
     unpublish,
     deleteSite,
     onDeleted,
+    upload,
+    imageRoot,
   } = props;
   const [store] = useState(() => createEditorStore(initial));
   const { site, selectedId, full, change, endEdit, cancelEdit, select } = useStore(store);
@@ -151,7 +157,7 @@ export function Editor(props: Readonly<EditorProps>) {
   const showAlerts = status === 'conflict' || status === 'failed' || status === 'signedOut' || full;
 
   return (
-    <>
+    <ImageRoot value={imageRoot}>
       <p className="p-8 lg:hidden">{t(locale, 'openOnComputer')}</p>
       <div className="hidden h-dvh grid-rows-[auto_auto_1fr] bg-cv text-ink lg:grid">
         <header className="flex min-h-[61px] flex-wrap items-center gap-3.5 border-b border-line bg-surface px-3.5 py-[9px]">
@@ -353,6 +359,7 @@ export function Editor(props: Readonly<EditorProps>) {
                       select(null);
                     }}
                     announce={setAnnouncement}
+                    upload={upload}
                   />
                 ) : (
                   <NavPanel
@@ -361,6 +368,7 @@ export function Editor(props: Readonly<EditorProps>) {
                     change={change}
                     onDone={endEdit}
                     announce={setAnnouncement}
+                    upload={upload}
                     onClose={() => {
                       select(null);
                       document.querySelector<HTMLElement>('[data-nav-row]')?.focus();
@@ -375,6 +383,6 @@ export function Editor(props: Readonly<EditorProps>) {
           {announcement}
         </p>
       </div>
-    </>
+    </ImageRoot>
   );
 }
