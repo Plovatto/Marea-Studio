@@ -18,6 +18,7 @@ import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
 import { NAV_ID } from './nav-selection.ts';
 import {
   closestPart,
+  focusTarget,
   itemPosition,
   PART_SELECTOR,
   partKey,
@@ -132,7 +133,7 @@ export function Canvas({
     }
     if (takeFocus.current) {
       takeFocus.current = false;
-      frame.current?.querySelector<HTMLElement>(partSelector(part))?.focus({ preventScroll: true });
+      focusTarget(frame.current?.querySelector<HTMLElement>(partSelector(part)));
     }
   }, [part]);
 
@@ -158,7 +159,7 @@ export function Canvas({
     partName(locale, ref, ref.itemId === undefined ? undefined : itemPosition(site, ref));
 
   const focusPart = (ref: PartRef) => {
-    frame.current?.querySelector<HTMLElement>(partSelector(ref))?.focus({ preventScroll: true });
+    focusTarget(frame.current?.querySelector<HTMLElement>(partSelector(ref)));
   };
 
   const choose = (ref: PartRef) => {
@@ -204,11 +205,12 @@ export function Canvas({
     announce(t(locale, 'partRemoved', { part: nameOf(ref) }));
     flash(t(locale, 'partRemovedToast'));
     pointer.current = true;
-    const next =
-      frame.current?.querySelector<HTMLElement>(
-        `section[id="${ref.sectionId}"] ${PART_SELECTOR}`,
-      ) ?? document.querySelector<HTMLElement>('[data-restore]');
-    next?.focus({ preventScroll: true });
+    const remaining = frame.current?.querySelectorAll<HTMLElement>(
+      `section[id="${ref.sectionId}"] ${PART_SELECTOR}`,
+    );
+    if (!Array.from(remaining ?? []).some(focusTarget)) {
+      document.querySelector<HTMLElement>('[data-restore]')?.focus({ preventScroll: true });
+    }
     pointer.current = false;
   };
 
@@ -296,9 +298,8 @@ export function Canvas({
   };
 
   const onFocus = (event: FocusEvent) => {
-    const { target } = event;
-    if (pointer.current || !target.matches(PART_SELECTOR)) return;
-    const ref = readPart(target);
+    const element = pointer.current ? null : closestPart(event.target);
+    const ref = element ? readPart(element) : undefined;
     if (!ref || samePart(ref, part)) return;
     if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
     choose(ref);

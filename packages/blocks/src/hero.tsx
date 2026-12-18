@@ -30,7 +30,7 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
           mark={{ field: 'subtitle', part: 'texto' }}
         />
         {hide.botoes ? null : (
-          <ActionRow mark={{ field: 'cta', part: 'botoes' }}>
+          <ActionRow mark={{ field: 'cta', part: 'botoes', focusable: false }}>
             <ActionLink
               text={content.cta}
               target={scrollTarget(site, section, 'cta')}

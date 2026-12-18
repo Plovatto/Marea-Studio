@@ -70,6 +70,12 @@ describe('editor marks', () => {
     expect(draw({ hintId: 'hint-1' })).not.toContain('aria-describedby');
   });
 
+  it('keeps the button row out of the tab order because its links are tab stops', () => {
+    const page = draw({ selectedId: hero.id, hintId: 'hint-1' });
+    expect(sectionOf(page, hero.id)).toMatch(/data-field="cta"[^>]*aria-describedby/);
+    expect(sectionOf(page, hero.id)).not.toMatch(/data-field="cta"[^>]*tabindex/);
+  });
+
   it('keeps the question out of the tab order because the summary already is one', () => {
     const page = draw({ selectedId: faq.id });
     expect(sectionOf(page, faq.id)).not.toMatch(/data-field="question"[^>]*tabindex/);

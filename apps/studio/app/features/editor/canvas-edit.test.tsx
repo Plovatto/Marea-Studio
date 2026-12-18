@@ -455,8 +455,7 @@ describe('selection rules', () => {
     await user.click(heading());
 
     act(() => {
-      lastButton().tabIndex = 0;
-      lastButton().focus();
+      found(document.querySelector<HTMLElement>('[data-field="button"] a')).focus();
     });
 
     expect(rowPressed(0)).toBe('false');
@@ -485,7 +484,7 @@ describe('selection rules', () => {
     expect(document.querySelector('#hero000001 [data-field="subtitle"]')).toBeNull();
   });
 
-  it('only selects on Delete when the part is in another section', () => {
+  it('selects first on Delete when the part is not selected, in any section', () => {
     open();
 
     fireEvent.keyDown(lastButton(), { key: 'Delete' });

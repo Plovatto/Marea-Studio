@@ -28,13 +28,16 @@ export function partKind(ref: PartRef): PartKind {
 export const partTab = (ref: PartRef): SectionTab =>
   partKind(ref) === 'items' ? 'items' : 'texts';
 
-export function focusHidePart(sectionId: string, hide: string) {
-  const element = document.querySelector<HTMLElement>(
-    `section[id="${sectionId}"] [data-part="${hide}"]`,
-  );
-  element?.focus({ preventScroll: true });
-  return element !== null;
+export function focusTarget(element: HTMLElement | null | undefined) {
+  const target = element && (element.tabIndex >= 0 ? element : element.querySelector('a'));
+  target?.focus({ preventScroll: true });
+  return Boolean(target);
 }
+
+export const focusHidePart = (sectionId: string, hide: string) =>
+  focusTarget(
+    document.querySelector<HTMLElement>(`section[id="${sectionId}"] [data-part="${hide}"]`),
+  );
 
 export function readPart(element: Element): PartRef | undefined {
   const sectionId = element.closest('section.mb-section')?.id;

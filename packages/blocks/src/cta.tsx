@@ -8,7 +8,7 @@ export function Cta({ section, site }: Readonly<BlockProps<'cta'>>) {
     <div className="mb-stack">
       <Heading content={content} hide={hide} />
       {hide.botoes ? null : (
-        <ActionRow mark={{ field: 'button', part: 'botoes' }}>
+        <ActionRow mark={{ field: 'button', part: 'botoes', focusable: false }}>
           <ActionLink
             text={content.button}
             target={scrollTarget(site, section, 'pricing')}
