@@ -109,7 +109,7 @@ describe('appearance', () => {
   });
 
   it('changes fonts, corners and buttons on the canvas', async () => {
-    const user = await openAppearance('Botões', 'Cantos');
+    const user = await openAppearance('Botões', 'Cantos e ritmo');
 
     await user.click(field('radio', 'Títulos'));
     await user.click(screen.getByRole('option', { name: /^Lora/ }));
@@ -140,7 +140,7 @@ describe('appearance', () => {
   });
 
   it('offers every button style, card style and corner with the current one checked', async () => {
-    await openAppearance('Botões', 'Cartões', 'Cantos');
+    await openAppearance('Botões', 'Cartões', 'Cantos e ritmo');
     const radios = (name: string) =>
       within(field('group', name)).getAllByRole<HTMLInputElement>('radio');
 

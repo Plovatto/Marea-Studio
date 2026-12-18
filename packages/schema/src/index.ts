@@ -12,6 +12,19 @@ export {
   slugSchema,
 } from './address.ts';
 export {
+  ANIMATION_PARTS,
+  fitAnimation,
+  PART_HOVERS,
+  presetAnimation,
+  STILL_ANIMATION,
+  type Animation,
+  type AnimationCombo,
+  type AnimationPart,
+  type Hover,
+  type HoverPart,
+  type SectionAnimation,
+} from './animation.ts';
+export {
   color as colorSchema,
   imageKeysIn,
   imageName,

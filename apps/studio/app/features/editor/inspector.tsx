@@ -1,9 +1,10 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import { sectionForm, type FormField, type Site } from '@marea/schema';
+import { sectionForm, type AnimationPart, type FormField, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useId, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
+import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
 import { FormFields } from './form-fields.tsx';
 import type { UploadImage } from './image-upload.ts';
@@ -36,10 +37,13 @@ interface InspectorProps {
   section: Section;
   tab: string;
   onTab: (tab: string) => void;
+  part: AnimationPart | undefined;
+  onPart: (part: AnimationPart) => void;
   change: (operation: (site: Site) => Site, editing?: string) => void;
   onDone: () => void;
   onClose: () => void;
   announce: (message: string) => void;
+  flash: (message: string) => void;
   upload: UploadImage;
 }
 
@@ -55,10 +59,13 @@ export function Inspector({
   section,
   tab,
   onTab,
+  part,
+  onPart,
   change,
   onDone,
   onClose,
   announce,
+  flash,
   upload,
 }: Readonly<InspectorProps>) {
   const form = sectionForm(section.type);
@@ -213,6 +220,22 @@ export function Inspector({
           onDone={onDone}
           announce={announce}
           upload={upload}
+        />
+      ),
+    },
+    {
+      id: 'animation',
+      label: t(locale, 'sectionTabAnimation'),
+      content: (
+        <AnimationPanel
+          locale={locale}
+          section={section}
+          part={part}
+          onPart={onPart}
+          change={change}
+          onDone={onDone}
+          flash={flash}
+          announce={announce}
         />
       ),
     },

@@ -1,7 +1,7 @@
 import { FONTS, FONTS_WITHOUT_LATIN_EXT } from '@marea/schema';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fontStylesheet, preloadFont, themeFontStylesheet } from '../src/index.ts';
+import { fontStylesheet, preloadFont, themeFontStylesheet } from '../src/fonts.ts';
 
 const families = (css: string) => [
   ...new Set([...css.matchAll(/font-family:'([^']+)'/g)].map((match) => match[1])),

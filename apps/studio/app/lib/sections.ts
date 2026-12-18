@@ -1,5 +1,5 @@
 import { createTranslator, templates, type Locale } from '@marea/i18n';
-import { sectionSchema, type Site } from '@marea/schema';
+import { presetAnimation, sectionSchema, type Site } from '@marea/schema';
 
 export type Section = Site['sections'][number];
 export type SectionType = Section['type'];
@@ -99,7 +99,7 @@ export function createSection(type: SectionType, id: string, locale: Locale): Se
     offsets: {},
     partStyles: {},
     background: { type: 'tema' },
-    animation: {},
+    animation: presetAnimation(type, 'padrao'),
     free: [],
     ...templatesByType[type],
   });

@@ -1,6 +1,6 @@
 import { renderSite, type EditorView } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import type { Site } from '@marea/schema';
+import type { AnimationPart, Site } from '@marea/schema';
 import {
   useEffect,
   useId,
@@ -13,6 +13,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { animationPartOf, partsOf } from './animation.ts';
 import { setHidden } from './items.ts';
 import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
 import { NAV_ID } from './nav-selection.ts';
@@ -65,7 +66,8 @@ interface CanvasProps {
   cancelEdit: () => void;
   announce: (message: string) => void;
   flash: (message: string) => void;
-  onTab: (sectionId: string, tab: SectionTab) => void;
+  onTab: (sectionId: string, tab: SectionTab, part?: AnimationPart) => void;
+  onPick: (sectionId: string, tab: SectionTab, part: AnimationPart | undefined) => void;
 }
 
 export function Canvas({
@@ -81,6 +83,7 @@ export function Canvas({
   announce,
   flash,
   onTab,
+  onPick,
 }: Readonly<CanvasProps>) {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -98,6 +101,8 @@ export function Canvas({
   const rule = part ? partRule(site, part) : undefined;
   const hintId = useId();
   const barred = part !== null && partKind(part) !== 'items';
+  const motionPart = part ? animationPartOf(part) : undefined;
+  const animates = section && motionPart ? partsOf(section).includes(motionPart) : false;
   const layout = [
     zoom,
     site.sections.map((entry) => entry.id).join(),
@@ -164,7 +169,7 @@ export function Canvas({
 
   const choose = (ref: PartRef) => {
     setPicked(ref);
-    onTab(ref.sectionId, partTab(ref));
+    onPick(ref.sectionId, partTab(ref), animationPartOf(ref));
     announce(t(locale, 'partSelected', { part: nameOf(ref) }));
   };
 
@@ -172,7 +177,7 @@ export function Canvas({
     const element = frame.current?.querySelector(partSelector(ref));
     if (partKind(ref) !== 'text' || !element || !partRule(site, ref)) return;
     if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
-    onTab(ref.sectionId, 'texts');
+    onPick(ref.sectionId, 'texts', animationPartOf(ref));
     setPicked(ref);
     setLook(readLook(element));
     announce(t(locale, 'partEditing', { part: nameOf(ref) }));
@@ -344,6 +349,13 @@ export function Canvas({
             onTexts={() => {
               onTab(part.sectionId, 'texts');
             }}
+            onAnimate={
+              animates && motionPart
+                ? () => {
+                    onTab(part.sectionId, 'animation', motionPart);
+                  }
+                : undefined
+            }
             onRemove={() => {
               remove(part);
             }}

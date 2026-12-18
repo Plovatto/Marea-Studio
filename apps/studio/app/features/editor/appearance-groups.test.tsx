@@ -72,7 +72,7 @@ describe('accordion groups', () => {
     for (const name of ['Estilos prontos', 'Cores', 'Letras']) {
       expect(header(name).getAttribute('aria-expanded')).toBe('true');
     }
-    for (const name of ['Botões', 'Cartões', 'Cantos']) {
+    for (const name of ['Botões', 'Cartões', 'Cantos e ritmo']) {
       expect(header(name).getAttribute('aria-expanded')).toBe('false');
     }
     expect(screen.queryByRole('group', { name: 'Estilo do botão' })).toBeNull();
@@ -141,11 +141,11 @@ describe('accordion groups', () => {
   it('keeps the groups when switching tabs and coming back', async () => {
     const user = await openAppearance();
 
-    await user.click(header('Cantos'));
+    await user.click(header('Cantos e ritmo'));
     await user.click(screen.getByRole('tab', { name: 'Página' }));
     await user.click(screen.getByRole('tab', { name: 'Aparência' }));
 
-    expect(header('Cantos').getAttribute('aria-expanded')).toBe('true');
+    expect(header('Cantos e ritmo').getAttribute('aria-expanded')).toBe('true');
   });
 });
 
@@ -256,7 +256,7 @@ describe('render of the panel in isolation', () => {
       />,
     );
 
-    header('Cantos').click();
+    header('Cantos e ritmo').click();
 
     expect(onToggleGroup).toHaveBeenCalledExactlyOnceWith('corners');
   });

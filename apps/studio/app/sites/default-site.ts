@@ -1,5 +1,5 @@
 import { createTranslator, templates, type Locale } from '@marea/i18n';
-import { LIMITS, siteSchema, type Site } from '@marea/schema';
+import { LIMITS, presetAnimation, siteSchema, type Site } from '@marea/schema';
 import { createSection } from '../lib/sections.ts';
 
 const t = createTranslator(templates);
@@ -53,7 +53,12 @@ export function defaultSite(name: string, locale: Locale): Site {
         ['faq', 'faq0000001'],
         ['cta', 'cta0000001'],
       ] as const
-    ).map(([type, id]) => createSection(type, id, locale)),
+    ).map(([type, id]) => {
+      const section = createSection(type, id, locale);
+      return type === 'hero'
+        ? { ...section, animation: presetAnimation(type, 'elegante') }
+        : section;
+    }),
     apps: {},
     i18n: {
       main: locale,
