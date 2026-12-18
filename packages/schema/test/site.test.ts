@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import { migrate, SiteError } from '../migrations/index.ts';
-import { imageKeysIn, siteSchema } from '../src/index.ts';
+import { imageKeysIn, MOVABLE_PARTS, siteSchema } from '../src/index.ts';
 
 const REMOVE = Symbol('remove');
 
@@ -468,6 +468,13 @@ describe('section offsets', () => {
     const offsets = { midia: { x: 1, y: 1 } };
     expect(accepts([`${CTA}.offsets`, offsets])).toBe(false);
     expect(accepts([`${CTA}.offsets`, { botoes: { x: 1, y: 1 } }])).toBe(true);
+  });
+
+  it('accepts an offset for every part the editor can move', () => {
+    const all = (parts: readonly string[]) =>
+      Object.fromEntries(parts.map((part) => [part, { x: 4, y: -4 }]));
+    expect(at(all(MOVABLE_PARTS.hero))).toBe(true);
+    expect(accepts([`${CTA}.offsets`, all(MOVABLE_PARTS.cta)])).toBe(true);
   });
 });
 

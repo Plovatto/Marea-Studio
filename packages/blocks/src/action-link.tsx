@@ -1,6 +1,7 @@
-import type { Site } from '@marea/schema';
+import type { Offset, Site } from '@marea/schema';
 import type { ReactNode } from 'react';
 import { useMarks, type Mark } from './marks.tsx';
+import { moved } from './offsets.ts';
 import type { BlockSite, Section, SectionLink } from './types.ts';
 
 function findReachable(
@@ -32,10 +33,16 @@ export function buttonTarget(site: BlockSite, from: SectionLink, targetId: strin
     : scrollTarget(site, from, 'cta');
 }
 
-export function ActionRow({ mark, children }: Readonly<{ mark: Mark; children: ReactNode }>) {
+interface ActionRowProps {
+  mark: Mark;
+  offset?: Offset | undefined;
+  children: ReactNode;
+}
+
+export function ActionRow({ mark, offset, children }: Readonly<ActionRowProps>) {
   const marks = useMarks(mark);
   return (
-    <div className="mb-actions" {...marks}>
+    <div className="mb-actions" {...marks} {...moved(offset)}>
       {children}
     </div>
   );

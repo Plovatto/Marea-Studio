@@ -1189,6 +1189,12 @@ h2.mb-title {
   }
 }
 
+.mb-section [data-moved] {
+  position: relative;
+  top: calc(var(--mb-dy, 0) * 1px);
+  left: calc(var(--mb-dx, 0) * min(1px, 100cqw / 1200));
+}
+
 .mb-section .mb-title {
   --mb-run: var(--mb-an-titulo);
   --mb-wait: var(--mb-an-titulo-wait);
