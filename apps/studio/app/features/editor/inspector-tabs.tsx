@@ -37,7 +37,7 @@ export function InspectorTabs({
           ref={list}
           role="tablist"
           aria-label={label}
-          className="flex gap-0.5 overflow-x-auto px-2.5"
+          className="flex gap-0.5 overflow-x-auto px-2.5 [scrollbar-color:var(--marea-line-strong)_transparent] [scrollbar-width:thin]"
         >
           {tabs.map((tab, index) => (
             <button

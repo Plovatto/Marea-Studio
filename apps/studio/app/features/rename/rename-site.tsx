@@ -42,7 +42,7 @@ export function RenameSite({ locale, name, rename }: Readonly<RenameSiteProps>) 
       value={name}
       text={text}
       input={{ maxLength: LIMITS.siteName }}
-      show={(value) => <strong className="break-words">{value}</strong>}
+      show={(value) => <strong className="wrap-anywhere">{value}</strong>}
       check={check}
       save={save}
     />

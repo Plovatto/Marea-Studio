@@ -108,7 +108,7 @@ export function FontFields({ locale, theme, i18n, onChange, onPair }: Readonly<F
           preview: (
             <>
               <span
-                className="block text-[19px] leading-[1.1] text-ink"
+                className="block text-[19px] leading-[1.1] wrap-anywhere text-ink"
                 style={{ ...sample(pair.heading), fontWeight: pair.weight }}
               >
                 {t(locale, pair.key)}
