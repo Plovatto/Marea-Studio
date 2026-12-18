@@ -1,32 +1,13 @@
-import { createTranslator, studio, templates } from '@marea/i18n';
-import { expect, test, type Page } from '@playwright/test';
-import { loginCodeAfter, studioLogLength } from '../support/dev-log.ts';
+import { createTranslator, templates } from '@marea/i18n';
+import { expect, test } from '@playwright/test';
+import { createSite, signIn, ui } from '../support/studio.ts';
 
-const STUDIO = 'http://localhost:5173';
 const SITES_PORT = 5174;
 
-const studioText = createTranslator(studio);
 const templateText = createTranslator(templates);
-type Messages = (typeof studio)['messages']['pt-BR'];
-type PlainKey = {
-  [K in keyof Messages]: Messages[K] extends `${string}{${string}` ? never : K;
-}[keyof Messages];
-const ui = (key: PlainKey) => studioText('en', key);
 
 const ORIGINAL_ACCENT = '#0E6E78';
 const CHANGED_ACCENT = '#123456';
-
-async function signIn(page: Page, email: string) {
-  await page.goto(`${STUDIO}/entrar`);
-  await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/);
-  await page.getByLabel(ui('emailLabel')).fill(email);
-  const offset = await studioLogLength();
-  await page.getByRole('button', { name: ui('sendCode') }).click();
-  const code = await loginCodeAfter(offset);
-  await page.getByLabel(ui('codeLabel')).fill(code);
-  await page.getByRole('button', { name: ui('confirmCode'), exact: true }).click();
-  await expect(page.getByRole('heading', { name: ui('mySites') })).toBeVisible();
-}
 
 test('create, edit, undo, publish and open the site', async ({ page }) => {
   const run = Date.now().toString(36);
@@ -35,9 +16,7 @@ test('create, edit, undo, publish and open the site', async ({ page }) => {
 
   await signIn(page, `e2e-${run}@example.com`);
 
-  await page.getByLabel(ui('siteName')).fill(`E2E ${run}`);
-  await page.getByLabel(ui('siteAddress')).fill(slug);
-  await page.getByRole('button', { name: ui('createSite'), exact: true }).click();
+  await createSite(page, `E2E ${run}`, slug);
   await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
 
   await page.getByRole('button', { name: templateText('en', 'heroName'), exact: true }).click();

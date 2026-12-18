@@ -130,6 +130,10 @@
     font-variant-numeric: tabular-nums;
   }
 
+  fieldset {
+    min-inline-size: 0;
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }

@@ -3,12 +3,15 @@ import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  CANVAS_MIN,
   CLOSED_KEY,
   DEVICE_WIDTHS,
   LEFT_PANEL,
   RIGHT_PANEL,
+  TOOL_RAIL,
   clampWidth,
   frameZoom,
+  panelStyles,
   parseClosed,
   parseWidth,
 } from './layout-prefs.ts';
@@ -72,6 +75,26 @@ describe('stored values', () => {
     expect(uiThemeCookie('dark')).toContain('Secure');
   });
 
+  it('caps the panels so the canvas keeps the frame and a scrollbar, the left one first', () => {
+    const left = { width: 332, range: LEFT_PANEL };
+    const right = { width: 340, range: RIGHT_PANEL };
+    const besideScrollbar = CANVAS_MIN - 15;
+    expect(CANVAS_MIN).toBe(426);
+    expect(frameZoom('desktop', besideScrollbar) * DEVICE_WIDTHS.desktop).toBeCloseTo(360, 5);
+    expect(360 + 48).toBeLessThanOrEqual(besideScrollbar);
+    expect(TOOL_RAIL + CANVAS_MIN).toBe(504);
+    const both = panelStyles(left, right, { left: true, right: true });
+    expect(both.left).toEqual({
+      flex: '0 0 332px',
+      minWidth: 240,
+      maxWidth: 'max(240px, calc(100% - 784px))',
+    });
+    expect(both.right.maxWidth).toBe('max(280px, calc(100% - 836px))');
+    expect(panelStyles(left, right, { left: false, right: true }).right.maxWidth).toBe(
+      'max(280px, calc(100% - 504px))',
+    );
+  });
+
   it('keeps the frame at its nominal width and only scales it', () => {
     expect(frameZoom('desktop', 1252)).toBeCloseTo(1, 5);
     expect(frameZoom('desktop', 626)).toBeCloseTo(0.4783, 3);
@@ -105,6 +128,33 @@ describe('left panel', () => {
     await user.keyboard('{Home}');
     expect(value(left())).toBe('240');
     expect(window.localStorage.getItem(LEFT_PANEL.key)).toBe('240');
+  });
+
+  it('reports and steps from the drawn width when the window narrows the panel', async () => {
+    window.localStorage.setItem(LEFT_PANEL.key, '560');
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const width = this.tagName === 'ASIDE' ? 300 : 0;
+      return {
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: width,
+        bottom: 0,
+        width,
+        height: 0,
+        toJSON: () => ({}),
+      };
+    });
+    const user = open();
+
+    expect(value(left())).toBe('300');
+    left().focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(value(left())).toBe('284');
+    expect(window.localStorage.getItem(LEFT_PANEL.key)).toBe('284');
   });
 
   it('starts from the stored width and ignores a corrupted one', () => {
@@ -325,8 +375,10 @@ describe('mockup details', () => {
     const user = open();
     await select(user);
 
-    expect(found(document.querySelector('aside')).style.flex).toBe('0 0 332px');
-    expect(found(document.querySelectorAll('aside')[1]).style.flex).toBe('0 0 340px');
+    const left = found(document.querySelector('aside')).style;
+    const right = found(document.querySelectorAll('aside')[1]).style;
+    expect([left.flex, left.minWidth]).toEqual(['0 0 332px', '240px']);
+    expect([right.flex, right.minWidth]).toEqual(['0 0 340px', '280px']);
     expect(screen.getByTestId('canvas').className).toContain('outline-[#0e6e78]');
   });
 
