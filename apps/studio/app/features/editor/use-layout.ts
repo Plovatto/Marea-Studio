@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import {
   CLOSED_KEY,
+  DEFAULT_GROUPS,
+  GROUPS_KEY,
   clampWidth,
   parseClosed,
+  parseGroups,
   parseWidth,
   readStored,
   writeStored,
+  type AppearanceGroup,
   type PanelRange,
 } from './layout-prefs.ts';
 import { uiThemeCookie, type UiTheme } from '../../lib/ui-theme.ts';
@@ -44,6 +48,23 @@ export function usePanelOpen() {
     setOpen: (value: boolean) => {
       setOpenState(value);
       writeStored(CLOSED_KEY, String(!value));
+    },
+  };
+}
+
+export function useOpenGroups() {
+  const [groups, setGroups] = useState(DEFAULT_GROUPS);
+
+  useEffect(() => {
+    setGroups(parseGroups(readStored(GROUPS_KEY)));
+  }, []);
+
+  return {
+    groups,
+    toggle: (group: AppearanceGroup) => {
+      const next = { ...groups, [group]: !groups[group] };
+      setGroups(next);
+      writeStored(GROUPS_KEY, JSON.stringify(next));
     },
   };
 }

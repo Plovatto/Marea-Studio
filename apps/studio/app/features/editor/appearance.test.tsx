@@ -1,12 +1,13 @@
 import { BUTTON_STYLES, CARD_STYLES, RADII } from '@marea/schema';
 import { cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setTheme } from './ops.ts';
 import { open, site } from './render-editor.tsx';
 
-async function openAppearance() {
+async function openAppearance(...groups: string[]) {
   const user = open();
   await user.click(screen.getByRole('tab', { name: 'Aparência' }));
+  for (const name of groups) await user.click(screen.getByRole('button', { name }));
   return user;
 }
 
@@ -15,6 +16,10 @@ const style = () =>
 const field = (role: string, name: string) => screen.getByRole(role, { name });
 const input = (role: string, name: string) => screen.getByRole<HTMLInputElement>(role, { name });
 const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
 
 afterEach(cleanup);
 
@@ -62,15 +67,17 @@ describe('appearance', () => {
   });
 
   it('changes fonts, corners and buttons on the canvas', async () => {
-    const user = await openAppearance();
+    const user = await openAppearance('Botões', 'Cantos');
 
     await user.click(field('button', 'Fonte dos títulos: Space Grotesk'));
     await user.click(screen.getByRole('option', { name: /^Lora/ }));
-    await user.click(field('radio', 'Muito redondos'));
+    await user.click(field('radio', 'Redondos'));
     await user.click(
       within(field('group', 'Estilo do botão')).getByRole('radio', { name: 'Neon' }),
     );
-    await user.click(field('checkbox', 'Botão em maiúsculas'));
+    await user.click(
+      within(field('group', 'Texto do botão')).getByRole('radio', { name: 'MAIÚSCULAS' }),
+    );
 
     expect(style()).toContain("--mb-font-heading: 'Lora'");
     expect(style()).toContain('--mb-radius: 32px');
@@ -79,7 +86,7 @@ describe('appearance', () => {
   });
 
   it('changes the card style on the canvas and undoes it', async () => {
-    const user = await openAppearance();
+    const user = await openAppearance('Cartões');
     const cards = () => within(field('group', 'Estilo do cartão'));
     const neon = () => document.querySelector('[data-testid="canvas"] .mb-card[data-style="neon"]');
 
@@ -91,31 +98,34 @@ describe('appearance', () => {
   });
 
   it('offers every button style, card style and corner with the current one checked', async () => {
-    await openAppearance();
+    await openAppearance('Botões', 'Cartões', 'Cantos');
     const radios = (name: string) =>
       within(field('group', name)).getAllByRole<HTMLInputElement>('radio');
 
     for (const [name, total] of [
       ['Estilo do botão', BUTTON_STYLES.length],
       ['Estilo do cartão', CARD_STYLES.length],
-      ['Cantos', RADII.length],
+      ['Cantos de botões, cartões e imagens', RADII.length],
     ] as const) {
       expect(radios(name)).toHaveLength(total);
       expect(radios(name).filter((radio) => radio.checked)).toHaveLength(1);
     }
   });
 
-  it('undoes one checkbox toggle at a time', async () => {
-    const user = await openAppearance();
-    const upper = input('checkbox', 'Botão em maiúsculas');
-    const arrow = input('checkbox', 'Seta no botão');
-    const before = arrow.checked;
+  it('undoes one button option at a time', async () => {
+    const user = await openAppearance('Botões');
+    const upper = within(field('group', 'Texto do botão')).getByRole<HTMLInputElement>('radio', {
+      name: 'MAIÚSCULAS',
+    });
+    const arrow = () => field('switch', 'Setinha no final →');
+    const before = arrow().getAttribute('aria-checked');
 
     await user.click(upper);
-    await user.click(arrow);
+    await user.click(arrow());
+    expect(arrow().getAttribute('aria-checked')).toBe(String(before !== 'true'));
     await user.click(undo());
 
-    expect(arrow.checked).toBe(before);
+    expect(arrow().getAttribute('aria-checked')).toBe(before);
     expect(upper.checked).toBe(!site.theme.buttonUpper);
   });
 });

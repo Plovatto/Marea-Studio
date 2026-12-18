@@ -1,9 +1,10 @@
 export { MareaLogo } from '../brand/MareaLogo.tsx';
 export { Button } from './controls/button.tsx';
-export { Checkbox } from './controls/checkbox.tsx';
+export { Switch } from './controls/switch.tsx';
 export { ChoiceGrid } from './controls/choice-grid.tsx';
 export { ColorInput } from './controls/color-input.tsx';
 export { Field } from './controls/field.tsx';
+export { OptionBar } from './controls/option-bar.tsx';
 export { Segmented } from './controls/segmented.tsx';
 export { Select } from './controls/select.tsx';
 export { TextArea } from './controls/text-area.tsx';

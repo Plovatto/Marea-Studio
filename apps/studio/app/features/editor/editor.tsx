@@ -27,7 +27,7 @@ import { applyReadyStyle } from './ready-styles.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import { useAutosave } from './use-autosave.ts';
-import { usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
+import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
 import { APPEARANCE_ICON, DeviceSwitch, PAGE_ICON, ThemeToggle } from './view-controls.tsx';
 
@@ -66,6 +66,7 @@ export function Editor(props: Readonly<EditorProps>) {
   const left = usePanelWidth(LEFT_PANEL);
   const right = usePanelWidth(RIGHT_PANEL);
   const panel = usePanelOpen();
+  const groups = useOpenGroups();
   const uiTheme = useUiTheme(props.uiTheme);
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState(1);
@@ -243,6 +244,8 @@ export function Editor(props: Readonly<EditorProps>) {
                     locale={locale}
                     theme={site.theme}
                     i18n={site.i18n}
+                    groups={groups.groups}
+                    onToggleGroup={groups.toggle}
                     onChange={(key, value, editing) => {
                       change((current) => setTheme(current, key, value), editing);
                     }}

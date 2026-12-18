@@ -122,7 +122,7 @@ export function PanelTabs({
             </svg>
           </button>
         </div>
-        <div className="p-4">
+        <div className="px-3.5 pt-3.5 pb-12">
           {tabs.map((tab) => (
             <div
               key={tab.id}

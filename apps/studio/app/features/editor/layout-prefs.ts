@@ -23,6 +23,53 @@ export const PANEL_BIG_STEP = 64;
 
 export const CLOSED_KEY = 'marea.editor.panelClosed';
 
+export const GROUPS_KEY = 'marea.editor.appearanceGroups';
+
+export const APPEARANCE_GROUPS = [
+  'kits',
+  'colors',
+  'fonts',
+  'buttons',
+  'cards',
+  'corners',
+] as const;
+export type AppearanceGroup = (typeof APPEARANCE_GROUPS)[number];
+
+export type OpenGroups = Readonly<Record<AppearanceGroup, boolean>>;
+
+export const DEFAULT_GROUPS: OpenGroups = {
+  kits: true,
+  colors: true,
+  fonts: true,
+  buttons: false,
+  cards: false,
+  corners: false,
+};
+
+export function parseGroups(raw: string | null): OpenGroups {
+  if (raw === null) return DEFAULT_GROUPS;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch {
+    return DEFAULT_GROUPS;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return DEFAULT_GROUPS;
+  const stored = new Map<string, unknown>(Object.entries(parsed));
+  const pick = (group: AppearanceGroup) => {
+    const value = stored.get(group);
+    return typeof value === 'boolean' ? value : DEFAULT_GROUPS[group];
+  };
+  return {
+    kits: pick('kits'),
+    colors: pick('colors'),
+    fonts: pick('fonts'),
+    buttons: pick('buttons'),
+    cards: pick('cards'),
+    corners: pick('corners'),
+  };
+}
+
 export const DEVICES = ['desktop', 'tablet', 'phone'] as const;
 export type Device = (typeof DEVICES)[number];
 
