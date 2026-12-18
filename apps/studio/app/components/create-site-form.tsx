@@ -1,7 +1,7 @@
 import { createTranslator, studio, translateError } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
 import { Button, Field } from '@marea/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Form, useFetcher } from 'react-router';
 import { addressOf } from '@marea/schema';
 import { slugError } from '../sites/address.ts';
@@ -10,13 +10,19 @@ import { useLocale } from './use-locale.ts';
 
 const t = createTranslator(studio);
 const CHECK_DELAY_MS = 400;
+const normalizeSlug = (value: string) => value.toLowerCase();
 
 export function CreateSiteForm({ state }: Readonly<{ state: CreateSiteState | undefined }>) {
   const locale = useLocale();
   const [slug, setSlug] = useState(state?.slug ?? '');
+  const slugInput = useRef<HTMLInputElement>(null);
   const { load, data } = useFetcher<{ slug: string; error: ReturnType<typeof slugError> | null }>();
   const invalid = slug.length >= LIMITS.slugMin ? slugError(slug) : undefined;
   const checkable = slug.length >= LIMITS.slugMin && !invalid;
+
+  useEffect(() => {
+    if (slugInput.current) setSlug(normalizeSlug(slugInput.current.value));
+  }, []);
 
   useEffect(() => {
     if (!checkable) return;
@@ -49,9 +55,10 @@ export function CreateSiteForm({ state }: Readonly<{ state: CreateSiteState | un
       <Field
         label={t(locale, 'siteAddress')}
         name="slug"
+        ref={slugInput}
         value={slug}
         onChange={(event) => {
-          setSlug(event.target.value.toLowerCase());
+          setSlug(normalizeSlug(event.target.value));
         }}
         error={problem ? translateError(locale, problem) : undefined}
         maxLength={LIMITS.slugMax}
