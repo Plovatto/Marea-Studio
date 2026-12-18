@@ -325,8 +325,10 @@ describe('mockup details', () => {
     const user = open();
     await select(user);
 
-    expect(found(document.querySelector('aside')).style.flex).toBe('0 0 332px');
-    expect(found(document.querySelectorAll('aside')[1]).style.flex).toBe('0 0 340px');
+    const left = found(document.querySelector('aside')).style;
+    const right = found(document.querySelectorAll('aside')[1]).style;
+    expect([left.flex, left.minWidth]).toEqual(['0 1 332px', '240px']);
+    expect([right.flex, right.minWidth]).toEqual(['0 1 340px', '280px']);
     expect(screen.getByTestId('canvas').className).toContain('outline-[#0e6e78]');
   });
 
@@ -390,7 +392,7 @@ describe('hydration', () => {
     });
 
     expect(error).not.toHaveBeenCalled();
-    expect(markup).toContain('flex:0 0 332px');
+    expect(markup).toContain('flex:0 1 332px');
     expect(within(container).queryByRole('separator', { name: 'Largura do painel' })).toBeNull();
   });
 });

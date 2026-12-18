@@ -91,6 +91,11 @@ export function parseWidth(raw: string | null, range: PanelRange) {
   return value >= range.min && value <= range.max ? value : range.fallback;
 }
 
+export const panelFlex = (width: number, range: PanelRange) => ({
+  flex: `0 1 ${String(width)}px`,
+  minWidth: range.min,
+});
+
 export const parseClosed = (raw: string | null) => raw === 'true';
 
 export const frameZoom = (device: Device, available: number) =>

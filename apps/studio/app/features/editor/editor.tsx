@@ -23,7 +23,7 @@ import {
   setTheme,
   toggleHidden,
 } from './ops.ts';
-import { LEFT_PANEL, RIGHT_PANEL, type Device } from './layout-prefs.ts';
+import { LEFT_PANEL, panelFlex, RIGHT_PANEL, type Device } from './layout-prefs.ts';
 import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
 import { PublishControls } from './publish-controls.tsx';
@@ -159,7 +159,7 @@ export function Editor(props: Readonly<EditorProps>) {
   return (
     <ImageRoot value={imageRoot}>
       <p className="p-8 lg:hidden">{t(locale, 'openOnComputer')}</p>
-      <div className="hidden h-dvh grid-rows-[auto_auto_1fr] bg-cv text-ink lg:grid">
+      <div className="hidden h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink lg:grid">
         <header className="flex min-h-[61px] flex-wrap items-center gap-3.5 border-b border-line bg-surface px-3.5 py-[9px]">
           <div className="flex min-w-0 items-center gap-2.5">
             <a href="/" className="underline">
@@ -339,7 +339,7 @@ export function Editor(props: Readonly<EditorProps>) {
                 onReset={right.reset}
               />
               <aside
-                style={{ flex: `0 0 ${String(right.width)}px`, minWidth: 0 }}
+                style={panelFlex(right.width, RIGHT_PANEL)}
                 className="min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
               >
                 {selected ? (

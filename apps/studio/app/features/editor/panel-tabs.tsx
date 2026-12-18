@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { LEFT_PANEL, panelFlex } from './layout-prefs.ts';
 import { tabAttributes, TabPanels } from './tab-parts.tsx';
 
 interface PanelTabsProps {
@@ -88,7 +89,7 @@ export function PanelTabs({
       <aside
         id="left-panel"
         hidden={!open}
-        style={{ flex: `0 0 ${String(width)}px`, minWidth: 0 }}
+        style={panelFlex(width, LEFT_PANEL)}
         className="relative min-h-0 overflow-x-hidden overflow-y-auto border-r border-line bg-panel"
       >
         <div className="sticky top-0 z-[3] flex items-start justify-between gap-2.5 border-b border-line bg-panel/94 pt-4 pr-3.5 pb-3 pl-[18px] backdrop-blur-sm">

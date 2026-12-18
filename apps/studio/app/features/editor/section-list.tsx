@@ -130,7 +130,7 @@ export function SectionList({ locale, sections, selectedId, actions }: Readonly<
                 onClick={() => {
                   actions.select(selected ? null : section.id);
                 }}
-                className="text-left font-medium break-words aria-pressed:font-bold aria-pressed:underline"
+                className="text-left font-medium wrap-anywhere aria-pressed:font-bold aria-pressed:underline"
               >
                 {section.name}
                 {section.hidden ? (
