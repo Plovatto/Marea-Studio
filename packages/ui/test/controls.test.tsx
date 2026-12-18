@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button, ColorInput, Field, Segmented, Select, Switch } from '../src/index.ts';
+import { Button, ChoiceGrid, ColorInput, Field, Segmented, Select, Switch } from '../src/index.ts';
 
 const options = [
   { value: 'sm', label: 'Pequeno' },
@@ -161,5 +161,41 @@ describe('ColorInput', () => {
     expect(document.activeElement).toBe(picker);
     await userEvent.tab();
     expect(document.activeElement).toBe(hexField());
+  });
+});
+
+describe('ChoiceGrid', () => {
+  const options = [
+    { value: 'a', label: 'Primeiro', preview: <i /> },
+    { value: 'b', label: 'Segundo', preview: <i /> },
+  ];
+
+  it('reports a pick once and a click on the picked option as a reselect', async () => {
+    const change = vi.fn();
+    const reselect = vi.fn();
+    render(
+      <ChoiceGrid
+        label="Escolha"
+        look="fill"
+        value="a"
+        options={options}
+        onChange={change}
+        onReselect={reselect}
+      />,
+    );
+    await userEvent.click(screen.getByLabelText('Segundo'));
+    expect(change.mock.calls).toEqual([['b']]);
+    expect(reselect).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByLabelText('Primeiro'));
+    expect(reselect.mock.calls).toEqual([['a']]);
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
+  it('works without a reselect handler', async () => {
+    render(
+      <ChoiceGrid label="Escolha" look="fill" value="a" options={options} onChange={vi.fn()} />,
+    );
+    await userEvent.click(screen.getByLabelText('Primeiro'));
+    expect(screen.getByRole('group', { name: 'Escolha' })).toBeTruthy();
   });
 });
