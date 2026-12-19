@@ -1,6 +1,6 @@
-import { offsetScale, paintOffset, sideRoom } from '@marea/blocks';
+import { paintOffset } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import type { Offset, Site } from '@marea/schema';
+import type { Offset } from '@marea/schema';
 import {
   useEffect,
   useRef,
@@ -12,28 +12,28 @@ import {
 import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
 import { setOffset } from './items.ts';
-import { partKey, partSelector, type PartRef } from './part-edit.ts';
+import { partKey, samePart, type PartRef } from './part-edit.ts';
 import {
   clampOffset,
   dragOffset,
   isDrag,
   keyOffset,
-  movablePart,
-  moveRange,
-  offsetOf,
   ORIGIN,
   sameOffset,
   type MoveRange,
 } from './part-move.ts';
+import {
+  measureMove,
+  placeKey,
+  placePart,
+  positionText,
+  targetOf,
+  type Change,
+  type MoveTarget,
+} from './part-place.ts';
 import type { Box } from './use-part-box.ts';
 
 const t = createTranslator(studio);
-
-interface MoveTarget {
-  ref: PartRef;
-  part: string;
-  start: Offset;
-}
 
 interface Pointer {
   id: number;
@@ -64,12 +64,8 @@ interface MoveOptions {
   locale: Locale;
   nameOf: (ref: PartRef) => string;
   announce: (message: string) => void;
-  change: (operation: (site: Site) => Site) => boolean;
-}
-
-function targetOf(section: Section | undefined, ref: PartRef | null): MoveTarget | null {
-  const part = section && ref ? movablePart(section, ref) : undefined;
-  return section && ref && part ? { ref, part, start: offsetOf(section, part) } : null;
+  change: Change;
+  endEdit: () => void;
 }
 
 interface MoveControls {
@@ -99,18 +95,6 @@ const shifted = (session: Session): Box => ({
   top: session.anchor.top + session.current.y - session.start.y,
 });
 
-function stillRect(element: HTMLElement) {
-  if (typeof element.getAnimations !== 'function') return element.getBoundingClientRect();
-  const animations = element.getAnimations();
-  const effects = animations.map((animation) => animation.effect);
-  for (const animation of animations) animation.effect = null;
-  const rect = element.getBoundingClientRect();
-  animations.forEach((animation, index) => {
-    animation.effect = effects[index] ?? null;
-  });
-  return rect;
-}
-
 export function usePartMove({
   frame,
   width,
@@ -121,6 +105,7 @@ export function usePartMove({
   nameOf,
   announce,
   change,
+  endEdit,
 }: MoveOptions) {
   const target = targetOf(section, part);
   const name = part ? nameOf(part) : '';
@@ -128,6 +113,7 @@ export function usePartMove({
     change((current) => setOffset(current, moved.ref.sectionId, moved.part, offset));
   const session = useRef<Session | null>(null);
   const dragged = useRef(false);
+  const held = useRef<Offset | null>(null);
   const [view, setView] = useState<{ box: Box; keyboard: boolean } | null>(null);
   const key = keyOf(target);
   const start = target?.start;
@@ -157,30 +143,14 @@ export function usePartMove({
   const begin = (keyboard: boolean): Session | null => {
     const host = frame.current;
     if (!target || !box || !host) return null;
-    const element = host.querySelector<HTMLElement>(partSelector(target.ref));
-    const holder = element?.closest('section.mb-section');
-    if (!element || !holder) return null;
-    const zoom = host.getBoundingClientRect().width / width || 1;
-    const scale = offsetScale(width);
-    const rect = stillRect(element);
-    const centered = holder.getAttribute('data-align') !== 'left';
-    const range = moveRange(
-      target.start,
-      rect,
-      holder.getBoundingClientRect(),
-      zoom,
-      scale,
-      sideRoom(rect.width / zoom, centered, width),
-    );
+    const measured = measureMove(host, width, target);
+    if (!measured) return null;
     const next: Session = {
       ...target,
+      ...measured,
       key,
-      element,
       anchor: box,
       current: target.start,
-      range,
-      zoom,
-      scale,
       keyboard,
     };
     session.current = next;
@@ -289,13 +259,7 @@ export function usePartMove({
       event.preventDefault();
       event.stopPropagation();
       place(current, next);
-      const count = new Intl.NumberFormat(locale);
-      announce(
-        t(locale, 'partMovePosition', {
-          x: count.format(current.current.x),
-          y: count.format(current.current.y),
-        }),
-      );
+      announce(positionText(locale, current.current));
     },
     onBlur: () => {
       if (session.current?.keyboard && !session.current.pointer) finish(true);
@@ -318,5 +282,31 @@ export function usePartMove({
       }
     : undefined;
 
-  return { box: view?.box ?? null, move };
+  const nudge = {
+    onKeyDown: (event: KeyboardEvent, ref: PartRef) => {
+      if (!target || !samePart(ref, target.ref)) return false;
+      if (event.altKey || event.ctrlKey || event.metaKey) return false;
+      const next = keyOffset(target.start, event.key, event.shiftKey);
+      if (!next) return false;
+      event.preventDefault();
+      if (!event.repeat) endEdit();
+      const placed = placePart(
+        { host: frame.current, width, change },
+        target,
+        next,
+        placeKey(target),
+      );
+      held.current = placed ?? held.current;
+      return true;
+    },
+    onKeyUp: () => {
+      const placed = held.current;
+      if (!placed) return;
+      held.current = null;
+      endEdit();
+      announce(positionText(locale, placed));
+    },
+  };
+
+  return { box: view?.box ?? null, move, nudge };
 }
