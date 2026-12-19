@@ -736,6 +736,9 @@ importers:
       '@marea/schema':
         specifier: workspace:*
         version: link:../schema
+      '@plovatto/marea-animations':
+        specifier: 2.0.1
+        version: 2.0.1(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -2447,6 +2450,14 @@ packages:
     resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
     engines: {node: '>=20'}
     hasBin: true
+
+  '@plovatto/marea-animations@2.0.1':
+    resolution: {integrity: sha512-6tzuQpjyqooNemlBTUv5phAEW0z5B0h8T2gQ+tAQdcjZaJpODLsCGoAvl7SHfFDrn/Zs6h63XbCOkPwD8mZmtg==}
+    peerDependencies:
+      react: '>=19'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@poppinss/colors@4.1.6':
     resolution: {integrity: sha512-H9xkIdFswbS8n1d6vmRd8+c10t2Qe+rZITbbDHHkQixH5+2x1FDGmi/0K+WgWiqQFKPSlIYB7jlH6Kpfn6Fleg==}
@@ -5537,6 +5548,10 @@ snapshots:
   '@playwright/test@1.66.0':
     dependencies:
       playwright: 1.66.0
+
+  '@plovatto/marea-animations@2.0.1(react@19.3.1)':
+    optionalDependencies:
+      react: 19.3.1
 
   '@poppinss/colors@4.1.6':
     dependencies:
