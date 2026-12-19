@@ -83,5 +83,17 @@ export function sectionMotion(section: Section, energy: Site['theme']['energy'])
   if (section.type === 'tilt_cards') hovers['data-hover-itens'] = 'inclinar';
   const glowing = PARTS.filter((part) => animation[part]?.loop === 'brilhar');
   if (glowing.length > 0) hovers['data-glow'] = glowing.join(' ');
+  if (section.free.some((element) => track(element.animation, factor, 0) !== null)) moving = true;
   return { style, hovers, moving };
+}
+
+export function elementMotion(animation: Animation | undefined, energy: Site['theme']['energy']) {
+  const result = track(animation, energyFactor(energy), 0);
+  if (!result) return undefined;
+  const style: Variables = {
+    '--mb-run': result.run,
+    '--mb-wait': `${String(result.wait)}ms`,
+    '--mb-hold': `${String(result.loop)}ms`,
+  };
+  return style;
 }

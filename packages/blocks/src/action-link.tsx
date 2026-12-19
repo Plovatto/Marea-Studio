@@ -54,6 +54,7 @@ interface ActionLinkProps {
   look: Site['theme']['button'] | 'secundario';
   theme: Site['theme'];
   arrow?: boolean;
+  size?: Site['theme']['buttonSize'];
   mark?: Mark;
 }
 
@@ -63,6 +64,7 @@ export function ActionLink({
   look,
   theme,
   arrow = false,
+  size = theme.buttonSize,
   mark,
 }: Readonly<ActionLinkProps>) {
   const marks = useMarks(mark);
@@ -72,7 +74,7 @@ export function ActionLink({
       className="mb-button"
       href={`#${target}`}
       data-style={look}
-      data-size={theme.buttonSize}
+      data-size={size}
       data-upper={theme.buttonUpper}
       {...marks}
     >

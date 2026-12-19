@@ -122,7 +122,7 @@ const SectionView = memo(function SectionView({
     <SectionFrame
       section={section}
       next={next}
-      theme={site.theme}
+      site={site}
       align={alignment(section)}
       lead={lead}
       selected={selected}

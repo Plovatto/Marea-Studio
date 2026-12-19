@@ -12,7 +12,7 @@ const FOLLOW: Record<'inclinar' | 'magnetico', Follow> = {
 
 const TARGETS = [
   ['data-hover-itens', '.mb-grid > *'],
-  ['data-hover-botoes', '.mb-button'],
+  ['data-hover-botoes', '.mb-inner .mb-button'],
   ['data-hover-midia', '.mb-visual'],
 ] as const satisfies readonly (readonly [keyof HoverAttributes, string])[];
 
