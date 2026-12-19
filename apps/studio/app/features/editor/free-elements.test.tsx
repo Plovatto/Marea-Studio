@@ -1,4 +1,4 @@
-import { translateError } from '@marea/i18n';
+import { createTranslator, studio, translateError } from '@marea/i18n';
 import { LIMITS, type Site } from '@marea/schema';
 import { cleanup, createEvent, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
@@ -601,6 +601,17 @@ describe('rotating a free element', () => {
     expect(turned()).toBe('');
   });
 
+  it('writes nothing for an unchanged angle and announces arrow keys on the slider', async () => {
+    await openWith(withFree(site, HERO, 'texto'));
+
+    commit('Graus', '0');
+    expect(undoButton()).toHaveProperty('disabled', true);
+    const slider = panel().getByRole('slider', { name: 'Girar' });
+    fireEvent.change(slider, { target: { value: '1' } });
+    fireEvent.keyUp(slider, { key: 'ArrowRight' });
+    expect(announced()).toBe(`Girado: ${degrees(1)}`);
+  });
+
   it('takes a typed angle on Enter, clamped to 45 degrees, and ignores decimals', async () => {
     await openWith(withFree(site, HERO, 'texto'));
 
@@ -636,6 +647,9 @@ describe('animating a free element', () => {
     ).toBeTruthy();
 
     await user.click(radio('Da esquerda'));
+    expect(
+      panel().getByText('Valem para a seção inteira, não só para este elemento.'),
+    ).toBeTruthy();
     expect(run()).toContain('mb-in-esq 700ms');
   });
 
@@ -705,6 +719,13 @@ describe('dropping photo files on a section', () => {
     dropOn({ types: ['Files'], files, getData: () => '', dropEffect: 'none' });
   };
 
+  async function dropUntil(files: readonly File[], count: number) {
+    dropFiles(files);
+    await vi.waitFor(() => {
+      expect(elements(CTA)).toHaveLength(count);
+    });
+  }
+
   it('tells about photo drops in the Add tab', async () => {
     const user = open();
     await user.click(screen.getByRole('tab', { name: 'Adicionar' }));
@@ -761,36 +782,30 @@ describe('dropping photo files on a section', () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
-  it('stops at an upload the server refuses and says how many were placed', async () => {
+  it.each([
+    [
+      { type: 'refused', error: 'image.limit_reached' } as const,
+      translateError('pt-BR', 'image.limit_reached'),
+    ],
+    [{ type: 'signedOut' } as const, createTranslator(studio)('pt-BR', 'signedOutNotice')],
+  ])('stops the batch at %o and says how many were placed', async (failure, reason) => {
     const upload = vi
       .fn<UploadImage>()
       .mockResolvedValueOnce({ type: 'uploaded', key: keyOf(1) })
-      .mockResolvedValueOnce({ type: 'refused', error: 'image.limit_reached' });
+      .mockResolvedValueOnce(failure);
     open({ upload });
 
-    dropFiles([png('a.png'), png('b.png'), png('c.png')]);
-    await vi.waitFor(() => {
-      expect(elements(CTA)).toHaveLength(1);
-    });
+    await dropUntil([png('a.png'), png('b.png'), png('c.png')], 1);
 
     expect(upload).toHaveBeenCalledTimes(2);
-    expect(announced()).toBe(
-      `Imagens colocadas: 1 de 3. ${translateError('pt-BR', 'image.limit_reached')}`,
-    );
+    expect(announced()).toBe(`Imagens colocadas: 1 de 3. ${reason}`);
   });
 
   it('places several photos in one undo step, capped by the room in the section', async () => {
-    let start = site;
-    for (let index = 0; index < LIMITS.freePerSection - 2; index += 1) {
-      start = withFree(start, CTA, 'forma');
-    }
     const upload = uploader();
-    open({ site: start, upload });
+    open({ site: crowded(LIMITS.freePerSection - 2), upload });
 
-    dropFiles([png('a.png'), png('b.png'), png('c.png')]);
-    await vi.waitFor(() => {
-      expect(elements(CTA)).toHaveLength(LIMITS.freePerSection);
-    });
+    await dropUntil([png('a.png'), png('b.png'), png('c.png')], LIMITS.freePerSection);
 
     expect(upload).toHaveBeenCalledTimes(2);
     expect(announced()).toBe(
@@ -803,10 +818,7 @@ describe('dropping photo files on a section', () => {
   it('counts several photos that all fit', async () => {
     open({ upload: uploader() });
 
-    dropFiles([png('a.png'), png('b.png')]);
-    await vi.waitFor(() => {
-      expect(elements(CTA)).toHaveLength(2);
-    });
+    await dropUntil([png('a.png'), png('b.png')], 2);
 
     expect(announced()).toBe('Imagens colocadas: 2. Arraste para ajustar.');
   });
@@ -821,5 +833,133 @@ describe('dropping photo files on a section', () => {
       expect(announced()).toBe('Esta seção já tem 12 elementos soltos, o máximo.');
     });
     expect(upload).not.toHaveBeenCalled();
+  });
+  function gatedUploader() {
+    const opened: { release?: () => void } = {};
+    const gate = new Promise<void>((resolve) => {
+      opened.release = resolve;
+    });
+    const upload = vi.fn<UploadImage>(async () => {
+      await gate;
+      count += 1;
+      return { type: 'uploaded', key: keyOf(count) };
+    });
+    return {
+      upload,
+      release: () => {
+        opened.release?.();
+      },
+    };
+  }
+
+  const crowded = (taken: number) => {
+    let start = site;
+    for (let index = 0; index < taken; index += 1) start = withFree(start, CTA, 'forma');
+    return start;
+  };
+
+  const pdf = () => new File(['%PDF-1.7'], 'nota.png', { type: 'image/png' });
+
+  it('counts only valid files against the room left in the section', async () => {
+    const upload = uploader();
+    open({ site: crowded(LIMITS.freePerSection - 2), upload });
+
+    await dropUntil([pdf(), png('a.png'), png('b.png')], LIMITS.freePerSection);
+
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(announced()).toBe(
+      `Imagens colocadas: 2 de 3. ${translateError('pt-BR', 'image.invalid')}`,
+    );
+  });
+
+  it('reports the failure that stopped the batch rather than a skipped file', async () => {
+    const upload = vi
+      .fn<UploadImage>()
+      .mockResolvedValueOnce({ type: 'refused', error: 'image.daily_limit' });
+    open({ upload });
+
+    dropFiles([pdf(), png()]);
+
+    await vi.waitFor(() => {
+      expect(announced()).toBe(translateError('pt-BR', 'image.daily_limit'));
+    });
+    expect(elements(CTA)).toHaveLength(0);
+  });
+
+  it('places only what still fits when the section fills up during the upload', async () => {
+    const { upload, release } = gatedUploader();
+    open({ site: crowded(LIMITS.freePerSection - 2), upload });
+
+    dropFiles([png('a.png'), png('b.png')]);
+    await vi.waitFor(() => {
+      expect(upload).toHaveBeenCalled();
+    });
+    dropOn(kindDrag('texto'));
+    expect(elements(CTA)).toHaveLength(LIMITS.freePerSection - 1);
+    release();
+    await vi.waitFor(() => {
+      expect(elements(CTA)).toHaveLength(LIMITS.freePerSection);
+    });
+
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(document.querySelector('[data-free-picked="true"] img')).toBeTruthy();
+    expect(announced()).toBe(
+      'Imagens colocadas: 1 de 2. Esta seção já tem 12 elementos soltos, o máximo.',
+    );
+  });
+
+  it('places nothing and keeps the selection when the section is removed during the upload', async () => {
+    const { upload, release } = gatedUploader();
+    const user = open({ upload });
+    const name = site.sections.find((section) => section.id === CTA)?.name ?? '';
+
+    dropFiles([png()]);
+    await vi.waitFor(() => {
+      expect(upload).toHaveBeenCalled();
+    });
+    const row = within(found(screen.getByRole('button', { name }).closest('li')));
+    await user.click(row.getByRole('button', { name: 'Remover' }));
+    release();
+
+    await vi.waitFor(() => {
+      expect(announced()).toBe('A seção foi apagada durante o envio; nenhuma imagem foi colocada.');
+    });
+    expect(document.querySelector(`section[id="${CTA}"]`)).toBeNull();
+    expect(document.querySelector('[data-free-picked]')).toBeNull();
+    expect(document.querySelector('[data-selected]')).toBeNull();
+  });
+
+  it('refuses a file dropped outside every section without opening it', () => {
+    const upload = uploader();
+    open({ upload });
+    const canvas = screen.getByTestId('canvas');
+    const dataTransfer = {
+      types: ['Files'],
+      files: [png()],
+      getData: () => '',
+      dropEffect: 'copy',
+    };
+
+    expect(fireEvent.dragOver(canvas, { dataTransfer })).toBe(false);
+    expect(dataTransfer.dropEffect).toBe('none');
+    expect(screen.queryByText('Solte aqui')).toBeNull();
+    fireEvent.drop(canvas, { dataTransfer });
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('leaves a text or link dragged over the page alone', () => {
+    open();
+    const section = found(document.querySelector<HTMLElement>(`section[id="${CTA}"]`));
+    const dataTransfer = {
+      types: ['text/plain', 'text/uri-list'],
+      files: [],
+      getData: () => 'https://example.com',
+      dropEffect: 'none',
+    };
+
+    expect(fireEvent.dragOver(section, { dataTransfer })).toBe(true);
+    expect(screen.queryByText('Solte aqui')).toBeNull();
+    fireEvent.drop(section, { dataTransfer });
+    expect(elements(CTA)).toHaveLength(0);
   });
 });

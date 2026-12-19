@@ -239,9 +239,10 @@ export function useFreeCanvas({
   };
 
   const settle = (host: HTMLElement, refs: readonly FreeRef[]) => {
+    const drawnWidth = Number.parseFloat(host.style.width) || width;
     for (const ref of refs) {
       placeFree(
-        { host, width, change },
+        { host, width: drawnWidth, change },
         ref,
         (drawn) => spotAt(drawn, drawn.left, drawn.top),
         DROP_EDIT,

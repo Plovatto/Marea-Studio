@@ -165,6 +165,7 @@ export function Editor(props: Readonly<EditorProps>) {
       setPicked(null);
     },
     upload,
+    latest: () => store.getState(),
   });
   const { element: freeElement, picked: freePicked } = freeActions;
   const freeKey = freePicked ? `${freePicked.sectionId}.${freePicked.id}` : '';

@@ -46,7 +46,7 @@ export function NumberField({ field, step, describedBy, inputRef }: Readonly<Num
     const text = draft?.trim() ?? '';
     setDraft(null);
     const value = Number(text);
-    if (text !== '' && Number.isInteger(value)) field.onCommit(value);
+    if (text !== '' && Number.isInteger(value) && value !== field.value) field.onCommit(value);
   };
 
   return (

@@ -274,6 +274,7 @@ export function FreePanel({
               announce={announce}
               shared={false}
               note={t(locale, 'freeMotionReduced')}
+              comboNote={t(locale, 'freeCombosNote')}
             />
           ),
         },

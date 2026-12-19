@@ -164,6 +164,7 @@ interface MotionPanelProps {
   announce: (message: string) => void;
   shared: boolean;
   note?: string | undefined;
+  comboNote?: string | undefined;
 }
 
 interface AnimationPanelProps extends Omit<MotionPanelProps, 'sectionId' | 'target' | 'shared'> {
@@ -211,9 +212,11 @@ export function MotionPanel({
   announce,
   shared,
   note,
+  comboNote,
 }: Readonly<MotionPanelProps>) {
   const [more, setMore] = useState(false);
   const moreId = useId();
+  const comboNoteId = useId();
   const { current, hovers, label: partLabel } = target;
   const seconds = (value: number, digits: number) =>
     new Intl.NumberFormat(locale, {
@@ -400,8 +403,13 @@ export function MotionPanel({
         ) : null}
       </div>
       <Caption text={t(locale, 'animCombos')} />
-      <fieldset>
+      <fieldset aria-describedby={comboNote ? comboNoteId : undefined}>
         <legend className="sr-only">{t(locale, 'animCombos')}</legend>
+        {comboNote ? (
+          <p id={comboNoteId} className="mb-1.5 text-xs leading-normal text-muted">
+            {comboNote}
+          </p>
+        ) : null}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-1.5">
           {ANIMATION_COMBOS.map((combo) => {
             const [name, hint] = COMBO_KEYS[combo];

@@ -90,6 +90,17 @@ const SWITCHES = {
   forma: { label: 'freeFinish', on: 'freeGlow', off: 'freeSharp', first: 'off' },
 } as const;
 
+const SLIDER_KEYS = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
+
 const TINTED = new Set<Free['kind']>(['texto', 'selo', 'forma', 'estrela']);
 const FADING = new Set<Free['kind']>(['texto', 'selo']);
 
@@ -349,11 +360,22 @@ function FreeRotate({ locale, element, set, type, onDone, announce }: Readonly<F
     new Intl.NumberFormat(locale, { style: 'unit', unit: 'degree' }).format(value);
   const turn = (value: number) => {
     const rot = clamp(value, -LIMITS.freeRotation, LIMITS.freeRotation);
-    set({ rot });
+    if (rot !== element.rot) set({ rot });
     announce(t(locale, 'freeRotated', { degrees: degrees(rot) }));
   };
+  const told = () => {
+    announce(t(locale, 'freeRotated', { degrees: degrees(element.rot) }));
+  };
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_88px] items-end gap-2" onBlur={onDone}>
+    <div
+      className="grid grid-cols-[minmax(0,1fr)_88px] items-end gap-2"
+      onBlur={onDone}
+      onKeyUp={(event) => {
+        if (SLIDER_KEYS.has(event.key) && (event.target as Element).matches('[type="range"]')) {
+          told();
+        }
+      }}
+    >
       <Slider
         label={t(locale, 'freeRotate')}
         min={-LIMITS.freeRotation}
@@ -366,7 +388,7 @@ function FreeRotate({ locale, element, set, type, onDone, announce }: Readonly<F
         }}
         onCommit={() => {
           onDone();
-          announce(t(locale, 'freeRotated', { degrees: degrees(element.rot) }));
+          told();
         }}
       />
       <NumberField

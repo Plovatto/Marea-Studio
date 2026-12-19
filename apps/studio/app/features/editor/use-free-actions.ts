@@ -2,7 +2,6 @@ import { createTranslator, studio, translateError, type Locale } from '@marea/i1
 import { LIMITS, type FreeKind, type Site } from '@marea/schema';
 import { useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import type { PostFailure } from '../../lib/post-json.ts';
 import type { Section } from '../../lib/sections.ts';
 import { FREE_KIND_KEYS } from './free-catalog.tsx';
 import {
@@ -37,23 +36,14 @@ const refusalText = (locale: Locale, refusal: FreeRefusal) =>
     ? t(locale, 'freeSectionFull', { max: LIMITS.freePerSection })
     : t(locale, 'freeSiteFull', { max: LIMITS.freePerSite });
 
-function photoRoom(site: Site, section: Section, wanted: number) {
+function photoRoom(site: Site, section: Section) {
   const inSection = LIMITS.freePerSection - section.free.length;
   const inSite = LIMITS.freePerSite - freeCount(site);
-  const room = Math.min(inSection, inSite);
-  if (wanted <= room) return { room, capped: null };
-  const capped: FreeRefusal = inSection <= inSite ? 'section' : 'site';
-  return { room, capped };
+  const limit: FreeRefusal = inSection <= inSite ? 'section' : 'site';
+  return { room: Math.max(0, Math.min(inSection, inSite)), limit };
 }
 
-interface DropOutcome {
-  placed: number;
-  total: number;
-  failure: PostFailure | undefined;
-  capped: FreeRefusal | null;
-}
-
-function droppedText(locale: Locale, { placed, total, failure, capped }: DropOutcome) {
+function droppedText(locale: Locale, placed: number, total: number, reasons: readonly string[]) {
   if (placed === total) {
     return total === 1
       ? t(locale, 'freeImageDropped')
@@ -61,10 +51,14 @@ function droppedText(locale: Locale, { placed, total, failure, capped }: DropOut
   }
   const parts = [
     ...(placed > 0 ? [t(locale, 'freeImagesPartial', { placed, total })] : []),
-    ...(failure ? [failureText(locale, failure)] : []),
-    ...(capped ? [refusalText(locale, capped)] : []),
+    ...reasons,
   ];
   return parts.length > 0 ? parts.join(' ') : translateError(locale, 'error.unexpected');
+}
+
+interface EditorState {
+  site: Site;
+  selectedId: string | null;
 }
 
 export const INSPECTOR_TAB = 'aside[data-inspector] [role="tab"][aria-selected="true"]';
@@ -100,6 +94,7 @@ interface FreeActionsOptions {
   frame: RefObject<HTMLElement | null>;
   unpickPart: () => void;
   upload: UploadImage;
+  latest: () => EditorState;
 }
 
 export function useFreeActions({
@@ -113,6 +108,7 @@ export function useFreeActions({
   frame,
   unpickPart,
   upload,
+  latest,
 }: FreeActionsOptions) {
   const [chosen, setChosen] = useState<FreeRef | null>(null);
   const [seen, setSeen] = useState(selectedId);
@@ -175,6 +171,36 @@ export function useFreeActions({
     return ref;
   };
 
+  const placePhotos = (
+    keys: readonly string[],
+    sectionId: string,
+    spot: FreeSpot,
+    editing: string,
+  ): { refs: readonly FreeRef[]; reason?: string } => {
+    const now = latest();
+    const section = now.site.sections.find((entry) => entry.id === sectionId);
+    if (!section) return { refs: [], reason: t(locale, 'freeSectionGone') };
+    const { room, limit } = photoRoom(now.site, section);
+    const nextId = freeIdMaker(section);
+    const images = keys.slice(0, room).map((key) => ({ id: nextId(), key }));
+    const switched = sectionId !== now.selectedId;
+    if (images.length > 0 && switched) select(sectionId);
+    const done =
+      images.length > 0 &&
+      change((current) => addImages(current, sectionId, images, spot, current.i18n.main), editing);
+    const kept = new Set(
+      latest()
+        .site.sections.find((entry) => entry.id === sectionId)
+        ?.free.map((element) => element.id),
+    );
+    const accepted = done ? images.filter(({ id }) => kept.has(id)) : [];
+    const last = accepted.at(-1);
+    if (last) choose({ sectionId, id: last.id });
+    else if (images.length > 0 && switched) select(now.selectedId);
+    const refs = accepted.map(({ id }) => ({ sectionId, id }));
+    return accepted.length < keys.length ? { refs, reason: refusalText(locale, limit) } : { refs };
+  };
+
   const addPhotos = async (
     files: readonly File[],
     sectionId: string,
@@ -193,33 +219,18 @@ export function useFreeActions({
     }
     sending.current = true;
     tell(t(locale, 'imageUploading'));
-    const { room, capped } = photoRoom(site, section, files.length);
-    const sent = await uploadPhotos(files.slice(0, room), upload).finally(() => {
+    const { room, limit } = photoRoom(site, section);
+    const sent = await uploadPhotos(files, room, upload).finally(() => {
       sending.current = false;
     });
-    const nextId = freeIdMaker(section);
-    const images = sent.keys.map((key) => ({ id: nextId(), key }));
-    const placed = flushSync(() => {
-      const last = images.at(-1);
-      if (!last) return [];
-      select(sectionId);
-      const done = change(
-        (current) => addImages(current, sectionId, images, spot, current.i18n.main),
-        editing,
-      );
-      if (!done) return [];
-      choose({ sectionId, id: last.id });
-      return images.map(({ id }) => ({ sectionId, id }));
-    });
-    tell(
-      droppedText(locale, {
-        placed: placed.length,
-        total: files.length,
-        failure: sent.failure,
-        capped,
-      }),
-    );
-    return placed;
+    const placed = flushSync(() => placePhotos(sent.keys, sectionId, spot, editing));
+    const reasons = [
+      ...(sent.failure ? [failureText(locale, sent.failure)] : []),
+      ...(sent.capped ? [refusalText(locale, limit)] : []),
+      ...(placed.reason ? [placed.reason] : []),
+    ];
+    tell(droppedText(locale, placed.refs.length, files.length, [...new Set(reasons)]));
+    return placed.refs;
   };
 
   const layer = (ref: FreeRef, move: LayerMove) => {

@@ -73,22 +73,31 @@ async function photoRefusal(file: Blob): Promise<ErrorCode | null> {
 
 const PER_FILE = new Set<ErrorCode>(['image.invalid', 'image.too_large']);
 
-export async function uploadPhotos(files: readonly Blob[], upload: UploadImage) {
+const skipsFile = (result: PostFailure) => result.type === 'refused' && PER_FILE.has(result.error);
+
+export async function uploadPhotos(files: readonly Blob[], room: number, upload: UploadImage) {
   const keys: string[] = [];
   let failure: PostFailure | undefined;
+  let capped = false;
   for (const file of files) {
     const refused = await photoRefusal(file);
-    const result: UploadResult = refused
-      ? { type: 'refused', error: refused }
-      : await upload(file, 'free');
+    if (refused) {
+      failure ??= { type: 'refused', error: refused };
+      continue;
+    }
+    if (keys.length >= room) {
+      capped = true;
+      break;
+    }
+    const result = await upload(file, 'free');
     if (result.type === 'uploaded') {
       keys.push(result.key);
       continue;
     }
+    if (!skipsFile(result)) return { keys, failure: result, capped };
     failure ??= result;
-    if (result.type !== 'refused' || !PER_FILE.has(result.error)) break;
   }
-  return { keys, failure };
+  return { keys, failure, capped };
 }
 
 export const uploadWith =
