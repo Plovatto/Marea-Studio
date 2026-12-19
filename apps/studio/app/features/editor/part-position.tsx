@@ -2,18 +2,16 @@ import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Offset } from '@marea/schema';
 import { Field } from '@marea/ui';
 import { useId, useRef, useState, type RefObject } from 'react';
-import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
-import { setOffset } from './items.ts';
-import { Hint } from './nav-fields.tsx';
+import { Hint, PANEL_BUTTON } from './nav-fields.tsx';
 import { activePart, partName, type PartRef } from './part-edit.ts';
 import { keyOffset, ORIGIN, sameOffset, STEP } from './part-move.ts';
 import {
-  placeKey,
   placePart,
   positionText,
+  resetPart,
   targetOf,
-  type Apply,
+  type Change,
   type MoveTarget,
 } from './part-place.ts';
 
@@ -33,9 +31,6 @@ const AXES = [
 
 type Axis = (typeof AXES)[number]['axis'];
 
-const CONTROL =
-  'h-8 rounded-[9px] border border-line bg-surface text-xs font-medium focus-visible:outline-2 focus-visible:outline-ink';
-
 export interface Placing {
   target: MoveTarget;
   frame: RefObject<HTMLElement | null>;
@@ -54,8 +49,7 @@ export function placingOf(
 
 interface PartPositionProps extends Placing {
   locale: Locale;
-  change: Apply;
-  onDone: () => void;
+  change: Change;
   announce: (message: string) => void;
 }
 
@@ -65,45 +59,34 @@ export function PartPosition({
   frame,
   width,
   change,
-  onDone,
   announce,
 }: Readonly<PartPositionProps>) {
   const [draft, setDraft] = useState<{ axis: Axis; text: string } | null>(null);
-  const before = useRef<Offset>(ORIGIN);
   const first = useRef<HTMLInputElement>(null);
   const labelId = useId();
   const hintId = useId();
   const { start } = target;
   const name = partName(locale, target.ref);
-  const place = (offset: Offset, editing?: string) =>
-    placePart({ host: frame.current, width, change }, target, offset, editing);
 
-  const nudge = (key: (typeof NUDGES)[number]['key'], far: boolean) => {
-    const next = keyOffset(start, key, far);
-    const placed = next ? place(next) : undefined;
+  const place = (offset: Offset) => {
+    const placed = placePart({ host: frame.current, width, change }, target, offset);
     if (placed) announce(positionText(locale, placed));
   };
 
-  const type = (axis: Axis, text: string) => {
-    setDraft({ axis, text });
-    const value = Number(text);
-    if (text.trim() === '' || !Number.isInteger(value)) return;
-    place({ ...start, [axis]: value }, placeKey(target));
+  const nudge = (key: (typeof NUDGES)[number]['key'], far: boolean) => {
+    const next = keyOffset(start, key, far);
+    if (next) place(next);
   };
 
-  const settle = () => {
+  const commit = (axis: Axis) => {
+    const text = draft?.axis === axis ? draft.text.trim() : '';
     setDraft(null);
-    onDone();
-    if (!sameOffset(before.current, start)) announce(positionText(locale, start));
-    before.current = start;
+    const value = Number(text);
+    if (text !== '' && Number.isInteger(value)) place({ ...start, [axis]: value });
   };
 
   const reset = () => {
-    flushSync(() => {
-      change((site) => setOffset(site, target.ref.sectionId, target.part, ORIGIN));
-    });
-    announce(t(locale, 'partResetDone', { part: name }));
-    first.current?.focus();
+    if (resetPart({ change, announce, locale }, target, name)) first.current?.focus();
   };
 
   return (
@@ -126,7 +109,7 @@ export function PartPosition({
             onClick={(event) => {
               nudge(key, event.shiftKey);
             }}
-            className={`w-8 ${CONTROL}`}
+            className={`w-8 ${PANEL_BUTTON}`}
           >
             <span aria-hidden="true">{icon}</span>
           </button>
@@ -139,20 +122,19 @@ export function PartPosition({
             ref={axis === 'x' ? first : undefined}
             label={t(locale, label)}
             type="number"
-            inputMode="numeric"
             step={STEP}
+            aria-describedby={hintId}
             value={draft?.axis === axis ? draft.text : String(start[axis])}
-            onFocus={() => {
-              before.current = start;
-            }}
             onChange={(event) => {
-              type(axis, event.target.value);
+              setDraft({ axis, text: event.target.value });
             }}
-            onBlur={settle}
+            onBlur={() => {
+              commit(axis);
+            }}
             onKeyDown={(event) => {
               if (event.key !== 'Enter') return;
               event.preventDefault();
-              settle();
+              commit(axis);
             }}
           />
         ))}
@@ -163,7 +145,7 @@ export function PartPosition({
           type="button"
           aria-label={t(locale, 'partResetNamed', { part: name })}
           onClick={reset}
-          className={`justify-self-start px-[11px] ${CONTROL}`}
+          className={`justify-self-start px-[11px] ${PANEL_BUTTON}`}
         >
           {t(locale, 'partReset')}
         </button>

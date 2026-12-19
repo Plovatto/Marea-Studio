@@ -72,6 +72,9 @@ export function SizeField({
 
 export const PANEL = 'grid content-start gap-4';
 
+export const PANEL_BUTTON =
+  'h-8 rounded-[9px] border border-line bg-surface text-xs font-medium focus-visible:outline-2 focus-visible:outline-ink';
+
 export function Hint({ id, children }: Readonly<{ id?: string; children: ReactNode }>) {
   return (
     <p id={id} className="text-[12.5px] leading-normal text-muted">

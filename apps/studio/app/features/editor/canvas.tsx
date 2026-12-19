@@ -350,6 +350,7 @@ export function Canvas({
       onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
       onKeyUp={moving.nudge.onKeyUp}
+      onBlur={moving.nudge.onBlur}
       onFocusCapture={onFocus}
       className={`flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE}`}
     >

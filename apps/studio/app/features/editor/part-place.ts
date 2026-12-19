@@ -1,6 +1,7 @@
 import { offsetScale, sideRoom } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Offset, Site } from '@marea/schema';
+import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
 import { setOffset } from './items.ts';
 import { partSelector, type PartRef } from './part-edit.ts';
@@ -9,6 +10,7 @@ import {
   movablePart,
   moveRange,
   offsetOf,
+  ORIGIN,
   sameOffset,
   type MoveRange,
 } from './part-move.ts';
@@ -21,9 +23,7 @@ export interface MoveTarget {
   start: Offset;
 }
 
-export type Apply = (operation: (site: Site) => Site, editing?: string) => void;
-
-export type Change = (...args: Parameters<Apply>) => boolean;
+export type Change = (operation: (site: Site) => Site, editing?: string) => boolean;
 
 interface Measured {
   element: HTMLElement;
@@ -35,7 +35,13 @@ interface Measured {
 interface Placer {
   host: HTMLElement | null;
   width: number;
-  change: Apply;
+  change: Change;
+}
+
+interface Resetter {
+  change: Change;
+  announce: (message: string) => void;
+  locale: Locale;
 }
 
 export function targetOf(section: Section | undefined, ref: PartRef | null): MoveTarget | null {
@@ -94,4 +100,16 @@ export function placePart(
 export function positionText(locale: Locale, offset: Offset) {
   const count = new Intl.NumberFormat(locale);
   return t(locale, 'partMovePosition', { x: count.format(offset.x), y: count.format(offset.y) });
+}
+
+export function resetPart(
+  { change, announce, locale }: Resetter,
+  target: MoveTarget,
+  name: string,
+) {
+  const done = flushSync(() =>
+    change((site) => setOffset(site, target.ref.sectionId, target.part, ORIGIN)),
+  );
+  if (done) announce(t(locale, 'partResetDone', { part: name }));
+  return done;
 }

@@ -25,7 +25,7 @@ import {
 import { MoveButtons } from './move-buttons.tsx';
 import { PANEL } from './nav-fields.tsx';
 import { newSectionId } from './ops.ts';
-import { placeKey } from './part-place.ts';
+import { placeKey, type Change } from './part-place.ts';
 import { PartPosition, type Placing } from './part-position.tsx';
 import { PlanFields, type PlanActions } from './plan-fields.tsx';
 import { ShowParts } from './show-parts.tsx';
@@ -42,7 +42,7 @@ interface InspectorProps {
   onTab: (tab: string) => void;
   part: AnimationPart | undefined;
   onPart: (part: AnimationPart) => void;
-  change: (operation: (site: Site) => Site, editing?: string) => void;
+  change: Change;
   onDone: () => void;
   onClose: () => void;
   announce: (message: string) => void;
@@ -214,7 +214,6 @@ export function Inspector({
               key={placeKey(placing.target)}
               locale={locale}
               change={change}
-              onDone={onDone}
               announce={announce}
               {...placing}
             />

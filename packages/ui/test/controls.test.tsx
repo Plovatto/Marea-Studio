@@ -93,6 +93,21 @@ describe('Field', () => {
     rerender(<Field label="Endereço" hint="Uma vez por mês" error="Ocupado" />);
     expect(texts()).toEqual(['Uma vez por mês', 'Ocupado']);
   });
+
+  it('keeps a description given from outside before its own hint and error', () => {
+    render(
+      <>
+        <p id="shared">Medidas do computador</p>
+        <Field label="Horizontal" aria-describedby="shared" hint="Passo de 4" error="Inválido" />
+      </>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Horizontal' });
+    const texts = (input.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent);
+
+    expect(texts).toEqual(['Medidas do computador', 'Passo de 4', 'Inválido']);
+  });
 });
 
 describe('Select', () => {

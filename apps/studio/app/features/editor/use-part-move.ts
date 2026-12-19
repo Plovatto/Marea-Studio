@@ -9,7 +9,6 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
-import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
 import { setOffset } from './items.ts';
 import { partKey, samePart, type PartRef } from './part-edit.ts';
@@ -27,6 +26,7 @@ import {
   placeKey,
   placePart,
   positionText,
+  resetPart,
   targetOf,
   type Change,
   type MoveTarget,
@@ -267,8 +267,7 @@ export function usePartMove({
   };
 
   const reset = (moved: MoveTarget) => {
-    if (!flushSync(() => commit(moved, ORIGIN))) return;
-    announce(t(locale, 'partResetDone', { part: name }));
+    if (!resetPart({ change, announce, locale }, moved, name)) return;
     frame.current?.querySelector<HTMLElement>('[role="toolbar"] [data-move]')?.focus();
   };
 
@@ -281,6 +280,14 @@ export function usePartMove({
         },
       }
     : undefined;
+
+  const letGo = () => {
+    const placed = held.current;
+    if (!placed) return;
+    held.current = null;
+    endEdit();
+    announce(positionText(locale, placed));
+  };
 
   const nudge = {
     onKeyDown: (event: KeyboardEvent, ref: PartRef) => {
@@ -299,13 +306,8 @@ export function usePartMove({
       held.current = placed ?? held.current;
       return true;
     },
-    onKeyUp: () => {
-      const placed = held.current;
-      if (!placed) return;
-      held.current = null;
-      endEdit();
-      announce(positionText(locale, placed));
-    },
+    onKeyUp: letGo,
+    onBlur: letGo,
   };
 
   return { box: view?.box ?? null, move, nudge };

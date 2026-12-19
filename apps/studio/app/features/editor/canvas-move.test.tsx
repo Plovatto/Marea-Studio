@@ -58,6 +58,15 @@ function undoBack(...steps: ReturnType<typeof position>[]) {
   expect(undoButton()).toHaveProperty('disabled', true);
 }
 
+async function holdRight(presses: number) {
+  await pickTitle();
+  const title = heading();
+  for (let press = 0; press < presses; press += 1) {
+    fireEvent.keyDown(title, { key: 'ArrowRight', repeat: press > 0 });
+  }
+  return title;
+}
+
 async function typeX(text: string) {
   const user = await pickTitle();
   const x = axis('Horizontal (px)');
@@ -359,6 +368,10 @@ describe('placing a part with single clicks in the panel', () => {
     expect(hint?.textContent).toBe(
       'Cada clique move 4 px; com Shift, 40 px. Medidas do computador.',
     );
+    for (const name of ['Horizontal (px)', 'Vertical (px)']) {
+      expect(axis(name).getAttribute('aria-describedby')?.split(' ')).toContain(hint?.id);
+      expect(axis(name).hasAttribute('inputmode')).toBe(false);
+    }
     expect(placeReset()).toBeNull();
     await user.click(found(document.querySelector('[data-type="cta"] [data-field="button"] a')));
     expect(screen.queryByRole('group', { name: /^Posição: / })).toBeNull();
@@ -386,12 +399,15 @@ describe('placing a part with single clicks in the panel', () => {
     );
   });
 
-  it('stops at the edges of the section and adds no step when a click cannot move', async () => {
+  it('keeps an out-of-range number in the field while typing and applies the limit on leaving', async () => {
     const { user, x } = await typeX('5000');
+    expect(position(heading())).toEqual(AT_REST);
+    expect(x.value).toBe('5000');
     await user.tab();
     fireEvent.click(arrow('Para a direita'));
     const y = axis('Vertical (px)');
-    fireEvent.change(y, { target: { value: '-5000' } });
+    await user.clear(y);
+    await user.type(y, '-5000');
     await user.tab();
 
     expect(position(heading())).toEqual({ moved: true, x: '60', y: '-100' });
@@ -400,13 +416,14 @@ describe('placing a part with single clicks in the panel', () => {
     undoBack({ moved: true, x: '60', y: '0' }, AT_REST);
   });
 
-  it('applies typed numbers as one undo step and announces them when the field is left', async () => {
+  it('applies a typed number when the field is left or Enter is pressed, one undo step each', async () => {
     const { user } = await typeX('-24');
-    expect(position(heading())).toEqual({ moved: true, x: '-24', y: '0' });
+    expect(position(heading())).toEqual(AT_REST);
     expect(announced()).toBe('Selecionado: Título.');
     await user.tab();
 
     expect(document.activeElement).toBe(axis('Vertical (px)'));
+    expect(position(heading())).toEqual({ moved: true, x: '-24', y: '0' });
     expect(announced()).toBe(SAID(-24, 0));
     await user.type(axis('Vertical (px)'), '{Backspace}12{Enter}');
     expect(position(heading())).toEqual({ moved: true, x: '-24', y: '12' });
@@ -414,14 +431,14 @@ describe('placing a part with single clicks in the panel', () => {
     undoBack({ moved: true, x: '-24', y: '0' }, AT_REST);
   });
 
-  it('ignores text that is not a whole number and shows the stored value again', async () => {
+  it('ignores a number with decimals and shows the stored value again', async () => {
     const { user, x } = await typeX('2.5');
     expect(x.value).toBe('2.5');
     await user.tab();
 
-    expect(position(heading())).toEqual({ moved: true, x: '2', y: '0' });
-    expect(x.value).toBe('2');
-    fireEvent.click(undoButton());
+    expect(position(heading())).toEqual(AT_REST);
+    expect(x.value).toBe('0');
+    expect(announced()).toBe('Selecionado: Título.');
     expect(undoButton()).toHaveProperty('disabled', true);
   });
 
@@ -460,12 +477,7 @@ describe('placing a part with single clicks in the panel', () => {
 
 describe('nudging the focused part with the arrow keys', () => {
   it('moves the part, keeps a held key as one undo step and announces once on release', async () => {
-    await pickTitle();
-    const title = heading();
-
-    fireEvent.keyDown(title, { key: 'ArrowRight' });
-    fireEvent.keyDown(title, { key: 'ArrowRight', repeat: true });
-    fireEvent.keyDown(title, { key: 'ArrowRight', repeat: true });
+    const title = await holdRight(3);
     expect(position(heading())).toEqual({ moved: true, x: '12', y: '0' });
     expect(announced()).toBe('Selecionado: Título.');
     fireEvent.keyUp(title, { key: 'ArrowRight' });
@@ -475,6 +487,17 @@ describe('nudging the focused part with the arrow keys', () => {
     fireEvent.click(undoButton());
     expect(position(heading())).toEqual(AT_REST);
     expect(undoButton()).toHaveProperty('disabled', true);
+  });
+
+  it('closes a held key when the focus leaves the page before the key is released', async () => {
+    const title = await holdRight(2);
+    fireEvent.focusOut(title);
+    expect(announced()).toBe(SAID(8, 0));
+    fireEvent.keyDown(title, { key: 'ArrowDown', repeat: true });
+    fireEvent.keyUp(document.body, { key: 'ArrowDown' });
+
+    expect(position(heading())).toEqual({ moved: true, x: '8', y: '4' });
+    undoBack({ moved: true, x: '8', y: '0' }, AT_REST);
   });
 
   it('makes each press its own undo step, goes 40 px with Shift and leaves other keys alone', async () => {
