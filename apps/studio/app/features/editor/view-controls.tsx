@@ -109,6 +109,13 @@ export const PAGE_ICON = (
   </Icon>
 );
 
+export const ADD_ICON = (
+  <Icon>
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <path d="M12 8v8M8 12h8" />
+  </Icon>
+);
+
 export const APPEARANCE_ICON = (
   <Icon>
     <path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6-1.6-2 0-3.4.8-.7 2-.6 3.2-.6A3.8 3.8 0 0 0 21 11.2 8.6 8.6 0 0 0 12 3Z" />

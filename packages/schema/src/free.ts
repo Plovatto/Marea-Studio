@@ -30,7 +30,7 @@ const hoverable = { ...placement, animation: freeHoverMotion.optional() };
 
 const tint = { color: color.optional() };
 
-const freeElement = z.discriminatedUnion('kind', [
+export const freeElement = z.discriminatedUnion('kind', [
   z.strictObject({
     ...hoverable,
     kind: z.literal('imagem'),

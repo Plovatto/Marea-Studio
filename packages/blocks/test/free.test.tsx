@@ -12,11 +12,13 @@ import {
   sectionSchema,
   SIZES,
 } from '@marea/schema';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { contrast, mix, readable, sectionPalette, type Mare } from '../src/colors.ts';
 import { sectionMotion } from '../src/motion.ts';
 import followSource from '../src/use-motion.ts?raw';
-import { cta, hero, html, pricing } from './fixtures.ts';
+import { renderSite } from '../src/index.ts';
+import { cta, hero, html, pricing, site } from './fixtures.ts';
 import { BACKGROUNDS, hostile, mediaBlock, PAGE_ACCENTS, styles } from './samples.ts';
 
 type Section = Parameters<typeof html>[0][number];
@@ -553,5 +555,56 @@ describe('free elements in every section type', () => {
   it('draws them in the hero as well', () => {
     const markup = html([withFree([element('selo')], hero), pricing]);
     expect(boxes(markup)).toHaveLength(1);
+  });
+});
+
+describe('free elements in the editor', () => {
+  const view = {
+    hintId: 'free-hint',
+    emptyImage: 'Sua imagem',
+    label: (entry: { kind: string; id: string }) => `${entry.kind} ${entry.id}`,
+  };
+  const edited = (free: unknown[], selected: boolean, picked: string | null = null) =>
+    renderToStaticMarkup(
+      renderSite({ ...site, sections: [withFree(free), pricing] }, 'pt-BR', {
+        selectedId: selected ? cta.id : null,
+        picked: null,
+        free: view,
+        freePicked: picked === null ? null : { id: picked, editing: false },
+      }),
+    );
+
+  it('marks every element and makes them tab stops only in the selected section', () => {
+    const free = [element('forma'), element('texto')];
+    const chosen = boxes(edited(free, true, 'freetexto0000'));
+    expect(chosen.map((box) => /data-free-id="([^"]+)"/u.exec(box)?.[1])).toEqual([
+      'freeforma0000',
+      'freetexto0000',
+    ]);
+    expect(chosen.every((box) => box.includes('tabindex="0"'))).toBe(true);
+    expect(chosen.every((box) => box.includes('aria-describedby="free-hint"'))).toBe(true);
+    expect(chosen[0]).toContain('aria-label="forma freeforma0000"');
+    expect(chosen[0]).not.toContain('aria-hidden');
+    expect(chosen[1]).toContain('data-free-picked="true"');
+    const other = boxes(edited(free, false));
+    expect(other.some((box) => box.includes('tabindex'))).toBe(false);
+    expect(other.some((box) => box.includes('data-free-picked'))).toBe(false);
+  });
+
+  it('shows an empty image frame and a button without a link only in the editor', () => {
+    const free = [
+      element('imagem', { image: undefined }),
+      element('botao', { targetSectionId: 'missing0000001', text: 'Sem destino' }),
+    ];
+    const markup = edited(free, true);
+    expect(markup).toContain('<span class="mb-free-body mb-free-empty">Sua imagem</span>');
+    expect(markup).toMatch(/<span class="mb-button"[^>]*>Sem destino<\/span>/u);
+    expect(markup).not.toMatch(/<a [^>]*>Sem destino/u);
+    expect(boxes(html([withFree(free), pricing]))).toHaveLength(0);
+  });
+
+  it('lets the editor grab elements without following links', () => {
+    expect(ruleFor('.mb-free[data-free-id]')).toContain('pointer-events: auto');
+    expect(ruleFor('.mb-free[data-free-id] .mb-button')).toContain('pointer-events: none');
   });
 });

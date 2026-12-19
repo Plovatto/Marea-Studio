@@ -20,6 +20,32 @@ const changed = { ...site, meta: { ...site.meta, title: 'Outra loja' } };
 const save = (id: string, cookie: string, body: string, origin = ORIGIN) =>
   postBody(`/editar/${id}/rascunho`, cookie, body, origin);
 
+const foreignFree = {
+  ...site,
+  sections: site.sections.map((section, index) =>
+    index === 0
+      ? {
+          ...section,
+          free: [
+            {
+              id: 'freeimage001',
+              kind: 'imagem',
+              x: 0,
+              y: 0,
+              w: 200,
+              rot: 0,
+              z: 1,
+              opacity: 100,
+              image: { key: 'sites/another-site/img/abcdefghij12.webp', alt: '' },
+              corners: 'suave',
+              frame: 'sombra',
+            },
+          ],
+        }
+      : section,
+  ),
+};
+
 const payload = (value: unknown = changed, rev: unknown = 1) =>
   JSON.stringify({ rev, site: value });
 
@@ -54,6 +80,7 @@ describe('draft saving', () => {
     ['an unknown field', JSON.stringify({ rev: 1, site: changed, extra: true })],
     ['an invalid site', payload({ ...changed, sections: 'none' })],
     ['a rev below one', payload(changed, 0)],
+    ['a free image of another site', payload(foreignFree)],
   ])('refuses %s', async (_case, body) => {
     const { cookie, id } = await owner();
 

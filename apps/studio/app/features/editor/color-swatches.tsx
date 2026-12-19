@@ -99,7 +99,11 @@ interface ColorSwatchesProps {
   label: string;
   note?: string | undefined;
   value: string;
-  options: readonly { readonly value: string; readonly label: string }[];
+  options: readonly {
+    readonly value: string;
+    readonly label: string;
+    readonly swatch?: string;
+  }[];
   pick: { readonly title: string; readonly label: string };
   onChange: (value: string) => void;
   onFree: (value: string) => void;
@@ -133,7 +137,7 @@ export function ColorSwatches({
               aria-label={option.label}
               title={option.label}
               className={`size-[30px] rounded-full border-0 ${on ? 'shadow-[0_0_0_2px_var(--marea-panel),0_0_0_4px_var(--marea-ink)]' : 'shadow-[inset_0_0_0_1px_rgba(127,127,127,0.35)]'}`}
-              style={{ background: option.value }}
+              style={{ background: option.swatch ?? option.value }}
               onClick={() => {
                 onChange(option.value);
               }}

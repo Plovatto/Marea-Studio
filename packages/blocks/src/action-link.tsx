@@ -56,6 +56,7 @@ interface ActionLinkProps {
   arrow?: boolean;
   size?: Site['theme']['buttonSize'];
   mark?: Mark;
+  still?: boolean;
 }
 
 export function ActionLink({
@@ -66,13 +67,15 @@ export function ActionLink({
   arrow = false,
   size = theme.buttonSize,
   mark,
+  still = false,
 }: Readonly<ActionLinkProps>) {
   const marks = useMarks(mark);
-  if (!text || !target) return null;
+  if (!text || (!target && !still)) return null;
+  const Tag = still ? 'span' : 'a';
   return (
-    <a
+    <Tag
       className="mb-button"
-      href={`#${target}`}
+      href={still ? undefined : `#${target ?? ''}`}
       data-style={look}
       data-size={size}
       data-upper={theme.buttonUpper}
@@ -80,6 +83,6 @@ export function ActionLink({
     >
       {text}
       {arrow ? <span aria-hidden="true">→</span> : null}
-    </a>
+    </Tag>
   );
 }

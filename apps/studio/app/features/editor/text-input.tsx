@@ -10,6 +10,7 @@ interface TextInputProps {
   multiline?: boolean;
   bare?: boolean | undefined;
   inputMode?: 'decimal';
+  hint?: (text: string) => string | undefined;
   onEdit: (value: string) => string | undefined;
   onDone: () => void;
 }
@@ -20,15 +21,18 @@ export function TextInput({
   multiline,
   bare,
   inputMode,
+  hint,
   onEdit,
   onDone,
 }: Readonly<TextInputProps>) {
   const id = useId();
   const [draft, setDraft] = useState<{ text: string; error: string | undefined } | null>(null);
+  const shown = draft?.text ?? value;
   const props = {
     label,
-    value: draft?.text ?? value,
+    value: shown,
     error: draft?.error,
+    hint: hint?.(shown),
     onChange: (event: { target: { value: string } }) => {
       const text = event.target.value;
       setDraft({ text, error: onEdit(text) });

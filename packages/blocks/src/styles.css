@@ -1398,6 +1398,27 @@ h2.mb-title {
   border: 4px solid var(--mb-accent);
 }
 
+.mb-free[data-free-id] {
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.mb-free[data-free-id] .mb-button {
+  pointer-events: none;
+}
+
+.mb-free[data-kind='imagem'] > .mb-free-empty {
+  display: grid;
+  place-items: center;
+  border: 2px dashed currentColor;
+  background: rgb(127 127 127 / 12%);
+  font:
+    600 13px / 1.2 Figtree,
+    sans-serif;
+}
+
 .mb-section .mb-title {
   --mb-run: var(--mb-an-titulo);
   --mb-wait: var(--mb-an-titulo-wait);

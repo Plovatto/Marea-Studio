@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
-import { FREE_KINDS, LIMITS, ownsImageKeys, siteSchema } from '../src/index.ts';
+import { FREE_KINDS, freeForm, LIMITS, ownsImageKeys, siteSchema } from '../src/index.ts';
 
 const KEY = 'sites/site-1/img/freephoto01.webp';
 
@@ -244,5 +244,24 @@ describe('free elements', () => {
     });
     expect(siteSchema.safeParse(site(0)).success).toBe(true);
     expect(siteSchema.safeParse(site(1)).success).toBe(false);
+  });
+});
+
+describe('free element text rules', () => {
+  it('reads the length of every text from the schema', () => {
+    expect(freeForm('texto')).toEqual([
+      { path: ['text'], min: 1, max: LIMITS.freeText, multiline: true },
+    ]);
+    expect(freeForm('selo')).toEqual([
+      { path: ['text'], min: 1, max: LIMITS.freeBadge, multiline: false },
+    ]);
+    expect(freeForm('botao')).toEqual([
+      { path: ['text'], min: 1, max: LIMITS.buttonText, multiline: false },
+    ]);
+    expect(freeForm('imagem')).toEqual([
+      { path: ['image', 'alt'], min: 0, max: LIMITS.imageAlt, multiline: false },
+    ]);
+    expect(freeForm('forma')).toEqual([]);
+    expect(freeForm('estrela')).toEqual([]);
   });
 });

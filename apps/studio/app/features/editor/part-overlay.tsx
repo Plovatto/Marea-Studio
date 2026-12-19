@@ -1,5 +1,5 @@
 import type { Locale } from '@marea/i18n';
-import { plainText, type FormField } from '@marea/schema';
+import { plainText, type TextRule } from '@marea/schema';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { textError } from './text-input.tsx';
 import { useAfterPaint } from './use-after-paint.ts';
@@ -15,7 +15,7 @@ interface PartOverlayProps {
   look: CSSProperties;
   label: string;
   initial: string;
-  rule: FormField;
+  rule: TextRule;
   offset: number;
   onText: (text: string) => void;
   onClose: (result: CloseResult, focusPart: boolean) => void;

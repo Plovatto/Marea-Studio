@@ -2,7 +2,7 @@ import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
 import { postBody, type PostFailure } from '../../lib/post-json.ts';
 
-export type ImageUse = 'background' | 'logo';
+export type ImageUse = 'background' | 'logo' | 'free';
 
 type UploadResult = PostFailure | { type: 'uploaded'; key: string };
 
@@ -11,13 +11,14 @@ export type UploadImage = (file: Blob, use: ImageUse) => Promise<UploadResult>;
 type SendImage = (image: Blob) => Promise<UploadResult>;
 
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
-export const LONGEST_SIDE = { background: 1920, logo: 512 } as const satisfies Record<
+export const LONGEST_SIDE = { background: 1920, logo: 512, free: 1600 } as const satisfies Record<
   ImageUse,
   number
 >;
 const FORMATS = {
   background: ['image/webp', 'image/jpeg'],
   logo: ['image/webp', 'image/png'],
+  free: ['image/webp', 'image/png', 'image/jpeg'],
 } as const satisfies Record<ImageUse, readonly string[]>;
 const QUALITY = 0.85;
 
