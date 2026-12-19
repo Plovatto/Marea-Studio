@@ -143,15 +143,33 @@ function Sample({
   );
 }
 
-interface AnimationPanelProps {
+interface MotionTarget {
+  key: string;
+  value: string;
+  label: string;
+  options: readonly { value: string; label: string }[];
+  onPick: (value: string) => void;
+  current: Animation;
+  hovers: readonly Hover[];
+  write: (site: Site, value: Animation) => Site;
+}
+
+interface MotionPanelProps {
   locale: Locale;
-  section: Section;
-  part: AnimationPart | undefined;
-  onPart: (part: AnimationPart) => void;
+  sectionId: string;
+  target: MotionTarget;
   change: Change;
   onDone: () => void;
   flash: (message: string) => void;
   announce: (message: string) => void;
+  shared: boolean;
+  note?: string | undefined;
+}
+
+interface AnimationPanelProps extends Omit<MotionPanelProps, 'sectionId' | 'target' | 'shared'> {
+  section: Section;
+  part: AnimationPart | undefined;
+  onPart: (part: AnimationPart) => void;
 }
 
 export function AnimationPanel({
@@ -159,22 +177,44 @@ export function AnimationPanel({
   section,
   part: wanted,
   onPart,
-  change,
-  onDone,
-  flash,
-  announce,
+  ...rest
 }: Readonly<AnimationPanelProps>) {
-  const [more, setMore] = useState(false);
-  const moreId = useId();
   const parts = partsOf(section);
   const part = wanted && parts.includes(wanted) ? wanted : (parts[0] ?? 'titulo');
-  const current = animationAt(section, part);
-  const partLabel = t(locale, PART_KEYS[part]);
   const fixed =
     part === 'titulo' ||
     part === 'texto' ||
     (part === 'itens' && ITEM_MOTION[section.type] !== 'full');
-  const hovers: readonly Hover[] = fixed ? [] : PART_HOVERS[part];
+  const target: MotionTarget = {
+    key: `${section.id}.animation.${part}`,
+    value: part,
+    label: t(locale, PART_KEYS[part]),
+    options: parts.map((value) => ({ value, label: t(locale, PART_KEYS[value]) })),
+    onPick: (value) => {
+      const next = parts.find((entry) => entry === value);
+      if (next) onPart(next);
+    },
+    current: animationAt(section, part),
+    hovers: fixed ? [] : PART_HOVERS[part],
+    write: (site, value) => setPartAnimation(site, section.id, part, value),
+  };
+  return <MotionPanel locale={locale} sectionId={section.id} target={target} shared {...rest} />;
+}
+
+export function MotionPanel({
+  locale,
+  sectionId,
+  target,
+  change,
+  onDone,
+  flash,
+  announce,
+  shared,
+  note,
+}: Readonly<MotionPanelProps>) {
+  const [more, setMore] = useState(false);
+  const moreId = useId();
+  const { current, hovers, label: partLabel } = target;
   const seconds = (value: number, digits: number) =>
     new Intl.NumberFormat(locale, {
       style: 'unit',
@@ -188,13 +228,13 @@ export function AnimationPanel({
 
   const replay = () => {
     requestAnimationFrame(() => {
-      replayAnimations(section.id);
+      replayAnimations(sectionId);
     });
   };
   const edit = (next: Partial<Animation>, editing?: string) => {
     change(
-      (site) => setPartAnimation(site, section.id, part, { ...current, ...next }),
-      editing ? `${section.id}.animation.${part}.${editing}` : undefined,
+      (site) => target.write(site, { ...current, ...next }),
+      editing ? `${target.key}.${editing}` : undefined,
     );
     replay();
   };
@@ -202,11 +242,11 @@ export function AnimationPanel({
   return (
     <div className={PANEL} onBlur={onDone}>
       <Caption text={t(locale, 'animPartLabel')} />
-      <Segmented<AnimationPart>
+      <Segmented
         label={t(locale, 'animPartLabel')}
-        value={part}
-        options={parts.map((value) => ({ value, label: t(locale, PART_KEYS[value]) }))}
-        onChange={onPart}
+        value={target.value}
+        options={target.options}
+        onChange={target.onPick}
       />
       <p className="-mt-2 text-xs text-muted">{t(locale, 'animPartHint')}</p>
       <Caption text={t(locale, 'animEntrance', { part: partLabel })} />
@@ -370,7 +410,7 @@ export function AnimationPanel({
                 key={combo}
                 type="button"
                 onClick={() => {
-                  change((site) => applyCombo(site, section.id, combo));
+                  change((site) => applyCombo(site, sectionId, combo));
                   replay();
                 }}
                 className="flex w-full min-w-0 flex-col items-start gap-[3px] rounded-xl border-[1.5px] border-line bg-surface p-2.5 text-left text-[11.5px] font-medium text-text-2 focus-visible:outline-2 focus-visible:outline-ink"
@@ -393,19 +433,22 @@ export function AnimationPanel({
           </svg>
           {t(locale, 'animReplay')}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            change((site) => animateEverywhere(site, section.id));
-            const message = t(locale, 'animUsedAll');
-            flash(message);
-            announce(message);
-          }}
-          className="h-10 flex-1 rounded-[10px] border border-line bg-surface text-[12.5px] font-medium hover:bg-s3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        >
-          {t(locale, 'animUseAll')}
-        </button>
+        {shared ? (
+          <button
+            type="button"
+            onClick={() => {
+              change((site) => animateEverywhere(site, sectionId));
+              const message = t(locale, 'animUsedAll');
+              flash(message);
+              announce(message);
+            }}
+            className="h-10 flex-1 rounded-[10px] border border-line bg-surface text-[12.5px] font-medium hover:bg-s3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            {t(locale, 'animUseAll')}
+          </button>
+        ) : null}
       </div>
+      {note ? <p className="text-xs leading-normal text-muted">{note}</p> : null}
     </div>
   );
 }

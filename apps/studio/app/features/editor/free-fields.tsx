@@ -7,17 +7,20 @@ import {
   FREE_TEXT_SIZES,
   FREE_TEXT_WEIGHTS,
   freeForm,
+  LIMITS,
   LOGO_FONTS,
   SIZES,
   type Site,
 } from '@marea/schema';
-import { Chips, Segmented, Switch } from '@marea/ui';
+import { Chips, Segmented, Slider, Switch } from '@marea/ui';
 import { useState } from 'react';
 import { ColorSwatches } from './color-swatches.tsx';
 import type { Free, FreeOf } from './free-ops.ts';
 import { ImageUploadField } from './image-upload-field.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { Hint } from './nav-fields.tsx';
+import { clamp } from './part-move.ts';
+import { NumberField } from './position-box.tsx';
 import { textError, TextInput } from './text-input.tsx';
 
 const t = createTranslator(studio);
@@ -341,6 +344,44 @@ function FreeFade({ locale, element, set }: Readonly<FreeFieldsProps>) {
   );
 }
 
+function FreeRotate({ locale, element, set, type, onDone, announce }: Readonly<FreeFieldsProps>) {
+  const degrees = (value: number) =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit: 'degree' }).format(value);
+  const turn = (value: number) => {
+    const rot = clamp(value, -LIMITS.freeRotation, LIMITS.freeRotation);
+    set({ rot });
+    announce(t(locale, 'freeRotated', { degrees: degrees(rot) }));
+  };
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_88px] items-end gap-2" onBlur={onDone}>
+      <Slider
+        label={t(locale, 'freeRotate')}
+        min={-LIMITS.freeRotation}
+        max={LIMITS.freeRotation}
+        step={1}
+        value={element.rot}
+        shown={degrees(element.rot)}
+        onChange={(rot) => {
+          type({ rot }, 'rot');
+        }}
+        onCommit={() => {
+          onDone();
+          announce(t(locale, 'freeRotated', { degrees: degrees(element.rot) }));
+        }}
+      />
+      <NumberField
+        field={{
+          key: 'rot',
+          label: t(locale, 'freeRotateDegrees'),
+          value: element.rot,
+          onCommit: turn,
+        }}
+        step={1}
+      />
+    </div>
+  );
+}
+
 export function FreeFields(props: Readonly<FreeFieldsProps>) {
   const { element } = props;
   return (
@@ -351,6 +392,7 @@ export function FreeFields(props: Readonly<FreeFieldsProps>) {
       <FreeLook {...props} />
       <FreeSwitch {...props} />
       <FreeFade {...props} />
+      <FreeRotate {...props} />
     </>
   );
 }

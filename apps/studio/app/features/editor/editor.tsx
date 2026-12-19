@@ -3,6 +3,7 @@ import { createTranslator, studio, translateError, type Locale } from '@marea/i1
 import type { AnimationPart, Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useCallback, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { createSection } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
@@ -11,7 +12,7 @@ import type { Send } from './autosave.ts';
 import { roomForMare } from './background.ts';
 import { Canvas } from './canvas.tsx';
 import { FreeCatalog } from './free-catalog.tsx';
-import { FreePanel } from './free-panel.tsx';
+import { FreePanel, type FreeTab } from './free-panel.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { Inspector } from './inspector.tsx';
 import { NavPanel } from './nav-panel.tsx';
@@ -163,14 +164,30 @@ export function Editor(props: Readonly<EditorProps>) {
     unpickPart: () => {
       setPicked(null);
     },
+    upload,
   });
+  const { element: freeElement, picked: freePicked } = freeActions;
+  const freeKey = freePicked ? `${freePicked.sectionId}.${freePicked.id}` : '';
+  const [freeTabFor, setFreeTabFor] = useState<{ key: string; tab: FreeTab }>({
+    key: '',
+    tab: 'element',
+  });
+  const freeTab = freeTabFor.key === freeKey ? freeTabFor.tab : 'element';
+  const showFreeTab = (next: FreeTab) => {
+    flushSync(() => {
+      setFreeTabFor({ key: freeKey, tab: next });
+    });
+  };
   const free = {
     ...freeActions,
     onStyle: () => {
+      showFreeTab('element');
       document.querySelector<HTMLElement>(INSPECTOR_TAB)?.focus();
     },
+    onAnimate: () => {
+      showFreeTab('animation');
+    },
   };
-  const { element: freeElement, picked: freePicked } = freeActions;
 
   const move = (id: string, to: number) => {
     change((current) => moveSection(current, id, to));
@@ -230,7 +247,7 @@ export function Editor(props: Readonly<EditorProps>) {
     if (selected && freeElement && freePicked) {
       return (
         <FreePanel
-          key={`${freePicked.sectionId}.${freePicked.id}`}
+          key={freeKey}
           locale={locale}
           site={site}
           section={selected}
@@ -251,6 +268,12 @@ export function Editor(props: Readonly<EditorProps>) {
           onRemove={() => {
             free.remove(freePicked);
           }}
+          onLayer={(layerMove) => {
+            free.layer(freePicked, layerMove);
+          }}
+          tab={freeTab}
+          onTab={showFreeTab}
+          flash={toast.flash}
         />
       );
     }

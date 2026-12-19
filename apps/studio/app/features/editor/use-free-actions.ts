@@ -1,13 +1,20 @@
-import { createTranslator, studio, type Locale } from '@marea/i18n';
+import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import { LIMITS, type FreeKind, type Site } from '@marea/schema';
 import { useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import type { PostFailure } from '../../lib/post-json.ts';
+import type { Section } from '../../lib/sections.ts';
 import { FREE_KIND_KEYS } from './free-catalog.tsx';
 import {
   addFree,
+  addImages,
   duplicateFree,
   freeAt,
+  freeAtEdge,
+  freeCount,
+  freeIdMaker,
   freshFreeId,
+  layerFree,
   newFree,
   removeFree,
   roomForFree,
@@ -15,12 +22,50 @@ import {
   type FreeRef,
   type FreeRefusal,
   type FreeSpot,
+  type LayerMove,
 } from './free-ops.ts';
 import { FREE_SELECTOR } from './free-place.ts';
+import { failureText } from './image-upload-field.tsx';
+import { uploadPhotos, type UploadImage } from './image-upload.ts';
 import { focusTarget, PART_SELECTOR } from './part-edit.ts';
 import type { Change } from './part-place.ts';
 
 const t = createTranslator(studio);
+
+const refusalText = (locale: Locale, refusal: FreeRefusal) =>
+  refusal === 'section'
+    ? t(locale, 'freeSectionFull', { max: LIMITS.freePerSection })
+    : t(locale, 'freeSiteFull', { max: LIMITS.freePerSite });
+
+function photoRoom(site: Site, section: Section, wanted: number) {
+  const inSection = LIMITS.freePerSection - section.free.length;
+  const inSite = LIMITS.freePerSite - freeCount(site);
+  const room = Math.min(inSection, inSite);
+  if (wanted <= room) return { room, capped: null };
+  const capped: FreeRefusal = inSection <= inSite ? 'section' : 'site';
+  return { room, capped };
+}
+
+interface DropOutcome {
+  placed: number;
+  total: number;
+  failure: PostFailure | undefined;
+  capped: FreeRefusal | null;
+}
+
+function droppedText(locale: Locale, { placed, total, failure, capped }: DropOutcome) {
+  if (placed === total) {
+    return total === 1
+      ? t(locale, 'freeImageDropped')
+      : t(locale, 'freeImagesDropped', { count: total });
+  }
+  const parts = [
+    ...(placed > 0 ? [t(locale, 'freeImagesPartial', { placed, total })] : []),
+    ...(failure ? [failureText(locale, failure)] : []),
+    ...(capped ? [refusalText(locale, capped)] : []),
+  ];
+  return parts.length > 0 ? parts.join(' ') : translateError(locale, 'error.unexpected');
+}
 
 export const INSPECTOR_TAB = 'aside[data-inspector] [role="tab"][aria-selected="true"]';
 
@@ -54,6 +99,7 @@ interface FreeActionsOptions {
   flash: (message: string) => void;
   frame: RefObject<HTMLElement | null>;
   unpickPart: () => void;
+  upload: UploadImage;
 }
 
 export function useFreeActions({
@@ -66,10 +112,12 @@ export function useFreeActions({
   flash,
   frame,
   unpickPart,
+  upload,
 }: FreeActionsOptions) {
   const [chosen, setChosen] = useState<FreeRef | null>(null);
   const [seen, setSeen] = useState(selectedId);
   const quiet = useRef(false);
+  const sending = useRef(false);
   if (seen !== selectedId) {
     setSeen(selectedId);
     if (chosen && chosen.sectionId !== selectedId) setChosen(null);
@@ -84,17 +132,21 @@ export function useFreeActions({
   };
 
   const refuse = (refusal: FreeRefusal) => {
-    tell(
-      refusal === 'section'
-        ? t(locale, 'freeSectionFull', { max: LIMITS.freePerSection })
-        : t(locale, 'freeSiteFull', { max: LIMITS.freePerSite }),
-    );
+    tell(refusalText(locale, refusal));
+  };
+
+  const choose = (ref: FreeRef) => {
+    unpickPart();
+    setChosen(ref);
   };
 
   const pick = (ref: FreeRef | null) => {
-    if (ref) unpickPart();
-    if (ref && ref.sectionId !== selectedId) select(ref.sectionId);
-    setChosen(ref);
+    if (!ref) {
+      setChosen(null);
+      return;
+    }
+    if (ref.sectionId !== selectedId) select(ref.sectionId);
+    choose(ref);
   };
 
   const add = (kind: FreeKind, sectionId?: string, spot?: FreeSpot, editing?: string) => {
@@ -111,14 +163,75 @@ export function useFreeActions({
       return undefined;
     }
     const created = newFree(kind, target, site.i18n.main, spot);
-    const ref = { sectionId: target.id, id: created.id };
-    pick(ref);
+    const switched = target.id !== selectedId;
+    if (switched) select(target.id);
     if (!change((current) => addFree(current, target.id, created), editing)) {
-      setChosen(null);
+      if (switched) select(selectedId);
       return undefined;
     }
+    const ref = { sectionId: target.id, id: created.id };
+    choose(ref);
     tell(t(locale, 'freePlaced', { name: freeName(locale, created) }));
     return ref;
+  };
+
+  const addPhotos = async (
+    files: readonly File[],
+    sectionId: string,
+    spot: FreeSpot,
+    editing: string,
+  ): Promise<readonly FreeRef[]> => {
+    const section = site.sections.find((entry) => entry.id === sectionId);
+    const refusal = roomForFree(site, sectionId);
+    if (!section || refusal) {
+      refuse(refusal ?? 'section');
+      return [];
+    }
+    if (sending.current) {
+      announce(t(locale, 'imageUploading'));
+      return [];
+    }
+    sending.current = true;
+    tell(t(locale, 'imageUploading'));
+    const { room, capped } = photoRoom(site, section, files.length);
+    const sent = await uploadPhotos(files.slice(0, room), upload).finally(() => {
+      sending.current = false;
+    });
+    const nextId = freeIdMaker(section);
+    const images = sent.keys.map((key) => ({ id: nextId(), key }));
+    const placed = flushSync(() => {
+      const last = images.at(-1);
+      if (!last) return [];
+      select(sectionId);
+      const done = change(
+        (current) => addImages(current, sectionId, images, spot, current.i18n.main),
+        editing,
+      );
+      if (!done) return [];
+      choose({ sectionId, id: last.id });
+      return images.map(({ id }) => ({ sectionId, id }));
+    });
+    tell(
+      droppedText(locale, {
+        placed: placed.length,
+        total: files.length,
+        failure: sent.failure,
+        capped,
+      }),
+    );
+    return placed;
+  };
+
+  const layer = (ref: FreeRef, move: LayerMove) => {
+    const element = freeAt(site, ref);
+    if (!element) return;
+    const name = freeName(locale, element);
+    if (freeAtEdge(site, ref, move)) {
+      announce(t(locale, move === 'front' ? 'freeFrontAlready' : 'freeBackAlready', { name }));
+      return;
+    }
+    if (!change((current) => layerFree(current, ref, move))) return;
+    announce(t(locale, move === 'front' ? 'freeFrontDone' : 'freeBackDone', { name }));
   };
 
   const duplicate = (ref: FreeRef) => {
@@ -160,5 +273,5 @@ export function useFreeActions({
     announce(t(locale, 'freeRemoved', { name: freeName(locale, gone) }));
   };
 
-  return { picked, element, pick, add, duplicate, remove, quiet };
+  return { picked, element, pick, add, addPhotos, duplicate, remove, layer, quiet };
 }

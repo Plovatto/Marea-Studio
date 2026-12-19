@@ -71,6 +71,7 @@ export function FreeCatalog({ locale, onAdd }: Readonly<FreeCatalogProps>) {
             </button>
           ))}
         </div>
+        <p className="text-xs leading-normal text-muted">{t(locale, 'freeDropTip')}</p>
       </AccordionGroup>
     </div>
   );

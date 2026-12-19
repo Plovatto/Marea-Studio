@@ -3,17 +3,24 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
 import {
   addFree,
+  addImages,
   duplicateFree,
   freeAt,
   freeCount,
+  freeAtEdge,
+  freeHovers,
+  freeMotionOf,
   freshFreeId,
+  layerFree,
   newFree,
   removeFree,
   roomForFree,
+  setFreeMotion,
   updateFree,
   type Free,
 } from './free-ops.ts';
-import { lowestTop, renderedLeft, spotAt, widthAt } from './free-place.ts';
+import { lowestTop, renderedLeft, spotAt, stepSpot, widthAt } from './free-place.ts';
+import { editSection } from './items.ts';
 
 const site = defaultSite('Loja', 'pt-BR');
 const HERO = 'hero000001';
@@ -237,5 +244,129 @@ describe('free element geometry', () => {
     expect(widthAt({ ...inset, layerWidth: 390 }, 800)).toBe(378);
     expect(renderedLeft(0, 200, 1200, 6)).toBe(6);
     expect(renderedLeft(1000, 200, 1200, 6)).toBe(994);
+  });
+  it('skips a nudge that would not move the drawn element', () => {
+    const inset = { ...bounds, left: 6, top: 6, safe: 6 };
+    expect(stepSpot(inset, { x: -4, y: 0 })).toEqual({});
+    expect(stepSpot(inset, { x: 0, y: -4 })).toEqual({});
+    expect(stepSpot(inset, { x: 4, y: 0 })).toEqual({ x: 8 });
+    expect(stepSpot({ ...bounds, top: 500 }, { x: 0, y: 4 })).toEqual({});
+  });
+});
+
+function layered(layers: readonly number[]) {
+  return editSection(filled(site, HERO, layers.length), HERO, (section) => ({
+    ...section,
+    free: section.free.map((element, index) => ({ ...element, z: layers[index] ?? element.z })),
+  }));
+}
+
+const layersOf = (value: Site) => sectionOf(value).free.map((element) => element.z);
+const refAt = (value: Site, index: number) => ({
+  sectionId: HERO,
+  id: sectionOf(value).free[index]?.id ?? '',
+});
+
+describe('free element layers', () => {
+  it('brings an element to the front and sends it to the back', () => {
+    const start = layered([1, 1, 1]);
+
+    expect(layersOf(layerFree(start, refAt(start, 0), 'front'))).toEqual([2, 1, 1]);
+    expect(layersOf(layerFree(start, refAt(start, 2), 'back'))).toEqual([1, 1, 0]);
+  });
+
+  it('keeps the same site when the element already paints on that edge', () => {
+    const start = layered([1, 1, 1]);
+
+    expect(freeAtEdge(start, refAt(start, 2), 'front')).toBe(true);
+    expect(layerFree(start, refAt(start, 2), 'front')).toBe(start);
+    expect(layerFree(start, refAt(start, 0), 'back')).toBe(start);
+    const single = placed(site);
+    expect(layerFree(single, refAt(single, 0), 'front')).toBe(single);
+    expect(layerFree(start, { sectionId: HERO, id: 'missing0001' }, 'front')).toBe(start);
+  });
+
+  it('renumbers the section to 0..n-1 in paint order before passing the top layer', () => {
+    const start = layered([LIMITS.freeLayer, 50, LIMITS.freeLayer]);
+    const next = layerFree(start, refAt(start, 1), 'front');
+
+    expect(layersOf(next)).toEqual([0, 2, 1]);
+    expect(siteSchema.safeParse(next).success).toBe(true);
+    const roomy = layered([98, 50, 97]);
+    expect(layersOf(layerFree(roomy, refAt(roomy, 1), 'front'))).toEqual([98, 99, 97]);
+  });
+
+  it('renumbers before going below zero, keeping the order of the others', () => {
+    const start = layered([0, 10, 0]);
+
+    expect(layersOf(layerFree(start, refAt(start, 1), 'back'))).toEqual([1, 0, 2]);
+  });
+});
+
+describe('free element motion', () => {
+  it('starts still and offers hovers only to images and buttons', () => {
+    const image = newFree('imagem', sectionOf(site), 'pt-BR');
+    const text = { ...newFree('texto', sectionOf(site), 'pt-BR'), animation: undefined };
+
+    expect(freeHovers('imagem')).toEqual(['nenhum', 'crescer', 'brilho']);
+    expect(freeHovers('texto')).toEqual([]);
+    expect(freeMotionOf(text as Free)).toEqual({
+      entrance: 'nenhuma',
+      duration: 0,
+      delay: 0,
+      easing: 'suave',
+      loop: 'nenhuma',
+    });
+    expect(freeMotionOf(image).hover).toBe('nenhum');
+  });
+
+  it('stores a hover only where the format takes one', () => {
+    const start = placed(placed(site, 'texto'), 'botao');
+    const motion = {
+      ...freeMotionOf(newFree('botao', sectionOf(site), 'pt-BR')),
+      hover: 'brilho' as const,
+    };
+    const withButton = setFreeMotion(start, refAt(start, 1), motion);
+    const withText = setFreeMotion(start, refAt(start, 0), motion);
+
+    expect(sectionOf(withButton).free[1]?.animation).toMatchObject({ hover: 'brilho' });
+    expect(sectionOf(withText).free[0]?.animation).not.toHaveProperty('hover');
+    expect(
+      sectionOf(setFreeMotion(start, refAt(start, 1), { ...motion, hover: 'elevar' })).free[1]
+        ?.animation,
+    ).toMatchObject({ hover: 'nenhum' });
+  });
+});
+
+describe('dropped images', () => {
+  const key = (index: number) =>
+    `sites/site-1/img/abcdefghij${String(index).padStart(2, '0')}.webp`;
+  const images = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      id: `drop${String(index).padStart(7, '0')}`,
+      key: key(index),
+    }));
+
+  it('adds every image in one change, each a little lower than the last', () => {
+    const next = addImages(site, HERO, images(2), { x: 100, y: 40 }, 'pt-BR');
+    const free = sectionOf(next).free;
+
+    expect(free.map((element) => [element.x, element.y])).toEqual([
+      [100, 40],
+      [140, 64],
+    ]);
+    expect(free[0]).toMatchObject({ kind: 'imagem', image: { key: key(0), alt: '' } });
+  });
+
+  it('stops at the limit of the section', () => {
+    const next = addImages(
+      filled(site, HERO, LIMITS.freePerSection - 1),
+      HERO,
+      images(3),
+      { x: 0, y: 0 },
+      'pt-BR',
+    );
+
+    expect(sectionOf(next).free).toHaveLength(LIMITS.freePerSection);
   });
 });

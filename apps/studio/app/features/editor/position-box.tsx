@@ -15,7 +15,7 @@ const NUDGES = [
 
 export type NudgeKey = (typeof NUDGES)[number]['key'];
 
-export interface PositionField {
+interface PositionField {
   key: string;
   label: string;
   value: number;
@@ -32,6 +32,44 @@ interface PositionBoxProps {
   children?: ReactNode;
 }
 
+interface NumberFieldProps {
+  field: PositionField;
+  step: number;
+  describedBy?: string | undefined;
+  inputRef?: RefObject<HTMLInputElement | null> | undefined;
+}
+
+export function NumberField({ field, step, describedBy, inputRef }: Readonly<NumberFieldProps>) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const commit = () => {
+    const text = draft?.trim() ?? '';
+    setDraft(null);
+    const value = Number(text);
+    if (text !== '' && Number.isInteger(value)) field.onCommit(value);
+  };
+
+  return (
+    <Field
+      ref={inputRef}
+      label={field.label}
+      type="number"
+      step={step}
+      aria-describedby={describedBy}
+      value={draft ?? String(field.value)}
+      onChange={(event) => {
+        setDraft(event.target.value);
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        commit();
+      }}
+    />
+  );
+}
+
 export function PositionBox({
   locale,
   title,
@@ -41,16 +79,8 @@ export function PositionBox({
   onNudge,
   children,
 }: Readonly<PositionBoxProps>) {
-  const [draft, setDraft] = useState<{ key: string; text: string } | null>(null);
   const labelId = useId();
   const hintId = useId();
-
-  const commit = (field: PositionField) => {
-    const text = draft?.key === field.key ? draft.text.trim() : '';
-    setDraft(null);
-    const value = Number(text);
-    if (text !== '' && Number.isInteger(value)) field.onCommit(value);
-  };
 
   return (
     <div
@@ -80,25 +110,12 @@ export function PositionBox({
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-2">
         {fields.map((field, index) => (
-          <Field
+          <NumberField
             key={field.key}
-            ref={index === 0 ? first : undefined}
-            label={field.label}
-            type="number"
+            field={field}
             step={STEP}
-            aria-describedby={hintId}
-            value={draft?.key === field.key ? draft.text : String(field.value)}
-            onChange={(event) => {
-              setDraft({ key: field.key, text: event.target.value });
-            }}
-            onBlur={() => {
-              commit(field);
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter') return;
-              event.preventDefault();
-              commit(field);
-            }}
+            describedBy={hintId}
+            inputRef={index === 0 ? first : undefined}
           />
         ))}
       </div>
