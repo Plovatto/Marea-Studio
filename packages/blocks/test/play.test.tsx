@@ -127,7 +127,7 @@ describe('prize wheel', () => {
     },
   );
 
-  it('shrinks each prize to fit its slice between the hub and the rim instead of cutting it', () => {
+  it('shrinks each prize to fit its slice, never below 9 px, and only then ends it with an ellipsis', () => {
     expect(textEms('grátis')).toBeCloseTo(6 * 0.62);
     expect(textEms('10% OFF')).toBeCloseTo(4 * 0.62 + 3 * 0.74);
     expect(textEms('送料無料')).toBe(4);
@@ -135,7 +135,7 @@ describe('prize wheel', () => {
     expect(html([prizeWheel])).toContain(`--mb-ems:${textEms('10% OFF').toFixed(2)}`);
     expect(styles).toMatch(/\.mb-wheel-box \{[^}]*container-type: inline-size;/u);
     expect(styles).toMatch(
-      /\.mb-wheel-label \{[^}]*width: 50%;[^}]*padding: 0 8px 0 36px;[^}]*font-size: min\(14px, \(50cqw - 50px\) \/ var\(--mb-ems\)\);/u,
+      /\.mb-wheel-label \{[^}]*width: 50%;[^}]*padding: 0 6px 0 34px;[^}]*font-size: max\(9px, min\(14px, \(50cqw - 46px\) \/ var\(--mb-ems\)\)\);[^}]*text-overflow: ellipsis;/u,
     );
   });
 

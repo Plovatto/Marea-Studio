@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import type { Site } from '@marea/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { countdownTarget, createSection, type Section } from '../../lib/sections.ts';
-import { instantOf, localInput } from './countdown-time.ts';
+import { instantOf, localInput, targetRange } from './countdown-time.ts';
 import { addSection } from './ops.ts';
 import { found, lightSystem, open, site } from './render-editor.tsx';
 
@@ -306,7 +306,10 @@ describe('countdown', () => {
       expect(field.value).toBe(value);
     };
     expect(field.value).toBe(localInput(countdownTarget(NOW)));
-    expect([field.min, field.max]).toEqual(['2020-01-01T00:00', '2099-12-31T23:59']);
+    expect([field.min, field.max]).toEqual([
+      localInput('2020-01-01T00:00:00.000Z'),
+      localInput('2099-12-31T23:59:00.000Z'),
+    ]);
     expect(screen.getByText(/^Horário de /u)).toBeTruthy();
     const stored = numbers();
     for (const year of ['0002', '0020', '0202']) {
@@ -325,6 +328,32 @@ describe('countdown', () => {
     expect(numbers()).toEqual(typed);
   });
 
+  it('shows the saved date again after undo and redo, whatever was being typed', () => {
+    vi.useFakeTimers({ now: NOW });
+    open({ site: playSite() });
+    selectSection('Contagem regressiva');
+    const field = () => screen.getByLabelText<HTMLInputElement>('Data e hora do evento');
+    const press = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name }));
+    };
+    const original = localInput(countdownTarget(NOW));
+    const typed = '2028-02-01T09:15';
+    fireEvent.change(field(), { target: { value: typed } });
+    press('Desfazer');
+    expect(field().value).toBe(original);
+    press('Refazer');
+    expect(field().value).toBe(typed);
+    for (const value of ['0002-02-01T09:15', '']) {
+      fireEvent.change(field(), { target: { value } });
+      expect(field().value).toBe(value);
+      press('Desfazer');
+      expect(field().value).toBe(original);
+      expect(screen.queryByText(/^(Escolha uma data|Preencha este campo)/u)).toBeNull();
+      press('Refazer');
+      expect(field().value).toBe(typed);
+    }
+  });
+
   it('does not announce an end caused by moving the date into the past', () => {
     vi.useFakeTimers({ now: NOW });
     open({ site: playSite(soon) });
@@ -340,6 +369,30 @@ describe('countdown', () => {
       vi.advanceTimersByTime(62_000);
     });
     expect(said().match(/Já começou!/gu)).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      'America/Sao_Paulo',
+      '2019-12-31T20:59',
+      '2019-12-31T21:00',
+      '2099-12-31T20:59',
+      '2099-12-31T21:00',
+    ],
+    ['Asia/Tokyo', '2020-01-01T08:59', '2020-01-01T09:00', '2100-01-01T08:59', '2100-01-01T09:00'],
+  ])('offers and accepts the same local range in %s', (zone, early, min, max, late) => {
+    const saved = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      expect(targetRange()).toEqual({ min, max, from: '2020', until: '2099' });
+      expect(instantOf(min)).toBe('2020-01-01T00:00:00.000Z');
+      expect(instantOf(max)).toBe('2099-12-31T23:59:00.000Z');
+      expect(instantOf(early)).toBeUndefined();
+      expect(instantOf(late)).toBeUndefined();
+    } finally {
+      if (saved === undefined) delete process.env.TZ;
+      else process.env.TZ = saved;
+    }
   });
 
   it('turns local minutes into UTC instants inside 2020 to 2099 and back', () => {

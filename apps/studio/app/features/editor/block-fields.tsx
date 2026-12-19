@@ -4,7 +4,7 @@ import { Button, Field, Segmented } from '@marea/ui';
 import { useState } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import { Slider } from './animation-panel.tsx';
-import { editorTimeZone, instantOf, localInput, TARGET_RANGE } from './countdown-time.ts';
+import { editorTimeZone, instantOf, localInput, targetRange } from './countdown-time.ts';
 import { ImageUploadField } from './image-upload-field.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { setContent } from './items.ts';
@@ -113,13 +113,19 @@ function CountdownFields({
   section,
   change,
 }: Readonly<BlockFieldsProps & { section: Countdown }>) {
-  const { target, ended } = section.content;
-  const [draft, setDraft] = useState({ target, text: localInput(target) });
+  const { content } = section;
+  const { target, ended } = content;
+  const [draft, setDraft] = useState<string | null>(null);
+  const [seen, setSeen] = useState(content);
+  if (seen !== content) {
+    setSeen(content);
+    setDraft(null);
+  }
   const set = (key: string, value: unknown) => {
     change((site) => setContent(site, section.id, [key], value));
   };
-  const text = draft.target === target ? draft.text : localInput(target);
-  const { min, max, from, until } = TARGET_RANGE;
+  const text = seen === content && draft !== null ? draft : localInput(target);
+  const { min, max, from, until } = targetRange();
   let error: string | undefined;
   if (text === '') error = t(locale, 'errorRequired');
   else if (!instantOf(text)) error = t(locale, 'errorDateRange', { from, until });
@@ -136,8 +142,8 @@ function CountdownFields({
         value={text}
         onChange={(event) => {
           const typed = event.target.value;
-          setDraft({ target, text: typed });
           const instant = instantOf(typed);
+          setDraft(instant ? null : typed);
           if (instant) set('target', instant);
         }}
       />
