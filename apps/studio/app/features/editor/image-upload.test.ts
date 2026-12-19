@@ -66,7 +66,7 @@ describe('prepareImage', () => {
     expect((prepared as Blob).type).toBe(type);
   });
 
-  it('keeps a free image up to its own side and tries PNG, then JPEG, without WebP', async () => {
+  it('keeps a free image up to its own side and falls back to PNG, then JPEG, when WebP is unsupported', async () => {
     const wide = fakeBrowser(3200, 1600, (asked) =>
       sized(
         asked === 'image/png' ? LIMITS.imageBytes + 1 : 10,

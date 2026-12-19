@@ -11,6 +11,7 @@ import {
   measureFree,
   renderedLeft,
   spotAt,
+  stepSpot,
 } from './free-place.ts';
 import type { UploadImage } from './image-upload.ts';
 import { InspectorHeader } from './inspector-header.tsx';
@@ -46,6 +47,7 @@ interface FreePanelProps {
 interface Warnings {
   below: boolean;
   underMenu: boolean;
+  safe: number;
 }
 
 const overlaps = (a: DOMRect, b: DOMRect) =>
@@ -62,7 +64,7 @@ function useWarnings(
   element: Free,
   width: number,
 ) {
-  const [warnings, setWarnings] = useState<Warnings>({ below: false, underMenu: false });
+  const [warnings, setWarnings] = useState<Warnings>({ below: false, underMenu: false, safe: 0 });
   useLayoutEffect(() => {
     const host = frame.current;
     const measured = host ? measureFree(host, ref, width) : null;
@@ -74,9 +76,14 @@ function useWarnings(
         menu &&
         overlaps(measured.element.getBoundingClientRect(), menu.getBoundingClientRect()),
       ),
+      safe: measured?.safe ?? 0,
     };
     setWarnings((current) =>
-      current.below === next.below && current.underMenu === next.underMenu ? current : next,
+      current.below === next.below &&
+      current.underMenu === next.underMenu &&
+      current.safe === next.safe
+        ? current
+        : next,
     );
   }, [frame, ref, element, width]);
   return warnings;
@@ -110,17 +117,14 @@ export function FreePanel({
   const nudge = (key: NudgeKey, far: boolean) => {
     const step = keyOffset(ORIGIN, key, far);
     if (!step) return;
-    place((measured) => {
-      const spot = spotAt(measured, measured.left + step.x, measured.top + step.y);
-      return step.x === 0 ? { y: spot.y } : { x: spot.x };
-    });
+    place((measured) => stepSpot(measured, step));
   };
 
   const fields = [
     {
       key: 'x',
       label: t(locale, 'partPositionX'),
-      value: renderedLeft(element.x, element.w, width),
+      value: renderedLeft(element.x, element.w, width, warnings.safe),
       onCommit: (value: number) => {
         place((measured) => ({ x: spotAt(measured, value, measured.top).x }));
       },
@@ -130,7 +134,7 @@ export function FreePanel({
       label: t(locale, 'partPositionY'),
       value: element.y,
       onCommit: (value: number) => {
-        place((measured) => ({ y: spotAt(measured, measured.left, value).y }));
+        place((measured) => ({ y: spotAt(measured, measured.left, value + measured.safe).y }));
       },
     },
     {

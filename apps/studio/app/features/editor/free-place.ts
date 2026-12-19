@@ -1,6 +1,7 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
 import type { FreeRef, FreeSpot } from './free-ops.ts';
+import { clamp } from './part-move.ts';
 import { stillRect } from './part-place.ts';
 
 const t = createTranslator(studio);
@@ -14,6 +15,7 @@ export interface FreeBounds {
   height: number;
   layerWidth: number;
   layerHeight: number;
+  safe: number;
 }
 
 export interface FreeFrame extends FreeBounds {
@@ -22,8 +24,6 @@ export interface FreeFrame extends FreeBounds {
   zoom: number;
   painted: { x: string; y: string; w: string };
 }
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export const freeSelector = (ref: FreeRef) =>
   `section[id="${ref.sectionId}"] [data-free-id="${ref.id}"]`;
@@ -53,6 +53,7 @@ export function measureFree(host: HTMLElement, ref: FreeRef, width: number): Fre
     height: rect.height / zoom,
     layerWidth: outer.width / zoom,
     layerHeight: outer.height / zoom,
+    safe: Math.max(0, (slot.getBoundingClientRect().top - outer.top) / zoom),
     painted: {
       x: slot.style.getPropertyValue('--mb-free-x'),
       y: slot.style.getPropertyValue('--mb-free-y'),
@@ -62,28 +63,42 @@ export function measureFree(host: HTMLElement, ref: FreeRef, width: number): Fre
 }
 
 export const lowestTop = (bounds: FreeBounds) =>
-  Math.min(LIMITS.freeY, Math.max(0, Math.floor(bounds.layerHeight - bounds.height)));
+  Math.min(
+    LIMITS.freeY,
+    Math.max(0, Math.floor(bounds.layerHeight - 2 * bounds.safe - bounds.height)),
+  );
 
 export function spotAt(bounds: FreeBounds, left: number, top: number): FreeSpot {
-  const room = Math.max(0, bounds.layerWidth - bounds.width);
-  const x = bounds.layerWidth > 0 ? (clamp(left, 0, room) / bounds.layerWidth) * LIMITS.freeX : 0;
+  const { safe, layerWidth } = bounds;
+  const edge = Math.max(safe, layerWidth - safe - bounds.width);
+  const x = layerWidth > 0 ? (clamp(left, safe, edge) / layerWidth) * LIMITS.freeX : 0;
   return {
     x: clamp(Math.round(x), 0, LIMITS.freeX),
-    y: Math.round(clamp(top, 0, lowestTop(bounds))),
+    y: Math.round(clamp(top - safe, 0, lowestTop(bounds))),
   };
+}
+
+export function stepSpot(bounds: FreeBounds, step: FreeSpot): Partial<FreeSpot> {
+  const spot = spotAt(bounds, bounds.left + step.x, bounds.top + step.y);
+  return step.x === 0 ? { y: spot.y } : { x: spot.x };
 }
 
 export const widthAt = (bounds: FreeBounds, width: number) =>
   clamp(
     Math.round(width),
     LIMITS.freeWidthMin,
-    Math.max(LIMITS.freeWidthMin, Math.min(LIMITS.freeWidth, Math.floor(bounds.layerWidth))),
+    Math.max(
+      LIMITS.freeWidthMin,
+      Math.min(LIMITS.freeWidth, Math.floor(bounds.layerWidth - 2 * bounds.safe)),
+    ),
   );
 
-export const renderedLeft = (x: number, w: number, layerWidth: number) =>
-  Math.round(
-    Math.max(0, Math.min((x / LIMITS.freeX) * layerWidth, layerWidth - Math.min(w, layerWidth))),
+export function renderedLeft(x: number, w: number, layerWidth: number, safe = 0) {
+  const span = Math.min(w, layerWidth - 2 * safe);
+  return Math.round(
+    Math.max(safe, Math.min((x / LIMITS.freeX) * layerWidth, layerWidth - safe - span)),
   );
+}
 
 export function paintFree(frame: FreeFrame, spot: FreeSpot | null, width: number | null) {
   const { style } = frame.slot;

@@ -9,6 +9,7 @@ import {
   paintFree,
   renderedLeft,
   spotAt,
+  stepSpot,
   unpaintFree,
   widthAt,
   type FreeFrame,
@@ -63,8 +64,8 @@ export function placeFree(
     x:
       patch.x === undefined
         ? Math.round(frame.left)
-        : renderedLeft(patch.x, frame.width, frame.layerWidth),
-    y: patch.y ?? Math.round(frame.top),
+        : renderedLeft(patch.x, frame.width, frame.layerWidth, frame.safe),
+    y: patch.y ?? Math.round(frame.top - frame.safe),
   };
 }
 
@@ -113,7 +114,7 @@ export function useFreeEdit({
       announce(freeWidthText(locale, current.width));
     } else if (current.spot) {
       const { frame: measured, spot } = current;
-      const left = renderedLeft(spot.x, measured.width, measured.layerWidth);
+      const left = renderedLeft(spot.x, measured.width, measured.layerWidth, measured.safe);
       announce(freePositionText(locale, { x: left, y: spot.y }));
     }
   };
@@ -212,10 +213,7 @@ export function useFreeEdit({
       const moved = placeFree(
         tools(),
         ref,
-        (measured) => {
-          const spot = spotAt(measured, measured.left + step.x, measured.top + step.y);
-          return step.x === 0 ? { y: spot.y } : { x: spot.x };
-        },
+        (measured) => stepSpot(measured, step),
         freeKey(ref, 'place'),
       );
       held.current = moved ?? held.current;

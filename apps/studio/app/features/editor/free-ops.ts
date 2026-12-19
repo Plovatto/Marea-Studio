@@ -1,5 +1,5 @@
 import { createTranslator, templates, type Locale } from '@marea/i18n';
-import { LIMITS, siteSchema, type FreeKind, type Site } from '@marea/schema';
+import { freeForm, LIMITS, siteSchema, type FreeKind, type Site } from '@marea/schema';
 import type { Section } from '../../lib/sections.ts';
 import { editSection } from './items.ts';
 import { newSectionId } from './ops.ts';
@@ -43,6 +43,9 @@ const ENTRANCE = {
 } as const;
 
 const HOVER_ENTRANCE = { ...ENTRANCE, hover: 'nenhum' } as const;
+
+export const typedFree = (kind: FreeKind) =>
+  freeForm(kind).some((field) => field.path.join('.') === 'text');
 
 export const sameFree = (a: FreeRef | null, b: FreeRef | null) =>
   a?.sectionId === b?.sectionId && a?.id === b?.id;

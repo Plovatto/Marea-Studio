@@ -45,7 +45,7 @@ import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import { Toast, useToast } from './toast.tsx';
 import { useAutosave } from './use-autosave.ts';
-import { freeName, useFreeActions } from './use-free-actions.ts';
+import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
 import {
@@ -160,17 +160,14 @@ export function Editor(props: Readonly<EditorProps>) {
     announce: setAnnouncement,
     flash: toast.flash,
     frame,
+    unpickPart: () => {
+      setPicked(null);
+    },
   });
   const free = {
     ...freeActions,
-    pick: (ref: Parameters<typeof freeActions.pick>[0]) => {
-      if (ref) setPicked(null);
-      freeActions.pick(ref);
-    },
     onStyle: () => {
-      document
-        .querySelector<HTMLElement>('aside[data-inspector] [role="tab"][aria-selected="true"]')
-        ?.focus();
+      document.querySelector<HTMLElement>(INSPECTOR_TAB)?.focus();
     },
   };
   const { element: freeElement, picked: freePicked } = freeActions;

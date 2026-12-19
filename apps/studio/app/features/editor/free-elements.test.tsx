@@ -9,14 +9,30 @@ const HERO = 'hero000001';
 const CTA = 'cta0000001';
 const LAYER = { width: 1200, height: 600 };
 const BOX_HEIGHT = 100;
+const SAFE = 6;
+
+function drawn(slot: HTMLElement) {
+  const { style } = slot;
+  const safe = slot.hasAttribute('data-safe') ? SAFE : 0;
+  const x = Number.parseFloat(style.getPropertyValue('--mb-free-x'));
+  const y = Number.parseFloat(style.getPropertyValue('--mb-free-y'));
+  const span = Math.min(
+    Number.parseFloat(style.getPropertyValue('--mb-free-w')),
+    LAYER.width - 2 * safe,
+  );
+  const left = Math.max(safe, Math.min((x / 100) * LAYER.width, LAYER.width - safe - span));
+  const top = safe + Math.min(y, LAYER.height - 2 * safe - BOX_HEIGHT);
+  return { safe, left, top, span };
+}
 
 function freeRect(element: HTMLElement) {
-  const style = element.parentElement?.style;
-  const x = Number.parseFloat(style?.getPropertyValue('--mb-free-x') ?? '0');
-  const y = Number.parseFloat(style?.getPropertyValue('--mb-free-y') ?? '0');
-  const w = Math.min(Number.parseFloat(style?.getPropertyValue('--mb-free-w') ?? '0'), LAYER.width);
-  const left = Math.min((x / 100) * LAYER.width, LAYER.width - w);
-  return rect(left, Math.min(y, LAYER.height - BOX_HEIGHT), w, BOX_HEIGHT);
+  const { left, top, span } = drawn(found(element.parentElement));
+  return rect(left, top, span, BOX_HEIGHT);
+}
+
+function slotRect(slot: HTMLElement) {
+  const { safe, left, span } = drawn(slot);
+  return rect(left, safe, span, LAYER.height - 2 * safe);
 }
 
 function sectionOf(value: Site, id: string) {
@@ -80,6 +96,8 @@ beforeEach(() => {
     }
     if (element instanceof HTMLElement && element.matches('[data-free-id]'))
       return freeRect(element);
+    if (element instanceof HTMLElement && element.matches('.mb-free-slot'))
+      return slotRect(element);
     return rect(0, 0, 0, 0);
   });
 });
@@ -149,6 +167,33 @@ describe('the free element catalog', () => {
     expect(screen.queryByText('Solte aqui')).toBeNull();
     expect(slot(first(CTA))).toEqual({ x: '42%', y: '270px', w: '64px' });
   });
+
+  it('keeps a kind dropped near the bottom inside the section, in one undo step', () => {
+    open();
+    const section = found(document.querySelector<HTMLElement>(`section[id="${CTA}"]`));
+    const dataTransfer = { types: [FREE_DRAG_TYPE], getData: () => 'forma', dropEffect: 'none' };
+    const drop = createEvent.drop(section, { dataTransfer });
+    Object.assign(drop, { clientX: 600, clientY: 590 });
+    fireEvent(section, drop);
+
+    expect(slot(first(CTA)).y).toBe(`${String(LAYER.height - BOX_HEIGHT)}px`);
+    fireEvent.click(undoButton());
+    expect(elements(CTA)).toHaveLength(0);
+  });
+
+  it('lets go of a chosen part when a kind is added', async () => {
+    const user = open();
+    const title = found(document.querySelector<HTMLElement>(`section[id="${HERO}"] .mb-title`));
+    await user.click(title);
+    expect(screen.getAllByRole('toolbar')).toHaveLength(1);
+
+    await user.click(screen.getByRole('tab', { name: 'Adicionar' }));
+    await user.click(tile('Selo'));
+
+    expect(screen.getAllByRole('toolbar')).toHaveLength(1);
+    expect(title.hasAttribute('data-picked')).toBe(false);
+    expect(first().getAttribute('data-free-picked')).toBe('true');
+  });
 });
 
 describe('choosing a free element', () => {
@@ -178,6 +223,23 @@ describe('choosing a free element', () => {
     await user.click(first());
     await user.click(found(document.querySelector<HTMLElement>(`section[id="${HERO}"] .mb-title`)));
     expect(first().hasAttribute('data-free-picked')).toBe(false);
+  });
+
+  it('forgets the element when the section is closed and chosen again', async () => {
+    const user = await openWith(two);
+
+    await user.click(panel().getByRole('button', { name: 'Desmarcar e fechar' }));
+    await user.click(found(document.querySelector<HTMLElement>(`section[id="${HERO}"]`)));
+
+    expect(document.querySelector('[data-free-picked]')).toBeNull();
+  });
+
+  it('starts typing with Space like Enter', async () => {
+    await openWith(two);
+
+    fireEvent.keyDown(first(), { key: ' ' });
+
+    expect(screen.getByRole('textbox', { name: 'Editar Texto solto' })).toBeTruthy();
   });
 });
 
@@ -265,6 +327,56 @@ describe('moving and sizing a free element', () => {
   });
 });
 
+describe('moving a button inside its safe inset', () => {
+  const start = withFree(site, HERO, 'botao');
+
+  it('moves exactly one step per arrow key', async () => {
+    await openWith(start);
+
+    for (const key of ['ArrowUp', 'ArrowDown', 'ArrowRight']) {
+      fireEvent.keyDown(first(), { key });
+      fireEvent.keyUp(first(), { key });
+      if (key === 'ArrowUp') expect(slot(first()).y).toBe('66px');
+    }
+
+    expect(slot(first())).toMatchObject({ x: '58.3%', y: '70px' });
+    expect(announced()).toBe('Horizontal 700 px, vertical 70 px');
+  });
+
+  it('follows the pointer without drifting and stays inside the inset', async () => {
+    await openWith(start);
+
+    fireEvent.pointerDown(first(), { button: 0, pointerId: 3, clientX: 700, clientY: 100 });
+    fireEvent.pointerMove(first(), { pointerId: 3, clientX: 800, clientY: 150 });
+    fireEvent.pointerUp(first(), { pointerId: 3 });
+    expect(slot(first())).toMatchObject({ x: '66.3%', y: '120px' });
+    expect(announced()).toBe('Horizontal 796 px, vertical 120 px');
+
+    fireEvent.pointerDown(first(), { button: 0, pointerId: 4, clientX: 700, clientY: 100 });
+    fireEvent.pointerMove(first(), { pointerId: 4, clientX: 9000, clientY: 9000 });
+    fireEvent.pointerUp(first(), { pointerId: 4 });
+    expect(slot(first())).toMatchObject({
+      x: '83.7%',
+      y: `${String(LAYER.height - 2 * SAFE - BOX_HEIGHT)}px`,
+    });
+  });
+
+  it('steps and takes typed places from the panel without drifting', async () => {
+    const user = await openWith(start);
+    expect(field('Horizontal (px)').value).toBe('696');
+
+    await user.click(panel().getByRole('button', { name: 'Para cima' }));
+    expect(slot(first()).y).toBe('66px');
+    await user.click(panel().getByRole('button', { name: 'Para baixo' }));
+    expect(slot(first()).y).toBe('70px');
+    commit('Vertical (px)', '100');
+    expect(slot(first()).y).toBe('100px');
+    commit('Horizontal (px)', '0');
+    expect(slot(first()).x).toBe('0.5%');
+    expect(field('Horizontal (px)').value).toBe(String(SAFE));
+  });
+});
+
 describe('duplicating and removing', () => {
   const start = withFree(site, HERO, 'texto');
 
@@ -275,6 +387,19 @@ describe('duplicating and removing', () => {
 
     expect(elements()).toHaveLength(0);
     expect(announced()).toBe('Apagado: Texto solto.');
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('moves focus to the next element without choosing it, so a second Delete only chooses', async () => {
+    await openWith(withFree(start, HERO, 'selo'));
+
+    fireEvent.keyDown(first(), { key: 'Delete' });
+    expect(document.activeElement).toBe(first());
+    expect(first().hasAttribute('data-free-picked')).toBe(false);
+
+    fireEvent.keyDown(first(), { key: 'Delete' });
+    expect(elements()).toHaveLength(1);
+    expect(first().getAttribute('data-free-picked')).toBe('true');
   });
 
   it('duplicates below the original and selects the copy', async () => {

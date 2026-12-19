@@ -73,7 +73,8 @@ export function moveRange(
   return { min: { x: minX, y: minY }, max: { x: maxX, y: maxY } };
 }
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value)) || 0;
+export const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value)) || 0;
 
 export const clampOffset = (offset: Offset, range: MoveRange): Offset => ({
   x: clamp(offset.x, range.min.x, range.max.x),

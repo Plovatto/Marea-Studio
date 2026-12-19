@@ -2,7 +2,7 @@ import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { TextRule } from '@marea/schema';
 import type { CSSProperties, PointerEvent } from 'react';
 import { BarButton, FloatingBar, useBarSlots } from './floating-bar.tsx';
-import type { Free } from './free-ops.ts';
+import { typedFree, type Free } from './free-ops.ts';
 import { PartOverlay, type CloseResult } from './part-overlay.tsx';
 import type { Box } from './use-part-box.ts';
 
@@ -36,8 +36,6 @@ interface FreeToolsProps {
   onClose: (result: CloseResult, focusElement: boolean) => void;
 }
 
-const TYPED = new Set<Free['kind']>(['texto', 'botao', 'selo']);
-
 export function FreeTools({
   locale,
   element,
@@ -53,7 +51,7 @@ export function FreeTools({
   onText,
   onClose,
 }: Readonly<FreeToolsProps>) {
-  const typed = TYPED.has(element.kind);
+  const typed = typedFree(element.kind);
   const image = element.kind === 'imagem';
   const slots = [
     ...(image ? ['image'] : []),

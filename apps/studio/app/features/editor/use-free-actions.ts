@@ -1,6 +1,6 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { LIMITS, type FreeKind, type Site } from '@marea/schema';
-import { useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { FREE_KIND_KEYS } from './free-catalog.tsx';
 import {
@@ -21,6 +21,8 @@ import { focusTarget, PART_SELECTOR } from './part-edit.ts';
 import type { Change } from './part-place.ts';
 
 const t = createTranslator(studio);
+
+export const INSPECTOR_TAB = 'aside[data-inspector] [role="tab"][aria-selected="true"]';
 
 const NAME_KEYS = {
   ...FREE_KIND_KEYS,
@@ -51,6 +53,7 @@ interface FreeActionsOptions {
   announce: (message: string) => void;
   flash: (message: string) => void;
   frame: RefObject<HTMLElement | null>;
+  unpickPart: () => void;
 }
 
 export function useFreeActions({
@@ -62,8 +65,15 @@ export function useFreeActions({
   announce,
   flash,
   frame,
+  unpickPart,
 }: FreeActionsOptions) {
   const [chosen, setChosen] = useState<FreeRef | null>(null);
+  const [seen, setSeen] = useState(selectedId);
+  const quiet = useRef(false);
+  if (seen !== selectedId) {
+    setSeen(selectedId);
+    if (chosen && chosen.sectionId !== selectedId) setChosen(null);
+  }
   const inSelected = chosen !== null && chosen.sectionId === selectedId;
   const element = inSelected ? freeAt(site, chosen) : undefined;
   const picked = element && chosen ? chosen : null;
@@ -82,27 +92,33 @@ export function useFreeActions({
   };
 
   const pick = (ref: FreeRef | null) => {
+    if (ref) unpickPart();
     if (ref && ref.sectionId !== selectedId) select(ref.sectionId);
     setChosen(ref);
   };
 
-  const add = (kind: FreeKind, sectionId?: string, spot?: FreeSpot) => {
+  const add = (kind: FreeKind, sectionId?: string, spot?: FreeSpot, editing?: string) => {
     const target =
       site.sections.find((section) => section.id === (sectionId ?? selectedId)) ??
       site.sections.find((section) => !section.hidden);
     if (!target) {
       tell(t(locale, 'freeNoSection'));
-      return;
+      return undefined;
     }
     const refusal = roomForFree(site, target.id);
     if (refusal) {
       refuse(refusal);
-      return;
+      return undefined;
     }
     const created = newFree(kind, target, site.i18n.main, spot);
-    if (!change((current) => addFree(current, target.id, created))) return;
-    pick({ sectionId: target.id, id: created.id });
+    const ref = { sectionId: target.id, id: created.id };
+    pick(ref);
+    if (!change((current) => addFree(current, target.id, created), editing)) {
+      setChosen(null);
+      return undefined;
+    }
     tell(t(locale, 'freePlaced', { name: freeName(locale, created) }));
+    return ref;
   };
 
   const duplicate = (ref: FreeRef) => {
@@ -133,9 +149,16 @@ export function useFreeActions({
       ...(section?.querySelectorAll<HTMLElement>(FREE_SELECTOR) ?? []),
       ...(section?.querySelectorAll<HTMLElement>(PART_SELECTOR) ?? []),
     ];
-    next.some(focusTarget);
+    quiet.current = true;
+    if (!next.some(focusTarget)) {
+      const fallback =
+        document.querySelector<HTMLElement>('[data-restore]') ??
+        document.querySelector<HTMLElement>(INSPECTOR_TAB);
+      fallback?.focus({ preventScroll: true });
+    }
+    quiet.current = false;
     announce(t(locale, 'freeRemoved', { name: freeName(locale, gone) }));
   };
 
-  return { picked, element, pick, add, duplicate, remove };
+  return { picked, element, pick, add, duplicate, remove, quiet };
 }

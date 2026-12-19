@@ -56,7 +56,7 @@ const FRAME_CLASSES = {
 } as const satisfies Record<Device, string>;
 
 const FREE_OUTLINE =
-  '[&_[data-free-picked]]:outline-2 [&_[data-free-picked]]:outline-offset-4 [&_[data-free-picked]]:outline-[#0e6e78] [&_[data-free-picked]]:outline-solid [&_[data-free-picked=editing]]:invisible';
+  '[&_[data-free-picked]]:outline-2 [&_[data-free-picked]]:-outline-offset-2 [&_[data-free-picked]]:outline-[#0e6e78] [&_[data-free-picked]]:outline-solid [&_[data-free-picked=editing]]:invisible';
 
 const PART_OUTLINE =
   '[&_[data-field]:hover]:outline-[1.5px] [&_[data-field]:hover]:outline-offset-4 [&_[data-field]:hover]:outline-[rgba(14,110,120,0.8)] [&_[data-field]:hover]:outline-dashed [&_[data-picked=true]]:outline-2 [&_[data-picked=true]]:outline-offset-[6px] [&_[data-picked=true]]:outline-[#0e6e78] [&_[data-picked=true]]:outline-dashed [&_[data-picked=editing]]:invisible';
@@ -359,6 +359,7 @@ export function Canvas({
   };
 
   const onFocus = (event: FocusEvent) => {
+    if (free.quiet.current) return;
     if (freeCanvas.focus(event.target, pointer.current)) return;
     const element = pointer.current ? null : closestPart(event.target);
     const ref = element ? readPart(element) : undefined;

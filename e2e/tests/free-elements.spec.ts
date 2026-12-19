@@ -65,3 +65,31 @@ test('a free element follows the mouse, resizes from its corner and stays in its
   expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width + 1);
   expect(inner.y + inner.height).toBeLessThanOrEqual(outer.y + outer.height + 1);
 });
+
+test('a button follows the mouse and moves exactly 4 px per arrow key', async ({ page }) => {
+  const run = Date.now().toString(36);
+
+  await signIn(page, `e2e-free-button-${run}@example.com`);
+  await createSite(page, 'Free buttons', `e2e-free-button-${run}`);
+  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await page.getByRole('tab', { name: ui('tabAdd') }).click();
+  await page.getByRole('button', { name: ui('freeKindButton'), exact: true }).click();
+  const element = page.locator('[data-free-picked="true"]');
+  await expect(element).toBeVisible();
+  expect((await placeOf(element)).y).toBe('70px');
+
+  const start = await boxOf(element);
+  await drag(page, { x: start.x + 20, y: start.y + 10 }, { x: start.x + 80, y: start.y + 50 });
+  const dragged = await boxOf(element);
+  expect(Math.abs(dragged.x - start.x - 60)).toBeLessThanOrEqual(1);
+  expect(Math.abs(dragged.y - start.y - 40)).toBeLessThanOrEqual(1);
+
+  const stored = async () => Number.parseFloat((await placeOf(element)).y);
+  const placed = await stored();
+  await element.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(stored).toBe(placed + 4);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(stored).toBe(placed - 4);
+});

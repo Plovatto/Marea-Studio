@@ -198,6 +198,7 @@ describe('free element geometry', () => {
     height: 100,
     layerWidth: 1200,
     layerHeight: 600,
+    safe: 0,
   };
 
   it('keeps the element inside the layer', () => {
@@ -226,5 +227,15 @@ describe('free element geometry', () => {
     expect(renderedLeft(500, 200, 1200)).toBe(600);
     expect(renderedLeft(1000, 200, 1200)).toBe(1000);
     expect(renderedLeft(500, 2000, 1200)).toBe(0);
+  });
+
+  it('keeps a button inside its safe inset and stores y below the inset', () => {
+    const inset = { ...bounds, top: 76, safe: 6 };
+    expect(spotAt(inset, -40, -40)).toEqual({ x: 5, y: 0 });
+    expect(spotAt(inset, 5000, 5000)).toEqual({ x: 828, y: 488 });
+    expect(spotAt(inset, inset.left, inset.top - 4).y).toBe(66);
+    expect(widthAt({ ...inset, layerWidth: 390 }, 800)).toBe(378);
+    expect(renderedLeft(0, 200, 1200, 6)).toBe(6);
+    expect(renderedLeft(1000, 200, 1200, 6)).toBe(994);
   });
 });

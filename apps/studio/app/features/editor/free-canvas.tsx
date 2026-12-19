@@ -11,12 +11,20 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { FREE_DRAG_TYPE, isFreeKind } from './free-catalog.tsx';
-import { sameFree, updateFree, type Free, type FreeRef, type FreeSpot } from './free-ops.ts';
-import { freeSelector, readFree } from './free-place.ts';
+import {
+  sameFree,
+  typedFree,
+  updateFree,
+  type Free,
+  type FreeRef,
+  type FreeSpot,
+} from './free-ops.ts';
+import { freeSelector, readFree, spotAt } from './free-place.ts';
 import { FreeTools, type FreeTyping } from './free-tools.tsx';
 import type { CloseResult } from './part-overlay.tsx';
 import type { Change } from './part-place.ts';
-import { freeKey, useFreeEdit } from './use-free-edit.ts';
+import { clamp } from './part-move.ts';
+import { freeKey, placeFree, useFreeEdit } from './use-free-edit.ts';
 import { freeLabel, freeName } from './use-free-actions.ts';
 import { measureBox, readLook, usePartBox, type Box } from './use-part-box.ts';
 
@@ -25,14 +33,21 @@ const t = createTranslator(studio);
 const DROP_SHIFT = 80;
 const DROP_LIFT = 30;
 const DROP_MAX_X = 900;
+const DROP_EDIT = 'free.drop';
 
 export interface FreeHandlers {
   picked: FreeRef | null;
   element: Free | undefined;
   pick: (ref: FreeRef | null) => void;
-  add: (kind: FreeKind, sectionId?: string, spot?: FreeSpot) => void;
+  add: (
+    kind: FreeKind,
+    sectionId?: string,
+    spot?: FreeSpot,
+    editing?: string,
+  ) => FreeRef | undefined;
   duplicate: (ref: FreeRef) => void;
   remove: (ref: FreeRef) => void;
+  quiet: RefObject<boolean>;
   onStyle: () => void;
 }
 
@@ -47,10 +62,6 @@ interface FreeCanvasOptions {
   cancelEdit: () => void;
   announce: (message: string) => void;
 }
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
-const TYPED = new Set<FreeKind>(['texto', 'botao', 'selo']);
 
 function typingOf(frame: HTMLElement, ref: FreeRef, kind: FreeKind, width: number) {
   const box = frame.querySelector(freeSelector(ref));
@@ -110,7 +121,7 @@ export function useFreeCanvas({
 
   const startTyping = () => {
     const host = frame.current;
-    if (!active || !host || !TYPED.has(active.element.kind)) return false;
+    if (!active || !host || !typedFree(active.element.kind)) return false;
     const next = typingOf(host, active.ref, active.element.kind, width);
     if (!next) return false;
     setTyping(next);
@@ -173,12 +184,14 @@ export function useFreeCanvas({
     const ref = target.closest('[data-edit-ui]') ? undefined : readFree(target);
     if (!ref) return false;
     if (edit.nudge.onKeyDown(event, ref)) return true;
-    if (event.key === 'Enter' || event.key === 'F2') {
+    if (event.key === 'Enter' || event.key === 'F2' || event.key === ' ') {
       event.preventDefault();
-      if (!startTyping()) free.onStyle();
+      if (!sameFree(ref, picked)) choose(ref);
+      else if (!startTyping()) free.onStyle();
     } else if (event.key === 'Delete') {
       event.preventDefault();
-      free.remove(ref);
+      if (sameFree(ref, picked)) free.remove(ref);
+      else choose(ref);
     }
     return true;
   };
@@ -232,10 +245,20 @@ export function useFreeCanvas({
       const rect = section.getBoundingClientRect();
       const zoom = host.getBoundingClientRect().width / width || 1;
       const across = rect.width > 0 ? ((event.clientX - rect.left) / rect.width) * LIMITS.freeX : 0;
-      free.add(kind, section.id, {
+      const spot = {
         x: clamp(Math.round(across - DROP_SHIFT), 0, DROP_MAX_X),
         y: clamp(Math.round((event.clientY - rect.top) / zoom - DROP_LIFT), 0, LIMITS.freeY),
-      });
+      };
+      const added = flushSync(() => free.add(kind, section.id, spot, DROP_EDIT));
+      if (added) {
+        placeFree(
+          { host, width, change },
+          added,
+          (drawn) => spotAt(drawn, drawn.left, drawn.top),
+          DROP_EDIT,
+        );
+      }
+      endEdit();
     },
   };
 
