@@ -56,3 +56,31 @@ test('the site list and the editor never scroll sideways', async ({ page }) => {
   await expectNoHorizontalScroll(page, 1024);
   await expectUsableCanvas(page);
 });
+
+test('the part position controls fit the settings panel at its default and narrowest width', async ({
+  page,
+}) => {
+  const run = Date.now().toString(36);
+
+  await signIn(page, `e2e-place-${run}@example.com`);
+  await createSite(page, LONG_WORD, `e2e-place-${run}`);
+  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByTestId('frame').getByRole('heading', { level: 1 }).click();
+  const controls = page
+    .getByRole('group')
+    .filter({ has: page.getByLabel(ui('partPositionX'), { exact: true }) });
+  const panel = page.locator('aside').filter({ has: controls });
+  const sideways = () =>
+    Promise.all(
+      [controls, panel].map((box) =>
+        box.evaluate((element) => element.scrollWidth - element.clientWidth),
+      ),
+    );
+
+  await expect(controls).toBeVisible();
+  await expect.poll(() => panel.evaluate((element) => element.clientWidth)).toBeLessThan(341);
+  await expect.poll(sideways).toEqual([0, 0]);
+  await page.getByRole('separator', { name: ui('inspectorWidth') }).press('Home');
+  await expect.poll(sideways).toEqual([0, 0]);
+});

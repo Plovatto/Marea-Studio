@@ -198,4 +198,13 @@ export const ANIMATION_COMBOS = [
   'impactante',
   'nenhuma',
 ] as const;
+export const FREE_KINDS = ['imagem', 'texto', 'botao', 'selo', 'forma', 'estrela'] as const;
+export const FREE_OPACITIES = [100, 75, 50, 25] as const;
+export const FREE_IMAGE_CORNERS = ['reto', 'suave', 'redondo', 'circulo'] as const;
+export const FREE_IMAGE_FRAMES = ['nenhuma', 'sombra', 'polaroid', 'borda'] as const;
+export const FREE_TEXT_SIZES = ['p', 'm', 'g', 'gg'] as const;
+export const FREE_TEXT_WEIGHTS = ['normal', 'forte'] as const;
+export const FREE_SHAPES = ['circulo', 'quadrado', 'bolha', 'anel', 'estrela'] as const;
+export const FREE_HOVERS = ['nenhum', 'crescer', 'brilho'] as const;
 export const PERIODS = ['month', 'year', 'once'] as const;
+export const COUNTDOWN_ENDS = ['zeros', 'message'] as const;

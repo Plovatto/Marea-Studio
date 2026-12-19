@@ -54,8 +54,16 @@ function closest(color: string, passes: (candidate: string) => boolean) {
 const worst = (color: string, against: readonly string[]) =>
   Math.min(...against.map((background) => contrast(color, background)));
 
-const prefersLight = (background: string) =>
+export const prefersLight = (background: string) =>
   contrast(WHITE, background) > contrast(BLACK, background);
+
+export const keepsText = (
+  palette: Readonly<{ fg: string; muted: string; accentText: string }>,
+  background: string,
+) =>
+  [palette.fg, palette.muted, palette.accentText].every(
+    (text) => contrast(text, background) >= TEXT_CONTRAST,
+  );
 
 export function readable(color: string, against: readonly string[]) {
   const found = closest(color, (candidate) => worst(candidate, against) >= TEXT_CONTRAST);
@@ -234,6 +242,49 @@ export function sectionPalette(background: Background, pageBg: string, accent: s
 
 export const mareSwatch = (colors: readonly string[]) =>
   `linear-gradient(135deg,${colors.join(',')})`;
+
+type Palette = ReturnType<typeof pagePalette>;
+
+const GOLD = '#FFD25A';
+const PLAY_DARK = { paper: '#1E1D27', lilac: '#2A2935', shade: '#24232C' };
+const PLAY_LIGHT = { paper: WHITE, lilac: '#F1EEFF', shade: '#ECE9E3' };
+const WHEEL_GOLD = 0.45;
+const COMPARE_GOLD = 0.5;
+
+const playTones = (palette: Palette) => (prefersLight(palette.fg) ? PLAY_LIGHT : PLAY_DARK);
+
+export function wheelPaint(palette: Palette, accent: string) {
+  const tones = playTones(palette);
+  const fills = [accent, tones.paper, mix(accent, GOLD, WHEEL_GOLD), tones.lilac];
+  const inks = [onColor(accent), palette.fg, DARK_TEXT, palette.fg];
+  return fills.map((fill, index) => ({
+    fill,
+    ink: readable(inks[index] ?? palette.fg, [fill]),
+  }));
+}
+
+const TAG_GOLD = 0.6;
+
+export function tagPaint(palette: Palette, accent: string, pageBg: string) {
+  const gold = mix(accent, GOLD, TAG_GOLD);
+  return [
+    { fill: accent, ink: onColor(accent) },
+    { fill: palette.fg, ink: readable(pageBg, [palette.fg]) },
+    { fill: gold, ink: readable(DARK_TEXT, [gold]) },
+    { fill: palette.surface, ink: palette.fg },
+  ];
+}
+
+export function comparePaint(palette: Palette, accent: string) {
+  const { shade } = playTones(palette);
+  const goldInk = onColor(accent);
+  return {
+    shade,
+    shadeInk: readable(palette.fg, [shade, palette.surface]),
+    gold: gradientEnd(accent, mix(accent, GOLD, COMPARE_GOLD), goldInk),
+    goldInk,
+  };
+}
 
 export function previewPaint(background: Background, pageBg: string, accent: string) {
   if (background.type === 'mare') return mareSwatch(background.colors.slice(0, 4));

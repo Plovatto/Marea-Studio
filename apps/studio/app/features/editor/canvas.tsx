@@ -1,4 +1,4 @@
-import { renderSite, type EditorView } from '@marea/blocks';
+import { CONTROL, DRAGGED, renderSite, type EditorView } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { AnimationPart, Site } from '@marea/schema';
 import {
@@ -11,6 +11,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { animationPartOf, partsOf } from './animation.ts';
@@ -18,6 +19,7 @@ import { setHidden } from './items.ts';
 import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
 import { NAV_ID } from './nav-selection.ts';
 import {
+  activePart,
   closestPart,
   focusTarget,
   itemPosition,
@@ -38,6 +40,7 @@ import {
 import { PartLayer } from './part-layer.tsx';
 import type { CloseResult } from './part-overlay.tsx';
 import { readLook, usePartBox } from './use-part-box.ts';
+import { usePartMove } from './use-part-move.ts';
 
 const t = createTranslator(studio);
 
@@ -68,6 +71,9 @@ interface CanvasProps {
   flash: (message: string) => void;
   onTab: (sectionId: string, tab: SectionTab, part?: AnimationPart) => void;
   onPick: (sectionId: string, tab: SectionTab, part: AnimationPart | undefined) => void;
+  frame: RefObject<HTMLDivElement | null>;
+  picked: PartRef | null;
+  onPicked: (ref: PartRef | null) => void;
 }
 
 export function Canvas({
@@ -84,18 +90,18 @@ export function Canvas({
   flash,
   onTab,
   onPick,
+  frame,
+  picked,
+  onPicked: setPicked,
 }: Readonly<CanvasProps>) {
   const root = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
   const pointer = useRef(false);
   const takeFocus = useRef(false);
   const [available, setAvailable] = useState(900);
-  const [picked, setPicked] = useState<PartRef | null>(null);
   const [look, setLook] = useState<CSSProperties | null>(null);
   const zoom = frameZoom(device, available);
   const section = site.sections.find((entry) => entry.id === selectedId);
-  const part =
-    picked && section && !section.hidden && picked.sectionId === section.id ? picked : null;
+  const part = activePart(picked, section);
   const editing = part !== null && look !== null;
   const text = part ? partText(site, part) : undefined;
   const rule = part ? partRule(site, part) : undefined;
@@ -107,6 +113,7 @@ export function Canvas({
     zoom,
     site.sections.map((entry) => entry.id).join(),
     section?.items.map((entry) => entry.id).join(),
+    JSON.stringify(section?.offsets),
   ].join('|');
   const box = usePartBox(
     frame,
@@ -123,6 +130,23 @@ export function Canvas({
     }),
     [selectedId, hintId, part, editing],
   );
+  const page = useMemo(() => renderSite(site, site.i18n.main, view), [site, view]);
+
+  const nameOf = (ref: PartRef) =>
+    partName(locale, ref, ref.itemId === undefined ? undefined : itemPosition(site, ref));
+
+  const moving = usePartMove({
+    frame,
+    width: DEVICE_WIDTHS[device],
+    section,
+    part,
+    box,
+    locale,
+    nameOf,
+    announce,
+    change,
+    endEdit,
+  });
 
   useEffect(() => {
     root.current
@@ -159,9 +183,6 @@ export function Canvas({
   useEffect(() => {
     onZoom(zoom);
   }, [zoom, onZoom]);
-
-  const nameOf = (ref: PartRef) =>
-    partName(locale, ref, ref.itemId === undefined ? undefined : itemPosition(site, ref));
 
   const focusPart = (ref: PartRef) => {
     focusTarget(frame.current?.querySelector<HTMLElement>(partSelector(ref)));
@@ -227,7 +248,14 @@ export function Canvas({
   const pick = (event: MouseEvent) => {
     pointer.current = false;
     const target = event.target as Element;
-    if (target.closest('[data-edit-ui]')) return;
+    if (target.closest('[data-edit-ui]') || target.closest(CONTROL)) return;
+    const dragged = target.closest<HTMLElement>(DRAGGED);
+    if (dragged) {
+      delete dragged.dataset.dragged;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     event.preventDefault();
     const sectionElement = target.closest('section.mb-section');
     const id = sectionElement?.id ?? (target.closest('header.mb-header') ? NAV_ID : null);
@@ -292,7 +320,7 @@ export function Canvas({
     if (target.closest('[data-edit-ui]')) return;
     const element = closestPart(target);
     const ref = element ? readPart(element) : undefined;
-    if (!ref) return;
+    if (!ref || moving.nudge.onKeyDown(event, ref)) return;
     if (event.key === 'Enter' || event.key === 'F2') {
       event.preventDefault();
       act(ref);
@@ -321,6 +349,8 @@ export function Canvas({
       onClickCapture={pick}
       onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
+      onKeyUp={moving.nudge.onKeyUp}
+      onBlur={moving.nudge.onBlur}
       onFocusCapture={onFocus}
       className={`flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE}`}
     >
@@ -333,13 +363,13 @@ export function Canvas({
         className={`relative mx-auto flex-none self-start overflow-hidden bg-surface ${FRAME_CLASSES[device]}`}
         style={{ width: DEVICE_WIDTHS[device], zoom }}
       >
-        {renderSite(site, site.i18n.main, view)}
+        {page}
         {part ? (
           <PartLayer
             locale={locale}
             part={part}
             name={nameOf(part)}
-            box={box}
+            box={moving.box ?? box}
             text={text}
             rule={rule}
             look={look}
@@ -356,6 +386,7 @@ export function Canvas({
                   }
                 : undefined
             }
+            move={moving.move}
             onRemove={() => {
               remove(part);
             }}

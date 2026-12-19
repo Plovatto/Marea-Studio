@@ -14,6 +14,7 @@ export {
 export {
   ANIMATION_PARTS,
   fitAnimation,
+  ITEM_MOTION,
   PART_HOVERS,
   presetAnimation,
   STILL_ANIMATION,
@@ -36,5 +37,6 @@ export { sectionForm, type FormField, type SectionForm } from './form.ts';
 export * from './enums.ts';
 export * from './font-glyphs.ts';
 export { LIMITS } from './limits.ts';
+export { MOVABLE_PARTS, type Offset } from './offsets.ts';
 export { sectionSchema } from './section.ts';
 export { hasVisibleSection, ownsImageKeys, siteSchema, type Site } from './site.ts';

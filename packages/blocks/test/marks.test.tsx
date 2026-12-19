@@ -1,12 +1,32 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite, type EditorView } from '../src/index.ts';
-import { benefits, faq, hero, pricing, site } from './fixtures.ts';
+import {
+  beforeAfter,
+  benefits,
+  cardFan,
+  cardStack,
+  carousel,
+  faq,
+  hero,
+  pricing,
+  prizeWheel,
+  scratchCard,
+  site,
+  tiltCards,
+} from './fixtures.ts';
 
 const EDITOR_ATTRIBUTES =
   / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex|aria-describedby)="[^"]*"/g;
 
+const BLOCK_TAB_STOPS =
+  /(class="(?:mb-items mb-deck|mb-items mb-fan|mb-carousel|mb-compare-line)"(?: role="(?:region|group|slider)")?) tabindex="0"/g;
+
+const BLOCK_BUTTONS = /<button type="button" class="(?:mb-button|mb-scratch-key)"[^>]*>/g;
+
 const published = () => renderToStaticMarkup(renderSite(site, 'pt-BR'));
+
+const withoutBlockStops = (page: string) => page.replaceAll(BLOCK_TAB_STOPS, '$1');
 
 const draw = (view: Partial<EditorView> = {}) =>
   renderToStaticMarkup(renderSite(site, 'pt-BR', { selectedId: null, picked: null, ...view }));
@@ -18,13 +38,15 @@ const sectionOf = (page: string, id: string) => {
 
 describe('editor marks', () => {
   it('leaves the published output free of any editor attribute', () => {
-    expect(published()).not.toMatch(EDITOR_ATTRIBUTES);
+    const page = published();
+    expect(page.match(BLOCK_TAB_STOPS)).toHaveLength(4);
+    expect(withoutBlockStops(page)).not.toMatch(EDITOR_ATTRIBUTES);
   });
 
   it('only adds attributes: removing them gives the published output back', () => {
     const view = { selectedId: hero.id, picked: { field: 'title', editing: false } };
-    expect(draw(view).replaceAll(EDITOR_ATTRIBUTES, '')).toBe(published());
-    expect(draw().replaceAll(EDITOR_ATTRIBUTES, '')).toBe(published());
+    expect(draw(view).replaceAll(EDITOR_ATTRIBUTES, '')).toBe(withoutBlockStops(published()));
+    expect(draw().replaceAll(EDITOR_ATTRIBUTES, '')).toBe(withoutBlockStops(published()));
   });
 
   it('marks the text of the hero with its field and the part that can leave the page', () => {
@@ -47,6 +69,41 @@ describe('editor marks', () => {
     );
     expect(plan).toContain(`data-field="button.text" data-item="${firstPlan?.id ?? ''}"`);
     expect(plan).not.toMatch(/data-field="name"[^>]*data-part/);
+  });
+
+  it('marks the card texts of the four interactive blocks', () => {
+    const page = draw();
+    const cards = [tiltCards, cardFan, carousel] as const;
+    for (const section of cards) {
+      const first = section.items[0]?.id ?? '';
+      expect(sectionOf(page, section.id)).toContain(`data-field="title" data-item="${first}"`);
+      expect(sectionOf(page, section.id)).toContain(`data-field="text" data-item="${first}"`);
+    }
+    const quote = cardStack.items[0]?.id ?? '';
+    expect(sectionOf(page, cardStack.id)).toContain(`data-field="text" data-item="${quote}"`);
+    expect(sectionOf(page, cardStack.id)).toContain(`data-field="author" data-item="${quote}"`);
+  });
+
+  it('makes the stack, fan and carousel tab stops only in the selected section', () => {
+    const stops = (page: string) => page.match(BLOCK_TAB_STOPS) ?? [];
+    expect(stops(draw())).toHaveLength(0);
+    for (const section of [cardStack, cardFan, carousel, beforeAfter]) {
+      const page = draw({ selectedId: section.id });
+      expect(stops(sectionOf(page, section.id))).toHaveLength(1);
+      expect(stops(page)).toHaveLength(1);
+    }
+  });
+
+  it('keeps the wheel and scratch card buttons out of the tab order outside the selected section', () => {
+    const buttons = (page: string) => page.match(BLOCK_BUTTONS) ?? [];
+    expect(buttons(published()).every((button) => !button.includes('tabindex'))).toBe(true);
+    expect(buttons(draw())).toHaveLength(2);
+    expect(buttons(draw()).every((button) => button.includes('tabindex="-1"'))).toBe(true);
+    for (const section of [prizeWheel, scratchCard]) {
+      const page = draw({ selectedId: section.id });
+      expect(buttons(sectionOf(page, section.id))[0]).not.toContain('tabindex');
+      expect(buttons(page).filter((button) => button.includes('tabindex="-1"'))).toHaveLength(1);
+    }
   });
 
   it('marks the question and answer of each faq item', () => {

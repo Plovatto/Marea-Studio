@@ -8,6 +8,7 @@ import {
   MARE_PRESETS,
   MARE_RANGES,
   MARE_STYLES,
+  MOVABLE_PARTS,
   siteSchema,
 } from '../src/index.ts';
 
@@ -244,7 +245,7 @@ describe('unknown keys and wrong shapes', () => {
     expect(accepts([`${CTA}.hide.midia`, true])).toBe(false);
   });
 
-  it.each([`${HERO}.free`, 'customStyles.buttons', 'customStyles.cards', `${CTA}.items`])(
+  it.each(['customStyles.buttons', 'customStyles.cards', `${CTA}.items`])(
     'accepts only an empty %s',
     (path) => {
       expect(accepts([path, [{ id: 'free000001' }]])).toBe(false);
@@ -476,6 +477,13 @@ describe('section offsets', () => {
     const offsets = { midia: { x: 1, y: 1 } };
     expect(accepts([`${CTA}.offsets`, offsets])).toBe(false);
     expect(accepts([`${CTA}.offsets`, { botoes: { x: 1, y: 1 } }])).toBe(true);
+  });
+
+  it('accepts an offset for every part the editor can move', () => {
+    const all = (parts: readonly string[]) =>
+      Object.fromEntries(parts.map((part) => [part, { x: 4, y: -4 }]));
+    expect(at(all(MOVABLE_PARTS.hero))).toBe(true);
+    expect(accepts([`${CTA}.offsets`, all(MOVABLE_PARTS.cta)])).toBe(true);
   });
 });
 

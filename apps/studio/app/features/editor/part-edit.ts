@@ -1,5 +1,6 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { sectionForm, type FormField, type Site } from '@marea/schema';
+import type { Section } from '../../lib/sections.ts';
 import { isLabelled, LABELS } from './form-fields.tsx';
 import { setContent, setItem, valueAt } from './items.ts';
 
@@ -63,6 +64,9 @@ export const samePart = (a: PartRef | null, b: PartRef | null) =>
   a.itemId === b.itemId &&
   a.field === b.field &&
   a.line === b.line;
+
+export const activePart = (picked: PartRef | null, section: Section | undefined) =>
+  picked && section && !section.hidden && picked.sectionId === section.id ? picked : null;
 
 export const partKey = ({ sectionId, itemId, field, line }: PartRef) =>
   [sectionId, itemId, field, line].filter((entry) => entry !== undefined).join('.');

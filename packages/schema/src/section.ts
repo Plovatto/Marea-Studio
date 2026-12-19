@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import { ANIMATION_PARTS, animationOf, type AnimatedType } from './animation.ts';
+import { ANIMATION_PARTS, animationOf, ITEM_MOTION, type AnimatedType } from './animation.ts';
 import { button } from './button.ts';
 import {
   ALIGNS,
   BACKGROUND_PATTERNS,
+  COUNTDOWN_ENDS,
   CURRENCIES,
   DIVIDERS,
   GRADIENT_ANGLES,
@@ -18,11 +19,10 @@ import {
   PERIODS,
   SHOW_ON,
 } from './enums.ts';
-import { color, id, imageKey, line, paragraph, uniqueIds } from './fields.ts';
+import { color, id, imageKey, line, minuteInstant, paragraph, uniqueIds } from './fields.ts';
+import { freeElements } from './free.ts';
 import { LIMITS } from './limits.ts';
-
-const coordinate = z.int().min(-LIMITS.offset).max(LIMITS.offset);
-const offset = z.strictObject({ x: coordinate, y: coordinate });
+import { offsetSchema } from './offsets.ts';
 
 function perPart<const Parts extends readonly string[], Value extends z.ZodType>(
   parts: Parts,
@@ -81,13 +81,13 @@ const subtitle = paragraph(0, LIMITS.text).optional();
 const buttonText = line(0, LIMITS.buttonText).optional();
 const heading = { title, subtitle };
 
-const itemList = <T extends z.ZodType<{ id: string }>>(item: T, max: number) =>
+const itemList = <T extends z.ZodType<{ id: string }>>(item: T, max: number, min = 1) =>
   z
     .array(item)
-    .min(1)
+    .min(min)
     .max(max)
     .refine(uniqueIds, 'repeats an id')
-    .meta({ minItems: 1, maxItems: max });
+    .meta({ minItems: min, maxItems: max });
 
 const noItems = z.array(z.never()).max(0);
 
@@ -96,6 +96,20 @@ const titledItem = z.strictObject({
   title: line(1, LIMITS.title),
   text: paragraph(0, LIMITS.text),
 });
+
+const quoteItem = z.strictObject({
+  id,
+  text: paragraph(1, LIMITS.text),
+  author: line(0, LIMITS.signature),
+});
+
+const wheelPrize = z.strictObject({ id, prize: line(1, LIMITS.wheelPrize) });
+
+const tag = z.strictObject({ id, text: line(1, LIMITS.tag) });
+
+const compareLabel = line(1, LIMITS.compareLabel);
+
+const compareImage = z.strictObject({ key: imageKey, alt: line(1, LIMITS.imageAlt) });
 
 const price = z.discriminatedUnion('type', [
   z.strictObject({
@@ -155,11 +169,11 @@ function section<
     content: z.strictObject(content),
     items,
     hide: perPart(parts, z.boolean()),
-    offsets: perPart(parts, offset),
+    offsets: perPart(parts, offsetSchema),
     partStyles: notYet,
     background,
-    animation: animationOf(ANIMATION_PARTS[type]),
-    free: noItems,
+    animation: animationOf(ANIMATION_PARTS[type], ITEM_MOTION[type]),
+    free: freeElements,
   });
 }
 
@@ -194,4 +208,49 @@ export const sectionSchema = z.discriminatedUnion('type', [
     'texto',
     'botoes',
   ]),
+  section('tilt_cards', ['padrao'], heading, itemList(titledItem, LIMITS.tiltCards), LIST_PARTS),
+  section('card_stack', ['padrao'], heading, itemList(quoteItem, LIMITS.stackCards), LIST_PARTS),
+  section('card_fan', ['padrao'], heading, itemList(titledItem, LIMITS.fanCards), LIST_PARTS),
+  section('carousel', ['padrao'], heading, itemList(titledItem, LIMITS.carouselCards), LIST_PARTS),
+  section(
+    'scratch_card',
+    ['padrao'],
+    { ...heading, reveal: line(1, LIMITS.scratchPrize) },
+    noItems,
+    LIST_PARTS,
+  ),
+  section(
+    'prize_wheel',
+    ['padrao'],
+    heading,
+    itemList(wheelPrize, LIMITS.wheelPrizes, LIMITS.wheelPrizesMin),
+    LIST_PARTS,
+  ),
+  section('gravity_tags', ['padrao'], heading, itemList(tag, LIMITS.tags), LIST_PARTS),
+  section(
+    'before_after',
+    ['padrao'],
+    {
+      ...heading,
+      before: compareLabel,
+      after: compareLabel,
+      beforeImage: compareImage.optional(),
+      afterImage: compareImage.optional(),
+      position: z.int().min(0).max(LIMITS.comparePosition),
+    },
+    noItems,
+    LIST_PARTS,
+  ),
+  section(
+    'countdown',
+    ['padrao'],
+    {
+      ...heading,
+      target: minuteInstant(LIMITS.countdownFrom, LIMITS.countdownUntil),
+      ended: z.enum(COUNTDOWN_ENDS),
+      endText: line(1, LIMITS.countdownEnd),
+    },
+    noItems,
+    LIST_PARTS,
+  ),
 ]);

@@ -3,6 +3,7 @@ import { sectionForm, type Site } from '@marea/schema';
 import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
 import { setHidden } from './items.ts';
+import { PANEL_BUTTON } from './nav-fields.tsx';
 import { focusHidePart } from './part-edit.ts';
 
 const t = createTranslator(studio);
@@ -57,7 +58,7 @@ export function ShowParts({ locale, section, change, announce }: Readonly<ShowPa
             onClick={() => {
               restore(part);
             }}
-            className="h-8 rounded-[9px] border border-line bg-surface px-[11px] text-xs font-medium focus-visible:outline-2 focus-visible:outline-ink"
+            className={`px-[11px] ${PANEL_BUTTON}`}
           >
             {t(locale, 'showPart', { part: t(locale, PART_LABELS[part]) })}
           </button>

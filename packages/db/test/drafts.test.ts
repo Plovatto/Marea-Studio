@@ -62,6 +62,29 @@ describe('draft save', () => {
           }
         : section,
     );
+  const freeImageSections = (siteId: string) =>
+    site.sections.map((section, index) =>
+      index === 0
+        ? {
+            ...section,
+            free: [
+              {
+                id: 'freeimg001',
+                kind: 'imagem' as const,
+                x: 0,
+                y: 0,
+                w: 260,
+                rot: 0,
+                z: 1,
+                opacity: 100 as const,
+                image: { key: imageOf(siteId), alt: '' },
+                corners: 'suave' as const,
+                frame: 'nenhuma' as const,
+              },
+            ],
+          }
+        : section,
+    );
   const withImages = (siteId: string) => ({
     ...site,
     meta: { ...site.meta, ogImage: imageOf(siteId), favicon: imageOf(siteId) },
@@ -76,6 +99,9 @@ describe('draft save', () => {
     await expect(saveDraft(ana(), current.id, withImages(current.id), 1)).resolves.toEqual({
       rev: 2,
     });
+    await expect(
+      saveDraft(ana(), current.id, { ...site, sections: freeImageSections(current.id) }, 2),
+    ).resolves.toEqual({ rev: 3 });
   });
 
   it('refuses an image key under another site prefix', async () => {
@@ -86,6 +112,7 @@ describe('draft save', () => {
       { ...site, meta: { ...site.meta, favicon: imageOf(foreign) } },
       { ...site, nav: { ...site.nav, logo: imageLogo(foreign) } },
       { ...site, sections: imageSections(foreign) },
+      { ...site, sections: freeImageSections(foreign) },
     ]) {
       await expect(saveDraft(ana(), current.id, changed, 1)).rejects.toMatchObject({
         code: 'FOREIGN_IMAGE',

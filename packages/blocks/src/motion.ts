@@ -80,6 +80,7 @@ export function sectionMotion(section: Section, energy: Site['theme']['energy'])
     const hover = animation[part]?.hover;
     if (hover && hover !== 'nenhum') hovers[`data-hover-${part}`] = hover;
   }
+  if (section.type === 'tilt_cards') hovers['data-hover-itens'] = 'inclinar';
   const glowing = PARTS.filter((part) => animation[part]?.loop === 'brilhar');
   if (glowing.length > 0) hovers['data-glow'] = glowing.join(' ');
   return { style, hovers, moving };

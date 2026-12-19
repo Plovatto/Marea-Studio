@@ -17,7 +17,13 @@ export const LABELS = {
   text: 'fieldText',
   question: 'fieldQuestion',
   answer: 'fieldAnswer',
+  author: 'fieldSignature',
   features: 'fieldFeatures',
+  reveal: 'fieldReveal',
+  prize: 'fieldPrize',
+  before: 'fieldBefore',
+  after: 'fieldAfter',
+  endText: 'fieldEndText',
 } as const;
 
 export const isLabelled = (key: string): key is keyof typeof LABELS => Object.hasOwn(LABELS, key);

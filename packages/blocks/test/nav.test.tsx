@@ -347,7 +347,7 @@ describe('announcement marquee by keyboard', () => {
   });
 
   it('is paused through its close control when it can be closed', () => {
-    const page = withNav({ announcement: announcement({ marquee: true, closable: true }) });
+    const page = withNav({ announcement: announcement({ marquee: true, closable: true }) }, [hero]);
     expect(page).not.toContain('tabindex="0"');
   });
 });

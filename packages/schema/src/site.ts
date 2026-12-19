@@ -29,6 +29,11 @@ export const siteSchema = z
           sections.filter((section) => section.background.type === 'mare').length <=
           LIMITS.mareSections,
         'too many animated backgrounds',
+      )
+      .refine(
+        (sections) =>
+          sections.reduce((total, section) => total + section.free.length, 0) <= LIMITS.freePerSite,
+        'has too many free elements',
       ),
     apps: z.strictObject({}),
     i18n,
@@ -50,6 +55,10 @@ export const siteSchema = z
       check(link.targetSectionId, ['nav', 'links', index]);
     });
     site.sections.forEach((section, sectionIndex) => {
+      section.free.forEach((element, elementIndex) => {
+        if (element.kind !== 'botao') return;
+        check(element.targetSectionId, ['sections', sectionIndex, 'free', elementIndex]);
+      });
       if (section.type !== 'pricing') return;
       section.items.forEach((plan, itemIndex) => {
         check(plan.button.targetSectionId, [
@@ -68,10 +77,14 @@ export type Site = z.infer<typeof siteSchema>;
 export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
 
 function imageKeysOf(site: Site): string[] {
-  const backgrounds = site.sections.map(({ background }) =>
-    background.type === 'imagem' ? background.imageKey : undefined,
-  );
-  const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey, ...backgrounds];
+  const sections = site.sections.flatMap((section) => [
+    section.background.type === 'imagem' ? section.background.imageKey : undefined,
+    ...(section.type === 'before_after'
+      ? [section.content.beforeImage?.key, section.content.afterImage?.key]
+      : []),
+    ...section.free.map((element) => (element.kind === 'imagem' ? element.image?.key : undefined)),
+  ]);
+  const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey, ...sections];
   return keys.filter((key) => key !== undefined);
 }
 

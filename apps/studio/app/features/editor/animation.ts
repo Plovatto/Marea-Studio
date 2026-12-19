@@ -1,6 +1,7 @@
 import {
   ANIMATION_PARTS,
   fitAnimation,
+  ITEM_MOTION,
   presetAnimation,
   STILL_ANIMATION,
   type Animation,
@@ -62,13 +63,16 @@ export function animationPartOf(ref: PartRef): AnimationPart | undefined {
 
 export function animationAt(section: Section, part: AnimationPart): Animation {
   const animation: SectionAnimation = section.animation;
-  return animation[part] ?? fitAnimation(part, STILL_ANIMATION);
+  return animation[part] ?? fitAnimation(part, STILL_ANIMATION, ITEM_MOTION[section.type]);
 }
 
 export const setPartAnimation = (site: Site, id: string, part: AnimationPart, value: Animation) =>
   editSection(site, id, (section) => ({
     ...section,
-    animation: { ...section.animation, [part]: fitAnimation(part, value) },
+    animation: {
+      ...section.animation,
+      [part]: fitAnimation(part, value, ITEM_MOTION[section.type]),
+    },
   }));
 
 export const applyCombo = (site: Site, id: string, combo: AnimationCombo) =>
@@ -88,7 +92,8 @@ export function animateEverywhere(site: Site, sourceId: string): Site {
         const own: SectionAnimation = section.animation;
         const entries = partsOf(section).flatMap((part) => {
           const value = shared.has(part) ? from[part] : own[part];
-          return value ? [[part, fitAnimation(part, value)] as const] : [];
+          const motion = ITEM_MOTION[section.type];
+          return value ? [[part, fitAnimation(part, value, motion)] as const] : [];
         });
         return { ...section, animation: Object.fromEntries(entries) };
       }),

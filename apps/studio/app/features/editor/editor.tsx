@@ -2,7 +2,7 @@ import { ImageRoot } from '@marea/blocks';
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import type { AnimationPart, Site } from '@marea/schema';
 import { Button } from '@marea/ui';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { createSection } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
@@ -24,9 +24,18 @@ import {
   setTheme,
   toggleHidden,
 } from './ops.ts';
-import { CANVAS_MIN, LEFT_PANEL, panelStyles, RIGHT_PANEL, type Device } from './layout-prefs.ts';
+import {
+  CANVAS_MIN,
+  DEVICE_WIDTHS,
+  LEFT_PANEL,
+  panelStyles,
+  RIGHT_PANEL,
+  type Device,
+} from './layout-prefs.ts';
 import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
+import type { PartRef } from './part-edit.ts';
+import { placingOf } from './part-position.tsx';
 import { PublishControls } from './publish-controls.tsx';
 import type { DeleteSite, Publication, Publish, Unpublish } from './publish.ts';
 import { applyReadyStyle } from './ready-styles.ts';
@@ -123,6 +132,9 @@ export function Editor(props: Readonly<EditorProps>) {
   const uiTheme = useUiTheme(props.uiTheme);
   const [device, setDevice] = useState<Device>('desktop');
   const [zoom, setZoom] = useState(1);
+  const frame = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState<PartRef | null>(null);
+  const placing = placingOf(selected, picked, frame, DEVICE_WIDTHS[device]);
   const [tabFor, setTabFor] = useState<SectionView>({ sectionId: '', tab: 'texts' });
   const toast = useToast();
   const sectionTab = tabFor.sectionId === selectedId ? tabFor.tab : 'texts';
@@ -360,6 +372,9 @@ export function Editor(props: Readonly<EditorProps>) {
               onPick={(sectionId, tab, part) => {
                 setTabFor((current) => viewOf(current, sectionId, keptTab(current, tab), part));
               }}
+              frame={frame}
+              picked={picked}
+              onPicked={setPicked}
             />
             <Toast message={toast.message} />
           </div>
@@ -401,6 +416,7 @@ export function Editor(props: Readonly<EditorProps>) {
                     announce={setAnnouncement}
                     flash={toast.flash}
                     upload={upload}
+                    placing={placing}
                   />
                 ) : (
                   <NavPanel
