@@ -8,6 +8,7 @@ import { createSection } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
+import { roomForMare } from './background.ts';
 import { Canvas } from './canvas.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { Inspector } from './inspector.tsx';
@@ -407,6 +408,7 @@ export function Editor(props: Readonly<EditorProps>) {
                       showTab(selected.id, 'animation', part);
                     }}
                     change={change}
+                    mareFull={!roomForMare(site, selected.id)}
                     onDone={endEdit}
                     onClose={() => {
                       select(null);

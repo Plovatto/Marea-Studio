@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorProps } from './editor.tsx';
-import { found, open, site } from './render-editor.tsx';
+import { found, lightSystem, mare, open, site } from './render-editor.tsx';
 
 const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)).join(', ')})`;
@@ -45,7 +45,7 @@ describe('background tab', () => {
     expect(found(screen.getByText('Seção').parentElement).textContent).toContain('Benefícios');
   });
 
-  it('offers the image background and leaves out the animated one', async () => {
+  it('offers every background type in the mockup order, the animated one last', async () => {
     await openBackground();
 
     const group = within(screen.getByRole('group', { name: 'Tipo de fundo' }));
@@ -56,16 +56,18 @@ describe('background tab', () => {
       'degrade',
       'imagem',
       'efeito',
+      'mare',
     ]);
     expect(radio('Liso').checked).toBe(true);
-    expect(screen.queryByRole('radio', { name: /Animado/ })).toBeNull();
+    expect(radio('Animado').checked).toBe(false);
   });
 
   it('follows the editor language', async () => {
     await openBackground('en');
 
     expect(screen.getByRole('group', { name: 'Background type' })).toBeTruthy();
-    for (const name of ['Plain', 'Color', 'Gradient', 'Effect']) expect(radio(name)).toBeTruthy();
+    for (const name of ['Plain', 'Color', 'Gradient', 'Effect', 'Animated'])
+      expect(radio(name)).toBeTruthy();
   });
 
   it('closes the panel with the close button', async () => {
@@ -341,5 +343,359 @@ describe('image background', () => {
       'This site reached its limit of 40 images. Images used neither on the page nor on the published site are deleted after a day.',
     );
     expect(photo()).toBeNull();
+  });
+});
+
+describe('animated (Maré) background', () => {
+  const OCEAN = ['#020B2B', '#0A3D91', '#1E7FD6', '#4CC7DD', '#D6FBFF'];
+  const layer = () => section().querySelector<HTMLElement>('.mb-mare');
+  const group = (name: string) => within(screen.getByRole('group', { name }));
+  const run = () => {
+    const last = mare.runs.at(-1);
+    if (!last) throw new Error('no drawing started');
+    return last;
+  };
+  const lastSent = () => run().updates.at(-1) ?? run().options;
+  const live = () => document.querySelector('[aria-live="polite"]')?.textContent;
+  const shade = () => found(layer()).style.getPropertyValue('--mb-mare-shade');
+
+  async function openMare() {
+    const user = await openBackground();
+    await user.click(radio('Animado'));
+    await act(() => Promise.resolve());
+    return user;
+  }
+
+  afterEach(() => {
+    mare.reset();
+    Object.assign(window, { matchMedia: lightSystem });
+  });
+
+  it('starts the ocean look with the mockup defaults behind a hidden layer', async () => {
+    await openMare();
+
+    expect(
+      screen.getByRole<HTMLInputElement>('radio', { name: /^Animado, selecionado/ }).checked,
+    ).toBe(true);
+    expect(found(layer()).getAttribute('aria-hidden')).toBe('true');
+    expect(found(layer()).style.getPropertyValue('--mb-mare-bg')).toBe('#01061A');
+    expect(mare.runs).toHaveLength(1);
+    expect(run().host).toBe(layer());
+    expect(run().options).toEqual({
+      style: 'silk',
+      colors: OCEAN,
+      background: '#01061A',
+      speed: 0.6,
+      scale: 0.95,
+      amplitude: 1,
+      warp: 0.95,
+      sheen: 0.7,
+      tilt: 0.35,
+      grain: 0.2,
+      pointer: 'lens',
+      ripples: 0.8,
+      parallax: 0,
+      seed: 2.1,
+      autoplay: true,
+    });
+  });
+
+  it('lists the 19 looks, the 10 motions, 4 speeds and 4 mouse reactions of the mockup', async () => {
+    await openMare();
+
+    expect(
+      group('Escolha um')
+        .getAllByRole('radio')
+        .map((input) => input.closest('label')?.textContent),
+    ).toEqual([
+      'Seda',
+      'Oceano',
+      'Aurora',
+      'Pôr do sol',
+      'Pérola',
+      'Pastel',
+      'Neon',
+      'Menta',
+      'Lava',
+      'Metal',
+      'Meia-noite',
+      'Orquídea',
+      'Maré',
+      'Anoitecer',
+      'Âmbar',
+      'Amanhecer',
+      'Brisa',
+      'Lagoa',
+      'Brilho',
+    ]);
+    expect(group('Escolha um').getByRole('radio', { name: 'Oceano' })).toHaveProperty(
+      'checked',
+      true,
+    );
+    expect(
+      group('Tipo de movimento')
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual([
+      'Seda',
+      'Manchas',
+      'Aurora',
+      'Líquido',
+      'Linhas',
+      'Bolhas',
+      'Ondas',
+      'Dunas',
+      'Correnteza',
+      'Fitas',
+    ]);
+    const values = (name: string) =>
+      group(name)
+        .getAllByRole<HTMLInputElement>('radio')
+        .map((input) => input.value);
+    expect(values('Velocidade')).toEqual(['0.25', '0.6', '1', '1.6']);
+    expect(
+      ['Bem lenta', 'Lenta', 'Normal', 'Rápida'].map(
+        (name) => group('Velocidade').getByRole<HTMLInputElement>('radio', { name }).value,
+      ),
+    ).toEqual(['0.25', '0.6', '1', '1.6']);
+    expect(group('Velocidade').getByRole('radio', { name: 'Lenta' })).toHaveProperty(
+      'checked',
+      true,
+    );
+    expect(values('Quando o mouse passa')).toEqual(['lens', 'swirl', 'ripple', 'none']);
+    expect(
+      ['Lupa', 'Redemoinho', 'Ondinhas', 'Nada'].map(
+        (name) =>
+          group('Quando o mouse passa').getByRole<HTMLInputElement>('radio', { name }).value,
+      ),
+    ).toEqual(['lens', 'swirl', 'ripple', 'none']);
+  });
+
+  it('applies a look from the table and keeps the mouse reaction, without restarting', async () => {
+    const user = await openMare();
+
+    await user.click(group('Escolha um').getByRole('radio', { name: 'Maré' }));
+
+    expect(mare.runs).toHaveLength(1);
+    expect(run().durations.at(-1)).toBe(900);
+    expect(lastSent()).toMatchObject({
+      style: 'waves',
+      colors: ['#9FD3E0', '#4FA3C4', '#1F6F9F', '#0F4A7A', '#0A2E55'],
+      background: '#CFE6EE',
+      speed: 0.6,
+      scale: 0.95,
+      amplitude: 1,
+      warp: 0.8,
+      sheen: 0.6,
+      tilt: 0.1,
+      grain: 0.14,
+      seed: 3.4,
+      pointer: 'lens',
+    });
+    expect(found(layer()).style.getPropertyValue('--mb-mare-bg')).toBe('#CFE6EE');
+  });
+
+  it('changes the motion, the speed and the mouse reaction', async () => {
+    const user = await openMare();
+
+    await user.click(group('Tipo de movimento').getByRole('button', { name: 'Ondas' }));
+    await user.click(group('Velocidade').getByRole('radio', { name: 'Rápida' }));
+    await user.click(group('Quando o mouse passa').getByRole('radio', { name: 'Ondinhas' }));
+
+    expect(lastSent()).toMatchObject({ style: 'waves', speed: 1.6, pointer: 'ripple' });
+    expect(
+      group('Tipo de movimento')
+        .getByRole('button', { name: 'Ondas' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('hides the fine tuning until asked and shows each slider as a percentage', async () => {
+    const user = await openMare();
+    const more = screen.getByRole('button', { name: 'Mais opções' });
+
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('slider')).toBeNull();
+    await user.click(more);
+
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      screen
+        .getAllByRole('slider')
+        .map((slider) => [
+          slider.id && document.querySelector(`label[for="${slider.id}"]`)?.textContent,
+          slider.getAttribute('min'),
+          slider.getAttribute('max'),
+          slider.getAttribute('step'),
+          slider.getAttribute('aria-valuetext'),
+        ]),
+    ).toEqual([
+      ['Tamanho do desenho', '0.4', '2', '0.05', '48%'],
+      ['Intensidade', '0', '2', '0.05', '50%'],
+      ['Distorção', '0', '2', '0.05', '48%'],
+      ['Brilho', '0', '1.2', '0.05', '58%'],
+      ['Textura granulada', '0', '0.6', '0.01', '33%'],
+      ['Profundidade 3D', '0', '0.75', '0.01', '47%'],
+    ]);
+  });
+
+  it('sends slider, splash, scroll and new drawing changes, with one undo step per drag', async () => {
+    const user = await openMare();
+    await user.click(screen.getByRole('button', { name: 'Mais opções' }));
+    const size = screen.getByRole('slider', { name: 'Tamanho do desenho' });
+
+    fireEvent.change(size, { target: { value: '1.5' } });
+    fireEvent.change(size, { target: { value: '1.8' } });
+    fireEvent.pointerUp(size);
+    await user.click(screen.getByRole('switch', { name: 'Respingo ao clicar' }));
+    await user.click(screen.getByRole('switch', { name: 'Acompanhar a rolagem' }));
+
+    expect(lastSent()).toMatchObject({ scale: 1.8, ripples: 0, parallax: 0.4 });
+    await user.click(screen.getByRole('button', { name: 'Mudar o desenho' }));
+    const { seed } = lastSent();
+    expect(seed).toBeGreaterThanOrEqual(0);
+    expect(seed).toBeLessThanOrEqual(10);
+    await user.click(undo());
+    await user.click(undo());
+    await user.click(undo());
+    expect(lastSent()).toMatchObject({ scale: 1.8, ripples: 0.8, parallax: 0 });
+    await user.click(undo());
+    expect(lastSent()).toMatchObject({ scale: 0.95 });
+  });
+
+  it('builds the colors from the brand accent and announces it', async () => {
+    const user = await openMare();
+
+    await user.click(screen.getByRole('button', { name: 'Usar as cores da minha marca' }));
+    await act(() => Promise.resolve());
+
+    expect(lastSent()).toMatchObject({
+      colors: [site.theme.accent.toUpperCase(), '#112233', '#445566', '#778899', '#AABBCC'],
+    });
+    expect(group('Escolha um').queryByRole('radio', { checked: true })).toBeNull();
+    expect(live()).toBe('Fundo com as cores da sua marca');
+    expect(document.querySelector('.animate-pop')?.textContent).toBe(
+      'Fundo com as cores da sua marca',
+    );
+  });
+
+  it('says so when the brand colors cannot be loaded and keeps the look', async () => {
+    const user = await openMare();
+    mare.failing = true;
+
+    await user.click(screen.getByRole('button', { name: 'Usar as cores da minha marca' }));
+    await act(() => Promise.resolve());
+
+    expect(lastSent()).toMatchObject({ colors: OCEAN });
+    expect(live()).toBe('Não deu para usar as cores agora. Tente de novo.');
+  });
+
+  it('darkens more than picked when the text would not be readable and says so', async () => {
+    const user = await openMare();
+
+    await user.click(group('Escurecer para o texto aparecer').getByRole('radio', { name: 'Nada' }));
+
+    expect(shade()).toBe('rgba(0,0,0,0.65)');
+    expect(screen.getByText('Escurecemos um pouco mais para o texto ficar legível.')).toBeTruthy();
+    await user.click(group('Escolha um').getByRole('radio', { name: 'Pérola' }));
+    expect(shade()).toBe('rgba(0,0,0,0)');
+    expect(screen.queryByText('Escurecemos um pouco mais para o texto ficar legível.')).toBeNull();
+  });
+
+  it('shows a still frame when the visitor asks for less motion', async () => {
+    Object.assign(window, {
+      matchMedia: (media: string) => ({
+        matches: media.includes('reduce'),
+        media,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    });
+
+    const user = await openMare();
+
+    expect(run().options).toMatchObject({ autoplay: false });
+    expect(run().playing).toBe(false);
+    await user.click(group('Escolha um').getByRole('radio', { name: 'Maré' }));
+    expect(lastSent()).toMatchObject({ style: 'waves' });
+    expect(run().durations.at(-1)).toBe(0);
+  });
+
+  it('says nothing about brand colors when the background changed while they loaded', async () => {
+    const user = await openMare();
+    mare.holding = true;
+
+    await user.click(screen.getByRole('button', { name: 'Usar as cores da minha marca' }));
+    await user.click(radio('Cor'));
+    await act(() => {
+      mare.release();
+      return Promise.resolve();
+    });
+
+    expect(painted()).toBe(ACCENT);
+    expect(live()).not.toBe('Fundo com as cores da sua marca');
+    expect(document.querySelector('.animate-pop')).toBeNull();
+  });
+
+  it('turns the animated tile off, with the reason, once three sections use it', async () => {
+    const user = open();
+    const pick = async (row: number) => {
+      await user.click(within(found(rows()[row])).getAllByRole('button')[0] ?? document.body);
+      await user.click(screen.getByRole('tab', { name: 'Fundo' }));
+    };
+    for (const row of [0, 1, 2]) {
+      await pick(row);
+      await user.click(radio('Animado'));
+    }
+    await pick(3);
+
+    const tile = screen.getByRole<HTMLInputElement>('radio', { name: /^Animado/ });
+    expect(tile.disabled).toBe(true);
+    expect(found(tile.closest('label')).textContent).toContain(
+      'Cada site pode ter até 3 seções com fundo animado.',
+    );
+    expect(screen.getByText('Cada site pode ter até 3 seções com fundo animado.').tagName).toBe(
+      'P',
+    );
+    await pick(0);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /^Animado/ }).disabled).toBe(false);
+  });
+
+  it('keeps the plain color when the drawing cannot run', async () => {
+    mare.supported = false;
+
+    await openMare();
+
+    expect(run().destroyed).toBe(true);
+    expect(found(layer()).style.getPropertyValue('--mb-mare-bg')).toBe('#01061A');
+  });
+
+  it('keeps the plain color when the drawing fails to start', async () => {
+    mare.breaking = true;
+
+    await openMare();
+
+    expect(mare.runs).toHaveLength(0);
+    expect(found(layer()).style.getPropertyValue('--mb-mare-bg')).toBe('#01061A');
+  });
+
+  it('does not touch the drawing while the section text is typed', async () => {
+    const user = await openMare();
+    const sent = run().updates.length;
+
+    await user.click(screen.getByRole('tab', { name: 'Textos' }));
+    await user.type(found(screen.getAllByLabelText('Título')[0]), '!');
+
+    expect(run().updates).toHaveLength(sent);
+    expect(mare.runs).toHaveLength(1);
+  });
+
+  it('stops the drawing when another background is picked', async () => {
+    const user = await openMare();
+
+    await user.click(radio('Cor'));
+
+    expect(run().destroyed).toBe(true);
+    expect(layer()).toBeNull();
   });
 });

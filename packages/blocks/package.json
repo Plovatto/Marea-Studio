@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css",
     "./fonts": "./src/fonts.ts",
-    "./assets": "./src/assets.ts"
+    "./assets": "./src/assets.ts",
+    "./mare-library": "./src/mare-library.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -118,6 +119,7 @@
     "@fontsource/young-serif": "^5.3.1",
     "@marea/i18n": "workspace:*",
     "@marea/schema": "workspace:*",
+    "@plovatto/marea-animations": "2.0.1",
     "react": "catalog:"
   },
   "devDependencies": {
