@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { Section } from './types.ts';
 
 export interface Mark {
   field: string;
@@ -15,10 +16,23 @@ export interface PickedMark {
   editing: boolean;
 }
 
+export interface PickedFree {
+  id: string;
+  editing: boolean;
+}
+
+export interface FreeView {
+  hintId: string;
+  emptyImage: string;
+  label: (element: Section['free'][number]) => string;
+}
+
 interface SectionMarks {
   tabbable: boolean;
   picked: PickedMark | null;
   hintId: string | undefined;
+  free?: FreeView | undefined;
+  freePicked?: PickedFree | null;
 }
 
 export const MarksContext = createContext<SectionMarks | null>(null);

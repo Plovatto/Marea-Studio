@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { animationPartOf, partsOf } from './animation.ts';
+import { useFreeCanvas, type FreeHandlers } from './free-canvas.tsx';
 import { setHidden } from './items.ts';
 import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
 import { NAV_ID } from './nav-selection.ts';
@@ -54,6 +55,9 @@ const FRAME_CLASSES = {
     'rounded-[36px] shadow-[0_30px_80px_rgba(20,18,30,0.22),0_0_0_1px_rgba(0,0,0,0.06),0_0_0_10px_#1b1a1f]',
 } as const satisfies Record<Device, string>;
 
+const FREE_OUTLINE =
+  '[&_[data-free-picked]]:outline-2 [&_[data-free-picked]]:outline-offset-4 [&_[data-free-picked]]:outline-[#0e6e78] [&_[data-free-picked]]:outline-solid [&_[data-free-picked=editing]]:invisible';
+
 const PART_OUTLINE =
   '[&_[data-field]:hover]:outline-[1.5px] [&_[data-field]:hover]:outline-offset-4 [&_[data-field]:hover]:outline-[rgba(14,110,120,0.8)] [&_[data-field]:hover]:outline-dashed [&_[data-picked=true]]:outline-2 [&_[data-picked=true]]:outline-offset-[6px] [&_[data-picked=true]]:outline-[#0e6e78] [&_[data-picked=true]]:outline-dashed [&_[data-picked=editing]]:invisible';
 
@@ -74,6 +78,7 @@ interface CanvasProps {
   frame: RefObject<HTMLDivElement | null>;
   picked: PartRef | null;
   onPicked: (ref: PartRef | null) => void;
+  free: FreeHandlers;
 }
 
 export function Canvas({
@@ -93,6 +98,7 @@ export function Canvas({
   frame,
   picked,
   onPicked: setPicked,
+  free,
 }: Readonly<CanvasProps>) {
   const root = useRef<HTMLDivElement>(null);
   const pointer = useRef(false);
@@ -106,6 +112,18 @@ export function Canvas({
   const text = part ? partText(site, part) : undefined;
   const rule = part ? partRule(site, part) : undefined;
   const hintId = useId();
+  const freeHintId = useId();
+  const freeCanvas = useFreeCanvas({
+    locale,
+    frame,
+    width: DEVICE_WIDTHS[device],
+    hintId: freeHintId,
+    free,
+    change,
+    endEdit,
+    cancelEdit,
+    announce,
+  });
   const barred = part !== null && partKind(part) !== 'items';
   const motionPart = part ? animationPartOf(part) : undefined;
   const animates = section && motionPart ? partsOf(section).includes(motionPart) : false;
@@ -127,8 +145,10 @@ export function Canvas({
       selectedId,
       hintId,
       picked: part ? { field: part.field, item: part.itemId, line: part.line, editing } : null,
+      free: freeCanvas.view,
+      freePicked: freeCanvas.freePicked,
     }),
-    [selectedId, hintId, part, editing],
+    [selectedId, hintId, part, editing, freeCanvas.view, freeCanvas.freePicked],
   );
   const page = useMemo(() => renderSite(site, site.i18n.main, view), [site, view]);
 
@@ -189,6 +209,7 @@ export function Canvas({
   };
 
   const choose = (ref: PartRef) => {
+    free.pick(null);
     setPicked(ref);
     onPick(ref.sectionId, partTab(ref), animationPartOf(ref));
     announce(t(locale, 'partSelected', { part: nameOf(ref) }));
@@ -245,6 +266,18 @@ export function Canvas({
     else onTab(ref.sectionId, partTab(ref));
   };
 
+  const pickPart = (ref: PartRef, id: string | null) => {
+    if (id !== selectedId) onSelect(id);
+    if (!samePart(ref, part)) {
+      takeFocus.current = true;
+      choose(ref);
+    } else if (partKind(ref) === 'text') {
+      startEdit(ref);
+    } else {
+      onSelect(null);
+    }
+  };
+
   const pick = (event: MouseEvent) => {
     pointer.current = false;
     const target = event.target as Element;
@@ -257,20 +290,13 @@ export function Canvas({
       return;
     }
     event.preventDefault();
+    if (freeCanvas.click(target)) return;
     const sectionElement = target.closest('section.mb-section');
     const id = sectionElement?.id ?? (target.closest('header.mb-header') ? NAV_ID : null);
     const element = sectionElement ? closestPart(target) : null;
     const ref = element ? readPart(element) : undefined;
     if (ref) {
-      if (id !== selectedId) onSelect(id);
-      if (!samePart(ref, part)) {
-        takeFocus.current = true;
-        choose(ref);
-      } else if (partKind(ref) === 'text') {
-        startEdit(ref);
-      } else {
-        onSelect(null);
-      }
+      pickPart(ref, id);
       return;
     }
     if (part && id === selectedId) {
@@ -283,6 +309,7 @@ export function Canvas({
   const onDoubleClick = (event: MouseEvent) => {
     const target = event.target as Element;
     if (target.closest('[data-edit-ui]') || !target.closest('section.mb-section')) return;
+    if (freeCanvas.doubleClick(target)) return;
     const element = closestPart(target);
     const ref = element ? readPart(element) : undefined;
     if (ref) startEdit(ref);
@@ -305,6 +332,7 @@ export function Canvas({
 
   const onKeyDown = (event: KeyboardEvent) => {
     pointer.current = false;
+    if (freeCanvas.keyDown(event)) return;
     const target = event.target as Element;
     if (event.key === 'F10' && event.altKey && part) {
       event.preventDefault();
@@ -331,6 +359,7 @@ export function Canvas({
   };
 
   const onFocus = (event: FocusEvent) => {
+    if (freeCanvas.focus(event.target, pointer.current)) return;
     const element = pointer.current ? null : closestPart(event.target);
     const ref = element ? readPart(element) : undefined;
     if (!ref || samePart(ref, part)) return;
@@ -349,13 +378,23 @@ export function Canvas({
       onClickCapture={pick}
       onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
-      onKeyUp={moving.nudge.onKeyUp}
-      onBlur={moving.nudge.onBlur}
+      onKeyUp={() => {
+        moving.nudge.onKeyUp();
+        freeCanvas.keyUp();
+      }}
+      onBlur={() => {
+        moving.nudge.onBlur();
+        freeCanvas.blur();
+      }}
+      {...freeCanvas.handlers}
       onFocusCapture={onFocus}
-      className={`flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE}`}
+      className={`flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE}`}
     >
       <span id={hintId} className="sr-only">
         {t(locale, 'partHint')}
+      </span>
+      <span id={freeHintId} className="sr-only">
+        {t(locale, 'freeHint')}
       </span>
       <div
         ref={frame}
@@ -396,6 +435,7 @@ export function Canvas({
             onClose={finishEdit}
           />
         ) : null}
+        {freeCanvas.overlay}
       </div>
     </div>
   );

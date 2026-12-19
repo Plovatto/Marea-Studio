@@ -68,6 +68,24 @@ Object.assign(Element.prototype, {
   releasePointerCapture: (id: number) => captured.delete(id),
 });
 
+export const rect = (left: number, top: number, width: number, height: number): DOMRect => ({
+  x: left,
+  y: top,
+  left,
+  top,
+  width,
+  height,
+  right: left + width,
+  bottom: top + height,
+  toJSON: () => ({}),
+});
+
+export function mockRects(rectOf: (element: Element) => DOMRect) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return rectOf(this);
+  });
+}
+
 export const revealAll = () => {
   for (const reveal of watched) reveal();
 };

@@ -84,3 +84,27 @@ test('the part position controls fit the settings panel at its default and narro
   await page.getByRole('separator', { name: ui('inspectorWidth') }).press('Home');
   await expect.poll(sideways).toEqual([0, 0]);
 });
+
+test('the free element panel fits the settings panel at its default and narrowest width', async ({
+  page,
+}) => {
+  const run = Date.now().toString(36);
+
+  await signIn(page, `e2e-free-${run}@example.com`);
+  await createSite(page, LONG_WORD, `e2e-free-${run}`);
+  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole('tab', { name: ui('tabAdd') }).click();
+  const panel = page.locator('aside[data-inspector]');
+  const sideways = () => panel.evaluate((element) => element.scrollWidth - element.clientWidth);
+
+  for (const kind of ['freeKindText', 'freeKindImage'] as const) {
+    await page.getByRole('button', { name: ui(kind), exact: true }).click();
+    await expect(panel.getByLabel(ui('freeWidth'), { exact: true })).toBeVisible();
+    await expect.poll(() => panel.evaluate((element) => element.clientWidth)).toBeLessThan(341);
+    await expect.poll(sideways).toBe(0);
+    await page.getByRole('separator', { name: ui('inspectorWidth') }).press('Home');
+    await expect.poll(sideways).toBe(0);
+    await page.getByRole('separator', { name: ui('inspectorWidth') }).dblclick();
+  }
+});

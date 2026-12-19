@@ -10,6 +10,8 @@ import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { roomForMare } from './background.ts';
 import { Canvas } from './canvas.tsx';
+import { FreeCatalog } from './free-catalog.tsx';
+import { FreePanel } from './free-panel.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { Inspector } from './inspector.tsx';
 import { NavPanel } from './nav-panel.tsx';
@@ -43,9 +45,16 @@ import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import { Toast, useToast } from './toast.tsx';
 import { useAutosave } from './use-autosave.ts';
+import { freeName, useFreeActions } from './use-free-actions.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
-import { APPEARANCE_ICON, DeviceSwitch, PAGE_ICON, ThemeToggle } from './view-controls.tsx';
+import {
+  ADD_ICON,
+  APPEARANCE_ICON,
+  DeviceSwitch,
+  PAGE_ICON,
+  ThemeToggle,
+} from './view-controls.tsx';
 
 const t = createTranslator(studio);
 
@@ -142,6 +151,29 @@ export function Editor(props: Readonly<EditorProps>) {
   const showTab = (sectionId: string, tab: string, part?: AnimationPart) => {
     setTabFor((current) => viewOf(current, sectionId, tab, part));
   };
+  const freeActions = useFreeActions({
+    locale,
+    site,
+    selectedId,
+    change,
+    select,
+    announce: setAnnouncement,
+    flash: toast.flash,
+    frame,
+  });
+  const free = {
+    ...freeActions,
+    pick: (ref: Parameters<typeof freeActions.pick>[0]) => {
+      if (ref) setPicked(null);
+      freeActions.pick(ref);
+    },
+    onStyle: () => {
+      document
+        .querySelector<HTMLElement>('aside[data-inspector] [role="tab"][aria-selected="true"]')
+        ?.focus();
+    },
+  };
+  const { element: freeElement, picked: freePicked } = freeActions;
 
   const move = (id: string, to: number) => {
     change((current) => moveSection(current, id, to));
@@ -197,6 +229,79 @@ export function Editor(props: Readonly<EditorProps>) {
   const onZoom = useCallback((value: number) => {
     setZoom(value);
   }, []);
+  const inspectorPanel = () => {
+    if (selected && freeElement && freePicked) {
+      return (
+        <FreePanel
+          key={`${freePicked.sectionId}.${freePicked.id}`}
+          locale={locale}
+          site={site}
+          section={selected}
+          element={freeElement}
+          name={freeName(locale, freeElement)}
+          frame={frame}
+          width={DEVICE_WIDTHS[device]}
+          change={change}
+          onDone={endEdit}
+          onClose={() => {
+            select(null);
+          }}
+          announce={setAnnouncement}
+          upload={upload}
+          onDuplicate={() => {
+            free.duplicate(freePicked);
+          }}
+          onRemove={() => {
+            free.remove(freePicked);
+          }}
+        />
+      );
+    }
+    if (selected) {
+      return (
+        <Inspector
+          key={selected.id}
+          locale={locale}
+          language={site.i18n.main}
+          theme={site.theme}
+          section={selected}
+          tab={sectionTab}
+          onTab={(tab) => {
+            showTab(selected.id, tab);
+          }}
+          part={motionPart}
+          onPart={(part) => {
+            showTab(selected.id, 'animation', part);
+          }}
+          change={change}
+          mareFull={!roomForMare(site, selected.id)}
+          onDone={endEdit}
+          onClose={() => {
+            select(null);
+          }}
+          announce={setAnnouncement}
+          flash={toast.flash}
+          upload={upload}
+          placing={placing}
+        />
+      );
+    }
+    return (
+      <NavPanel
+        locale={locale}
+        site={site}
+        change={change}
+        onDone={endEdit}
+        announce={setAnnouncement}
+        upload={upload}
+        onClose={() => {
+          select(null);
+          document.querySelector<HTMLElement>('[data-nav-row]')?.focus();
+        }}
+      />
+    );
+  };
+
   const showAlerts = status === 'conflict' || status === 'failed' || status === 'signedOut' || full;
 
   return (
@@ -311,6 +416,13 @@ export function Editor(props: Readonly<EditorProps>) {
                 ),
               },
               {
+                id: 'add',
+                label: t(locale, 'tabAdd'),
+                hint: t(locale, 'tabAddHint'),
+                icon: ADD_ICON,
+                content: <FreeCatalog locale={locale} onAdd={free.add} />,
+              },
+              {
                 id: 'appearance',
                 label: t(locale, 'tabAppearance'),
                 hint: t(locale, 'tabAppearanceHint'),
@@ -375,6 +487,7 @@ export function Editor(props: Readonly<EditorProps>) {
               frame={frame}
               picked={picked}
               onPicked={setPicked}
+              free={free}
             />
             <Toast message={toast.message} />
           </div>
@@ -389,49 +502,11 @@ export function Editor(props: Readonly<EditorProps>) {
                 onReset={right.reset}
               />
               <aside
+                data-inspector
                 style={sizes.right}
                 className="min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
               >
-                {selected ? (
-                  <Inspector
-                    key={selected.id}
-                    locale={locale}
-                    language={site.i18n.main}
-                    theme={site.theme}
-                    section={selected}
-                    tab={sectionTab}
-                    onTab={(tab) => {
-                      showTab(selected.id, tab);
-                    }}
-                    part={motionPart}
-                    onPart={(part) => {
-                      showTab(selected.id, 'animation', part);
-                    }}
-                    change={change}
-                    mareFull={!roomForMare(site, selected.id)}
-                    onDone={endEdit}
-                    onClose={() => {
-                      select(null);
-                    }}
-                    announce={setAnnouncement}
-                    flash={toast.flash}
-                    upload={upload}
-                    placing={placing}
-                  />
-                ) : (
-                  <NavPanel
-                    locale={locale}
-                    site={site}
-                    change={change}
-                    onDone={endEdit}
-                    announce={setAnnouncement}
-                    upload={upload}
-                    onClose={() => {
-                      select(null);
-                      document.querySelector<HTMLElement>('[data-nav-row]')?.focus();
-                    }}
-                  />
-                )}
+                {inspectorPanel()}
               </aside>
             </>
           ) : null}

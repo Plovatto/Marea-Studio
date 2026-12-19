@@ -66,6 +66,20 @@ describe('prepareImage', () => {
     expect((prepared as Blob).type).toBe(type);
   });
 
+  it('keeps a free image up to its own side and tries PNG, then JPEG, without WebP', async () => {
+    const wide = fakeBrowser(3200, 1600, (asked) =>
+      sized(
+        asked === 'image/png' ? LIMITS.imageBytes + 1 : 10,
+        asked === 'image/webp' ? 'image/png' : asked,
+      ),
+    );
+
+    const prepared = await prepareImage(photo, 'free');
+
+    expect(wide.draws).toEqual([[LONGEST_SIDE.free, LONGEST_SIDE.free / 2]]);
+    expect((prepared as Blob).type).toBe('image/jpeg');
+  });
+
   it('refuses a file the browser cannot read', async () => {
     vi.stubGlobal(
       'createImageBitmap',

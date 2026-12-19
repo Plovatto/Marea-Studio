@@ -49,7 +49,7 @@ export function targetOf(section: Section | undefined, ref: PartRef | null): Mov
   return section && ref && part ? { ref, part, start: offsetOf(section, part) } : null;
 }
 
-function stillRect(element: HTMLElement) {
+export function stillRect(element: HTMLElement) {
   if (typeof element.getAnimations !== 'function') return element.getBoundingClientRect();
   const animations = element.getAnimations();
   const effects = animations.map((animation) => animation.effect);

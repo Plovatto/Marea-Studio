@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { TextRule } from './fields.ts';
+import { freeElement } from './free.ts';
 import { sectionSchema } from './section.ts';
 
 export interface FormField extends TextRule {
@@ -49,4 +50,12 @@ export function sectionForm(type: z.infer<typeof sectionSchema>['type']): Sectio
     maxItems,
     parts: Object.keys(option.shape.hide.shape),
   };
+}
+
+export type FreeKind = z.infer<typeof freeElement>['kind'];
+
+export function freeForm(kind: FreeKind): readonly FormField[] {
+  const option = freeElement.options.find((entry) => entry.shape.kind.value === kind);
+  if (!option) throw new Error(`unknown free element kind ${kind}`);
+  return textFields(option, []);
 }

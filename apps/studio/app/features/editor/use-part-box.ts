@@ -33,7 +33,7 @@ export function readLook(element: Element): CSSProperties {
 const sameBox = (a: Box, b: Box) =>
   a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
 
-function measure(frame: HTMLElement, target: Element, base: number): Box {
+export function measureBox(frame: HTMLElement, target: Element, base: number): Box {
   const outer = frame.getBoundingClientRect();
   const rect = target.getBoundingClientRect();
   const scale = outer.width / base || 1;
@@ -63,7 +63,7 @@ export function usePartBox(
     const update = () => {
       const target = host.querySelector(selector);
       if (!target) return;
-      const next = measure(host, target, base);
+      const next = measureBox(host, target, base);
       setBox((old) => (old && sameBox(old, next) ? old : next));
     };
     update();

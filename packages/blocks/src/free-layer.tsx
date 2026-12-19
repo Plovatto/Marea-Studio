@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { ActionLink, buttonTarget } from './action-link.tsx';
 import { keptInk, onColor, readable, type pagePalette } from './colors.ts';
 import { useImageSrc } from './images.ts';
+import { MarksContext, type FreeView, type PickedFree } from './marks.tsx';
 import { elementMotion } from './motion.ts';
 import type { Variables } from './theme.ts';
 import type { BlockSite, Section } from './types.ts';
@@ -22,6 +23,12 @@ interface Look {
   paint?: Variables;
   ink?: { color: string; fill: string | undefined; property: 'color' | '--mb-free-ink' };
   decorative?: true;
+}
+
+interface Editing {
+  view: FreeView;
+  tabbable: boolean;
+  picked: PickedFree | null;
 }
 
 function steadyInk(element: Free, palette: Palette, ink: Look['ink']) {
@@ -84,19 +91,35 @@ const hoverOf = (element: Kind<'imagem' | 'botao'>) => {
 
 const tint = (color: string | undefined): Variables => (color ? { '--mb-free-fill': color } : {});
 
-function look(element: Free, section: Section, site: BlockSite, palette: Palette): Look | null {
+function imageLook(element: Kind<'imagem'>, editing: Editing | undefined): Look | null {
+  const data = {
+    'data-corners': element.corners,
+    'data-frame': element.frame,
+    ...hoverOf(element),
+  };
+  if (element.image) return { body: <FreeImage image={element.image} />, data };
+  if (!editing) return null;
+  return {
+    body: <span className="mb-free-body mb-free-empty">{editing.view.emptyImage}</span>,
+    data,
+  };
+}
+
+function look(
+  element: Free,
+  section: Section,
+  site: BlockSite,
+  palette: Palette,
+  editing: Editing | undefined,
+): Look | null {
   switch (element.kind) {
     case 'imagem':
-      if (!element.image) return null;
-      return {
-        body: <FreeImage image={element.image} />,
-        data: { 'data-corners': element.corners, 'data-frame': element.frame, ...hoverOf(element) },
-      };
+      return imageLook(element, editing);
     case 'texto':
       return textLook(element, palette);
     case 'botao': {
       const target = buttonTarget(site, section, element.targetSectionId);
-      if (!target) return null;
+      if (!target && !editing) return null;
       return {
         body: (
           <span className="mb-free-body">
@@ -106,6 +129,7 @@ function look(element: Free, section: Section, site: BlockSite, palette: Palette
               look={site.theme.button}
               theme={site.theme}
               size={element.size}
+              still={editing !== undefined}
             />
           </span>
         ),
@@ -137,10 +161,28 @@ interface FreeBoxProps {
   section: Section;
   site: BlockSite;
   palette: Palette;
+  editing: Editing | undefined;
 }
 
-function FreeBox({ element, layer, section, site, palette }: Readonly<FreeBoxProps>) {
-  const drawn = look(element, section, site, palette);
+const pickedState = (picked: PickedFree | null, id: string) => {
+  if (picked?.id !== id) return undefined;
+  return picked.editing ? 'editing' : 'true';
+};
+
+function editorMarks(element: Free, editing: Editing | undefined, decorative: true | undefined) {
+  if (!editing) return { 'aria-hidden': decorative };
+  return {
+    'data-free-id': element.id,
+    'data-free-picked': pickedState(editing.picked, element.id),
+    role: 'button',
+    'aria-label': editing.view.label(element),
+    'aria-describedby': editing.tabbable ? editing.view.hintId : undefined,
+    tabIndex: editing.tabbable ? 0 : undefined,
+  };
+}
+
+function FreeBox({ element, layer, section, site, palette, editing }: Readonly<FreeBoxProps>) {
+  const drawn = look(element, section, site, palette, editing);
   if (!drawn) return null;
   const kept = steadyInk(element, palette, drawn.ink);
   const place: Variables = {
@@ -163,7 +205,7 @@ function FreeBox({ element, layer, section, site, palette }: Readonly<FreeBoxPro
         className="mb-free"
         data-kind={element.kind}
         data-glow={element.animation?.loop === 'brilhar' || undefined}
-        aria-hidden={drawn.decorative}
+        {...editorMarks(element, editing, drawn.decorative)}
         {...drawn.data}
         style={style}
       >
@@ -190,7 +232,11 @@ interface FreeLayerProps {
 }
 
 export function FreeLayer({ section, site, palette }: Readonly<FreeLayerProps>) {
+  const marks = useContext(MarksContext);
   if (section.free.length === 0) return null;
+  const editing = marks?.free
+    ? { view: marks.free, tabbable: marks.tabbable, picked: marks.freePicked ?? null }
+    : undefined;
   return (
     <div className="mb-free-layer">
       {readingOrder(section.free).map(({ element, index }) => (
@@ -201,6 +247,7 @@ export function FreeLayer({ section, site, palette }: Readonly<FreeLayerProps>) 
           section={section}
           site={site}
           palette={palette}
+          editing={editing}
         />
       ))}
     </div>

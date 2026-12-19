@@ -1,18 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { found, open } from './render-editor.tsx';
-
-const rect = (left: number, top: number, width: number, height: number): DOMRect => ({
-  x: left,
-  y: top,
-  left,
-  top,
-  width,
-  height,
-  right: left + width,
-  bottom: top + height,
-  toJSON: () => ({}),
-});
+import { found, mockRects, open, rect } from './render-editor.tsx';
 
 const SECTION = rect(0, 0, 1200, 600);
 const FRAME = rect(0, 0, 1200, 4000);
@@ -94,10 +82,10 @@ let errors: MockInstance;
 
 beforeEach(() => {
   errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    if (this.matches('section.mb-section')) return SECTION;
-    if (this.matches('[data-testid="frame"]')) return FRAME;
-    return animating(this) ? ANIMATED : PART;
+  mockRects((element) => {
+    if (element.matches('section.mb-section')) return SECTION;
+    if (element.matches('[data-testid="frame"]')) return FRAME;
+    return animating(element) ? ANIMATED : PART;
   });
 });
 

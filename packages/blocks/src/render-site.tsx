@@ -11,7 +11,7 @@ import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
 import { GravityTags } from './gravity-tags.tsx';
 import { Hero } from './hero.tsx';
-import { MarksContext, type PickedMark } from './marks.tsx';
+import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
 import { PrizeWheel } from './prize-wheel.tsx';
 import { announcementOn, firstOn } from './nav-palette.ts';
@@ -26,6 +26,8 @@ export interface EditorView {
   selectedId: string | null;
   picked: PickedMark | null;
   hintId?: string;
+  free?: FreeView;
+  freePicked?: PickedFree | null;
 }
 
 export class UnknownSectionError extends Error {
@@ -88,6 +90,8 @@ interface SectionViewProps {
   selected: boolean;
   picked: PickedMark | null;
   hintId: string | undefined;
+  free: FreeView | undefined;
+  freePicked: PickedFree | null;
 }
 
 const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
@@ -101,7 +105,9 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.editor === after.editor &&
   before.selected === after.selected &&
   before.picked === after.picked &&
-  before.hintId === after.hintId;
+  before.hintId === after.hintId &&
+  before.free === after.free &&
+  before.freePicked === after.freePicked;
 
 const SectionView = memo(function SectionView({
   section,
@@ -113,10 +119,12 @@ const SectionView = memo(function SectionView({
   selected,
   picked,
   hintId,
+  free,
+  freePicked,
 }: Readonly<SectionViewProps>) {
   const marks = useMemo(
-    () => (editor ? { tabbable: selected, picked, hintId } : null),
-    [editor, selected, picked, hintId],
+    () => (editor ? { tabbable: selected, picked, hintId, free, freePicked } : null),
+    [editor, selected, picked, hintId, free, freePicked],
   );
   const frame = (
     <SectionFrame
@@ -179,6 +187,8 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
             selected={selected}
             picked={selected ? editor.picked : null}
             hintId={editor?.hintId}
+            free={editor?.free}
+            freePicked={selected ? (editor.freePicked ?? null) : null}
           />
         );
       })}

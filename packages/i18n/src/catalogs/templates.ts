@@ -108,6 +108,9 @@ export const templates = defineCatalog({
       countdownName: 'Contagem regressiva',
       countdownTitle: 'Lançamento em',
       countdownEnd: 'Já começou!',
+      freeText: 'Seu texto aqui',
+      freeButton: 'Clique aqui',
+      freeBadge: 'NOVO',
     },
     en: {
       seePlans: 'See plans',
@@ -214,6 +217,9 @@ export const templates = defineCatalog({
       countdownName: 'Countdown',
       countdownTitle: 'Launching in',
       countdownEnd: 'It has started!',
+      freeText: 'Your text here',
+      freeButton: 'Click here',
+      freeBadge: 'NEW',
     },
     es: {
       seePlans: 'Ver planes',
@@ -320,6 +326,9 @@ export const templates = defineCatalog({
       countdownName: 'Cuenta atrás',
       countdownTitle: 'Lanzamiento en',
       countdownEnd: '¡Ya empezó!',
+      freeText: 'Tu texto aquí',
+      freeButton: 'Haz clic aquí',
+      freeBadge: 'NUEVO',
     },
     fr: {
       seePlans: 'Voir les offres',
@@ -426,6 +435,9 @@ export const templates = defineCatalog({
       countdownName: 'Compte à rebours',
       countdownTitle: 'Lancement dans',
       countdownEnd: 'C’est parti !',
+      freeText: 'Votre texte ici',
+      freeButton: 'Cliquez ici',
+      freeBadge: 'NOUVEAU',
     },
     de: {
       seePlans: 'Tarife ansehen',
@@ -532,6 +544,9 @@ export const templates = defineCatalog({
       countdownName: 'Countdown',
       countdownTitle: 'Start in',
       countdownEnd: 'Es geht los!',
+      freeText: 'Dein Text hier',
+      freeButton: 'Hier klicken',
+      freeBadge: 'NEU',
     },
     it: {
       seePlans: 'Vedi i piani',
@@ -638,6 +653,9 @@ export const templates = defineCatalog({
       countdownName: 'Conto alla rovescia',
       countdownTitle: 'Lancio tra',
       countdownEnd: 'È iniziato!',
+      freeText: 'Il tuo testo qui',
+      freeButton: 'Clicca qui',
+      freeBadge: 'NOVITÀ',
     },
     nl: {
       seePlans: 'Bekijk abonnementen',
@@ -744,6 +762,9 @@ export const templates = defineCatalog({
       countdownName: 'Aftellen',
       countdownTitle: 'Lancering over',
       countdownEnd: 'Het is begonnen!',
+      freeText: 'Jouw tekst hier',
+      freeButton: 'Klik hier',
+      freeBadge: 'NIEUW',
     },
     pl: {
       seePlans: 'Zobacz plany',
@@ -850,6 +871,9 @@ export const templates = defineCatalog({
       countdownName: 'Odliczanie',
       countdownTitle: 'Start za',
       countdownEnd: 'Już się zaczęło!',
+      freeText: 'Twój tekst tutaj',
+      freeButton: 'Kliknij tutaj',
+      freeBadge: 'NOWOŚĆ',
     },
     tr: {
       seePlans: 'Planları gör',
@@ -956,6 +980,9 @@ export const templates = defineCatalog({
       countdownName: 'Geri sayım',
       countdownTitle: 'Lansmana kalan',
       countdownEnd: 'Başladı!',
+      freeText: 'Metniniz burada',
+      freeButton: 'Buraya tıklayın',
+      freeBadge: 'YENİ',
     },
     ja: {
       seePlans: 'プランを見る',
@@ -1062,6 +1089,9 @@ export const templates = defineCatalog({
       countdownName: 'カウントダウン',
       countdownTitle: '公開まで',
       countdownEnd: '始まりました！',
+      freeText: 'ここにテキスト',
+      freeButton: 'こちらをクリック',
+      freeBadge: 'NEW',
     },
     ko: {
       seePlans: '요금제 보기',
@@ -1168,6 +1198,9 @@ export const templates = defineCatalog({
       countdownName: '카운트다운',
       countdownTitle: '출시까지',
       countdownEnd: '시작했어요!',
+      freeText: '여기에 텍스트',
+      freeButton: '여기를 클릭',
+      freeBadge: 'NEW',
     },
     'zh-Hans': {
       seePlans: '查看套餐',
@@ -1274,6 +1307,9 @@ export const templates = defineCatalog({
       countdownName: '倒计时',
       countdownTitle: '距离发布',
       countdownEnd: '已经开始了！',
+      freeText: '在此输入文字',
+      freeButton: '点击这里',
+      freeBadge: '新品',
     },
   },
 });
