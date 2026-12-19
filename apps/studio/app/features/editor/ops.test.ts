@@ -50,6 +50,34 @@ describe('section operations', () => {
     expect(removeSection(site, 'missing000')).toBe(site);
   });
 
+  it('unlinks a free button that points to the removed section', () => {
+    const button = {
+      id: 'freebtn001',
+      kind: 'botao' as const,
+      x: 0,
+      y: 0,
+      w: 190,
+      rot: 0,
+      z: 1,
+      opacity: 100 as const,
+      text: 'Ver',
+      size: 'm' as const,
+    };
+    const linked = {
+      ...site,
+      sections: site.sections.map((section, index) =>
+        index === 0
+          ? { ...section, free: [{ ...button, targetSectionId: 'pricing0001' }] }
+          : section,
+      ),
+    };
+    const removed = removeSection(linked, 'pricing0001');
+
+    expect(removed.sections[0]?.free).toEqual([button]);
+    expect(removed.sections[1]).toBe(linked.sections[1]);
+    expect(siteSchema.safeParse(removed).success).toBe(true);
+  });
+
   it('can empty the page', () => {
     const empty = ids(site).reduce(removeSection, site);
 

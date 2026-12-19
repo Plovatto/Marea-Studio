@@ -236,7 +236,7 @@ describe('unknown keys and wrong shapes', () => {
     expect(accepts([`${CTA}.hide.midia`, true])).toBe(false);
   });
 
-  it.each([`${HERO}.free`, 'customStyles.buttons', 'customStyles.cards', `${CTA}.items`])(
+  it.each(['customStyles.buttons', 'customStyles.cards', `${CTA}.items`])(
     'accepts only an empty %s',
     (path) => {
       expect(accepts([path, [{ id: 'free000001' }]])).toBe(false);

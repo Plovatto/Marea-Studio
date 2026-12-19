@@ -17,11 +17,21 @@ function untarget<T extends { targetSectionId?: string | undefined }>(value: T, 
   return rest;
 }
 
+function unlinkFree<T extends Section>(section: T, id: string): T {
+  const free = section.free.map((element) =>
+    element.kind === 'botao' ? untarget(element, id) : element,
+  );
+  return free.some((element, index) => element !== section.free[index])
+    ? { ...section, free }
+    : section;
+}
+
 export function removeSection(site: Site, id: string): Site {
   if (!site.sections.some((section) => section.id === id)) return site;
   const sections = site.sections
     .filter((section) => section.id !== id)
-    .map((section) => {
+    .map((entry) => {
+      const section = unlinkFree(entry, id);
       if (section.type !== 'pricing') return section;
       const items = section.items.map((plan) => ({ ...plan, button: untarget(plan.button, id) }));
       return { ...section, items };
