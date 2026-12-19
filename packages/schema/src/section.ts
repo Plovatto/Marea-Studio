@@ -15,6 +15,7 @@ import {
   SHOW_ON,
 } from './enums.ts';
 import { color, id, imageKey, line, minuteInstant, paragraph, uniqueIds } from './fields.ts';
+import { freeElements } from './free.ts';
 import { LIMITS } from './limits.ts';
 import { offsetSchema } from './offsets.ts';
 
@@ -143,7 +144,7 @@ function section<
     partStyles: notYet,
     background,
     animation: animationOf(ANIMATION_PARTS[type], ITEM_MOTION[type]),
-    free: noItems,
+    free: freeElements,
   });
 }
 

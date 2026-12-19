@@ -20,7 +20,15 @@ export const siteSchema = z
     }),
     theme,
     nav,
-    sections: z.array(sectionSchema).max(LIMITS.sections).refine(uniqueIds, 'repeats an id'),
+    sections: z
+      .array(sectionSchema)
+      .max(LIMITS.sections)
+      .refine(uniqueIds, 'repeats an id')
+      .refine(
+        (sections) =>
+          sections.reduce((total, section) => total + section.free.length, 0) <= LIMITS.freePerSite,
+        'has too many free elements',
+      ),
     apps: z.strictObject({}),
     i18n,
     customStyles: z.strictObject({ buttons: noCustomStyles, cards: noCustomStyles }),
@@ -41,6 +49,10 @@ export const siteSchema = z
       check(link.targetSectionId, ['nav', 'links', index]);
     });
     site.sections.forEach((section, sectionIndex) => {
+      section.free.forEach((element, elementIndex) => {
+        if (element.kind !== 'botao') return;
+        check(element.targetSectionId, ['sections', sectionIndex, 'free', elementIndex]);
+      });
       if (section.type !== 'pricing') return;
       section.items.forEach((plan, itemIndex) => {
         check(plan.button.targetSectionId, [
@@ -64,6 +76,7 @@ function imageKeysOf(site: Site): string[] {
     ...(section.type === 'before_after'
       ? [section.content.beforeImage?.key, section.content.afterImage?.key]
       : []),
+    ...section.free.map((element) => (element.kind === 'imagem' ? element.image?.key : undefined)),
   ]);
   const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey, ...sections];
   return keys.filter((key) => key !== undefined);

@@ -3,6 +3,7 @@ import {
   BUTTON_HOVERS,
   EASINGS,
   ENTRANCES,
+  FREE_HOVERS,
   ITEM_HOVERS,
   LOOPS,
   MEDIA_HOVERS,
@@ -107,6 +108,10 @@ export function animationOf<
     shape as { [Part in Parts[number]]: z.ZodOptional<PartSchema<Part, Motion>> },
   );
 }
+
+export const freeMotion = z.strictObject(timing);
+
+export const freeHoverMotion = z.strictObject({ ...timing, hover: z.enum(FREE_HOVERS) });
 
 const DEFAULT_STAGGER = 90;
 
