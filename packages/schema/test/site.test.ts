@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import { migrate, SiteError } from '../migrations/index.ts';
-import { imageKeysIn, MOVABLE_PARTS, siteSchema } from '../src/index.ts';
+import {
+  imageKeysIn,
+  LIMITS,
+  MARE_POINTERS,
+  MARE_PRESETS,
+  MARE_RANGES,
+  MARE_STYLES,
+  MOVABLE_PARTS,
+  siteSchema,
+} from '../src/index.ts';
 
 const REMOVE = Symbol('remove');
 
@@ -163,7 +172,7 @@ describe('closed sets', () => {
     expect(accepts([path, 'custom:abc'])).toBe(false);
   });
 
-  it.each(['mare', 'imagem'])('rejects the %s background until Phase 2', (type) => {
+  it.each(['mare', 'imagem'])('rejects a %s background without its fields', (type) => {
     expect(accepts([`${HERO}.background`, { type }])).toBe(false);
   });
 
@@ -487,8 +496,48 @@ describe('section backgrounds', () => {
     effect: 'parada',
     overlay: 45,
   };
+  const MARE = {
+    type: 'mare',
+    preset: 'ocean',
+    style: 'silk',
+    colors: ['#020b2b', '#0a3d91', '#1e7fd6', '#4cc7dd', '#d6fbff'],
+    background: '#01061a',
+    speed: 0.6,
+    scale: 0.95,
+    amplitude: 1,
+    warp: 0.95,
+    sheen: 0.7,
+    grain: 0.2,
+    tilt: 0.35,
+    seed: 2.1,
+    pointer: 'lens',
+    splash: true,
+    parallax: false,
+    overlay: 25,
+  };
+  const MARE_EDGES = Object.entries(MARE_RANGES).flatMap(([key, { min, max }]) => [
+    { ...MARE, [key]: min },
+    { ...MARE, [key]: max },
+  ]);
+  const MARE_OUTSIDE = Object.entries(MARE_RANGES).flatMap(([key, { min, max }]) => [
+    { ...MARE, [key]: min - 0.01 },
+    { ...MARE, [key]: max + 0.01 },
+    { ...MARE, [key]: String(min) },
+    { ...MARE, [key]: Number.POSITIVE_INFINITY },
+    { ...MARE, [key]: Number.NaN },
+    { ...MARE, [key]: undefined },
+  ]);
 
   it.each([
+    MARE,
+    ...MARE_EDGES,
+    ...MARE_PRESETS.map((preset) => ({ ...MARE, preset })),
+    ...MARE_STYLES.map((style) => ({ ...MARE, style })),
+    ...MARE_POINTERS.map((pointer) => ({ ...MARE, pointer })),
+    ...[0, 25, 45, 65].map((overlay) => ({ ...MARE, overlay })),
+    { ...MARE, splash: false, parallax: true },
+    { ...MARE, colors: ['#000000', '#FFFFFF'] },
+    { ...MARE, colors: ['#1e4c96', '#0b2846', '#1a3646', '#4e3a1e', '#7d5417', '#94661c'] },
     { type: 'tema' },
     { type: 'cor', color: '#0b0b10' },
     GRADIENT,
@@ -534,8 +583,46 @@ describe('section backgrounds', () => {
     { ...PHOTO, overlay: '45' },
     { ...PHOTO, overlay: 100 },
     { ...PHOTO, url: 'https://example.com/a.webp' },
+    ...MARE_OUTSIDE,
+    { ...MARE, preset: 'custom' },
+    { ...MARE, style: 'shader' },
+    { ...MARE, pointer: 'follow' },
+    { ...MARE, overlay: 30 },
+    { ...MARE, splash: 'true' },
+    { ...MARE, parallax: 1 },
+    { ...MARE, colors: ['#000000'] },
+    { ...MARE, colors: Array.from({ length: 7 }, () => '#000000') },
+    { ...MARE, colors: ['#000000', 'red'] },
+    { ...MARE, colors: ['#000000', 'url(x)'] },
+    { ...MARE, background: 'transparent' },
+    { ...MARE, background: undefined },
+    { ...MARE, code: 'void main() {}' },
+    { ...MARE, quality: 'high' },
+    { ...MARE, imageKey: PHOTO.imageKey },
+    { ...MARE, type: 'animado' },
   ])('rejects %j', (background) => {
     expect(at(background)).toBe(false);
+  });
+
+  it('takes at most three animated backgrounds per site', () => {
+    const animated = (count: number) =>
+      Array.from(
+        { length: count },
+        (_, index) => [`sections.${String(index)}.background`, MARE] as [string, unknown],
+      );
+
+    expect(LIMITS.mareSections).toBe(3);
+    expect(accepts(...animated(3))).toBe(true);
+    expect(accepts(...animated(4))).toBe(false);
+    expect(accepts(...animated(6))).toBe(false);
+  });
+
+  it('upper-cases the colors of a mare background', () => {
+    const parsed = siteSchema.parse(siteWith([`${HERO}.background`, MARE]));
+    expect(parsed.sections[0]?.background).toMatchObject({
+      colors: ['#020B2B', '#0A3D91', '#1E7FD6', '#4CC7DD', '#D6FBFF'],
+      background: '#01061A',
+    });
   });
 
   it('upper-cases a color', () => {

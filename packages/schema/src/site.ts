@@ -26,6 +26,12 @@ export const siteSchema = z
       .refine(uniqueIds, 'repeats an id')
       .refine(
         (sections) =>
+          sections.filter((section) => section.background.type === 'mare').length <=
+          LIMITS.mareSections,
+        'too many animated backgrounds',
+      )
+      .refine(
+        (sections) =>
           sections.reduce((total, section) => total + section.free.length, 0) <= LIMITS.freePerSite,
         'has too many free elements',
       ),

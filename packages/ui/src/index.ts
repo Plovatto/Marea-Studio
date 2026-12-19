@@ -6,5 +6,6 @@ export { Field } from './controls/field.tsx';
 export { Segmented } from './controls/segmented.tsx';
 export { Chips } from './controls/chips.tsx';
 export { Select } from './controls/select.tsx';
+export { Slider } from './controls/slider.tsx';
 export { Switch } from './controls/switch.tsx';
 export { TextArea } from './controls/text-area.tsx';

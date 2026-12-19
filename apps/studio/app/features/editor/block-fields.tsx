@@ -1,9 +1,8 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { COUNTDOWN_ENDS, LIMITS, type Site } from '@marea/schema';
-import { Button, Field, Segmented } from '@marea/ui';
+import { Button, Field, Segmented, Slider } from '@marea/ui';
 import { useState } from 'react';
 import type { Section } from '../../lib/sections.ts';
-import { Slider } from './animation-panel.tsx';
 import { editorTimeZone, instantOf, localInput, targetRange } from './countdown-time.ts';
 import { ImageUploadField } from './image-upload-field.tsx';
 import type { UploadImage } from './image-upload.ts';

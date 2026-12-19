@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
-import { sectionPalette } from './colors.ts';
+import { mareOverlay, sectionPalette } from './colors.ts';
 import { FreeLayer } from './free-layer.tsx';
+import { MareLayer } from './mare-layer.tsx';
 import { sectionMotion } from './motion.ts';
 import { PhotoLayer } from './photo-layer.tsx';
 import { paletteVariables } from './theme.ts';
@@ -57,6 +58,13 @@ export function SectionFrame({
       data-selected={selected || undefined}
     >
       {section.background.type === 'imagem' ? <PhotoLayer background={section.background} /> : null}
+      {section.background.type === 'mare' ? (
+        <MareLayer
+          mare={section.background}
+          energy={theme.energy}
+          overlay={mareOverlay(section.background, theme.accent)}
+        />
+      ) : null}
       <div className="mb-inner">{children}</div>
       <FreeLayer section={section} site={site} palette={palette} />
       {next && divider ? (

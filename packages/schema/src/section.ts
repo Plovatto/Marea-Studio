@@ -10,6 +10,11 @@ import {
   GRADIENT_ANGLES,
   IMAGE_EFFECTS,
   IMAGE_OVERLAYS,
+  MARE_COLORS,
+  MARE_POINTERS,
+  MARE_PRESETS,
+  MARE_RANGES,
+  MARE_STYLES,
   PADDINGS,
   PERIODS,
   SHOW_ON,
@@ -27,6 +32,29 @@ function perPart<const Parts extends readonly string[], Value extends z.ZodType>
   return z.strictObject(shape as Record<Parts[number], z.ZodOptional<Value>>);
 }
 
+const mareRange = (key: keyof typeof MARE_RANGES) =>
+  z.number().min(MARE_RANGES[key].min).max(MARE_RANGES[key].max);
+
+const mare = z.strictObject({
+  type: z.literal('mare'),
+  preset: z.enum(MARE_PRESETS),
+  style: z.enum(MARE_STYLES),
+  colors: z.array(color).min(MARE_COLORS.min).max(MARE_COLORS.max),
+  background: color,
+  speed: mareRange('speed'),
+  scale: mareRange('scale'),
+  amplitude: mareRange('amplitude'),
+  warp: mareRange('warp'),
+  sheen: mareRange('sheen'),
+  grain: mareRange('grain'),
+  tilt: mareRange('tilt'),
+  seed: mareRange('seed'),
+  pointer: z.enum(MARE_POINTERS),
+  splash: z.boolean(),
+  parallax: z.boolean(),
+  overlay: z.literal(IMAGE_OVERLAYS),
+});
+
 const background = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('tema') }),
   z.strictObject({ type: z.literal('cor'), color }),
@@ -43,6 +71,7 @@ const background = z.discriminatedUnion('type', [
     overlay: z.literal(IMAGE_OVERLAYS),
   }),
   z.strictObject({ type: z.literal('efeito'), pattern: z.enum(BACKGROUND_PATTERNS) }),
+  mare,
 ]);
 
 const notYet = z.strictObject({});

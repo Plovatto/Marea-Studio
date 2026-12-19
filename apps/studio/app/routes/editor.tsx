@@ -1,3 +1,4 @@
+import { mareEngineFrom, MareLoader } from '@marea/blocks';
 import { blocksStylesUrl } from '@marea/blocks/assets';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, type LoaderFunctionArgs } from 'react-router';
@@ -21,6 +22,8 @@ export const links = () => [
   { rel: 'stylesheet', href: '/fontes.css' },
 ];
 
+const loadMare = () => import('@marea/blocks/mare-library').then(mareEngineFrom);
+
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   loadEditor(session.user.id, params.siteId),
 );
@@ -40,22 +43,24 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
   if (!mounted) return null;
   const { id, name, site, rev, address, publication } = loaderData;
   return (
-    <Editor
-      key={id}
-      locale={locale}
-      uiTheme={uiTheme}
-      name={name}
-      site={site}
-      rev={rev}
-      send={sendDraft(`/editar/${id}/rascunho`)}
-      address={address}
-      publication={publication}
-      publish={sendPublish(`/editar/${id}/publicar`)}
-      unpublish={sendUnpublish(`/editar/${id}/despublicar`)}
-      deleteSite={sendDelete(`/editar/${id}/apagar`)}
-      onDeleted={() => void navigate('/')}
-      upload={upload}
-      imageRoot={`/editar/${id}/imagens/`}
-    />
+    <MareLoader value={loadMare}>
+      <Editor
+        key={id}
+        locale={locale}
+        uiTheme={uiTheme}
+        name={name}
+        site={site}
+        rev={rev}
+        send={sendDraft(`/editar/${id}/rascunho`)}
+        address={address}
+        publication={publication}
+        publish={sendPublish(`/editar/${id}/publicar`)}
+        unpublish={sendUnpublish(`/editar/${id}/despublicar`)}
+        deleteSite={sendDelete(`/editar/${id}/apagar`)}
+        onDeleted={() => void navigate('/')}
+        upload={upload}
+        imageRoot={`/editar/${id}/imagens/`}
+      />
+    </MareLoader>
   );
 }

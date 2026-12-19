@@ -26,6 +26,21 @@
   position: relative;
 }
 
+.mb-mare {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--mb-mare-bg);
+}
+
+.mb-mare::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--mb-mare-shade);
+}
+
 .mb-photo[data-effect='zoom'] {
   animation: mb-photo-zoom 24s ease-in-out infinite alternate;
 }

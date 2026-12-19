@@ -41,6 +41,15 @@ describe('published site', () => {
     expect(html).not.toContain('noindex');
   });
 
+  it('points to the animated background library without loading it', async () => {
+    const html = await (await visit('loja')).text();
+    const root = /<div id="root" data-mare="([^"]+)"><\/div>/.exec(html)?.[1] ?? '';
+
+    expect(root).toContain('mare');
+    expect(html).not.toContain(`src="${root}"`);
+    expect(html).not.toContain(`href="${root}"`);
+  });
+
   it('keeps hostile content as data and escapes the head', async () => {
     const html = await (await visit('loja')).text();
     const data = dataOf(html);

@@ -102,6 +102,52 @@ export const GRADIENT_ANGLES = [135, 180, 90, 'radial'] as const;
 export const BACKGROUND_PATTERNS = ['pontos', 'grade', 'listras', 'granulado', 'holofote'] as const;
 export const IMAGE_EFFECTS = ['parada', 'zoom', 'paralaxe'] as const;
 export const IMAGE_OVERLAYS = [0, 25, 45, 65] as const;
+export const MARE_PRESETS = [
+  'silk',
+  'ocean',
+  'aurora',
+  'dusk',
+  'pearl',
+  'pastel',
+  'neon',
+  'mint',
+  'lava',
+  'chrome',
+  'midnight',
+  'orchid',
+  'tide',
+  'nightfall',
+  'amber',
+  'dawn',
+  'breeze',
+  'lagoon',
+  'glow',
+  'marca',
+] as const;
+export const MARE_STYLES = [
+  'silk',
+  'mesh',
+  'aurora',
+  'liquid',
+  'lines',
+  'blobs',
+  'waves',
+  'dunes',
+  'flow',
+  'ribbons',
+] as const;
+export const MARE_POINTERS = ['lens', 'swirl', 'ripple', 'none'] as const;
+export const MARE_RANGES = {
+  speed: { min: 0, max: 2, step: 0.05 },
+  scale: { min: 0.4, max: 2, step: 0.05 },
+  amplitude: { min: 0, max: 2, step: 0.05 },
+  warp: { min: 0, max: 2, step: 0.05 },
+  sheen: { min: 0, max: 1.2, step: 0.05 },
+  grain: { min: 0, max: 0.6, step: 0.01 },
+  tilt: { min: 0, max: 0.75, step: 0.01 },
+  seed: { min: 0, max: 10, step: 0.01 },
+} as const;
+export const MARE_COLORS = { min: 2, max: 6 } as const;
 export const IMAGE_FORMATS = ['webp', 'png', 'jpg'] as const;
 export const IMAGE_TYPES = {
   webp: 'image/webp',
