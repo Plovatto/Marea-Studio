@@ -962,4 +962,69 @@ describe('dropping photo files on a section', () => {
     fireEvent.drop(section, { dataTransfer });
     expect(elements(CTA)).toHaveLength(0);
   });
+  function nearlyFull(left: number) {
+    const bytes = (value: Site) => new TextEncoder().encode(JSON.stringify(value)).length;
+    const target = LIMITS.siteBytes - left;
+    const faq = sectionOf(site, 'faq0000001');
+    if (faq.type !== 'faq') throw new Error('missing faq');
+    const item = (index: number, length: number) => ({
+      id: `long${String(index).padStart(6, '0')}`,
+      question: 'P?',
+      answer: 'a'.repeat(length),
+    });
+    const build = (count: number, last: number = LIMITS.answer) => {
+      const parts = Array.from({ length: Math.ceil(count / LIMITS.questions) }, (_, part) => ({
+        ...faq,
+        id: `faqbig${String(part).padStart(4, '0')}`,
+        items: Array.from(
+          { length: Math.min(LIMITS.questions, count - part * LIMITS.questions) },
+          (_, index) => {
+            const at = part * LIMITS.questions + index;
+            return item(at, at === count - 1 ? last : LIMITS.answer);
+          },
+        ),
+      }));
+      return { ...site, sections: [...site.sections, ...parts] };
+    };
+    const each = bytes(build(2)) - bytes(build(1));
+    let count = Math.floor((target - bytes(build(1))) / each);
+    while (bytes(build(count)) >= target) count -= 1;
+    while (bytes(build(count + 1)) < target) count += 1;
+    const short = build(count + 1, 1);
+    return bytes(short) >= target ? build(count) : build(count + 1, 1 + target - bytes(short));
+  }
+
+  it('says the page is full, not the section, and keeps the selection when the size refuses the drop', async () => {
+    const user = open({ site: nearlyFull(100), upload: uploader() });
+    await user.click(found(document.querySelector<HTMLElement>(`section[id="${HERO}"]`)));
+
+    dropFiles([png()]);
+
+    await vi.waitFor(() => {
+      expect(announced()).toBe(createTranslator(studio)('pt-BR', 'siteFull'));
+    });
+    expect(elements(CTA)).toHaveLength(0);
+    expect(document.querySelector(`section[id="${HERO}"]`)?.hasAttribute('data-selected')).toBe(
+      true,
+    );
+    expect(document.querySelector('[data-free-picked]')).toBeNull();
+  });
+
+  it('ignores a second photo drop while the first is still uploading', async () => {
+    const { upload, release } = gatedUploader();
+    open({ upload });
+
+    dropFiles([png('a.png')]);
+    await vi.waitFor(() => {
+      expect(upload).toHaveBeenCalled();
+    });
+    dropFiles([png('b.png')]);
+    release();
+    await vi.waitFor(() => {
+      expect(announced()).toBe('Imagem colocada! Arraste para ajustar.');
+    });
+
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(elements(CTA)).toHaveLength(1);
+  });
 });

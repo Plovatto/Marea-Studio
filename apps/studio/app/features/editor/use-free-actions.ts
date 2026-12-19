@@ -59,7 +59,11 @@ function droppedText(locale: Locale, placed: number, total: number, reasons: rea
 interface EditorState {
   site: Site;
   selectedId: string | null;
+  full: boolean;
 }
+
+const refusedText = (locale: Locale, full: boolean) =>
+  full ? t(locale, 'siteFull') : translateError(locale, 'error.unexpected');
 
 export const INSPECTOR_TAB = 'aside[data-inspector] [role="tab"][aria-selected="true"]';
 
@@ -176,10 +180,11 @@ export function useFreeActions({
     sectionId: string,
     spot: FreeSpot,
     editing: string,
-  ): { refs: readonly FreeRef[]; reason?: string } => {
+  ): { refs: readonly FreeRef[]; reasons: readonly string[] } => {
+    if (keys.length === 0) return { refs: [], reasons: [] };
     const now = latest();
     const section = now.site.sections.find((entry) => entry.id === sectionId);
-    if (!section) return { refs: [], reason: t(locale, 'freeSectionGone') };
+    if (!section) return { refs: [], reasons: [t(locale, 'freeSectionGone')] };
     const { room, limit } = photoRoom(now.site, section);
     const nextId = freeIdMaker(section);
     const images = keys.slice(0, room).map((key) => ({ id: nextId(), key }));
@@ -197,8 +202,13 @@ export function useFreeActions({
     const last = accepted.at(-1);
     if (last) choose({ sectionId, id: last.id });
     else if (images.length > 0 && switched) select(now.selectedId);
-    const refs = accepted.map(({ id }) => ({ sectionId, id }));
-    return accepted.length < keys.length ? { refs, reason: refusalText(locale, limit) } : { refs };
+    return {
+      refs: accepted.map(({ id }) => ({ sectionId, id })),
+      reasons: [
+        ...(images.length < keys.length ? [refusalText(locale, limit)] : []),
+        ...(accepted.length < images.length ? [refusedText(locale, latest().full)] : []),
+      ],
+    };
   };
 
   const addPhotos = async (
@@ -227,7 +237,7 @@ export function useFreeActions({
     const reasons = [
       ...(sent.failure ? [failureText(locale, sent.failure)] : []),
       ...(sent.capped ? [refusalText(locale, limit)] : []),
-      ...(placed.reason ? [placed.reason] : []),
+      ...placed.reasons,
     ];
     tell(droppedText(locale, placed.refs.length, files.length, [...new Set(reasons)]));
     return placed.refs;
