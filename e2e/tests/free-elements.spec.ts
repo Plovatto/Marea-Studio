@@ -19,6 +19,14 @@ async function boxOf(locator: Locator) {
   return box;
 }
 
+const settled = (element: Locator) =>
+  element.evaluate(async (node) => {
+    const running = node
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(running.map((animation) => animation.finished));
+  });
+
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -77,6 +85,7 @@ test('a button follows the mouse and moves exactly 4 px per arrow key', async ({
   const element = page.locator('[data-free-picked="true"]');
   await expect(element).toBeVisible();
   expect((await placeOf(element)).y).toBe('70px');
+  await settled(element);
 
   const start = await boxOf(element);
   await drag(page, { x: start.x + 20, y: start.y + 10 }, { x: start.x + 80, y: start.y + 50 });
