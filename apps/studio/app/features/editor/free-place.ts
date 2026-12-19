@@ -80,7 +80,9 @@ export function spotAt(bounds: FreeBounds, left: number, top: number): FreeSpot 
 
 export function stepSpot(bounds: FreeBounds, step: FreeSpot): Partial<FreeSpot> {
   const spot = spotAt(bounds, bounds.left + step.x, bounds.top + step.y);
-  return step.x === 0 ? { y: spot.y } : { x: spot.x };
+  if (step.x === 0) return spot.y === Math.round(bounds.top - bounds.safe) ? {} : { y: spot.y };
+  const left = renderedLeft(spot.x, bounds.width, bounds.layerWidth, bounds.safe);
+  return left === Math.round(bounds.left) ? {} : { x: spot.x };
 }
 
 export const widthAt = (bounds: FreeBounds, width: number) =>

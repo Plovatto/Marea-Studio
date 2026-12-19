@@ -1,6 +1,7 @@
 import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
 import { postBody, type PostFailure } from '../../lib/post-json.ts';
+import { sniffImage } from '../../sites/image-format.ts';
 
 export type ImageUse = 'background' | 'logo' | 'free';
 
@@ -64,6 +65,40 @@ export const sendImage =
     const result = await postBody<{ key: string }>(url, image, image.type);
     return result.type === 'ok' ? { type: 'uploaded', key: result.body.key } : result;
   };
+
+async function photoRefusal(file: Blob): Promise<ErrorCode | null> {
+  if (file.size > MAX_SOURCE_BYTES) return 'image.too_large';
+  return sniffImage(new Uint8Array(await file.arrayBuffer())) ? null : 'image.invalid';
+}
+
+const PER_FILE = new Set<ErrorCode>(['image.invalid', 'image.too_large']);
+
+const skipsFile = (result: PostFailure) => result.type === 'refused' && PER_FILE.has(result.error);
+
+export async function uploadPhotos(files: readonly Blob[], room: number, upload: UploadImage) {
+  const keys: string[] = [];
+  let failure: PostFailure | undefined;
+  let capped = false;
+  for (const file of files) {
+    const refused = await photoRefusal(file);
+    if (refused) {
+      failure ??= { type: 'refused', error: refused };
+      continue;
+    }
+    if (keys.length >= room) {
+      capped = true;
+      break;
+    }
+    const result = await upload(file, 'free');
+    if (result.type === 'uploaded') {
+      keys.push(result.key);
+      continue;
+    }
+    if (!skipsFile(result)) return { keys, failure: result, capped };
+    failure ??= result;
+  }
+  return { keys, failure, capped };
+}
 
 export const uploadWith =
   (send: SendImage, prepare = prepareImage): UploadImage =>

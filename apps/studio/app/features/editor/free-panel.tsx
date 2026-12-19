@@ -2,8 +2,17 @@ import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import type { Section } from '../../lib/sections.ts';
+import { MotionPanel } from './animation-panel.tsx';
 import { FreeFields } from './free-fields.tsx';
-import { updateFree, type Free, type FreeRef } from './free-ops.ts';
+import {
+  freeHovers,
+  freeMotionOf,
+  setFreeMotion,
+  updateFree,
+  type Free,
+  type FreeRef,
+  type LayerMove,
+} from './free-ops.ts';
 import {
   freePositionText,
   freeWidthText,
@@ -42,13 +51,20 @@ interface FreePanelProps {
   upload: UploadImage;
   onDuplicate: () => void;
   onRemove: () => void;
+  onLayer: (move: LayerMove) => void;
+  tab: FreeTab;
+  onTab: (tab: FreeTab) => void;
+  flash: (message: string) => void;
 }
 
 interface Warnings {
   below: boolean;
   underMenu: boolean;
   safe: number;
+  layerWidth: number;
 }
+
+export type FreeTab = 'element' | 'animation';
 
 const overlaps = (a: DOMRect, b: DOMRect) =>
   a.width > 0 &&
@@ -64,12 +80,17 @@ function useWarnings(
   element: Free,
   width: number,
 ) {
-  const [warnings, setWarnings] = useState<Warnings>({ below: false, underMenu: false, safe: 0 });
+  const [warnings, setWarnings] = useState<Warnings>({
+    below: false,
+    underMenu: false,
+    safe: 0,
+    layerWidth: width,
+  });
   useLayoutEffect(() => {
     const host = frame.current;
     const measured = host ? measureFree(host, ref, width) : null;
     const menu = host?.querySelector('header.mb-header');
-    const next = {
+    const next: Warnings = {
       below: measured !== null && measured.layerHeight > 0 && element.y > lowestTop(measured),
       underMenu: Boolean(
         measured &&
@@ -77,11 +98,10 @@ function useWarnings(
         overlaps(measured.element.getBoundingClientRect(), menu.getBoundingClientRect()),
       ),
       safe: measured?.safe ?? 0,
+      layerWidth: measured && measured.layerWidth > 0 ? measured.layerWidth : width,
     };
     setWarnings((current) =>
-      current.below === next.below &&
-      current.underMenu === next.underMenu &&
-      current.safe === next.safe
+      (Object.keys(next) as (keyof Warnings)[]).every((key) => current[key] === next[key])
         ? current
         : next,
     );
@@ -104,6 +124,10 @@ export function FreePanel({
   upload,
   onDuplicate,
   onRemove,
+  onLayer,
+  tab,
+  onTab,
+  flash,
 }: Readonly<FreePanelProps>) {
   const [ref] = useState<FreeRef>({ sectionId: section.id, id: element.id });
   const warnings = useWarnings(frame, ref, element, width);
@@ -124,7 +148,7 @@ export function FreePanel({
     {
       key: 'x',
       label: t(locale, 'partPositionX'),
-      value: renderedLeft(element.x, element.w, width, warnings.safe),
+      value: renderedLeft(element.x, element.w, warnings.layerWidth, warnings.safe),
       onCommit: (value: number) => {
         place((measured) => ({ x: spotAt(measured, value, measured.top).x }));
       },
@@ -174,6 +198,26 @@ export function FreePanel({
         announce={announce}
       />
       <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-1.5">
+        <button
+          type="button"
+          aria-keyshortcuts="Control+] Meta+]"
+          onClick={() => {
+            onLayer('front');
+          }}
+          className={`border-line ${ACTION}`}
+        >
+          {t(locale, 'freeFront')}
+        </button>
+        <button
+          type="button"
+          aria-keyshortcuts="Control+[ Meta+["
+          onClick={() => {
+            onLayer('back');
+          }}
+          className={`border-line ${ACTION}`}
+        >
+          {t(locale, 'freeBack')}
+        </button>
         <button type="button" onClick={onDuplicate} className={`border-line ${ACTION}`}>
           {t(locale, 'freeDuplicate')}
         </button>
@@ -201,9 +245,40 @@ export function FreePanel({
         />
       }
       label={t(locale, 'freePanels')}
-      selected="element"
-      onSelect={() => undefined}
-      tabs={[{ id: 'element', label: t(locale, 'freeTabElement'), content }]}
+      selected={tab}
+      onSelect={(id) => {
+        onTab(id === 'animation' ? 'animation' : 'element');
+      }}
+      tabs={[
+        { id: 'element', label: t(locale, 'freeTabElement'), content },
+        {
+          id: 'animation',
+          label: t(locale, 'sectionTabAnimation'),
+          content: (
+            <MotionPanel
+              locale={locale}
+              sectionId={section.id}
+              target={{
+                key: freeKey(ref, 'animation'),
+                value: element.kind,
+                label: name,
+                options: [{ value: element.kind, label: name }],
+                onPick: () => undefined,
+                current: freeMotionOf(element),
+                hovers: freeHovers(element.kind),
+                write: (current, value) => setFreeMotion(current, ref, value),
+              }}
+              change={change}
+              onDone={onDone}
+              flash={flash}
+              announce={announce}
+              shared={false}
+              note={t(locale, 'freeMotionReduced')}
+              comboNote={t(locale, 'freeCombosNote')}
+            />
+          ),
+        },
+      ]}
     />
   );
 }

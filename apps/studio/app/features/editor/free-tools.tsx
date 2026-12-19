@@ -30,6 +30,7 @@ interface FreeToolsProps {
   onImage: () => void;
   onEdit: () => void;
   onStyle: () => void;
+  onAnimate: () => void;
   onDuplicate: () => void;
   onRemove: () => void;
   onText: (text: string) => void;
@@ -46,6 +47,7 @@ export function FreeTools({
   onImage,
   onEdit,
   onStyle,
+  onAnimate,
   onDuplicate,
   onRemove,
   onText,
@@ -57,6 +59,7 @@ export function FreeTools({
     ...(image ? ['image'] : []),
     ...(typed ? ['edit'] : []),
     'style',
+    'animate',
     'duplicate',
     'remove',
   ];
@@ -101,6 +104,9 @@ export function FreeTools({
         ) : null}
         <BarButton label={t(locale, 'freeStyle')} {...slot('style')} onClick={onStyle}>
           {t(locale, 'freeStyle')}
+        </BarButton>
+        <BarButton label={t(locale, 'partAnimate')} {...slot('animate')} onClick={onAnimate}>
+          {t(locale, 'partAnimate')}
         </BarButton>
         <BarButton label={t(locale, 'freeDuplicate')} {...slot('duplicate')} onClick={onDuplicate}>
           {t(locale, 'freeDuplicate')}

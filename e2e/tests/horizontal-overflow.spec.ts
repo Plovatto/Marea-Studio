@@ -98,13 +98,21 @@ test('the free element panel fits the settings panel at its default and narrowes
   const panel = page.locator('aside[data-inspector]');
   const sideways = () => panel.evaluate((element) => element.scrollWidth - element.clientWidth);
 
-  for (const kind of ['freeKindText', 'freeKindImage'] as const) {
-    await page.getByRole('button', { name: ui(kind), exact: true }).click();
-    await expect(panel.getByLabel(ui('freeWidth'), { exact: true })).toBeVisible();
+  const fits = async () => {
     await expect.poll(() => panel.evaluate((element) => element.clientWidth)).toBeLessThan(341);
     await expect.poll(sideways).toBe(0);
     await page.getByRole('separator', { name: ui('inspectorWidth') }).press('Home');
     await expect.poll(sideways).toBe(0);
     await page.getByRole('separator', { name: ui('inspectorWidth') }).dblclick();
+  };
+
+  for (const kind of ['freeKindText', 'freeKindImage'] as const) {
+    await page.getByRole('button', { name: ui(kind), exact: true }).click();
+    await expect(panel.getByLabel(ui('freeWidth'), { exact: true })).toBeVisible();
+    await expect(panel.getByLabel(ui('freeRotateDegrees'), { exact: true })).toBeVisible();
+    await fits();
+    await panel.getByRole('tab', { name: ui('sectionTabAnimation') }).click();
+    await expect(panel.getByRole('button', { name: ui('animReplay') })).toBeVisible();
+    await fits();
   }
 });

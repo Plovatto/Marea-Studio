@@ -1,5 +1,15 @@
 import { createTranslator, templates, type Locale } from '@marea/i18n';
-import { freeForm, LIMITS, siteSchema, type FreeKind, type Site } from '@marea/schema';
+import {
+  FREE_HOVERS,
+  freeForm,
+  LIMITS,
+  siteSchema,
+  STILL_ANIMATION,
+  type Animation,
+  type FreeKind,
+  type Hover,
+  type Site,
+} from '@marea/schema';
 import type { Section } from '../../lib/sections.ts';
 import { editSection } from './items.ts';
 import { newSectionId } from './ops.ts';
@@ -65,12 +75,19 @@ export function freeAt(site: Site, ref: FreeRef | null): Free | undefined {
   return section?.free.find((element) => element.id === ref.id);
 }
 
-export function freshFreeId(section: Section) {
-  const taken = new Set(section.free.map((element) => element.id));
+function unusedId(taken: Set<string>) {
   let id = newSectionId();
   while (taken.has(id)) id = newSectionId();
+  taken.add(id);
   return id;
 }
+
+export function freeIdMaker(section: Section) {
+  const taken = new Set(section.free.map((element) => element.id));
+  return () => unusedId(taken);
+}
+
+export const freshFreeId = (section: Section) => freeIdMaker(section)();
 
 const topLayer = (section: Section) => Math.max(1, ...section.free.map((element) => element.z));
 
@@ -161,3 +178,80 @@ export const updateFree = (site: Site, ref: FreeRef, patch: Readonly<Record<stri
   editFree(site, ref.sectionId, (free) =>
     free.map((element) => (element.id === ref.id ? patched(element, patch) : element)),
   );
+
+export type LayerMove = 'front' | 'back';
+
+const paintOrder = (free: readonly Free[]) =>
+  free
+    .map((element, index) => ({ element, index }))
+    .toSorted((first, second) => first.element.z - second.element.z || first.index - second.index)
+    .map(({ element }) => element);
+
+export function freeAtEdge(site: Site, ref: FreeRef, move: LayerMove) {
+  const section = site.sections.find((entry) => entry.id === ref.sectionId);
+  const order = paintOrder(section?.free ?? []);
+  const edge = move === 'front' ? order.at(-1) : order[0];
+  return edge?.id === ref.id;
+}
+
+function relayered(free: readonly Free[], id: string, move: LayerMove) {
+  const others = paintOrder(free).filter((element) => element.id !== id);
+  const layers = others.map((element) => element.z);
+  const wanted = move === 'front' ? Math.max(...layers) + 1 : Math.min(...layers) - 1;
+  if (wanted >= 0 && wanted <= LIMITS.freeLayer) {
+    return free.map((element) => (element.id === id ? { ...element, z: wanted } : element));
+  }
+  const shift = move === 'front' ? 0 : 1;
+  const layerOf = new Map(others.map((element, index) => [element.id, index + shift]));
+  layerOf.set(id, move === 'front' ? others.length : 0);
+  return free.map((element) => ({ ...element, z: layerOf.get(element.id) ?? element.z }));
+}
+
+export const layerFree = (site: Site, ref: FreeRef, move: LayerMove) =>
+  !freeAt(site, ref) || freeAtEdge(site, ref, move)
+    ? site
+    : editFree(site, ref.sectionId, (free) => relayered(free, ref.id, move));
+
+interface DroppedImage {
+  id: string;
+  key: string;
+}
+
+export function addImages(
+  site: Site,
+  sectionId: string,
+  images: readonly DroppedImage[],
+  spot: FreeSpot,
+  language: Locale,
+): Site {
+  return images.reduce((current, { id, key }, index) => {
+    const section = current.sections.find((entry) => entry.id === sectionId);
+    if (!section) return current;
+    const base = newFree('imagem', section, language, {
+      x: Math.min(DUPLICATE_MAX_X, spot.x + index * DUPLICATE_SHIFT.x),
+      y: Math.min(LIMITS.freeY, spot.y + index * DUPLICATE_SHIFT.y),
+    });
+    if (base.kind !== 'imagem') return current;
+    return addFree(current, sectionId, { ...base, id, image: { key, alt: '' } });
+  }, site);
+}
+
+const HOVERING = new Set<FreeKind>(['imagem', 'botao']);
+
+export const freeHovers = (kind: FreeKind): readonly Hover[] =>
+  HOVERING.has(kind) ? FREE_HOVERS : [];
+
+function fitFreeMotion(kind: FreeKind, value: Animation): Animation {
+  const { entrance, duration, delay, easing, loop, hover } = value;
+  const timing = { entrance, duration, delay, easing, loop };
+  if (!HOVERING.has(kind)) return timing;
+  return { ...timing, hover: hover && freeHovers(kind).includes(hover) ? hover : 'nenhum' };
+}
+
+export const freeMotionOf = (element: Free): Animation =>
+  element.animation ?? fitFreeMotion(element.kind, STILL_ANIMATION);
+
+export function setFreeMotion(site: Site, ref: FreeRef, value: Animation): Site {
+  const element = freeAt(site, ref);
+  return element ? updateFree(site, ref, { animation: fitFreeMotion(element.kind, value) }) : site;
+}

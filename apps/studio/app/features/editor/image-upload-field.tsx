@@ -7,6 +7,11 @@ const t = createTranslator(studio);
 
 const ACCEPT = 'image/png,image/jpeg,image/webp';
 
+export const failureText = (locale: Locale, failure: PostFailure) =>
+  failure.type === 'refused'
+    ? translateError(locale, failure.error, failure.params)
+    : t(locale, 'signedOutNotice');
+
 interface ImageUploadFieldProps {
   locale: Locale;
   label: string;
@@ -68,9 +73,7 @@ export function ImageUploadField({
       </p>
       {failure ? (
         <p role="alert" className="text-xs text-er">
-          {failure.type === 'refused'
-            ? translateError(locale, failure.error, failure.params)
-            : t(locale, 'signedOutNotice')}
+          {failureText(locale, failure)}
         </p>
       ) : null}
     </div>

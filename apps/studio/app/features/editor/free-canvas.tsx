@@ -18,6 +18,7 @@ import {
   type Free,
   type FreeRef,
   type FreeSpot,
+  type LayerMove,
 } from './free-ops.ts';
 import { freeSelector, readFree, spotAt } from './free-place.ts';
 import { FreeTools, type FreeTyping } from './free-tools.tsx';
@@ -45,11 +46,21 @@ export interface FreeHandlers {
     spot?: FreeSpot,
     editing?: string,
   ) => FreeRef | undefined;
+  addPhotos: (
+    files: readonly File[],
+    sectionId: string,
+    spot: FreeSpot,
+    editing: string,
+  ) => Promise<readonly FreeRef[]>;
   duplicate: (ref: FreeRef) => void;
   remove: (ref: FreeRef) => void;
+  layer: (ref: FreeRef, move: LayerMove) => void;
   quiet: RefObject<boolean>;
   onStyle: () => void;
+  onAnimate: () => void;
 }
+
+const LAYER_KEYS: Readonly<Record<string, LayerMove>> = { ']': 'front', '[': 'back' };
 
 interface FreeCanvasOptions {
   locale: Locale;
@@ -173,6 +184,14 @@ export function useFreeCanvas({
     return true;
   };
 
+  const relayer = (event: KeyboardEvent, ref: FreeRef) => {
+    const move = event.ctrlKey || event.metaKey ? LAYER_KEYS[event.key] : undefined;
+    if (!move || !sameFree(ref, picked)) return false;
+    event.preventDefault();
+    free.layer(ref, move);
+    return true;
+  };
+
   const keyDown = (event: KeyboardEvent) => {
     const target = event.target as Element;
     if (event.key === 'Escape') return escape(event, target);
@@ -183,7 +202,7 @@ export function useFreeCanvas({
     }
     const ref = target.closest('[data-edit-ui]') ? undefined : readFree(target);
     if (!ref) return false;
-    if (edit.nudge.onKeyDown(event, ref)) return true;
+    if (relayer(event, ref) || edit.nudge.onKeyDown(event, ref)) return true;
     if (event.key === 'Enter' || event.key === 'F2' || event.key === ' ') {
       event.preventDefault();
       if (!sameFree(ref, picked)) choose(ref);
@@ -206,7 +225,37 @@ export function useFreeCanvas({
   const sectionUnder = (event: DragEvent) =>
     (event.target as Element).closest<HTMLElement>('section.mb-section');
 
-  const carries = (event: DragEvent) => event.dataTransfer.types.includes(FREE_DRAG_TYPE);
+  const carries = (event: DragEvent) =>
+    event.dataTransfer.types.includes(FREE_DRAG_TYPE) || event.dataTransfer.types.includes('Files');
+
+  const dropSpot = (event: DragEvent, section: HTMLElement, host: HTMLElement): FreeSpot => {
+    const rect = section.getBoundingClientRect();
+    const zoom = host.getBoundingClientRect().width / width || 1;
+    const across = rect.width > 0 ? ((event.clientX - rect.left) / rect.width) * LIMITS.freeX : 0;
+    return {
+      x: clamp(Math.round(across - DROP_SHIFT), 0, DROP_MAX_X),
+      y: clamp(Math.round((event.clientY - rect.top) / zoom - DROP_LIFT), 0, LIMITS.freeY),
+    };
+  };
+
+  const settle = (host: HTMLElement, refs: readonly FreeRef[]) => {
+    const drawnWidth = Number.parseFloat(host.style.width) || width;
+    for (const ref of refs) {
+      placeFree(
+        { host, width: drawnWidth, change },
+        ref,
+        (drawn) => spotAt(drawn, drawn.left, drawn.top),
+        DROP_EDIT,
+      );
+    }
+    endEdit();
+  };
+
+  const dropPhotos = async (files: readonly File[], sectionId: string, spot: FreeSpot) => {
+    const placed = await free.addPhotos(files, sectionId, spot, DROP_EDIT);
+    const host = frame.current;
+    if (host) settle(host, placed);
+  };
 
   const handlers = {
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
@@ -225,8 +274,12 @@ export function useFreeCanvas({
     onDragOver: (event: DragEvent) => {
       const section = sectionUnder(event);
       const host = frame.current;
-      if (!carries(event) || !section || !host) return;
+      if (!carries(event)) return;
       event.preventDefault();
+      if (!section || !host) {
+        event.dataTransfer.dropEffect = 'none';
+        return;
+      }
       event.dataTransfer.dropEffect = 'copy';
       if (drop?.id !== section.id)
         setDrop({ id: section.id, box: measureBox(host, section, width) });
@@ -239,26 +292,20 @@ export function useFreeCanvas({
       const section = sectionUnder(event);
       const host = frame.current;
       setDrop(null);
+      if (!section || !host) return;
+      const files = Array.from(event.dataTransfer.files);
       const kind = event.dataTransfer.getData(FREE_DRAG_TYPE);
-      if (!section || !host || !isFreeKind(kind)) return;
-      event.preventDefault();
-      const rect = section.getBoundingClientRect();
-      const zoom = host.getBoundingClientRect().width / width || 1;
-      const across = rect.width > 0 ? ((event.clientX - rect.left) / rect.width) * LIMITS.freeX : 0;
-      const spot = {
-        x: clamp(Math.round(across - DROP_SHIFT), 0, DROP_MAX_X),
-        y: clamp(Math.round((event.clientY - rect.top) / zoom - DROP_LIFT), 0, LIMITS.freeY),
-      };
-      const added = flushSync(() => free.add(kind, section.id, spot, DROP_EDIT));
-      if (added) {
-        placeFree(
-          { host, width, change },
-          added,
-          (drawn) => spotAt(drawn, drawn.left, drawn.top),
-          DROP_EDIT,
-        );
+      if (files.length > 0) {
+        event.preventDefault();
+        void dropPhotos(files, section.id, dropSpot(event, section, host));
+        return;
       }
-      endEdit();
+      if (!isFreeKind(kind)) return;
+      event.preventDefault();
+      const added = flushSync(() =>
+        free.add(kind, section.id, dropSpot(event, section, host), DROP_EDIT),
+      );
+      settle(host, added ? [added] : []);
     },
   };
 
@@ -296,6 +343,7 @@ export function useFreeCanvas({
             startTyping();
           }}
           onStyle={free.onStyle}
+          onAnimate={free.onAnimate}
           onDuplicate={() => {
             free.duplicate(active.ref);
           }}
