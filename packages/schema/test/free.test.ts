@@ -78,7 +78,7 @@ describe('free elements', () => {
 
   it.each<[string, number, number]>([
     ['x', 0, LIMITS.freeX],
-    ['y', 0, LIMITS.offset],
+    ['y', 0, LIMITS.freeY],
     ['w', LIMITS.freeWidthMin, LIMITS.freeWidth],
     ['rot', -LIMITS.freeRotation, LIMITS.freeRotation],
     ['z', 0, LIMITS.freeLayer],

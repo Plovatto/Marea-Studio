@@ -109,7 +109,7 @@ export function animationOf<
   );
 }
 
-export const freeMotion = z.strictObject(timing);
+export const freeMotion = ITEM_SCHEMAS.whole;
 
 export const freeHoverMotion = z.strictObject({ ...timing, hover: z.enum(FREE_HOVERS) });
 

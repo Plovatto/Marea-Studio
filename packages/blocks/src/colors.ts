@@ -70,6 +70,21 @@ export function readable(color: string, against: readonly string[]) {
   return worst(WHITE, against) > worst(BLACK, against) ? WHITE : BLACK;
 }
 
+export function keptOpacity(
+  ink: string,
+  fill: string | undefined,
+  grounds: readonly string[],
+  steps: readonly number[],
+) {
+  const passes = (opacity: number) =>
+    grounds.every(
+      (ground) =>
+        contrast(mix(ground, ink, opacity / 100), mix(ground, fill ?? ground, opacity / 100)) >=
+        TEXT_CONTRAST,
+    );
+  return steps.find(passes) ?? 100;
+}
+
 export function onColor(background: string) {
   const preferred = contrast(WHITE, background) > contrast(ON_DARK, background) ? WHITE : ON_DARK;
   return readable(preferred, [background]);

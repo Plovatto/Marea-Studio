@@ -17,7 +17,7 @@ import { LIMITS } from './limits.ts';
 const placement = {
   id,
   x: z.int().min(0).max(LIMITS.freeX),
-  y: z.int().min(0).max(LIMITS.offset),
+  y: z.int().min(0).max(LIMITS.freeY),
   w: z.int().min(LIMITS.freeWidthMin).max(LIMITS.freeWidth),
   rot: z.int().min(-LIMITS.freeRotation).max(LIMITS.freeRotation),
   z: z.int().min(0).max(LIMITS.freeLayer),

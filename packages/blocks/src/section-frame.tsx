@@ -1,10 +1,10 @@
-import type { Site } from '@marea/schema';
 import { useRef, type ReactNode } from 'react';
 import { sectionPalette } from './colors.ts';
+import { FreeLayer } from './free-layer.tsx';
 import { sectionMotion } from './motion.ts';
 import { PhotoLayer } from './photo-layer.tsx';
 import { paletteVariables } from './theme.ts';
-import type { Section } from './types.ts';
+import type { BlockSite, Section } from './types.ts';
 import { usePointerFollow, useReveal } from './use-motion.ts';
 
 const DIVIDER_PATHS = {
@@ -15,7 +15,7 @@ const DIVIDER_PATHS = {
 interface SectionFrameProps {
   section: Section;
   next: Section | undefined;
-  theme: Site['theme'];
+  site: BlockSite;
   align: Section['align'];
   lead: { pc: boolean; cel: boolean };
   selected?: boolean;
@@ -25,12 +25,13 @@ interface SectionFrameProps {
 export function SectionFrame({
   section,
   next,
-  theme,
+  site,
   align,
   lead,
   selected = false,
   children,
 }: Readonly<SectionFrameProps>) {
+  const { theme } = site;
   const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
   const divider = next && section.divider !== 'none' ? section.divider : undefined;
   const frame = useRef<HTMLElement>(null);
@@ -57,6 +58,7 @@ export function SectionFrame({
     >
       {section.background.type === 'imagem' ? <PhotoLayer background={section.background} /> : null}
       <div className="mb-inner">{children}</div>
+      <FreeLayer section={section} site={site} palette={palette} />
       {next && divider ? (
         <svg
           className="mb-divider"

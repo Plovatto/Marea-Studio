@@ -52,6 +52,7 @@ export const LIMITS = {
   freePerSection: 12,
   freePerSite: 60,
   freeX: 1000,
+  freeY: 2000,
   freeWidthMin: 24,
   freeWidth: 1200,
   freeRotation: 45,
