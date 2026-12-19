@@ -59,10 +59,13 @@ export type Site = z.infer<typeof siteSchema>;
 export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
 
 function imageKeysOf(site: Site): string[] {
-  const backgrounds = site.sections.map(({ background }) =>
-    background.type === 'imagem' ? background.imageKey : undefined,
-  );
-  const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey, ...backgrounds];
+  const sections = site.sections.flatMap((section) => [
+    section.background.type === 'imagem' ? section.background.imageKey : undefined,
+    ...(section.type === 'before_after'
+      ? [section.content.beforeImage?.key, section.content.afterImage?.key]
+      : []),
+  ]);
+  const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey, ...sections];
   return keys.filter((key) => key !== undefined);
 }
 

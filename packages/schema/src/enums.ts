@@ -153,3 +153,4 @@ export const ANIMATION_COMBOS = [
   'nenhuma',
 ] as const;
 export const PERIODS = ['month', 'year', 'once'] as const;
+export const COUNTDOWN_ENDS = ['zeros', 'message'] as const;

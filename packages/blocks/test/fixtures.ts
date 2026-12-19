@@ -23,6 +23,11 @@ export const tiltCards = find('tilt_cards');
 export const cardStack = find('card_stack');
 export const cardFan = find('card_fan');
 export const carousel = find('carousel');
+export const scratchCard = find('scratch_card');
+export const prizeWheel = find('prize_wheel');
+export const gravityTags = find('gravity_tags');
+export const beforeAfter = find('before_after');
+export const countdown = find('countdown');
 
 const HEADER = /<header class="mb-header".*?<\/header>/su;
 

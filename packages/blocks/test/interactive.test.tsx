@@ -4,29 +4,9 @@ import { depthOf } from '../src/card-deck.tsx';
 import { FAN_EDGE, FAN_SIZES, fanHalf, fanOffset, fanReach } from '../src/card-fan.tsx';
 import { artShade, nearestCard, stepCard } from '../src/carousel.tsx';
 import { contrast, mix, sectionPalette } from '../src/colors.ts';
-import styles from '../src/styles.css?raw';
 import { paletteVariables } from '../src/theme.ts';
 import { cardFan, cardStack, carousel, html, tiltCards } from './fixtures.ts';
-
-const hostile = '<script>x()</script>';
-
-const mediaBlock = (query: string) => {
-  const start = styles.indexOf(query);
-  return start === -1 ? '' : styles.slice(start, styles.indexOf('\n}\n', start));
-};
-
-type Background = Parameters<typeof sectionPalette>[0];
-
-const PAGES = ['#FFFFFF', '#000000', '#777777', '#FFF9B0', '#0B0B10', '#0D1F2B'];
-const ACCENTS = ['#FFF9B0', '#000000', '#777777', '#FFFFFF', '#0E6E78', '#FF0000'];
-const BACKGROUNDS: Background[] = [
-  { type: 'tema' },
-  { type: 'cor', color: '#000000' },
-  { type: 'cor', color: '#777777' },
-  { type: 'cor', color: '#FFF9B0' },
-  { type: 'degrade', from: '#0E6E78', to: '#FFFFFF', angle: 90 },
-  { type: 'efeito', pattern: 'pontos' },
-];
+import { BACKGROUNDS, hostile, mediaBlock, PAGE_ACCENTS, styles } from './samples.ts';
 
 describe('3D cards', () => {
   it('always tilt and draw a glare that screen readers skip', () => {
@@ -212,26 +192,23 @@ describe('carousel', () => {
 });
 
 describe('cards on paper and under the glare', () => {
-  it.each(PAGES.flatMap((pageBg) => ACCENTS.map((accent) => [pageBg, accent] as const)))(
-    'keeps every text readable on page %s with accent %s',
-    (pageBg, accent) => {
-      for (const background of BACKGROUNDS) {
-        const palette = sectionPalette(background, pageBg, accent);
-        const variables = paletteVariables(palette);
-        const texts = [palette.fg, palette.muted, palette.accentText];
-        const paper = String(variables['--mb-paper']);
-        const lit =
-          variables['--mb-shine'] === 'transparent'
-            ? []
-            : [...palette.stops, palette.surface, palette.tint].map((under) =>
-                mix(under, '#FFFFFF', 0.35),
-              );
-        for (const behind of [paper, ...lit]) {
-          for (const text of texts) expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5);
-        }
+  it.each(PAGE_ACCENTS)('keeps every text readable on page %s with accent %s', (pageBg, accent) => {
+    for (const background of BACKGROUNDS) {
+      const palette = sectionPalette(background, pageBg, accent);
+      const variables = paletteVariables(palette);
+      const texts = [palette.fg, palette.muted, palette.accentText];
+      const paper = String(variables['--mb-paper']);
+      const lit =
+        variables['--mb-shine'] === 'transparent'
+          ? []
+          : [...palette.stops, palette.surface, palette.tint].map((under) =>
+              mix(under, '#FFFFFF', 0.35),
+            );
+      for (const behind of [paper, ...lit]) {
+        for (const text of texts) expect(contrast(text, behind)).toBeGreaterThanOrEqual(4.5);
       }
-    },
-  );
+    }
+  });
 
   it('uses white paper and a glare on a light page and dark paper without glare on a dark one', () => {
     const light = paletteVariables(sectionPalette({ type: 'tema' }, '#FFFFFF', '#0E6E78'));

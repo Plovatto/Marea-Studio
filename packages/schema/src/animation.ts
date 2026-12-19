@@ -62,6 +62,11 @@ export const ANIMATION_PARTS = {
   card_stack: LIST_PARTS,
   card_fan: LIST_PARTS,
   carousel: LIST_PARTS,
+  scratch_card: LIST_PARTS,
+  prize_wheel: LIST_PARTS,
+  gravity_tags: LIST_PARTS,
+  before_after: LIST_PARTS,
+  countdown: LIST_PARTS,
 } as const satisfies Record<string, readonly AnimationPart[]>;
 
 export type AnimatedType = keyof typeof ANIMATION_PARTS;
@@ -77,6 +82,11 @@ export const ITEM_MOTION = {
   card_stack: 'whole',
   card_fan: 'whole',
   carousel: 'full',
+  scratch_card: 'whole',
+  prize_wheel: 'whole',
+  gravity_tags: 'whole',
+  before_after: 'whole',
+  countdown: 'whole',
 } as const satisfies Record<AnimatedType, ItemMotion>;
 
 type PartSchema<Part extends AnimationPart, Motion extends ItemMotion> = Part extends 'itens'

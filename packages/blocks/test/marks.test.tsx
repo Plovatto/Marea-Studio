@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite, type EditorView } from '../src/index.ts';
 import {
+  beforeAfter,
   benefits,
   cardFan,
   cardStack,
@@ -9,6 +10,8 @@ import {
   faq,
   hero,
   pricing,
+  prizeWheel,
+  scratchCard,
   site,
   tiltCards,
 } from './fixtures.ts';
@@ -17,7 +20,9 @@ const EDITOR_ATTRIBUTES =
   / (?:data-field|data-item|data-line|data-part|data-picked|data-selected|tabindex|aria-describedby)="[^"]*"/g;
 
 const BLOCK_TAB_STOPS =
-  /(class="(?:mb-items mb-deck|mb-items mb-fan|mb-carousel)"(?: role="(?:region|group)")?) tabindex="0"/g;
+  /(class="(?:mb-items mb-deck|mb-items mb-fan|mb-carousel|mb-compare-line)"(?: role="(?:region|group|slider)")?) tabindex="0"/g;
+
+const BLOCK_BUTTONS = /<button type="button" class="(?:mb-button|mb-scratch-key)"[^>]*>/g;
 
 const published = () => renderToStaticMarkup(renderSite(site, 'pt-BR'));
 
@@ -34,7 +39,7 @@ const sectionOf = (page: string, id: string) => {
 describe('editor marks', () => {
   it('leaves the published output free of any editor attribute', () => {
     const page = published();
-    expect(page.match(BLOCK_TAB_STOPS)).toHaveLength(3);
+    expect(page.match(BLOCK_TAB_STOPS)).toHaveLength(4);
     expect(withoutBlockStops(page)).not.toMatch(EDITOR_ATTRIBUTES);
   });
 
@@ -82,10 +87,22 @@ describe('editor marks', () => {
   it('makes the stack, fan and carousel tab stops only in the selected section', () => {
     const stops = (page: string) => page.match(BLOCK_TAB_STOPS) ?? [];
     expect(stops(draw())).toHaveLength(0);
-    for (const section of [cardStack, cardFan, carousel]) {
+    for (const section of [cardStack, cardFan, carousel, beforeAfter]) {
       const page = draw({ selectedId: section.id });
       expect(stops(sectionOf(page, section.id))).toHaveLength(1);
       expect(stops(page)).toHaveLength(1);
+    }
+  });
+
+  it('keeps the wheel and scratch card buttons out of the tab order outside the selected section', () => {
+    const buttons = (page: string) => page.match(BLOCK_BUTTONS) ?? [];
+    expect(buttons(published()).every((button) => !button.includes('tabindex'))).toBe(true);
+    expect(buttons(draw())).toHaveLength(2);
+    expect(buttons(draw()).every((button) => button.includes('tabindex="-1"'))).toBe(true);
+    for (const section of [prizeWheel, scratchCard]) {
+      const page = draw({ selectedId: section.id });
+      expect(buttons(sectionOf(page, section.id))[0]).not.toContain('tabindex');
+      expect(buttons(page).filter((button) => button.includes('tabindex="-1"'))).toHaveLength(1);
     }
   });
 

@@ -1,16 +1,21 @@
 import type { Site } from '@marea/schema';
 import { memo, useMemo } from 'react';
+import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
 import { CardDeck } from './card-deck.tsx';
 import { CardFan } from './card-fan.tsx';
 import { Carousel } from './carousel.tsx';
 import { pagePalette } from './colors.ts';
+import { Countdown } from './countdown.tsx';
 import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
+import { GravityTags } from './gravity-tags.tsx';
 import { Hero } from './hero.tsx';
 import { MarksContext, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
+import { PrizeWheel } from './prize-wheel.tsx';
 import { announcementOn, firstOn } from './nav-palette.ts';
+import { ScratchCard } from './scratch-card.tsx';
 import { SectionFrame } from './section-frame.tsx';
 import { SiteNav } from './site-nav.tsx';
 import { Steps } from './steps.tsx';
@@ -52,6 +57,16 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
       return <CardFan section={section} site={site} lang={lang} />;
     case 'carousel':
       return <Carousel section={section} site={site} lang={lang} />;
+    case 'scratch_card':
+      return <ScratchCard section={section} site={site} lang={lang} />;
+    case 'prize_wheel':
+      return <PrizeWheel section={section} site={site} lang={lang} />;
+    case 'gravity_tags':
+      return <GravityTags section={section} site={site} lang={lang} />;
+    case 'before_after':
+      return <BeforeAfter section={section} site={site} lang={lang} />;
+    case 'countdown':
+      return <Countdown section={section} site={site} lang={lang} />;
     default:
       throw new UnknownSectionError((section as { type: string }).type);
   }

@@ -57,6 +57,18 @@ export const imageKey = z.string().regex(new RegExp(`^${IMAGE_KEY}$`));
 export const imageKeysIn = (text: string) =>
   Array.from(text.matchAll(new RegExp(IMAGE_KEY, 'g')), (match) => match[0]);
 
+const MINUTE_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/;
+
+export const minuteInstant = (from: string, until: string) =>
+  z
+    .string()
+    .regex(MINUTE_INSTANT)
+    .refine((value) => {
+      const time = Date.parse(value);
+      return Number.isFinite(time) && new Date(time).toISOString() === value;
+    }, 'is not a real instant')
+    .refine((value) => value >= from && value < until, 'is out of range');
+
 export const color = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/)
