@@ -65,25 +65,45 @@ export const keepsText = (
     (text) => contrast(text, background) >= TEXT_CONTRAST,
   );
 
-export function readable(color: string, against: readonly string[]) {
-  const found = closest(color, (candidate) => worst(candidate, against) >= TEXT_CONTRAST);
-  if (found) return found;
-  return worst(WHITE, against) > worst(BLACK, against) ? WHITE : BLACK;
+const KEPT = 256;
+
+function remember<Value>(cache: Map<string, Value>, key: string, make: () => Value) {
+  const known = cache.get(key);
+  if (known !== undefined) return known;
+  const value = make();
+  if (cache.size >= KEPT) cache.clear();
+  cache.set(key, value);
+  return value;
 }
 
-export function keptOpacity(
+const readables = new Map<string, string>();
+
+export const readable = (color: string, against: readonly string[]) =>
+  remember(readables, `${color}|${against.join()}`, () => {
+    const found = closest(color, (candidate) => worst(candidate, against) >= TEXT_CONTRAST);
+    if (found) return found;
+    return worst(WHITE, against) > worst(BLACK, against) ? WHITE : BLACK;
+  });
+
+export function keptInk(
   ink: string,
   fill: string | undefined,
   grounds: readonly string[],
   steps: readonly number[],
+  dim = 1,
 ) {
-  const passes = (opacity: number) =>
+  const passes = (candidate: string, opacity: number) =>
     grounds.every(
       (ground) =>
-        contrast(mix(ground, ink, opacity / 100), mix(ground, fill ?? ground, opacity / 100)) >=
-        TEXT_CONTRAST,
+        contrast(
+          mix(ground, candidate, (opacity / 100) * dim),
+          mix(ground, fill ?? ground, (opacity / 100) * dim),
+        ) >= TEXT_CONTRAST,
     );
-  return steps.find(passes) ?? 100;
+  const opacity = steps.find((step) => passes(ink, step));
+  if (opacity !== undefined) return { ink, opacity };
+  const darker = closest(ink, (candidate) => passes(candidate, 100));
+  return darker ? { ink: darker, opacity: 100 } : undefined;
 }
 
 export function onColor(background: string) {
@@ -186,18 +206,12 @@ interface MareLook {
   palette: ReturnType<typeof pagePalette>;
 }
 
-const LOOKS_KEPT = 64;
 const mareLooks = new Map<string, MareLook>();
 
-function mareLook(mare: Mare, accent: string) {
-  const key = [accent, mare.overlay, mare.background, ...mare.colors].join();
-  const known = mareLooks.get(key);
-  if (known) return known;
-  const look = shadeForText(mare, accent);
-  if (mareLooks.size >= LOOKS_KEPT) mareLooks.clear();
-  mareLooks.set(key, look);
-  return look;
-}
+const mareLook = (mare: Mare, accent: string) =>
+  remember(mareLooks, [accent, mare.overlay, mare.background, ...mare.colors].join(), () =>
+    shadeForText(mare, accent),
+  );
 
 export const mareOverlay = (mare: Mare, accent: string) => mareLook(mare, accent).overlay;
 

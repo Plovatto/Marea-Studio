@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ActionLink, buttonTarget } from './action-link.tsx';
-import { keptOpacity, onColor, readable, type pagePalette } from './colors.ts';
+import { keptInk, onColor, readable, type pagePalette } from './colors.ts';
 import { useImageSrc } from './images.ts';
 import { elementMotion } from './motion.ts';
 import type { Variables } from './theme.ts';
@@ -14,19 +14,32 @@ const FREE_OPACITY_STEPS = [25, 50, 75, 100] as const satisfies readonly Free['o
 
 const LAYER_STEP = 100;
 
+const BREATH_LOW = 0.65;
+
 interface Look {
   body: ReactNode;
   data?: Partial<Record<`data-${string}`, string | boolean | undefined>>;
   paint?: Variables;
-  ink?: { color: string; fill: string | undefined };
+  ink?: { color: string; fill: string | undefined; property: 'color' | '--mb-free-ink' };
   decorative?: true;
 }
 
-const steadyOpacity = (element: Free, palette: Palette, ink: Look['ink']) => {
-  if (!ink) return element.opacity;
+function steadyInk(element: Free, palette: Palette, ink: Look['ink']) {
+  if (!ink || element.kind === 'botao') {
+    return { opacity: element.kind === 'botao' ? 100 : element.opacity, ink: {}, breathes: true };
+  }
   const steps = FREE_OPACITY_STEPS.filter((step) => step >= element.opacity);
-  return keptOpacity(ink.color, ink.fill, palette.stops, steps);
-};
+  const keep = (dim: number) => keptInk(ink.color, ink.fill, palette.stops, steps, dim);
+  const breathing = element.animation?.loop === 'respirar' ? keep(BREATH_LOW) : undefined;
+  const kept = breathing ?? keep(1) ?? { ink: ink.color, opacity: 100 };
+  const paint: Variables = kept.ink === ink.color ? {} : { [ink.property]: kept.ink };
+  return { opacity: kept.opacity, ink: paint, breathes: breathing !== undefined };
+}
+
+function calmed(animation: Free['animation'], breathes: boolean) {
+  if (breathes || animation?.loop !== 'respirar') return animation;
+  return { ...animation, loop: 'nenhuma' as const };
+}
 
 type Picture = NonNullable<Kind<'imagem'>['image']>;
 
@@ -49,7 +62,7 @@ function textLook(element: Kind<'texto'>, palette: Palette): Look {
     body: <p className="mb-free-body">{element.text}</p>,
     data: { 'data-size': element.size, 'data-font': element.font, 'data-weight': element.weight },
     paint: element.color ? { color } : {},
-    ink: { color, fill: undefined },
+    ink: { color, fill: undefined, property: 'color' },
   };
 }
 
@@ -60,7 +73,7 @@ function badgeLook(element: Kind<'selo'>, accent: string): Look {
     body: <span className="mb-free-body">{element.text}</span>,
     data: { 'data-spin': element.spin || undefined },
     paint: element.color ? { '--mb-free-fill': fill, '--mb-free-ink': color } : {},
-    ink: { color, fill },
+    ink: { color, fill, property: '--mb-free-ink' },
   };
 }
 
@@ -129,27 +142,33 @@ interface FreeBoxProps {
 function FreeBox({ element, layer, section, site, palette }: Readonly<FreeBoxProps>) {
   const drawn = look(element, section, site, palette);
   if (!drawn) return null;
-  const opacity = element.kind === 'botao' ? 100 : steadyOpacity(element, palette, drawn.ink);
-  const style: Variables = {
+  const kept = steadyInk(element, palette, drawn.ink);
+  const place: Variables = {
     '--mb-free-x': `${String(element.x / 10)}%`,
     '--mb-free-w': `${String(element.w)}px`,
-    top: `${String(element.y)}px`,
+    '--mb-free-y': `${String(element.y)}px`,
     zIndex: layer,
-    ...elementMotion(element.animation, site.theme.energy),
-    ...drawn.paint,
   };
+  const style: Variables = {
+    ...elementMotion(calmed(element.animation, kept.breathes), site.theme.energy),
+    ...drawn.paint,
+    ...kept.ink,
+  };
+  const { opacity } = kept;
   if (element.rot !== 0) style['--mb-free-rot'] = `${String(element.rot)}deg`;
   if (opacity !== 100) style['--mb-free-opacity'] = String(opacity / 100);
   return (
-    <div
-      className="mb-free"
-      data-kind={element.kind}
-      data-glow={element.animation?.loop === 'brilhar' || undefined}
-      aria-hidden={drawn.decorative}
-      {...drawn.data}
-      style={style}
-    >
-      {drawn.body}
+    <div className="mb-free-slot" data-safe={element.kind === 'botao' || undefined} style={place}>
+      <div
+        className="mb-free"
+        data-kind={element.kind}
+        data-glow={element.animation?.loop === 'brilhar' || undefined}
+        aria-hidden={drawn.decorative}
+        {...drawn.data}
+        style={style}
+      >
+        {drawn.body}
+      </div>
     </div>
   );
 }

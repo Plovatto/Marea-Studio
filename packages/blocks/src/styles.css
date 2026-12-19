@@ -1218,10 +1218,34 @@ h2.mb-title {
   pointer-events: none;
 }
 
-.mb-free {
+.mb-free-slot {
+  --mb-free-safe: 0px;
+  --mb-free-span: min(var(--mb-free-w), 100% - 2 * var(--mb-free-safe));
+
   position: absolute;
-  left: min(var(--mb-free-x), 100% - min(var(--mb-free-w), 100%));
-  width: min(var(--mb-free-w), 100%);
+  top: var(--mb-free-safe);
+  bottom: var(--mb-free-safe);
+  left: max(
+    var(--mb-free-safe),
+    min(var(--mb-free-x), 100% - var(--mb-free-safe) - var(--mb-free-span))
+  );
+  display: flex;
+  flex-direction: column;
+  width: var(--mb-free-span);
+}
+
+.mb-free-slot[data-safe] {
+  --mb-free-safe: 6px;
+}
+
+.mb-free-slot::before {
+  flex: 0 1 var(--mb-free-y);
+  min-height: 0;
+  content: '';
+}
+
+.mb-free {
+  flex: none;
   container-type: inline-size;
 }
 
@@ -1286,7 +1310,7 @@ h2.mb-title {
   background: var(--mb-free-fill, var(--mb-accent));
   box-shadow: 0 0 0 6px color-mix(in oklab, var(--mb-free-fill, var(--mb-accent)) 30%, transparent);
   color: var(--mb-free-ink, var(--mb-on-accent));
-  font: 800 calc(100cqw / 6) / 1 var(--mb-font-body);
+  font: 800 max(12px, 100cqw / 6) / 1 var(--mb-font-body);
   text-align: center;
   overflow-wrap: anywhere;
 }

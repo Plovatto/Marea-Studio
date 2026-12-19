@@ -13,8 +13,9 @@ import {
   SIZES,
 } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { contrast, mix, sectionPalette } from '../src/colors.ts';
+import { contrast, mix, readable, sectionPalette, type Mare } from '../src/colors.ts';
 import { sectionMotion } from '../src/motion.ts';
+import followSource from '../src/use-motion.ts?raw';
 import { cta, hero, html, pricing } from './fixtures.ts';
 import { BACKGROUNDS, hostile, mediaBlock, PAGE_ACCENTS, styles } from './samples.ts';
 
@@ -24,6 +25,33 @@ type Kind = (typeof FREE_KINDS)[number];
 const KEY = 'sites/site-1/img/freephoto01.webp';
 const RISE = { entrance: 'zoomin', duration: 700, delay: 0, easing: 'suave', loop: 'nenhuma' };
 const PLACE = { x: 100, y: 40, w: 200, rot: 0, z: 1, opacity: 100 };
+
+const PEARL_MARE: Mare = {
+  type: 'mare',
+  preset: 'pearl',
+  style: 'silk',
+  colors: ['#E9E4F5', '#F6EEF0', '#FFFFFF', '#E3ECF7', '#D9D2EC', '#B8B0D0'],
+  background: '#F4F1F8',
+  speed: 1,
+  scale: 1.2,
+  amplitude: 0.5,
+  warp: 0.4,
+  sheen: 1.2,
+  tilt: 0,
+  grain: 0,
+  seed: 7,
+  pointer: 'none',
+  splash: false,
+  parallax: true,
+  overlay: 45,
+};
+
+const GROUNDS = [
+  ...BACKGROUNDS,
+  PEARL_MARE,
+  { type: 'imagem', imageKey: 'sites/site-1/img/photo12345.webp', effect: 'parada', overlay: 0 },
+  { type: 'degrade', from: '#FFF9B0', to: '#0D1F2B', angle: 'radial' },
+] as const;
 
 const SAMPLES: Record<Kind, Record<string, unknown>> = {
   imagem: { kind: 'imagem', image: { key: KEY, alt: 'Equipe' }, corners: 'suave', frame: 'sombra' },
@@ -56,6 +84,15 @@ const only = (markup: string) => {
   return box;
 };
 
+const slots = (markup: string) =>
+  [...markup.matchAll(/<div class="mb-free-slot"[^>]*>/gu)].map((match) => match[0]);
+
+const slotOf = (markup: string) => {
+  const [slot] = slots(markup);
+  if (!slot) throw new Error('no free element was placed');
+  return slot;
+};
+
 const styleOf = (tag: string) => {
   const start = tag.indexOf('style="') + 'style="'.length;
   const pairs = tag
@@ -85,14 +122,35 @@ describe('free elements', () => {
   });
 
   it('turns the position into validated CSS values', () => {
-    const style = styleOf(only(drawn('forma', { x: 573, y: 2000, w: 24, rot: -45, opacity: 50 })));
-    expect(style).toMatchObject({
+    const markup = drawn('forma', { x: 573, y: 2000, w: 24, rot: -45, opacity: 50 });
+    expect(styleOf(slotOf(markup))).toMatchObject({
       '--mb-free-x': '57.3%',
       '--mb-free-w': '24px',
-      top: '2000px',
+      '--mb-free-y': '2000px',
+    });
+    expect(styleOf(only(markup))).toMatchObject({
       '--mb-free-rot': '-45deg',
       '--mb-free-opacity': '0.5',
     });
+  });
+
+  it('keeps an element below the end of a short section inside it', () => {
+    const markup = drawn('botao', { y: LIMITS.freeY });
+    expect(styleOf(slotOf(markup))['--mb-free-y']).toBe('2000px');
+    expect(slotOf(markup)).toContain('data-safe="true"');
+    const slot = ruleFor('.mb-free-slot');
+    expect(slot).toContain('top: var(--mb-free-safe)');
+    expect(slot).toContain('bottom: var(--mb-free-safe)');
+    expect(slot).toContain('flex-direction: column');
+    const room = ruleFor('.mb-free-slot::before');
+    expect(room).toContain('flex: 0 1 var(--mb-free-y)');
+    expect(room).toContain('min-height: 0');
+    expect(ruleFor('.mb-free')).toContain('flex: none');
+  });
+
+  it('keeps room for the focus ring around buttons only', () => {
+    expect(ruleFor('.mb-free-slot[data-safe]')).toContain('--mb-free-safe: 6px');
+    expect(slotOf(drawn('forma'))).not.toContain('data-safe');
   });
 
   it.each(FREE_OPACITIES)('fades a decorative element to %i percent', (opacity) => {
@@ -107,12 +165,15 @@ describe('free elements', () => {
   });
 
   it('keeps an element at the right edge inside the section at any width', () => {
-    const style = styleOf(only(drawn('forma', { x: LIMITS.freeX, w: LIMITS.freeWidth })));
+    const style = styleOf(slotOf(drawn('forma', { x: LIMITS.freeX, w: LIMITS.freeWidth })));
     expect(style['--mb-free-x']).toBe('100%');
     expect(style['--mb-free-w']).toBe('1200px');
-    const box = ruleFor('.mb-free');
-    expect(box).toContain('left: min(var(--mb-free-x), 100% - min(var(--mb-free-w), 100%))');
-    expect(box).toContain('width: min(var(--mb-free-w), 100%)');
+    const slot = ruleFor('.mb-free-slot');
+    expect(slot).toContain('--mb-free-span: min(var(--mb-free-w), 100% - 2 * var(--mb-free-safe))');
+    expect(slot.replaceAll(/\s+/gu, ' ')).toContain(
+      'left: max( var(--mb-free-safe), min(var(--mb-free-x), 100% - var(--mb-free-safe) - var(--mb-free-span)) )',
+    );
+    expect(slot).toContain('width: var(--mb-free-span)');
     const layer = ruleFor('.mb-free-layer');
     expect(layer).toContain('overflow: clip');
     expect(layer).toContain('inset: 0');
@@ -125,7 +186,7 @@ describe('free elements', () => {
       element('forma', { y: 10, x: 20, z: 1 }, 'shapeleft1'),
       element('forma', { y: 300, z: 2 }, 'shapelow02'),
     ]);
-    expect(boxes(markup).map((box) => styleOf(box)['z-index'])).toEqual([
+    expect(slots(markup).map((slot) => styleOf(slot)['z-index'])).toEqual([
       '102',
       '101',
       '200',
@@ -215,19 +276,61 @@ describe('free text', () => {
     expect(styleOf(only(drawn('texto'))).color).toBeUndefined();
   });
 
-  describe.each(BACKGROUNDS)('on the %o background', (background) => {
-    it.each(PAGE_ACCENTS)('keeps a chosen color readable on %s with %s', (pageBg, accent) => {
+  describe.each(GROUNDS)('on the %o background', (background) => {
+    it.each(PAGE_ACCENTS)('keeps every text readable on %s with %s', (pageBg, accent) => {
       const palette = sectionPalette(background, pageBg, accent);
-      for (const color of ['#FFFFFF', '#777777', accent]) {
-        const section = withFree([element('texto', { color, opacity: 25 })], cta, { background });
-        const style = styleOf(only(html([section], { pageBg, accent })));
-        const ink = style.color ?? '';
-        const opacity = Number(style['--mb-free-opacity'] ?? '1');
-        for (const stop of palette.stops) {
-          expect(contrast(mix(stop, ink, opacity), stop)).toBeGreaterThanOrEqual(4.5);
+      for (const color of [undefined, '#FFFFFF', '#777777', accent]) {
+        for (const loop of ['nenhuma', 'respirar']) {
+          const text = element('texto', { color, opacity: 25, animation: { ...RISE, loop } });
+          const section = withFree([text], cta, { background });
+          const style = styleOf(only(html([section], { pageBg, accent })));
+          const ink = style.color ?? palette.fg;
+          const breath = (style['--mb-run'] ?? '').includes('mb-loop-respirar') ? 0.65 : 1;
+          const opacity = Number(style['--mb-free-opacity'] ?? '1') * breath;
+          for (const stop of palette.stops) {
+            expect(contrast(mix(stop, ink, opacity), stop)).toBeGreaterThanOrEqual(4.5);
+          }
         }
       }
     });
+  });
+
+  it('counts the breathing loop when it keeps an opacity', () => {
+    const breathing = (opacity: number) =>
+      styleOf(
+        only(
+          drawn('texto', {
+            color: '#000000',
+            opacity,
+            animation: { ...RISE, loop: 'respirar' },
+          }),
+        ),
+      )['--mb-free-opacity'];
+    expect(breathing(50)).toBeUndefined();
+    expect(
+      styleOf(only(drawn('texto', { color: '#000000', opacity: 50 })))['--mb-free-opacity'],
+    ).toBe('0.75');
+    const grey = withFree(
+      [element('texto', { opacity: 25, animation: { ...RISE, loop: 'respirar' } })],
+      cta,
+      { background: { type: 'cor', color: '#777777' } },
+    );
+    const calm = styleOf(only(html([grey])));
+    expect(calm['--mb-run']).toContain('mb-in-zoomin');
+    expect(calm['--mb-run']).not.toContain('mb-loop-respirar');
+    expect(styles).toMatch(/@keyframes mb-loop-respirar \{\s+50% \{\s+opacity: 0\.65;/u);
+  });
+
+  it('remembers readable colors without changing them', () => {
+    const stops = sectionPalette(PEARL_MARE, '#FFFFFF', '#0E6E78').stops;
+    const first = readable('#777777', stops);
+    expect(readable('#777777', [...stops])).toBe(first);
+    expect(readable('#777777', stops)).toBe(first);
+    for (let shade = 0; shade < 300; shade += 1) {
+      readable(`#${shade.toString(16).padStart(6, '0')}`, stops);
+    }
+    expect(readable('#777777', stops)).toBe(first);
+    expect(contrast(first, stops[0] ?? '')).toBeGreaterThanOrEqual(4.5);
   });
 
   const faded = (pageBg: string, color: string, opacity: number) =>
@@ -319,6 +422,32 @@ describe('free badges, shapes and sparkles', () => {
     }
   });
 
+  it.each(['#000000', '#777777', '#0D1F2B', '#FFF9B0'])(
+    'keeps faded badge text readable on a %s page',
+    (pageBg) => {
+      const grounds = sectionPalette({ type: 'tema' }, pageBg, '#0E6E78').stops;
+      for (const color of ['#FFFFFF', '#777777', '#0E6E78']) {
+        for (const opacity of FREE_OPACITIES) {
+          const badge = withFree([element('selo', { color, opacity })]);
+          const style = styleOf(only(html([badge], { pageBg })));
+          const alpha = Number(style['--mb-free-opacity'] ?? '1');
+          const ink = style['--mb-free-ink'] ?? '';
+          for (const ground of grounds) {
+            expect(
+              contrast(mix(ground, ink, alpha), mix(ground, color, alpha)),
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    },
+  );
+
+  it('never shrinks badge text below 12 px', () => {
+    expect(ruleFor(".mb-free[data-kind='selo'] > .mb-free-body")).toContain(
+      'max(12px, 100cqw / 6)',
+    );
+  });
+
   it.each(FREE_SHAPES)('draws the %s shape', (shape) => {
     expect(only(drawn('forma', { shape }))).toContain(`data-shape="${shape}"`);
     expect(ruleFor(`.mb-free[data-shape='${shape}'] > .mb-free-body`)).not.toBe('');
@@ -406,6 +535,17 @@ describe('free element motion', () => {
   it('turns the rotation on the body, so entrances and hovers keep their transform', () => {
     expect(ruleFor('.mb-free-body')).toContain('transform: rotate(var(--mb-free-rot, 0deg))');
     expect(ruleFor('.mb-free')).not.toContain('transform');
+  });
+
+  it('shows every free element when printing', () => {
+    const print = mediaBlock('@media print {');
+    expect(print).toContain('.mb-free,');
+    expect(print).toContain('.mb-free-body');
+    expect(print).toContain('animation: none !important');
+  });
+
+  it('keeps the pointer-following hovers of section buttons off free buttons', () => {
+    expect(followSource).toContain("['data-hover-botoes', '.mb-inner .mb-button']");
   });
 });
 
