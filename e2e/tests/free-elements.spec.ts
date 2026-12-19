@@ -112,7 +112,9 @@ test('layers reorder overlapping elements and a rotated element keeps its box', 
   await createSite(page, 'Free layers', `e2e-free-layers-${run}`);
   await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
   await page.getByRole('tab', { name: ui('tabAdd') }).click();
-  const shape = page.getByRole('button', { name: ui('freeKindShape'), exact: true });
+  const shape = page
+    .locator('#left-panel')
+    .getByRole('button', { name: ui('freeKindShape'), exact: true });
   await shape.click();
   await shape.click();
   const shapes = page.locator('[data-free-id]');
