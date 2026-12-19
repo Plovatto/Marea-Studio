@@ -7,10 +7,25 @@ type FieldProps = Omit<ComponentProps<'input'>, 'id' | 'className'> & {
   hint?: string | undefined;
 };
 
-export function Field({ label, error, hint, ...input }: Readonly<FieldProps>) {
+export function Field({
+  label,
+  error,
+  hint,
+  'aria-describedby': describedBy,
+  ...input
+}: Readonly<FieldProps>) {
   return (
     <Labeled label={label} error={error} hint={hint}>
-      {(control) => <input {...input} {...control} className={inputStyle} />}
+      {(control) => (
+        <input
+          {...input}
+          {...control}
+          aria-describedby={
+            [describedBy, control['aria-describedby']].filter(Boolean).join(' ') || undefined
+          }
+          className={inputStyle}
+        />
+      )}
     </Labeled>
   );
 }

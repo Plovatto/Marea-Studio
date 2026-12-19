@@ -25,6 +25,8 @@ import {
 import { MoveButtons } from './move-buttons.tsx';
 import { PANEL } from './nav-fields.tsx';
 import { newSectionId } from './ops.ts';
+import { placeKey, type Change } from './part-place.ts';
+import { PartPosition, type Placing } from './part-position.tsx';
 import { PlanFields, type PlanActions } from './plan-fields.tsx';
 import { ShowParts } from './show-parts.tsx';
 import { arrowDelta } from './use-shortcuts.ts';
@@ -40,12 +42,13 @@ interface InspectorProps {
   onTab: (tab: string) => void;
   part: AnimationPart | undefined;
   onPart: (part: AnimationPart) => void;
-  change: (operation: (site: Site) => Site, editing?: string) => void;
+  change: Change;
   onDone: () => void;
   onClose: () => void;
   announce: (message: string) => void;
   flash: (message: string) => void;
   upload: UploadImage;
+  placing: Placing | undefined;
 }
 
 const itemName = (item: Item) => {
@@ -70,6 +73,7 @@ export function Inspector({
   announce,
   flash,
   upload,
+  placing,
 }: Readonly<InspectorProps>) {
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
@@ -205,6 +209,15 @@ export function Inspector({
       label: t(locale, 'navTabTexts'),
       content: (
         <div className={PANEL}>
+          {placing ? (
+            <PartPosition
+              key={placeKey(placing.target)}
+              locale={locale}
+              change={change}
+              announce={announce}
+              {...placing}
+            />
+          ) : null}
           {fields(section.content, form.content)}
           <BlockFields
             locale={locale}

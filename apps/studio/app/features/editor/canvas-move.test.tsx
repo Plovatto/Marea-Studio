@@ -36,11 +36,43 @@ const position = (element: HTMLElement) => ({
   y: element.style.getPropertyValue('--mb-dy'),
 });
 const AT_REST = { moved: false, x: '', y: '' };
+const SAID = (x: number, y: number) =>
+  `Horizontal ${String(x)} px, vertical ${String(y)} px, em medidas do computador`;
+const group = () => screen.queryByRole('group', { name: 'Posição: Título' });
+const place = () => within(found(group()));
+const arrow = (name: string) => place().getByRole('button', { name });
+const axis = (name: string) => place().getByRole<HTMLInputElement>('spinbutton', { name });
+const placeReset = () => screen.queryByRole('button', { name: 'Voltar ao lugar: Título' });
 
 async function pickTitle() {
   const user = open();
   await user.click(heading());
   return user;
+}
+
+function undoBack(...steps: ReturnType<typeof position>[]) {
+  for (const step of steps) {
+    fireEvent.click(undoButton());
+    expect(position(heading())).toEqual(step);
+  }
+  expect(undoButton()).toHaveProperty('disabled', true);
+}
+
+async function holdRight(presses: number) {
+  await pickTitle();
+  const title = heading();
+  for (let press = 0; press < presses; press += 1) {
+    fireEvent.keyDown(title, { key: 'ArrowRight', repeat: press > 0 });
+  }
+  return title;
+}
+
+async function typeX(text: string) {
+  const user = await pickTitle();
+  const x = axis('Horizontal (px)');
+  await user.clear(x);
+  await user.type(x, text);
+  return { user, x };
 }
 
 function drag(from: [number, number], to: [number, number], end = 'pointerUp') {
@@ -315,5 +347,190 @@ describe('back to the default place', () => {
     expect(announced()).toBe('Título voltou ao lugar.');
     fireEvent.click(undoButton());
     expect(position(heading())).toEqual({ moved: true, x: '40', y: '40' });
+  });
+});
+
+describe('placing a part with single clicks in the panel', () => {
+  it('shows the controls only for a movable part of the selected section', async () => {
+    const user = open();
+    expect(group()).toBeNull();
+
+    await user.click(heading());
+
+    const names = place()
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names).toEqual(['Para a esquerda', 'Para cima', 'Para baixo', 'Para a direita']);
+    expect([axis('Horizontal (px)').value, axis('Vertical (px)').value]).toEqual(['0', '0']);
+    const hint = document.getElementById(
+      arrow('Para baixo').getAttribute('aria-describedby') ?? '',
+    );
+    expect(hint?.textContent).toBe(
+      'Cada clique move 4 px; com Shift, 40 px. Medidas do computador.',
+    );
+    for (const name of ['Horizontal (px)', 'Vertical (px)']) {
+      expect(axis(name).getAttribute('aria-describedby')?.split(' ')).toContain(hint?.id);
+      expect(axis(name).hasAttribute('inputmode')).toBe(false);
+    }
+    expect(placeReset()).toBeNull();
+    await user.click(found(document.querySelector('[data-type="cta"] [data-field="button"] a')));
+    expect(screen.queryByRole('group', { name: /^Posição: / })).toBeNull();
+  });
+
+  it('moves 4 px per click and 40 px with Shift, one undo step and one announcement each', async () => {
+    await pickTitle();
+
+    fireEvent.click(arrow('Para a direita'));
+    expect(position(heading())).toEqual({ moved: true, x: '4', y: '0' });
+    expect(announced()).toBe(SAID(4, 0));
+    fireEvent.click(arrow('Para baixo'), { shiftKey: true });
+    expect(position(heading())).toEqual({ moved: true, x: '4', y: '40' });
+    expect(axis('Vertical (px)').value).toBe('40');
+    fireEvent.click(arrow('Para a esquerda'));
+    fireEvent.click(arrow('Para cima'));
+    expect(position(heading())).toEqual({ moved: true, x: '0', y: '36' });
+    expect(announced()).toBe(SAID(0, 36));
+
+    undoBack(
+      { moved: true, x: '0', y: '40' },
+      { moved: true, x: '4', y: '40' },
+      { moved: true, x: '4', y: '0' },
+      AT_REST,
+    );
+  });
+
+  it('keeps an out-of-range number in the field while typing and applies the limit on leaving', async () => {
+    const { user, x } = await typeX('5000');
+    expect(position(heading())).toEqual(AT_REST);
+    expect(x.value).toBe('5000');
+    await user.tab();
+    fireEvent.click(arrow('Para a direita'));
+    const y = axis('Vertical (px)');
+    await user.clear(y);
+    await user.type(y, '-5000');
+    await user.tab();
+
+    expect(position(heading())).toEqual({ moved: true, x: '60', y: '-100' });
+    expect([x.value, y.value]).toEqual(['60', '-100']);
+    expect(announced()).toBe(SAID(60, -100));
+    undoBack({ moved: true, x: '60', y: '0' }, AT_REST);
+  });
+
+  it('applies a typed number when the field is left or Enter is pressed, one undo step each', async () => {
+    const { user } = await typeX('-24');
+    expect(position(heading())).toEqual(AT_REST);
+    expect(announced()).toBe('Selecionado: Título.');
+    await user.tab();
+
+    expect(document.activeElement).toBe(axis('Vertical (px)'));
+    expect(position(heading())).toEqual({ moved: true, x: '-24', y: '0' });
+    expect(announced()).toBe(SAID(-24, 0));
+    await user.type(axis('Vertical (px)'), '{Backspace}12{Enter}');
+    expect(position(heading())).toEqual({ moved: true, x: '-24', y: '12' });
+    expect(announced()).toBe(SAID(-24, 12));
+    undoBack({ moved: true, x: '-24', y: '0' }, AT_REST);
+  });
+
+  it('ignores a number with decimals and shows the stored value again', async () => {
+    const { user, x } = await typeX('2.5');
+    expect(x.value).toBe('2.5');
+    await user.tab();
+
+    expect(position(heading())).toEqual(AT_REST);
+    expect(x.value).toBe('0');
+    expect(announced()).toBe('Selecionado: Título.');
+    expect(undoButton()).toHaveProperty('disabled', true);
+  });
+
+  it('resets from the panel in one undo step, keeping the focus in the panel', async () => {
+    const user = await pickTitle();
+    fireEvent.click(arrow('Para a direita'));
+
+    await user.click(found(placeReset()));
+
+    expect(position(heading())).toEqual(AT_REST);
+    expect(placeReset()).toBeNull();
+    expect(document.activeElement).toBe(axis('Horizontal (px)'));
+    expect(announced()).toBe('Título voltou ao lugar.');
+    fireEvent.click(undoButton());
+    expect(position(heading())).toEqual({ moved: true, x: '4', y: '0' });
+  });
+
+  it('uses the same limits as dragging on the tablet view', async () => {
+    const user = open();
+    await user.click(screen.getByRole('radio', { name: 'Tablet' }));
+    await user.click(heading());
+    drag([0, 0], [5000, 0]);
+    const dragged = position(heading()).x;
+    fireEvent.click(found(resetButton()));
+    const x = axis('Horizontal (px)');
+
+    await user.clear(x);
+    await user.type(x, '5000');
+    await user.tab();
+
+    expect(Number(dragged)).toBeGreaterThan(0);
+    expect(Number(dragged)).toBeLessThan(60);
+    expect(position(heading()).x).toBe(dragged);
+  });
+});
+
+describe('nudging the focused part with the arrow keys', () => {
+  it('moves the part, keeps a held key as one undo step and announces once on release', async () => {
+    const title = await holdRight(3);
+    expect(position(heading())).toEqual({ moved: true, x: '12', y: '0' });
+    expect(announced()).toBe('Selecionado: Título.');
+    fireEvent.keyUp(title, { key: 'ArrowRight' });
+
+    expect(announced()).toBe(SAID(12, 0));
+    expect(axis('Horizontal (px)').value).toBe('12');
+    fireEvent.click(undoButton());
+    expect(position(heading())).toEqual(AT_REST);
+    expect(undoButton()).toHaveProperty('disabled', true);
+  });
+
+  it('closes a held key when the focus leaves the page before the key is released', async () => {
+    const title = await holdRight(2);
+    fireEvent.focusOut(title);
+    expect(announced()).toBe(SAID(8, 0));
+    fireEvent.keyDown(title, { key: 'ArrowDown', repeat: true });
+    fireEvent.keyUp(document.body, { key: 'ArrowDown' });
+
+    expect(position(heading())).toEqual({ moved: true, x: '8', y: '4' });
+    undoBack({ moved: true, x: '8', y: '0' }, AT_REST);
+  });
+
+  it('makes each press its own undo step, goes 40 px with Shift and leaves other keys alone', async () => {
+    await pickTitle();
+    const title = heading();
+
+    fireEvent.keyDown(title, { key: 'ArrowLeft' });
+    fireEvent.keyUp(title, { key: 'ArrowLeft' });
+    fireEvent.keyDown(title, { key: 'ArrowDown', shiftKey: true });
+    fireEvent.keyUp(title, { key: 'ArrowDown' });
+    fireEvent.keyDown(title, { key: 'ArrowDown', ctrlKey: true });
+    fireEvent.keyDown(title, { key: 'ArrowUp', metaKey: true });
+    fireEvent.keyDown(title, { key: 'a' });
+
+    expect(position(heading())).toEqual({ moved: true, x: '-4', y: '40' });
+    fireEvent.click(undoButton());
+    expect(position(heading())).toEqual({ moved: true, x: '-4', y: '0' });
+  });
+
+  it('moves only the picked part of the selected section', async () => {
+    const user = await pickTitle();
+    const other = found(document.querySelector<HTMLElement>('[data-type="benefits"] .mb-title'));
+
+    expect(other.tabIndex).toBe(-1);
+    fireEvent.keyDown(other, { key: 'ArrowRight' });
+    expect(other.hasAttribute('data-moved')).toBe(false);
+    await user.click(found(document.querySelector('[data-type="cta"] [data-field="button"] a')));
+    const button = found(
+      document.querySelector<HTMLElement>('[data-type="cta"] [data-field="button"]'),
+    );
+    fireEvent.keyDown(button, { key: 'ArrowRight' });
+
+    expect(button.hasAttribute('data-moved')).toBe(false);
+    expect(undoButton()).toHaveProperty('disabled', true);
   });
 });

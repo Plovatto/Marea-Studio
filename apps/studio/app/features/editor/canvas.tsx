@@ -11,6 +11,7 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { animationPartOf, partsOf } from './animation.ts';
@@ -18,6 +19,7 @@ import { setHidden } from './items.ts';
 import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
 import { NAV_ID } from './nav-selection.ts';
 import {
+  activePart,
   closestPart,
   focusTarget,
   itemPosition,
@@ -69,6 +71,9 @@ interface CanvasProps {
   flash: (message: string) => void;
   onTab: (sectionId: string, tab: SectionTab, part?: AnimationPart) => void;
   onPick: (sectionId: string, tab: SectionTab, part: AnimationPart | undefined) => void;
+  frame: RefObject<HTMLDivElement | null>;
+  picked: PartRef | null;
+  onPicked: (ref: PartRef | null) => void;
 }
 
 export function Canvas({
@@ -85,18 +90,18 @@ export function Canvas({
   flash,
   onTab,
   onPick,
+  frame,
+  picked,
+  onPicked: setPicked,
 }: Readonly<CanvasProps>) {
   const root = useRef<HTMLDivElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
   const pointer = useRef(false);
   const takeFocus = useRef(false);
   const [available, setAvailable] = useState(900);
-  const [picked, setPicked] = useState<PartRef | null>(null);
   const [look, setLook] = useState<CSSProperties | null>(null);
   const zoom = frameZoom(device, available);
   const section = site.sections.find((entry) => entry.id === selectedId);
-  const part =
-    picked && section && !section.hidden && picked.sectionId === section.id ? picked : null;
+  const part = activePart(picked, section);
   const editing = part !== null && look !== null;
   const text = part ? partText(site, part) : undefined;
   const rule = part ? partRule(site, part) : undefined;
@@ -140,6 +145,7 @@ export function Canvas({
     nameOf,
     announce,
     change,
+    endEdit,
   });
 
   useEffect(() => {
@@ -314,7 +320,7 @@ export function Canvas({
     if (target.closest('[data-edit-ui]')) return;
     const element = closestPart(target);
     const ref = element ? readPart(element) : undefined;
-    if (!ref) return;
+    if (!ref || moving.nudge.onKeyDown(event, ref)) return;
     if (event.key === 'Enter' || event.key === 'F2') {
       event.preventDefault();
       act(ref);
@@ -343,6 +349,8 @@ export function Canvas({
       onClickCapture={pick}
       onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
+      onKeyUp={moving.nudge.onKeyUp}
+      onBlur={moving.nudge.onBlur}
       onFocusCapture={onFocus}
       className={`flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE}`}
     >

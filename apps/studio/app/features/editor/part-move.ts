@@ -7,7 +7,7 @@ export const ORIGIN: Offset = { x: 0, y: 0 };
 
 const GRID = 4;
 const SNAP = 10;
-const STEP = 4;
+export const STEP = 4;
 const BIG_STEP = 40;
 const DRAG_START = 3;
 
