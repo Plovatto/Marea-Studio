@@ -13,6 +13,7 @@
   "dependencies": {
     "@marea/ai": "workspace:*",
     "@marea/blocks": "workspace:*",
+    "@marea/crypto": "workspace:*",
     "@marea/db": "workspace:*",
     "@marea/email": "workspace:*",
     "@marea/http": "workspace:*",

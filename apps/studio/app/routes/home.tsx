@@ -7,6 +7,7 @@ import { RenameSite, sendRename } from '../features/rename/index.ts';
 import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
+import { showKeyInvite } from '../ai/key.server.ts';
 import { guarded } from '../auth/guard.server.ts';
 import { createFromForm, sitesOf } from '../sites/sites.server.ts';
 import type { Route } from './+types/home.ts';
@@ -18,6 +19,7 @@ const STATUS = { draft: 'statusDraft', published: 'statusPublished' } as const;
 export const loader = guarded('authenticated', async (_args: LoaderFunctionArgs, session) => ({
   email: session.user.email,
   sites: await sitesOf(session.user.id),
+  keyInvite: await showKeyInvite(session.user.id),
 }));
 
 export const action = guarded('authenticated', ({ request }: ActionFunctionArgs, session) =>
@@ -54,6 +56,20 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
           ))}
         </ul>
       )}
+      {loaderData.keyInvite ? (
+        <section className="grid gap-2 rounded-lg border border-line p-4">
+          <h2 className="font-display text-xl font-[560]">{t(locale, 'aiKeyInviteTitle')}</h2>
+          <p>{t(locale, 'aiKeyInviteText')}</p>
+          <Link to="/ia/chave" className="font-semibold underline">
+            {t(locale, 'aiKeyInviteConnect')}
+          </Link>
+          <Form method="post" action="/ia/convite" reloadDocument className="grid">
+            <Button type="submit" variant="secondary">
+              {t(locale, 'aiKeyInviteLater')}
+            </Button>
+          </Form>
+        </section>
+      ) : null}
       <CreateSiteForm state={actionData} />
       <p className="wrap-anywhere">{t(locale, 'signedInAs', { email: loaderData.email })}</p>
       <Form method="post" action="/sair" reloadDocument className="grid">
