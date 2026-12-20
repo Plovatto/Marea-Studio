@@ -14,6 +14,7 @@ import {
   type LayerMove,
 } from './free-ops.ts';
 import {
+  freeLayout,
   freePositionText,
   freeWidthText,
   lowestTop,
@@ -86,26 +87,38 @@ function useWarnings(
     safe: 0,
     layerWidth: width,
   });
+  const layout = freeLayout(element);
+  const { y } = element;
   useEffect(() => {
     const host = frame.current;
-    const measured = host ? measureFree(host, ref, width) : null;
-    const menu = host?.querySelector('header.mb-header');
-    const next: Warnings = {
-      below: measured !== null && measured.layerHeight > 0 && element.y > lowestTop(measured),
-      underMenu: Boolean(
-        measured &&
-        menu &&
-        overlaps(measured.element.getBoundingClientRect(), menu.getBoundingClientRect()),
-      ),
-      safe: measured?.safe ?? 0,
-      layerWidth: measured && measured.layerWidth > 0 ? measured.layerWidth : width,
+    const measure = () => {
+      const measured = host ? measureFree(host, ref, width) : null;
+      const menu = host?.querySelector('header.mb-header');
+      const next: Warnings = {
+        below: measured !== null && measured.layerHeight > 0 && y > lowestTop(measured),
+        underMenu: Boolean(
+          measured &&
+          menu &&
+          overlaps(measured.element.getBoundingClientRect(), menu.getBoundingClientRect()),
+        ),
+        safe: measured?.safe ?? 0,
+        layerWidth: measured && measured.layerWidth > 0 ? measured.layerWidth : width,
+      };
+      setWarnings((current) =>
+        (Object.keys(next) as (keyof Warnings)[]).every((key) => current[key] === next[key])
+          ? current
+          : next,
+      );
+      return measured;
     };
-    setWarnings((current) =>
-      (Object.keys(next) as (keyof Warnings)[]).every((key) => current[key] === next[key])
-        ? current
-        : next,
-    );
-  }, [frame, ref, element, width]);
+    const measured = measure();
+    if (!measured) return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(measured.element);
+    return () => {
+      observer.disconnect();
+    };
+  }, [frame, ref, layout, y, width]);
   return warnings;
 }
 

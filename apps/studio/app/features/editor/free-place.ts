@@ -1,6 +1,6 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
-import type { FreeRef, FreeSpot } from './free-ops.ts';
+import type { Free, FreeRef, FreeSpot } from './free-ops.ts';
 import { clamp } from './part-move.ts';
 import { stillRect } from './part-place.ts';
 
@@ -24,6 +24,10 @@ export interface FreeFrame extends FreeBounds {
   zoom: number;
   painted: { x: string; y: string; w: string };
 }
+
+const withoutText = (key: string, value: unknown) => (key === 'text' ? undefined : value);
+
+export const freeLayout = (element: Free | undefined) => JSON.stringify(element, withoutText);
 
 export const freeSelector = (ref: FreeRef) =>
   `section[id="${ref.sectionId}"] [data-free-id="${ref.id}"]`;
