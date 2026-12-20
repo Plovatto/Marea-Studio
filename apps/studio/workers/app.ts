@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { createWorker, requireEnv } from '@marea/worker-kit';
+import { refreshDailyQuota } from '../app/ai/credits.server.ts';
 import { syncHeldHosts } from '../app/sites/hosts.server.ts';
 import { parseEnv } from './env.ts';
 
@@ -14,6 +15,8 @@ const worker = createWorker(
 export default {
   ...requireEnv(() => parseEnv(env), worker),
   scheduled: (_controller: ScheduledController, _env: unknown, context: ExecutionContext) => {
-    context.waitUntil(syncHeldHosts(Date.now()));
+    const now = Date.now();
+    context.waitUntil(syncHeldHosts(now));
+    context.waitUntil(refreshDailyQuota(now));
   },
 };

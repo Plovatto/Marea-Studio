@@ -24,6 +24,7 @@ createRoot(root).render(
       send={(_site, rev) => Promise.resolve({ type: 'saved', rev: rev + 1 })}
       address="benchmark.plovatto.dev"
       publication="never"
+      aiUsage={{ used: 0, quota: 10 }}
       publish={() => Promise.resolve(refused)}
       unpublish={() => Promise.resolve(refused)}
       deleteSite={() => Promise.resolve(refused)}

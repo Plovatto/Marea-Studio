@@ -11,6 +11,7 @@
     "test": "vitest run --reporter=dot && vitest run --reporter=dot --config vitest.editor.config.ts"
   },
   "dependencies": {
+    "@marea/ai": "workspace:*",
     "@marea/blocks": "workspace:*",
     "@marea/db": "workspace:*",
     "@marea/email": "workspace:*",

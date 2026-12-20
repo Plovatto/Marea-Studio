@@ -1,3 +1,4 @@
+import { DEFAULT_POOL_CREDITS } from '@marea/ai';
 import { binding, envSchema, readEnv } from '@marea/worker-kit';
 import { z } from 'zod';
 
@@ -17,6 +18,12 @@ const schema = envSchema({
   TURNSTILE_SECRET_KEY: text,
   MAX_SITES_PER_OWNER: z.coerce.number().int().min(1).max(100).default(3),
   KV_DAILY_WRITE_LIMIT: z.coerce.number().int().min(1).max(999).default(800),
+  AI_DAILY_POOL_CREDITS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(10_000_000)
+    .default(DEFAULT_POOL_CREDITS),
   MASTER_ENCRYPTION_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
 });

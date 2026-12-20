@@ -8,6 +8,7 @@ import { useStore } from 'zustand';
 import { numberFormat } from '../../lib/number-format.ts';
 import { createSection } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
+import { AiMeter, type AiUsage } from './ai-meter.tsx';
 import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { roomForMare } from './background.ts';
@@ -98,6 +99,7 @@ export interface EditorProps {
   send: Send;
   address: string;
   publication: Publication;
+  aiUsage: AiUsage;
   publish: Publish;
   uiTheme: UiTheme | null;
   unpublish: Unpublish;
@@ -116,6 +118,7 @@ export function Editor(props: Readonly<EditorProps>) {
     send,
     address,
     publication,
+    aiUsage,
     publish,
     unpublish,
     deleteSite,
@@ -369,6 +372,7 @@ export function Editor(props: Readonly<EditorProps>) {
             >
               {t(locale, 'redo')}
             </Button>
+            <AiMeter locale={locale} usage={aiUsage} />
             <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
             <PublishControls
               locale={locale}

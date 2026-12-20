@@ -318,6 +318,9 @@ importers:
 
   apps/studio:
     dependencies:
+      '@marea/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@marea/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks

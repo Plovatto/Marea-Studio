@@ -12,7 +12,8 @@ export type DbErrorCode =
   | 'UNPUBLISH_TOO_SOON'
   | 'UNPUBLISH_DAILY_LIMIT'
   | 'DELETE_CONFIRMATION_MISMATCH'
-  | 'DELETE_DAILY_LIMIT';
+  | 'DELETE_DAILY_LIMIT'
+  | 'AI_QUOTA_REACHED';
 
 export class DbError extends Error {
   readonly code: DbErrorCode;
