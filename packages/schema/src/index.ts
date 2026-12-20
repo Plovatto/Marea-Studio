@@ -12,6 +12,7 @@ export {
   slugSchema,
 } from './address.ts';
 export {
+  animationValue as animationValueSchema,
   ANIMATION_PARTS,
   fitAnimation,
   ITEM_MOTION,
@@ -27,9 +28,12 @@ export {
 } from './animation.ts';
 export {
   color as colorSchema,
+  id as idSchema,
   imageKeysIn,
   imageName,
   imageTypeOf,
+  line as lineSchema,
+  paragraph as paragraphSchema,
   plainText,
   type TextRule,
 } from './fields.ts';
@@ -38,5 +42,7 @@ export * from './enums.ts';
 export * from './font-glyphs.ts';
 export { LIMITS } from './limits.ts';
 export { MOVABLE_PARTS, type Offset } from './offsets.ts';
-export { sectionSchema } from './section.ts';
+export { background as backgroundSchema, price as priceSchema, sectionSchema } from './section.ts';
 export { hasVisibleSection, ownsImageKeys, siteRulesHold, siteSchema, type Site } from './site.ts';
+export { STARTER_THEME, starterNav } from './starter.ts';
+export { theme as themeSchema } from './theme.ts';

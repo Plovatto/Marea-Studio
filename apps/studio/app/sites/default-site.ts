@@ -1,5 +1,12 @@
 import { createTranslator, templates, type Locale } from '@marea/i18n';
-import { LIMITS, presetAnimation, siteSchema, type Site } from '@marea/schema';
+import {
+  LIMITS,
+  presetAnimation,
+  siteSchema,
+  STARTER_THEME,
+  starterNav,
+  type Site,
+} from '@marea/schema';
 import { createSection } from '../lib/sections.ts';
 
 const t = createTranslator(templates);
@@ -11,39 +18,12 @@ export function defaultSite(name: string, locale: Locale): Site {
   return siteSchema.parse({
     schemaVersion: 1,
     meta: { title: name, description: '' },
-    theme: {
-      pageBg: '#FFFFFF',
-      accent: '#0E6E78',
-      accent2: '#FF7A3D',
-      fontHeading: 'Space Grotesk',
-      fontBody: 'Inter',
-      headingWeight: 600,
-      titleSize: 'm',
-      titleCase: 'normal',
-      radius: 14,
-      button: 'solido',
-      card: 'borda',
-      buttonSize: 'm',
-      buttonUpper: false,
-      buttonArrow: true,
-      energy: 50,
-    },
-    nav: {
-      brand: clip(name, LIMITS.brand),
-      button: { text: text('seePlans'), targetSectionId: 'pricing0001' },
-      links: [{ text: text('faqName'), targetSectionId: 'faq0000001' }],
-      layout: 'classico',
-      style: 'vidro',
-      size: 'm',
-      linkStyle: 'simples',
-      mobile: 'menu',
-      showButton: true,
-      sticky: true,
-      hideOnScroll: false,
-      social: [],
-      logo: { type: 'icone', icon: 'onda', size: 'm', font: 'titulos' },
-      announcement: { on: false, text: '', color: '#0E6E78', closable: true, marquee: false },
-    },
+    theme: STARTER_THEME,
+    nav: starterNav(
+      clip(name, LIMITS.brand),
+      { text: text('seePlans'), targetSectionId: 'pricing0001' },
+      [{ text: text('faqName'), targetSectionId: 'faq0000001' }],
+    ),
     sections: (
       [
         ['hero', 'hero000001'],
