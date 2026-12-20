@@ -17,7 +17,7 @@ import {
   sectionIn,
   siteOfSize,
 } from './tools-fixture.ts';
-import { applyToolCall, type ToolContext } from '../src/index.ts';
+import { applyToolCall, runTools, type ToolContext } from '../src/index.ts';
 
 const site = fixtureSite();
 const ids = (value: typeof site) => value.sections.map((section) => section.id);
@@ -228,6 +228,19 @@ describe('set_section_hidden', () => {
     [{ sectionId: MISSING_ID, hidden: true }, 'ai.tool_target_missing'],
   ] as const)('refuses %j', (args, code) => {
     expectRefused(site, 'set_section_hidden', args, code);
+  });
+
+  it('may hide every section of the page', () => {
+    const run = runTools(
+      { site, rev: 0 },
+      site.sections.map((section) => ({
+        name: 'set_section_hidden',
+        args: { sectionId: section.id, hidden: true },
+      })),
+      makeContext(),
+    );
+    expect(run.steps.every((step) => step.ok)).toBe(true);
+    expect(run.site.sections.every((section) => section.hidden)).toBe(true);
   });
 
   it('reports the refusal of a call without touching the site', () => {

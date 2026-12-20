@@ -111,7 +111,7 @@ const compareLabel = line(1, LIMITS.compareLabel);
 
 const compareImage = z.strictObject({ key: imageKey, alt: line(1, LIMITS.imageAlt) });
 
-export const price = z.discriminatedUnion('type', [
+const price = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('amount'),
     amount_minor: z.int().min(0).max(LIMITS.priceMinor),
@@ -148,6 +148,8 @@ const question = z.strictObject({
   question: line(1, LIMITS.question),
   answer: paragraph(1, LIMITS.answer),
 });
+
+export const itemSchemas = { titledItem, quoteItem, wheelPrize, tag, plan, question };
 
 function section<
   Type extends AnimatedType,

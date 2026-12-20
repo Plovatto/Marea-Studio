@@ -18,6 +18,12 @@ import {
 } from './tools-fixture.ts';
 
 const site = fixtureSite();
+
+interface Variant {
+  properties: Record<string, unknown>;
+  required: string[];
+  additionalProperties: boolean;
+}
 const hide = (hidden: boolean, sectionId = HERO) => ({
   name: 'set_section_hidden',
   args: { sectionId, hidden },
@@ -62,6 +68,18 @@ describe('the tool list', () => {
     }
   });
 
+  it('declares the limit of each item type and the required button text of a plan', () => {
+    const add = toolDeclarations().find((entry) => entry.name === 'add_item');
+    const properties = add?.parametersJsonSchema.properties as { item: { anyOf: Variant[] } };
+    const variants = properties.item.anyOf;
+    const tagVariant = variants.find((entry) => Object.keys(entry.properties).join() === 'text');
+    expect(tagVariant?.properties.text).toMatchObject({ maxLength: 24 });
+    const planVariant = variants.find((entry) => 'buttonText' in entry.properties);
+    expect(planVariant?.required).toEqual(['name', 'buttonText']);
+    expect(planVariant?.properties.features).toMatchObject({ maxItems: 12 });
+    expect(new Set(variants.map((entry) => entry.additionalProperties))).toEqual(new Set([false]));
+  });
+
   it('tells the model the text limits in JSON Schema terms', () => {
     const meta = toolDeclarations().find((entry) => entry.name === 'set_meta');
     const text = JSON.stringify(meta?.parametersJsonSchema);
@@ -95,6 +113,13 @@ describe('refusals', () => {
     });
   });
 
+  it('treat a __proto__ key from JSON as an unknown field', () => {
+    const args: unknown = JSON.parse('{"title":"x","__proto__":{"polluted":true}}');
+    expectRefused(site, 'set_meta', args, 'ai.tool_args_invalid');
+    expect(Object.hasOwn(Object.prototype, 'polluted')).toBe(false);
+    expect(apply(site, 'set_meta', args)).toMatchObject({ params: { paths: '?' } });
+  });
+
   it('leave the site untouched by reference and by value', () => {
     expectRefused(
       site,
@@ -121,10 +146,10 @@ describe('runTools', () => {
     expect(run.steps.map((step) => step.ok)).toEqual([true, true, true]);
     expect(run.site.meta).toEqual({ title: 'One', description: 'Two' });
     expect(sectionIn(run.site, HERO).hidden).toBe(true);
-    expect(run.rev).toBe(10);
+    expect(run.rev).toBe(8);
     expect(site).toEqual(before);
     const bases = run.steps.map((step) => (step.ok ? step.patch.baseRev : -1));
-    expect(bases).toEqual([7, 8, 9]);
+    expect(bases).toEqual([7, 7, 7]);
   });
 
   it('records a refused step, skips it and still runs the later steps', () => {
@@ -149,14 +174,15 @@ describe('runTools', () => {
     expect(run.steps.map((step) => step.name)).toEqual([
       'set_meta',
       'set_theme',
-      'nope',
+      'unknown',
       'set_section_hidden',
       'set_section_hidden',
     ]);
+    expect(JSON.stringify(run.steps)).not.toContain('nope');
     expect(run.site.meta.title).toBe('Kept');
     expect(run.site.theme).toEqual(site.theme);
     expect(sectionIn(run.site, HERO).hidden).toBe(true);
-    expect(run.rev).toBe(2);
+    expect(run.rev).toBe(1);
   });
 
   it('is one undo unit for the whole run', () => {
@@ -199,7 +225,7 @@ describe('runTools', () => {
       'ai.tool_limit',
       'ai.tool_limit',
     ]);
-    expect(run.rev).toBe(12);
+    expect(run.rev).toBe(1);
     expect(sectionIn(run.site, HERO).hidden).toBe(false);
   });
 
@@ -217,6 +243,15 @@ describe('commitPatch', () => {
     if (!result.ok) throw new Error('patch refused');
     return result.patch;
   };
+
+  it('keeps the parsed arguments, not the raw ones', () => {
+    const result = applyToolCall(
+      { site, rev: 0 },
+      { name: 'set_meta', args: { title: '  Padded  ' } },
+      makeContext(),
+    );
+    expect(result).toMatchObject({ ok: true, patch: { args: { title: 'Padded' } } });
+  });
 
   it('keeps the shape of one small patch', () => {
     expect(patch()).toMatchObject({

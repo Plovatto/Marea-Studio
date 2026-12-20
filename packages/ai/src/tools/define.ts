@@ -19,11 +19,13 @@ interface ToolSpec<Schema extends z.ZodObject> {
   apply(site: Site, args: z.output<Schema>, ctx: ToolContext): Attempt;
 }
 
+type Outcome = Exclude<Attempt, { candidate: unknown }> | { candidate: unknown; args: unknown };
+
 export interface Tool {
   name: string;
   description: string;
   args: z.ZodObject;
-  run(site: Site, raw: unknown, ctx: ToolContext): Attempt;
+  run(site: Site, raw: unknown, ctx: ToolContext): Outcome;
 }
 
 export function issuePaths(error: z.ZodError): string[] {
@@ -40,7 +42,10 @@ export function defineTool<Schema extends z.ZodObject>(spec: ToolSpec<Schema>): 
     args: spec.args,
     run(site, raw, ctx) {
       const parsed = spec.args.safeParse(raw);
-      if (parsed.success) return spec.apply(site, parsed.data, ctx);
+      if (parsed.success) {
+        const attempt = spec.apply(site, parsed.data, ctx);
+        return 'candidate' in attempt ? { ...attempt, args: parsed.data } : attempt;
+      }
       return { code: 'ai.tool_args_invalid', paths: issuePaths(parsed.error) };
     },
   };

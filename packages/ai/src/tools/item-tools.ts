@@ -1,22 +1,38 @@
-import { idSchema, LIMITS, lineSchema, paragraphSchema, PERIODS, priceSchema } from '@marea/schema';
+import { idSchema, itemSchemas } from '@marea/schema';
 import { z } from 'zod';
 import { definedOnly, defineTool, hasAnyValue, insertionIndex, withSection } from './define.ts';
 import type { Section } from './types.ts';
 
-const itemFields = z.strictObject({
-  title: lineSchema(1, LIMITS.title).optional(),
-  text: paragraphSchema(0, LIMITS.text).optional(),
-  author: lineSchema(0, LIMITS.signature).optional(),
-  question: lineSchema(1, LIMITS.question).optional(),
-  answer: paragraphSchema(1, LIMITS.answer).optional(),
-  prize: lineSchema(1, LIMITS.wheelPrize).optional(),
-  name: lineSchema(1, LIMITS.planName).optional(),
-  price: priceSchema.optional(),
-  period: z.enum(PERIODS).optional(),
-  features: z.array(lineSchema(1, LIMITS.planFeature)).max(LIMITS.planFeatures).optional(),
-  highlighted: z.boolean().optional(),
-  buttonText: lineSchema(1, LIMITS.buttonText).optional(),
+const { titledItem, quoteItem, wheelPrize, tag, plan, question } = itemSchemas;
+
+const planFields = z.strictObject({
+  name: plan.shape.name,
+  price: plan.shape.price.optional(),
+  period: plan.shape.period.optional(),
+  features: plan.shape.features.optional(),
+  highlighted: plan.shape.highlighted.optional(),
+  buttonText: plan.shape.button.shape.text,
 });
+
+const newItem = z.union([
+  titledItem.omit({ id: true }),
+  quoteItem.omit({ id: true }),
+  question.omit({ id: true }),
+  wheelPrize.omit({ id: true }),
+  tag.omit({ id: true }),
+  planFields,
+]);
+
+const itemChanges = z
+  .union([
+    titledItem.omit({ id: true }).partial(),
+    quoteItem.omit({ id: true }).partial(),
+    question.omit({ id: true }).partial(),
+    wheelPrize.omit({ id: true }).partial(),
+    tag.omit({ id: true }).partial(),
+    planFields.partial(),
+  ])
+  .refine(hasAnyValue, 'needs at least one field');
 
 const PLAN_DEFAULTS = {
   price: { type: 'on_request' },
@@ -30,21 +46,21 @@ const itemsOf = (section: Section): readonly { id: string }[] => section.items;
 const recordOf = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null ? { ...value } : {};
 
-function itemValues(fields: z.output<typeof itemFields>, previous: Record<string, unknown>) {
-  const { buttonText, ...rest } = fields;
+function itemValues(fields: object, previous: Record<string, unknown>) {
+  const { buttonText, ...rest } = recordOf(fields);
   const values = definedOnly(rest);
-  if (buttonText === undefined) return values;
+  if (typeof buttonText !== 'string') return values;
   return { ...values, button: { ...recordOf(previous.button), text: buttonText } };
 }
 
 export const addItem = defineTool({
   name: 'add_item',
   description:
-    'Add an item to a section that has a list (benefits, steps, plans, questions, cards, quotes, prizes or tags). Send the fields of that item type: title and text for benefits, steps and cards; name, price, period, features, highlighted and buttonText for plans; question and answer for questions; text and author for quotes; prize for wheel prizes; text for tags.',
+    'Add an item to a section that has a list. Send the fields of that item type: title and text for benefits, steps and cards; question and answer for questions; text and author for quotes; prize for wheel prizes; text for tags; name and buttonText (required) with optional price, period, features and highlighted for plans.',
   args: z.strictObject({
     sectionId: idSchema,
     afterItemId: idSchema.optional(),
-    item: itemFields,
+    item: newItem,
   }),
   apply: (site, { sectionId, afterItemId, item }, ctx) =>
     withSection(site, sectionId, (section) => {
@@ -60,11 +76,11 @@ export const addItem = defineTool({
 export const updateItem = defineTool({
   name: 'update_item',
   description:
-    'Change fields of one item of a section list. Send only the fields to change. Only one plan can be highlighted and all prices of a section share one currency.',
+    'Change fields of one item of a section list. Send only the fields to change, using the field names of that item type. Only one plan can be highlighted and all prices of a section share one currency.',
   args: z.strictObject({
     sectionId: idSchema,
     itemId: idSchema,
-    changes: itemFields.refine(hasAnyValue, 'needs at least one field'),
+    changes: itemChanges,
   }),
   apply: (site, { sectionId, itemId, changes }) =>
     withSection(site, sectionId, (section) => {

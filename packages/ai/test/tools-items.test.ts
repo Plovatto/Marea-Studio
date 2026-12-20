@@ -90,7 +90,12 @@ describe('add_item', () => {
   });
 
   it('refuses items in a section without a list', () => {
-    expectRefused(site, 'add_item', { sectionId: HERO, item: { title: 'x' } }, 'ai.tool_rejected');
+    expectRefused(
+      site,
+      'add_item',
+      { sectionId: HERO, item: { title: 'x', text: 'y' } },
+      'ai.tool_rejected',
+    );
   });
 
   it('refuses an item missing a required field', () => {
@@ -107,7 +112,7 @@ describe('add_item', () => {
       site,
       'add_item',
       { sectionId: BENEFITS, item: { title: 'x', answer: 'y' } },
-      'ai.tool_rejected',
+      'ai.tool_args_invalid',
     );
   });
 
@@ -131,7 +136,7 @@ describe('add_item', () => {
     expectRefused(
       site,
       'add_item',
-      { sectionId: BENEFITS, item: { title: 'x' }, class: 'wide' },
+      { sectionId: BENEFITS, item: { title: 'x', text: 'y' }, class: 'wide' },
       'ai.tool_args_invalid',
     );
   });
@@ -140,19 +145,19 @@ describe('add_item', () => {
     expectRefused(
       site,
       'add_item',
-      { sectionId: MISSING_ID, item: { title: 'x' } },
+      { sectionId: MISSING_ID, item: { title: 'x', text: 'y' } },
       'ai.tool_target_missing',
     );
     expectRefused(
       site,
       'add_item',
-      { sectionId: BENEFITS, afterItemId: MISSING_ID, item: { title: 'x' } },
+      { sectionId: BENEFITS, afterItemId: MISSING_ID, item: { title: 'x', text: 'y' } },
       'ai.tool_target_missing',
     );
     expectRefused(
       site,
       'add_item',
-      { sectionId: BENEFITS, afterItemId: 'ask00000001', item: { title: 'x' } },
+      { sectionId: BENEFITS, afterItemId: 'ask00000001', item: { title: 'x', text: 'y' } },
       'ai.tool_target_missing',
     );
   });
@@ -185,7 +190,7 @@ describe('plans', () => {
       site,
       'add_item',
       { sectionId: PRICING, item: { name: 'Team' } },
-      'ai.tool_rejected',
+      'ai.tool_args_invalid',
     );
   });
 

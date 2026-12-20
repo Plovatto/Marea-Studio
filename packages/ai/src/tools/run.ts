@@ -1,8 +1,11 @@
 import type { Site } from '@marea/schema';
-import { applyToolCall, refuse, type ApplyResult } from './apply.ts';
-import type { ToolCall, ToolContext, ToolState } from './types.ts';
+import { applyToolCall, commitPatch, refuse, type ApplyResult } from './apply.ts';
+import { findTool } from './registry.ts';
+import type { Patch, ToolCall, ToolContext, ToolState } from './types.ts';
 
 export const MAX_TOOL_CALLS = 12;
+
+const UNKNOWN_TOOL_NAME = 'unknown';
 
 export type Step = { name: string } & ApplyResult;
 
@@ -21,15 +24,21 @@ export function runTools(
   calls: readonly ToolCall[],
   ctx: ToolContext,
 ): RunResult {
-  let current = state;
+  let site = state.site;
+  let last: Patch | undefined;
   const steps: Step[] = [];
   for (const [index, call] of calls.entries()) {
     const result =
-      index < MAX_TOOL_CALLS ? applyToolCall(current, call, ctx) : refuse('ai.tool_limit');
-    if (result.ok) current = { site: result.patch.site, rev: current.rev + 1 };
-    steps.push({ name: call.name, ...result });
+      index < MAX_TOOL_CALLS
+        ? applyToolCall({ site, rev: state.rev }, call, ctx)
+        : refuse('ai.tool_limit');
+    if (result.ok) {
+      site = result.patch.site;
+      last = result.patch;
+    }
+    steps.push({ name: findTool(call.name)?.name ?? UNKNOWN_TOOL_NAME, ...result });
   }
-  const undoGroup =
-    current.site === state.site ? undefined : { before: state.site, after: current.site };
-  return { ...current, steps, undoGroup };
+  const saved = last && commitPatch(state, last);
+  if (!saved?.ok) return { site, rev: state.rev, steps, undoGroup: undefined };
+  return { site, rev: saved.rev, steps, undoGroup: { before: state.site, after: site } };
 }
