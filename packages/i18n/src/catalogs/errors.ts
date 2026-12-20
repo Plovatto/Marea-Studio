@@ -31,6 +31,13 @@ export const errors = defineCatalog({
         'As imagens deste site chegaram ao limite de {max} MB. Imagens que não estão na página nem no site publicado são apagadas depois de 1 dia.',
       'request.invalid': 'Pedido inválido. Recarregue a página e tente de novo.',
       'request.forbidden': 'Este pedido não foi permitido.',
+      'ai.exhausted':
+        'A IA chegou ao limite de hoje. Volte amanhã ou conecte sua chave do Gemini. Você pode continuar editando à mão.',
+      'ai.unavailable':
+        'A IA não respondeu agora. Tente de novo em instantes. Você pode continuar editando à mão.',
+      'ai.key_rejected':
+        'O Google recusou a sua chave do Gemini. Confira a chave ou conecte outra.',
+      'ai.blocked': 'A IA recusou este pedido. Tente escrever de outro jeito.',
       'error.unexpected': 'Algo deu errado. Tente de novo.',
       'name.invalid': 'Informe um nome com até 60 caracteres.',
       'slug.invalid':
@@ -77,6 +84,12 @@ export const errors = defineCatalog({
         "This site's images reached their limit of {max} MB. Images used neither on the page nor on the published site are deleted after a day.",
       'request.invalid': 'Invalid request. Reload the page and try again.',
       'request.forbidden': 'This request is not allowed.',
+      'ai.exhausted':
+        'The AI reached its limit for today. Come back tomorrow or connect your Gemini key. You can keep editing by hand.',
+      'ai.unavailable':
+        'The AI did not answer just now. Try again in a moment. You can keep editing by hand.',
+      'ai.key_rejected': 'Google refused your Gemini key. Check the key or connect another one.',
+      'ai.blocked': 'The AI refused this request. Try wording it another way.',
       'error.unexpected': 'Something went wrong. Try again.',
       'name.invalid': 'Enter a name with up to 60 characters.',
       'slug.invalid':
@@ -123,6 +136,12 @@ export const errors = defineCatalog({
         'Las imágenes de este sitio llegaron al límite de {max} MB. Las imágenes que no están en la página ni en el sitio publicado se borran después de un día.',
       'request.invalid': 'Solicitud no válida. Recarga la página e inténtalo de nuevo.',
       'request.forbidden': 'Esta solicitud no está permitida.',
+      'ai.exhausted':
+        'La IA llegó a su límite de hoy. Vuelve mañana o conecta tu clave de Gemini. Puedes seguir editando a mano.',
+      'ai.unavailable':
+        'La IA no respondió ahora. Inténtalo de nuevo en un momento. Puedes seguir editando a mano.',
+      'ai.key_rejected': 'Google rechazó tu clave de Gemini. Revisa la clave o conecta otra.',
+      'ai.blocked': 'La IA rechazó esta solicitud. Prueba a escribirla de otra forma.',
       'error.unexpected': 'Algo ha fallado. Inténtalo de nuevo.',
       'name.invalid': 'Escribe un nombre de hasta 60 caracteres.',
       'slug.invalid':
@@ -172,6 +191,13 @@ export const errors = defineCatalog({
         'Les images de ce site ont atteint leur limite de {max} Mo. Les images absentes de la page et du site publié sont supprimées après un jour.',
       'request.invalid': 'Demande non valide. Rechargez la page et réessayez.',
       'request.forbidden': "Cette demande n'est pas autorisée.",
+      'ai.exhausted':
+        "L'IA a atteint sa limite pour aujourd'hui. Revenez demain ou connectez votre clé Gemini. Vous pouvez continuer à modifier à la main.",
+      'ai.unavailable':
+        "L'IA n'a pas répondu pour l'instant. Réessayez dans un moment. Vous pouvez continuer à modifier à la main.",
+      'ai.key_rejected':
+        'Google a refusé votre clé Gemini. Vérifiez la clé ou connectez-en une autre.',
+      'ai.blocked': "L'IA a refusé cette demande. Essayez de la formuler autrement.",
       'error.unexpected': "Une erreur s'est produite. Réessayez.",
       'name.invalid': 'Saisissez un nom de 60 caractères maximum.',
       'slug.invalid':
@@ -227,6 +253,13 @@ export const errors = defineCatalog({
         'Die Bilder dieser Website haben ihr Limit von {max} MB erreicht. Bilder, die weder auf der Seite noch auf der veröffentlichten Website stehen, werden nach einem Tag gelöscht.',
       'request.invalid': 'Ungültige Anfrage. Laden Sie die Seite neu und versuchen Sie es erneut.',
       'request.forbidden': 'Diese Anfrage ist nicht erlaubt.',
+      'ai.exhausted':
+        'Die KI hat ihr Limit für heute erreicht. Kommen Sie morgen wieder oder verbinden Sie Ihren Gemini-Schlüssel. Sie können von Hand weiterbearbeiten.',
+      'ai.unavailable':
+        'Die KI hat gerade nicht geantwortet. Versuchen Sie es gleich noch einmal. Sie können von Hand weiterbearbeiten.',
+      'ai.key_rejected':
+        'Google hat Ihren Gemini-Schlüssel abgelehnt. Prüfen Sie den Schlüssel oder verbinden Sie einen anderen.',
+      'ai.blocked': 'Die KI hat diese Anfrage abgelehnt. Formulieren Sie sie anders.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
       'name.invalid': 'Geben Sie einen Namen mit höchstens 60 Zeichen ein.',
       'slug.invalid':
@@ -280,6 +313,13 @@ export const errors = defineCatalog({
         'Le immagini di questo sito hanno raggiunto il limite di {max} MB. Le immagini che non sono né nella pagina né nel sito pubblicato vengono eliminate dopo un giorno.',
       'request.invalid': 'Richiesta non valida. Ricarica la pagina e riprova.',
       'request.forbidden': 'Questa richiesta non è consentita.',
+      'ai.exhausted':
+        'L’IA ha raggiunto il limite di oggi. Torna domani o collega la tua chiave Gemini. Puoi continuare a modificare a mano.',
+      'ai.unavailable':
+        'L’IA non ha risposto adesso. Riprova tra un momento. Puoi continuare a modificare a mano.',
+      'ai.key_rejected':
+        'Google ha rifiutato la tua chiave Gemini. Controlla la chiave o collegane un’altra.',
+      'ai.blocked': 'L’IA ha rifiutato questa richiesta. Prova a scriverla in un altro modo.',
       'error.unexpected': 'Qualcosa è andato storto. Riprova.',
       'name.invalid': 'Inserisci un nome di massimo 60 caratteri.',
       'slug.invalid':
@@ -333,6 +373,13 @@ export const errors = defineCatalog({
         'De afbeeldingen van deze site hebben de limiet van {max} MB bereikt. Afbeeldingen die niet op de pagina of de gepubliceerde site staan, worden na een dag verwijderd.',
       'request.invalid': 'Ongeldige aanvraag. Laad de pagina opnieuw en probeer het nog eens.',
       'request.forbidden': 'Deze aanvraag is niet toegestaan.',
+      'ai.exhausted':
+        'De AI heeft de limiet van vandaag bereikt. Kom morgen terug of koppel je Gemini-sleutel. Je kunt met de hand verder bewerken.',
+      'ai.unavailable':
+        'De AI antwoordde nu niet. Probeer het zo opnieuw. Je kunt met de hand verder bewerken.',
+      'ai.key_rejected':
+        'Google heeft je Gemini-sleutel geweigerd. Controleer de sleutel of koppel een andere.',
+      'ai.blocked': 'De AI heeft dit verzoek geweigerd. Probeer het anders te formuleren.',
       'error.unexpected': 'Er ging iets mis. Probeer het opnieuw.',
       'name.invalid': 'Vul een naam van maximaal 60 tekens in.',
       'slug.invalid':
@@ -383,6 +430,12 @@ export const errors = defineCatalog({
         'Obrazy tej strony osiągnęły limit {max} MB. Obrazy, których nie ma na stronie ani w opublikowanej witrynie, są usuwane po jednym dniu.',
       'request.invalid': 'Nieprawidłowe żądanie. Odśwież stronę i spróbuj ponownie.',
       'request.forbidden': 'To żądanie nie jest dozwolone.',
+      'ai.exhausted':
+        'AI osiągnęła dzisiejszy limit. Wróć jutro lub połącz swój klucz Gemini. Możesz dalej edytować ręcznie.',
+      'ai.unavailable':
+        'AI teraz nie odpowiedziała. Spróbuj ponownie za chwilę. Możesz dalej edytować ręcznie.',
+      'ai.key_rejected': 'Google odrzucił Twój klucz Gemini. Sprawdź klucz lub połącz inny.',
+      'ai.blocked': 'AI odrzuciła tę prośbę. Spróbuj napisać ją inaczej.',
       'error.unexpected': 'Coś poszło nie tak. Spróbuj ponownie.',
       'name.invalid': 'Podaj nazwę do 60 znaków.',
       'slug.invalid':
@@ -431,6 +484,13 @@ export const errors = defineCatalog({
         'Bu sitenin görselleri {max} MB sınırına ulaştı. Ne sayfada ne de yayındaki sitede olan görseller bir gün sonra silinir.',
       'request.invalid': 'Geçersiz istek. Sayfayı yenileyip tekrar deneyin.',
       'request.forbidden': 'Bu isteğe izin verilmiyor.',
+      'ai.exhausted':
+        'Yapay zekâ bugünkü sınırına ulaştı. Yarın tekrar gelin veya Gemini anahtarınızı bağlayın. Elle düzenlemeye devam edebilirsiniz.',
+      'ai.unavailable':
+        'Yapay zekâ şu anda yanıt vermedi. Birazdan tekrar deneyin. Elle düzenlemeye devam edebilirsiniz.',
+      'ai.key_rejected':
+        'Google, Gemini anahtarınızı reddetti. Anahtarı kontrol edin veya başka birini bağlayın.',
+      'ai.blocked': 'Yapay zekâ bu isteği reddetti. Farklı bir şekilde yazmayı deneyin.',
       'error.unexpected': 'Bir sorun oluştu. Tekrar deneyin.',
       'name.invalid': 'En fazla 60 karakterlik bir ad girin.',
       'slug.invalid':
@@ -480,6 +540,13 @@ export const errors = defineCatalog({
         'このサイトの画像は上限の {max} MB に達しました。ページにも公開中のサイトにもない画像は 1 日後に削除されます。',
       'request.invalid': '無効なリクエストです。ページを再読み込みして、もう一度お試しください。',
       'request.forbidden': 'このリクエストは許可されていません。',
+      'ai.exhausted':
+        'AI は今日の上限に達しました。明日もう一度お試しいただくか、Gemini のキーを接続してください。手動での編集は続けられます。',
+      'ai.unavailable':
+        'AI が今は応答しませんでした。少ししてからもう一度お試しください。手動での編集は続けられます。',
+      'ai.key_rejected':
+        'Google が Gemini のキーを拒否しました。キーを確認するか、別のキーを接続してください。',
+      'ai.blocked': 'AI がこのリクエストを拒否しました。別の書き方でお試しください。',
       'error.unexpected': '問題が発生しました。もう一度お試しください。',
       'name.invalid': '60文字以内で名前を入力してください。',
       'slug.invalid':
@@ -527,6 +594,12 @@ export const errors = defineCatalog({
         '이 사이트의 이미지가 한도 {max}MB에 도달했습니다. 페이지와 게시된 사이트 어디에도 없는 이미지는 하루 뒤에 삭제됩니다.',
       'request.invalid': '잘못된 요청입니다. 페이지를 새로 고친 후 다시 시도하세요.',
       'request.forbidden': '허용되지 않는 요청입니다.',
+      'ai.exhausted':
+        'AI가 오늘 한도에 도달했습니다. 내일 다시 오시거나 Gemini 키를 연결하세요. 직접 편집은 계속할 수 있습니다.',
+      'ai.unavailable':
+        'AI가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요. 직접 편집은 계속할 수 있습니다.',
+      'ai.key_rejected': 'Google이 Gemini 키를 거부했습니다. 키를 확인하거나 다른 키를 연결하세요.',
+      'ai.blocked': 'AI가 이 요청을 거부했습니다. 다른 방식으로 작성해 보세요.',
       'error.unexpected': '문제가 발생했습니다. 다시 시도하세요.',
       'name.invalid': '60자 이내의 이름을 입력해 주세요.',
       'slug.invalid':
@@ -571,6 +644,11 @@ export const errors = defineCatalog({
         '此网站的图片已达上限 {max} MB。页面和已发布网站都未使用的图片会在一天后删除。',
       'request.invalid': '请求无效，请刷新页面后重试。',
       'request.forbidden': '不允许执行此请求。',
+      'ai.exhausted':
+        'AI 已达到今天的上限。请明天再来，或连接你的 Gemini 密钥。你可以继续手动编辑。',
+      'ai.unavailable': 'AI 暂时没有回应。请稍后再试。你可以继续手动编辑。',
+      'ai.key_rejected': 'Google 拒绝了你的 Gemini 密钥。请检查密钥或连接另一个。',
+      'ai.blocked': 'AI 拒绝了此请求。请换一种方式描述。',
       'error.unexpected': '出了点问题，请重试。',
       'name.invalid': '请输入不超过60个字符的名称。',
       'slug.invalid':

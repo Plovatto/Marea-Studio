@@ -37,6 +37,10 @@ export const ERROR_CODES = [
   'request.invalid',
   'request.forbidden',
   'error.unexpected',
+  'ai.exhausted',
+  'ai.unavailable',
+  'ai.key_rejected',
+  'ai.blocked',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
