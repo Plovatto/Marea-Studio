@@ -7,6 +7,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Added
 
 - AI core (`packages/ai`): the Gemini model chain moves to the next model on quota limits, outages and timeouts, keeps a model off until the daily reset once its daily quota runs out, runs whole-page work only on the strongest models, and has new translated messages for "back tomorrow", "try again", a refused key and a refused request. Not yet visible in the editor.
+- AI tools (`packages/ai`): a closed list of eleven page changes the AI can ask for (theme, page title and description, section texts, add, move and hide sections, add, change and remove list items, section background and animation). Each one is checked against the page rules before it is applied, is refused without touching the page when anything is off (unknown tool, unknown or out-of-range value, section, item or image that is not on this page, a rule such as one highlighted plan or the 30-section limit), applies only if the page did not change meanwhile, and a whole run of up to 12 changes is one undo step. Six new translated messages explain the refusals. Not yet visible in the editor.
 
 ### Changed
 

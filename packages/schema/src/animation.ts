@@ -27,6 +27,14 @@ export const PART_HOVERS = {
 
 const stagger = z.int().min(0).max(LIMITS.animationStagger);
 
+const ANY_HOVERS = [...new Set([...ITEM_HOVERS, ...BUTTON_HOVERS, ...MEDIA_HOVERS])];
+
+export const animationValue = z.strictObject({
+  ...timing,
+  hover: z.enum(ANY_HOVERS).optional(),
+  stagger: stagger.optional(),
+});
+
 const ITEM_SCHEMAS = {
   full: z.strictObject({ ...timing, hover: z.enum(ITEM_HOVERS), stagger }),
   sequence: z.strictObject({ ...timing, stagger }),

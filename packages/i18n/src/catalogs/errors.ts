@@ -38,6 +38,13 @@ export const errors = defineCatalog({
       'ai.key_rejected':
         'O Google recusou a sua chave do Gemini. Confira a chave ou conecte outra.',
       'ai.blocked': 'A IA recusou este pedido. Tente escrever de outro jeito.',
+      'ai.tool_unknown': 'A IA pediu uma ação que não existe. Nada foi alterado.',
+      'ai.tool_args_invalid': 'A IA enviou uma alteração com valores inválidos. Nada foi alterado.',
+      'ai.tool_target_missing': 'A IA apontou algo que não está nesta página. Nada foi alterado.',
+      'ai.tool_rejected': 'A alteração da IA quebraria uma regra da página e não foi aplicada.',
+      'ai.stale':
+        'A página mudou enquanto a IA trabalhava, então a alteração não foi aplicada. Tente de novo.',
+      'ai.tool_limit': 'A IA pediu alterações demais de uma vez. As extras não foram aplicadas.',
       'error.unexpected': 'Algo deu errado. Tente de novo.',
       'name.invalid': 'Informe um nome com até 60 caracteres.',
       'slug.invalid':
@@ -90,6 +97,15 @@ export const errors = defineCatalog({
         'The AI did not answer just now. Try again in a moment. You can keep editing by hand.',
       'ai.key_rejected': 'Google refused your Gemini key. Check the key or connect another one.',
       'ai.blocked': 'The AI refused this request. Try wording it another way.',
+      'ai.tool_unknown': 'The AI asked for an action that does not exist. Nothing was changed.',
+      'ai.tool_args_invalid': 'The AI sent a change with invalid values. Nothing was changed.',
+      'ai.tool_target_missing':
+        'The AI pointed to something that is not on this page. Nothing was changed.',
+      'ai.tool_rejected': 'The AI change would break a page rule, so it was not applied.',
+      'ai.stale':
+        'The page changed while the AI was working, so its change was not applied. Try again.',
+      'ai.tool_limit':
+        'The AI asked for too many changes at once. The extra ones were not applied.',
       'error.unexpected': 'Something went wrong. Try again.',
       'name.invalid': 'Enter a name with up to 60 characters.',
       'slug.invalid':
@@ -142,6 +158,13 @@ export const errors = defineCatalog({
         'La IA no respondió ahora. Inténtalo de nuevo en un momento. Puedes seguir editando a mano.',
       'ai.key_rejected': 'Google rechazó tu clave de Gemini. Revisa la clave o conecta otra.',
       'ai.blocked': 'La IA rechazó esta solicitud. Prueba a escribirla de otra forma.',
+      'ai.tool_unknown': 'La IA pidió una acción que no existe. No se cambió nada.',
+      'ai.tool_args_invalid': 'La IA envió un cambio con valores no válidos. No se cambió nada.',
+      'ai.tool_target_missing': 'La IA señaló algo que no está en esta página. No se cambió nada.',
+      'ai.tool_rejected': 'El cambio de la IA rompería una regla de la página y no se aplicó.',
+      'ai.stale':
+        'La página cambió mientras la IA trabajaba, así que el cambio no se aplicó. Inténtalo de nuevo.',
+      'ai.tool_limit': 'La IA pidió demasiados cambios a la vez. Los sobrantes no se aplicaron.',
       'error.unexpected': 'Algo ha fallado. Inténtalo de nuevo.',
       'name.invalid': 'Escribe un nombre de hasta 60 caracteres.',
       'slug.invalid':
@@ -198,6 +221,17 @@ export const errors = defineCatalog({
       'ai.key_rejected':
         'Google a refusé votre clé Gemini. Vérifiez la clé ou connectez-en une autre.',
       'ai.blocked': "L'IA a refusé cette demande. Essayez de la formuler autrement.",
+      'ai.tool_unknown': "L'IA a demandé une action qui n'existe pas. Rien n'a été modifié.",
+      'ai.tool_args_invalid':
+        "L'IA a envoyé une modification avec des valeurs invalides. Rien n'a été modifié.",
+      'ai.tool_target_missing':
+        "L'IA a désigné un élément absent de cette page. Rien n'a été modifié.",
+      'ai.tool_rejected':
+        "La modification de l'IA enfreindrait une règle de la page et n'a pas été appliquée.",
+      'ai.stale':
+        "La page a changé pendant que l'IA travaillait, la modification n'a donc pas été appliquée. Réessayez.",
+      'ai.tool_limit':
+        "L'IA a demandé trop de modifications à la fois. Les modifications en trop n'ont pas été appliquées.",
       'error.unexpected': "Une erreur s'est produite. Réessayez.",
       'name.invalid': 'Saisissez un nom de 60 caractères maximum.',
       'slug.invalid':
@@ -260,6 +294,18 @@ export const errors = defineCatalog({
       'ai.key_rejected':
         'Google hat Ihren Gemini-Schlüssel abgelehnt. Prüfen Sie den Schlüssel oder verbinden Sie einen anderen.',
       'ai.blocked': 'Die KI hat diese Anfrage abgelehnt. Formulieren Sie sie anders.',
+      'ai.tool_unknown':
+        'Die KI hat eine Aktion verlangt, die es nicht gibt. Es wurde nichts geändert.',
+      'ai.tool_args_invalid':
+        'Die KI hat eine Änderung mit ungültigen Werten gesendet. Es wurde nichts geändert.',
+      'ai.tool_target_missing':
+        'Die KI hat auf etwas verwiesen, das nicht auf dieser Seite ist. Es wurde nichts geändert.',
+      'ai.tool_rejected':
+        'Die Änderung der KI würde eine Seitenregel verletzen und wurde nicht angewendet.',
+      'ai.stale':
+        'Die Seite hat sich geändert, während die KI gearbeitet hat. Die Änderung wurde nicht angewendet. Versuchen Sie es erneut.',
+      'ai.tool_limit':
+        'Die KI hat zu viele Änderungen auf einmal verlangt. Die überzähligen wurden nicht angewendet.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
       'name.invalid': 'Geben Sie einen Namen mit höchstens 60 Zeichen ein.',
       'slug.invalid':
@@ -320,6 +366,18 @@ export const errors = defineCatalog({
       'ai.key_rejected':
         'Google ha rifiutato la tua chiave Gemini. Controlla la chiave o collegane un’altra.',
       'ai.blocked': 'L’IA ha rifiutato questa richiesta. Prova a scriverla in un altro modo.',
+      'ai.tool_unknown':
+        'L’IA ha richiesto un’azione che non esiste. Non è stato modificato nulla.',
+      'ai.tool_args_invalid':
+        'L’IA ha inviato una modifica con valori non validi. Non è stato modificato nulla.',
+      'ai.tool_target_missing':
+        'L’IA ha indicato qualcosa che non è in questa pagina. Non è stato modificato nulla.',
+      'ai.tool_rejected':
+        'La modifica dell’IA violerebbe una regola della pagina e non è stata applicata.',
+      'ai.stale':
+        'La pagina è cambiata mentre l’IA lavorava, quindi la modifica non è stata applicata. Riprova.',
+      'ai.tool_limit':
+        'L’IA ha richiesto troppe modifiche in una volta. Quelle in più non sono state applicate.',
       'error.unexpected': 'Qualcosa è andato storto. Riprova.',
       'name.invalid': 'Inserisci un nome di massimo 60 caratteri.',
       'slug.invalid':
@@ -380,6 +438,17 @@ export const errors = defineCatalog({
       'ai.key_rejected':
         'Google heeft je Gemini-sleutel geweigerd. Controleer de sleutel of koppel een andere.',
       'ai.blocked': 'De AI heeft dit verzoek geweigerd. Probeer het anders te formuleren.',
+      'ai.tool_unknown': 'De AI vroeg om een actie die niet bestaat. Er is niets gewijzigd.',
+      'ai.tool_args_invalid':
+        'De AI stuurde een wijziging met ongeldige waarden. Er is niets gewijzigd.',
+      'ai.tool_target_missing':
+        'De AI verwees naar iets dat niet op deze pagina staat. Er is niets gewijzigd.',
+      'ai.tool_rejected':
+        'De wijziging van de AI zou een paginaregel overtreden en is niet toegepast.',
+      'ai.stale':
+        'De pagina is veranderd terwijl de AI werkte, dus de wijziging is niet toegepast. Probeer het opnieuw.',
+      'ai.tool_limit':
+        'De AI vroeg te veel wijzigingen tegelijk. De extra wijzigingen zijn niet toegepast.',
       'error.unexpected': 'Er ging iets mis. Probeer het opnieuw.',
       'name.invalid': 'Vul een naam van maximaal 60 tekens in.',
       'slug.invalid':
@@ -436,6 +505,15 @@ export const errors = defineCatalog({
         'AI teraz nie odpowiedziała. Spróbuj ponownie za chwilę. Możesz dalej edytować ręcznie.',
       'ai.key_rejected': 'Google odrzucił Twój klucz Gemini. Sprawdź klucz lub połącz inny.',
       'ai.blocked': 'AI odrzuciła tę prośbę. Spróbuj napisać ją inaczej.',
+      'ai.tool_unknown': 'AI poprosiła o działanie, które nie istnieje. Nic nie zostało zmienione.',
+      'ai.tool_args_invalid':
+        'AI wysłała zmianę z nieprawidłowymi wartościami. Nic nie zostało zmienione.',
+      'ai.tool_target_missing':
+        'AI wskazała coś, czego nie ma na tej stronie. Nic nie zostało zmienione.',
+      'ai.tool_rejected': 'Zmiana AI naruszyłaby regułę strony, więc nie została zastosowana.',
+      'ai.stale':
+        'Strona zmieniła się, gdy AI pracowała, więc zmiana nie została zastosowana. Spróbuj ponownie.',
+      'ai.tool_limit': 'AI zażądała zbyt wielu zmian naraz. Nadmiarowe nie zostały zastosowane.',
       'error.unexpected': 'Coś poszło nie tak. Spróbuj ponownie.',
       'name.invalid': 'Podaj nazwę do 60 znaków.',
       'slug.invalid':
@@ -491,6 +569,16 @@ export const errors = defineCatalog({
       'ai.key_rejected':
         'Google, Gemini anahtarınızı reddetti. Anahtarı kontrol edin veya başka birini bağlayın.',
       'ai.blocked': 'Yapay zekâ bu isteği reddetti. Farklı bir şekilde yazmayı deneyin.',
+      'ai.tool_unknown': 'Yapay zekâ var olmayan bir işlem istedi. Hiçbir şey değiştirilmedi.',
+      'ai.tool_args_invalid':
+        'Yapay zekâ geçersiz değerler içeren bir değişiklik gönderdi. Hiçbir şey değiştirilmedi.',
+      'ai.tool_target_missing':
+        'Yapay zekâ bu sayfada olmayan bir şeye işaret etti. Hiçbir şey değiştirilmedi.',
+      'ai.tool_rejected': 'Yapay zekânın değişikliği bir sayfa kuralını bozacağı için uygulanmadı.',
+      'ai.stale':
+        'Yapay zekâ çalışırken sayfa değişti, bu yüzden değişiklik uygulanmadı. Tekrar deneyin.',
+      'ai.tool_limit':
+        'Yapay zekâ aynı anda çok fazla değişiklik istedi. Fazla olanlar uygulanmadı.',
       'error.unexpected': 'Bir sorun oluştu. Tekrar deneyin.',
       'name.invalid': 'En fazla 60 karakterlik bir ad girin.',
       'slug.invalid':
@@ -547,6 +635,13 @@ export const errors = defineCatalog({
       'ai.key_rejected':
         'Google が Gemini のキーを拒否しました。キーを確認するか、別のキーを接続してください。',
       'ai.blocked': 'AI がこのリクエストを拒否しました。別の書き方でお試しください。',
+      'ai.tool_unknown': 'AI が存在しない操作を要求しました。何も変更されていません。',
+      'ai.tool_args_invalid': 'AI が無効な値を含む変更を送信しました。何も変更されていません。',
+      'ai.tool_target_missing': 'AI がこのページにないものを指定しました。何も変更されていません。',
+      'ai.tool_rejected': 'AI の変更はページのルールに反するため、適用されませんでした。',
+      'ai.stale':
+        'AI の作業中にページが変更されたため、変更は適用されませんでした。もう一度お試しください。',
+      'ai.tool_limit': 'AI が一度に多すぎる変更を要求しました。超過分は適用されませんでした。',
       'error.unexpected': '問題が発生しました。もう一度お試しください。',
       'name.invalid': '60文字以内で名前を入力してください。',
       'slug.invalid':
@@ -600,6 +695,16 @@ export const errors = defineCatalog({
         'AI가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요. 직접 편집은 계속할 수 있습니다.',
       'ai.key_rejected': 'Google이 Gemini 키를 거부했습니다. 키를 확인하거나 다른 키를 연결하세요.',
       'ai.blocked': 'AI가 이 요청을 거부했습니다. 다른 방식으로 작성해 보세요.',
+      'ai.tool_unknown': 'AI가 존재하지 않는 작업을 요청했습니다. 아무것도 변경되지 않았습니다.',
+      'ai.tool_args_invalid':
+        'AI가 잘못된 값이 포함된 변경을 보냈습니다. 아무것도 변경되지 않았습니다.',
+      'ai.tool_target_missing':
+        'AI가 이 페이지에 없는 항목을 가리켰습니다. 아무것도 변경되지 않았습니다.',
+      'ai.tool_rejected': 'AI의 변경이 페이지 규칙을 위반하여 적용되지 않았습니다.',
+      'ai.stale':
+        'AI가 작업하는 동안 페이지가 바뀌어 변경이 적용되지 않았습니다. 다시 시도해 보세요.',
+      'ai.tool_limit':
+        'AI가 한 번에 너무 많은 변경을 요청했습니다. 초과한 변경은 적용되지 않았습니다.',
       'error.unexpected': '문제가 발생했습니다. 다시 시도하세요.',
       'name.invalid': '60자 이내의 이름을 입력해 주세요.',
       'slug.invalid':
@@ -649,6 +754,12 @@ export const errors = defineCatalog({
       'ai.unavailable': 'AI 暂时没有回应。请稍后再试。你可以继续手动编辑。',
       'ai.key_rejected': 'Google 拒绝了你的 Gemini 密钥。请检查密钥或连接另一个。',
       'ai.blocked': 'AI 拒绝了此请求。请换一种方式描述。',
+      'ai.tool_unknown': 'AI 请求了不存在的操作。未做任何更改。',
+      'ai.tool_args_invalid': 'AI 发送的更改包含无效的值。未做任何更改。',
+      'ai.tool_target_missing': 'AI 指向了此页面上不存在的内容。未做任何更改。',
+      'ai.tool_rejected': 'AI 的更改会违反页面规则，因此未应用。',
+      'ai.stale': 'AI 工作期间页面已发生变化，因此更改未应用。请重试。',
+      'ai.tool_limit': 'AI 一次请求了过多更改。多出的更改未应用。',
       'error.unexpected': '出了点问题，请重试。',
       'name.invalid': '请输入不超过60个字符的名称。',
       'slug.invalid':

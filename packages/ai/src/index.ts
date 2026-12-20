@@ -11,3 +11,23 @@ export type {
 export { MODEL_CHAINS, type ModelId, type TaskKind } from './models.ts';
 export { nextQuotaReset } from './reset.ts';
 export { kvExhaustionStore, type ExhaustionStore, type MarkerKv } from './store.ts';
+export { applyToolCall, commitPatch, type ApplyResult, type CommitResult } from './tools/apply.ts';
+export { toolDeclarations, TOOLS } from './tools/registry.ts';
+export {
+  MAX_TOOL_CALLS,
+  runTools,
+  type RunResult,
+  type Step,
+  type UndoGroup,
+} from './tools/run.ts';
+export type {
+  Patch,
+  Refusal,
+  Section,
+  SectionType,
+  ToolCall,
+  ToolContext,
+  ToolErrorCode,
+  ToolParams,
+  ToolState,
+} from './tools/types.ts';
