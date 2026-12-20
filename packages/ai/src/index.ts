@@ -1,4 +1,14 @@
 export { runChain, type ChainOptions, type ChainResult } from './chain.ts';
+export {
+  CREDIT_WEIGHTS,
+  creditActionSchema,
+  creditsFor,
+  dailyQuota,
+  DEFAULT_POOL_CREDITS,
+  QUOTA_MAXIMUM,
+  QUOTA_MINIMUM,
+  type CreditAction,
+} from './credits.ts';
 export { createGeminiCaller } from './gemini.ts';
 export type {
   Content,
@@ -9,7 +19,7 @@ export type {
   ToolDeclaration,
 } from './model.ts';
 export { MODEL_CHAINS, type ModelId, type TaskKind } from './models.ts';
-export { nextQuotaReset } from './reset.ts';
+export { nextQuotaReset, previousQuotaDay, quotaDay } from './reset.ts';
 export { kvExhaustionStore, type ExhaustionStore, type MarkerKv } from './store.ts';
 export { applyToolCall, commitPatch, type ApplyResult, type CommitResult } from './tools/apply.ts';
 export { toolDeclarations, TOOLS } from './tools/registry.ts';

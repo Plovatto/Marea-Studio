@@ -45,6 +45,9 @@ export const errors = defineCatalog({
       'ai.stale':
         'A página mudou enquanto a IA trabalhava, então a alteração não foi aplicada. Tente de novo.',
       'ai.tool_limit': 'A IA pediu alterações demais de uma vez. As extras não foram aplicadas.',
+      'ai.quota_reached':
+        'Seus créditos de IA de hoje acabaram. Volte amanhã ou continue editando à mão.',
+      'ai.request_conflict': 'Este pedido já foi feito com outra ação. Tente de novo.',
       'error.unexpected': 'Algo deu errado. Tente de novo.',
       'name.invalid': 'Informe um nome com até 60 caracteres.',
       'slug.invalid':
@@ -106,6 +109,9 @@ export const errors = defineCatalog({
         'The page changed while the AI was working, so its change was not applied. Try again.',
       'ai.tool_limit':
         'The AI asked for too many changes at once. The extra ones were not applied.',
+      'ai.quota_reached':
+        'You have used all your AI credits for today. Come back tomorrow or keep editing by hand.',
+      'ai.request_conflict': 'This request was already made with another action. Try again.',
       'error.unexpected': 'Something went wrong. Try again.',
       'name.invalid': 'Enter a name with up to 60 characters.',
       'slug.invalid':
@@ -165,6 +171,9 @@ export const errors = defineCatalog({
       'ai.stale':
         'La página cambió mientras la IA trabajaba, así que el cambio no se aplicó. Inténtalo de nuevo.',
       'ai.tool_limit': 'La IA pidió demasiados cambios a la vez. Los sobrantes no se aplicaron.',
+      'ai.quota_reached':
+        'Has usado todos tus créditos de IA de hoy. Vuelve mañana o sigue editando a mano.',
+      'ai.request_conflict': 'Esta solicitud ya se hizo con otra acción. Inténtalo de nuevo.',
       'error.unexpected': 'Algo ha fallado. Inténtalo de nuevo.',
       'name.invalid': 'Escribe un nombre de hasta 60 caracteres.',
       'slug.invalid':
@@ -232,6 +241,9 @@ export const errors = defineCatalog({
         "La page a changé pendant que l'IA travaillait, la modification n'a donc pas été appliquée. Réessayez.",
       'ai.tool_limit':
         "L'IA a demandé trop de modifications à la fois. Les modifications en trop n'ont pas été appliquées.",
+      'ai.quota_reached':
+        "Vous avez utilisé tous vos crédits d'IA du jour. Revenez demain ou continuez à modifier à la main.",
+      'ai.request_conflict': 'Cette demande a déjà été faite avec une autre action. Réessayez.',
       'error.unexpected': "Une erreur s'est produite. Réessayez.",
       'name.invalid': 'Saisissez un nom de 60 caractères maximum.',
       'slug.invalid':
@@ -306,6 +318,10 @@ export const errors = defineCatalog({
         'Die Seite hat sich geändert, während die KI gearbeitet hat. Die Änderung wurde nicht angewendet. Versuchen Sie es erneut.',
       'ai.tool_limit':
         'Die KI hat zu viele Änderungen auf einmal verlangt. Die überzähligen wurden nicht angewendet.',
+      'ai.quota_reached':
+        'Sie haben alle KI-Credits für heute verbraucht. Kommen Sie morgen wieder oder bearbeiten Sie weiter von Hand.',
+      'ai.request_conflict':
+        'Diese Anfrage wurde bereits mit einer anderen Aktion gestellt. Versuchen Sie es erneut.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
       'name.invalid': 'Geben Sie einen Namen mit höchstens 60 Zeichen ein.',
       'slug.invalid':
@@ -378,6 +394,9 @@ export const errors = defineCatalog({
         'La pagina è cambiata mentre l’IA lavorava, quindi la modifica non è stata applicata. Riprova.',
       'ai.tool_limit':
         'L’IA ha richiesto troppe modifiche in una volta. Quelle in più non sono state applicate.',
+      'ai.quota_reached':
+        'Hai usato tutti i crediti IA di oggi. Torna domani o continua a modificare a mano.',
+      'ai.request_conflict': 'Questa richiesta è già stata fatta con un’altra azione. Riprova.',
       'error.unexpected': 'Qualcosa è andato storto. Riprova.',
       'name.invalid': 'Inserisci un nome di massimo 60 caratteri.',
       'slug.invalid':
@@ -449,6 +468,9 @@ export const errors = defineCatalog({
         'De pagina is veranderd terwijl de AI werkte, dus de wijziging is niet toegepast. Probeer het opnieuw.',
       'ai.tool_limit':
         'De AI vroeg te veel wijzigingen tegelijk. De extra wijzigingen zijn niet toegepast.',
+      'ai.quota_reached':
+        'Je hebt al je AI-tegoeden van vandaag gebruikt. Kom morgen terug of bewerk verder met de hand.',
+      'ai.request_conflict': 'Dit verzoek is al gedaan met een andere actie. Probeer het opnieuw.',
       'error.unexpected': 'Er ging iets mis. Probeer het opnieuw.',
       'name.invalid': 'Vul een naam van maximaal 60 tekens in.',
       'slug.invalid':
@@ -514,6 +536,9 @@ export const errors = defineCatalog({
       'ai.stale':
         'Strona zmieniła się, gdy AI pracowała, więc zmiana nie została zastosowana. Spróbuj ponownie.',
       'ai.tool_limit': 'AI zażądała zbyt wielu zmian naraz. Nadmiarowe nie zostały zastosowane.',
+      'ai.quota_reached':
+        'Wykorzystano wszystkie kredyty AI na dziś. Wróć jutro lub edytuj dalej ręcznie.',
+      'ai.request_conflict': 'To żądanie zostało już wysłane z inną akcją. Spróbuj ponownie.',
       'error.unexpected': 'Coś poszło nie tak. Spróbuj ponownie.',
       'name.invalid': 'Podaj nazwę do 60 znaków.',
       'slug.invalid':
@@ -579,6 +604,9 @@ export const errors = defineCatalog({
         'Yapay zekâ çalışırken sayfa değişti, bu yüzden değişiklik uygulanmadı. Tekrar deneyin.',
       'ai.tool_limit':
         'Yapay zekâ aynı anda çok fazla değişiklik istedi. Fazla olanlar uygulanmadı.',
+      'ai.quota_reached':
+        'Bugünkü yapay zekâ kredilerinizin hepsini kullandınız. Yarın tekrar gelin veya elle düzenlemeye devam edin.',
+      'ai.request_conflict': 'Bu istek zaten başka bir işlemle yapıldı. Tekrar deneyin.',
       'error.unexpected': 'Bir sorun oluştu. Tekrar deneyin.',
       'name.invalid': 'En fazla 60 karakterlik bir ad girin.',
       'slug.invalid':
@@ -642,6 +670,10 @@ export const errors = defineCatalog({
       'ai.stale':
         'AI の作業中にページが変更されたため、変更は適用されませんでした。もう一度お試しください。',
       'ai.tool_limit': 'AI が一度に多すぎる変更を要求しました。超過分は適用されませんでした。',
+      'ai.quota_reached':
+        '本日の AI クレジットをすべて使い切りました。明日またお試しいただくか、手動で編集を続けてください。',
+      'ai.request_conflict':
+        'このリクエストは別の操作ですでに送信されています。もう一度お試しください。',
       'error.unexpected': '問題が発生しました。もう一度お試しください。',
       'name.invalid': '60文字以内で名前を入力してください。',
       'slug.invalid':
@@ -705,6 +737,9 @@ export const errors = defineCatalog({
         'AI가 작업하는 동안 페이지가 바뀌어 변경이 적용되지 않았습니다. 다시 시도해 보세요.',
       'ai.tool_limit':
         'AI가 한 번에 너무 많은 변경을 요청했습니다. 초과한 변경은 적용되지 않았습니다.',
+      'ai.quota_reached':
+        '오늘의 AI 크레딧을 모두 사용했습니다. 내일 다시 오거나 직접 계속 편집하세요.',
+      'ai.request_conflict': '이 요청은 이미 다른 작업으로 전송되었습니다. 다시 시도하세요.',
       'error.unexpected': '문제가 발생했습니다. 다시 시도하세요.',
       'name.invalid': '60자 이내의 이름을 입력해 주세요.',
       'slug.invalid':
@@ -760,6 +795,8 @@ export const errors = defineCatalog({
       'ai.tool_rejected': 'AI 的更改会违反页面规则，因此未应用。',
       'ai.stale': 'AI 工作期间页面已发生变化，因此更改未应用。请重试。',
       'ai.tool_limit': 'AI 一次请求了过多更改。多出的更改未应用。',
+      'ai.quota_reached': '今天的 AI 额度已用完。请明天再来，或继续手动编辑。',
+      'ai.request_conflict': '此请求已用其他操作提交过。请重试。',
       'error.unexpected': '出了点问题，请重试。',
       'name.invalid': '请输入不超过60个字符的名称。',
       'slug.invalid':

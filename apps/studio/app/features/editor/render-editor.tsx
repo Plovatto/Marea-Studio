@@ -107,6 +107,7 @@ const defaults: EditorProps = {
   send: () => Promise.resolve({ type: 'saved', rev: 2 }),
   address: 'loja.plovatto.dev',
   publication: 'never',
+  aiUsage: { used: 18, quota: 30 },
   publish: () => Promise.resolve({ type: 'published' }),
   uiTheme: null,
   unpublish: () => Promise.resolve({ type: 'unpublished' }),

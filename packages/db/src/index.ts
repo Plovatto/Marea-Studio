@@ -1,5 +1,12 @@
 export { openContext, type Context } from './context.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
+export {
+  consumeCredits,
+  countActiveUsers,
+  hasDailyQuota,
+  readCreditUsage,
+  saveDailyQuota,
+} from './repos/ai-credits.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
 export { findDraft, readDraft, revSchema, saveDraft } from './repos/drafts.ts';
 export {

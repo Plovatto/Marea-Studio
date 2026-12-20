@@ -57,6 +57,9 @@ export function useDatabase() {
     await applyD1Migrations(DB, TEST_MIGRATIONS);
     await DB.batch(
       [
+        'ai_ledger',
+        'ai_usage',
+        'ai_quota_config',
         'auth_limits',
         'kv_writes',
         'deleted_slugs',

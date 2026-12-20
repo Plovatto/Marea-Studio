@@ -58,6 +58,9 @@ export function useApp() {
     await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
     await DB.batch(
       [
+        'ai_ledger',
+        'ai_usage',
+        'ai_quota_config',
         'site_slugs',
         'site_versions',
         'site_drafts',

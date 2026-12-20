@@ -3,6 +3,7 @@ import type { ErrorCode } from '@marea/i18n';
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
+import { creditUsage } from '../ai/credits.server.ts';
 import { contextFor } from './context.server.ts';
 import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
@@ -21,7 +22,8 @@ export async function loadEditor(userId: string, rawSiteId: string | undefined) 
     const { id, name, slug } = await getSite(context, siteId);
     const { site, rev } = await readDraft(context, siteId);
     const publication = await publicationOf(context, id, site);
-    return { id, name, site, rev, address: addressOf(slug), publication };
+    const aiUsage = await creditUsage(context, Date.now());
+    return { id, name, site, rev, address: addressOf(slug), publication, aiUsage };
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND') {
       throw new Response(null, { status: 404 });

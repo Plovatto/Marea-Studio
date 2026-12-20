@@ -33,3 +33,19 @@ export function nextQuotaReset(now: number): number {
   const guess = nextMidnight - offsetAt(now);
   return nextMidnight - offsetAt(guess);
 }
+
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const isoDay = (at: number) => new Date(at).toISOString().slice(0, 10);
+
+export function quotaDay(now: number): string {
+  return isoDay(pacificWallClock(now));
+}
+
+export function previousQuotaDay(day: string): string {
+  const parsed = Date.parse(day);
+  if (!DAY_PATTERN.test(day) || Number.isNaN(parsed) || isoDay(parsed) !== day) {
+    throw new RangeError('invalid quota day');
+  }
+  return isoDay(parsed - DAY_MS);
+}
