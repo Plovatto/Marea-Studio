@@ -5,6 +5,7 @@ export type HttpClient = (url: string, init?: RequestInit) => Promise<Response>;
 export function createHttpClient(
   allowedHosts: readonly string[],
   fetcher: typeof fetch = (input, init) => fetch(input, init),
+  timeoutMs = TIMEOUT_MS,
 ): HttpClient {
   return async (url, init) => {
     const target = new URL(url);
@@ -15,10 +16,11 @@ export function createHttpClient(
       !target.password &&
       allowedHosts.includes(target.hostname);
     if (!allowed) throw new Error(`outbound host not allowed: ${target.hostname}`);
+    const timeout = AbortSignal.timeout(timeoutMs);
     return fetcher(target, {
       ...init,
       redirect: 'manual',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
   };
 }

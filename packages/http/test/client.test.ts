@@ -23,4 +23,31 @@ describe('outbound http client', () => {
   ])('rejects %s', async (url) => {
     await expect(request(url)).rejects.toThrow('not allowed');
   });
+
+  it('cuts a request at the client timeout', async () => {
+    const hanging = createHttpClient(
+      ['api.resend.com'],
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new Error('timed out'));
+          });
+        }),
+      5,
+    );
+
+    await expect(hanging('https://api.resend.com/')).rejects.toThrow('timed out');
+  });
+
+  it('also stops when the caller cancels', async () => {
+    const watching = vi.fn<typeof fetch>(() => Promise.resolve(new Response('ok')));
+    const controller = new AbortController();
+    controller.abort();
+
+    await createHttpClient(['api.resend.com'], watching)('https://api.resend.com/', {
+      signal: controller.signal,
+    });
+
+    expect(watching.mock.lastCall?.[1]?.signal?.aborted).toBe(true);
+  });
 });
