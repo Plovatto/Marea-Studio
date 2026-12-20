@@ -3,6 +3,7 @@ export { DbError, type DbErrorCode } from './errors.ts';
 export {
   consumeCredits,
   countActiveUsers,
+  hasDailyQuota,
   readCreditUsage,
   saveDailyQuota,
 } from './repos/ai-credits.ts';

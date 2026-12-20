@@ -9,7 +9,8 @@ CREATE TABLE `ai_ledger` (
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade,
 	CONSTRAINT "ai_ledger_credits_check" CHECK("ai_ledger"."credits" between 1 and 100),
 	CONSTRAINT "ai_ledger_request_check" CHECK(length("ai_ledger"."request_id") between 8 and 64),
-	CONSTRAINT "ai_ledger_action_check" CHECK(length("ai_ledger"."action") between 1 and 32)
+	CONSTRAINT "ai_ledger_action_check" CHECK("ai_ledger"."action" in ('create_page', 'adjust')),
+	CONSTRAINT "ai_ledger_day_check" CHECK("ai_ledger"."day" glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `ai_ledger_request_unique` ON `ai_ledger` (`user_id`,`request_id`);--> statement-breakpoint
@@ -34,3 +35,5 @@ CREATE TABLE `ai_usage` (
 	CONSTRAINT "ai_usage_credits_check" CHECK("ai_usage"."credits_used" >= 0),
 	CONSTRAINT "ai_usage_day_check" CHECK("ai_usage"."day" glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
 );
+--> statement-breakpoint
+CREATE INDEX `ai_usage_day_idx` ON `ai_usage` (`day`);

@@ -154,10 +154,11 @@ describe('the daily quota run', () => {
 });
 
 describe('spending credits', () => {
-  it('weighs a page creation at 10 and an adjustment at 1', async () => {
+  it('weighs a page creation at 10 and an adjustment at 1, up to the quota', async () => {
     at(NOON);
     await owner();
     const userId = await userIdOf('ana@example.com');
+    await seedUsers(400, YESTERDAY);
 
     expect(
       await spendCredits(userId, { requestId: 'request-001', action: 'create_page' }, NOON),
@@ -166,6 +167,24 @@ describe('spending credits', () => {
       spendCredits(userId, { requestId: 'request-002', action: 'adjust' }, NOON),
     ).resolves.toMatchObject({ ok: false, error: 'ai.quota_reached' });
     expect(await ledgerTotal(userId)).toBe(10);
+  });
+
+  it('works out the day on demand when nothing has run since the Pacific midnight', async () => {
+    at(NOON);
+    await owner();
+    const userId = await userIdOf('ana@example.com');
+    expect(await quotaRows()).toEqual([]);
+
+    const result = await spendCredits(
+      userId,
+      { requestId: 'request-001', action: 'create_page' },
+      NOON,
+    );
+
+    expect(result).toEqual({ ok: true, applied: true, used: 10, quota: QUOTA_MAXIMUM });
+    expect(await quotaRows()).toMatchObject([{ day: TODAY, computed_at: NOON }]);
+    await runCron();
+    expect(await quotaRows()).toHaveLength(1);
   });
 
   it('uses the quota of the day once it is computed, and answers a repeat once', async () => {
@@ -208,7 +227,7 @@ describe('spending credits', () => {
 
     expect(
       await spendCredits(userId, { requestId: 'request-001', action: 'create_page' }, NOON),
-    ).toEqual({ ok: false, error: 'request.invalid' });
+    ).toEqual({ ok: false, error: 'ai.request_conflict' });
     expect(await ledgerTotal(userId)).toBe(1);
   });
 });
@@ -230,13 +249,14 @@ describe('the meter in the editor', () => {
     expect(await creditUsage(contextFor(userId), NOON)).toEqual(loaded.aiUsage);
   });
 
-  it('starts at zero of the guaranteed minimum before the first run of the day', async () => {
+  it('works out the day on demand when the page opens before the first run of the day', async () => {
     at(NOON);
     const { id } = await owner();
 
     const loaded = await loadEditor(await userIdOf('ana@example.com'), id);
 
-    expect(loaded.aiUsage).toEqual({ used: 0, quota: QUOTA_MINIMUM });
+    expect(loaded.aiUsage).toEqual({ used: 0, quota: QUOTA_MAXIMUM });
+    expect(await quotaRows()).toHaveLength(1);
   });
 
   it('is not shown to another user: their site page is not found', async () => {
@@ -252,6 +272,6 @@ describe('the meter in the editor', () => {
 
     await expect(loadEditor(bia, id)).rejects.toMatchObject({ status: 404 });
     expect((await get(`/editar/${id}`, other.cookie)).status).toBe(404);
-    expect((await loadEditor(bia, other.id)).aiUsage).toEqual({ used: 0, quota: QUOTA_MINIMUM });
+    expect((await loadEditor(bia, other.id)).aiUsage).toEqual({ used: 0, quota: QUOTA_MAXIMUM });
   });
 });

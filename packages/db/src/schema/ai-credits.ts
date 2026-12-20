@@ -26,6 +26,7 @@ export const aiUsage = sqliteTable(
       'ai_usage_day_check',
       sql`${table.day} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
     ),
+    index('ai_usage_day_idx').on(table.day),
   ],
 );
 
@@ -47,7 +48,11 @@ export const aiLedger = sqliteTable(
     index('ai_ledger_day_idx').on(table.userId, table.day),
     check('ai_ledger_credits_check', sql`${table.credits} between 1 and 100`),
     check('ai_ledger_request_check', sql`length(${table.requestId}) between 8 and 64`),
-    check('ai_ledger_action_check', sql`length(${table.action}) between 1 and 32`),
+    check('ai_ledger_action_check', sql`${table.action} in ('create_page', 'adjust')`),
+    check(
+      'ai_ledger_day_check',
+      sql`${table.day} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
+    ),
   ],
 );
 

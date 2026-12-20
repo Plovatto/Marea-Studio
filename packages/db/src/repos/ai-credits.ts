@@ -5,10 +5,15 @@ import { batch, type Context } from '../context.ts';
 import { DbError } from '../errors.ts';
 import { aiLedger, aiQuotaConfig, aiUsage } from '../schema/index.ts';
 
+const isRealDay = (day: string) => {
+  const parsed = Date.parse(day);
+  return !Number.isNaN(parsed) && new Date(parsed).toISOString().slice(0, 10) === day;
+};
+
 const dayKey = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((day) => new Date(Date.parse(day)).toISOString().slice(0, 10) === day);
+  .refine(isRealDay);
 
 const quotaValue = z.int().min(1).max(1000);
 
@@ -71,6 +76,15 @@ export async function consumeCredits(context: Context, input: z.input<typeof con
   if (!entry) throw new DbError('AI_QUOTA_REACHED');
   if (entry.action !== action || entry.credits !== credits) throw new DbError('CONFLICT');
   return { applied, ...(await readCreditUsage(context, { day: entry.day, fallbackQuota })) };
+}
+
+export async function hasDailyQuota(d1: D1Database, day: string) {
+  const row = await drizzle(d1)
+    .select({ day: aiQuotaConfig.day })
+    .from(aiQuotaConfig)
+    .where(eq(aiQuotaConfig.day, dayKey.parse(day)))
+    .get();
+  return row !== undefined;
 }
 
 export async function countActiveUsers(d1: D1Database, day: string) {

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "eb6b2533-649c-4a02-9a83-64407ce14c93",
+  "id": "cbac26cb-3756-49de-9db4-5b0558944019",
   "prevId": "765ed84c-0da7-4b6b-a692-36ff56b4072d",
   "tables": {
     "ai_ledger": {
@@ -103,7 +103,11 @@
         },
         "ai_ledger_action_check": {
           "name": "ai_ledger_action_check",
-          "value": "length(\"ai_ledger\".\"action\") between 1 and 32"
+          "value": "\"ai_ledger\".\"action\" in ('create_page', 'adjust')"
+        },
+        "ai_ledger_day_check": {
+          "name": "ai_ledger_day_check",
+          "value": "\"ai_ledger\".\"day\" glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"
         }
       }
     },
@@ -190,7 +194,15 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "ai_usage_day_idx": {
+          "name": "ai_usage_day_idx",
+          "columns": [
+            "day"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "ai_usage_user_id_user_id_fk": {
           "name": "ai_usage_user_id_user_id_fk",

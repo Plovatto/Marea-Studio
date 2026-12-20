@@ -48,6 +48,7 @@ export const ERROR_CODES = [
   'ai.stale',
   'ai.tool_limit',
   'ai.quota_reached',
+  'ai.request_conflict',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -10,6 +10,7 @@ import {
   consumeCredits,
   countActiveUsers,
   DbError,
+  hasDailyQuota,
   readCreditUsage,
   saveDailyQuota,
   type Context,
@@ -23,14 +24,31 @@ const spendSchema = z.strictObject({
   action: creditActionSchema,
 });
 
-export const creditUsage = (context: Context, now: number) =>
-  readCreditUsage(context, { day: quotaDay(now), fallbackQuota: QUOTA_MINIMUM });
+export async function refreshDailyQuota(now: number) {
+  const { DB, AI_DAILY_POOL_CREDITS: poolCredits } = appEnv();
+  const day = quotaDay(now);
+  if (await hasDailyQuota(DB, day)) return false;
+  const activeUsers = await countActiveUsers(DB, previousQuotaDay(day));
+  return saveDailyQuota(DB, {
+    day,
+    poolCredits,
+    activeUsers,
+    quotaPerUser: dailyQuota({ pool: poolCredits, activeUsers }),
+    computedAt: now,
+  });
+}
+
+export async function creditUsage(context: Context, now: number) {
+  await refreshDailyQuota(now);
+  return readCreditUsage(context, { day: quotaDay(now), fallbackQuota: QUOTA_MINIMUM });
+}
 
 export async function spendCredits(userId: string, input: unknown, now: number) {
   const parsed = spendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: 'request.invalid' } as const;
   const { requestId, action } = parsed.data;
   try {
+    await refreshDailyQuota(now);
     const result = await consumeCredits(contextFor(userId), {
       day: quotaDay(now),
       requestId,
@@ -44,21 +62,8 @@ export async function spendCredits(userId: string, input: unknown, now: number) 
       return { ok: false, error: 'ai.quota_reached' } as const;
     }
     if (error instanceof DbError && error.code === 'CONFLICT') {
-      return { ok: false, error: 'request.invalid' } as const;
+      return { ok: false, error: 'ai.request_conflict' } as const;
     }
     throw error;
   }
-}
-
-export async function refreshDailyQuota(now: number) {
-  const { DB, AI_DAILY_POOL_CREDITS: poolCredits } = appEnv();
-  const day = quotaDay(now);
-  const activeUsers = await countActiveUsers(DB, previousQuotaDay(day));
-  return saveDailyQuota(DB, {
-    day,
-    poolCredits,
-    activeUsers,
-    quotaPerUser: dailyQuota({ pool: poolCredits, activeUsers }),
-    computedAt: now,
-  });
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { ZodError } from 'zod';
 import {
   consumeCredits,
   countActiveUsers,
+  hasDailyQuota,
   readCreditUsage,
   saveDailyQuota,
   type Context,
@@ -234,6 +236,14 @@ describe('the daily quota', () => {
     expect(await saveQuota(NEXT, 12)).toBe(true);
   });
 
+  it('tells whether the day is already worked out', async () => {
+    expect(await hasDailyQuota(DB, DAY)).toBe(false);
+    await saveQuota(DAY, 30);
+
+    expect(await hasDailyQuota(DB, DAY)).toBe(true);
+    expect(await hasDailyQuota(DB, NEXT)).toBe(false);
+  });
+
   it('applies once when two runs save the same day together', async () => {
     const saved = await Promise.all([saveQuota(DAY, 30), saveQuota(DAY, 30), saveQuota(DAY, 30)]);
 
@@ -300,6 +310,17 @@ describe('what is refused', () => {
     ).rejects.toThrow();
   });
 
+  it.each(['2026-13-01', '2026-02-30', '2026-00-10'])(
+    'reports the impossible day %s as a validation issue',
+    async (day) => {
+      await expect(consumeCredits(ana(), { ...valid, day })).rejects.toBeInstanceOf(ZodError);
+      await expect(readCreditUsage(ana(), { day, fallbackQuota: 10 })).rejects.toBeInstanceOf(
+        ZodError,
+      );
+      await expect(hasDailyQuota(DB, day)).rejects.toBeInstanceOf(ZodError);
+    },
+  );
+
   it('is stopped by the database even when the code is skipped', async () => {
     await expect(
       exec('insert into ai_usage (user_id, day, credits_used) values (?, ?, ?)', 'ana', DAY, -1),
@@ -317,5 +338,16 @@ describe('what is refused', () => {
         0,
       ),
     ).rejects.toThrow();
+    const ledger = (day: string, action: string) =>
+      exec(
+        'insert into ai_ledger (user_id, day, request_id, action, credits, created_at) values (?, ?, ?, ?, 1, 0)',
+        'ana',
+        day,
+        request(9),
+        action,
+      );
+    await expect(ledger(DAY, 'translate')).rejects.toThrow();
+    await expect(ledger('2026-1-1', 'adjust')).rejects.toThrow();
+    await expect(ledger(DAY, 'adjust')).resolves.toBeDefined();
   });
 });
