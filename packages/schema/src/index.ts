@@ -39,4 +39,4 @@ export * from './font-glyphs.ts';
 export { LIMITS } from './limits.ts';
 export { MOVABLE_PARTS, type Offset } from './offsets.ts';
 export { sectionSchema } from './section.ts';
-export { hasVisibleSection, ownsImageKeys, siteSchema, type Site } from './site.ts';
+export { hasVisibleSection, ownsImageKeys, siteRulesHold, siteSchema, type Site } from './site.ts';

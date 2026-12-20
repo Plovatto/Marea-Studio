@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { expectConflictNotice, found, open, openWithConflict } from './render-editor.tsx';
 
@@ -118,7 +118,33 @@ describe('inspector', () => {
     await user.clear(title);
     await user.type(title, 'Por que nós');
 
-    expect(within(screen.getByTestId('canvas')).getByText('Por que nós')).toBeTruthy();
+    await waitFor(() => {
+      expect(within(screen.getByTestId('canvas')).getByText('Por que nós')).toBeTruthy();
+    });
+  });
+
+  it('puts the typed text on the page as soon as the field is left', async () => {
+    const user = await select();
+    const title = found(panel().getAllByLabelText('Título')[0]) as HTMLInputElement;
+
+    await user.clear(title);
+    await user.type(title, 'Já');
+    await user.tab();
+
+    expect(within(screen.getByTestId('canvas')).getByText('Já')).toBeTruthy();
+    expect(title.value).toBe('Já');
+  });
+
+  it('keeps the whole typed text as one undo step', async () => {
+    const user = await select();
+    const title = found(panel().getAllByLabelText('Título')[0]) as HTMLInputElement;
+    const before = title.value;
+
+    await user.type(title, ' já');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+
+    expect(found(panel().getAllByLabelText('Título')[0])).toHaveProperty('value', before);
   });
 
   it('shows why a required field is invalid', async () => {

@@ -23,5 +23,14 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
   },
-  webServer: [devServer('studio', 5173, STUDIO_LOG), devServer('sites', 5174, SITES_LOG)],
+  webServer: [
+    devServer('studio', 5173, STUDIO_LOG),
+    devServer('sites', 5174, SITES_LOG),
+    {
+      command: 'pnpm --filter @marea/studio benchmark',
+      url: 'http://localhost:5175/perf/index.html',
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+  ],
 });

@@ -20,7 +20,7 @@ import {
   type FreeSpot,
   type LayerMove,
 } from './free-ops.ts';
-import { freeSelector, readFree, spotAt } from './free-place.ts';
+import { freeLayout, freeSelector, readFree, spotAt } from './free-place.ts';
 import { FreeTools, type FreeTyping } from './free-tools.tsx';
 import type { CloseResult } from './part-overlay.tsx';
 import type { Change } from './part-place.ts';
@@ -97,7 +97,7 @@ export function useFreeCanvas({
   const [typing, setTyping] = useState<FreeTyping | null>(null);
   const [drop, setDrop] = useState<{ id: string; box: Box } | null>(null);
   const edit = useFreeEdit({ frame, width, picked, locale, announce, change, endEdit });
-  const layout = [width, JSON.stringify(element)].join('|');
+  const layout = [width, freeLayout(element)].join('|');
   const resting = usePartBox(frame, picked ? freeSelector(picked) : null, width, layout);
   const box = edit.box ?? resting;
   const active = picked && element ? { ref: picked, element } : null;

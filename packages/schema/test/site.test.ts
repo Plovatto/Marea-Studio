@@ -9,7 +9,9 @@ import {
   MARE_RANGES,
   MARE_STYLES,
   MOVABLE_PARTS,
+  siteRulesHold,
   siteSchema,
+  type Site,
 } from '../src/index.ts';
 
 const REMOVE = Symbol('remove');
@@ -645,5 +647,102 @@ describe('image keys in a document', () => {
 
     expect(imageKeysIn(text)).toEqual([good, good.replace('abcdefghij', 'klmnopqrst')]);
     expect(imageKeysIn('{ not json')).toEqual([]);
+  });
+});
+
+describe('rules across sections', () => {
+  const ANIMATED = {
+    ...Object.fromEntries(Object.entries(MARE_RANGES).map(([key, range]) => [key, range.max])),
+    type: 'mare',
+    style: MARE_STYLES[1],
+    preset: MARE_PRESETS[1],
+    pointer: MARE_POINTERS[1],
+    background: '#101010',
+    colors: ['#202020', '#F0F0F0'],
+    overlay: 45,
+    parallax: true,
+    splash: false,
+  };
+  const spot = { x: 0, y: 0, w: 80, rot: 0, z: 0, opacity: 100 };
+  const star = (section: number, index: number) => ({
+    ...spot,
+    id: `star${String(section)}x${String(index).padStart(5, '0')}`,
+    kind: 'estrela',
+    spin: false,
+  });
+  const stars = (sections: number, each: number) =>
+    Array.from(
+      { length: sections },
+      (_, section) =>
+        [
+          `sections.${String(section)}.free`,
+          Array.from({ length: each }, (__, index) => star(section, index)),
+        ] as [string, unknown],
+    );
+  const animated = (count: number) =>
+    Array.from(
+      { length: count },
+      (_, index) => [`sections.${String(index)}.background`, ANIMATED] as [string, unknown],
+    );
+  const button = (target: string): [string, unknown] => [
+    `${HERO}.free`,
+    [
+      {
+        ...spot,
+        id: 'freebutton01',
+        kind: 'botao',
+        text: 'Ir',
+        size: 'm',
+        targetSectionId: target,
+      },
+    ],
+  ];
+  const cases: [string, [string, unknown][]][] = [
+    ['the example', []],
+    ['a repeated section id', [[`${HERO}.id`, 'benefits01']]],
+    ['a menu button to a missing section', [['nav.button.targetSectionId', 'missing0001']]],
+    ['a menu link to a missing section', [['nav.links.0.targetSectionId', 'missing0001']]],
+    [
+      'a plan button to a missing section',
+      [[`${PRICING}.items.1.button.targetSectionId`, 'missing0001']],
+    ],
+    ['a free button to an existing section', [button('pricing0001')]],
+    ['a free button to a missing section', [button('missing0001')]],
+    ['three animated backgrounds', animated(3)],
+    ['four animated backgrounds', animated(4)],
+    ['60 free elements on the page', stars(5, 12)],
+    [
+      '61 free elements on the page',
+      [
+        ...stars(5, 12),
+        ...stars(1, 1).map(([, value]) => [`${CTA}.free`, value] as [string, unknown]),
+      ],
+    ],
+    [
+      '31 sections',
+      [
+        ['nav.links', []],
+        ['nav.button.targetSectionId', REMOVE],
+        ['sections', items(31, heroSection as { id: string })],
+      ],
+    ],
+  ];
+
+  it.each(cases)('agrees with the full check for %s', (_, changes) => {
+    expect(siteRulesHold(siteWith(...changes) as Site)).toBe(accepts(...changes));
+  });
+
+  it('refuses what breaks a rule across sections', () => {
+    const refused = cases.filter(([, changes]) => !siteRulesHold(siteWith(...changes) as Site));
+    expect(refused.map(([name]) => name)).toEqual([
+      'a repeated section id',
+      'a menu button to a missing section',
+      'a menu link to a missing section',
+      'a plan button to a missing section',
+      'a free button to a missing section',
+      'four animated backgrounds',
+      '61 free elements on the page',
+      '31 sections',
+    ]);
   });
 });

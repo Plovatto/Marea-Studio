@@ -3,7 +3,7 @@ import {
   FREE_HOVERS,
   freeForm,
   LIMITS,
-  siteSchema,
+  siteRulesHold,
   STILL_ANIMATION,
   type Animation,
   type FreeKind,
@@ -145,7 +145,7 @@ function editFree(
     ...section,
     free: update(section.free, section),
   }));
-  return next === site || siteSchema.safeParse(next).success ? next : site;
+  return next === site || siteRulesHold(next) ? next : site;
 }
 
 export const addFree = (site: Site, sectionId: string, element: Free) =>

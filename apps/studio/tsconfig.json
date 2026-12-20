@@ -11,6 +11,7 @@
     "app",
     "workers",
     "test",
+    "perf",
     "react-router.config.ts",
     "vite.config.ts",
     "vitest.config.ts",

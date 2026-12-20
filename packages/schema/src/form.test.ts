@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sectionForm } from './form.ts';
+import { freeForm, sectionForm } from './form.ts';
 import { LIMITS } from './limits.ts';
 
 const paths = (fields: readonly { path: readonly string[] }[]) =>
@@ -47,5 +47,13 @@ describe('sectionForm', () => {
     expect(sectionForm('faq').parts).toEqual(['titulo', 'texto', 'itens']);
     expect(sectionForm('pricing').parts).toEqual(['titulo', 'texto', 'itens', 'botoes']);
     expect(sectionForm('cta').parts).toEqual(['titulo', 'texto', 'botoes']);
+  });
+});
+
+describe('form reuse', () => {
+  it('builds each form once and hands the same one back', () => {
+    expect(sectionForm('hero')).toBe(sectionForm('hero'));
+    expect(sectionForm('faq')).not.toBe(sectionForm('hero'));
+    expect(freeForm('texto')).toBe(freeForm('texto'));
   });
 });

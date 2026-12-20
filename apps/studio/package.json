@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "react-router dev",
     "build": "react-router build",
+    "benchmark": "vite build --config perf/vite.config.ts && vite preview --config perf/vite.config.ts",
     "typegen": "react-router typegen",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --reporter=dot && vitest run --reporter=dot --config vitest.editor.config.ts"

@@ -94,9 +94,15 @@ interface SectionViewProps {
   freePicked: PickedFree | null;
 }
 
+const backdropOf = (section: Section | undefined) =>
+  section ? JSON.stringify(section.background) : '';
+
+const sameNext = (before: Section | undefined, after: Section | undefined) =>
+  before === after || backdropOf(before) === backdropOf(after);
+
 const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.section === after.section &&
-  before.next === after.next &&
+  sameNext(before.next, after.next) &&
   before.site.theme === after.site.theme &&
   before.links === after.links &&
   before.lang === after.lang &&
@@ -144,17 +150,41 @@ const SectionView = memo(function SectionView({
 const linkKey = (section: Section) =>
   `${section.id}:${section.type}:${section.hidden ? 'h' : 'v'}:${section.showOn}`;
 
+interface NavViewProps {
+  site: Site;
+  lang: Site['i18n']['main'];
+  links: string;
+  backdrops: string;
+}
+
+const sameNav = (before: NavViewProps, after: NavViewProps) =>
+  before.site.nav === after.site.nav &&
+  before.site.theme === after.site.theme &&
+  before.links === after.links &&
+  before.backdrops === after.backdrops &&
+  before.lang === after.lang;
+
+const NavView = memo(function NavView({ site, lang }: Readonly<NavViewProps>) {
+  return <SiteNav site={site} lang={lang} />;
+}, sameNav);
+
+const pageStyles = new WeakMap<Site['theme'], Variables>();
+
+function pageStyle(theme: Site['theme']): Variables {
+  const known = pageStyles.get(theme);
+  if (known) return known;
+  const page = pagePalette(theme.pageBg, theme.accent);
+  const style = { ...themeVariables(theme), background: page.background, color: page.fg };
+  pageStyles.set(theme, style);
+  return style;
+}
+
 export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: EditorView) {
   const { theme } = site;
   const sections = site.sections.filter((section) => !section.hidden);
-  const page = pagePalette(theme.pageBg, theme.accent);
-  const style: Variables = {
-    ...themeVariables(theme),
-    background: page.background,
-    color: page.fg,
-  };
   const blockSite: BlockSite = { theme, sections: site.sections };
   const links = site.sections.map(linkKey).join('|');
+  const lead = { pc: firstOn(site, 'pc'), cel: firstOn(site, 'cel') };
   return (
     <div
       className="mb-site"
@@ -166,9 +196,14 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
       data-nav-style={site.nav.style}
       data-nav-layout={site.nav.layout}
       data-nav-ann={announcementOn(site) || undefined}
-      style={style}
+      style={pageStyle(theme)}
     >
-      <SiteNav site={site} lang={lang} />
+      <NavView
+        site={site}
+        lang={lang}
+        links={links}
+        backdrops={`${backdropOf(lead.pc)}|${backdropOf(lead.cel)}`}
+      />
       {sections.map((section, index) => {
         const selected = editor?.selectedId === section.id;
         return (
@@ -179,10 +214,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
             site={blockSite}
             links={links}
             lang={lang}
-            lead={{
-              pc: firstOn(site, 'pc')?.id === section.id,
-              cel: firstOn(site, 'cel')?.id === section.id,
-            }}
+            lead={{ pc: lead.pc?.id === section.id, cel: lead.cel?.id === section.id }}
             editor={editor !== undefined}
             selected={selected}
             picked={selected ? editor.picked : null}

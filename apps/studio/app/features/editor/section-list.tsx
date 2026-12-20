@@ -1,7 +1,7 @@
 import { createTranslator, studio, templates, type Locale } from '@marea/i18n';
 import { LIMITS, type Site } from '@marea/schema';
 import { Button, Field, Select } from '@marea/ui';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   SECTION_NAME_KEYS,
   SECTION_TYPES,
@@ -74,7 +74,27 @@ function NameField({
   );
 }
 
-export function SectionList({ locale, sections, selectedId, actions }: Readonly<SectionListProps>) {
+const sameRows = (before: Site['sections'], after: Site['sections']) =>
+  before.length === after.length &&
+  before.every((section, index) => {
+    const other = after[index];
+    return (
+      section.id === other?.id && section.name === other.name && section.hidden === other.hidden
+    );
+  });
+
+const sameList = (before: SectionListProps, after: SectionListProps) =>
+  before.locale === after.locale &&
+  before.selectedId === after.selectedId &&
+  before.actions === after.actions &&
+  sameRows(before.sections, after.sections);
+
+export const SectionList = memo(function SectionList({
+  locale,
+  sections,
+  selectedId,
+  actions,
+}: Readonly<SectionListProps>) {
   const [dragged, setDragged] = useState<string | null>(null);
 
   return (
@@ -122,7 +142,7 @@ export function SectionList({ locale, sections, selectedId, actions }: Readonly<
                 if (dragged) actions.move(dragged, index);
                 setDragged(null);
               }}
-              className="grid gap-2 rounded-lg border border-line p-2"
+              className="grid gap-2 rounded-lg border border-line p-2 [contain-intrinsic-size:auto_104px] [content-visibility:auto]"
             >
               <button
                 type="button"
@@ -173,4 +193,4 @@ export function SectionList({ locale, sections, selectedId, actions }: Readonly<
       <AddSection locale={locale} sections={sections} actions={actions} />
     </div>
   );
-}
+}, sameList);

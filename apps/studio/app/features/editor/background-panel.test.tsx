@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorProps } from './editor.tsx';
-import { found, lightSystem, mare, open, site } from './render-editor.tsx';
+import { found, hideAll, lightSystem, mare, open, revealAll, site } from './render-editor.tsx';
 
 const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)).join(', ')})`;
@@ -677,6 +677,16 @@ describe('animated (Maré) background', () => {
 
     expect(mare.runs).toHaveLength(0);
     expect(found(layer()).style.getPropertyValue('--mb-mare-bg')).toBe('#01061A');
+  });
+
+  it('pauses the drawing while its section is off screen and plays it again on the way back', async () => {
+    await openMare();
+
+    act(hideAll);
+    expect(run().playing).toBe(false);
+
+    act(revealAll);
+    expect(run().playing).toBe(true);
   });
 
   it('does not touch the drawing while the section text is typed', async () => {

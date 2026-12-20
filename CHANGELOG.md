@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+
+- Typing in the editor is faster on a 30-section page: a key repaints only the section being edited (the menu, the other sections and the section list are kept), the page size check counts only the changed section, free-element edits check the rules across sections without re-reading every section, section forms and number formats are built once, sections and section-list rows off screen are not drawn and their animations pause, the animated background pauses off screen, and typing in a side-panel text field reaches the page right after the next frame (leaving the field applies it at once). A new end-to-end check types in a section heading, a side-panel field and a free text with the CPU four times slower, records the 50 ms goal at p95 and fails above a 90 ms regression bound.
+
 ### Fixed
 
 - The editor no longer scrolls sideways: the page grid stays as wide as the window instead of growing to the preview frame; the side panels keep their chosen width while the canvas has room for the whole preview frame and a scrollbar, and otherwise give way (the left panel keeps its width first, down to their minimums) so the canvas keeps at least 426 px; the panel width separators report, step and drag from the drawn width; the preview frame stays reachable from its left edge when it is wider than the canvas; the settings tab strip has the mockup's thin scrollbar; and option groups in the Appearance tab no longer cut off their chip rows or long font pair names.

@@ -15,7 +15,7 @@ import {
   type Plan,
 } from './items.ts';
 import { newSectionId } from './ops.ts';
-import { createEditorStore } from './store.ts';
+import { createEditorStore, siteBytes } from './store.ts';
 
 const site = defaultSite('Loja', 'pt-BR');
 
@@ -186,6 +186,37 @@ describe('editor history and size', () => {
     store.getState().change(() => huge);
 
     expect(store.getState()).toMatchObject({ site, full: true });
+  });
+
+  it('counts the page size byte for byte, with accents, emoji and no sections', () => {
+    const bytes = (value: object) => new TextEncoder().encode(JSON.stringify(value)).length;
+    const accented = setContent(site, hero, ['title'], 'Ação 🌊 você');
+    const empty = { ...site, sections: [] };
+
+    expect(siteBytes(site)).toBe(bytes(site));
+    expect(siteBytes(accented)).toBe(bytes(accented));
+    expect(siteBytes(accented)).toBe(siteBytes(accented));
+    expect(siteBytes(empty)).toBe(bytes(empty));
+  });
+
+  it('accepts a text that fills the page up to the limit and refuses one byte more', () => {
+    const unpadded = { ...site, pad: '' };
+    const fill = LIMITS.siteBytes - siteBytes(unpadded) - 2;
+    const tight = { ...site, pad: 'a'.repeat(fill) };
+    const store = createEditorStore(tight);
+
+    const reached = store
+      .getState()
+      .change((current) => setContent(current, hero, ['title'], `${title(current) ?? ''}ab`));
+    const reachedSize = siteBytes(store.getState().site);
+    const passed = store
+      .getState()
+      .change((current) => setContent(current, hero, ['title'], `${title(current) ?? ''}c`));
+
+    expect(reached).toBe(true);
+    expect(reachedSize).toBe(LIMITS.siteBytes);
+    expect(passed).toBe(false);
+    expect(store.getState().full).toBe(true);
   });
 });
 

@@ -5,6 +5,7 @@ import { Button } from '@marea/ui';
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
+import { numberFormat } from '../../lib/number-format.ts';
 import { createSection } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
@@ -47,6 +48,7 @@ import { createEditorStore } from './store.ts';
 import { Toast, useToast } from './toast.tsx';
 import { useAutosave } from './use-autosave.ts';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
+import { useStableHandlers } from './use-latest.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
 import {
@@ -205,7 +207,7 @@ export function Editor(props: Readonly<EditorProps>) {
     );
   };
 
-  const actions: SectionActions = {
+  const actions = useStableHandlers<SectionActions>({
     move,
     select,
     add: (type) => {
@@ -223,7 +225,7 @@ export function Editor(props: Readonly<EditorProps>) {
       change((current) => removeSection(current, id));
       if (id === selectedId) select(null);
     },
-  };
+  });
 
   useShortcuts({
     undo: () => {
@@ -343,9 +345,7 @@ export function Editor(props: Readonly<EditorProps>) {
           <div className="flex flex-[1_1_240px] flex-wrap items-center justify-center gap-2.5">
             <DeviceSwitch locale={locale} device={device} onChange={setDevice} />
             <span className="text-xs text-muted tabular-nums">
-              {new Intl.NumberFormat(locale, { style: 'percent' }).format(
-                Math.round(zoom * 100) / 100,
-              )}
+              {numberFormat(locale, { style: 'percent' }).format(Math.round(zoom * 100) / 100)}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">

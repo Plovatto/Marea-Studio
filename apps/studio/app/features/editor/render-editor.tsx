@@ -8,21 +8,21 @@ import { Editor } from './index.ts';
 
 export const site = defaultSite('Loja', 'pt-BR');
 
-const watched = new Set<() => void>();
+const watched = new Set<(shown: boolean) => void>();
 
 class FakeObserver {
   constructor(private readonly report: (entries: { isIntersecting: boolean }[]) => void) {}
 
   observe() {
-    watched.add(this.reveal);
+    watched.add(this.show);
   }
 
   disconnect() {
-    watched.delete(this.reveal);
+    watched.delete(this.show);
   }
 
-  private readonly reveal = () => {
-    this.report([{ isIntersecting: true }]);
+  private readonly show = (isIntersecting: boolean) => {
+    this.report([{ isIntersecting }]);
   };
 }
 
@@ -87,7 +87,11 @@ export function mockRects(rectOf: (element: Element) => DOMRect) {
 }
 
 export const revealAll = () => {
-  for (const reveal of watched) reveal();
+  for (const show of watched) show(true);
+};
+
+export const hideAll = () => {
+  for (const show of watched) show(false);
 };
 
 export function found<T extends Element>(element: T | null | undefined): T {
