@@ -427,6 +427,9 @@ importers:
       '@marea/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@marea/schema':
+        specifier: workspace:*
+        version: link:../schema
       zod:
         specifier: 'catalog:'
         version: 4.6.7

@@ -55,7 +55,7 @@ const mare = z.strictObject({
   overlay: z.literal(IMAGE_OVERLAYS),
 });
 
-const background = z.discriminatedUnion('type', [
+export const background = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('tema') }),
   z.strictObject({ type: z.literal('cor'), color }),
   z.strictObject({
@@ -148,6 +148,8 @@ const question = z.strictObject({
   question: line(1, LIMITS.question),
   answer: paragraph(1, LIMITS.answer),
 });
+
+export const itemSchemas = { titledItem, quoteItem, wheelPrize, tag, plan, question };
 
 function section<
   Type extends AnimatedType,
