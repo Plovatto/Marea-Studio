@@ -41,7 +41,7 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
     [loaderData.id],
   );
   if (!mounted) return null;
-  const { id, name, site, rev, address, publication, aiUsage } = loaderData;
+  const { id, name, site, rev, address, publication, aiUsage, aiKeyConnected } = loaderData;
   return (
     <MareLoader value={loadMare}>
       <Editor
@@ -55,6 +55,7 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
         address={address}
         publication={publication}
         aiUsage={aiUsage}
+        aiKeyConnected={aiKeyConnected}
         publish={sendPublish(`/editar/${id}/publicar`)}
         unpublish={sendUnpublish(`/editar/${id}/despublicar`)}
         deleteSite={sendDelete(`/editar/${id}/apagar`)}

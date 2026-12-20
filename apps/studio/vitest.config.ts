@@ -21,7 +21,7 @@ export default workerTestConfig(
         EMAIL_FROM: 'from@studio.test',
         TURNSTILE_SITE_KEY: 'test-site-key',
         TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
-        MASTER_ENCRYPTION_KEY: '',
+        MASTER_ENCRYPTION_KEY: 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=',
         GEMINI_API_KEY: '',
       },
     },

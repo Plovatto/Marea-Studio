@@ -100,6 +100,7 @@ export interface EditorProps {
   address: string;
   publication: Publication;
   aiUsage: AiUsage;
+  aiKeyConnected: boolean;
   publish: Publish;
   uiTheme: UiTheme | null;
   unpublish: Unpublish;
@@ -119,6 +120,7 @@ export function Editor(props: Readonly<EditorProps>) {
     address,
     publication,
     aiUsage,
+    aiKeyConnected,
     publish,
     unpublish,
     deleteSite,
@@ -372,7 +374,7 @@ export function Editor(props: Readonly<EditorProps>) {
             >
               {t(locale, 'redo')}
             </Button>
-            <AiMeter locale={locale} usage={aiUsage} />
+            <AiMeter locale={locale} usage={aiUsage} keyConnected={aiKeyConnected} />
             <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
             <PublishControls
               locale={locale}

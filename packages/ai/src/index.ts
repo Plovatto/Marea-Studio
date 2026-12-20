@@ -10,6 +10,13 @@ export {
   type CreditAction,
 } from './credits.ts';
 export { createGeminiCaller } from './gemini.ts';
+export {
+  checkGeminiKey,
+  geminiKeySchema,
+  KEY_TAIL_LENGTH,
+  keyTail,
+  type KeyCheck,
+} from './key-check.ts';
 export type {
   Content,
   ModelAnswer,

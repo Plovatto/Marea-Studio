@@ -58,6 +58,8 @@ export function useDatabase() {
     await DB.batch(
       [
         'ai_ledger',
+        'ai_user_key',
+        'ai_key_invite',
         'ai_usage',
         'ai_quota_config',
         'auth_limits',

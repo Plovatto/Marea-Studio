@@ -4,6 +4,7 @@ import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { creditUsage } from '../ai/credits.server.ts';
+import { keyStatus } from '../ai/key.server.ts';
 import { contextFor } from './context.server.ts';
 import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
@@ -22,8 +23,18 @@ export async function loadEditor(userId: string, rawSiteId: string | undefined) 
     const { id, name, slug } = await getSite(context, siteId);
     const { site, rev } = await readDraft(context, siteId);
     const publication = await publicationOf(context, id, site);
-    const aiUsage = await creditUsage(context, Date.now());
-    return { id, name, site, rev, address: addressOf(slug), publication, aiUsage };
+    const [aiUsage, key] = await Promise.all([creditUsage(context, Date.now()), keyStatus(userId)]);
+    const aiKeyConnected = key.connected;
+    return {
+      id,
+      name,
+      site,
+      rev,
+      address: addressOf(slug),
+      publication,
+      aiUsage,
+      aiKeyConnected,
+    };
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND') {
       throw new Response(null, { status: 404 });

@@ -7,6 +7,13 @@ export {
   readCreditUsage,
   saveDailyQuota,
 } from './repos/ai-credits.ts';
+export {
+  hasSeenKeyInvite,
+  markKeyInviteSeen,
+  readAiKey,
+  removeAiKey,
+  saveAiKey,
+} from './repos/ai-key.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
 export { findDraft, readDraft, revSchema, saveDraft } from './repos/drafts.ts';
 export {

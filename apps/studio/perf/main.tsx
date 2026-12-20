@@ -25,6 +25,7 @@ createRoot(root).render(
       address="benchmark.plovatto.dev"
       publication="never"
       aiUsage={{ used: 0, quota: 10 }}
+      aiKeyConnected={false}
       publish={() => Promise.resolve(refused)}
       unpublish={() => Promise.resolve(refused)}
       deleteSite={() => Promise.resolve(refused)}

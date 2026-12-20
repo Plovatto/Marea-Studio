@@ -22,4 +22,23 @@ describe('AI meter', () => {
 
     expect(screen.getByText('IA de hoy: 10 de 10')).toBeTruthy();
   });
+
+  it('invites to connect a key only when the quota is used up and no key is connected', () => {
+    open({ locale: 'en', aiUsage: { used: 10, quota: 10 }, aiKeyConnected: false });
+
+    expect(
+      screen
+        .getByRole('link', { name: 'Quota used up. Connect your free key.' })
+        .getAttribute('href'),
+    ).toBe('/ia/chave');
+  });
+
+  it('stays quiet while there is quota left or a key is connected', () => {
+    open({ locale: 'en', aiUsage: { used: 9, quota: 10 }, aiKeyConnected: false });
+    expect(screen.queryByRole('link', { name: /Connect your free key/ })).toBeNull();
+    cleanup();
+
+    open({ locale: 'en', aiUsage: { used: 10, quota: 10 }, aiKeyConnected: true });
+    expect(screen.queryByRole('link', { name: /Connect your free key/ })).toBeNull();
+  });
 });
