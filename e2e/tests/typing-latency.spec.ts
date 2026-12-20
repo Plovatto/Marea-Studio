@@ -128,10 +128,12 @@ for (const target of TARGETS) {
     const runs: number[] = [];
     for (let run = 0; run < RUNS; run++) runs.push(await typingP95(browser, target));
     const median = quantile(runs, 0.5);
-    test.info().annotations.push(
-      { type: 'p95 per run (ms)', description: runs.join(', ') },
-      { type: 'goal (ms)', description: `${String(GOAL_MS)} (met: ${String(median < GOAL_MS)})` },
-    );
+    test
+      .info()
+      .annotations.push(
+        { type: 'p95 per run (ms)', description: runs.join(', ') },
+        { type: 'goal (ms)', description: `${String(GOAL_MS)} (met: ${String(median < GOAL_MS)})` },
+      );
     expect(median).toBeLessThan(REGRESSION_BOUND_MS);
   });
 }
