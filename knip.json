@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreDependencies": ["@react-router/node"],
   "workspaces": {
+    "apps/studio": {
+      "entry": ["perf/main.tsx", "perf/vite.config.ts"]
+    },
     "apps/sites": {
       "ignoreDependencies": ["@marea/ui"]
     },

@@ -1,6 +1,7 @@
 import { LIMITS, type Site } from '@marea/schema';
 import { temporal } from 'zundo';
 import { createStore } from 'zustand';
+import type { Section } from '../../lib/sections.ts';
 
 export const HISTORY_LIMIT = 100;
 
@@ -16,11 +17,26 @@ export interface EditorState {
   select: (id: string | null) => void;
 }
 
-const size = (site: Site) => new TextEncoder().encode(JSON.stringify(site)).length;
+const encoder = new TextEncoder();
+const bytes = (value: unknown) => encoder.encode(JSON.stringify(value)).length;
+const sectionSizes = new WeakMap<Section, number>();
+
+const sectionBytes = (section: Section) => {
+  const known = sectionSizes.get(section);
+  if (known !== undefined) return known;
+  const counted = bytes(section);
+  sectionSizes.set(section, counted);
+  return counted;
+};
+
+export const siteBytes = (site: Site) =>
+  bytes({ ...site, sections: [] }) +
+  site.sections.reduce((total, section) => total + sectionBytes(section), 0) +
+  Math.max(0, site.sections.length - 1);
 
 const overflows = (before: Site, after: Site) => {
-  const next = size(after);
-  return next > LIMITS.siteBytes && next > size(before);
+  const next = siteBytes(after);
+  return next > LIMITS.siteBytes && next > siteBytes(before);
 };
 
 export function createEditorStore(initial: Site) {

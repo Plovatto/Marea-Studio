@@ -14,6 +14,7 @@ import {
 } from '@marea/schema';
 import { Chips, Segmented, Slider, Switch } from '@marea/ui';
 import { useState } from 'react';
+import { numberFormat } from '../../lib/number-format.ts';
 import { ColorSwatches } from './color-swatches.tsx';
 import type { Free, FreeOf } from './free-ops.ts';
 import { ImageUploadField } from './image-upload-field.tsx';
@@ -357,7 +358,7 @@ function FreeFade({ locale, element, set }: Readonly<FreeFieldsProps>) {
 
 function FreeRotate({ locale, element, set, type, onDone, announce }: Readonly<FreeFieldsProps>) {
   const degrees = (value: number) =>
-    new Intl.NumberFormat(locale, { style: 'unit', unit: 'degree' }).format(value);
+    numberFormat(locale, { style: 'unit', unit: 'degree' }).format(value);
   const turn = (value: number) => {
     const rot = clamp(value, -LIMITS.freeRotation, LIMITS.freeRotation);
     if (rot !== element.rot) set({ rot });

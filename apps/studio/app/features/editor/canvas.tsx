@@ -55,6 +55,17 @@ const FRAME_CLASSES = {
     'rounded-[36px] shadow-[0_30px_80px_rgba(20,18,30,0.22),0_0_0_1px_rgba(0,0,0,0.06),0_0_0_10px_#1b1a1f]',
 } as const satisfies Record<Device, string>;
 
+const OFFSCREEN_SKIP =
+  '[&_.mb-section]:[content-visibility:auto] [&_.mb-section]:[contain-intrinsic-size:auto_720px] [&_[data-skipped]_*]:[animation-play-state:paused]';
+
+const SKIP_EVENT = 'contentvisibilityautostatechange';
+
+const markSkipped = (event: Event) => {
+  if (event.target instanceof HTMLElement && 'skipped' in event) {
+    event.target.toggleAttribute('data-skipped', event.skipped === true);
+  }
+};
+
 const FREE_OUTLINE =
   '[&_[data-free-picked]]:outline-2 [&_[data-free-picked]]:-outline-offset-2 [&_[data-free-picked]]:outline-[#0e6e78] [&_[data-free-picked]]:outline-solid [&_[data-free-picked=editing]]:invisible';
 
@@ -203,6 +214,15 @@ export function Canvas({
   useEffect(() => {
     onZoom(zoom);
   }, [zoom, onZoom]);
+
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    element.addEventListener(SKIP_EVENT, markSkipped, true);
+    return () => {
+      element.removeEventListener(SKIP_EVENT, markSkipped, true);
+    };
+  }, [frame]);
 
   const focusPart = (ref: PartRef) => {
     focusTarget(frame.current?.querySelector<HTMLElement>(partSelector(ref)));
@@ -400,7 +420,7 @@ export function Canvas({
       <div
         ref={frame}
         data-testid="frame"
-        className={`relative mx-auto flex-none self-start overflow-hidden bg-surface ${FRAME_CLASSES[device]}`}
+        className={`relative mx-auto flex-none self-start overflow-hidden bg-surface will-change-transform ${OFFSCREEN_SKIP} ${FRAME_CLASSES[device]}`}
         style={{ width: DEVICE_WIDTHS[device], zoom }}
       >
         {page}

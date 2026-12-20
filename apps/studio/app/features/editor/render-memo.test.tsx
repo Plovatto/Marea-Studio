@@ -3,6 +3,7 @@ import type { Site } from '@marea/schema';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
+import { setBackground } from './background.ts';
 import { setContent, setHidden } from './items.ts';
 import { setTheme } from './ops.ts';
 
@@ -54,12 +55,12 @@ function draw(view: View = { selectedId: null, picked: null }) {
 }
 
 describe('drawing the sections', () => {
-  it('draws again only the changed section and the one above it', () => {
+  it('draws again only the section whose text changed', () => {
     const { site, redrawn, update } = draw();
 
     update(setContent(site, second ?? '', ['title'], 'Outro título'));
 
-    expect(redrawn()).toEqual(sorted([first, second]));
+    expect(redrawn()).toEqual([second]);
   });
 
   it('draws nothing when the same site is drawn again', () => {
@@ -70,12 +71,22 @@ describe('drawing the sections', () => {
     expect(redrawn()).toEqual([]);
   });
 
-  it('draws the section above too, because its divider takes the colour of the next one', () => {
+  it('draws the section above too when the next background changes, because its divider takes that colour', () => {
     const { site, redrawn, update } = draw();
 
-    update(setContent(site, third ?? '', ['title'], 'Outro título'));
+    update(setBackground(site, third ?? '', { type: 'cor', color: '#112233' }));
 
     expect(redrawn()).toEqual(sorted([second, third]));
+  });
+
+  it('repaints the menu when the first section background changes', () => {
+    const { site, update } = draw();
+    const menu = () => document.querySelector('header.mb-header')?.getAttribute('style');
+    const before = menu();
+
+    update(setBackground(site, first ?? '', { type: 'cor', color: '#112233' }));
+
+    expect(menu()).not.toBe(before);
   });
 
   it('draws every section again when the theme changes', () => {

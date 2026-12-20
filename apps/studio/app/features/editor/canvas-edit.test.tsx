@@ -588,3 +588,26 @@ describe('composition and position', () => {
     }
   });
 });
+
+describe('sections off screen', () => {
+  const skip = (target: Element, skipped: boolean) => {
+    const event = new Event('contentvisibilityautostatechange');
+    Object.assign(event, { skipped });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+  };
+
+  it('marks a section the browser skips and clears the mark when it is drawn again', () => {
+    open();
+    const last = found(
+      screen.getByTestId('frame').querySelector('section.mb-section:last-of-type'),
+    );
+
+    skip(last, true);
+    expect(last.hasAttribute('data-skipped')).toBe(true);
+
+    skip(last, false);
+    expect(last.hasAttribute('data-skipped')).toBe(false);
+  });
+});

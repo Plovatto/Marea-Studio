@@ -9,6 +9,51 @@ import { theme } from './theme.ts';
 
 const noCustomStyles = z.array(z.never()).max(0);
 
+type Sections = z.infer<typeof sectionSchema>[];
+
+const SECTION_RULES: readonly (readonly [(sections: Sections) => boolean, string])[] = [
+  [uniqueIds, 'repeats an id'],
+  [
+    (sections) =>
+      sections.filter((section) => section.background.type === 'mare').length <=
+      LIMITS.mareSections,
+    'too many animated backgrounds',
+  ],
+  [
+    (sections) =>
+      sections.reduce((total, section) => total + section.free.length, 0) <= LIMITS.freePerSite,
+    'has too many free elements',
+  ],
+];
+
+interface Linked {
+  nav: z.infer<typeof nav>;
+  sections: Sections;
+}
+
+function missingTargets(site: Linked): (string | number)[][] {
+  const sectionIds = new Set(site.sections.map((section) => section.id));
+  const missing: (string | number)[][] = [];
+  const check = (target: string | undefined, path: (string | number)[]) => {
+    if (target !== undefined && !sectionIds.has(target)) missing.push([...path, 'targetSectionId']);
+  };
+  check(site.nav.button.targetSectionId, ['nav', 'button']);
+  site.nav.links.forEach((link, index) => {
+    check(link.targetSectionId, ['nav', 'links', index]);
+  });
+  site.sections.forEach((section, sectionIndex) => {
+    section.free.forEach((element, elementIndex) => {
+      if (element.kind !== 'botao') return;
+      check(element.targetSectionId, ['sections', sectionIndex, 'free', elementIndex]);
+    });
+    if (section.type !== 'pricing') return;
+    section.items.forEach((plan, itemIndex) => {
+      check(plan.button.targetSectionId, ['sections', sectionIndex, 'items', itemIndex, 'button']);
+    });
+  });
+  return missing;
+}
+
 export const siteSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
@@ -20,59 +65,26 @@ export const siteSchema = z
     }),
     theme,
     nav,
-    sections: z
-      .array(sectionSchema)
-      .max(LIMITS.sections)
-      .refine(uniqueIds, 'repeats an id')
-      .refine(
-        (sections) =>
-          sections.filter((section) => section.background.type === 'mare').length <=
-          LIMITS.mareSections,
-        'too many animated backgrounds',
-      )
-      .refine(
-        (sections) =>
-          sections.reduce((total, section) => total + section.free.length, 0) <= LIMITS.freePerSite,
-        'has too many free elements',
-      ),
+    sections: SECTION_RULES.reduce(
+      (schema, [rule, message]) => schema.refine(rule, message),
+      z.array(sectionSchema).max(LIMITS.sections),
+    ),
     apps: z.strictObject({}),
     i18n,
     customStyles: z.strictObject({ buttons: noCustomStyles, cards: noCustomStyles }),
   })
   .superRefine((site, context) => {
-    const sectionIds = new Set(site.sections.map((section) => section.id));
-    const check = (target: string | undefined, path: (string | number)[]) => {
-      if (target !== undefined && !sectionIds.has(target)) {
-        context.addIssue({
-          code: 'custom',
-          path: [...path, 'targetSectionId'],
-          message: 'points to a missing section',
-        });
-      }
-    };
-    check(site.nav.button.targetSectionId, ['nav', 'button']);
-    site.nav.links.forEach((link, index) => {
-      check(link.targetSectionId, ['nav', 'links', index]);
-    });
-    site.sections.forEach((section, sectionIndex) => {
-      section.free.forEach((element, elementIndex) => {
-        if (element.kind !== 'botao') return;
-        check(element.targetSectionId, ['sections', sectionIndex, 'free', elementIndex]);
-      });
-      if (section.type !== 'pricing') return;
-      section.items.forEach((plan, itemIndex) => {
-        check(plan.button.targetSectionId, [
-          'sections',
-          sectionIndex,
-          'items',
-          itemIndex,
-          'button',
-        ]);
-      });
-    });
+    for (const path of missingTargets(site)) {
+      context.addIssue({ code: 'custom', path, message: 'points to a missing section' });
+    }
   });
 
 export type Site = z.infer<typeof siteSchema>;
+
+export const siteRulesHold = (site: Site) =>
+  site.sections.length <= LIMITS.sections &&
+  SECTION_RULES.every(([rule]) => rule(site.sections)) &&
+  missingTargets(site).length === 0;
 
 export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
 

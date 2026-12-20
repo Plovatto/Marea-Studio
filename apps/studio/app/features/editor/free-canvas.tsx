@@ -62,6 +62,8 @@ export interface FreeHandlers {
 
 const LAYER_KEYS: Readonly<Record<string, LayerMove>> = { ']': 'front', '[': 'back' };
 
+const withoutText = (key: string, value: unknown) => (key === 'text' ? undefined : value);
+
 interface FreeCanvasOptions {
   locale: Locale;
   frame: RefObject<HTMLElement | null>;
@@ -97,7 +99,7 @@ export function useFreeCanvas({
   const [typing, setTyping] = useState<FreeTyping | null>(null);
   const [drop, setDrop] = useState<{ id: string; box: Box } | null>(null);
   const edit = useFreeEdit({ frame, width, picked, locale, announce, change, endEdit });
-  const layout = [width, JSON.stringify(element)].join('|');
+  const layout = [width, JSON.stringify(element, withoutText)].join('|');
   const resting = usePartBox(frame, picked ? freeSelector(picked) : null, width, layout);
   const box = edit.box ?? resting;
   const active = picked && element ? { ref: picked, element } : null;

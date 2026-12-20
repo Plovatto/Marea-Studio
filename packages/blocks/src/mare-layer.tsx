@@ -25,7 +25,10 @@ interface MotionQuery {
   removeEventListener(type: 'change', listener: () => void): void;
 }
 
-const browser = globalThis as { matchMedia?: (query: string) => MotionQuery };
+const browser = globalThis as {
+  matchMedia?: (query: string) => MotionQuery;
+  IntersectionObserver?: typeof IntersectionObserver;
+};
 
 const reducedMotion = () => browser.matchMedia?.(REDUCED_MOTION);
 
@@ -46,17 +49,28 @@ export const MareLayer = memo(function MareLayer({
     if (!element) return;
     let alive = true;
     let started: MareMotion | undefined;
+    let shown = true;
     const reduced = reducedMotion();
     still.current = reduced?.matches === true;
     const follow = () => {
       still.current = reduced?.matches === true;
-      if (still.current) started?.pause();
+      if (still.current || !shown) started?.pause();
       else started?.play();
     };
+    const sight = browser.IntersectionObserver
+      ? new browser.IntersectionObserver((entries) => {
+          shown = entries.at(-1)?.isIntersecting ?? shown;
+          follow();
+        })
+      : undefined;
+    sight?.observe(element);
     void load()
       .then((engine) => {
         if (!alive) return;
-        const made = engine.start(element, { ...latest.current, autoplay: !still.current });
+        const made = engine.start(element, {
+          ...latest.current,
+          autoplay: shown && !still.current,
+        });
         if (!made.supported) {
           made.destroy();
           return;
@@ -68,6 +82,7 @@ export const MareLayer = memo(function MareLayer({
       .catch(keepPlainColor);
     return () => {
       alive = false;
+      sight?.disconnect();
       reduced?.removeEventListener('change', follow);
       started?.destroy();
     };

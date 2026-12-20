@@ -1,6 +1,6 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import { MotionPanel } from './animation-panel.tsx';
 import { FreeFields } from './free-fields.tsx';
@@ -86,7 +86,7 @@ function useWarnings(
     safe: 0,
     layerWidth: width,
   });
-  useLayoutEffect(() => {
+  useEffect(() => {
     const host = frame.current;
     const measured = host ? measureFree(host, ref, width) : null;
     const menu = host?.querySelector('header.mb-header');
