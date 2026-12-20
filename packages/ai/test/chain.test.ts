@@ -288,4 +288,14 @@ describe('exhaustion marker store', () => {
 
     await expect(store.isExhausted('gemini-3.8-flash', NOW)).resolves.toBe(true);
   });
+
+  it('treats a failed KV read as not exhausted instead of throwing', async () => {
+    const kv = fakeKv();
+    kv.get = () => Promise.reject(new Error('KV read limit'));
+    const { run } = setup({ 'gemini-3.8-flash': [reply('ok')] }, { kv });
+
+    const result = await run();
+
+    expect(result.ok).toBe(true);
+  });
 });

@@ -18,7 +18,14 @@ export function kvExhaustionStore(kv: MarkerKv, memo = isolateMemo): ExhaustionS
   return {
     async isExhausted(model, now) {
       if ((memo.get(model) ?? 0) > now) return true;
-      const until = Number(await kv.get(markerKey(model)));
+      let stored: string | null;
+      try {
+        stored = await kv.get(markerKey(model));
+      } catch {
+        console.warn(`ai marker not read for ${model}`);
+        return false;
+      }
+      const until = Number(stored);
       if (!Number.isSafeInteger(until) || until <= now) return false;
       memo.set(model, until);
       return true;
