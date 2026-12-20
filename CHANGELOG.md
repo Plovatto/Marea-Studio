@@ -6,7 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
-- Typing in the editor is faster on a 30-section page: a key repaints only the section being edited (the menu, the other sections and the section list are kept), the page size check counts only the changed section, free-element edits check the rules across sections without re-reading every section, section forms and number formats are built once, sections and section-list rows off screen are not drawn and their animations pause, the animated background pauses off screen, and typing in a side-panel text field reaches the page right after the next frame (leaving the field applies it at once). A new end-to-end check types in a section heading, a side-panel field and a free text with the CPU four times slower and fails above 50 ms at p95.
+- Typing in the editor is faster on a 30-section page: a key repaints only the section being edited (the menu, the other sections and the section list are kept), the page size check counts only the changed section, free-element edits check the rules across sections without re-reading every section, section forms and number formats are built once, sections and section-list rows off screen are not drawn and their animations pause, the animated background pauses off screen, and typing in a side-panel text field reaches the page right after the next frame (leaving the field applies it at once). A new end-to-end check types in a section heading, a side-panel field and a free text with the CPU four times slower, records the 50 ms goal at p95 and fails above a 90 ms regression bound.
 
 ### Fixed
 
