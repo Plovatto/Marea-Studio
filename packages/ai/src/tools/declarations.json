@@ -1,0 +1,1434 @@
+[
+  {
+    "name": "set_theme",
+    "description": "Change the look of the whole page: colors (hex), fonts, title size and case, corner radius, button and card style, button size, and how lively the page feels (energy). customButton and customCard pick an own style already in this site; a built-in button or card style replaces the own one. Send only the fields to change.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "pageBg": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accent2": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "fontHeading": {
+          "type": "string",
+          "enum": [
+            "Inter",
+            "Manrope",
+            "Plus Jakarta Sans",
+            "DM Sans",
+            "Poppins",
+            "Montserrat",
+            "Outfit",
+            "Sora",
+            "Urbanist",
+            "Figtree",
+            "Work Sans",
+            "Nunito",
+            "Rubik",
+            "Karla",
+            "Mulish",
+            "Raleway",
+            "Lato",
+            "Open Sans",
+            "Space Grotesk",
+            "Archivo",
+            "Barlow",
+            "Lexend",
+            "Red Hat Display",
+            "Albert Sans",
+            "Onest",
+            "Epilogue",
+            "Be Vietnam Pro",
+            "IBM Plex Sans",
+            "Josefin Sans",
+            "Quicksand",
+            "Hanken Grotesk",
+            "Schibsted Grotesk",
+            "Instrument Sans",
+            "Geologica",
+            "Instrument Serif",
+            "Fraunces",
+            "Playfair Display",
+            "Cormorant Garamond",
+            "EB Garamond",
+            "Libre Baskerville",
+            "Lora",
+            "DM Serif Display",
+            "Merriweather",
+            "Crimson Pro",
+            "Newsreader",
+            "Young Serif",
+            "Bodoni Moda",
+            "Spectral",
+            "Gloock",
+            "Literata",
+            "Source Serif 4",
+            "Abril Fatface",
+            "Yeseva One",
+            "Cinzel",
+            "Marcellus",
+            "Prata",
+            "Syne",
+            "Bricolage Grotesque",
+            "Unbounded",
+            "Bebas Neue",
+            "Anton",
+            "Archivo Black",
+            "Righteous",
+            "Monoton",
+            "Alfa Slab One",
+            "Shrikhand",
+            "Rubik Mono One",
+            "Bungee",
+            "Titan One",
+            "Lilita One",
+            "Chakra Petch",
+            "Orbitron",
+            "Fredoka",
+            "Baloo 2",
+            "Big Shoulders Display",
+            "Dela Gothic One",
+            "Paytone One",
+            "Passion One",
+            "Caveat",
+            "Dancing Script",
+            "Pacifico",
+            "Great Vibes",
+            "Satisfy",
+            "Kalam",
+            "Patrick Hand",
+            "Shadows Into Light",
+            "Sacramento",
+            "Permanent Marker",
+            "Amatic SC",
+            "Lobster",
+            "Indie Flower",
+            "Homemade Apple",
+            "Allura",
+            "Parisienne",
+            "JetBrains Mono",
+            "Space Mono",
+            "IBM Plex Mono",
+            "Fira Code",
+            "DM Mono",
+            "Courier Prime",
+            "Major Mono Display",
+            "VT323",
+            "Press Start 2P"
+          ]
+        },
+        "fontBody": {
+          "type": "string",
+          "enum": [
+            "Inter",
+            "Manrope",
+            "Plus Jakarta Sans",
+            "DM Sans",
+            "Poppins",
+            "Montserrat",
+            "Outfit",
+            "Sora",
+            "Urbanist",
+            "Figtree",
+            "Work Sans",
+            "Nunito",
+            "Rubik",
+            "Karla",
+            "Mulish",
+            "Raleway",
+            "Lato",
+            "Open Sans",
+            "Space Grotesk",
+            "Archivo",
+            "Barlow",
+            "Lexend",
+            "Red Hat Display",
+            "Albert Sans",
+            "Onest",
+            "Epilogue",
+            "Be Vietnam Pro",
+            "IBM Plex Sans",
+            "Josefin Sans",
+            "Quicksand",
+            "Hanken Grotesk",
+            "Schibsted Grotesk",
+            "Instrument Sans",
+            "Geologica",
+            "Instrument Serif",
+            "Fraunces",
+            "Playfair Display",
+            "Cormorant Garamond",
+            "EB Garamond",
+            "Libre Baskerville",
+            "Lora",
+            "DM Serif Display",
+            "Merriweather",
+            "Crimson Pro",
+            "Newsreader",
+            "Young Serif",
+            "Bodoni Moda",
+            "Spectral",
+            "Gloock",
+            "Literata",
+            "Source Serif 4",
+            "Abril Fatface",
+            "Yeseva One",
+            "Cinzel",
+            "Marcellus",
+            "Prata",
+            "Syne",
+            "Bricolage Grotesque",
+            "Unbounded",
+            "Bebas Neue",
+            "Anton",
+            "Archivo Black",
+            "Righteous",
+            "Monoton",
+            "Alfa Slab One",
+            "Shrikhand",
+            "Rubik Mono One",
+            "Bungee",
+            "Titan One",
+            "Lilita One",
+            "Chakra Petch",
+            "Orbitron",
+            "Fredoka",
+            "Baloo 2",
+            "Big Shoulders Display",
+            "Dela Gothic One",
+            "Paytone One",
+            "Passion One",
+            "Caveat",
+            "Dancing Script",
+            "Pacifico",
+            "Great Vibes",
+            "Satisfy",
+            "Kalam",
+            "Patrick Hand",
+            "Shadows Into Light",
+            "Sacramento",
+            "Permanent Marker",
+            "Amatic SC",
+            "Lobster",
+            "Indie Flower",
+            "Homemade Apple",
+            "Allura",
+            "Parisienne",
+            "JetBrains Mono",
+            "Space Mono",
+            "IBM Plex Mono",
+            "Fira Code",
+            "DM Mono",
+            "Courier Prime",
+            "Major Mono Display",
+            "VT323",
+            "Press Start 2P"
+          ]
+        },
+        "headingWeight": {
+          "type": "number",
+          "enum": [
+            300,
+            400,
+            600,
+            800
+          ]
+        },
+        "titleSize": {
+          "type": "string",
+          "enum": [
+            "p",
+            "m",
+            "g",
+            "gg"
+          ]
+        },
+        "titleCase": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "upper"
+          ]
+        },
+        "radius": {
+          "type": "number",
+          "enum": [
+            0,
+            6,
+            14,
+            22,
+            32
+          ]
+        },
+        "button": {
+          "type": "string",
+          "enum": [
+            "solido",
+            "contorno",
+            "pilula",
+            "vidro",
+            "suave",
+            "degrade",
+            "sombra",
+            "tresd",
+            "brutal",
+            "neon",
+            "contraste",
+            "sublinhado"
+          ]
+        },
+        "card": {
+          "type": "string",
+          "enum": [
+            "borda",
+            "sombra",
+            "vidro",
+            "preenchido",
+            "limpo",
+            "neon",
+            "brutal",
+            "degrade",
+            "papel",
+            "elevado"
+          ]
+        },
+        "buttonSize": {
+          "type": "string",
+          "enum": [
+            "p",
+            "m",
+            "g"
+          ]
+        },
+        "buttonUpper": {
+          "type": "boolean"
+        },
+        "buttonArrow": {
+          "type": "boolean"
+        },
+        "energy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "customButton": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "customCard": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_meta",
+    "description": "Change the page title and the short description shown in search results.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_text",
+    "description": "Rewrite one text of a section: title, subtitle, the small line above the title (eyebrow), button texts (cta, cta2 on the hero, button on the call to action), the placeholder of the call to action, the prize of the scratch card (reveal), the before and after labels, or the text shown when a countdown ends (endText). Only fields that the section type has are accepted.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "field": {
+          "type": "string",
+          "enum": [
+            "title",
+            "subtitle",
+            "eyebrow",
+            "cta",
+            "cta2",
+            "placeholder",
+            "button",
+            "reveal",
+            "before",
+            "after",
+            "endText"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "sectionId",
+        "field",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_section",
+    "description": "Add a new section with its default content after another section, or at the end of the page.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "hero",
+            "benefits",
+            "how_it_works",
+            "pricing",
+            "faq",
+            "cta",
+            "tilt_cards",
+            "card_stack",
+            "card_fan",
+            "carousel",
+            "scratch_card",
+            "prize_wheel",
+            "gravity_tags",
+            "before_after",
+            "countdown"
+          ]
+        },
+        "afterSectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "move_section",
+    "description": "Move a section to a new position on the page. Positions start at 0 for the top.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "toIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 29
+        }
+      },
+      "required": [
+        "sectionId",
+        "toIndex"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_section_hidden",
+    "description": "Hide a section from the published page or show it again.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "hidden": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sectionId",
+        "hidden"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_item",
+    "description": "Add an item to a section that has a list. Send the fields of that item type: title and text for benefits, steps and cards; question and answer for questions; text and author for quotes; prize for wheel prizes; text for tags; name and buttonText (required) with optional price, period, features and highlighted for plans.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "afterItemId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 600
+                }
+              },
+              "required": [
+                "title",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "author": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 80
+                }
+              },
+              "required": [
+                "text",
+                "author"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "question",
+                "answer"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "prize": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16
+                }
+              },
+              "required": [
+                "prize"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 24
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "price": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "amount"
+                        },
+                        "amount_minor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "BRL",
+                            "USD",
+                            "EUR",
+                            "GBP"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "amount_minor",
+                        "currency"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "on_request"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "period": {
+                  "type": "string",
+                  "enum": [
+                    "month",
+                    "year",
+                    "once"
+                  ]
+                },
+                "features": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "highlighted": {
+                  "type": "boolean"
+                },
+                "buttonText": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30
+                }
+              },
+              "required": [
+                "name",
+                "buttonText"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "sectionId",
+        "item"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_item",
+    "description": "Change fields of one item of a section list. Send only the fields to change, using the field names of that item type. Only one plan can be highlighted and all prices of a section share one currency.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "itemId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "changes": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 600
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                },
+                "author": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 80
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "prize": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 24
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "price": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "amount"
+                        },
+                        "amount_minor": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "BRL",
+                            "USD",
+                            "EUR",
+                            "GBP"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "amount_minor",
+                        "currency"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "on_request"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "period": {
+                  "type": "string",
+                  "enum": [
+                    "month",
+                    "year",
+                    "once"
+                  ]
+                },
+                "features": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "highlighted": {
+                  "type": "boolean"
+                },
+                "buttonText": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "sectionId",
+        "itemId",
+        "changes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "remove_item",
+    "description": "Remove one item from a section list. A list cannot go below its minimum size.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "itemId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        }
+      },
+      "required": [
+        "sectionId",
+        "itemId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_background",
+    "description": "Set the background of one section: the page theme, a flat color, a gradient, one of the uploaded images of this site, a pattern, or an animated \"mare\" background with its own colors and settings.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "background": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "tema"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "cor"
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "type",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "degrade"
+                },
+                "from": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "angle": {
+                  "enum": [
+                    135,
+                    180,
+                    90,
+                    "radial"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "from",
+                "to",
+                "angle"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "imagem"
+                },
+                "imageKey": {
+                  "type": "string",
+                  "pattern": "^sites\\/[a-z0-9-]{1,36}\\/img\\/[a-z0-9]{10,24}\\.(?:webp|png|jpg)$"
+                },
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "parada",
+                    "zoom",
+                    "paralaxe"
+                  ]
+                },
+                "overlay": {
+                  "type": "number",
+                  "enum": [
+                    0,
+                    25,
+                    45,
+                    65
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "imageKey",
+                "effect",
+                "overlay"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "efeito"
+                },
+                "pattern": {
+                  "type": "string",
+                  "enum": [
+                    "pontos",
+                    "grade",
+                    "listras",
+                    "granulado",
+                    "holofote"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "pattern"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "mare"
+                },
+                "preset": {
+                  "type": "string",
+                  "enum": [
+                    "silk",
+                    "ocean",
+                    "aurora",
+                    "dusk",
+                    "pearl",
+                    "pastel",
+                    "neon",
+                    "mint",
+                    "lava",
+                    "chrome",
+                    "midnight",
+                    "orchid",
+                    "tide",
+                    "nightfall",
+                    "amber",
+                    "dawn",
+                    "breeze",
+                    "lagoon",
+                    "glow",
+                    "marca"
+                  ]
+                },
+                "style": {
+                  "type": "string",
+                  "enum": [
+                    "silk",
+                    "mesh",
+                    "aurora",
+                    "liquid",
+                    "lines",
+                    "blobs",
+                    "waves",
+                    "dunes",
+                    "flow",
+                    "ribbons"
+                  ]
+                },
+                "colors": {
+                  "minItems": 2,
+                  "maxItems": 6,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "background": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "speed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "scale": {
+                  "type": "number",
+                  "minimum": 0.4,
+                  "maximum": 2
+                },
+                "amplitude": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "warp": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2
+                },
+                "sheen": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1.2
+                },
+                "grain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.6
+                },
+                "tilt": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.75
+                },
+                "seed": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "pointer": {
+                  "type": "string",
+                  "enum": [
+                    "lens",
+                    "swirl",
+                    "ripple",
+                    "none"
+                  ]
+                },
+                "splash": {
+                  "type": "boolean"
+                },
+                "parallax": {
+                  "type": "boolean"
+                },
+                "overlay": {
+                  "type": "number",
+                  "enum": [
+                    0,
+                    25,
+                    45,
+                    65
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "preset",
+                "style",
+                "colors",
+                "background",
+                "speed",
+                "scale",
+                "amplitude",
+                "warp",
+                "sheen",
+                "grain",
+                "tilt",
+                "seed",
+                "pointer",
+                "splash",
+                "parallax",
+                "overlay"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "sectionId",
+        "background"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_animation",
+    "description": "Set how one part of a section appears and reacts: entrance, duration, delay, easing, loop and, for lists, buttons and media, a hover effect and the stagger between items. Parts a section type does not have are refused.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "part": {
+          "type": "string",
+          "enum": [
+            "titulo",
+            "texto",
+            "botoes",
+            "midia",
+            "itens"
+          ]
+        },
+        "animation": {
+          "type": "object",
+          "properties": {
+            "entrance": {
+              "type": "string",
+              "enum": [
+                "nenhuma",
+                "surgir",
+                "esq",
+                "dir",
+                "descer",
+                "desfoque",
+                "zoomin",
+                "zoomout",
+                "girar",
+                "virar",
+                "desdobrar",
+                "revelar",
+                "elastico",
+                "balancar"
+              ]
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2000
+            },
+            "delay": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1500
+            },
+            "easing": {
+              "type": "string",
+              "enum": [
+                "suave",
+                "elastico",
+                "rapido",
+                "linear"
+              ]
+            },
+            "loop": {
+              "type": "string",
+              "enum": [
+                "nenhuma",
+                "flutuar",
+                "pulsar",
+                "balancar",
+                "brilhar",
+                "girar",
+                "respirar"
+              ]
+            },
+            "hover": {
+              "type": "string",
+              "enum": [
+                "nenhum",
+                "elevar",
+                "crescer",
+                "inclinar",
+                "brilho",
+                "contorno",
+                "magnetico"
+              ]
+            },
+            "stagger": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 400
+            }
+          },
+          "required": [
+            "entrance",
+            "duration",
+            "delay",
+            "easing",
+            "loop"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "sectionId",
+        "part",
+        "animation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "create_custom_style",
+    "description": "Create an own button or card style for this site and use it on the whole page. Only these properties exist: a flat fill or a gradient, text color, border, corner radius, shadow, glow and a gentle looping animation. Colors are hex. Leave a property out to keep the page default.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "buttons",
+            "cards"
+          ]
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "fill": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "gradient": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "angle": {
+                  "enum": [
+                    135,
+                    180,
+                    90,
+                    "radial"
+                  ]
+                }
+              },
+              "required": [
+                "from",
+                "to",
+                "angle"
+              ],
+              "additionalProperties": false
+            },
+            "border": {
+              "type": "object",
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "width",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999
+            },
+            "shadow": {
+              "type": "object",
+              "properties": {
+                "y": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 32
+                },
+                "blur": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 64
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "opacity": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "y",
+                "blur",
+                "color",
+                "opacity"
+              ],
+              "additionalProperties": false
+            },
+            "glow": {
+              "type": "object",
+              "properties": {
+                "size": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 40
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$"
+                }
+              },
+              "required": [
+                "size",
+                "color"
+              ],
+              "additionalProperties": false
+            },
+            "animation": {
+              "type": "string",
+              "enum": [
+                "pulsar",
+                "brilhar",
+                "flutuar"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "kind",
+        "style"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

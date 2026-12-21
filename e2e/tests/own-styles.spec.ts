@@ -1,30 +1,15 @@
 import { assistant, createTranslator } from '@marea/i18n';
 import { expect, test } from '@playwright/test';
+import { fakeAssistant, PINK_BUTTON_CALL } from '../support/assistant.ts';
 import { createSite, signIn, ui } from '../support/studio.ts';
 
 const assistantText = createTranslator(assistant);
-
-const ANSWER = {
-  calls: [
-    {
-      name: 'create_custom_style',
-      args: { kind: 'buttons', style: { name: 'Pink neon', fill: '#c2185b', radius: 999 } },
-    },
-  ],
-  reply: null,
-  limited: false,
-  usage: { used: 1, quota: 30 },
-};
 
 test('an own button style is created with AI, picked, removed and brought back', async ({
   page,
 }) => {
   const run = Date.now().toString(36);
-  const asked: unknown[] = [];
-  await page.route('**/editar/*/assistente', async (route) => {
-    asked.push(route.request().postDataJSON());
-    await route.fulfill({ json: ANSWER });
-  });
+  const asked = await fakeAssistant(page, [PINK_BUTTON_CALL]);
 
   await signIn(page, `e2e-own-style-${run}@example.com`);
   await createSite(page, 'Own styles', `e2e-own-style-${run}`);
