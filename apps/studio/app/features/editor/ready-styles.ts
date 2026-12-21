@@ -1,4 +1,4 @@
-import type { Site } from '@marea/schema';
+import { releaseOwnStyles, sameOwnStyles, type Site } from '@marea/schema';
 
 type Theme = Site['theme'];
 
@@ -102,10 +102,15 @@ const matches = (theme: Theme, fields: StyleFields) =>
   Object.entries(fields).every(([key, value]) => theme[key as keyof StyleFields] === value);
 
 export const matchingReadyStyle = (theme: Theme) =>
-  READY_STYLES.find((entry) => matches(theme, entry.theme))?.id;
+  theme.customButton === undefined && theme.customCard === undefined
+    ? READY_STYLES.find((entry) => matches(theme, entry.theme))?.id
+    : undefined;
 
 export function applyReadyStyle(site: Site, id: ReadyStyleId): Site {
   const found = READY_STYLES.find((entry) => entry.id === id);
-  if (!found || matches(site.theme, found.theme)) return site;
-  return { ...site, theme: { ...site.theme, ...found.theme } };
+  if (!found) return site;
+  const theme = releaseOwnStyles({ ...site.theme, ...found.theme }, found.theme);
+  return matches(site.theme, found.theme) && sameOwnStyles(site.theme, theme)
+    ? site
+    : { ...site, theme };
 }

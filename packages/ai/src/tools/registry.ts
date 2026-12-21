@@ -2,7 +2,7 @@ import type { ToolDeclaration } from '../model.ts';
 import { z } from 'zod';
 import type { Tool } from './define.ts';
 import { addItem, removeItem, updateItem } from './item-tools.ts';
-import { setAnimation, setBackground } from './look-tools.ts';
+import { createCustomStyle, setAnimation, setBackground } from './look-tools.ts';
 import { addSection, moveSection, setSectionHidden, updateText } from './section-tools.ts';
 import { setMeta, setTheme } from './site-tools.ts';
 
@@ -18,6 +18,7 @@ export const TOOLS: readonly Tool[] = [
   removeItem,
   setBackground,
   setAnimation,
+  createCustomStyle,
 ];
 
 const BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));

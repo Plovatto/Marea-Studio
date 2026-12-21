@@ -6,8 +6,10 @@ import {
   removeSection,
   renameSection,
   setFonts,
+  setTheme,
   toggleHidden,
 } from './ops.ts';
+import { applyReadyStyle, matchingReadyStyle, READY_STYLES } from './ready-styles.ts';
 import { createEditorStore, HISTORY_LIMIT } from './store.ts';
 import { createSection, newSectionId, SECTION_TYPES } from '../../lib/sections.ts';
 import { defaultSite } from '../../sites/default-site.ts';
@@ -159,5 +161,53 @@ describe('editor history', () => {
     }
 
     expect(store.temporal.getState().pastStates).toHaveLength(HISTORY_LIMIT);
+  });
+});
+
+describe('own styles picked by the assistant', () => {
+  const own = { id: 'ownstyle01', name: 'Neon' };
+  const styled = siteSchema.parse({
+    ...site,
+    theme: { ...site.theme, customButton: own.id, customCard: own.id },
+    customStyles: { buttons: [own], cards: [own] },
+  });
+
+  it('drops the own button when a built-in button is picked, even the current one', () => {
+    const next = setTheme(styled, 'button', styled.theme.button);
+    expect(next.theme).not.toHaveProperty('customButton');
+    expect(next.theme.customCard).toBe(own.id);
+    expect(next.customStyles).toBe(styled.customStyles);
+  });
+
+  it('drops the own card when a built-in card is picked', () => {
+    const next = setTheme(styled, 'card', 'neon');
+    expect(next.theme).not.toHaveProperty('customCard');
+    expect(next.theme.customButton).toBe(own.id);
+  });
+
+  it('keeps own styles when another field changes and returns the same site for no change', () => {
+    expect(setTheme(styled, 'accent', '#112233').theme.customButton).toBe(own.id);
+    const plain = setTheme(site, 'button', site.theme.button);
+    expect(plain).toBe(site);
+  });
+
+  it('marks no ready style while an own style is picked', () => {
+    const [ready] = READY_STYLES;
+    if (!ready) throw new Error('no ready style');
+    const applied = applyReadyStyle(site, ready.id);
+    expect(matchingReadyStyle(applied.theme)).toBe(ready.id);
+    expect(matchingReadyStyle({ ...applied.theme, customButton: own.id })).toBeUndefined();
+    expect(matchingReadyStyle({ ...applied.theme, customCard: own.id })).toBeUndefined();
+  });
+
+  it('drops both own styles when a ready style is applied, even the matching one', () => {
+    const [ready] = READY_STYLES;
+    if (!ready) throw new Error('no ready style');
+    const matching = siteSchema.parse({ ...styled, theme: { ...styled.theme, ...ready.theme } });
+    const next = applyReadyStyle(matching, ready.id);
+    expect(next.theme).not.toHaveProperty('customButton');
+    expect(next.theme).not.toHaveProperty('customCard');
+    const applied = applyReadyStyle(site, ready.id);
+    expect(applyReadyStyle(applied, ready.id)).toBe(applied);
   });
 });

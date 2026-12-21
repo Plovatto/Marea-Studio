@@ -9,7 +9,7 @@ import {
   TITLE_CASES,
   TITLE_SIZES,
 } from './enums.ts';
-import { color } from './fields.ts';
+import { color, id } from './fields.ts';
 import { LIMITS } from './limits.ts';
 
 export const theme = z.strictObject({
@@ -28,4 +28,6 @@ export const theme = z.strictObject({
   buttonUpper: z.boolean(),
   buttonArrow: z.boolean(),
   energy: z.int().min(0).max(LIMITS.energy),
+  customButton: id.optional(),
+  customCard: id.optional(),
 });

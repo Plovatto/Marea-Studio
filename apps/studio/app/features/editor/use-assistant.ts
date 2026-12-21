@@ -31,6 +31,7 @@ const ACTION_KEYS = {
   remove_item: 'actionRemoveItem',
   set_background: 'actionBackground',
   set_animation: 'actionAnimation',
+  create_custom_style: 'actionCustomStyle',
 } as const;
 
 const isKnown = (name: string): name is keyof typeof ACTION_KEYS =>

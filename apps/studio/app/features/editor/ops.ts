@@ -1,4 +1,4 @@
-import { LIMITS, sectionSchema, type Site } from '@marea/schema';
+import { LIMITS, releaseOwnStyles, sameOwnStyles, sectionSchema, type Site } from '@marea/schema';
 import type { Section } from '../../lib/sections.ts';
 
 export function addSection(site: Site, section: Section, afterId: string | null): Site {
@@ -79,7 +79,8 @@ export function setTheme<Key extends keyof Site['theme']>(
   key: Key,
   value: Site['theme'][Key],
 ): Site {
-  return site.theme[key] === value ? site : { ...site, theme: { ...site.theme, [key]: value } };
+  const theme = releaseOwnStyles({ ...site.theme, [key]: value }, { [key]: value });
+  return site.theme[key] === value && sameOwnStyles(site.theme, theme) ? site : { ...site, theme };
 }
 
 export function setFonts(

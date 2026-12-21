@@ -7,6 +7,7 @@ import { CardFan } from './card-fan.tsx';
 import { Carousel } from './carousel.tsx';
 import { pagePalette } from './colors.ts';
 import { Countdown } from './countdown.tsx';
+import { customLooks } from './custom-style.ts';
 import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
 import { GravityTags } from './gravity-tags.tsx';
@@ -185,6 +186,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
   const blockSite: BlockSite = { theme, sections: site.sections };
   const links = site.sections.map(linkKey).join('|');
   const lead = { pc: firstOn(site, 'pc'), cel: firstOn(site, 'cel') };
+  const custom = customLooks(site);
   return (
     <div
       className="mb-site"
@@ -196,7 +198,8 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
       data-nav-style={site.nav.style}
       data-nav-layout={site.nav.layout}
       data-nav-ann={announcementOn(site) || undefined}
-      style={pageStyle(theme)}
+      {...custom.attributes}
+      style={{ ...pageStyle(theme), ...custom.variables }}
     >
       <NavView
         site={site}
