@@ -1,13 +1,12 @@
 import { z } from 'zod';
 import { imagePrefix } from './address.ts';
+import { customStyles, missingStyles } from './custom-style.ts';
 import { imageKey, line, uniqueIds } from './fields.ts';
 import { i18n } from './i18n.ts';
 import { LIMITS } from './limits.ts';
 import { nav } from './nav.ts';
 import { sectionSchema } from './section.ts';
 import { theme } from './theme.ts';
-
-const noCustomStyles = z.array(z.never()).max(0);
 
 type Sections = z.infer<typeof sectionSchema>[];
 
@@ -71,11 +70,14 @@ export const siteSchema = z
     ),
     apps: z.strictObject({}),
     i18n,
-    customStyles: z.strictObject({ buttons: noCustomStyles, cards: noCustomStyles }),
+    customStyles,
   })
   .superRefine((site, context) => {
     for (const path of missingTargets(site)) {
       context.addIssue({ code: 'custom', path, message: 'points to a missing section' });
+    }
+    for (const path of missingStyles(site)) {
+      context.addIssue({ code: 'custom', path, message: 'points to a missing style' });
     }
   });
 
@@ -84,7 +86,8 @@ export type Site = z.infer<typeof siteSchema>;
 export const siteRulesHold = (site: Site) =>
   site.sections.length <= LIMITS.sections &&
   SECTION_RULES.every(([rule]) => rule(site.sections)) &&
-  missingTargets(site).length === 0;
+  missingTargets(site).length === 0 &&
+  missingStyles(site).length === 0;
 
 export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
 

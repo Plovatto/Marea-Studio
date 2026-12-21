@@ -33,6 +33,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'remover um item',
       actionBackground: 'mudar o fundo',
       actionAnimation: 'mudar a animação',
+      actionCustomStyle: 'criar um estilo só seu',
       actionOther: 'ação desconhecida',
     },
     en: {
@@ -65,6 +66,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'remove an item',
       actionBackground: 'change the background',
       actionAnimation: 'change the animation',
+      actionCustomStyle: 'create a style of your own',
       actionOther: 'unknown action',
     },
     es: {
@@ -98,6 +100,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'quitar un elemento',
       actionBackground: 'cambiar el fondo',
       actionAnimation: 'cambiar la animación',
+      actionCustomStyle: 'crear un estilo propio',
       actionOther: 'acción desconocida',
     },
     fr: {
@@ -130,6 +133,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'supprimer un élément',
       actionBackground: 'changer l’arrière-plan',
       actionAnimation: 'changer l’animation',
+      actionCustomStyle: 'créer un style rien qu’à vous',
       actionOther: 'action inconnue',
     },
     de: {
@@ -163,6 +167,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'ein Element entfernen',
       actionBackground: 'Hintergrund ändern',
       actionAnimation: 'Animation ändern',
+      actionCustomStyle: 'einen eigenen Stil erstellen',
       actionOther: 'unbekannte Aktion',
     },
     it: {
@@ -196,6 +201,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'rimuovere un elemento',
       actionBackground: 'cambiare lo sfondo',
       actionAnimation: 'cambiare l’animazione',
+      actionCustomStyle: 'creare uno stile tutto tuo',
       actionOther: 'azione sconosciuta',
     },
     nl: {
@@ -229,6 +235,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'een item verwijderen',
       actionBackground: 'de achtergrond wijzigen',
       actionAnimation: 'de animatie wijzigen',
+      actionCustomStyle: 'een eigen stijl maken',
       actionOther: 'onbekende actie',
     },
     pl: {
@@ -261,6 +268,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'usunięcie elementu',
       actionBackground: 'zmiana tła',
       actionAnimation: 'zmiana animacji',
+      actionCustomStyle: 'tworzenie własnego stylu',
       actionOther: 'nieznana czynność',
     },
     tr: {
@@ -294,6 +302,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: 'öğe kaldırma',
       actionBackground: 'arka planı değiştirme',
       actionAnimation: 'animasyonu değiştirme',
+      actionCustomStyle: 'size özel bir stil oluşturma',
       actionOther: 'bilinmeyen işlem',
     },
     ja: {
@@ -327,6 +336,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: '項目の削除',
       actionBackground: '背景の変更',
       actionAnimation: 'アニメーションの変更',
+      actionCustomStyle: '自分だけのスタイルの作成',
       actionOther: '不明な操作',
     },
     ko: {
@@ -359,6 +369,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: '항목 삭제',
       actionBackground: '배경 변경',
       actionAnimation: '애니메이션 변경',
+      actionCustomStyle: '나만의 스타일 만들기',
       actionOther: '알 수 없는 작업',
     },
     'zh-Hans': {
@@ -391,6 +402,7 @@ export const assistant = defineCatalog({
       actionRemoveItem: '删除项目',
       actionBackground: '修改背景',
       actionAnimation: '修改动画',
+      actionCustomStyle: '创建专属样式',
       actionOther: '未知操作',
     },
   },

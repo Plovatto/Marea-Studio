@@ -27,6 +27,14 @@ export {
   type SectionAnimation,
 } from './animation.ts';
 export {
+  chosenStyle,
+  CUSTOM_STYLE_SLOTS,
+  customLook as customLookSchema,
+  releaseOwnStyles,
+  sameOwnStyles,
+  type CustomStyle,
+} from './custom-style.ts';
+export {
   color as colorSchema,
   id as idSchema,
   imageKeysIn,

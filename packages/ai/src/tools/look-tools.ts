@@ -1,4 +1,12 @@
-import { ANIMATION_PARTS, animationValueSchema, backgroundSchema, idSchema } from '@marea/schema';
+import {
+  ANIMATION_PARTS,
+  animationValueSchema,
+  backgroundSchema,
+  CUSTOM_STYLE_KINDS,
+  CUSTOM_STYLE_SLOTS,
+  customLookSchema,
+  idSchema,
+} from '@marea/schema';
 import { z } from 'zod';
 import { defineTool, withSection } from './define.ts';
 
@@ -27,4 +35,21 @@ export const setAnimation = defineTool({
       ...section,
       animation: { ...section.animation, [part]: animation },
     })),
+});
+
+export const createCustomStyle = defineTool({
+  name: 'create_custom_style',
+  description:
+    'Create an own button or card style for this site and use it on the whole page. Only these properties exist: a flat fill or a gradient, text color, border, corner radius, shadow, glow and a gentle looping animation. Colors are hex. Leave a property out to keep the page default.',
+  args: z.strictObject({ kind: z.enum(CUSTOM_STYLE_KINDS), style: customLookSchema }),
+  apply: (site, { kind, style }, ctx) => {
+    const created = { ...style, id: ctx.newId() };
+    return {
+      candidate: {
+        ...site,
+        theme: { ...site.theme, [CUSTOM_STYLE_SLOTS[kind]]: created.id },
+        customStyles: { ...site.customStyles, [kind]: [...site.customStyles[kind], created] },
+      },
+    };
+  },
 });

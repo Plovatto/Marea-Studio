@@ -30,7 +30,7 @@ const hide = (hidden: boolean, sectionId = HERO) => ({
 });
 
 describe('the tool list', () => {
-  it('is a closed list of eleven names', () => {
+  it('is a closed list of twelve names', () => {
     expect(TOOLS.map((tool) => tool.name)).toEqual([
       'set_theme',
       'set_meta',
@@ -43,10 +43,11 @@ describe('the tool list', () => {
       'remove_item',
       'set_background',
       'set_animation',
+      'create_custom_style',
     ]);
   });
 
-  it.each(['remove_section', 'create_custom_style', '__proto__', 'constructor', 'toString', ''])(
+  it.each(['remove_section', 'remove_custom_style', '__proto__', 'constructor', 'toString', ''])(
     'refuses the unknown tool %j',
     (name) => {
       expectRefused(site, name, {}, 'ai.tool_unknown');
