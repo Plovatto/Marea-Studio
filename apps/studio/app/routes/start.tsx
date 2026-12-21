@@ -34,6 +34,7 @@ export default function StartPage({ loaderData }: Route.ComponentProps) {
         descriptionMin={descriptionMin}
         descriptionMax={descriptionMax}
         needsConfirm={needsConfirm}
+        usage={aiUsage}
         start={sendStart(`/editar/${id}/comecar/criar`)}
         onCreated={() => void navigate(`/editar/${id}`)}
       />

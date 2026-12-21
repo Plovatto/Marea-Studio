@@ -129,6 +129,23 @@ describe('AI requests per account', () => {
     });
   });
 
+  it('runs a refused request again, with the same id, once the window opens', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = answering(CALL);
+    await spendLimit('minute', 10);
+
+    await withPlatformKey(async () => {
+      expect((await ask(cookie, id)).status).toBe(429);
+      await DB.prepare("update auth_limits set expires_at = ? where key like 'ai:%'")
+        .bind(Date.now() - 1)
+        .run();
+
+      expect((await ask(cookie, id)).status).toBe(200);
+    });
+
+    expect(await creditsUsed()).toBe(1);
+  });
+
   it('replays a repeated request without spending the limit', async () => {
     const { cookie, id } = await owner();
     outside.geminiReply = answering(CALL);

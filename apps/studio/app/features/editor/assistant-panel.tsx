@@ -81,7 +81,7 @@ export function AssistantPanel({
         </div>
       </form>
       {ai.status ? <p className="font-medium">{ai.status}</p> : null}
-      <KeyOffer locale={locale} error={ai.error} />
+      <KeyOffer locale={locale} error={ai.error} usage={ai.usage} />
       {ai.notes.map((note) => (
         <p key={note}>{note}</p>
       ))}

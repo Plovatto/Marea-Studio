@@ -18,6 +18,7 @@ export interface StartFormProps {
   onCreated: () => void;
   newId?: () => string;
   needsConfirm: boolean;
+  usage: { used: number; quota: number };
 }
 
 export function StartForm({
@@ -29,6 +30,7 @@ export function StartForm({
   onCreated,
   newId = newRequestId,
   needsConfirm,
+  usage,
 }: Readonly<StartFormProps>) {
   const [description, setDescription] = useState('');
   const [phase, setPhase] = useState<Phase>({ type: 'idle' });
@@ -107,7 +109,11 @@ export function StartForm({
           {phase.message}
         </p>
       ) : null}
-      <KeyOffer locale={locale} error={phase.type === 'failed' ? phase.error : null} />
+      <KeyOffer
+        locale={locale}
+        error={phase.type === 'failed' ? phase.error : null}
+        usage={usage}
+      />
       <a href={`/editar/${siteId}`} className="font-semibold underline">
         {t(locale, 'startEditByHand')}
       </a>

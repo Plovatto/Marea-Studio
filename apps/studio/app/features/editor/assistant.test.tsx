@@ -224,6 +224,20 @@ describe('editor assistant', () => {
     },
   );
 
+  it('keeps a single link to the own key when the refusal spends the meter', async () => {
+    await ask(() =>
+      Promise.resolve({
+        type: 'refused',
+        error: 'ai.quota_reached',
+        params: { used: 30, quota: 30 },
+      }),
+    );
+
+    await screen.findByText(/IA de hoje: 30 de 30/);
+    const links = screen.getAllByRole('link', { name: /Conecte sua chave/ });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/ia/chave']);
+  });
+
   it('does not offer the own key for a short wait', async () => {
     await ask(() => Promise.resolve({ type: 'refused', error: 'request.rate_limited' }));
 

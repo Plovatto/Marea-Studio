@@ -177,7 +177,7 @@ export function StyleCatalog<Value extends string>({
       {asked ? (
         <div className="grid gap-1 text-xs text-muted">
           <p>{ai.status}</p>
-          <KeyOffer locale={locale} error={ai.error} />
+          <KeyOffer locale={locale} error={ai.error} usage={ai.usage} />
           {ai.reply ? <p>{ai.reply}</p> : null}
           {ai.notes.map((note) => (
             <p key={note}>{note}</p>

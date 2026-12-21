@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 const DESCRIPTION = 'Padaria artesanal com pães naturais';
 
-function open(start: Start, needsConfirm = false) {
+function open(start: Start, needsConfirm = false, used = 0) {
   const user = userEvent.setup();
   const onCreated = vi.fn();
   let counter = 0;
@@ -24,6 +24,7 @@ function open(start: Start, needsConfirm = false) {
       descriptionMax={1000}
       start={start}
       needsConfirm={needsConfirm}
+      usage={{ used, quota: 30 }}
       onCreated={onCreated}
       newId={newId}
     />,
@@ -156,6 +157,16 @@ describe('start form', () => {
     const link = screen.queryByRole('link', { name: /Conecte sua chave/ });
     expect(link?.getAttribute('href')).toBe(href);
     expect(screen.getByRole('link', { name: /à mão/ })).toBeTruthy();
+  });
+
+  it('leaves the offer to the meter when the credits are already spent', async () => {
+    const refused = { type: 'refused', error: 'ai.quota_reached' } as const;
+    const { user } = open(vi.fn<Start>().mockResolvedValue(refused), false, 30);
+
+    await describeAndCreate(user);
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('link', { name: /Conecte sua chave/ })).toBeNull();
   });
 
   it('asks for an explicit confirmation before replacing a page with content', async () => {

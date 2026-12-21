@@ -10,8 +10,15 @@ export function ConnectKeyLink({ locale }: Readonly<{ locale: Locale }>) {
   );
 }
 
-export function KeyOffer({ locale, error }: Readonly<{ locale: Locale; error: string | null }>) {
-  if (error !== 'ai.quota_reached' && error !== 'ai.exhausted') return null;
+export const isSpent = ({ used, quota }: Readonly<{ used: number; quota: number }>) =>
+  used >= quota;
+
+export function KeyOffer({
+  locale,
+  error,
+  usage,
+}: Readonly<{ locale: Locale; error: string | null; usage: { used: number; quota: number } }>) {
+  if (isSpent(usage) || (error !== 'ai.quota_reached' && error !== 'ai.exhausted')) return null;
   return (
     <p>
       <ConnectKeyLink locale={locale} />
