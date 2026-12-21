@@ -25,6 +25,7 @@ const catalog: OwnCatalog = {
     steps: [],
     applied: null,
     style: null,
+    error: null,
     message: '',
     setMessage: () => undefined,
     usage: { used: 0, quota: 30 },

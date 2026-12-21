@@ -1,4 +1,5 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
+import { ConnectKeyLink } from '../../components/connect-key.tsx';
 
 const t = createTranslator(studio);
 
@@ -19,9 +20,7 @@ export function AiMeter({
       {exhausted ? (
         <>
           {' '}
-          <a href="/ia/chave" className="underline">
-            {t(locale, 'aiKeyQuotaEnded')}
-          </a>
+          <ConnectKeyLink locale={locale} />
         </>
       ) : null}
     </p>

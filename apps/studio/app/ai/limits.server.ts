@@ -1,0 +1,19 @@
+import { consumeLimit } from '@marea/db';
+import { appEnv } from '../auth/services.server.ts';
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+const AI_RUNS_PER_MINUTE = 10;
+const AI_RUNS_PER_HOUR = 60;
+const KEY_CHECKS_PER_HOUR = 10;
+
+const within = (key: string, max: number, windowMs: number) =>
+  consumeLimit(appEnv().DB, { key, max, windowMs, now: Date.now() });
+
+export const allowAiRun = async (userId: string) =>
+  (await within(`ai:minute:${userId}`, AI_RUNS_PER_MINUTE, MINUTE_MS)) &&
+  (await within(`ai:hour:${userId}`, AI_RUNS_PER_HOUR, HOUR_MS));
+
+export const allowKeyCheck = (userId: string) =>
+  within(`ai:key:${userId}`, KEY_CHECKS_PER_HOUR, HOUR_MS);

@@ -3,6 +3,7 @@ import { assistant, createTranslator, type Locale } from '@marea/i18n';
 import { CUSTOM_STYLE_SLOTS, LIMITS, type CustomStyleKind, type Site } from '@marea/schema';
 import { Button, ChoiceGrid, TextArea } from '@marea/ui';
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { KeyOffer } from '../../components/connect-key.tsx';
 import type { Assistant } from './use-assistant.ts';
 
 const t = createTranslator(assistant);
@@ -176,6 +177,7 @@ export function StyleCatalog<Value extends string>({
       {asked ? (
         <div className="grid gap-1 text-xs text-muted">
           <p>{ai.status}</p>
+          <KeyOffer locale={locale} error={ai.error} />
           {ai.reply ? <p>{ai.reply}</p> : null}
           {ai.notes.map((note) => (
             <p key={note}>{note}</p>

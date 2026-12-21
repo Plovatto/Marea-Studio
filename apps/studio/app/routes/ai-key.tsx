@@ -28,7 +28,9 @@ export const action = guarded('recent', async ({ request }: ActionFunctionArgs, 
     return redirect('/ia/chave');
   }
   const result = await connectKey(session.user.id, { apiKey: fields.apiKey });
-  return result.ok ? redirect('/ia/chave') : data({ error: result.error }, { status: 400 });
+  if (result.ok) return redirect('/ia/chave');
+  const status = result.error === 'request.rate_limited' ? 429 : 400;
+  return data({ error: result.error }, { status });
 });
 
 export default function AiKey({ loaderData, actionData }: Route.ComponentProps) {

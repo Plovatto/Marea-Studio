@@ -20,7 +20,7 @@ export const outside = {
   human: true,
   mailStatus: 200,
   google: { sub: 'google-1', email: 'ana@example.com', email_verified: true },
-  gemini: 'ok' as 'ok' | 'invalid' | 'down',
+  gemini: 'ok' as 'ok' | 'invalid' | 'down' | 'spent',
   geminiKeys: [] as string[],
   geminiReply: null as unknown,
   geminiGate: null as Promise<void> | null,
@@ -33,6 +33,17 @@ function answer(url: URL, body: string, headers: Headers): Response {
   if (url.hostname === 'generativelanguage.googleapis.com') {
     outside.geminiKeys.push(headers.get('x-goog-api-key') ?? '');
     if (outside.gemini === 'down') return Response.json({}, { status: 503 });
+    if (outside.gemini === 'spent') {
+      return Response.json(
+        {
+          error: {
+            code: 429,
+            details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel' }] }],
+          },
+        },
+        { status: 429 },
+      );
+    }
     if (outside.gemini === 'invalid') {
       return Response.json(
         { error: { code: 400, details: [{ reason: 'API_KEY_INVALID' }] } },

@@ -214,6 +214,23 @@ describe('editor assistant', () => {
     expect(await screen.findByText(/IA de hoje: 30 de 30/)).toBeTruthy();
   });
 
+  it.each(['ai.quota_reached', 'ai.exhausted'] as const)(
+    'offers the own key when the answer is %s',
+    async (error) => {
+      await ask(() => Promise.resolve({ type: 'refused', error }));
+
+      const links = await screen.findAllByRole('link', { name: /Conecte sua chave/ });
+      expect(links.map((link) => link.getAttribute('href'))).toContain('/ia/chave');
+    },
+  );
+
+  it('does not offer the own key for a short wait', async () => {
+    await ask(() => Promise.resolve({ type: 'refused', error: 'request.rate_limited' }));
+
+    await announced('Muitos pedidos');
+    expect(screen.queryByRole('link', { name: /Conecte sua chave/ })).toBeNull();
+  });
+
   it('skips a refused step and says why', async () => {
     const bad = { name: 'run_script', args: {} };
     const good = answer(['Primeiro']);

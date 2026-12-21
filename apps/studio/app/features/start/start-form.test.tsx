@@ -142,6 +142,22 @@ describe('start form', () => {
     expect(start.mock.calls.map(([requestId]) => requestId)).toEqual(ids);
   });
 
+  it.each([
+    ['ai.quota_reached', '/ia/chave'],
+    ['ai.exhausted', '/ia/chave'],
+    ['ai.own_key_exhausted', undefined],
+    ['request.rate_limited', undefined],
+  ] as const)('after %s offers the own key only when it helps', async (error, href) => {
+    const { user } = open(vi.fn<Start>().mockResolvedValue({ type: 'refused', error }));
+
+    await describeAndCreate(user);
+
+    await screen.findByRole('alert');
+    const link = screen.queryByRole('link', { name: /Conecte sua chave/ });
+    expect(link?.getAttribute('href')).toBe(href);
+    expect(screen.getByRole('link', { name: /à mão/ })).toBeTruthy();
+  });
+
   it('asks for an explicit confirmation before replacing a page with content', async () => {
     const start = vi.fn<Start>(() => Promise.resolve({ type: 'created' }));
     const { user } = open(start, true);

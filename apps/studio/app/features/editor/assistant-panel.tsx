@@ -3,6 +3,7 @@ import { assistant, createTranslator, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { Button, TextArea } from '@marea/ui';
 import { useEffect, useRef } from 'react';
+import { KeyOffer } from '../../components/connect-key.tsx';
 import type { Assistant } from './use-assistant.ts';
 
 const t = createTranslator(assistant);
@@ -80,6 +81,7 @@ export function AssistantPanel({
         </div>
       </form>
       {ai.status ? <p className="font-medium">{ai.status}</p> : null}
+      <KeyOffer locale={locale} error={ai.error} />
       {ai.notes.map((note) => (
         <p key={note}>{note}</p>
       ))}

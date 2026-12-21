@@ -33,6 +33,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'Este pedido não foi permitido.',
       'ai.exhausted':
         'A IA chegou ao limite de hoje. Volte amanhã ou conecte sua chave do Gemini. Você pode continuar editando à mão.',
+      'ai.own_key_exhausted':
+        'Sua chave do Gemini chegou ao limite de hoje no Google. Volte amanhã ou continue editando à mão.',
       'ai.unavailable':
         'A IA não respondeu agora. Tente de novo em instantes. Você pode continuar editando à mão.',
       'ai.key_rejected':
@@ -102,6 +104,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'This request is not allowed.',
       'ai.exhausted':
         'The AI reached its limit for today. Come back tomorrow or connect your Gemini key. You can keep editing by hand.',
+      'ai.own_key_exhausted':
+        'Your Gemini key reached its Google limit for today. Come back tomorrow or keep editing by hand.',
       'ai.unavailable':
         'The AI did not answer just now. Try again in a moment. You can keep editing by hand.',
       'ai.key_rejected': 'Google refused your Gemini key. Check the key or connect another one.',
@@ -172,6 +176,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'Esta solicitud no está permitida.',
       'ai.exhausted':
         'La IA llegó a su límite de hoy. Vuelve mañana o conecta tu clave de Gemini. Puedes seguir editando a mano.',
+      'ai.own_key_exhausted':
+        'Tu clave de Gemini alcanzó el límite de Google por hoy. Vuelve mañana o sigue editando a mano.',
       'ai.unavailable':
         'La IA no respondió ahora. Inténtalo de nuevo en un momento. Puedes seguir editando a mano.',
       'ai.key_rejected': 'Google rechazó tu clave de Gemini. Revisa la clave o conecta otra.',
@@ -243,6 +249,8 @@ export const errors = defineCatalog({
       'request.forbidden': "Cette demande n'est pas autorisée.",
       'ai.exhausted':
         "L'IA a atteint sa limite pour aujourd'hui. Revenez demain ou connectez votre clé Gemini. Vous pouvez continuer à modifier à la main.",
+      'ai.own_key_exhausted':
+        'Votre clé Gemini a atteint sa limite Google pour aujourd’hui. Revenez demain ou continuez à modifier à la main.',
       'ai.unavailable':
         "L'IA n'a pas répondu pour l'instant. Réessayez dans un moment. Vous pouvez continuer à modifier à la main.",
       'ai.key_rejected':
@@ -326,6 +334,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'Diese Anfrage ist nicht erlaubt.',
       'ai.exhausted':
         'Die KI hat ihr Limit für heute erreicht. Kommen Sie morgen wieder oder verbinden Sie Ihren Gemini-Schlüssel. Sie können von Hand weiterbearbeiten.',
+      'ai.own_key_exhausted':
+        'Ihr Gemini-Schlüssel hat sein Google-Limit für heute erreicht. Kommen Sie morgen wieder oder bearbeiten Sie von Hand weiter.',
       'ai.unavailable':
         'Die KI hat gerade nicht geantwortet. Versuchen Sie es gleich noch einmal. Sie können von Hand weiterbearbeiten.',
       'ai.key_rejected':
@@ -409,6 +419,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'Questa richiesta non è consentita.',
       'ai.exhausted':
         'L’IA ha raggiunto il limite di oggi. Torna domani o collega la tua chiave Gemini. Puoi continuare a modificare a mano.',
+      'ai.own_key_exhausted':
+        'La tua chiave Gemini ha raggiunto il limite di Google per oggi. Torna domani o continua a modificare a mano.',
       'ai.unavailable':
         'L’IA non ha risposto adesso. Riprova tra un momento. Puoi continuare a modificare a mano.',
       'ai.key_rejected':
@@ -491,6 +503,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'Deze aanvraag is niet toegestaan.',
       'ai.exhausted':
         'De AI heeft de limiet van vandaag bereikt. Kom morgen terug of koppel je Gemini-sleutel. Je kunt met de hand verder bewerken.',
+      'ai.own_key_exhausted':
+        'Je Gemini-sleutel heeft de Google-limiet voor vandaag bereikt. Kom morgen terug of bewerk met de hand verder.',
       'ai.unavailable':
         'De AI antwoordde nu niet. Probeer het zo opnieuw. Je kunt met de hand verder bewerken.',
       'ai.key_rejected':
@@ -568,6 +582,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'To żądanie nie jest dozwolone.',
       'ai.exhausted':
         'AI osiągnęła dzisiejszy limit. Wróć jutro lub połącz swój klucz Gemini. Możesz dalej edytować ręcznie.',
+      'ai.own_key_exhausted':
+        'Twój klucz Gemini osiągnął dzisiejszy limit Google. Wróć jutro lub edytuj dalej ręcznie.',
       'ai.unavailable':
         'AI teraz nie odpowiedziała. Spróbuj ponownie za chwilę. Możesz dalej edytować ręcznie.',
       'ai.key_rejected': 'Google odrzucił Twój klucz Gemini. Sprawdź klucz lub połącz inny.',
@@ -640,6 +656,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'Bu isteğe izin verilmiyor.',
       'ai.exhausted':
         'Yapay zekâ bugünkü sınırına ulaştı. Yarın tekrar gelin veya Gemini anahtarınızı bağlayın. Elle düzenlemeye devam edebilirsiniz.',
+      'ai.own_key_exhausted':
+        'Gemini anahtarın bugünkü Google sınırına ulaştı. Yarın tekrar gel veya elle düzenlemeye devam et.',
       'ai.unavailable':
         'Yapay zekâ şu anda yanıt vermedi. Birazdan tekrar deneyin. Elle düzenlemeye devam edebilirsiniz.',
       'ai.key_rejected':
@@ -715,6 +733,8 @@ export const errors = defineCatalog({
       'request.forbidden': 'このリクエストは許可されていません。',
       'ai.exhausted':
         'AI は今日の上限に達しました。明日もう一度お試しいただくか、Gemini のキーを接続してください。手動での編集は続けられます。',
+      'ai.own_key_exhausted':
+        'お使いの Gemini キーは本日の Google の上限に達しました。明日もう一度お試しいただくか、手動で編集を続けてください。',
       'ai.unavailable':
         'AI が今は応答しませんでした。少ししてからもう一度お試しください。手動での編集は続けられます。',
       'ai.key_rejected':
@@ -787,6 +807,8 @@ export const errors = defineCatalog({
       'request.forbidden': '허용되지 않는 요청입니다.',
       'ai.exhausted':
         'AI가 오늘 한도에 도달했습니다. 내일 다시 오시거나 Gemini 키를 연결하세요. 직접 편집은 계속할 수 있습니다.',
+      'ai.own_key_exhausted':
+        'Gemini 키가 오늘의 Google 한도에 도달했습니다. 내일 다시 오거나 직접 계속 편집하세요.',
       'ai.unavailable':
         'AI가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요. 직접 편집은 계속할 수 있습니다.',
       'ai.key_rejected': 'Google이 Gemini 키를 거부했습니다. 키를 확인하거나 다른 키를 연결하세요.',
@@ -856,6 +878,8 @@ export const errors = defineCatalog({
       'request.forbidden': '不允许执行此请求。',
       'ai.exhausted':
         'AI 已达到今天的上限。请明天再来，或连接你的 Gemini 密钥。你可以继续手动编辑。',
+      'ai.own_key_exhausted':
+        '您的 Gemini 密钥今天已达到 Google 的使用上限。请明天再来，或继续手动编辑。',
       'ai.unavailable': 'AI 暂时没有回应。请稍后再试。你可以继续手动编辑。',
       'ai.key_rejected': 'Google 拒绝了你的 Gemini 密钥。请检查密钥或连接另一个。',
       'ai.blocked': 'AI 拒绝了此请求。请换一种方式描述。',

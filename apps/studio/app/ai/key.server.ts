@@ -5,6 +5,7 @@ import type { ErrorCode } from '@marea/i18n';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from '../sites/context.server.ts';
+import { allowKeyCheck } from './limits.server.ts';
 
 const MAX_PASTE = 200;
 
@@ -26,6 +27,7 @@ export async function connectKey(userId: string, input: unknown) {
   const master = masterKey();
   if (!master) return refused('ai.unavailable');
   if (!geminiKeySchema.safeParse(apiKey).success) return refused('ai.key_rejected');
+  if (!(await allowKeyCheck(userId))) return refused('request.rate_limited');
   const check = await checkGeminiKey(apiKey);
   if (check === 'rejected') return refused('ai.key_rejected');
   if (check === 'unavailable') return refused('ai.unavailable');

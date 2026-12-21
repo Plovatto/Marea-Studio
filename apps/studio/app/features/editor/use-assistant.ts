@@ -40,6 +40,7 @@ const isKnown = (name: string): name is keyof typeof ACTION_KEYS =>
 export interface AssistantView {
   busy: boolean;
   status: string;
+  error: ErrorCode | null;
   reply: string | null;
   notes: readonly string[];
   steps: readonly string[];
@@ -50,6 +51,7 @@ export interface AssistantView {
 const IDLE: AssistantView = {
   busy: false,
   status: '',
+  error: null,
   reply: null,
   notes: [],
   steps: [],
@@ -123,7 +125,8 @@ export function useAssistant(options: AssistantOptions) {
   };
 
   const failed = (error: ErrorCode, refunded = false) => {
-    end(translateError(locale, error), { notes: refunded ? [t(locale, 'noCredit')] : [] });
+    const notes = refunded ? [t(locale, 'noCredit')] : [];
+    end(translateError(locale, error), { error, notes });
   };
 
   const rejected = (result: PostFailure) => {
