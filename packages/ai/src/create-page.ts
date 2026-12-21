@@ -1,6 +1,6 @@
 import { LIMITS, ownsImageKeys, paragraphSchema, siteSchema, type Site } from '@marea/schema';
 import { runChain, type ChainResult } from './chain.ts';
-import type { ModelCaller, ModelRequest, Part } from './model.ts';
+import { toolCalls, type ModelCaller, type ModelRequest } from './model.ts';
 import { ATTEMPT_TIMEOUT_MS, MODEL_CHAINS } from './models.ts';
 import type { ExhaustionStore } from './store.ts';
 import { findTool, toolDeclarations } from './tools/registry.ts';
@@ -56,11 +56,6 @@ function pageRequest(base: Site, description: string): ModelRequest {
     tools: toolDeclarations(),
   };
 }
-
-const toolCalls = (parts: readonly Part[]): ToolCall[] =>
-  parts.flatMap((part) =>
-    'functionCall' in part ? [{ name: part.functionCall.name, args: part.functionCall.args }] : [],
-  );
 
 function applyAll(base: Site, calls: readonly ToolCall[], ctx: ToolContext): unknown {
   let site = base;

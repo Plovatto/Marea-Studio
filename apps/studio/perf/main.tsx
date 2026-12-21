@@ -26,6 +26,8 @@ createRoot(root).render(
       publication="never"
       aiUsage={{ used: 0, quota: 10 }}
       aiKeyConnected={false}
+      siteId="benchmark"
+      assist={() => Promise.resolve(refused)}
       publish={() => Promise.resolve(refused)}
       unpublish={() => Promise.resolve(refused)}
       deleteSite={() => Promise.resolve(refused)}

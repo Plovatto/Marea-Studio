@@ -5,6 +5,7 @@ import { batch, ownedSite, type Context } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
 import { draftJson, revSchema } from './drafts.ts';
 import { aiLedger, aiPageRuns, sites } from '../schema/index.ts';
+import { AI_RUN_ACTIONS } from '../schema/ai-page-runs.ts';
 import {
   chargeStatements,
   dayKey,
@@ -14,7 +15,7 @@ import {
   usedOf,
 } from './ai-credits.ts';
 
-const PAGE_ACTION = 'create_page';
+const RESULT_MAX_CHARS = 32_768;
 
 const startSchema = z.strictObject({
   requestId: requestIdSchema,
@@ -23,6 +24,12 @@ const startSchema = z.strictObject({
   credits: z.int().min(0).max(100),
   fallbackQuota: quotaValue,
   liveSince: z.int().min(0),
+  action: z.enum(AI_RUN_ACTIONS).default('create_page'),
+});
+
+const completeSchema = z.strictObject({
+  requestId: requestIdSchema,
+  result: z.string().min(2).max(RESULT_MAX_CHARS),
 });
 
 const failSchema = z.strictObject({
@@ -46,6 +53,8 @@ export function readPageRun(context: Context, requestId: string) {
       error: aiPageRuns.error,
       refunded: aiPageRuns.refunded,
       startedAt: aiPageRuns.startedAt,
+      action: aiPageRuns.action,
+      result: aiPageRuns.result,
     })
     .from(aiPageRuns)
     .where(
@@ -93,18 +102,18 @@ export async function startPageRun(
   input: z.input<typeof startSchema>,
 ): Promise<PageRunStart> {
   const parsed = startSchema.parse(input);
-  const { requestId, siteId, day, credits, fallbackQuota, liveSince } = parsed;
+  const { requestId, siteId, day, credits, fallbackQuota, liveSince, action } = parsed;
   const { userId } = context;
   const now = context.now();
   const insert = sql`insert or ignore into ai_page_runs
-      (user_id, request_id, site_id, day, status, charged, refunded, started_at)
-    select ${userId}, ${requestId}, ${siteId}, ${day}, 'running', ${credits}, 0, ${now}
+      (user_id, request_id, site_id, day, status, charged, refunded, started_at, action)
+    select ${userId}, ${requestId}, ${siteId}, ${day}, 'running', ${credits}, 0, ${now}, ${action}
     where exists (select 1 from sites where id = ${siteId} and owner_user_id = ${userId})
       and not exists (select 1 from ai_page_runs
         where user_id = ${userId} and status = 'running' and started_at > ${liveSince})
       and not exists (select 1 from ai_ledger where user_id = ${userId} and request_id = ${requestId})
       and (${credits} = 0 or ${usedOf(userId, day)} + ${credits} <= ${quotaOf(day, fallbackQuota)})`;
-  const charge = { userId, day, requestId, action: PAGE_ACTION, credits, now };
+  const charge = { userId, day, requestId, action, credits, now };
   const statements =
     credits > 0 ? [insert, ...chargeStatements(charge, sql`changes() > 0`)] : [insert];
   const [inserted] = await batch(context, statements);
@@ -134,6 +143,18 @@ export async function savePageRun(
   if ((saved?.meta.changes ?? 0) > 0) return 'saved';
   const run = await readPageRun(context, requestId);
   return run?.status === 'running' ? 'stale' : 'finished';
+}
+
+export async function completePageRun(context: Context, input: z.input<typeof completeSchema>) {
+  const { requestId, result } = completeSchema.parse(input);
+  const { userId } = context;
+  const [completed] = await batch(context, [
+    sql`update ai_page_runs set status = 'created', result = ${result}, finished_at = ${context.now()}
+      where user_id = ${userId} and request_id = ${requestId} and status = 'running'`,
+    sql`update ai_page_runs set result = null
+      where user_id = ${userId} and request_id <> ${requestId} and result is not null and changes() > 0`,
+  ]);
+  return (completed?.meta.changes ?? 0) > 0;
 }
 
 export async function expireStaleRuns(

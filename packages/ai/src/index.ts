@@ -1,3 +1,12 @@
+export {
+  ANSWER_MAX_CHARS,
+  assist,
+  assistAnswerSchema,
+  REPLY_MAX,
+  type AssistAnswer,
+  type AssistError,
+  type AssistResult,
+} from './assist.ts';
 export { runChain, type ChainOptions, type ChainResult } from './chain.ts';
 export {
   CREDIT_WEIGHTS,
@@ -28,6 +37,7 @@ export {
   keyTail,
   type KeyCheck,
 } from './key-check.ts';
+export { MESSAGE_MAX, MESSAGE_MIN, messageSchema } from './message.ts';
 export type {
   Content,
   ModelAnswer,

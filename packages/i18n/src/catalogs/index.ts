@@ -1,3 +1,4 @@
+export { assistant } from './assistant.ts';
 export { blocks } from './blocks.ts';
 export { emails } from './emails.ts';
 export { errors } from './errors.ts';

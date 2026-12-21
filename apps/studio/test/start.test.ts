@@ -15,13 +15,11 @@ import {
   postBody,
   useApp,
   userId,
-  withSetting,
 } from './setup.ts';
+import { creditsUsed, OWN_KEY, PLATFORM_KEY, runCount, withPlatformKey } from './ai-support.ts';
 
 useApp();
 
-const PLATFORM_KEY = 'platform-test-key';
-const OWN_KEY = `AIza${'c'.repeat(31)}c3D4`;
 const DESCRIPTION = 'Padaria artesanal em Curitiba com pães de fermentação natural.';
 const NEW_TITLE = 'Pão de verdade, feito todo dia';
 const HERO = 'hero000001';
@@ -57,28 +55,12 @@ const draftOf = async (siteId: string) => {
 const heroTitle = async (siteId: string) =>
   (await draftOf(siteId)).site.sections.find((section) => section.id === HERO)?.content.title;
 
-const creditsUsed = async (email = 'ana@example.com') =>
-  (
-    await DB.prepare(
-      'select coalesce(sum(credits_used), 0) as total from ai_usage where user_id = ?',
-    )
-      .bind(await userId(email))
-      .first<{ total: number }>()
-  )?.total;
-
 const ledgerTotal = async () =>
   (
     await DB.prepare('select coalesce(sum(credits), 0) as total from ai_ledger').first<{
       total: number;
     }>()
   )?.total;
-
-const runCount = async () =>
-  (await DB.prepare('select count(*) as total from ai_page_runs').first<{ total: number }>())
-    ?.total;
-
-const withPlatformKey = (run: () => Promise<void>) =>
-  withSetting('GEMINI_API_KEY', PLATFORM_KEY, run);
 
 const LOST_AT = () => Date.now() - 200_000;
 

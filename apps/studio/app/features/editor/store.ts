@@ -11,7 +11,7 @@ export interface EditorState {
   editing: string | null;
   editBase: Site | null;
   full: boolean;
-  change: (operation: (site: Site) => Site, editing?: string) => boolean;
+  change: (operation: (site: Site) => Site, editing?: string, joined?: boolean) => boolean;
   endEdit: () => void;
   cancelEdit: () => void;
   select: (id: string | null) => void;
@@ -48,7 +48,7 @@ export function createEditorStore(initial: Site) {
         editing: null,
         editBase: null,
         full: false,
-        change: (operation, editing) => {
+        change: (operation, editing, joined) => {
           const before = get();
           const site = operation(before.site);
           if (site === before.site) return false;
@@ -57,7 +57,7 @@ export function createEditorStore(initial: Site) {
             return false;
           }
           const history = store.temporal.getState();
-          if (editing && editing === before.editing) history.pause();
+          if (joined || (editing && editing === before.editing)) history.pause();
           const continuing = editing !== undefined && editing === before.editing;
           const base = editing ? before.site : null;
           set({

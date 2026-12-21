@@ -7,6 +7,7 @@ import { useLocale } from '../components/use-locale.ts';
 import { useUiThemeChoice } from '../components/use-ui-theme.ts';
 import {
   Editor,
+  sendAssist,
   sendDelete,
   sendDraft,
   sendImage,
@@ -56,6 +57,8 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
         publication={publication}
         aiUsage={aiUsage}
         aiKeyConnected={aiKeyConnected}
+        siteId={id}
+        assist={sendAssist(`/editar/${id}/assistente`)}
         publish={sendPublish(`/editar/${id}/publicar`)}
         unpublish={sendUnpublish(`/editar/${id}/despublicar`)}
         deleteSite={sendDelete(`/editar/${id}/apagar`)}
