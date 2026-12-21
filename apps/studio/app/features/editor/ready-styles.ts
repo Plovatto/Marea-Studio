@@ -102,7 +102,9 @@ const matches = (theme: Theme, fields: StyleFields) =>
   Object.entries(fields).every(([key, value]) => theme[key as keyof StyleFields] === value);
 
 export const matchingReadyStyle = (theme: Theme) =>
-  READY_STYLES.find((entry) => matches(theme, entry.theme))?.id;
+  theme.customButton === undefined && theme.customCard === undefined
+    ? READY_STYLES.find((entry) => matches(theme, entry.theme))?.id
+    : undefined;
 
 export function applyReadyStyle(site: Site, id: ReadyStyleId): Site {
   const found = READY_STYLES.find((entry) => entry.id === id);

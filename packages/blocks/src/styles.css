@@ -478,7 +478,7 @@ h2.mb-title {
   backdrop-filter: none;
 }
 
-.mb-site[data-custom-card] .mb-card {
+.mb-site.mb-site[data-custom-card] .mb-card {
   border: var(--mb-cc-border, 0);
   border-radius: var(--mb-cc-radius, calc(var(--mb-radius) + 4px));
   background: var(--mb-cc-bg, var(--mb-surface));
@@ -487,7 +487,13 @@ h2.mb-title {
   backdrop-filter: none;
 }
 
-.mb-site[data-custom-card] .mb-card[data-highlighted] {
+.mb-site.mb-site[data-custom-card-ink] .mb-card {
+  --mb-fg: var(--mb-cc-fg);
+  --mb-muted: var(--mb-cc-muted);
+  --mb-accent-text: var(--mb-cc-accent);
+}
+
+.mb-site.mb-site[data-custom-card] .mb-card[data-highlighted] {
   border: 1.5px solid var(--mb-accent);
 }
 

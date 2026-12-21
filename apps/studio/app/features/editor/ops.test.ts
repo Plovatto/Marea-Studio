@@ -9,7 +9,7 @@ import {
   setTheme,
   toggleHidden,
 } from './ops.ts';
-import { applyReadyStyle, READY_STYLES } from './ready-styles.ts';
+import { applyReadyStyle, matchingReadyStyle, READY_STYLES } from './ready-styles.ts';
 import { createEditorStore, HISTORY_LIMIT } from './store.ts';
 import { createSection, newSectionId, SECTION_TYPES } from '../../lib/sections.ts';
 import { defaultSite } from '../../sites/default-site.ts';
@@ -189,6 +189,15 @@ describe('own styles picked by the assistant', () => {
     expect(setTheme(styled, 'accent', '#112233').theme.customButton).toBe(own.id);
     const plain = setTheme(site, 'button', site.theme.button);
     expect(plain).toBe(site);
+  });
+
+  it('marks no ready style while an own style is picked', () => {
+    const [ready] = READY_STYLES;
+    if (!ready) throw new Error('no ready style');
+    const applied = applyReadyStyle(site, ready.id);
+    expect(matchingReadyStyle(applied.theme)).toBe(ready.id);
+    expect(matchingReadyStyle({ ...applied.theme, customButton: own.id })).toBeUndefined();
+    expect(matchingReadyStyle({ ...applied.theme, customCard: own.id })).toBeUndefined();
   });
 
   it('drops both own styles when a ready style is applied, even the matching one', () => {
