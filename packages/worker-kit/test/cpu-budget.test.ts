@@ -12,7 +12,18 @@ describe('assertCpuBudget', () => {
     await expect(assertCpuBudget(() => 1)).resolves.toBeUndefined();
   });
 
+  it('ignores a slow spell that does not last', async () => {
+    let calls = 0;
+
+    await expect(
+      assertCpuBudget(() => {
+        calls += 1;
+        return calls <= 11 ? burn() : 1;
+      }),
+    ).resolves.toBeUndefined();
+  });
+
   it('fails for work above the budget', async () => {
     await expect(assertCpuBudget(burn)).rejects.toThrow(/CPU budget/);
-  });
+  }, 30_000);
 });
