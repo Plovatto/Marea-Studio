@@ -187,7 +187,7 @@ describe('create page', () => {
 
 describe('hidden text on the way to the model', () => {
   it('removes invisible characters from the starting page and the description', async () => {
-    const hidden = String.fromCodePoint(0x202e, 0x200b, 0xe0041);
+    const hidden = '\u{202E}\u{200B}\u{E0041}';
     const requests: ModelRequest[] = [];
     const call: ModelCaller = (_model, request) => {
       requests.push(request);
