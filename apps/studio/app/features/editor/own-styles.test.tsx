@@ -1,7 +1,8 @@
-import { siteSchema, type Site } from '@marea/schema';
+import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Assist } from './assist.ts';
+import { backgroundOf } from './background.ts';
 import { found, open, site } from './render-editor.tsx';
 
 const WAIT = { timeout: 4000 };
@@ -179,5 +180,101 @@ describe('own styles in the appearance catalog', () => {
     expect(screen.queryByLabelText('Descreva o botão dos seus sonhos')).toBeNull();
     expect(screen.getByText('Estilos só seus: 0 de 8')).toBeTruthy();
     expect(screen.getAllByText(/Cancelado/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('own backgrounds in the background tab', () => {
+  const sand = {
+    id: 'ownback0001',
+    name: 'Areia',
+    background: { type: 'cor', color: '#F4E9D8' },
+  };
+  const waves = {
+    id: 'ownback0002',
+    name: 'Ondas',
+    background: backgroundOf('mare', site.theme),
+  };
+
+  const withPresets = (presets: unknown[], animated = 0) =>
+    siteSchema.parse({
+      ...site,
+      sections: site.sections.map((section, index) =>
+        index > 1 && index < animated + 2 ? { ...section, background: waves.background } : section,
+      ),
+      customStyles: { buttons: [], cards: [], backgrounds: presets },
+    });
+
+  const section = () =>
+    found(
+      document.querySelector<HTMLElement>('[data-testid="canvas"] section[data-type="benefits"]'),
+    );
+
+  async function openTab(props: Parameters<typeof open>[0]) {
+    const user = open(props);
+    const row = found(within(found(document.querySelector('aside'))).getAllByRole('listitem')[1]);
+    await user.click(within(row).getByRole('button', { name: 'Benefícios' }));
+    await user.click(screen.getByRole('tab', { name: 'Fundo' }));
+    return user;
+  }
+
+  it('uses a saved preset on the section and keeps it there after removal', async () => {
+    const user = await openTab({ site: withPresets([sand]) });
+    const before = section().style.background;
+
+    await user.click(radio(/^Areia, ?Só seu/));
+
+    expect(radio(/^Areia, ?Só seu/).checked).toBe(true);
+    const painted = section().style.background;
+    expect(painted).not.toBe(before);
+
+    await user.click(remove('Areia'));
+
+    expect(screen.queryByRole('radio', { name: /^Areia,/ })).toBeNull();
+    expect(section().style.background).toBe(painted);
+    expect(screen.getAllByText('Apagado do seu catálogo.').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+
+    expect(radio(/^Areia, ?Só seu/).checked).toBe(true);
+  });
+
+  it('saves the new preset and uses it on the open section, not the one the model sent', async () => {
+    const assist = vi.fn<Assist>(() =>
+      Promise.resolve({
+        type: 'ok' as const,
+        status: 200,
+        body: {
+          calls: [
+            {
+              name: 'create_custom_style',
+              args: {
+                kind: 'backgrounds',
+                sectionId: 'hero000001',
+                preset: { name: 'Areia', background: sand.background },
+              },
+            },
+          ],
+          reply: null,
+          limited: false,
+          usage: { used: 19, quota: 30 },
+        },
+      }),
+    );
+    const user = await openTab({ assist });
+    const before = section().style.background;
+
+    await request(user, 'Como deve ser o fundo?');
+
+    await screen.findAllByText(/Ficou salvo no seu catálogo/, undefined, WAIT);
+    expect(assist).toHaveBeenCalledWith(expect.objectContaining({ style: 'backgrounds' }));
+    expect(radio(/^Areia, ?Só seu/).checked).toBe(true);
+    expect(section().style.background).not.toBe(before);
+  });
+
+  it('blocks an animated preset when the page has no room for another one', async () => {
+    await openTab({ site: withPresets([sand, waves], LIMITS.mareSections) });
+
+    expect(radio(/^Ondas, ?Só seu/).disabled).toBe(true);
+    expect(radio(/^Areia, ?Só seu/).disabled).toBe(false);
   });
 });

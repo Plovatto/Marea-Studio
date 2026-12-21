@@ -190,3 +190,63 @@ describe('custom styles', () => {
     expect(customLookSchema.safeParse(NEON).success).toBe(false);
   });
 });
+
+const COLOR_PRESET = {
+  id: 'mybackg0001',
+  name: 'Areia',
+  background: { type: 'cor', color: '#F4E9D8' },
+};
+
+const withPresets = (backgrounds: unknown[]) => ({
+  ...base,
+  customStyles: { buttons: [], cards: [], backgrounds },
+});
+
+const preset = (changes: Record<string, unknown>) => ({ ...COLOR_PRESET, ...changes });
+
+describe('own backgrounds', () => {
+  it('reads a stored site without the list as an empty catalog', () => {
+    expect(siteSchema.parse(withStyles({})).customStyles.backgrounds).toEqual([]);
+  });
+
+  it.each([
+    { type: 'cor', color: '#F4E9D8' },
+    { type: 'degrade', from: '#FF7A3D', to: '#6D28D9', angle: 135 },
+    { type: 'efeito', pattern: 'pontos' },
+  ])('stores a $type preset', (background) => {
+    const parsed = siteSchema.parse(withPresets([preset({ background })]));
+    expect(parsed.customStyles.backgrounds).toEqual([preset({ background })]);
+  });
+
+  it.each([
+    ['the theme background', preset({ background: { type: 'tema' } })],
+    [
+      'an image background',
+      preset({
+        background: { type: 'imagem', imageKey: 'sites/a/b.webp', effect: 'parada', overlay: 45 },
+      }),
+    ],
+    ['raw css', preset({ css: 'background:url(x)' })],
+    [
+      'an unknown background property',
+      preset({ background: { ...COLOR_PRESET.background, css: 'x' } }),
+    ],
+    ['a named color', preset({ background: { type: 'cor', color: 'red' } })],
+    ['a button property', preset({ radius: 4 })],
+    ['a missing background', { id: 'mybackg0001', name: 'Areia' }],
+    ['an empty name', preset({ name: '  ' })],
+    ['a name over the limit', preset({ name: 'a'.repeat(LIMITS.customStyleName + 1) })],
+  ])('rejects %s', (_label, item) => {
+    expect(accepts(withPresets([item]))).toBe(false);
+  });
+
+  it('holds up to the limit with unique ids', () => {
+    const list = (count: number) =>
+      Array.from({ length: count }, (_, index) =>
+        preset({ id: `mybackg${String(index).padStart(3, '0')}` }),
+      );
+    expect(accepts(withPresets(list(LIMITS.customStyles)))).toBe(true);
+    expect(accepts(withPresets(list(LIMITS.customStyles + 1)))).toBe(false);
+    expect(accepts(withPresets([COLOR_PRESET, COLOR_PRESET]))).toBe(false);
+  });
+});

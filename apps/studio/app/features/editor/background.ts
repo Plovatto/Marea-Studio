@@ -1,4 +1,4 @@
-import { BACKGROUND_PATTERNS, IMAGE_EFFECTS, LIMITS, type Site } from '@marea/schema';
+import { BACKGROUND_PATTERNS, IMAGE_EFFECTS, roomForMare, type Site } from '@marea/schema';
 import type { Section } from '../../lib/sections.ts';
 import { editSection } from './items.ts';
 import { DEFAULT_MARE, type Mare } from './mare-presets.ts';
@@ -30,14 +30,15 @@ export function backgroundOf(type: PaintType, theme: Site['theme']): Background 
   return { type };
 }
 
-export const roomForMare = (site: Site, id: string) =>
-  site.sections.filter((section) => section.id !== id && section.background.type === 'mare')
-    .length < LIMITS.mareSections;
-
 export const setBackground = (site: Site, id: string, background: Background) =>
   background.type === 'mare' && !roomForMare(site, id)
     ? site
     : editSection(site, id, (section) => ({ ...section, background }));
+
+export const presetInUse = (presets: Site['customStyles']['backgrounds'], current: Background) => {
+  const shown = JSON.stringify(current);
+  return presets.find((preset) => JSON.stringify(preset.background) === shown)?.id;
+};
 
 export const photoOf = (imageKey: string, current: Background): Photo =>
   current.type === 'imagem'

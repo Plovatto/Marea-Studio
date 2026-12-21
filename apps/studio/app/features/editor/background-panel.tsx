@@ -1,5 +1,5 @@
 import { BackgroundPreview, mareOverlay } from '@marea/blocks';
-import { createTranslator, studio, type Locale } from '@marea/i18n';
+import { assistant, createTranslator, studio, type Locale } from '@marea/i18n';
 import {
   BACKGROUND_PATTERNS,
   GRADIENT_ANGLES,
@@ -15,6 +15,7 @@ import {
   BACKGROUND_TYPES,
   backgroundOf,
   editMare,
+  presetInUse,
   setBackground,
   setPhoto,
   swatches,
@@ -27,8 +28,10 @@ import { ImageUploadField } from './image-upload-field.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { MareFields } from './mare-fields.tsx';
 import { PANEL } from './nav-fields.tsx';
+import { StyleCatalog, type OwnCatalog } from './style-catalog.tsx';
 
 const t = createTranslator(studio);
+const tAssistant = createTranslator(assistant);
 
 const TYPE_KEYS = {
   tema: 'bgTheme',
@@ -86,6 +89,8 @@ interface BackgroundPanelProps {
   section: Section;
   change: (operation: (site: Site) => Site, editing?: string) => boolean;
   mareFull: boolean;
+  own: Site['customStyles']['backgrounds'];
+  catalog: OwnCatalog;
   onDone: () => void;
   flash: (message: string) => void;
   announce: (message: string) => void;
@@ -130,6 +135,8 @@ export function BackgroundPanel({
   section,
   change,
   mareFull,
+  own,
+  catalog,
   onDone,
   flash,
   announce,
@@ -152,6 +159,7 @@ export function BackgroundPanel({
     change((current) => editMare(current, section.id, update), editingKey(editing));
   const mareLocked = mareFull && background.type !== 'mare';
   const mareLimit = t(locale, 'bgMareLimit', { max: LIMITS.mareSections });
+  const presetOf = (id: string) => own.find((preset) => preset.id === id)?.background;
   const suffixOf = (type: BackgroundType) => {
     if (type === shown && type !== 'tema') {
       return (
@@ -335,6 +343,28 @@ export function BackgroundPanel({
           }}
         />
       ) : null}
+      <StyleCatalog
+        locale={locale}
+        kind="backgrounds"
+        styles={own}
+        chosen={presetInUse(own, background)}
+        catalog={catalog}
+        label={tAssistant(locale, 'ownBackgrounds')}
+        showLabel
+        look="fill"
+        target={section.id}
+        locked={(id) => (mareLocked && presetOf(id)?.type === 'mare' ? mareLimit : undefined)}
+        preview={(id) => {
+          const preset = presetOf(id);
+          return preset ? <BackgroundPreview background={preset} theme={theme} /> : null;
+        }}
+        onPickOwn={(id) => {
+          const preset = presetOf(id);
+          if (!preset) return;
+          setPicking(false);
+          set(preset);
+        }}
+      />
     </div>
   );
 }

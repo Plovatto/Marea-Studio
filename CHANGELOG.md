@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Your own section backgrounds (`packages/schema`, `packages/ai`, `apps/studio`): "Create with AI" in the Background tab saves a colour, gradient, pattern or animated preset (up to 8 per site) to an "Only yours" catalog and uses it on the open section; presets can be picked and removed with undo, and sections that already use one keep it.
 - Phase 3 review: an end-to-end test that goes from "Start with AI" through the assistant and the own style catalog to the published page, with a fake model. The AI tool declarations are now precomputed (`packages/ai/src/tools/declarations.json`, checked against the tool schemas by a test), so a cold Worker no longer spends CPU building them on the first AI request.
 - AI exhaustion and abuse limits (`apps/studio`, `packages/ai`): 10 AI requests a minute and 60 an hour per account (own key included), 10 key connection tries an hour, a link to connect your own key when the day's AI runs out, a message for an own key out of quota, invisible characters hidden from the model, and an answer asking for a tool that does not exist is refused as a whole.
 - "Create with AI" in the Buttons and Cards groups of Appearance (`apps/studio`): describe a style, it is saved to the site catalog with an "Only yours" tag and picked right away; own items can be picked or deleted (with undo), each catalog shows its count of 8, and the assistant request is limited to the creation tool of that kind.

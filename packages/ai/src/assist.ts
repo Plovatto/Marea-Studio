@@ -51,7 +51,7 @@ const INVALID: AssistResult = { ok: false, error: 'ai.answer_invalid' };
 
 const OWN_STYLE_TOOL = createCustomStyle.name;
 
-const STYLE_TARGETS = { buttons: 'button', cards: 'card' } as const;
+const STYLE_TARGETS = { buttons: 'button', cards: 'card', backgrounds: 'background' } as const;
 
 const ownStyleRule = (style: CustomStyleKind) =>
   `The owner asked for one new own ${STYLE_TARGETS[style]} style: call only ${OWN_STYLE_TOOL}, exactly once, with kind "${style}", following the description in the request.`;

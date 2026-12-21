@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { newSectionId, type Section } from '../../lib/sections.ts';
 import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
+import type { OwnCatalog } from './style-catalog.tsx';
 import { BlockFields } from './block-fields.tsx';
 import { FormFields } from './form-fields.tsx';
 import type { UploadImage } from './image-upload.ts';
@@ -43,6 +44,8 @@ interface InspectorProps {
   onPart: (part: AnimationPart) => void;
   change: Change;
   mareFull: boolean;
+  ownBackgrounds: Site['customStyles']['backgrounds'];
+  catalog: OwnCatalog;
   onDone: () => void;
   onClose: () => void;
   announce: (message: string) => void;
@@ -69,6 +72,8 @@ export function Inspector({
   onPart,
   change,
   mareFull,
+  ownBackgrounds,
+  catalog,
   onDone,
   onClose,
   announce,
@@ -243,6 +248,8 @@ export function Inspector({
           section={section}
           change={change}
           mareFull={mareFull}
+          own={ownBackgrounds}
+          catalog={catalog}
           onDone={onDone}
           flash={flash}
           announce={announce}

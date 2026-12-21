@@ -29,10 +29,12 @@ export {
 export {
   chosenStyle,
   CUSTOM_STYLE_SLOTS,
+  backgroundPreset as backgroundPresetSchema,
   customLook as customLookSchema,
   releaseOwnStyles,
   sameOwnStyles,
   type CustomStyle,
+  type CustomLookKind,
   type CustomStyleKind,
 } from './custom-style.ts';
 export {
@@ -52,6 +54,13 @@ export * from './font-glyphs.ts';
 export { LIMITS } from './limits.ts';
 export { MOVABLE_PARTS, type Offset } from './offsets.ts';
 export { background as backgroundSchema, itemSchemas, sectionSchema } from './section.ts';
-export { hasVisibleSection, ownsImageKeys, siteRulesHold, siteSchema, type Site } from './site.ts';
+export {
+  hasVisibleSection,
+  ownsImageKeys,
+  roomForMare,
+  siteRulesHold,
+  siteSchema,
+  type Site,
+} from './site.ts';
 export { STARTER_THEME, starterNav } from './starter.ts';
 export { theme as themeSchema } from './theme.ts';

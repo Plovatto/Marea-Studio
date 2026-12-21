@@ -1,6 +1,6 @@
 import { creditsFor, MESSAGE_MAX, MESSAGE_MIN } from '@marea/ai/browser';
 import { assistant, createTranslator, type Locale } from '@marea/i18n';
-import { CUSTOM_STYLE_SLOTS, LIMITS, type CustomStyleKind, type Site } from '@marea/schema';
+import { LIMITS, type CustomStyleKind } from '@marea/schema';
 import { Button, ChoiceGrid, TextArea } from '@marea/ui';
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
@@ -13,6 +13,7 @@ const OWN = 'own:';
 const TEXTS = {
   buttons: { title: 'createButtonTitle', example: 'buttonExample' },
   cards: { title: 'createCardTitle', example: 'cardExample' },
+  backgrounds: { title: 'createBackgroundTitle', example: 'backgroundExample' },
 } as const satisfies Record<CustomStyleKind, object>;
 
 export interface OwnCatalog {
@@ -26,41 +27,47 @@ type Grid<Value extends string> = ComponentProps<typeof ChoiceGrid<Value>>;
 interface StyleCatalogProps<Value extends string> {
   locale: Locale;
   kind: CustomStyleKind;
-  site: Pick<Site, 'theme' | 'customStyles'>;
+  styles: readonly { id: string; name: string }[];
+  chosen: string | undefined;
   catalog: OwnCatalog;
   label: string;
+  showLabel?: boolean;
   look: Grid<Value>['look'];
-  value: Value;
-  options: Grid<Value>['options'];
+  builtIn?: {
+    value: Value;
+    options: Grid<Value>['options'];
+    onChange: (value: Value) => void;
+  };
+  target?: string;
+  locked?: (id: string) => string | undefined;
   preview: (id: string) => ReactNode;
-  onChange: (value: Value) => void;
   onPickOwn: (id: string) => void;
 }
 
 export function StyleCatalog<Value extends string>({
   locale,
   kind,
-  site,
+  styles,
+  chosen,
   catalog: { ai, keyConnected, onRemove },
   label,
+  showLabel = false,
   look,
-  value,
-  options,
+  builtIn,
+  target,
+  locked,
   preview,
-  onChange,
   onPickOwn,
 }: Readonly<StyleCatalogProps<Value>>) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const tile = useRef<HTMLButtonElement>(null);
-  const styles = site.customStyles[kind];
-  const chosen = site.theme[CUSTOM_STYLE_SLOTS[kind]];
   const full = styles.length >= LIMITS.customStyles;
   const asked = ai.style === kind;
   const creating = asked && ai.busy;
 
   const create = async () => {
-    if (!(await ai.start({ style: kind, message: text }))) return;
+    if (!(await ai.start({ style: kind, message: text, sectionId: target }))) return;
     setText('');
     setOpen(false);
     tile.current?.focus();
@@ -70,11 +77,20 @@ export function StyleCatalog<Value extends string>({
     value: `${OWN}${style.id}`,
     label: style.name,
     preview: preview(style.id),
+    disabled: locked?.(style.id) !== undefined,
     suffix: (
-      <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-full bg-action px-1.5 py-0.5 text-[9.5px] font-bold text-on-action">
-        <span className="sr-only">{', '}</span>
-        {t(locale, 'ownTag')}
-      </span>
+      <>
+        <span className="pointer-events-none absolute top-1.5 left-1.5 rounded-full bg-action px-1.5 py-0.5 text-[9.5px] font-bold text-on-action">
+          <span className="sr-only">{', '}</span>
+          {t(locale, 'ownTag')}
+        </span>
+        {locked?.(style.id) === undefined ? null : (
+          <span className="sr-only">
+            {', '}
+            {locked(style.id)}
+          </span>
+        )}
+      </>
     ),
     overlay: (
       <button
@@ -96,9 +112,10 @@ export function StyleCatalog<Value extends string>({
     <div className="grid gap-2">
       <ChoiceGrid<string>
         label={label}
+        showLabel={showLabel}
         look={look}
-        value={chosen === undefined ? value : `${OWN}${chosen}`}
-        options={[...options, ...own]}
+        value={chosen === undefined ? (builtIn?.value ?? '') : `${OWN}${chosen}`}
+        options={[...(builtIn?.options ?? []), ...own]}
         extra={
           <button
             ref={tile}
@@ -121,8 +138,8 @@ export function StyleCatalog<Value extends string>({
             onPickOwn(picked.slice(OWN.length));
             return;
           }
-          const builtIn = options.find((option) => option.value === picked);
-          if (builtIn) onChange(builtIn.value);
+          const option = builtIn?.options.find((entry) => entry.value === picked);
+          if (option) builtIn?.onChange(option.value);
         }}
       />
       <p className="text-xs text-muted">

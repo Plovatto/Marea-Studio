@@ -250,3 +250,23 @@ describe('removing an own style', () => {
     expect(store.getState().site).toBe(styled);
   });
 });
+
+describe('removing an own background', () => {
+  const preset = {
+    id: 'ownstyle01',
+    name: 'Areia',
+    background: { type: 'cor', color: '#F4E9D8' },
+  };
+  const styled = siteSchema.parse({
+    ...site,
+    sections: site.sections.map((section) => ({ ...section, background: preset.background })),
+    customStyles: { buttons: [], cards: [], backgrounds: [preset] },
+  });
+
+  it('drops the preset and leaves the sections that copied it', () => {
+    const next = removeCustomStyle(styled, 'backgrounds', preset.id);
+    expect(next.customStyles.backgrounds).toEqual([]);
+    expect(next.sections).toBe(styled.sections);
+    expect(next.theme).toEqual(styled.theme);
+  });
+});

@@ -396,5 +396,5 @@
     "autoDetect": true,
     "overrides": { "en": { "Encomendar": "Order" } }
   },
-  "customStyles": { "buttons": [], "cards": [] }
+  "customStyles": { "buttons": [], "cards": [], "backgrounds": [] }
 }

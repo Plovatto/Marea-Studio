@@ -128,7 +128,7 @@ export const fixtureSite = (): Site =>
     ],
     apps: {},
     i18n: { main: 'en', enabled: ['en'], switcher: 'sigla', autoDetect: true, overrides: {} },
-    customStyles: { buttons: [], cards: [] },
+    customStyles: { buttons: [], cards: [], backgrounds: [] },
   });
 
 export function siteWith(sections: Section[]): Site {
