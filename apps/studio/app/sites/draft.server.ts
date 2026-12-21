@@ -3,10 +3,16 @@ import type { ErrorCode } from '@marea/i18n';
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
-import { creditUsage } from '../ai/credits.server.ts';
-import { keyStatus } from '../ai/key.server.ts';
+import { aiStatus } from '../ai/credits.server.ts';
 import { contextFor } from './context.server.ts';
-import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
+import {
+  declaredLength,
+  orNotFound,
+  ownedSiteId,
+  parseJson,
+  refuse,
+  siteIdOf,
+} from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
 
 export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
@@ -15,32 +21,16 @@ const body = z.strictObject({ rev: revSchema, site: siteSchema });
 
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 
-export async function loadEditor(userId: string, rawSiteId: string | undefined) {
-  const siteId = siteIdOf(rawSiteId);
-  if (!siteId) throw new Response(null, { status: 404 });
+export function loadEditor(userId: string, rawSiteId: string | undefined) {
+  const siteId = ownedSiteId(rawSiteId);
   const context = contextFor(userId);
-  try {
+  return orNotFound(async () => {
     const { id, name, slug } = await getSite(context, siteId);
     const { site, rev } = await readDraft(context, siteId);
     const publication = await publicationOf(context, id, site);
-    const [aiUsage, key] = await Promise.all([creditUsage(context, Date.now()), keyStatus(userId)]);
-    const aiKeyConnected = key.connected;
-    return {
-      id,
-      name,
-      site,
-      rev,
-      address: addressOf(slug),
-      publication,
-      aiUsage,
-      aiKeyConnected,
-    };
-  } catch (error) {
-    if (error instanceof DbError && error.code === 'NOT_FOUND') {
-      throw new Response(null, { status: 404 });
-    }
-    throw error;
-  }
+    const ai = await aiStatus(userId);
+    return { id, name, site, rev, address: addressOf(slug), publication, ...ai };
+  });
 }
 
 const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode]>> = {

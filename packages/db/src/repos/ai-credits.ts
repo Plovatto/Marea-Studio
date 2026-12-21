@@ -1,4 +1,4 @@
-import { and, count, eq, gt, sql } from 'drizzle-orm';
+import { and, count, eq, gt, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { z } from 'zod';
 import { batch, type Context } from '../context.ts';
@@ -10,16 +10,18 @@ const isRealDay = (day: string) => {
   return !Number.isNaN(parsed) && new Date(parsed).toISOString().slice(0, 10) === day;
 };
 
-const dayKey = z
+export const dayKey = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
   .refine(isRealDay);
 
-const quotaValue = z.int().min(1).max(1000);
+export const quotaValue = z.int().min(1).max(1000);
+
+export const requestIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 
 const consumeSchema = z.strictObject({
   day: dayKey,
-  requestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  requestId: requestIdSchema,
   action: z.string().regex(/^[a-z_]{1,32}$/),
   credits: z.int().min(1).max(100),
   fallbackQuota: quotaValue,
@@ -35,8 +37,29 @@ const dailyQuotaSchema = z.strictObject({
   computedAt: z.int().min(0),
 });
 
-const quotaOf = (day: string, fallbackQuota: number) =>
+export const quotaOf = (day: string, fallbackQuota: number) =>
   sql`coalesce((select quota_per_user from ai_quota_config where day = ${day}), ${fallbackQuota})`;
+
+export const usedOf = (userId: string, day: string) =>
+  sql`coalesce((select credits_used from ai_usage where user_id = ${userId} and day = ${day}), 0)`;
+
+export interface Charge {
+  userId: string;
+  day: string;
+  requestId: string;
+  action: string;
+  credits: number;
+  now: number;
+}
+
+export const chargeStatements = (charge: Charge, condition: SQL) => [
+  sql`insert or ignore into ai_ledger (user_id, day, request_id, action, credits, created_at)
+    select ${charge.userId}, ${charge.day}, ${charge.requestId}, ${charge.action}, ${charge.credits}, ${charge.now}
+    where ${condition}`,
+  sql`insert into ai_usage (user_id, day, credits_used)
+    select ${charge.userId}, ${charge.day}, ${charge.credits} where changes() > 0
+    on conflict (user_id, day) do update set credits_used = credits_used + excluded.credits_used`,
+];
 
 export async function readCreditUsage(context: Context, input: z.input<typeof usageSchema>) {
   const { day, fallbackQuota } = usageSchema.parse(input);
@@ -58,15 +81,14 @@ export async function readCreditUsage(context: Context, input: z.input<typeof us
 export async function consumeCredits(context: Context, input: z.input<typeof consumeSchema>) {
   const { day, requestId, action, credits, fallbackQuota } = consumeSchema.parse(input);
   const { userId } = context;
-  const [added] = await batch(context, [
-    sql`insert or ignore into ai_ledger (user_id, day, request_id, action, credits, created_at)
-      select ${userId}, ${day}, ${requestId}, ${action}, ${credits}, ${context.now()}
-      where coalesce((select credits_used from ai_usage where user_id = ${userId} and day = ${day}), 0)
-        + ${credits} <= ${quotaOf(day, fallbackQuota)}`,
-    sql`insert into ai_usage (user_id, day, credits_used)
-      select ${userId}, ${day}, ${credits} where changes() > 0
-      on conflict (user_id, day) do update set credits_used = credits_used + excluded.credits_used`,
-  ]);
+  const charge = { userId, day, requestId, action, credits, now: context.now() };
+  const [added] = await batch(
+    context,
+    chargeStatements(
+      charge,
+      sql`${usedOf(userId, day)} + ${credits} <= ${quotaOf(day, fallbackQuota)}`,
+    ),
+  );
   const applied = (added?.meta.changes ?? 0) > 0;
   const entry = await context.db
     .select({ day: aiLedger.day, action: aiLedger.action, credits: aiLedger.credits })

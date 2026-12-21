@@ -1,0 +1,157 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Start, StartResult } from './start.ts';
+import { StartForm } from './index.ts';
+
+afterEach(cleanup);
+
+const DESCRIPTION = 'Padaria artesanal com pães naturais';
+
+function open(start: Start) {
+  const user = userEvent.setup();
+  const onCreated = vi.fn();
+  let counter = 0;
+  const newId = () => {
+    counter += 1;
+    return `request-${String(counter).padStart(4, '0')}`;
+  };
+  render(
+    <StartForm
+      locale="pt-BR"
+      siteId="site-1"
+      descriptionMin={10}
+      descriptionMax={1000}
+      start={start}
+      onCreated={onCreated}
+      newId={newId}
+    />,
+  );
+  return { user, onCreated };
+}
+
+const field = () =>
+  screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Descreva o seu negócio' });
+
+const describeAndCreate = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(field(), DESCRIPTION);
+  await user.click(screen.getByRole('button', { name: 'Criar página' }));
+};
+
+const pending = () => {
+  const answer: { settle: (result: StartResult) => void } = { settle: () => undefined };
+  const start = vi.fn<Start>(
+    () =>
+      new Promise<StartResult>((resolve) => {
+        answer.settle = resolve;
+      }),
+  );
+  return { start, answer };
+};
+
+describe('start form', () => {
+  it('creates the page from the keyboard and opens the editor', async () => {
+    const start = vi.fn<Start>(() => Promise.resolve({ type: 'created' }));
+    const { user, onCreated } = open(start);
+
+    await user.type(field(), DESCRIPTION);
+    await user.keyboard('{Tab}{Enter}');
+
+    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION);
+    expect(onCreated).toHaveBeenCalledOnce();
+  });
+
+  it('announces the progress, locks the form and keeps editing by hand reachable', async () => {
+    const { start, answer } = pending();
+    const { user, onCreated } = open(start);
+
+    await describeAndCreate(user);
+
+    expect(screen.getByRole('status').textContent).toContain('A IA está montando a página');
+    expect(screen.getByRole('progressbar', { name: 'Criando a página…' })).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Criando a página…' }).disabled,
+    ).toBe(true);
+    expect(field().readOnly).toBe(true);
+    expect(screen.getByRole('link', { name: 'Editar à mão' }).getAttribute('href')).toBe(
+      '/editar/site-1',
+    );
+    expect(start).toHaveBeenCalledOnce();
+
+    answer.settle({ type: 'created' });
+    await vi.waitFor(() => {
+      expect(onCreated).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('announces a failure with the refund and retries with a new request id', async () => {
+    const start = vi
+      .fn<Start>()
+      .mockResolvedValueOnce({
+        type: 'refused',
+        error: 'ai.answer_invalid',
+        params: { refunded: 1 },
+      })
+      .mockResolvedValueOnce({ type: 'created' });
+    const { user, onCreated } = open(start);
+
+    await describeAndCreate(user);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('A resposta da IA não pôde ser usada');
+    expect(alert.textContent).toContain('Nenhum crédito foi gasto.');
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(field().readOnly).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Criar página' }));
+
+    expect(start.mock.calls.map(([requestId]) => requestId)).toEqual([
+      'request-0001',
+      'request-0002',
+    ]);
+    expect(onCreated).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the request id while the same creation is still running', async () => {
+    const start = vi
+      .fn<Start>()
+      .mockResolvedValueOnce({ type: 'refused', error: 'ai.busy' })
+      .mockResolvedValueOnce({ type: 'created' });
+    const { user } = open(start);
+
+    await describeAndCreate(user);
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Criar página' }));
+
+    expect(start.mock.calls.map(([requestId]) => requestId)).toEqual([
+      'request-0001',
+      'request-0001',
+    ]);
+  });
+
+  it.each<[string, StartResult, string]>([
+    [
+      'a failure that charged nothing',
+      { type: 'refused', error: 'ai.key_rejected' },
+      'O Google recusou a sua chave',
+    ],
+    ['a signed out owner', { type: 'signedOut' }, 'Sua sessão expirou'],
+  ])('tells %s what happened without a refund note', async (_case, result, text) => {
+    const { user } = open(vi.fn<Start>(() => Promise.resolve(result)));
+
+    await describeAndCreate(user);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(text);
+    expect(alert.textContent).not.toContain('Nenhum crédito');
+  });
+
+  it('labels the field with its limits for screen readers', () => {
+    open(vi.fn<Start>());
+
+    expect(field().getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.getByText(/De 10 a 1000 caracteres/)).toBeTruthy();
+    expect(field().maxLength).toBe(1000);
+    expect(field().minLength).toBe(10);
+  });
+});

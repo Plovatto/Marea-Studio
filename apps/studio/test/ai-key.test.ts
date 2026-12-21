@@ -1,4 +1,3 @@
-import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import { keyStatus, resolveGeminiKey } from '../app/ai/key.server.ts';
 import { loadEditor } from '../app/sites/draft.server.ts';
@@ -11,13 +10,14 @@ import {
   post,
   signInByCode,
   useApp,
+  userId,
+  withSetting,
 } from './setup.ts';
 
 useApp();
 
 const KEY = `AIza${'a'.repeat(31)}a9F2`;
 const OTHER_KEY = `AIza${'b'.repeat(31)}b7Q1`;
-const settings = env as unknown as Record<string, string>;
 
 const connect = (cookie: string, apiKey: string) => post('/ia/chave', { apiKey }, { cookie });
 
@@ -27,20 +27,6 @@ const stored = () =>
     ciphertext: string;
     last4: string;
   }>();
-
-const withSetting = async (name: string, value: string, run: () => Promise<void>) => {
-  const before = settings[name] ?? '';
-  settings[name] = value;
-  try {
-    await run();
-  } finally {
-    settings[name] = before;
-  }
-};
-
-const userId = async (email: string) =>
-  (await DB.prepare('select id from user where email = ?').bind(email).first<{ id: string }>())
-    ?.id ?? '';
 
 describe('own Gemini key', () => {
   it('tests the key, stores it sealed and shows only the last 4 characters', async () => {

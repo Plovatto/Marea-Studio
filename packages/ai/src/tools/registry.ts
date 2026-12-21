@@ -42,9 +42,11 @@ function declare(schema: z.ZodObject): Record<string, unknown> {
   return declared;
 }
 
-export const toolDeclarations = (): ToolDeclaration[] =>
-  TOOLS.map((tool) => ({
+let declared: readonly ToolDeclaration[] | undefined;
+
+export const toolDeclarations = (): readonly ToolDeclaration[] =>
+  (declared ??= TOOLS.map((tool) => ({
     name: tool.name,
     description: tool.description,
     parametersJsonSchema: declare(tool.args),
-  }));
+  })));

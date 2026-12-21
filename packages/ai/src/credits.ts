@@ -13,6 +13,8 @@ export const CREDIT_WEIGHTS: Record<CreditAction, number> = {
 
 export const creditsFor = (action: CreditAction): number => CREDIT_WEIGHTS[action];
 
+export const REFUNDS_PER_DAY = 3;
+
 export const QUOTA_MINIMUM = 10;
 export const QUOTA_MAXIMUM = 100;
 const POOL_RESERVE_PERCENT = 20;

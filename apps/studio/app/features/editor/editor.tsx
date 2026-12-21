@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { numberFormat } from '../../lib/number-format.ts';
-import { createSection } from '../../lib/sections.ts';
+import { createSection, newSectionId } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AiMeter, type AiUsage } from './ai-meter.tsx';
 import { AppearancePanel } from './appearance-panel.tsx';
@@ -22,7 +22,6 @@ import { NAV_ID } from './nav-selection.ts';
 import {
   addSection,
   moveSection,
-  newSectionId,
   removeSection,
   renameSection,
   setFonts,

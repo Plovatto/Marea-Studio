@@ -3,14 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   addSection,
   moveSection,
-  newSectionId,
   removeSection,
   renameSection,
   setFonts,
   toggleHidden,
 } from './ops.ts';
 import { createEditorStore, HISTORY_LIMIT } from './store.ts';
-import { createSection, SECTION_TYPES } from '../../lib/sections.ts';
+import { createSection, newSectionId, SECTION_TYPES } from '../../lib/sections.ts';
 import { defaultSite } from '../../sites/default-site.ts';
 
 const site = defaultSite('Loja', 'pt-BR');
