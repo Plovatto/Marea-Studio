@@ -29,10 +29,12 @@ import { contextFor } from '../sites/context.server.ts';
 import { refuse } from '../sites/json.server.ts';
 import { refreshDailyQuota } from './credits.server.ts';
 import { resolveGeminiKey } from './key.server.ts';
+import { allowAiRun } from './limits.server.ts';
 
 const errorCodeSchema = z.enum(ERROR_CODES);
 
 const STATUS: Partial<Record<ErrorCode, number>> = {
+  'request.rate_limited': 429,
   'site.not_found': 404,
   'ai.busy': 409,
   'ai.stale': 409,
@@ -41,10 +43,12 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   'ai.replace_confirm': 409,
   'ai.quota_reached': 429,
   'ai.exhausted': 503,
+  'ai.own_key_exhausted': 503,
   'ai.unavailable': 503,
   'ai.key_rejected': 422,
   'ai.blocked': 422,
   'ai.answer_invalid': 422,
+  'ai.tool_unknown': 422,
 };
 
 const NOT_STARTED: Record<Exclude<PageRunStart['kind'], 'started' | 'repeat'>, ErrorCode> = {
@@ -115,6 +119,11 @@ function aiRun(context: Context, task: AiTask): AiRun {
   return { context, requestId, replay, fail };
 }
 
+const onOwnKey = (run: AiRun): AiRun => ({
+  ...run,
+  fail: (error) => run.fail(error === 'ai.exhausted' ? 'ai.own_key_exhausted' : error),
+});
+
 function repeat(run: AiRun, task: AiTask, earlier: PageRun, liveSince: number) {
   if (earlier.siteId !== task.siteId || earlier.action !== task.action) {
     return answer('ai.request_conflict');
@@ -150,6 +159,7 @@ export async function runAiTask(userId: string, task: AiTask): Promise<Response>
   if (refused) return answer(refused);
   const key = await resolveGeminiKey(userId);
   if (!key) return answer('ai.unavailable');
+  if (!(await allowAiRun(userId))) return answer('request.rate_limited');
   const own = key.source === 'own';
   if (!own) await refreshDailyQuota(now);
   await expireStaleRuns(context, { liveSince, refundLimit: REFUNDS_PER_DAY });
@@ -164,5 +174,5 @@ export async function runAiTask(userId: string, task: AiTask): Promise<Response>
   });
   if (start.kind === 'repeat') return repeat(run, task, start.run, liveSince);
   if (start.kind !== 'started') return answer(NOT_STARTED[start.kind]);
-  return task.execute(run, draft, { apiKey: key.apiKey, own });
+  return task.execute(own ? onOwnKey(run) : run, draft, { apiKey: key.apiKey, own });
 }

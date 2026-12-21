@@ -38,6 +38,7 @@ export const ERROR_CODES = [
   'request.forbidden',
   'error.unexpected',
   'ai.exhausted',
+  'ai.own_key_exhausted',
   'ai.unavailable',
   'ai.key_rejected',
   'ai.blocked',

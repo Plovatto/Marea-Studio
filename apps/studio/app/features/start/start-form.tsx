@@ -1,6 +1,7 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import { Button, TextArea } from '@marea/ui';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { KeyOffer } from '../../components/connect-key.tsx';
 import { newRequestId, type Start } from './start.ts';
 
 const t = createTranslator(studio);
@@ -17,6 +18,7 @@ export interface StartFormProps {
   onCreated: () => void;
   newId?: () => string;
   needsConfirm: boolean;
+  usage: { used: number; quota: number };
 }
 
 export function StartForm({
@@ -28,6 +30,7 @@ export function StartForm({
   onCreated,
   newId = newRequestId,
   needsConfirm,
+  usage,
 }: Readonly<StartFormProps>) {
   const [description, setDescription] = useState('');
   const [phase, setPhase] = useState<Phase>({ type: 'idle' });
@@ -106,6 +109,11 @@ export function StartForm({
           {phase.message}
         </p>
       ) : null}
+      <KeyOffer
+        locale={locale}
+        error={phase.type === 'failed' ? phase.error : null}
+        usage={usage}
+      />
       <a href={`/editar/${siteId}`} className="font-semibold underline">
         {t(locale, 'startEditByHand')}
       </a>

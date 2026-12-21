@@ -1,5 +1,6 @@
 import { LIMITS, ownsImageKeys, paragraphSchema, siteSchema, type Site } from '@marea/schema';
 import { runChain, type ChainResult } from './chain.ts';
+import { modelText } from './model-text.ts';
 import { toolCalls, type ModelCaller, type ModelRequest } from './model.ts';
 import { ATTEMPT_TIMEOUT_MS, MODEL_CHAINS } from './models.ts';
 import type { ExhaustionStore } from './store.ts';
@@ -48,8 +49,8 @@ function pageRequest(base: Site, description: string): ModelRequest {
       {
         role: 'user',
         parts: [
-          { text: `Starting page: ${JSON.stringify(base)}` },
-          { text: `Business description: ${description}` },
+          modelText('Starting page', JSON.stringify(base)),
+          modelText('Business description', description),
         ],
       },
     ],
