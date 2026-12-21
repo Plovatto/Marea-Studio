@@ -47,6 +47,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Apagar do catálogo: {name}',
       removedOwn: 'Apagado do seu catálogo.',
       savedToCatalog: 'Pronto! Ficou salvo no seu catálogo como “Só seu”.',
+      savedNotApplied:
+        'Salvo no seu catálogo, mas não aplicado: o site já chegou a {max} seções com fundo animado.',
       catalogCount: 'Estilos só seus: {count} de {max}',
       catalogFull: 'Catálogo cheio. Apague um estilo só seu para criar outro.',
       actionOther: 'ação desconhecida',
@@ -95,6 +97,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Delete from catalog: {name}',
       removedOwn: 'Deleted from your catalog.',
       savedToCatalog: 'Done! Saved to your catalog as “Only yours”.',
+      savedNotApplied:
+        'Saved to your catalog but not applied: the site already has {max} sections with an animated background.',
       catalogCount: 'Your own styles: {count} of {max}',
       catalogFull: 'Catalog full. Delete one of your styles to create another.',
       actionOther: 'unknown action',
@@ -144,6 +148,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Eliminar del catálogo: {name}',
       removedOwn: 'Eliminado de tu catálogo.',
       savedToCatalog: '¡Listo! Se guardó en tu catálogo como “Solo tuyo”.',
+      savedNotApplied:
+        'Guardado en tu catálogo, pero no aplicado: el sitio ya tiene {max} secciones con fondo animado.',
       catalogCount: 'Estilos solo tuyos: {count} de {max}',
       catalogFull: 'Catálogo lleno. Elimina uno de tus estilos para crear otro.',
       actionOther: 'acción desconocida',
@@ -192,6 +198,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Supprimer du catalogue : {name}',
       removedOwn: 'Supprimé de votre catalogue.',
       savedToCatalog: 'C’est prêt ! Enregistré dans votre catalogue sous « Rien qu’à vous ».',
+      savedNotApplied:
+        'Enregistré dans votre catalogue mais non appliqué : le site compte déjà {max} sections avec un arrière-plan animé.',
       catalogCount: 'Vos styles : {count} sur {max}',
       catalogFull: 'Catalogue plein. Supprimez un de vos styles pour en créer un autre.',
       actionOther: 'action inconnue',
@@ -241,6 +249,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Aus dem Katalog löschen: {name}',
       removedOwn: 'Aus Ihrem Katalog gelöscht.',
       savedToCatalog: 'Fertig! In Ihrem Katalog als „Nur Ihres“ gespeichert.',
+      savedNotApplied:
+        'Im Katalog gespeichert, aber nicht angewendet: Die Website hat bereits {max} Abschnitte mit animiertem Hintergrund.',
       catalogCount: 'Eigene Stile: {count} von {max}',
       catalogFull: 'Katalog voll. Löschen Sie einen eigenen Stil, um einen neuen zu erstellen.',
       actionOther: 'unbekannte Aktion',
@@ -290,6 +300,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Elimina dal catalogo: {name}',
       removedOwn: 'Eliminato dal tuo catalogo.',
       savedToCatalog: 'Fatto! Salvato nel tuo catalogo come “Solo tuo”.',
+      savedNotApplied:
+        'Salvato nel tuo catalogo ma non applicato: il sito ha già {max} sezioni con sfondo animato.',
       catalogCount: 'Stili solo tuoi: {count} di {max}',
       catalogFull: 'Catalogo pieno. Elimina uno dei tuoi stili per crearne un altro.',
       actionOther: 'azione sconosciuta',
@@ -339,6 +351,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Uit catalogus verwijderen: {name}',
       removedOwn: 'Uit je catalogus verwijderd.',
       savedToCatalog: 'Klaar! Opgeslagen in je catalogus als “Alleen van jou”.',
+      savedNotApplied:
+        'Opgeslagen in uw catalogus, maar niet toegepast: de site heeft al {max} secties met een bewegende achtergrond.',
       catalogCount: 'Eigen stijlen: {count} van {max}',
       catalogFull: 'Catalogus vol. Verwijder een eigen stijl om een nieuwe te maken.',
       actionOther: 'onbekende actie',
@@ -387,6 +401,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Usuń z katalogu: {name}',
       removedOwn: 'Usunięto z twojego katalogu.',
       savedToCatalog: 'Gotowe! Zapisano w twoim katalogu jako „Tylko twój”.',
+      savedNotApplied:
+        'Zapisano w katalogu, ale nie zastosowano: witryna ma już {max} sekcje z animowanym tłem.',
       catalogCount: 'Własne style: {count} z {max}',
       catalogFull: 'Katalog pełny. Usuń jeden ze swoich stylów, aby utworzyć nowy.',
       actionOther: 'nieznana czynność',
@@ -436,6 +452,8 @@ export const assistant = defineCatalog({
       removeOwn: 'Katalogdan sil: {name}',
       removedOwn: 'Kataloğunuzdan silindi.',
       savedToCatalog: 'Hazır! Kataloğunuza “Size özel” olarak kaydedildi.',
+      savedNotApplied:
+        'Kataloğunuza kaydedildi ama uygulanmadı: sitede zaten animasyonlu arka planlı {max} bölüm var.',
       catalogCount: 'Size özel stiller: {count} / {max}',
       catalogFull: 'Katalog dolu. Yenisini oluşturmak için bir stilinizi silin.',
       actionOther: 'bilinmeyen işlem',
@@ -485,6 +503,8 @@ export const assistant = defineCatalog({
       removeOwn: 'カタログから削除：{name}',
       removedOwn: 'カタログから削除しました。',
       savedToCatalog: '完成しました！「あなた専用」としてカタログに保存しました。',
+      savedNotApplied:
+        'カタログに保存しましたが、適用していません。アニメーション背景のセクションはすでに{max}個あります。',
       catalogCount: '専用スタイル：{count} / {max}',
       catalogFull: 'カタログがいっぱいです。新しく作るには専用スタイルを1つ削除してください。',
       actionOther: '不明な操作',
@@ -533,6 +553,8 @@ export const assistant = defineCatalog({
       removeOwn: '카탈로그에서 삭제: {name}',
       removedOwn: '카탈로그에서 삭제했습니다.',
       savedToCatalog: '완료! 카탈로그에 “나만의 스타일”로 저장했습니다.',
+      savedNotApplied:
+        '카탈로그에 저장했지만 적용하지 않았습니다. 움직이는 배경을 쓰는 섹션이 이미 {max}개입니다.',
       catalogCount: '나만의 스타일: {count} / {max}',
       catalogFull: '카탈로그가 가득 찼습니다. 새로 만들려면 스타일 하나를 삭제하세요.',
       actionOther: '알 수 없는 작업',
@@ -581,6 +603,7 @@ export const assistant = defineCatalog({
       removeOwn: '从目录中删除：{name}',
       removedOwn: '已从你的目录中删除。',
       savedToCatalog: '完成！已以“专属”保存到你的目录。',
+      savedNotApplied: '已保存到目录，但未应用：网站已有 {max} 个使用动态背景的区块。',
       catalogCount: '专属样式：{count} / {max}',
       catalogFull: '目录已满。删除一个专属样式后才能再创建。',
       actionOther: '未知操作',

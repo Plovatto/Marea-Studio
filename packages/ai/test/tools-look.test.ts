@@ -12,30 +12,11 @@ import {
   MISSING_ID,
   OWN_IMAGE,
   sectionIn,
+  MARE,
   siteWith,
 } from './tools-fixture.ts';
 
 const site = fixtureSite();
-
-const mare = {
-  type: 'mare',
-  preset: 'ocean',
-  style: 'silk',
-  colors: ['#112233', '#445566'],
-  background: '#000000',
-  speed: 1,
-  scale: 1,
-  amplitude: 1,
-  warp: 1,
-  sheen: 0.5,
-  grain: 0.1,
-  tilt: 0.2,
-  seed: 3,
-  pointer: 'lens',
-  splash: false,
-  parallax: false,
-  overlay: 0,
-};
 
 const background = (value: unknown, sectionId = HERO) => ({ sectionId, background: value });
 
@@ -47,7 +28,7 @@ describe('set_background', () => {
     [{ type: 'degrade', from: '#000000', to: '#FFFFFF', angle: 'radial' }],
     [{ type: 'efeito', pattern: 'pontos' }],
     [{ type: 'imagem', imageKey: OWN_IMAGE, effect: 'zoom', overlay: 45 }],
-    [mare],
+    [MARE],
   ])('accepts %j', (value) => {
     const next = applied(site, 'set_background', background(value));
     expect(sectionIn(next, HERO).background.type).toBe(value.type);
@@ -87,7 +68,7 @@ describe('set_background', () => {
     const { min, max } = MARE_RANGES[key];
 
     it.each([min, max])('accepts %d', (value) => {
-      const next = applied(site, 'set_background', background({ ...mare, [key]: value }));
+      const next = applied(site, 'set_background', background({ ...MARE, [key]: value }));
       expect(sectionIn(next, HERO).background).toMatchObject({ [key]: value });
     });
 
@@ -95,7 +76,7 @@ describe('set_background', () => {
       expectRefused(
         site,
         'set_background',
-        background({ ...mare, [key]: value }),
+        background({ ...MARE, [key]: value }),
         'ai.tool_args_invalid',
       );
     });
@@ -105,13 +86,13 @@ describe('set_background', () => {
     const colors = (count: number) =>
       Array.from({ length: count }, (_unused, index) => `#00000${String(index)}`);
     for (const count of [MARE_COLORS.min, MARE_COLORS.max]) {
-      applied(site, 'set_background', background({ ...mare, colors: colors(count) }));
+      applied(site, 'set_background', background({ ...MARE, colors: colors(count) }));
     }
     for (const count of [MARE_COLORS.min - 1, MARE_COLORS.max + 1]) {
       expectRefused(
         site,
         'set_background',
-        background({ ...mare, colors: colors(count) }),
+        background({ ...MARE, colors: colors(count) }),
         'ai.tool_args_invalid',
       );
     }
@@ -120,9 +101,9 @@ describe('set_background', () => {
   it('accepts three animated backgrounds and refuses the fourth', () => {
     let next = site;
     for (const sectionId of [HERO, BENEFITS, CTA]) {
-      next = applied(next, 'set_background', background(mare, sectionId));
+      next = applied(next, 'set_background', background(MARE, sectionId));
     }
-    expectRefused(next, 'set_background', background(mare, 'pricing0001'), 'ai.tool_rejected');
+    expectRefused(next, 'set_background', background(MARE, 'pricing0001'), 'ai.tool_rejected');
   });
 
   it.each([
@@ -131,9 +112,9 @@ describe('set_background', () => {
     [{ type: 'cor', color: '#000000', style: 'x' }],
     [{ type: 'degrade', from: '#000000', to: '#FFFFFF', angle: 45 }],
     [{ type: 'efeito', pattern: 'confete' }],
-    [{ ...mare, overlay: 30 }],
-    [{ ...mare, css: 'filter:blur(9px)' }],
-    [{ ...mare, pointer: 'sparkle' }],
+    [{ ...MARE, overlay: 30 }],
+    [{ ...MARE, css: 'filter:blur(9px)' }],
+    [{ ...MARE, pointer: 'sparkle' }],
     [{}],
   ])('refuses %j', (value) => {
     expectRefused(site, 'set_background', background(value), 'ai.tool_args_invalid');

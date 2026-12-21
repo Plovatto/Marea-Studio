@@ -13,6 +13,7 @@ import {
   siteSchema,
   type Site,
 } from '../src/index.ts';
+import { MARE } from './mare.ts';
 
 const REMOVE = Symbol('remove');
 
@@ -494,25 +495,6 @@ describe('section backgrounds', () => {
     imageKey: 'sites/0190a1b2-0000-7000-8000-000000000000/img/abcdefghij.webp',
     effect: 'parada',
     overlay: 45,
-  };
-  const MARE = {
-    type: 'mare',
-    preset: 'ocean',
-    style: 'silk',
-    colors: ['#020b2b', '#0a3d91', '#1e7fd6', '#4cc7dd', '#d6fbff'],
-    background: '#01061a',
-    speed: 0.6,
-    scale: 0.95,
-    amplitude: 1,
-    warp: 0.95,
-    sheen: 0.7,
-    grain: 0.2,
-    tilt: 0.35,
-    seed: 2.1,
-    pointer: 'lens',
-    splash: true,
-    parallax: false,
-    overlay: 25,
   };
   const MARE_EDGES = Object.entries(MARE_RANGES).flatMap(([key, { min, max }]) => [
     { ...MARE, [key]: min },

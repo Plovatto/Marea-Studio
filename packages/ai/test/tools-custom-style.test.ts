@@ -1,6 +1,6 @@
 import { LIMITS, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { applied, apply, expectRefused, fixtureSite, MISSING_ID } from './tools-fixture.ts';
+import { applied, apply, expectRefused, fixtureSite, MARE, MISSING_ID } from './tools-fixture.ts';
 
 const site = fixtureSite();
 
@@ -153,6 +153,26 @@ describe('create_custom_style for a background', () => {
     const next = applied(site, 'create_custom_style', save({ sectionId: first.id }));
     expect(next.sections[0]?.background).toEqual(PRESET.background);
     expect(next.sections.slice(1)).toEqual(site.sections.slice(1));
+  });
+
+  it('saves an animated preset without using it when the page has no room for another', () => {
+    const animated = {
+      ...site,
+      sections: site.sections.map((section, index) =>
+        index > 0 && index <= LIMITS.mareSections ? { ...section, background: MARE } : section,
+      ),
+    };
+
+    const next = applied(
+      animated,
+      'create_custom_style',
+      save({ preset: { name: 'Ondas', background: MARE }, sectionId: first.id }),
+    );
+
+    expect(next.customStyles.backgrounds).toEqual([
+      { name: 'Ondas', background: MARE, id: 'new00000001' },
+    ]);
+    expect(next.sections).toEqual(animated.sections);
   });
 
   it('refuses a section that is not in this site', () => {

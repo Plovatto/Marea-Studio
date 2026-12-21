@@ -6,7 +6,7 @@ import {
   type ErrorCode,
   type Locale,
 } from '@marea/i18n';
-import type { CustomStyleKind, Site } from '@marea/schema';
+import { LIMITS, roomForMare, type CustomStyleKind, type Site } from '@marea/schema';
 import { useEffect, useRef, useState } from 'react';
 import type { PostFailure } from '../../lib/post-json.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
@@ -94,6 +94,22 @@ function aimedAt(call: ToolCall, site: Site, sectionId: string | undefined): Too
   if (sectionId === undefined || typeof call.args !== 'object' || call.args === null) return call;
   const target = site.sections.find((section) => section.id === sectionId)?.id;
   return { ...call, args: { ...call.args, sectionId: target } };
+}
+
+function leftUnapplied(site: Site, sectionId: string | undefined) {
+  if (!site.sections.some((section) => section.id === sectionId) || !sectionId) return false;
+  const saved = site.customStyles.backgrounds.at(-1);
+  return saved?.background.type === 'mare' && !roomForMare(site, sectionId);
+}
+
+function endingKey(
+  site: Site,
+  sectionId: string | undefined,
+  saved: boolean,
+  ending: 'done' | 'stopped',
+) {
+  if (!saved) return ending;
+  return leftUnapplied(site, sectionId) ? 'savedNotApplied' : 'savedToCatalog';
 }
 
 function touchedSection(before: Site, after: Site, args: unknown) {
@@ -250,7 +266,8 @@ export function useAssistant(options: AssistantOptions) {
     unanswered.current = null;
     if (ending === 'done' && !style) setMessage('');
     const saved = style !== undefined && active.applied > 0;
-    end(t(locale, saved ? 'savedToCatalog' : ending, { count: active.applied }), {
+    const key = endingKey(store.getState().site, own?.sectionId, saved, ending);
+    end(t(locale, key, { count: active.applied, max: LIMITS.mareSections }), {
       reply,
       notes: limited ? [translateError(locale, 'ai.tool_limit')] : [],
     });

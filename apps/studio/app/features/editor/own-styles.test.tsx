@@ -1,5 +1,5 @@
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
-import { cleanup, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Assist } from './assist.ts';
 import { backgroundOf } from './background.ts';
@@ -269,6 +269,74 @@ describe('own backgrounds in the background tab', () => {
     expect(assist).toHaveBeenCalledWith(expect.objectContaining({ style: 'backgrounds' }));
     expect(radio(/^Areia, ?Só seu/).checked).toBe(true);
     expect(section().style.background).not.toBe(before);
+  });
+
+  const made = (background: unknown): Awaited<ReturnType<Assist>> => ({
+    type: 'ok',
+    status: 200,
+    body: {
+      calls: [
+        {
+          name: 'create_custom_style',
+          args: {
+            kind: 'backgrounds',
+            sectionId: 'hero000001',
+            preset: { name: 'Nova', background },
+          },
+        },
+      ],
+      reply: null,
+      limited: false,
+      usage: { used: 19, quota: 30 },
+    },
+  });
+
+  it('says an animated preset was saved and not applied when there is no room', async () => {
+    const assist: Assist = () => Promise.resolve(made(waves.background));
+    const user = await openTab({ assist, site: withPresets([], LIMITS.mareSections) });
+    const before = section().style.background;
+
+    await request(user, 'Como deve ser o fundo?');
+
+    await screen.findAllByText(
+      /Salvo no seu catálogo, mas não aplicado: o site já chegou a 3 seções/,
+      undefined,
+      WAIT,
+    );
+    expect(screen.queryByText(/Ficou salvo no seu catálogo/)).toBeNull();
+    expect(radio(/^Nova, ?Só seu/).checked).toBe(false);
+    expect(section().style.background).toBe(before);
+  });
+
+  it('only saves the preset when the section that asked is gone', async () => {
+    const waiting: ((result: Awaited<ReturnType<Assist>>) => void)[] = [];
+    const assist = vi.fn<Assist>(
+      () =>
+        new Promise((resolve) => {
+          waiting.push(resolve);
+        }),
+    );
+    const user = await openTab({ assist });
+    const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
+    const hero = () =>
+      found(
+        document.querySelector<HTMLElement>('[data-testid="canvas"] section[data-type="hero"]'),
+      );
+    const untouched = hero().style.background;
+
+    await request(user, 'Como deve ser o fundo?');
+    await vi.waitFor(() => {
+      expect(assist).toHaveBeenCalled();
+    }, WAIT);
+    await user.click(within(found(rows()[1])).getByRole('button', { name: 'Remover' }));
+    act(() => {
+      waiting[0]?.(made(sand.background));
+    });
+
+    await vi.waitFor(() => {
+      expect(screen.getAllByText(/Ficou salvo no seu catálogo/).length).toBeGreaterThan(0);
+    }, WAIT);
+    expect(hero().style.background).toBe(untouched);
   });
 
   it('blocks an animated preset when the page has no room for another one', async () => {

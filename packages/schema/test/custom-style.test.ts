@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
+import { MARE } from './mare.ts';
 import {
   chosenStyle,
   customLookSchema,
@@ -213,6 +214,7 @@ describe('own backgrounds', () => {
     { type: 'cor', color: '#F4E9D8' },
     { type: 'degrade', from: '#FF7A3D', to: '#6D28D9', angle: 135 },
     { type: 'efeito', pattern: 'pontos' },
+    MARE,
   ])('stores a $type preset', (background) => {
     const parsed = siteSchema.parse(withPresets([preset({ background })]));
     expect(parsed.customStyles.backgrounds).toEqual([preset({ background })]);
