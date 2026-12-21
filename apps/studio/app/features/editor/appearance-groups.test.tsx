@@ -11,7 +11,41 @@ import {
   type OpenGroups,
 } from './layout-prefs.ts';
 import { open, site } from './render-editor.tsx';
+import type { OwnCatalog } from './style-catalog.tsx';
 import { useOpenGroups } from './use-layout.ts';
+
+const catalog: OwnCatalog = {
+  keyConnected: false,
+  onRemove: () => undefined,
+  ai: {
+    busy: false,
+    status: '',
+    reply: null,
+    notes: [],
+    steps: [],
+    applied: null,
+    style: null,
+    message: '',
+    setMessage: () => undefined,
+    usage: { used: 0, quota: 30 },
+    start: () => Promise.resolve(false),
+    cancel: () => undefined,
+    undoAll: () => undefined,
+  },
+};
+
+const panelProps = {
+  locale: 'pt-BR',
+  theme: site.theme,
+  customStyles: site.customStyles,
+  catalog,
+  i18n: site.i18n,
+  groups: DEFAULT_GROUPS,
+  onChange: () => undefined,
+  onReadyStyle: () => undefined,
+  onFonts: () => undefined,
+  onDone: () => undefined,
+} as const;
 
 const header = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
 const group = (name: string) => screen.getByRole('group', { name });
@@ -179,17 +213,7 @@ describe('server rendering', () => {
 
   it('renders the panel on the server with the closed groups left out', () => {
     const markup = renderToString(
-      <AppearancePanel
-        locale="pt-BR"
-        theme={site.theme}
-        i18n={site.i18n}
-        groups={DEFAULT_GROUPS}
-        onToggleGroup={() => undefined}
-        onChange={() => undefined}
-        onReadyStyle={() => undefined}
-        onFonts={() => undefined}
-        onDone={() => undefined}
-      />,
+      <AppearancePanel {...panelProps} onToggleGroup={() => undefined} />,
     );
 
     expect(markup).toContain('Estilos prontos');
@@ -242,19 +266,7 @@ describe('title personality', () => {
 describe('render of the panel in isolation', () => {
   it('asks the parent to toggle the clicked group', () => {
     const onToggleGroup = vi.fn();
-    render(
-      <AppearancePanel
-        locale="pt-BR"
-        theme={site.theme}
-        i18n={site.i18n}
-        groups={DEFAULT_GROUPS}
-        onToggleGroup={onToggleGroup}
-        onChange={() => undefined}
-        onReadyStyle={() => undefined}
-        onFonts={() => undefined}
-        onDone={() => undefined}
-      />,
-    );
+    render(<AppearancePanel {...panelProps} onToggleGroup={onToggleGroup} />);
 
     header('Cantos e ritmo').click();
 

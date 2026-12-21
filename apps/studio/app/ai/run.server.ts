@@ -36,6 +36,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   'site.not_found': 404,
   'ai.busy': 409,
   'ai.stale': 409,
+  'ai.catalog_full': 409,
   'ai.request_conflict': 409,
   'ai.replace_confirm': 409,
   'ai.quota_reached': 429,

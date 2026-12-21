@@ -51,6 +51,7 @@ export const ERROR_CODES = [
   'ai.request_conflict',
   'ai.busy',
   'ai.answer_invalid',
+  'ai.catalog_full',
   'ai.replace_confirm',
 ] as const;
 

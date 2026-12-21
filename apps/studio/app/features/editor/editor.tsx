@@ -25,6 +25,7 @@ import { NAV_ID } from './nav-selection.ts';
 import {
   addSection,
   moveSection,
+  removeCustomStyle,
   removeSection,
   renameSection,
   setFonts,
@@ -475,6 +476,17 @@ export function Editor(props: Readonly<EditorProps>) {
                   <AppearancePanel
                     locale={locale}
                     theme={site.theme}
+                    customStyles={site.customStyles}
+                    catalog={{
+                      ai,
+                      keyConnected: aiKeyConnected,
+                      onRemove: (kind, id) => {
+                        change((current) => removeCustomStyle(current, kind, id));
+                        const removed = tAssistant(locale, 'removedOwn');
+                        toast.flash(removed);
+                        setAnnouncement(removed);
+                      },
+                    }}
                     i18n={site.i18n}
                     groups={groups.groups}
                     onToggleGroup={groups.toggle}

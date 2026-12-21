@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addSection,
   moveSection,
+  removeCustomStyle,
   removeSection,
   renameSection,
   setFonts,
@@ -209,5 +210,43 @@ describe('own styles picked by the assistant', () => {
     expect(next.theme).not.toHaveProperty('customCard');
     const applied = applyReadyStyle(site, ready.id);
     expect(applyReadyStyle(applied, ready.id)).toBe(applied);
+  });
+});
+
+describe('removing an own style', () => {
+  const first = { id: 'ownstyle01', name: 'Neon' };
+  const second = { id: 'ownstyle02', name: 'Onda' };
+  const styled = siteSchema.parse({
+    ...site,
+    theme: { ...site.theme, customButton: first.id, customCard: first.id },
+    customStyles: { buttons: [first, second], cards: [first] },
+  });
+
+  it('drops the picked item and its pick, only in its own catalog', () => {
+    const next = removeCustomStyle(styled, 'buttons', first.id);
+    expect(next.customStyles.buttons).toEqual([second]);
+    expect(next.customStyles.cards).toBe(styled.customStyles.cards);
+    expect(next.theme).not.toHaveProperty('customButton');
+    expect(next.theme.customCard).toBe(first.id);
+    expect(siteSchema.safeParse(next).success).toBe(true);
+  });
+
+  it('keeps the pick when another item goes', () => {
+    const next = removeCustomStyle(styled, 'buttons', second.id);
+    expect(next.theme.customButton).toBe(first.id);
+    expect(next.customStyles.buttons).toEqual([first]);
+  });
+
+  it('returns the same site for an unknown id or an id of another kind', () => {
+    expect(removeCustomStyle(styled, 'buttons', 'missing000')).toBe(styled);
+    expect(removeCustomStyle(styled, 'cards', second.id)).toBe(styled);
+  });
+
+  it('comes back with its pick on undo', () => {
+    const store = createEditorStore(styled);
+    store.getState().change((current) => removeCustomStyle(current, 'cards', first.id));
+    expect(store.getState().site.theme).not.toHaveProperty('customCard');
+    store.temporal.getState().undo();
+    expect(store.getState().site).toBe(styled);
   });
 });

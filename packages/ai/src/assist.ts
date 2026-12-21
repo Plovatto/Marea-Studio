@@ -1,10 +1,12 @@
 import { z } from 'zod';
-import type { Site } from '@marea/schema';
+import type { CustomStyleKind, Site } from '@marea/schema';
 import { runChain, type ChainResult } from './chain.ts';
 import { messageSchema } from './message.ts';
 import { toolCalls, type ModelCaller, type ModelRequest, type Part } from './model.ts';
 import type { ExhaustionStore } from './store.ts';
+import { createCustomStyle } from './tools/look-tools.ts';
 import { toolDeclarations } from './tools/registry.ts';
+import type { ToolCall } from './tools/types.ts';
 import { MAX_TOOL_CALLS } from './tools/run.ts';
 
 export const REPLY_MAX = 600;
@@ -37,6 +39,7 @@ export type AssistResult =
 export interface AssistOptions {
   site: Site;
   message: string;
+  style?: CustomStyleKind | undefined;
   call: ModelCaller;
   store: ExhaustionStore;
   signal?: AbortSignal | undefined;
@@ -44,16 +47,32 @@ export interface AssistOptions {
 
 const INVALID: AssistResult = { ok: false, error: 'ai.answer_invalid' };
 
-function assistRequest(site: Site, message: string): ModelRequest {
+const OWN_STYLE_TOOL = createCustomStyle.name;
+
+const STYLE_TARGETS = { buttons: 'button', cards: 'card' } as const;
+
+const ownStyleRule = (style: CustomStyleKind) =>
+  `The owner asked for one new own ${STYLE_TARGETS[style]} style: call only ${OWN_STYLE_TOOL}, exactly once, with kind "${style}", following the description in the request.`;
+
+function wantedCalls(calls: ToolCall[], style: CustomStyleKind | undefined) {
+  if (style === undefined) return calls;
+  const args = z.object({ kind: z.literal(style) });
+  return calls
+    .filter((call) => call.name === OWN_STYLE_TOOL && args.safeParse(call.args).success)
+    .slice(0, 1);
+}
+
+function assistRequest({ site, style }: AssistOptions, message: string): ModelRequest {
+  const tools = toolDeclarations();
   return {
-    system: ASSIST_SYSTEM,
+    system: style === undefined ? ASSIST_SYSTEM : `${ASSIST_SYSTEM} ${ownStyleRule(style)}`,
     contents: [
       {
         role: 'user',
         parts: [{ text: `Current page: ${JSON.stringify(site)}` }, { text: `Request: ${message}` }],
       },
     ],
-    tools: toolDeclarations(),
+    tools: style === undefined ? tools : tools.filter((tool) => tool.name === OWN_STYLE_TOOL),
   };
 }
 
@@ -70,12 +89,12 @@ export async function assist(options: AssistOptions): Promise<AssistResult> {
   if (!message.success) return INVALID;
   const answer = await runChain(
     { kind: 'light', call: options.call, store: options.store, signal: options.signal },
-    assistRequest(options.site, message.data),
+    assistRequest(options, message.data),
   );
   if (!answer.ok) return answer;
-  const calls = toolCalls(answer.parts);
+  const calls = wantedCalls(toolCalls(answer.parts), options.style);
   const reply = replyOf(answer.parts);
-  if (calls.length === 0 && reply === null) return INVALID;
+  if (calls.length === 0 && (options.style !== undefined || reply === null)) return INVALID;
   const result = {
     calls: calls.slice(0, MAX_TOOL_CALLS),
     reply,

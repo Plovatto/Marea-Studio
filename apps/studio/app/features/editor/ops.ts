@@ -1,4 +1,12 @@
-import { LIMITS, releaseOwnStyles, sameOwnStyles, sectionSchema, type Site } from '@marea/schema';
+import {
+  CUSTOM_STYLE_SLOTS,
+  LIMITS,
+  releaseOwnStyles,
+  sameOwnStyles,
+  sectionSchema,
+  type CustomStyleKind,
+  type Site,
+} from '@marea/schema';
 import type { Section } from '../../lib/sections.ts';
 
 export function addSection(site: Site, section: Section, afterId: string | null): Site {
@@ -81,6 +89,15 @@ export function setTheme<Key extends keyof Site['theme']>(
 ): Site {
   const theme = releaseOwnStyles({ ...site.theme, [key]: value }, { [key]: value });
   return site.theme[key] === value && sameOwnStyles(site.theme, theme) ? site : { ...site, theme };
+}
+
+export function removeCustomStyle(site: Site, kind: CustomStyleKind, id: string): Site {
+  const kept = site.customStyles[kind].filter((style) => style.id !== id);
+  if (kept.length === site.customStyles[kind].length) return site;
+  const theme = { ...site.theme };
+  const slot = CUSTOM_STYLE_SLOTS[kind];
+  if (theme[slot] === id) Reflect.deleteProperty(theme, slot);
+  return { ...site, theme, customStyles: { ...site.customStyles, [kind]: kept } };
 }
 
 export function setFonts(

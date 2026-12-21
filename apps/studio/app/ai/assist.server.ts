@@ -1,4 +1,5 @@
 import { assist, assistAnswerSchema, messageSchema, type AssistAnswer } from '@marea/ai';
+import { CUSTOM_STYLE_KINDS, LIMITS, type CustomStyleKind } from '@marea/schema';
 import { completePageRun, requestIdSchema, revSchema, type Context, type PageRun } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { z } from 'zod';
@@ -19,7 +20,14 @@ const assistSchema = z.strictObject({
   requestId: requestIdSchema,
   rev: revSchema,
   message: messageSchema,
+  style: z.enum(CUSTOM_STYLE_KINDS).optional(),
 });
+
+function refusalFor(draft: OwnedDraft, rev: number, style: CustomStyleKind | undefined) {
+  if (draft.rev !== rev) return 'ai.stale';
+  const full = style !== undefined && draft.site.customStyles[style].length >= LIMITS.customStyles;
+  return full ? 'ai.catalog_full' : undefined;
+}
 
 async function respond(context: Context, answer: AssistAnswer) {
   return Response.json({ ...answer, usage: await creditUsage(context, Date.now()) });
@@ -36,17 +44,19 @@ async function withUsage(response: Response, context: Context) {
   return refuse(response.status, error, { ...params, ...usage });
 }
 
-async function ask(draft: OwnedDraft, message: string, key: GeminiKey) {
+type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style'>;
+
+async function ask(draft: OwnedDraft, { message, style }: Asked, key: GeminiKey) {
   try {
-    return await assist({ site: draft.site, message, ...modelAccess(key) });
+    return await assist({ site: draft.site, message, style, ...modelAccess(key) });
   } catch {
     console.error('assistant request failed');
     return { ok: false, error: 'error.unexpected' } as const;
   }
 }
 
-async function answerAndStore(run: AiRun, draft: OwnedDraft, message: string, key: GeminiKey) {
-  const result = await ask(draft, message, key);
+async function answerAndStore(run: AiRun, draft: OwnedDraft, asked: Asked, key: GeminiKey) {
+  const result = await ask(draft, asked, key);
   if (!result.ok) return run.fail(result.error);
   const stored = await completePageRun(run.context, {
     requestId: run.requestId,
@@ -72,8 +82,8 @@ export async function assistFromRequest(
     requestId: data.requestId,
     siteId,
     done: replay,
-    refusal: (draft) => (draft.rev === data.rev ? undefined : 'ai.stale'),
-    execute: (run, draft, key) => answerAndStore(run, draft, data.message, key),
+    refusal: (draft) => refusalFor(draft, data.rev, data.style),
+    execute: (run, draft, key) => answerAndStore(run, draft, data, key),
   });
   return withUsage(response, contextFor(userId));
 }

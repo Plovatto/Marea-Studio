@@ -6,7 +6,7 @@ import {
   type ErrorCode,
   type Locale,
 } from '@marea/i18n';
-import type { Site } from '@marea/schema';
+import type { CustomStyleKind, Site } from '@marea/schema';
 import { useEffect, useRef, useState } from 'react';
 import type { PostFailure } from '../../lib/post-json.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
@@ -44,6 +44,7 @@ export interface AssistantView {
   notes: readonly string[];
   steps: readonly string[];
   applied: Site | null;
+  style: CustomStyleKind | null;
 }
 
 const IDLE: AssistantView = {
@@ -53,6 +54,7 @@ const IDLE: AssistantView = {
   notes: [],
   steps: [],
   applied: null,
+  style: null,
 };
 
 interface Run {
@@ -68,6 +70,11 @@ interface AssistantOptions {
   send: Assist;
   settle: () => Promise<number | undefined>;
   announce: (message: string) => void;
+}
+
+interface OwnStyleRequest {
+  style: CustomStyleKind;
+  message: string;
 }
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, STEP_MS));
@@ -94,7 +101,12 @@ export function useAssistant(options: AssistantOptions) {
   const [message, setMessage] = useState('');
   const [usage, setUsage] = useState(options.usage);
   const run = useRef<Run>(null);
-  const unanswered = useRef<{ message: string; rev: number; requestId: string }>(null);
+  const unanswered = useRef<{
+    message: string;
+    style: CustomStyleKind | undefined;
+    rev: number;
+    requestId: string;
+  }>(null);
   const repeated = useRef(false);
 
   useEffect(
@@ -182,44 +194,47 @@ export function useAssistant(options: AssistantOptions) {
     announce(repeated.current ? `${line}${NBSP}` : line);
   };
 
-  async function start() {
+  async function start(own?: OwnStyleRequest) {
     if (run.current) {
       announceBusy();
-      return;
+      return false;
     }
-    const text = message.trim();
-    if (!text) return;
+    const text = (own?.message ?? message).trim();
+    const style = own?.style;
+    if (!text) return false;
     const active: Run = { cancelled: false, applied: 0 };
     run.current = active;
     const waiting = t(locale, 'waiting');
-    setView({ ...IDLE, busy: true, status: waiting });
+    setView({ ...IDLE, style: style ?? null, busy: true, status: waiting });
     announce(waiting);
     const rev = await settle();
-    if (isCancelled(active)) return;
+    if (isCancelled(active)) return false;
     if (rev === undefined) {
       failed('error.unexpected');
-      return;
+      return false;
     }
     const known = unanswered.current;
-    const requestId =
-      known?.message === text && known.rev === rev ? known.requestId : crypto.randomUUID();
-    unanswered.current = { message: text, rev, requestId };
-    const result = await send({ requestId, rev, message: text });
-    if (isCancelled(active)) return;
+    const repeats = known?.message === text && known.style === style && known.rev === rev;
+    const requestId = repeats ? known.requestId : crypto.randomUUID();
+    unanswered.current = { message: text, style, rev, requestId };
+    const result = await send({ requestId, rev, message: text, ...(style && { style }) });
+    if (isCancelled(active)) return false;
     if (result.type !== 'ok') {
       rejected(result);
-      return;
+      return false;
     }
     const { calls, reply, limited, usage: next } = result.body;
     setUsage(next);
     const ending = await applyAll(active, calls, rev);
-    if (!ending) return;
+    if (!ending) return false;
     unanswered.current = null;
-    if (ending === 'done') setMessage('');
-    end(t(locale, ending, { count: active.applied }), {
+    if (ending === 'done' && !style) setMessage('');
+    const saved = style !== undefined && active.applied > 0;
+    end(t(locale, saved ? 'savedToCatalog' : ending, { count: active.applied }), {
       reply,
       notes: limited ? [translateError(locale, 'ai.tool_limit')] : [],
     });
+    return saved;
   }
 
   const cancel = () => {

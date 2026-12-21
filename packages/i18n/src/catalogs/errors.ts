@@ -42,6 +42,7 @@ export const errors = defineCatalog({
       'ai.tool_args_invalid': 'A IA enviou uma alteração com valores inválidos. Nada foi alterado.',
       'ai.tool_target_missing': 'A IA apontou algo que não está nesta página. Nada foi alterado.',
       'ai.tool_rejected': 'A alteração da IA quebraria uma regra da página e não foi aplicada.',
+      'ai.catalog_full': 'Este catálogo está cheio. Apague um estilo só seu para criar outro.',
       'ai.stale':
         'A página mudou enquanto a IA trabalhava, então a alteração não foi aplicada. Tente de novo.',
       'ai.tool_limit': 'A IA pediu alterações demais de uma vez. As extras não foram aplicadas.',
@@ -110,6 +111,7 @@ export const errors = defineCatalog({
       'ai.tool_target_missing':
         'The AI pointed to something that is not on this page. Nothing was changed.',
       'ai.tool_rejected': 'The AI change would break a page rule, so it was not applied.',
+      'ai.catalog_full': 'This catalog is full. Delete one of your styles to create another.',
       'ai.stale':
         'The page changed while the AI was working, so its change was not applied. Try again.',
       'ai.tool_limit':
@@ -178,6 +180,7 @@ export const errors = defineCatalog({
       'ai.tool_args_invalid': 'La IA envió un cambio con valores no válidos. No se cambió nada.',
       'ai.tool_target_missing': 'La IA señaló algo que no está en esta página. No se cambió nada.',
       'ai.tool_rejected': 'El cambio de la IA rompería una regla de la página y no se aplicó.',
+      'ai.catalog_full': 'Este catálogo está lleno. Elimina uno de tus estilos para crear otro.',
       'ai.stale':
         'La página cambió mientras la IA trabajaba, así que el cambio no se aplicó. Inténtalo de nuevo.',
       'ai.tool_limit': 'La IA pidió demasiados cambios a la vez. Los sobrantes no se aplicaron.',
@@ -252,6 +255,8 @@ export const errors = defineCatalog({
         "L'IA a désigné un élément absent de cette page. Rien n'a été modifié.",
       'ai.tool_rejected':
         "La modification de l'IA enfreindrait une règle de la page et n'a pas été appliquée.",
+      'ai.catalog_full':
+        'Ce catalogue est plein. Supprimez un de vos styles pour en créer un autre.',
       'ai.stale':
         "La page a changé pendant que l'IA travaillait, la modification n'a donc pas été appliquée. Réessayez.",
       'ai.tool_limit':
@@ -334,6 +339,8 @@ export const errors = defineCatalog({
         'Die KI hat auf etwas verwiesen, das nicht auf dieser Seite ist. Es wurde nichts geändert.',
       'ai.tool_rejected':
         'Die Änderung der KI würde eine Seitenregel verletzen und wurde nicht angewendet.',
+      'ai.catalog_full':
+        'Dieser Katalog ist voll. Löschen Sie einen eigenen Stil, um einen neuen zu erstellen.',
       'ai.stale':
         'Die Seite hat sich geändert, während die KI gearbeitet hat. Die Änderung wurde nicht angewendet. Versuchen Sie es erneut.',
       'ai.tool_limit':
@@ -415,6 +422,8 @@ export const errors = defineCatalog({
         'L’IA ha indicato qualcosa che non è in questa pagina. Non è stato modificato nulla.',
       'ai.tool_rejected':
         'La modifica dell’IA violerebbe una regola della pagina e non è stata applicata.',
+      'ai.catalog_full':
+        'Questo catalogo è pieno. Elimina uno dei tuoi stili per crearne un altro.',
       'ai.stale':
         'La pagina è cambiata mentre l’IA lavorava, quindi la modifica non è stata applicata. Riprova.',
       'ai.tool_limit':
@@ -494,6 +503,7 @@ export const errors = defineCatalog({
         'De AI verwees naar iets dat niet op deze pagina staat. Er is niets gewijzigd.',
       'ai.tool_rejected':
         'De wijziging van de AI zou een paginaregel overtreden en is niet toegepast.',
+      'ai.catalog_full': 'Deze catalogus is vol. Verwijder een eigen stijl om een nieuwe te maken.',
       'ai.stale':
         'De pagina is veranderd terwijl de AI werkte, dus de wijziging is niet toegepast. Probeer het opnieuw.',
       'ai.tool_limit':
@@ -568,6 +578,7 @@ export const errors = defineCatalog({
       'ai.tool_target_missing':
         'AI wskazała coś, czego nie ma na tej stronie. Nic nie zostało zmienione.',
       'ai.tool_rejected': 'Zmiana AI naruszyłaby regułę strony, więc nie została zastosowana.',
+      'ai.catalog_full': 'Ten katalog jest pełny. Usuń jeden ze swoich stylów, aby utworzyć nowy.',
       'ai.stale':
         'Strona zmieniła się, gdy AI pracowała, więc zmiana nie została zastosowana. Spróbuj ponownie.',
       'ai.tool_limit': 'AI zażądała zbyt wielu zmian naraz. Nadmiarowe nie zostały zastosowane.',
@@ -640,6 +651,7 @@ export const errors = defineCatalog({
       'ai.tool_target_missing':
         'Yapay zekâ bu sayfada olmayan bir şeye işaret etti. Hiçbir şey değiştirilmedi.',
       'ai.tool_rejected': 'Yapay zekânın değişikliği bir sayfa kuralını bozacağı için uygulanmadı.',
+      'ai.catalog_full': 'Bu katalog dolu. Yenisini oluşturmak için bir stilinizi silin.',
       'ai.stale':
         'Yapay zekâ çalışırken sayfa değişti, bu yüzden değişiklik uygulanmadı. Tekrar deneyin.',
       'ai.tool_limit':
@@ -712,6 +724,8 @@ export const errors = defineCatalog({
       'ai.tool_args_invalid': 'AI が無効な値を含む変更を送信しました。何も変更されていません。',
       'ai.tool_target_missing': 'AI がこのページにないものを指定しました。何も変更されていません。',
       'ai.tool_rejected': 'AI の変更はページのルールに反するため、適用されませんでした。',
+      'ai.catalog_full':
+        'このカタログはいっぱいです。新しく作るには専用スタイルを1つ削除してください。',
       'ai.stale':
         'AI の作業中にページが変更されたため、変更は適用されませんでした。もう一度お試しください。',
       'ai.tool_limit': 'AI が一度に多すぎる変更を要求しました。超過分は適用されませんでした。',
@@ -783,6 +797,7 @@ export const errors = defineCatalog({
       'ai.tool_target_missing':
         'AI가 이 페이지에 없는 항목을 가리켰습니다. 아무것도 변경되지 않았습니다.',
       'ai.tool_rejected': 'AI의 변경이 페이지 규칙을 위반하여 적용되지 않았습니다.',
+      'ai.catalog_full': '이 카탈로그는 가득 찼습니다. 새로 만들려면 스타일 하나를 삭제하세요.',
       'ai.stale':
         'AI가 작업하는 동안 페이지가 바뀌어 변경이 적용되지 않았습니다. 다시 시도해 보세요.',
       'ai.tool_limit':
@@ -848,6 +863,7 @@ export const errors = defineCatalog({
       'ai.tool_args_invalid': 'AI 发送的更改包含无效的值。未做任何更改。',
       'ai.tool_target_missing': 'AI 指向了此页面上不存在的内容。未做任何更改。',
       'ai.tool_rejected': 'AI 的更改会违反页面规则，因此未应用。',
+      'ai.catalog_full': '此目录已满。删除一个专属样式后才能再创建。',
       'ai.stale': 'AI 工作期间页面已发生变化，因此更改未应用。请重试。',
       'ai.tool_limit': 'AI 一次请求了过多更改。多出的更改未应用。',
       'ai.quota_reached': '今天的 AI 额度已用完。请明天再来，或继续手动编辑。',
