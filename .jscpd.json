@@ -15,7 +15,8 @@
     "**/package.json",
     "**/*.md",
     "**/migrations/**",
-    "packages/ui/src/fonts.css"
+    "packages/ui/src/fonts.css",
+    "packages/ai/src/tools/declarations.json"
   ],
   "exitCode": 1
 }
