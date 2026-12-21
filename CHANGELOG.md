@@ -26,6 +26,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- "New drawing" in the animated background now always changes the drawing: it could draw the current one again and do nothing.
 - The editor no longer scrolls sideways: the page grid stays as wide as the window instead of growing to the preview frame; the side panels keep their chosen width while the canvas has room for the whole preview frame and a scrollbar, and otherwise give way (the left panel keeps its width first, down to their minimums) so the canvas keeps at least 426 px; the panel width separators report, step and drag from the drawn width; the preview frame stays reachable from its left edge when it is wider than the canvas; the settings tab strip has the mockup's thin scrollbar; and option groups in the Appearance tab no longer cut off their chip rows or long font pair names.
 - Long site names, section names and e-mail addresses wrap instead of widening the site list and the section list.
 - Published pages no longer scroll sideways when the top menu is wider than the screen: menus that fit look as before; otherwise the links row scrolls inside its own box (thin scrollbar on wide screens) while the logo, button and social icons stay visible, in the centred layout the logo stays centred, link focus rings are no longer cut by that row, and on phones a text brand shrinks with an ellipsis (image logos keep their size). Anything still wider than the menu is clipped at its edge as a last resort.

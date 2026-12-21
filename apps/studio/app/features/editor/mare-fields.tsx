@@ -90,9 +90,10 @@ const nearestSpeed = (speed: number) =>
     SPEEDS[0].speed,
   );
 
-function randomSeed() {
+function randomSeed(current: number) {
   const [value = 0] = crypto.getRandomValues(new Uint16Array(1));
-  return (value % SEED_STEPS) / 100;
+  const step = value % (SEED_STEPS - 1);
+  return (step / 100 < current ? step : step + 1) / 100;
 }
 
 interface MareFieldsProps {
@@ -258,7 +259,7 @@ export function MareFields({
           <button
             type="button"
             onClick={() => {
-              edit((current) => ({ ...current, seed: randomSeed() }));
+              edit((current) => ({ ...current, seed: randomSeed(current.seed) }));
             }}
             className="h-9 rounded-[9px] border border-line bg-surface text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
