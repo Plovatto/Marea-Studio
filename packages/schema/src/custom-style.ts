@@ -39,7 +39,7 @@ const customList = z.array(customStyle).max(LIMITS.customStyles).refine(uniqueId
 
 export const customStyles = z.strictObject({ buttons: customList, cards: customList });
 
-type CustomStyleKind = (typeof CUSTOM_STYLE_KINDS)[number];
+export type CustomStyleKind = (typeof CUSTOM_STYLE_KINDS)[number];
 
 export type CustomStyle = z.infer<typeof customStyle>;
 

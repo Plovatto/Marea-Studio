@@ -33,6 +33,7 @@ export {
   releaseOwnStyles,
   sameOwnStyles,
   type CustomStyle,
+  type CustomStyleKind,
 } from './custom-style.ts';
 export {
   color as colorSchema,

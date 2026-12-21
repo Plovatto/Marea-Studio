@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import { RadioInput } from './radio-input.tsx';
 
 const LOOKS = {
@@ -71,6 +71,7 @@ interface ChoiceGridProps<Value extends string> {
     readonly preview: ReactNode;
     readonly disabled?: boolean;
     readonly suffix?: ReactNode;
+    readonly overlay?: ReactNode;
   }[];
   onChange: (value: Value) => void;
   onReselect?: (value: Value) => void;
@@ -94,28 +95,37 @@ export function ChoiceGrid<Value extends string>({
         {label}
       </legend>
       <div className={`grid ${classes.grid}`}>
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className={`flex w-full cursor-pointer rounded-xl border-[1.5px] border-line bg-surface text-[11.5px] font-medium text-text-2 has-checked:border-action has-checked:bg-acbg has-checked:font-semibold has-checked:text-actx has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-ink ${classes.tile}`}
-          >
-            <RadioInput
-              name={name}
-              value={option.value}
-              selected={value}
-              disabled={option.disabled ?? false}
-              onChange={onChange}
-              onReselect={onReselect}
-            />
-            <span aria-hidden="true" className="block">
-              {option.preview}
-            </span>
-            <span className={classes.label}>
-              {option.label}
-              {option.suffix}
-            </span>
-          </label>
-        ))}
+        {options.map((option) => {
+          const tile = (
+            <label
+              className={`flex w-full cursor-pointer rounded-xl border-[1.5px] border-line bg-surface text-[11.5px] font-medium text-text-2 has-checked:border-action has-checked:bg-acbg has-checked:font-semibold has-checked:text-actx has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-ink ${classes.tile}`}
+            >
+              <RadioInput
+                name={name}
+                value={option.value}
+                selected={value}
+                disabled={option.disabled ?? false}
+                onChange={onChange}
+                onReselect={onReselect}
+              />
+              <span aria-hidden="true" className="block">
+                {option.preview}
+              </span>
+              <span className={classes.label}>
+                {option.label}
+                {option.suffix}
+              </span>
+            </label>
+          );
+          return option.overlay ? (
+            <div key={option.value} className="relative min-w-0">
+              {tile}
+              {option.overlay}
+            </div>
+          ) : (
+            <Fragment key={option.value}>{tile}</Fragment>
+          );
+        })}
         {extra}
       </div>
     </fieldset>

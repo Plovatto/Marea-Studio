@@ -246,3 +246,58 @@ describe('editor assistant', () => {
     expect(JSON.stringify(logs.flatMap((log) => log.mock.calls))).not.toContain(MESSAGE);
   });
 });
+
+describe('editor assistant asked for an own style', () => {
+  const MADE = { name: 'create_custom_style', args: { kind: 'buttons', style: { name: 'Neon' } } };
+
+  async function fill(siteId: string, count: number) {
+    const buttons = Array.from({ length: count }, (_, index) => ({
+      id: `ownstyle0${String(index)}`,
+      name: 'Neon',
+    }));
+    const styled = { ...defaultSite('Loja', 'pt-BR'), customStyles: { buttons, cards: [] } };
+    await DB.prepare('update site_drafts set json = ? where site_id = ?')
+      .bind(JSON.stringify(styled), siteId)
+      .run();
+  }
+
+  it('answers with the creation call', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = { candidates: [{ content: { parts: [{ functionCall: MADE }] } }] };
+    await fill(id, 7);
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id, { style: 'buttons' });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ calls: [MADE], usage: { used: 1 } });
+    });
+  });
+
+  it('refuses a full catalog before calling the model or charging', async () => {
+    const { cookie, id } = await owner();
+    await fill(id, 8);
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id, { style: 'buttons' });
+
+      expect(response.status).toBe(409);
+      expect(await jsonErrorOf(response)).toBe('ai.catalog_full');
+    });
+
+    expect(outside.geminiKeys).toHaveLength(0);
+    expect(await runCount()).toBe(0);
+  });
+
+  it('refuses an unknown kind', async () => {
+    const { cookie, id } = await owner();
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id, { style: 'menus' });
+
+      expect(response.status).toBe(400);
+    });
+
+    expect(outside.geminiKeys).toHaveLength(0);
+  });
+});

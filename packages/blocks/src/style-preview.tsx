@@ -1,6 +1,7 @@
 import type { Site } from '@marea/schema';
 import type { CSSProperties } from 'react';
 import { pagePalette } from './colors.ts';
+import { customLooks } from './custom-style.ts';
 import { paletteVariables, themeVariables, type Variables } from './theme.ts';
 
 type Theme = Site['theme'];
@@ -106,12 +107,25 @@ export function StylePreview({
   theme,
   part,
   text = {},
-}: Readonly<{ theme: Theme; part: keyof typeof PARTS; text?: PreviewText }>) {
+  own,
+}: Readonly<{
+  theme: Theme;
+  part: keyof typeof PARTS;
+  text?: PreviewText;
+  own?: Site['customStyles'];
+}>) {
   const palette = pagePalette(theme.pageBg, theme.accent);
+  const custom = own && customLooks({ theme, customStyles: own });
   return (
     <span
       className="mb-site"
-      style={{ ...FRAMES[part], ...themeVariables(theme), ...paletteVariables(palette) }}
+      {...custom?.attributes}
+      style={{
+        ...FRAMES[part],
+        ...themeVariables(theme),
+        ...paletteVariables(palette),
+        ...custom?.variables,
+      }}
     >
       {PARTS[part](theme, text)}
     </span>

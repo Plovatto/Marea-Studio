@@ -1,4 +1,5 @@
 import type { ToolCall } from '@marea/ai/browser';
+import type { CustomStyleKind } from '@marea/schema';
 import { postJson } from '../../lib/post-json.ts';
 import type { AiUsage } from './ai-meter.tsx';
 
@@ -6,6 +7,7 @@ export interface AssistRequest {
   requestId: string;
   rev: number;
   message: string;
+  style?: CustomStyleKind;
 }
 
 export interface AssistReply {

@@ -2,7 +2,7 @@ import { siteSchema, type Site } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { contrast, mix } from '../src/colors.ts';
-import { renderSite } from '../src/index.ts';
+import { renderSite, StylePreview } from '../src/index.ts';
 import styles from '../src/styles.css?raw';
 import { site } from './fixtures.ts';
 
@@ -29,6 +29,8 @@ function styled(changes: { buttons?: unknown[]; cards?: unknown[]; theme?: objec
     customStyles: { buttons: changes.buttons ?? [], cards: changes.cards ?? [] },
   });
 }
+
+const oneLine = (css: string) => css.split(/\s+/).join(' ');
 
 const page = (value: Site) => renderToStaticMarkup(renderSite(value, 'pt-BR'));
 
@@ -82,7 +84,7 @@ describe('custom styles on the page', () => {
   });
 
   it('ships the fixed rules and keeps the motion behind the reduced motion query', () => {
-    expect(styles).toContain('.mb-site[data-custom-button] .mb-button');
+    expect(oneLine(styles)).toContain('.mb-site[data-custom-button] .mb-button');
     expect(styles).toContain('.mb-site.mb-site[data-custom-card] .mb-card');
     for (const name of ['mb-custom-pulse', 'mb-custom-shine', 'mb-custom-float']) {
       expect(styles).toContain(`@keyframes ${name}`);
@@ -203,5 +205,32 @@ describe('own card rules in the stylesheet', () => {
       const at = styles.indexOf(selector);
       expect(styles.slice(at, styles.indexOf('}', at))).toContain('var(--mb-muted)');
     }
+  });
+});
+
+describe('own style preview', () => {
+  const value = styled({
+    buttons: [BUTTON],
+    cards: [CARD],
+    theme: { customButton: BUTTON.id, customCard: CARD.id },
+  });
+
+  it('uses the variables and marks of the page', () => {
+    const markup = renderToStaticMarkup(
+      <StylePreview part="button" theme={value.theme} own={value.customStyles} />,
+    );
+    expect(markup).toContain('data-custom-button="pulsar"');
+    expect(markup).toContain('--mb-cb-radius:999px');
+    expect(markup).toContain('--mb-cc-bg:linear-gradient');
+  });
+
+  it('stays built in without the own styles', () => {
+    const markup = renderToStaticMarkup(<StylePreview part="button" theme={value.theme} />);
+    expect(markup).not.toContain('data-custom-');
+  });
+
+  it('leaves only the menu button out when the built-in style is the contrast one', () => {
+    expect(oneLine(styles)).not.toMatch(/\[data-style='contraste'\] ?\)/);
+    expect(styles).toContain("[data-style='contraste']:where(.mb-header *)");
   });
 });

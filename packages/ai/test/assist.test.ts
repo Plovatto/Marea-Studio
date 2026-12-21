@@ -85,3 +85,43 @@ describe('assist', () => {
     });
   });
 });
+
+describe('assist for an own style', () => {
+  const make = (kind: string) => ({
+    name: 'create_custom_style',
+    args: { kind, style: { name: 'Neon' } },
+  });
+  const askFor = (call: ModelCaller) =>
+    assist({ site, message: 'Neon rosa', style: 'buttons', call, store: ownKeyStore });
+
+  it('offers only the creation tool and names the kind', async () => {
+    const model = fake(callTools(make('buttons')));
+
+    await askFor(model.call);
+
+    expect(model.requests[0]?.tools.map((tool) => tool.name)).toEqual(['create_custom_style']);
+    expect(model.requests[0]?.system).toContain('with kind "buttons"');
+  });
+
+  it('keeps one call of the asked kind and drops everything else', async () => {
+    const calls = [hide, make('cards'), make('buttons'), make('buttons')];
+
+    const result = await askFor(fake(callTools(...calls)).call);
+
+    expect(result).toMatchObject({
+      ok: true,
+      answer: { calls: [make('buttons')], limited: false },
+    });
+  });
+
+  it.each([
+    ['another kind', make('cards')],
+    ['another tool', hide],
+    ['no arguments', { name: 'create_custom_style', args: {} }],
+  ])('refuses an answer with only %s', async (_name, call) => {
+    expect(await askFor(fake(callTools(call)).call)).toEqual({
+      ok: false,
+      error: 'ai.answer_invalid',
+    });
+  });
+});
