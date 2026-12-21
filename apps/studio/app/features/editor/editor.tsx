@@ -1,5 +1,5 @@
 import { ImageRoot } from '@marea/blocks';
-import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
+import { assistant, createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import type { AnimationPart, Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useCallback, useRef, useState } from 'react';
@@ -9,6 +9,9 @@ import { numberFormat } from '../../lib/number-format.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AiMeter, type AiUsage } from './ai-meter.tsx';
+import type { Assist } from './assist.ts';
+import { AssistantPanel } from './assistant-panel.tsx';
+import { useAssistant } from './use-assistant.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
 import { roomForMare } from './background.ts';
@@ -54,12 +57,14 @@ import { useShortcuts } from './use-shortcuts.ts';
 import {
   ADD_ICON,
   APPEARANCE_ICON,
+  ASSISTANT_ICON,
   DeviceSwitch,
   PAGE_ICON,
   ThemeToggle,
 } from './view-controls.tsx';
 
 const t = createTranslator(studio);
+const tAssistant = createTranslator(assistant);
 
 const STATUS_KEYS = {
   saved: 'saved',
@@ -100,6 +105,8 @@ export interface EditorProps {
   publication: Publication;
   aiUsage: AiUsage;
   aiKeyConnected: boolean;
+  siteId: string;
+  assist: Assist;
   publish: Publish;
   uiTheme: UiTheme | null;
   unpublish: Unpublish;
@@ -120,6 +127,8 @@ export function Editor(props: Readonly<EditorProps>) {
     publication,
     aiUsage,
     aiKeyConnected,
+    siteId,
+    assist,
     publish,
     unpublish,
     deleteSite,
@@ -135,6 +144,15 @@ export function Editor(props: Readonly<EditorProps>) {
   const { status, settle } = useAutosave(store, rev, send);
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
+  const ai = useAssistant({
+    store,
+    locale,
+    siteId,
+    usage: aiUsage,
+    send: assist,
+    settle,
+    announce: setAnnouncement,
+  });
   const left = usePanelWidth(LEFT_PANEL);
   const right = usePanelWidth(RIGHT_PANEL);
   const panel = usePanelOpen();
@@ -373,7 +391,7 @@ export function Editor(props: Readonly<EditorProps>) {
             >
               {t(locale, 'redo')}
             </Button>
-            <AiMeter locale={locale} usage={aiUsage} keyConnected={aiKeyConnected} />
+            <AiMeter locale={locale} usage={ai.usage} keyConnected={aiKeyConnected} />
             <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
             <PublishControls
               locale={locale}
@@ -470,6 +488,21 @@ export function Editor(props: Readonly<EditorProps>) {
                       change((current) => applyReadyStyle(current, id));
                     }}
                     onDone={endEdit}
+                  />
+                ),
+              },
+              {
+                id: 'assistant',
+                label: tAssistant(locale, 'tabLabel'),
+                hint: tAssistant(locale, 'tabHint'),
+                icon: ASSISTANT_ICON,
+                content: (
+                  <AssistantPanel
+                    locale={locale}
+                    siteId={siteId}
+                    site={site}
+                    keyConnected={aiKeyConnected}
+                    assistant={ai}
                   />
                 ),
               },

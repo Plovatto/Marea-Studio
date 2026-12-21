@@ -5,6 +5,8 @@ import { user } from './users.ts';
 
 export const PAGE_RUN_STATUSES = ['running', 'created', 'failed'] as const;
 
+export const AI_RUN_ACTIONS = ['create_page', 'adjust'] as const;
+
 export const aiPageRuns = sqliteTable(
   'ai_page_runs',
   {
@@ -23,6 +25,8 @@ export const aiPageRuns = sqliteTable(
     refunded: integer('refunded').notNull(),
     startedAt: integer('started_at').notNull(),
     finishedAt: integer('finished_at'),
+    action: text('action', { enum: AI_RUN_ACTIONS }).notNull().default('create_page'),
+    result: text('result'),
   },
   (table) => [
     uniqueIndex('ai_page_runs_request_unique').on(table.userId, table.requestId),
@@ -38,6 +42,11 @@ export const aiPageRuns = sqliteTable(
     check(
       'ai_page_runs_day_check',
       sql`${table.day} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
+    ),
+    check('ai_page_runs_action_check', sql`${table.action} in ('create_page', 'adjust')`),
+    check(
+      'ai_page_runs_result_check',
+      sql`${table.result} is null or length(${table.result}) <= 32768`,
     ),
   ],
 );

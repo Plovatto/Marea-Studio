@@ -109,6 +109,8 @@ const defaults: EditorProps = {
   publication: 'never',
   aiUsage: { used: 18, quota: 30 },
   aiKeyConnected: false,
+  siteId: 'site-1',
+  assist: () => Promise.resolve({ type: 'refused', error: 'error.unexpected' }),
   publish: () => Promise.resolve({ type: 'published' }),
   uiTheme: null,
   unpublish: () => Promise.resolve({ type: 'unpublished' }),

@@ -1,0 +1,248 @@
+import { assist, quotaDay } from '@marea/ai';
+import { callTools, createFakeCaller } from '@marea/ai/testing';
+import { assertCpuBudget } from '@marea/worker-kit/testing';
+import { describe, expect, it, vi } from 'vitest';
+import { defaultSite } from '../app/sites/default-site.ts';
+import {
+  createOwnedSite as owner,
+  DB,
+  jsonErrorOf,
+  outside,
+  post,
+  postBody,
+  useApp,
+  userId,
+} from './setup.ts';
+import { creditsUsed, OWN_KEY, runCount, withPlatformKey } from './ai-support.ts';
+
+useApp();
+
+const ONE = 'request-0001';
+const TWO = 'request-0002';
+const MESSAGE = 'Mude o título da página';
+
+const CALL = { name: 'set_meta', args: { title: 'Padaria Lua' } };
+
+const GOOD = { candidates: [{ content: { parts: [{ functionCall: CALL }] } }] };
+
+const ask = (cookie: string, siteId: string, overrides: Record<string, unknown> = {}) =>
+  postBody(
+    `/editar/${siteId}/assistente`,
+    cookie,
+    JSON.stringify({ requestId: ONE, rev: 1, message: MESSAGE, ...overrides }),
+  );
+
+const draftRev = async (siteId: string) =>
+  (
+    await DB.prepare('select rev from site_drafts where site_id = ?').bind(siteId).first<{
+      rev: number;
+    }>()
+  )?.rev;
+
+describe('editor assistant', () => {
+  it('returns the tool calls, charges one credit and never writes the draft', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id);
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        calls: [CALL],
+        reply: null,
+        limited: false,
+        usage: { used: 1 },
+      });
+    });
+
+    expect(await creditsUsed()).toBe(1);
+    expect(await draftRev(id)).toBe(1);
+  });
+
+  it('replays a repeated request without a second model call or charge', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      await ask(cookie, id);
+      const again = await ask(cookie, id);
+
+      expect(again.status).toBe(200);
+      expect(await again.json()).toMatchObject({ calls: [CALL], usage: { used: 1 } });
+    });
+
+    expect(outside.geminiKeys).toHaveLength(1);
+    expect(await creditsUsed()).toBe(1);
+  });
+
+  it('does not call the model again for an older answer that is no longer kept', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      await ask(cookie, id);
+      await ask(cookie, id, { requestId: TWO });
+      const response = await ask(cookie, id);
+
+      expect(response.status).toBe(409);
+      expect(await jsonErrorOf(response)).toBe('ai.request_conflict');
+    });
+
+    expect(outside.geminiKeys).toHaveLength(2);
+    expect(await creditsUsed()).toBe(2);
+  });
+
+  it('refuses a stale page before calling the model or charging', async () => {
+    const { cookie, id } = await owner();
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id, { rev: 2 });
+
+      expect(response.status).toBe(409);
+      expect(await jsonErrorOf(response)).toBe('ai.stale');
+    });
+
+    expect(outside.geminiKeys).toHaveLength(0);
+    expect(await runCount()).toBe(0);
+  });
+
+  it('answers not found for the site of another account', async () => {
+    const { id } = await owner();
+    const other = await owner('bia@example.com', 'loja-bia');
+
+    await withPlatformKey(async () => {
+      const response = await ask(other.cookie, id);
+
+      expect(response.status).toBe(404);
+      expect(await jsonErrorOf(response)).toBe('site.not_found');
+    });
+
+    expect(outside.geminiKeys).toHaveLength(0);
+    expect(await runCount()).toBe(0);
+  });
+
+  it('costs nothing when the models fail', async () => {
+    const { cookie, id } = await owner();
+    outside.gemini = 'down';
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id);
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        error: 'ai.unavailable',
+        params: { refunded: 1 },
+      });
+    });
+
+    expect(await creditsUsed()).toBe(0);
+  });
+
+  it('refuses the request id of another action', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      await ask(cookie, id);
+      const response = await postBody(
+        `/editar/${id}/comecar/criar`,
+        cookie,
+        JSON.stringify({ requestId: ONE, description: 'Padaria artesanal em Curitiba' }),
+      );
+
+      expect(await jsonErrorOf(response)).toBe('ai.request_conflict');
+    });
+  });
+
+  it('refuses the request id of another site of the same account', async () => {
+    const { cookie, id } = await owner();
+    await post('/?index', { name: 'Segunda', slug: 'segunda' }, { cookie });
+    const second = await DB.prepare('select id from sites where slug = ?')
+      .bind('segunda')
+      .first<{ id: string }>();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      await ask(cookie, id);
+      const response = await ask(cookie, second?.id ?? '');
+
+      expect(response.status).toBe(409);
+      expect(await jsonErrorOf(response)).toBe('ai.request_conflict');
+    });
+
+    expect(outside.geminiKeys).toHaveLength(1);
+  });
+
+  it('refuses a request over the daily quota', async () => {
+    const { cookie, id } = await owner();
+    await DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, 1000)')
+      .bind(await userId('ana@example.com'), quotaDay(Date.now()))
+      .run();
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id);
+
+      expect(response.status).toBe(429);
+      expect(await response.json()).toMatchObject({
+        error: 'ai.quota_reached',
+        params: { used: 1000 },
+      });
+    });
+
+    expect(outside.geminiKeys).toHaveLength(0);
+  });
+
+  it('uses the own key without spending credits', async () => {
+    const { cookie, id } = await owner();
+    await post('/ia/chave', { apiKey: OWN_KEY }, { cookie });
+    outside.geminiKeys.length = 0;
+    outside.geminiReply = GOOD;
+
+    const response = await ask(cookie, id, { requestId: TWO });
+
+    expect(response.status).toBe(200);
+    expect(outside.geminiKeys).toEqual([OWN_KEY]);
+    expect(await creditsUsed()).toBe(0);
+  });
+
+  it.each([
+    ['a short message', { message: 'a' }],
+    ['an unknown field', { site: {} }],
+    ['a bad request id', { requestId: 'x' }],
+  ])('refuses %s', async (_name, overrides) => {
+    const { cookie, id } = await owner();
+
+    const response = await ask(cookie, id, overrides);
+
+    expect(response.status).toBe(400);
+    expect(await jsonErrorOf(response)).toBe('request.invalid');
+    expect(await runCount()).toBe(0);
+  });
+
+  it('stays inside the CPU budget', async () => {
+    const site = defaultSite('Loja', 'pt-BR');
+    const store = {
+      isExhausted: () => Promise.resolve(false),
+      markExhausted: () => Promise.resolve(),
+    };
+
+    await assertCpuBudget(async () => {
+      const fake = createFakeCaller({ 'gemini-3.5-flash-lite': [callTools(CALL)] });
+      const result = await assist({ site, message: MESSAGE, call: fake.call, store });
+      expect(result.ok).toBe(true);
+    });
+  });
+
+  it('logs nothing about the request', async () => {
+    const { cookie, id } = await owner();
+    const logs = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn'), vi.spyOn(console, 'log')];
+    outside.gemini = 'down';
+
+    await withPlatformKey(async () => {
+      await ask(cookie, id);
+    });
+
+    expect(JSON.stringify(logs.flatMap((log) => log.mock.calls))).not.toContain(MESSAGE);
+  });
+});

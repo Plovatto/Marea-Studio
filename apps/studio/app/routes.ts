@@ -11,6 +11,7 @@ export default [
   route('renomear/:siteId', 'routes/rename.ts'),
   route('editar/:siteId', 'routes/editor.tsx'),
   route('editar/:siteId/rascunho', 'routes/draft.ts'),
+  route('editar/:siteId/assistente', 'routes/assist.ts'),
   route('editar/:siteId/publicar', 'routes/publish.ts'),
   route('editar/:siteId/despublicar', 'routes/unpublish.ts'),
   route('editar/:siteId/apagar', 'routes/delete.ts'),

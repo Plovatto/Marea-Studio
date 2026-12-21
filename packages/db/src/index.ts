@@ -9,6 +9,7 @@ export {
   saveDailyQuota,
 } from './repos/ai-credits.ts';
 export {
+  completePageRun,
   expireStaleRuns,
   failPageRun,
   readPageRun,

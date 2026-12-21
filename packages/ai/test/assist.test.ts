@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ANSWER_MAX_CHARS,
+  assist,
+  MAX_TOOL_CALLS,
+  MESSAGE_MAX,
+  REPLY_MAX,
+  type ModelCaller,
+  type ModelRequest,
+} from '../src/index.ts';
+import { ownKeyStore } from '../src/store.ts';
+import { callTools, fail, reply } from '../src/testing.ts';
+import { fixtureSite } from './tools-fixture.ts';
+
+const site = fixtureSite();
+const hide = { name: 'set_meta', args: { title: 'Novo' } };
+
+function fake(answer: Awaited<ReturnType<ModelCaller>>) {
+  const requests: ModelRequest[] = [];
+  const call: ModelCaller = (_model, request) => {
+    requests.push(request);
+    return Promise.resolve(answer);
+  };
+  return { call, requests };
+}
+
+const ask = (call: ModelCaller, message = 'Change the title') =>
+  assist({ site, message, call, store: ownKeyStore });
+
+describe('assist', () => {
+  it('sends the page and the request and returns the tool calls', async () => {
+    const model = fake(callTools(hide));
+
+    const result = await ask(model.call);
+
+    expect(result).toMatchObject({
+      ok: true,
+      answer: { calls: [hide], reply: null, limited: false },
+    });
+    const texts = model.requests[0]?.contents[0]?.parts;
+    expect(texts).toEqual([
+      { text: `Current page: ${JSON.stringify(site)}` },
+      { text: 'Request: Change the title' },
+    ]);
+  });
+
+  it('returns a text answer as the reply, cut to the limit', async () => {
+    const model = fake(reply(`  ${'é'.repeat(REPLY_MAX + 5)}  `));
+
+    const result = await ask(model.call);
+
+    expect(result).toMatchObject({ ok: true, answer: { calls: [], reply: 'é'.repeat(REPLY_MAX) } });
+  });
+
+  it('keeps only the allowed number of calls and says so', async () => {
+    const calls = Array.from({ length: MAX_TOOL_CALLS + 1 }, () => hide);
+
+    const result = await ask(fake(callTools(...calls)).call);
+
+    expect(result.ok && result.answer.calls).toHaveLength(MAX_TOOL_CALLS);
+    expect(result.ok && result.answer.limited).toBe(true);
+  });
+
+  it.each([
+    ['an empty answer', reply('   ')],
+    ['a huge answer', callTools({ name: 'set_meta', args: { t: 'a'.repeat(ANSWER_MAX_CHARS) } })],
+  ])('refuses %s', async (_name, answer) => {
+    expect(await ask(fake(answer).call)).toEqual({ ok: false, error: 'ai.answer_invalid' });
+  });
+
+  it.each(['', '  ', 'ab', 'a'.repeat(MESSAGE_MAX + 1)])(
+    'never calls the model for the request %j',
+    async (message) => {
+      const model = fake(callTools(hide));
+
+      expect(await ask(model.call, message)).toEqual({ ok: false, error: 'ai.answer_invalid' });
+      expect(model.requests).toHaveLength(0);
+    },
+  );
+
+  it('passes on the failure of the model chain', async () => {
+    expect(await ask(fake(fail('key_rejected')).call)).toEqual({
+      ok: false,
+      error: 'ai.key_rejected',
+    });
+  });
+});

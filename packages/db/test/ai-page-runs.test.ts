@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import {
+  completePageRun,
   consumeCredits,
   expireStaleRuns,
   failPageRun,
@@ -289,6 +290,63 @@ describe('page runs', () => {
     ).rejects.toThrow();
     await expect(
       exec('update ai_page_runs set refunded = 2 where request_id = ?', ONE),
+    ).rejects.toThrow();
+  });
+});
+
+describe('assistant runs', () => {
+  const RESULT = '{"calls":[]}';
+  const assistantStart = (context: Context, requestId: string) =>
+    start(context, requestId, { action: 'adjust', credits: 1 });
+
+  it('charges the adjustment weight and stores the result for a repeat', async () => {
+    const context = ana();
+
+    expect(await assistantStart(context, ONE)).toEqual({ kind: 'started' });
+    expect(await completePageRun(context, { requestId: ONE, result: RESULT })).toBe(true);
+
+    expect(await readPageRun(context, ONE)).toMatchObject({
+      action: 'adjust',
+      status: 'created',
+      result: RESULT,
+    });
+    expect((await usage(context)).used).toBe(1);
+    expect(await ledgerSum(context.userId)).toBe(1);
+    expect((await assistantStart(context, ONE)).kind).toBe('repeat');
+    expect((await usage(context)).used).toBe(1);
+  });
+
+  it('keeps only the latest stored answer of each account', async () => {
+    for (const requestId of [ONE, TWO]) {
+      await assistantStart(ana(), requestId);
+      await completePageRun(ana(), { requestId, result: RESULT });
+    }
+
+    expect(await readPageRun(ana(), ONE)).toMatchObject({ status: 'created', result: null });
+    expect(await readPageRun(ana(), TWO)).toMatchObject({ result: RESULT });
+  });
+
+  it('completes only a running run of the caller', async () => {
+    await assistantStart(ana(), ONE);
+
+    expect(await completePageRun(bia(), { requestId: ONE, result: RESULT })).toBe(false);
+    await fail(ana(), ONE);
+    expect(await completePageRun(ana(), { requestId: ONE, result: RESULT })).toBe(false);
+    expect(await readPageRun(ana(), ONE)).toMatchObject({ status: 'failed', result: null });
+  });
+
+  it('shares the one-run-at-a-time rule with page creation', async () => {
+    await start(ana(), ONE);
+
+    expect((await assistantStart(ana(), TWO)).kind).toBe('busy');
+  });
+
+  it('refuses an unknown action and an oversized result in the database', async () => {
+    await assistantStart(ana(), ONE);
+
+    await expect(exec("update ai_page_runs set action = 'translate'")).rejects.toThrow();
+    await expect(
+      exec(`update ai_page_runs set result = '${'a'.repeat(32_769)}'`),
     ).rejects.toThrow();
   });
 });

@@ -116,6 +116,13 @@ export const ADD_ICON = (
   </Icon>
 );
 
+export const ASSISTANT_ICON = (
+  <Icon>
+    <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />
+  </Icon>
+);
+
 export const APPEARANCE_ICON = (
   <Icon>
     <path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.6-1.6-2 0-3.4.8-.7 2-.6 3.2-.6A3.8 3.8 0 0 0 21 11.2 8.6 8.6 0 0 0 12 3Z" />

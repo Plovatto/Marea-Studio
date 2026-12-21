@@ -1,4 +1,5 @@
 import type { ModelId } from './models.ts';
+import type { ToolCall } from './tools/types.ts';
 
 export type Part =
   | { text: string }
@@ -34,3 +35,8 @@ export type ModelCaller = (
 ) => Promise<ModelAnswer>;
 
 export const failure = (kind: FailureKind): ModelAnswer => ({ ok: false, failure: { kind } });
+
+export const toolCalls = (parts: readonly Part[]): ToolCall[] =>
+  parts.flatMap((part) =>
+    'functionCall' in part ? [{ name: part.functionCall.name, args: part.functionCall.args }] : [],
+  );
