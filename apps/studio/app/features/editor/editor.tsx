@@ -1,6 +1,6 @@
 import { ImageRoot } from '@marea/blocks';
 import { assistant, createTranslator, studio, translateError, type Locale } from '@marea/i18n';
-import type { AnimationPart, Site } from '@marea/schema';
+import { roomForMare, type AnimationPart, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -14,7 +14,6 @@ import { AssistantPanel } from './assistant-panel.tsx';
 import { useAssistant } from './use-assistant.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
 import type { Send } from './autosave.ts';
-import { roomForMare } from './background.ts';
 import { Canvas } from './canvas.tsx';
 import { FreeCatalog } from './free-catalog.tsx';
 import { FreePanel, type FreeTab } from './free-panel.tsx';
@@ -49,6 +48,7 @@ import type { DeleteSite, Publication, Publish, Unpublish } from './publish.ts';
 import { applyReadyStyle } from './ready-styles.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
+import type { OwnCatalog } from './style-catalog.tsx';
 import { Toast, useToast } from './toast.tsx';
 import { useAutosave } from './use-autosave.ts';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
@@ -172,6 +172,16 @@ export function Editor(props: Readonly<EditorProps>) {
   const placing = placingOf(selected, picked, frame, DEVICE_WIDTHS[device]);
   const [tabFor, setTabFor] = useState<SectionView>({ sectionId: '', tab: 'texts' });
   const toast = useToast();
+  const catalog: OwnCatalog = {
+    ai,
+    keyConnected: aiKeyConnected,
+    onRemove: (kind, id) => {
+      change((current) => removeCustomStyle(current, kind, id));
+      const removed = tAssistant(locale, 'removedOwn');
+      toast.flash(removed);
+      setAnnouncement(removed);
+    },
+  };
   const sectionTab = tabFor.sectionId === selectedId ? tabFor.tab : 'texts';
   const motionPart = tabFor.sectionId === selectedId ? tabFor.part : undefined;
   const showTab = (sectionId: string, tab: string, part?: AnimationPart) => {
@@ -321,6 +331,8 @@ export function Editor(props: Readonly<EditorProps>) {
           }}
           change={change}
           mareFull={!roomForMare(site, selected.id)}
+          ownBackgrounds={site.customStyles.backgrounds}
+          catalog={catalog}
           onDone={endEdit}
           onClose={() => {
             select(null);
@@ -477,16 +489,7 @@ export function Editor(props: Readonly<EditorProps>) {
                     locale={locale}
                     theme={site.theme}
                     customStyles={site.customStyles}
-                    catalog={{
-                      ai,
-                      keyConnected: aiKeyConnected,
-                      onRemove: (kind, id) => {
-                        change((current) => removeCustomStyle(current, kind, id));
-                        const removed = tAssistant(locale, 'removedOwn');
-                        toast.flash(removed);
-                        setAnnouncement(removed);
-                      },
-                    }}
+                    catalog={catalog}
                     i18n={site.i18n}
                     groups={groups.groups}
                     onToggleGroup={groups.toggle}

@@ -185,3 +185,28 @@ describe('assist for an own style', () => {
     });
   });
 });
+
+describe('assist for an own background', () => {
+  const call = {
+    name: 'create_custom_style',
+    args: {
+      kind: 'backgrounds',
+      preset: { name: 'Areia', background: { type: 'cor', color: '#F4E9D8' } },
+    },
+  };
+
+  it('asks for one background and keeps only that call', async () => {
+    const model = fake(callTools(hide, call, call));
+
+    const result = await assist({
+      site,
+      message: 'Areia clara',
+      style: 'backgrounds',
+      call: model.call,
+      store: ownKeyStore,
+    });
+
+    expect(model.requests[0]?.system).toContain('with kind "backgrounds"');
+    expect(result).toMatchObject({ ok: true, answer: { calls: [call] } });
+  });
+});

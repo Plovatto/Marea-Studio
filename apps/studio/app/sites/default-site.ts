@@ -47,6 +47,6 @@ export function defaultSite(name: string, locale: Locale): Site {
       autoDetect: true,
       overrides: {},
     },
-    customStyles: { buttons: [], cards: [] },
+    customStyles: { buttons: [], cards: [], backgrounds: [] },
   });
 }

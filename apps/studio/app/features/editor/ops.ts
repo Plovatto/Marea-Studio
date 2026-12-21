@@ -95,8 +95,8 @@ export function removeCustomStyle(site: Site, kind: CustomStyleKind, id: string)
   const kept = site.customStyles[kind].filter((style) => style.id !== id);
   if (kept.length === site.customStyles[kind].length) return site;
   const theme = { ...site.theme };
-  const slot = CUSTOM_STYLE_SLOTS[kind];
-  if (theme[slot] === id) Reflect.deleteProperty(theme, slot);
+  const slot = kind === 'backgrounds' ? undefined : CUSTOM_STYLE_SLOTS[kind];
+  if (slot && theme[slot] === id) Reflect.deleteProperty(theme, slot);
   return { ...site, theme, customStyles: { ...site.customStyles, [kind]: kept } };
 }
 

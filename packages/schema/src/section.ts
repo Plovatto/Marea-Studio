@@ -55,22 +55,28 @@ const mare = z.strictObject({
   overlay: z.literal(IMAGE_OVERLAYS),
 });
 
+const flat = z.strictObject({ type: z.literal('cor'), color });
+const blend = z.strictObject({
+  type: z.literal('degrade'),
+  from: color,
+  to: color,
+  angle: z.literal(GRADIENT_ANGLES),
+});
+const pattern = z.strictObject({ type: z.literal('efeito'), pattern: z.enum(BACKGROUND_PATTERNS) });
+
+export const presetBackground = z.discriminatedUnion('type', [flat, blend, pattern, mare]);
+
 export const background = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('tema') }),
-  z.strictObject({ type: z.literal('cor'), color }),
-  z.strictObject({
-    type: z.literal('degrade'),
-    from: color,
-    to: color,
-    angle: z.literal(GRADIENT_ANGLES),
-  }),
+  flat,
+  blend,
   z.strictObject({
     type: z.literal('imagem'),
     imageKey,
     effect: z.enum(IMAGE_EFFECTS),
     overlay: z.literal(IMAGE_OVERLAYS),
   }),
-  z.strictObject({ type: z.literal('efeito'), pattern: z.enum(BACKGROUND_PATTERNS) }),
+  pattern,
   mare,
 ]);
 

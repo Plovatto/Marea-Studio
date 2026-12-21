@@ -9,7 +9,7 @@ import {
   TITLE_CASES,
   TITLE_SIZES,
   chosenStyle,
-  type CustomStyleKind,
+  type CustomLookKind,
   type Site,
 } from '@marea/schema';
 import { ChoiceGrid, Segmented, Switch } from '@marea/ui';
@@ -149,7 +149,7 @@ export function AppearancePanel({
   };
 
   const styled = { theme, customStyles };
-  const ownName = (kind: CustomStyleKind) => chosenStyle(styled, kind)?.name;
+  const ownName = (kind: CustomLookKind) => chosenStyle(styled, kind)?.name;
 
   return (
     <div className="flex flex-col gap-2.5" onBlur={onDone}>
@@ -289,11 +289,11 @@ export function AppearancePanel({
         <StyleCatalog<Theme['button']>
           locale={locale}
           kind="buttons"
-          site={styled}
+          styles={customStyles.buttons}
+          chosen={theme.customButton}
           catalog={catalog}
           label={t(locale, 'buttonStyle')}
           look="button"
-          value={theme.button}
           preview={(own) => (
             <StylePreview
               part="button"
@@ -305,19 +305,22 @@ export function AppearancePanel({
           onPickOwn={(id) => {
             onChange('customButton', id);
           }}
-          options={BUTTON_STYLES.map((style) => ({
-            value: style,
-            label: t(locale, STYLE_KEYS[style]),
-            preview: (
-              <StylePreview
-                part="button"
-                theme={{ ...theme, button: style }}
-                text={{ action: t(locale, 'previewBuy') }}
-              />
-            ),
-          }))}
-          onChange={(value) => {
-            onChange('button', value);
+          builtIn={{
+            value: theme.button,
+            options: BUTTON_STYLES.map((style) => ({
+              value: style,
+              label: t(locale, STYLE_KEYS[style]),
+              preview: (
+                <StylePreview
+                  part="button"
+                  theme={{ ...theme, button: style }}
+                  text={{ action: t(locale, 'previewBuy') }}
+                />
+              ),
+            })),
+            onChange: (value) => {
+              onChange('button', value);
+            },
           }}
         />
         <Segmented<Theme['buttonSize']>
@@ -358,24 +361,27 @@ export function AppearancePanel({
         <StyleCatalog<Theme['card']>
           locale={locale}
           kind="cards"
-          site={styled}
+          styles={customStyles.cards}
+          chosen={theme.customCard}
           catalog={catalog}
           label={t(locale, 'cardStyle')}
           look="card"
-          value={theme.card}
           preview={(own) => (
             <StylePreview part="card" theme={{ ...theme, customCard: own }} own={customStyles} />
           )}
           onPickOwn={(id) => {
             onChange('customCard', id);
           }}
-          options={CARD_STYLES.map((style) => ({
-            value: style,
-            label: t(locale, CARD_KEYS[style]),
-            preview: <StylePreview part="card" theme={{ ...theme, card: style }} />,
-          }))}
-          onChange={(value) => {
-            onChange('card', value);
+          builtIn={{
+            value: theme.card,
+            options: CARD_STYLES.map((style) => ({
+              value: style,
+              label: t(locale, CARD_KEYS[style]),
+              preview: <StylePreview part="card" theme={{ ...theme, card: style }} />,
+            })),
+            onChange: (value) => {
+              onChange('card', value);
+            },
           }}
         />
       </AccordionGroup>

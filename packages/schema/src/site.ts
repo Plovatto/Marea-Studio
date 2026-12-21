@@ -10,14 +10,15 @@ import { theme } from './theme.ts';
 
 type Sections = z.infer<typeof sectionSchema>[];
 
+const animated = (sections: Sections) =>
+  sections.filter((section) => section.background.type === 'mare');
+
+export const roomForMare = (site: { sections: Sections }, id: string) =>
+  animated(site.sections).filter((section) => section.id !== id).length < LIMITS.mareSections;
+
 const SECTION_RULES: readonly (readonly [(sections: Sections) => boolean, string])[] = [
   [uniqueIds, 'repeats an id'],
-  [
-    (sections) =>
-      sections.filter((section) => section.background.type === 'mare').length <=
-      LIMITS.mareSections,
-    'too many animated backgrounds',
-  ],
+  [(sections) => animated(sections).length <= LIMITS.mareSections, 'too many animated backgrounds'],
   [
     (sections) =>
       sections.reduce((total, section) => total + section.free.length, 0) <= LIMITS.freePerSite,

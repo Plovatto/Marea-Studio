@@ -1,5 +1,5 @@
 import {
-  CUSTOM_STYLE_KINDS,
+  CUSTOM_LOOK_KINDS,
   CUSTOM_STYLE_SLOTS,
   LIMITS,
   lineSchema,
@@ -15,7 +15,7 @@ const NEEDS_A_FIELD = 'needs at least one field';
 type ThemeChanges = Partial<Record<'customButton' | 'customCard', string | undefined>>;
 
 const picksMissingStyle = (site: Site, changes: ThemeChanges) =>
-  CUSTOM_STYLE_KINDS.some((kind) => {
+  CUSTOM_LOOK_KINDS.some((kind) => {
     const picked = changes[CUSTOM_STYLE_SLOTS[kind]];
     return picked !== undefined && !site.customStyles[kind].some((style) => style.id === picked);
   });

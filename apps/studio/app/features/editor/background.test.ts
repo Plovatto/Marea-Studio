@@ -7,11 +7,11 @@ import {
   backgroundOf,
   editMare,
   photoOf,
-  roomForMare,
   setBackground,
   swatches,
   type PaintType,
 } from './background.ts';
+import { roomForMare } from '@marea/schema';
 import { createEditorStore } from './store.ts';
 import {
   DEFAULT_MARE,

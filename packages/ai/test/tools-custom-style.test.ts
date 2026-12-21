@@ -1,6 +1,6 @@
 import { LIMITS, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { applied, apply, expectRefused, fixtureSite, MISSING_ID } from './tools-fixture.ts';
+import { applied, apply, expectRefused, fixtureSite, MARE, MISSING_ID } from './tools-fixture.ts';
 
 const site = fixtureSite();
 
@@ -133,5 +133,75 @@ describe('set_theme with own styles', () => {
     expect(applied(picked, 'set_theme', { accent: '#112233' }).theme.customButton).toBe(
       'ownstyle000',
     );
+  });
+});
+
+describe('create_custom_style for a background', () => {
+  const PRESET = { name: 'Areia', background: { type: 'cor' as const, color: '#F4E9D8' } };
+  const [first] = site.sections;
+  if (!first) throw new Error('no section');
+  const save = (extra: object = {}) => ({ kind: 'backgrounds', preset: PRESET, ...extra });
+
+  it('saves the preset to the catalog without touching the page', () => {
+    const next = applied(site, 'create_custom_style', save());
+    expect(next.customStyles.backgrounds).toEqual([{ ...PRESET, id: 'new00000001' }]);
+    expect(next.sections).toEqual(site.sections);
+    expect(next.theme).toEqual(site.theme);
+  });
+
+  it('also uses it on the section asked for', () => {
+    const next = applied(site, 'create_custom_style', save({ sectionId: first.id }));
+    expect(next.sections[0]?.background).toEqual(PRESET.background);
+    expect(next.sections.slice(1)).toEqual(site.sections.slice(1));
+  });
+
+  it('saves an animated preset without using it when the page has no room for another', () => {
+    const animated = {
+      ...site,
+      sections: site.sections.map((section, index) =>
+        index > 0 && index <= LIMITS.mareSections ? { ...section, background: MARE } : section,
+      ),
+    };
+
+    const next = applied(
+      animated,
+      'create_custom_style',
+      save({ preset: { name: 'Ondas', background: MARE }, sectionId: first.id }),
+    );
+
+    expect(next.customStyles.backgrounds).toEqual([
+      { name: 'Ondas', background: MARE, id: 'new00000001' },
+    ]);
+    expect(next.sections).toEqual(animated.sections);
+  });
+
+  it('refuses a section that is not in this site', () => {
+    expectRefused(
+      site,
+      'create_custom_style',
+      save({ sectionId: MISSING_ID }),
+      'ai.tool_target_missing',
+    );
+  });
+
+  it('refuses one more than the limit', () => {
+    const backgrounds = Array.from({ length: LIMITS.customStyles }, (_, index) => ({
+      ...PRESET,
+      id: `mybackg${String(index).padStart(3, '0')}`,
+    }));
+    const full = { ...site, customStyles: { ...site.customStyles, backgrounds } };
+    expectRefused(full, 'create_custom_style', save(), 'ai.tool_rejected');
+  });
+
+  it.each([
+    ['no preset', { kind: 'backgrounds' }],
+    ['a style instead of a preset', { kind: 'backgrounds', style: STYLE }],
+    ['a style next to the preset', save({ style: STYLE })],
+    ['a preset for a button', { kind: 'buttons', preset: PRESET }],
+    ['a section for a button', { kind: 'buttons', style: STYLE, sectionId: first.id }],
+    ['an image preset', save({ preset: { name: 'Foto', background: { type: 'imagem' } } })],
+    ['an id chosen by the model', save({ preset: { ...PRESET, id: 'mychosenid1' } })],
+  ])('refuses %s', (_label, args) => {
+    expectRefused(site, 'create_custom_style', args, 'ai.tool_args_invalid');
   });
 });

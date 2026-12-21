@@ -128,7 +128,7 @@ export const fixtureSite = (): Site =>
     ],
     apps: {},
     i18n: { main: 'en', enabled: ['en'], switcher: 'sigla', autoDetect: true, overrides: {} },
-    customStyles: { buttons: [], cards: [] },
+    customStyles: { buttons: [], cards: [], backgrounds: [] },
   });
 
 export function siteWith(sections: Section[]): Site {
@@ -195,4 +195,24 @@ export const sectionIn = (site: Site, id: string): Section => {
   const found = site.sections.find((section) => section.id === id);
   if (!found) throw new Error(`no section ${id}`);
   return found;
+};
+
+export const MARE: Extract<Site['sections'][number]['background'], { type: 'mare' }> = {
+  type: 'mare',
+  preset: 'ocean',
+  style: 'silk',
+  colors: ['#112233', '#445566'],
+  background: '#000000',
+  speed: 1,
+  scale: 1,
+  amplitude: 1,
+  warp: 1,
+  sheen: 0.5,
+  grain: 0.1,
+  tilt: 0.2,
+  seed: 3,
+  pointer: 'lens',
+  splash: false,
+  parallax: false,
+  overlay: 0,
 };

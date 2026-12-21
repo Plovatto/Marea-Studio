@@ -250,12 +250,16 @@ describe('editor assistant', () => {
 describe('editor assistant asked for an own style', () => {
   const MADE = { name: 'create_custom_style', args: { kind: 'buttons', style: { name: 'Neon' } } };
 
-  async function fill(siteId: string, count: number) {
-    const buttons = Array.from({ length: count }, (_, index) => ({
+  const items = (count: number, extra: object = {}) =>
+    Array.from({ length: count }, (_, index) => ({
       id: `ownstyle0${String(index)}`,
       name: 'Neon',
+      ...extra,
     }));
-    const styled = { ...defaultSite('Loja', 'pt-BR'), customStyles: { buttons, cards: [] } };
+
+  async function store(siteId: string, catalogs: { buttons?: object[]; backgrounds?: object[] }) {
+    const customStyles = { buttons: [], cards: [], ...catalogs };
+    const styled = { ...defaultSite('Loja', 'pt-BR'), customStyles };
     await DB.prepare('update site_drafts set json = ? where site_id = ?')
       .bind(JSON.stringify(styled), siteId)
       .run();
@@ -264,7 +268,7 @@ describe('editor assistant asked for an own style', () => {
   it('answers with the creation call', async () => {
     const { cookie, id } = await owner();
     outside.geminiReply = { candidates: [{ content: { parts: [{ functionCall: MADE }] } }] };
-    await fill(id, 7);
+    await store(id, { buttons: items(7) });
 
     await withPlatformKey(async () => {
       const response = await ask(cookie, id, { style: 'buttons' });
@@ -274,12 +278,15 @@ describe('editor assistant asked for an own style', () => {
     });
   });
 
-  it('refuses a full catalog before calling the model or charging', async () => {
+  it.each([
+    ['buttons', items(8)],
+    ['backgrounds', items(8, { background: { type: 'cor', color: '#F4E9D8' } })],
+  ])('refuses a full %s catalog before calling the model or charging', async (style, list) => {
     const { cookie, id } = await owner();
-    await fill(id, 8);
+    await store(id, { [style]: list });
 
     await withPlatformKey(async () => {
-      const response = await ask(cookie, id, { style: 'buttons' });
+      const response = await ask(cookie, id, { style });
 
       expect(response.status).toBe(409);
       expect(await jsonErrorOf(response)).toBe('ai.catalog_full');

@@ -6,7 +6,7 @@ import {
   type ErrorCode,
   type Locale,
 } from '@marea/i18n';
-import type { CustomStyleKind, Site } from '@marea/schema';
+import { LIMITS, roomForMare, type CustomStyleKind, type Site } from '@marea/schema';
 import { useEffect, useRef, useState } from 'react';
 import type { PostFailure } from '../../lib/post-json.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
@@ -77,6 +77,7 @@ interface AssistantOptions {
 interface OwnStyleRequest {
   style: CustomStyleKind;
   message: string;
+  sectionId?: string | undefined;
 }
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, STEP_MS));
@@ -88,6 +89,28 @@ const toolContext = (siteId: string, site: Site): ToolContext => ({
   newId: newSectionId,
   sectionDefaults: (type) => createSection(type, newSectionId(), site.i18n.main),
 });
+
+function aimedAt(call: ToolCall, site: Site, sectionId: string | undefined): ToolCall {
+  if (sectionId === undefined || typeof call.args !== 'object' || call.args === null) return call;
+  const target = site.sections.find((section) => section.id === sectionId)?.id;
+  return { ...call, args: { ...call.args, sectionId: target } };
+}
+
+function leftUnapplied(site: Site, sectionId: string | undefined) {
+  if (!site.sections.some((section) => section.id === sectionId) || !sectionId) return false;
+  const saved = site.customStyles.backgrounds.at(-1);
+  return saved?.background.type === 'mare' && !roomForMare(site, sectionId);
+}
+
+function endingKey(
+  site: Site,
+  sectionId: string | undefined,
+  saved: boolean,
+  ending: 'done' | 'stopped',
+) {
+  if (!saved) return ending;
+  return leftUnapplied(site, sectionId) ? 'savedNotApplied' : 'savedToCatalog';
+}
 
 function touchedSection(before: Site, after: Site, args: unknown) {
   const known = new Set(before.sections.map((section) => section.id));
@@ -163,14 +186,24 @@ export function useAssistant(options: AssistantOptions) {
     return { site };
   };
 
-  async function applyAll(active: Run, calls: readonly ToolCall[], rev: number) {
+  async function applyAll(
+    active: Run,
+    calls: readonly ToolCall[],
+    rev: number,
+    sectionId: string | undefined,
+  ) {
     let expected = store.getState().site;
     for (const [index, call] of calls.entries()) {
       await pause();
       if (isCancelled(active)) return undefined;
       if (active.applied === 0) expected = store.getState().site;
       else if (store.getState().site !== expected) return 'stopped';
-      const outcome = applyCall(call, expected, rev, active.applied > 0);
+      const outcome = applyCall(
+        aimedAt(call, expected, sectionId),
+        expected,
+        rev,
+        active.applied > 0,
+      );
       const action = t(locale, isKnown(call.name) ? ACTION_KEYS[call.name] : 'actionOther');
       const values = { step: index + 1, total: calls.length, action };
       let line: string;
@@ -228,12 +261,13 @@ export function useAssistant(options: AssistantOptions) {
     }
     const { calls, reply, limited, usage: next } = result.body;
     setUsage(next);
-    const ending = await applyAll(active, calls, rev);
+    const ending = await applyAll(active, calls, rev, own?.sectionId);
     if (!ending) return false;
     unanswered.current = null;
     if (ending === 'done' && !style) setMessage('');
     const saved = style !== undefined && active.applied > 0;
-    end(t(locale, saved ? 'savedToCatalog' : ending, { count: active.applied }), {
+    const key = endingKey(store.getState().site, own?.sectionId, saved, ending);
+    end(t(locale, key, { count: active.applied, max: LIMITS.mareSections }), {
       reply,
       notes: limited ? [translateError(locale, 'ai.tool_limit')] : [],
     });
