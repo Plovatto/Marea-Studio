@@ -8,6 +8,7 @@ import {
 } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { useEffect, useRef, useState } from 'react';
+import type { PostFailure } from '../../lib/post-json.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
 import type { AiUsage } from './ai-meter.tsx';
 import type { Assist } from './assist.ts';
@@ -16,6 +17,7 @@ import type { EditorStore } from './store.ts';
 const t = createTranslator(assistant);
 
 const STEP_MS = 700;
+const NBSP = String.fromCharCode(160);
 
 const ACTION_KEYS = {
   set_theme: 'actionTheme',
@@ -92,6 +94,7 @@ export function useAssistant(options: AssistantOptions) {
   const [usage, setUsage] = useState(options.usage);
   const run = useRef<Run>(null);
   const unanswered = useRef<{ message: string; rev: number; requestId: string }>(null);
+  const repeated = useRef(false);
 
   useEffect(
     () => () => {
@@ -108,6 +111,17 @@ export function useAssistant(options: AssistantOptions) {
 
   const failed = (error: ErrorCode, refunded = false) => {
     end(translateError(locale, error), { notes: refunded ? [t(locale, 'noCredit')] : [] });
+  };
+
+  const rejected = (result: PostFailure) => {
+    if (result.type === 'signedOut') {
+      failed('request.forbidden');
+      return;
+    }
+    if (!result.unanswered && result.error !== 'ai.busy') unanswered.current = null;
+    const { used, quota } = result.params ?? {};
+    if (used !== undefined && quota !== undefined) setUsage({ used, quota });
+    failed(result.error, result.params?.refunded === 1);
   };
 
   const tryCall = (call: ToolCall, site: Site, rev: number) => {
@@ -133,12 +147,13 @@ export function useAssistant(options: AssistantOptions) {
     return { site };
   };
 
-  async function applyAll(active: Run, calls: readonly ToolCall[], sent: Site, rev: number) {
-    let expected = sent;
+  async function applyAll(active: Run, calls: readonly ToolCall[], rev: number) {
+    let expected = store.getState().site;
     for (const [index, call] of calls.entries()) {
       await pause();
       if (isCancelled(active)) return undefined;
-      if (store.getState().site !== expected) return 'stopped';
+      if (active.applied === 0) expected = store.getState().site;
+      else if (store.getState().site !== expected) return 'stopped';
       const outcome = applyCall(call, expected, rev, active.applied > 0);
       const action = t(locale, isKnown(call.name) ? ACTION_KEYS[call.name] : 'actionOther');
       const values = { step: index + 1, total: calls.length, action };
@@ -146,6 +161,7 @@ export function useAssistant(options: AssistantOptions) {
       if (outcome.site) {
         expected = outcome.site;
         active.applied += 1;
+        unanswered.current = null;
         line = t(locale, 'step', values);
       } else {
         const reason = translateError(locale, outcome.error);
@@ -159,9 +175,19 @@ export function useAssistant(options: AssistantOptions) {
     return isCancelled(active) ? undefined : 'done';
   }
 
+  const announceBusy = () => {
+    const line = view.steps.at(-1) ?? view.status;
+    repeated.current = !repeated.current;
+    announce(repeated.current ? `${line}${NBSP}` : line);
+  };
+
   async function start() {
+    if (run.current) {
+      announceBusy();
+      return;
+    }
     const text = message.trim();
-    if (run.current || !text) return;
+    if (!text) return;
     const active: Run = { cancelled: false, applied: 0 };
     run.current = active;
     const waiting = t(locale, 'waiting');
@@ -173,28 +199,21 @@ export function useAssistant(options: AssistantOptions) {
       failed('error.unexpected');
       return;
     }
-    const sent = store.getState().site;
     const known = unanswered.current;
     const requestId =
       known?.message === text && known.rev === rev ? known.requestId : crypto.randomUUID();
     unanswered.current = { message: text, rev, requestId };
     const result = await send({ requestId, rev, message: text });
     if (isCancelled(active)) return;
-    if (result.type === 'signedOut') {
-      failed('request.forbidden');
+    if (result.type !== 'ok') {
+      rejected(result);
       return;
     }
-    if (result.type === 'refused') {
-      if (!result.unanswered && result.error !== 'ai.busy') unanswered.current = null;
-      failed(result.error, result.params?.refunded === 1);
-      return;
-    }
-    unanswered.current = null;
     const { calls, reply, limited, usage: next } = result.body;
     setUsage(next);
-    const ending =
-      store.getState().site === sent ? await applyAll(active, calls, sent, rev) : 'stopped';
+    const ending = await applyAll(active, calls, rev);
     if (!ending) return;
+    unanswered.current = null;
     if (ending === 'done') setMessage('');
     end(t(locale, ending, { count: active.applied }), {
       reply,

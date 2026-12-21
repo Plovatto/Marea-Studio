@@ -1,5 +1,6 @@
 import { assist, assistAnswerSchema, messageSchema, type AssistAnswer } from '@marea/ai';
 import { completePageRun, requestIdSchema, revSchema, type Context, type PageRun } from '@marea/db';
+import type { ErrorCode } from '@marea/i18n';
 import { z } from 'zod';
 import { contextFor } from '../sites/context.server.ts';
 import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
@@ -22,6 +23,17 @@ const assistSchema = z.strictObject({
 
 async function respond(context: Context, answer: AssistAnswer) {
   return Response.json({ ...answer, usage: await creditUsage(context, Date.now()) });
+}
+
+async function withUsage(response: Response, context: Context) {
+  if (response.ok) return response;
+  const { error, params } = await response.json<{
+    error: ErrorCode;
+    params?: Record<string, number>;
+  }>();
+  if (params?.refunded) return refuse(response.status, error, params);
+  const usage = await creditUsage(context, Date.now());
+  return refuse(response.status, error, { ...params, ...usage });
 }
 
 async function ask(draft: OwnedDraft, message: string, key: GeminiKey) {
@@ -55,7 +67,7 @@ export async function assistFromRequest(
     result === null
       ? refuse(409, 'ai.request_conflict')
       : respond(contextFor(userId), assistAnswerSchema.parse(parseJson(result)));
-  return runAiTask(userId, {
+  const response = await runAiTask(userId, {
     action: 'adjust',
     requestId: data.requestId,
     siteId,
@@ -63,4 +75,5 @@ export async function assistFromRequest(
     refusal: (draft) => (draft.rev === data.rev ? undefined : 'ai.stale'),
     execute: (run, draft, key) => answerAndStore(run, draft, data.message, key),
   });
+  return withUsage(response, contextFor(userId));
 }

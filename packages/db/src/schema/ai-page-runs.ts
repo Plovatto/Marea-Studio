@@ -43,5 +43,10 @@ export const aiPageRuns = sqliteTable(
       'ai_page_runs_day_check',
       sql`${table.day} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
     ),
+    check('ai_page_runs_action_check', sql`${table.action} in ('create_page', 'adjust')`),
+    check(
+      'ai_page_runs_result_check',
+      sql`${table.result} is null or length(${table.result}) <= 32768`,
+    ),
   ],
 );

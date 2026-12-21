@@ -155,6 +155,25 @@ describe('editor assistant', () => {
     });
   });
 
+  it('refuses the request id of another site of the same account', async () => {
+    const { cookie, id } = await owner();
+    await post('/?index', { name: 'Segunda', slug: 'segunda' }, { cookie });
+    const second = await DB.prepare('select id from sites where slug = ?')
+      .bind('segunda')
+      .first<{ id: string }>();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      await ask(cookie, id);
+      const response = await ask(cookie, second?.id ?? '');
+
+      expect(response.status).toBe(409);
+      expect(await jsonErrorOf(response)).toBe('ai.request_conflict');
+    });
+
+    expect(outside.geminiKeys).toHaveLength(1);
+  });
+
   it('refuses a request over the daily quota', async () => {
     const { cookie, id } = await owner();
     await DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, 1000)')
@@ -165,7 +184,10 @@ describe('editor assistant', () => {
       const response = await ask(cookie, id);
 
       expect(response.status).toBe(429);
-      expect(await jsonErrorOf(response)).toBe('ai.quota_reached');
+      expect(await response.json()).toMatchObject({
+        error: 'ai.quota_reached',
+        params: { used: 1000 },
+      });
     });
 
     expect(outside.geminiKeys).toHaveLength(0);

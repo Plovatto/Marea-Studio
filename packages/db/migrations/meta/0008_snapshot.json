@@ -472,6 +472,14 @@
         "ai_page_runs_day_check": {
           "name": "ai_page_runs_day_check",
           "value": "\"ai_page_runs\".\"day\" glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"
+        },
+        "ai_page_runs_action_check": {
+          "name": "ai_page_runs_action_check",
+          "value": "\"ai_page_runs\".\"action\" in ('create_page', 'adjust')"
+        },
+        "ai_page_runs_result_check": {
+          "name": "ai_page_runs_result_check",
+          "value": "\"ai_page_runs\".\"result\" is null or length(\"ai_page_runs\".\"result\") <= 32768"
         }
       }
     },
