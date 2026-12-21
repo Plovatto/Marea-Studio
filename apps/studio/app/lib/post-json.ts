@@ -1,9 +1,23 @@
-import type { ErrorCode } from '@marea/i18n';
+import { ERROR_CODES, type ErrorCode } from '@marea/i18n';
+import { z } from 'zod';
 
 export type PostFailure =
-  { type: 'signedOut' } | { type: 'refused'; error: ErrorCode; params?: Record<string, number> };
+  | { type: 'signedOut' }
+  | {
+      type: 'refused';
+      error: ErrorCode;
+      params?: Record<string, number>;
+      unanswered?: true;
+    };
 
 type PostResult<T> = PostFailure | { type: 'ok'; status: number; body: T };
+
+const refusalSchema = z.object({
+  error: z.enum(ERROR_CODES),
+  params: z.record(z.string(), z.number()).optional(),
+});
+
+const UNANSWERED: PostFailure = { type: 'refused', error: 'error.unexpected', unanswered: true };
 
 export async function postBody<T>(
   url: string,
@@ -19,13 +33,12 @@ export async function postBody<T>(
     });
     if (response.type === 'opaqueredirect') return { type: 'signedOut' };
     if (response.ok) return { type: 'ok', status: response.status, body: await response.json<T>() };
-    const { error, params } = await response.json<{
-      error: ErrorCode;
-      params?: Record<string, number>;
-    }>();
+    const refusal = refusalSchema.safeParse(await response.json());
+    if (!refusal.success) return UNANSWERED;
+    const { error, params } = refusal.data;
     return { type: 'refused', error, ...(params && { params }) };
   } catch {
-    return { type: 'refused', error: 'error.unexpected' };
+    return UNANSWERED;
   }
 }
 

@@ -12,15 +12,17 @@ import {
   DbError,
   hasDailyQuota,
   readCreditUsage,
+  requestIdSchema,
   saveDailyQuota,
   type Context,
 } from '@marea/db';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from '../sites/context.server.ts';
+import { keyStatus } from './key.server.ts';
 
 const spendSchema = z.strictObject({
-  requestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  requestId: requestIdSchema,
   action: creditActionSchema,
 });
 
@@ -41,6 +43,14 @@ export async function refreshDailyQuota(now: number) {
 export async function creditUsage(context: Context, now: number) {
   await refreshDailyQuota(now);
   return readCreditUsage(context, { day: quotaDay(now), fallbackQuota: QUOTA_MINIMUM });
+}
+
+export async function aiStatus(userId: string) {
+  const [aiUsage, key] = await Promise.all([
+    creditUsage(contextFor(userId), Date.now()),
+    keyStatus(userId),
+  ]);
+  return { aiUsage, aiKeyConnected: key.connected };
 }
 
 export async function spendCredits(userId: string, input: unknown, now: number) {

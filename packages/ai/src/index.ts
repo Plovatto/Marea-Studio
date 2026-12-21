@@ -7,8 +7,19 @@ export {
   DEFAULT_POOL_CREDITS,
   QUOTA_MAXIMUM,
   QUOTA_MINIMUM,
+  REFUNDS_PER_DAY,
   type CreditAction,
 } from './credits.ts';
+export {
+  createPage,
+  DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
+  descriptionSchema,
+  PAGE_RUN_LEASE_MS,
+  PAGE_TOOL_CALLS,
+  type PageError,
+  type PageResult,
+} from './create-page.ts';
 export { createGeminiCaller } from './gemini.ts';
 export {
   checkGeminiKey,
@@ -27,7 +38,7 @@ export type {
 } from './model.ts';
 export { MODEL_CHAINS, type ModelId, type TaskKind } from './models.ts';
 export { nextQuotaReset, previousQuotaDay, quotaDay } from './reset.ts';
-export { kvExhaustionStore, type ExhaustionStore, type MarkerKv } from './store.ts';
+export { kvExhaustionStore, ownKeyStore, type ExhaustionStore, type MarkerKv } from './store.ts';
 export { applyToolCall, commitPatch, type ApplyResult, type CommitResult } from './tools/apply.ts';
 export { toolDeclarations, TOOLS } from './tools/registry.ts';
 export {

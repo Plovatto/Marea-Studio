@@ -5,8 +5,18 @@ export {
   countActiveUsers,
   hasDailyQuota,
   readCreditUsage,
+  requestIdSchema,
   saveDailyQuota,
 } from './repos/ai-credits.ts';
+export {
+  expireStaleRuns,
+  failPageRun,
+  readPageRun,
+  savePageRun,
+  startPageRun,
+  type PageRun,
+  type PageRunStart,
+} from './repos/ai-page-runs.ts';
 export {
   hasSeenKeyInvite,
   markKeyInviteSeen,

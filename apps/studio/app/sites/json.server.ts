@@ -1,4 +1,4 @@
-import { siteIdSchema } from '@marea/db';
+import { DbError, siteIdSchema } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import type { z } from 'zod';
 
@@ -17,6 +17,23 @@ export const siteIdOf = (raw: string | undefined) => {
   const parsed = siteIdSchema.safeParse(raw);
   return parsed.success ? parsed.data : undefined;
 };
+
+export async function orNotFound<T>(load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    if (error instanceof DbError && error.code === 'NOT_FOUND') {
+      throw new Response(null, { status: 404 });
+    }
+    throw error;
+  }
+}
+
+export function ownedSiteId(rawSiteId: string | undefined) {
+  const siteId = siteIdOf(rawSiteId);
+  if (!siteId) throw new Response(null, { status: 404 });
+  return siteId;
+}
 
 export const declaredLength = (request: Request) =>
   Number(request.headers.get('content-length') ?? 0);

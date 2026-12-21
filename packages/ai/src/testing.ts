@@ -9,6 +9,13 @@ export type FakeScript = Partial<Record<ModelId, readonly FakeStep[]>>;
 
 export const reply = (text: string): ModelAnswer => ({ ok: true, parts: [{ text }] });
 
+export const callTools = (
+  ...calls: readonly { name: string; args: Record<string, unknown> }[]
+): ModelAnswer => ({
+  ok: true,
+  parts: calls.map(({ name, args }) => ({ functionCall: { name, args } })),
+});
+
 function play(step: FakeStep, signal: AbortSignal): Promise<ModelAnswer> {
   if (step === 'throw') return Promise.reject(new Error('fake model failed'));
   if (step !== 'hang') return Promise.resolve(step);

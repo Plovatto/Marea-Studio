@@ -2,6 +2,8 @@ import { createTranslator, templates, type Locale } from '@marea/i18n';
 import { presetAnimation, sectionSchema, type Site } from '@marea/schema';
 
 export type Section = Site['sections'][number];
+
+export const newSectionId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
 export type SectionType = Section['type'];
 
 export const SECTION_TYPES = [

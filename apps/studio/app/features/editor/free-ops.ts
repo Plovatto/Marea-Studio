@@ -10,9 +10,8 @@ import {
   type Hover,
   type Site,
 } from '@marea/schema';
-import type { Section } from '../../lib/sections.ts';
+import { newSectionId, type Section } from '../../lib/sections.ts';
 import { editSection } from './items.ts';
-import { newSectionId } from './ops.ts';
 
 const say = createTranslator(templates);
 

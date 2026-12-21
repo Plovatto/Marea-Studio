@@ -14,6 +14,11 @@ const KV_MIN_LIFETIME_MS = 60_000;
 const isolateMemo = new Map<ModelId, number>();
 const markerKey = (model: ModelId) => `ai:exhausted:${model}`;
 
+export const ownKeyStore: ExhaustionStore = {
+  isExhausted: () => Promise.resolve(false),
+  markExhausted: () => Promise.resolve(),
+};
+
 export function kvExhaustionStore(kv: MarkerKv, memo = isolateMemo): ExhaustionStore {
   return {
     async isExhausted(model, now) {

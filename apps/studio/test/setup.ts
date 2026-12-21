@@ -22,6 +22,8 @@ export const outside = {
   google: { sub: 'google-1', email: 'ana@example.com', email_verified: true },
   gemini: 'ok' as 'ok' | 'invalid' | 'down',
   geminiKeys: [] as string[],
+  geminiReply: null as unknown,
+  geminiGate: null as Promise<void> | null,
 };
 
 const base64url = (value: unknown) =>
@@ -37,6 +39,7 @@ function answer(url: URL, body: string, headers: Headers): Response {
         { status: 400 },
       );
     }
+    if (outside.geminiReply !== null) return Response.json(outside.geminiReply);
     return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
   }
   if (url.hostname === 'challenges.cloudflare.com') {
@@ -66,13 +69,19 @@ export function useApp() {
     outside.google = { sub: 'google-1', email: 'ana@example.com', email_verified: true };
     outside.gemini = 'ok';
     outside.geminiKeys.length = 0;
+    outside.geminiReply = null;
+    outside.geminiGate = null;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const request = new Request(input, init);
+      if (outside.geminiGate && request.url.includes('generativelanguage')) {
+        await outside.geminiGate;
+      }
       return answer(new URL(request.url), await request.text(), request.headers);
     });
     await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
     await DB.batch(
       [
+        'ai_page_runs',
         'ai_ledger',
         'ai_user_key',
         'ai_key_invite',
@@ -117,6 +126,22 @@ export function post(
     }),
   );
 }
+
+const settings = env as unknown as Record<string, string>;
+
+export async function withSetting(name: string, value: string, run: () => Promise<void>) {
+  const before = settings[name] ?? '';
+  settings[name] = value;
+  try {
+    await run();
+  } finally {
+    settings[name] = before;
+  }
+}
+
+export const userId = async (email: string) =>
+  (await DB.prepare('select id from user where email = ?').bind(email).first<{ id: string }>())
+    ?.id ?? '';
 
 export const cookiesOf = (response: Response) =>
   response.headers

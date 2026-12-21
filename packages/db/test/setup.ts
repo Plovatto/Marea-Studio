@@ -57,6 +57,7 @@ export function useDatabase() {
     await applyD1Migrations(DB, TEST_MIGRATIONS);
     await DB.batch(
       [
+        'ai_page_runs',
         'ai_ledger',
         'ai_user_key',
         'ai_key_invite',

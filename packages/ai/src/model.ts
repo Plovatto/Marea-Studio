@@ -18,7 +18,7 @@ export interface ToolDeclaration {
 export interface ModelRequest {
   system: string;
   contents: Content[];
-  tools: ToolDeclaration[];
+  tools: readonly ToolDeclaration[];
 }
 
 export type FailureKind =

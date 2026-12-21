@@ -14,7 +14,7 @@ import {
   setOffset,
   type Plan,
 } from './items.ts';
-import { newSectionId } from './ops.ts';
+import { newSectionId } from '../../lib/sections.ts';
 import { createEditorStore, siteBytes } from './store.ts';
 
 const site = defaultSite('Loja', 'pt-BR');

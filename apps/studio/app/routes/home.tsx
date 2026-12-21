@@ -52,6 +52,9 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
               <Link to={`/editar/${site.id}`} className="font-semibold underline">
                 {t(locale, 'editSite')}
               </Link>
+              <Link to={`/editar/${site.id}/comecar`} className="underline">
+                {t(locale, 'startLink')}
+              </Link>
             </li>
           ))}
         </ul>

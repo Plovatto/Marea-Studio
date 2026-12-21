@@ -1,8 +1,6 @@
 import { LIMITS, sectionSchema, type Site } from '@marea/schema';
 import type { Section } from '../../lib/sections.ts';
 
-export const newSectionId = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
-
 export function addSection(site: Site, section: Section, afterId: string | null): Site {
   if (site.sections.length >= LIMITS.sections) return site;
   const after = site.sections.findIndex((entry) => entry.id === afterId);

@@ -3,7 +3,7 @@ import { sectionForm, type AnimationPart, type FormField, type Site } from '@mar
 import { Button } from '@marea/ui';
 import { useId, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
-import type { Section } from '../../lib/sections.ts';
+import { newSectionId, type Section } from '../../lib/sections.ts';
 import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
 import { BlockFields } from './block-fields.tsx';
@@ -24,7 +24,6 @@ import {
 } from './items.ts';
 import { MoveButtons } from './move-buttons.tsx';
 import { PANEL } from './nav-fields.tsx';
-import { newSectionId } from './ops.ts';
 import { placeKey, type Change } from './part-place.ts';
 import { PartPosition, type Placing } from './part-position.tsx';
 import { PlanFields, type PlanActions } from './plan-fields.tsx';
