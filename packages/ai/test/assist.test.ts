@@ -68,6 +68,39 @@ describe('assist', () => {
     expect(await ask(fake(answer).call)).toEqual({ ok: false, error: 'ai.answer_invalid' });
   });
 
+  const forbidden = { name: 'delete_site', args: {} };
+
+  it.each([
+    ['alone', [forbidden]],
+    ['beside an allowed one', [hide, forbidden]],
+    ['past the call limit', [...Array.from({ length: MAX_TOOL_CALLS }, () => hide), forbidden]],
+  ])('refuses the whole answer when it asks for a forbidden tool %s', async (_name, calls) => {
+    expect(await ask(fake(callTools(...calls)).call)).toEqual({
+      ok: false,
+      error: 'ai.tool_unknown',
+    });
+  });
+
+  it('hides invisible characters in the page and the request from the model', async () => {
+    const model = fake(callTools(hide));
+    const hidden = String.fromCodePoint(0x202e, 0x200b, 0x2066, 0xfeff, 0xe0041);
+    const joiners = String.fromCodePoint(0x200c, 0x200d);
+    const planted = { ...site, meta: { ...site.meta, title: `Pão${hidden}${joiners}` } };
+
+    await assist({
+      site: planted,
+      message: `Change${hidden} the title`,
+      call: model.call,
+      store: ownKeyStore,
+    });
+
+    const sent = JSON.stringify(model.requests[0]?.contents);
+    for (const character of hidden) expect(sent).not.toContain(character);
+    expect(sent).toContain(`Pão${joiners}`);
+    expect(sent).toContain('Request: Change the title');
+    expect(planted.meta.title).toBe(`Pão${hidden}${joiners}`);
+  });
+
   it.each(['', '  ', 'ab', 'a'.repeat(MESSAGE_MAX + 1)])(
     'never calls the model for the request %j',
     async (message) => {

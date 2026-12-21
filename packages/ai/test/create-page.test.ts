@@ -184,3 +184,20 @@ describe('create page', () => {
     expect(request?.tools).toBe(toolDeclarations());
   });
 });
+
+describe('hidden text on the way to the model', () => {
+  it('removes invisible characters from the starting page and the description', async () => {
+    const hidden = String.fromCodePoint(0x202e, 0x200b, 0xe0041);
+    const requests: ModelRequest[] = [];
+    const call: ModelCaller = (_model, request) => {
+      requests.push(request);
+      return Promise.resolve(callTools(title('Pão quente')));
+    };
+
+    await buildWith(call, `${DESCRIPTION}${hidden}`).result;
+
+    const sent = JSON.stringify(requests[0]?.contents);
+    for (const character of hidden) expect(sent).not.toContain(character);
+    expect(sent).toContain(`Business description: ${DESCRIPTION}"`);
+  });
+});
