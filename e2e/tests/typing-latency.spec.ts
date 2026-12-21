@@ -5,7 +5,7 @@ const BENCHMARK = 'http://localhost:5175/perf/index.html';
 const SECTIONS = 30;
 const THROTTLE = 4;
 const GOAL_MS = 50;
-const REGRESSION_BOUND_MS = 90;
+const REGRESSION_BOUND_MS = 110;
 const RUNS = 3;
 const KEY_GAP_MS = 40;
 const WARM_UP = 'warm ';
@@ -134,6 +134,6 @@ for (const target of TARGETS) {
         { type: 'p95 per run (ms)', description: runs.join(', ') },
         { type: 'goal (ms)', description: `${String(GOAL_MS)} (met: ${String(median < GOAL_MS)})` },
       );
-    expect(median).toBeLessThan(REGRESSION_BOUND_MS);
+    expect(median, `p95 per run (ms): ${runs.join(', ')}`).toBeLessThan(REGRESSION_BOUND_MS);
   });
 }

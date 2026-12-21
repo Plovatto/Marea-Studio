@@ -563,6 +563,21 @@ describe('animated (Maré) background', () => {
     expect(lastSent()).toMatchObject({ scale: 0.95 });
   });
 
+  it('never draws the current drawing again', async () => {
+    const user = await openMare();
+    await user.click(screen.getByRole('button', { name: 'Mais opções' }));
+    vi.spyOn(crypto, 'getRandomValues').mockImplementationOnce((array) => {
+      (array as Uint16Array)[0] = 210;
+      return array;
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Mudar o desenho' }));
+
+    expect(lastSent()).toMatchObject({ seed: 2.11 });
+    await user.click(undo());
+    expect(lastSent()).toMatchObject({ seed: 2.1 });
+  });
+
   it('builds the colors from the brand accent and announces it', async () => {
     const user = await openMare();
 
