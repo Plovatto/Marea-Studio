@@ -51,6 +51,7 @@ export const ERROR_CODES = [
   'ai.request_conflict',
   'ai.busy',
   'ai.answer_invalid',
+  'ai.replace_confirm',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

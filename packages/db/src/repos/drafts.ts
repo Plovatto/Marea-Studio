@@ -22,11 +22,15 @@ export async function readDraft(context: Context, siteId: string) {
   return { site: migrate(JSON.parse(draft.json)), rev: draft.rev, updatedAt: draft.updatedAt };
 }
 
-export async function saveDraft(context: Context, siteId: string, site: Site, rev: number) {
-  const expected = revSchema.parse(rev);
+export function draftJson(site: Site, siteId: string) {
   const valid = migrate(site);
   if (!ownsImageKeys(valid, siteId)) throw new DbError('FOREIGN_IMAGE');
-  const json = JSON.stringify(valid);
+  return JSON.stringify(valid);
+}
+
+export async function saveDraft(context: Context, siteId: string, site: Site, rev: number) {
+  const expected = revSchema.parse(rev);
+  const json = draftJson(site, siteId);
   const result = await context.db
     .update(siteDrafts)
     .set({ json, rev: sql`${siteDrafts.rev} + 1`, updatedAt: context.now() })

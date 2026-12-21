@@ -1,7 +1,9 @@
-import { and, eq, gt, sql } from 'drizzle-orm';
+import type { Site } from '@marea/schema';
+import { and, eq, gt, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, ownedSite, type Context } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
+import { draftJson, revSchema } from './drafts.ts';
 import { aiLedger, aiPageRuns, sites } from '../schema/index.ts';
 import {
   chargeStatements,
@@ -110,19 +112,50 @@ export async function startPageRun(
   return whyNotStarted(context, parsed);
 }
 
-export async function finishPageRun(context: Context, requestId: string) {
-  const result = await context.db
-    .update(aiPageRuns)
-    .set({ status: 'created', finishedAt: context.now() })
+export async function savePageRun(
+  context: Context,
+  input: { requestId: string; siteId: string; site: Site; rev: number },
+): Promise<'saved' | 'stale' | 'finished'> {
+  const requestId = requestIdSchema.parse(input.requestId);
+  const siteId = siteIdSchema.parse(input.siteId);
+  const rev = revSchema.parse(input.rev);
+  const json = draftJson(input.site, siteId);
+  const { userId } = context;
+  const now = context.now();
+  const thisRun = sql`user_id = ${userId} and request_id = ${requestId}`;
+  const [saved] = await batch(context, [
+    sql`update site_drafts set json = ${json}, rev = rev + 1, updated_at = ${now}
+      where site_id = ${siteId} and rev = ${rev}
+        and exists (select 1 from sites where id = ${siteId} and owner_user_id = ${userId})
+        and exists (select 1 from ai_page_runs where ${thisRun} and status = 'running')`,
+    sql`update ai_page_runs set status = 'created', finished_at = ${now}
+      where ${thisRun} and status = 'running' and changes() > 0`,
+  ]);
+  if ((saved?.meta.changes ?? 0) > 0) return 'saved';
+  const run = await readPageRun(context, requestId);
+  return run?.status === 'running' ? 'stale' : 'finished';
+}
+
+export async function expireStaleRuns(
+  context: Context,
+  input: { liveSince: number; refundLimit: number },
+) {
+  const stale = await context.db
+    .select({ requestId: aiPageRuns.requestId })
+    .from(aiPageRuns)
     .where(
       and(
         eq(aiPageRuns.userId, context.userId),
-        eq(aiPageRuns.requestId, requestIdSchema.parse(requestId)),
         eq(aiPageRuns.status, 'running'),
+        lte(aiPageRuns.startedAt, input.liveSince),
       ),
     )
-    .run();
-  return result.meta.changes > 0;
+    .all();
+  return Promise.all(
+    stale.map(({ requestId }) =>
+      failPageRun(context, { requestId, error: 'ai.unavailable', refundLimit: input.refundLimit }),
+    ),
+  );
 }
 
 export async function failPageRun(context: Context, input: z.input<typeof failSchema>) {

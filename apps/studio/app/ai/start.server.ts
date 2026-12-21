@@ -14,13 +14,13 @@ import {
 } from '@marea/ai';
 import {
   DbError,
+  expireStaleRuns,
   failPageRun,
-  finishPageRun,
   getSite,
   readDraft,
   readPageRun,
   requestIdSchema,
-  saveDraft,
+  savePageRun,
   startPageRun,
   type Context,
   type PageRun,
@@ -39,7 +39,11 @@ import { resolveGeminiKey } from './key.server.ts';
 
 const MAX_BODY_BYTES = 8 * 1024;
 
-const startSchema = z.strictObject({ requestId: requestIdSchema, description: descriptionSchema });
+const startSchema = z.strictObject({
+  requestId: requestIdSchema,
+  description: descriptionSchema,
+  replace: z.literal(true).optional(),
+});
 
 const errorCodeSchema = z.enum(ERROR_CODES);
 
@@ -48,6 +52,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   'ai.busy': 409,
   'ai.stale': 409,
   'ai.request_conflict': 409,
+  'ai.replace_confirm': 409,
   'ai.quota_reached': 429,
   'ai.exhausted': 503,
   'ai.unavailable': 503,
@@ -63,12 +68,6 @@ const NOT_STARTED: Record<Exclude<PageRunStart['kind'], 'started' | 'repeat'>, E
   missing: 'site.not_found',
 };
 
-const SAVE_ERRORS: Partial<Record<DbError['code'], ErrorCode>> = {
-  CONFLICT: 'ai.stale',
-  NOT_FOUND: 'site.not_found',
-  FOREIGN_IMAGE: 'ai.answer_invalid',
-};
-
 interface Run {
   context: Context;
   requestId: string;
@@ -79,31 +78,55 @@ const answer = (error: ErrorCode, refunded = false) =>
 
 const created = (siteId: string) => Response.json({ siteId });
 
-async function fail(run: Run, error: ErrorCode) {
-  const { refunded } = await failPageRun(run.context, {
-    requestId: run.requestId,
-    error,
-    refundLimit: REFUNDS_PER_DAY,
-  });
-  return answer(error, refunded);
-}
-
-function repeat(run: Run, earlier: PageRun, liveSince: number) {
+function outcome(earlier: PageRun) {
   if (earlier.status === 'created') return created(earlier.siteId);
   if (earlier.status === 'failed') {
     const error = errorCodeSchema.catch('error.unexpected').parse(earlier.error);
     return answer(error, earlier.refunded === 1);
   }
-  if (earlier.startedAt > liveSince) return answer('ai.busy');
-  return fail(run, 'ai.unavailable');
+  return answer('ai.busy');
 }
+
+async function replay(run: Run) {
+  const earlier = await readPageRun(run.context, run.requestId);
+  return earlier ? outcome(earlier) : answer('error.unexpected');
+}
+
+async function fail(run: Run, error: ErrorCode) {
+  const { failed, refunded } = await failPageRun(run.context, {
+    requestId: run.requestId,
+    error,
+    refundLimit: REFUNDS_PER_DAY,
+  });
+  return failed ? answer(error, refunded) : replay(run);
+}
+
+function repeat(run: Run, earlier: PageRun, siteId: string, liveSince: number) {
+  if (earlier.siteId !== siteId) return answer('ai.request_conflict');
+  if (earlier.status === 'running' && earlier.startedAt <= liveSince) {
+    return fail(run, 'ai.unavailable');
+  }
+  return outcome(earlier);
+}
+
+const isStarterPage = (name: string, site: Site) =>
+  JSON.stringify(site) === JSON.stringify(defaultSite(name, site.i18n.main));
 
 export function loadStart(userId: string, rawSiteId: string | undefined) {
   const siteId = ownedSiteId(rawSiteId);
   return orNotFound(async () => {
-    const { id, name } = await getSite(contextFor(userId), siteId);
+    const context = contextFor(userId);
+    const { id, name } = await getSite(context, siteId);
+    const { site } = await readDraft(context, siteId);
     const ai = await aiStatus(userId);
-    return { id, name, descriptionMin: DESCRIPTION_MIN, descriptionMax: DESCRIPTION_MAX, ...ai };
+    return {
+      id,
+      name,
+      descriptionMin: DESCRIPTION_MIN,
+      descriptionMax: DESCRIPTION_MAX,
+      needsConfirm: !isStarterPage(name, site),
+      ...ai,
+    };
   });
 }
 
@@ -144,14 +167,14 @@ async function build(
 
 async function save(run: Run, siteId: string, site: Site, rev: number) {
   try {
-    await saveDraft(run.context, siteId, site, rev);
+    const saved = await savePageRun(run.context, { requestId: run.requestId, siteId, site, rev });
+    if (saved === 'saved') return created(siteId);
+    return await (saved === 'stale' ? fail(run, 'ai.stale') : replay(run));
   } catch (error) {
-    const known = error instanceof DbError ? SAVE_ERRORS[error.code] : undefined;
-    if (!known) console.error('page creation save failed');
-    return fail(run, known ?? 'error.unexpected');
+    const foreign = error instanceof DbError && error.code === 'FOREIGN_IMAGE';
+    if (!foreign) console.error('page creation save failed');
+    return fail(run, foreign ? 'ai.answer_invalid' : 'error.unexpected');
   }
-  await finishPageRun(run.context, run.requestId);
-  return created(siteId);
 }
 
 export async function startFromRequest(
@@ -166,13 +189,15 @@ export async function startFromRequest(
   const now = Date.now();
   const liveSince = now - PAGE_RUN_LEASE_MS;
   const earlier = await readPageRun(run.context, data.requestId);
-  if (earlier) return repeat(run, earlier, liveSince);
+  if (earlier) return repeat(run, earlier, siteId, liveSince);
   const draft = await readOwned(run.context, siteId);
   if (!draft) return answer('site.not_found');
+  if (!data.replace && !isStarterPage(draft.name, draft.site)) return answer('ai.replace_confirm');
   const key = await resolveGeminiKey(userId);
   if (!key) return answer('ai.unavailable');
   const own = key.source === 'own';
   if (!own) await refreshDailyQuota(now);
+  await expireStaleRuns(run.context, { liveSince, refundLimit: REFUNDS_PER_DAY });
   const start = await startPageRun(run.context, {
     requestId: data.requestId,
     siteId,
@@ -181,7 +206,7 @@ export async function startFromRequest(
     fallbackQuota: QUOTA_MINIMUM,
     liveSince,
   });
-  if (start.kind === 'repeat') return repeat(run, start.run, liveSince);
+  if (start.kind === 'repeat') return repeat(run, start.run, siteId, liveSince);
   if (start.kind !== 'started') return answer(NOT_STARTED[start.kind]);
   const page = await build(siteId, draft, data.description, { apiKey: key.apiKey, own });
   if (!page.ok) return fail(run, page.error);

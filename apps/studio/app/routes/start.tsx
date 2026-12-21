@@ -17,7 +17,8 @@ export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, 
 export default function StartPage({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
   const navigate = useNavigate();
-  const { id, name, descriptionMin, descriptionMax, aiUsage, aiKeyConnected } = loaderData;
+  const { id, name, descriptionMin, descriptionMax, needsConfirm, aiUsage, aiKeyConnected } =
+    loaderData;
   return (
     <Page>
       <h1 className="font-display text-2xl font-[560]">{t(locale, 'startTitle')}</h1>
@@ -32,6 +33,7 @@ export default function StartPage({ loaderData }: Route.ComponentProps) {
         siteId={id}
         descriptionMin={descriptionMin}
         descriptionMax={descriptionMax}
+        needsConfirm={needsConfirm}
         start={sendStart(`/editar/${id}/comecar/criar`)}
         onCreated={() => void navigate(`/editar/${id}`)}
       />

@@ -80,6 +80,30 @@ const runCount = async () =>
 const withPlatformKey = (run: () => Promise<void>) =>
   withSetting('GEMINI_API_KEY', PLATFORM_KEY, run);
 
+const LOST_AT = () => Date.now() - 200_000;
+
+const seedLostRun = async (siteId: string, requestId: string) => {
+  const user = await userId('ana@example.com');
+  const day = quotaDay(Date.now());
+  await DB.batch([
+    DB.prepare(
+      "insert into ai_page_runs (user_id, request_id, site_id, day, status, charged, refunded, started_at) values (?, ?, ?, ?, 'running', 10, 0, ?)",
+    ).bind(user, requestId, siteId, day, LOST_AT()),
+    DB.prepare(
+      "insert into ai_ledger (user_id, day, request_id, action, credits, created_at) values (?, ?, ?, 'create_page', 10, ?)",
+    ).bind(user, day, requestId, LOST_AT()),
+    DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, 10)').bind(
+      user,
+      day,
+    ),
+  ]);
+};
+
+const runOf = (requestId: string) =>
+  DB.prepare('select status, refunded from ai_page_runs where request_id = ?')
+    .bind(requestId)
+    .first<{ status: string; refunded: number }>();
+
 const hold = () => {
   const opened: { open: () => void } = { open: () => undefined };
   outside.geminiGate = new Promise<void>((resolve) => {
@@ -164,8 +188,9 @@ describe('start screen', () => {
       expect(again.status).toBe(200);
 
       outside.geminiReply = BAD;
-      await create(cookie, id, TWO);
-      const failedAgain = await create(cookie, id, TWO);
+      const replacing = { requestId: TWO, description: DESCRIPTION, replace: true };
+      await begin(cookie, id, replacing);
+      const failedAgain = await begin(cookie, id, replacing);
       expect(failedAgain.status).toBe(422);
       expect(await failedAgain.json()).toEqual({
         error: 'ai.answer_invalid',
@@ -226,6 +251,87 @@ describe('start screen', () => {
 
     expect((await draftOf(id)).site.meta.title).toBe('Edited by hand');
     expect(await creditsUsed()).toBe(0);
+  });
+
+  it('fails and refunds a run left past the lease when it is repeated', async () => {
+    const { cookie, id } = await owner();
+    await seedLostRun(id, ONE);
+
+    await withPlatformKey(async () => {
+      const response = await create(cookie, id, ONE);
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ error: 'ai.unavailable', params: { refunded: 1 } });
+    });
+
+    expect(outside.geminiKeys).toEqual([]);
+    expect(await runOf(ONE)).toEqual({ status: 'failed', refunded: 1 });
+    expect(await creditsUsed()).toBe(0);
+    expect(await ledgerTotal()).toBe(0);
+  });
+
+  it('fails and refunds a lost run before starting a new one', async () => {
+    const { cookie, id } = await owner();
+    await seedLostRun(id, ONE);
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      expect((await create(cookie, id, TWO)).status).toBe(200);
+    });
+
+    expect(await runOf(ONE)).toEqual({ status: 'failed', refunded: 1 });
+    expect(await runOf(TWO)).toEqual({ status: 'created', refunded: 0 });
+    expect(await creditsUsed()).toBe(10);
+    expect(await ledgerTotal()).toBe(10);
+  });
+
+  it('asks for confirmation before replacing a page that has content', async () => {
+    const { cookie, id } = await owner();
+    const { site } = await draftOf(id);
+    const edited = { ...site, meta: { ...site.meta, title: 'Hand made' } };
+    await postBody(`/editar/${id}/rascunho`, cookie, JSON.stringify({ rev: 1, site: edited }));
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      const refused = await create(cookie, id, ONE);
+      expect(refused.status).toBe(409);
+      expect(await jsonErrorOf(refused)).toBe('ai.replace_confirm');
+      expect(outside.geminiKeys).toEqual([]);
+      expect(await runCount()).toBe(0);
+
+      const confirmed = await begin(cookie, id, {
+        requestId: TWO,
+        description: DESCRIPTION,
+        replace: true,
+      });
+      expect(confirmed.status).toBe(200);
+    });
+
+    expect(await heroTitle(id)).toBe(NEW_TITLE);
+    expect(await creditsUsed()).toBe(10);
+  });
+
+  it('refuses the same request id on another site of the same owner', async () => {
+    const first = await owner();
+    await post('/?index', { name: 'Segunda', slug: 'segunda' }, { cookie: first.cookie });
+    const second = {
+      cookie: first.cookie,
+      id:
+        (await DB.prepare("select id from sites where slug = 'segunda'").first<{ id: string }>())
+          ?.id ?? '',
+    };
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      expect((await create(first.cookie, first.id, ONE)).status).toBe(200);
+      const again = await create(second.cookie, second.id, ONE);
+
+      expect(again.status).toBe(409);
+      expect(await jsonErrorOf(again)).toBe('ai.request_conflict');
+    });
+
+    expect((await draftOf(second.id)).rev).toBe(1);
+    expect(outside.geminiKeys).toHaveLength(1);
   });
 
   it('refuses over quota before calling the model', async () => {

@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import {
   consumeCredits,
+  expireStaleRuns,
   failPageRun,
-  finishPageRun,
   readCreditUsage,
   readPageRun,
+  savePageRun,
   startPageRun,
   type Context,
 } from '../src/index.ts';
-import { ana, bia, clock, create, DB, exec, START, useSite } from './setup.ts';
+import { ana, bia, clock, create, DB, exec, site, START, useSite } from './setup.ts';
 
 const page = useSite('loja');
 
@@ -49,6 +50,16 @@ const ledgerSum = async (userId: string) =>
       .first<{ total: number }>()
   )?.total;
 
+const titled = { ...site, meta: { ...site.meta, title: 'Built by AI' } };
+
+const save = (context: Context, requestId: string, rev = 1, siteId = page.id) =>
+  savePageRun(context, { requestId, siteId, site: titled, rev });
+
+const draftRow = (siteId: string) =>
+  DB.prepare('select rev, json from site_drafts where site_id = ?')
+    .bind(siteId)
+    .first<{ rev: number; json: string }>();
+
 const request = (index: number) => `request-${String(index).padStart(3, '0')}`;
 
 describe('page runs', () => {
@@ -68,7 +79,7 @@ describe('page runs', () => {
 
   it('answers a repeated request with the stored run and charges nothing more', async () => {
     await start(ana(), ONE);
-    await finishPageRun(ana(), ONE);
+    await save(ana(), ONE);
 
     const again = await start(ana(), ONE);
 
@@ -187,12 +198,63 @@ describe('page runs', () => {
     expect((await readCreditUsage(ana(), { day: DAY, fallbackQuota: 100 })).used).toBe(PAGE);
   });
 
-  it('finishes only a running run', async () => {
+  it('saves the page and marks the run created in one step', async () => {
+    await start(ana(), ONE);
+
+    expect(await save(ana(), ONE)).toBe('saved');
+
+    expect((await readPageRun(ana(), ONE))?.status).toBe('created');
+    const row = await draftRow(page.id);
+    expect(row?.rev).toBe(2);
+    expect(row?.json).toContain('Built by AI');
+    expect(await fail(ana(), ONE)).toEqual({ failed: false, refunded: false });
+    expect(await usage(ana())).toEqual({ used: PAGE, quota: 30 });
+  });
+
+  it('never saves over a newer draft and keeps the run open to fail', async () => {
+    await start(ana(), ONE);
+    await exec('update site_drafts set rev = 2 where site_id = ?', page.id);
+
+    expect(await save(ana(), ONE)).toBe('stale');
+
+    expect((await readPageRun(ana(), ONE))?.status).toBe('running');
+    expect(await draftRow(page.id)).not.toHaveProperty(
+      'json',
+      expect.stringContaining('Built by AI'),
+    );
+  });
+
+  it('never saves the page of a run that already failed', async () => {
     await start(ana(), ONE);
     await fail(ana(), ONE);
 
-    expect(await finishPageRun(ana(), ONE)).toBe(false);
+    expect(await save(ana(), ONE)).toBe('finished');
+
     expect((await readPageRun(ana(), ONE))?.status).toBe('failed');
+    expect((await draftRow(page.id))?.rev).toBe(1);
+  });
+
+  it('fails and refunds only the runs older than the lease', async () => {
+    await start(ana(), ONE);
+    clock.now = START + LEASE;
+    await exec(
+      "insert into ai_page_runs (user_id, request_id, site_id, day, status, charged, refunded, started_at) values ('ana', ?, ?, ?, 'running', 0, 0, ?)",
+      TWO,
+      page.id,
+      DAY,
+      clock.now,
+    );
+
+    const expired = await expireStaleRuns(ana(), {
+      liveSince: clock.now - LEASE,
+      refundLimit: REFUND_LIMIT,
+    });
+
+    expect(expired).toEqual([{ failed: true, refunded: true }]);
+    expect(await readPageRun(ana(), ONE)).toMatchObject({ status: 'failed', refunded: 1 });
+    expect((await readPageRun(ana(), TWO))?.status).toBe('running');
+    expect(await usage(ana())).toEqual({ used: 0, quota: 30 });
+    expect(await expireStaleRuns(bia(), { liveSince: clock.now, refundLimit: 3 })).toEqual([]);
   });
 
   it('keeps runs of each account apart', async () => {
@@ -201,7 +263,8 @@ describe('page runs', () => {
 
     expect(await readPageRun(bia(), ONE)).toBeUndefined();
     expect(await fail(bia(), ONE)).toEqual({ failed: false, refunded: false });
-    expect(await finishPageRun(bia(), ONE)).toBe(false);
+    expect(await save(bia(), ONE)).toBe('finished');
+    expect((await draftRow(page.id))?.rev).toBe(1);
     expect(await start(bia(), ONE, { siteId: other })).toEqual({ kind: 'started' });
     expect((await readPageRun(ana(), ONE))?.status).toBe('running');
   });

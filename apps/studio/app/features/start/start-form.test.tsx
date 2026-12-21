@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 const DESCRIPTION = 'Padaria artesanal com pães naturais';
 
-function open(start: Start) {
+function open(start: Start, needsConfirm = false) {
   const user = userEvent.setup();
   const onCreated = vi.fn();
   let counter = 0;
@@ -23,6 +23,7 @@ function open(start: Start) {
       descriptionMin={10}
       descriptionMax={1000}
       start={start}
+      needsConfirm={needsConfirm}
       onCreated={onCreated}
       newId={newId}
     />,
@@ -57,7 +58,7 @@ describe('start form', () => {
     await user.type(field(), DESCRIPTION);
     await user.keyboard('{Tab}{Enter}');
 
-    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION);
+    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION, false);
     expect(onCreated).toHaveBeenCalledOnce();
   });
 
@@ -112,21 +113,60 @@ describe('start form', () => {
     expect(onCreated).toHaveBeenCalledOnce();
   });
 
-  it('keeps the request id while the same creation is still running', async () => {
-    const start = vi
-      .fn<Start>()
-      .mockResolvedValueOnce({ type: 'refused', error: 'ai.busy' })
-      .mockResolvedValueOnce({ type: 'created' });
+  it.each<[string, StartResult[], string[]]>([
+    [
+      'the same creation is still running',
+      [{ type: 'refused', error: 'ai.busy' }, { type: 'created' }],
+      ['request-0001', 'request-0001'],
+    ],
+    [
+      'the server never answered, then answered a refusal',
+      [
+        { type: 'refused', error: 'error.unexpected', unanswered: true },
+        { type: 'refused', error: 'error.unexpected' },
+        { type: 'created' },
+      ],
+      ['request-0001', 'request-0001', 'request-0002'],
+    ],
+  ])('keeps the request id only while %s', async (_case, results, ids) => {
+    const start = vi.fn<Start>();
+    for (const result of results) start.mockResolvedValueOnce(result);
     const { user } = open(start);
 
     await describeAndCreate(user);
-    await screen.findByRole('alert');
-    await user.click(screen.getByRole('button', { name: 'Criar página' }));
+    for (let retry = 1; retry < ids.length; retry += 1) {
+      await screen.findByRole('alert');
+      await user.click(screen.getByRole('button', { name: 'Criar página' }));
+    }
 
-    expect(start.mock.calls.map(([requestId]) => requestId)).toEqual([
-      'request-0001',
-      'request-0001',
-    ]);
+    expect(start.mock.calls.map(([requestId]) => requestId)).toEqual(ids);
+  });
+
+  it('asks for an explicit confirmation before replacing a page with content', async () => {
+    const start = vi.fn<Start>(() => Promise.resolve({ type: 'created' }));
+    const { user } = open(start, true);
+    const confirm = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Entendo que a página atual será trocada pela nova',
+    });
+
+    expect(confirm.required).toBe(true);
+    await user.click(confirm);
+    await describeAndCreate(user);
+
+    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION, true);
+  });
+
+  it('shows the confirmation when the server asks for it', async () => {
+    const start = vi.fn<Start>(() =>
+      Promise.resolve({ type: 'refused', error: 'ai.replace_confirm' }),
+    );
+    const { user } = open(start);
+
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await describeAndCreate(user);
+
+    expect(await screen.findByRole('checkbox')).toBeTruthy();
+    expect(start).toHaveBeenCalledWith('request-0001', DESCRIPTION, false);
   });
 
   it.each<[string, StartResult, string]>([

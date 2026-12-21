@@ -16,6 +16,7 @@ export interface StartFormProps {
   start: Start;
   onCreated: () => void;
   newId?: () => string;
+  needsConfirm: boolean;
 }
 
 export function StartForm({
@@ -26,9 +27,12 @@ export function StartForm({
   start,
   onCreated,
   newId = newRequestId,
+  needsConfirm,
 }: Readonly<StartFormProps>) {
   const [description, setDescription] = useState('');
   const [phase, setPhase] = useState<Phase>({ type: 'idle' });
+  const [mustConfirm, setMustConfirm] = useState(needsConfirm);
+  const [confirmed, setConfirmed] = useState(false);
   const requestId = useRef('');
   const field = useRef<HTMLTextAreaElement>(null);
   const working = phase.type === 'working';
@@ -42,7 +46,7 @@ export function StartForm({
     if (working) return;
     requestId.current ||= newId();
     setPhase({ type: 'working' });
-    const result = await start(requestId.current, description);
+    const result = await start(requestId.current, description, mustConfirm && confirmed);
     if (result.type === 'created') {
       onCreated();
       return;
@@ -51,7 +55,8 @@ export function StartForm({
       setPhase({ type: 'failed', message: t(locale, 'signedOutNotice'), error: 'signedOut' });
       return;
     }
-    if (result.error !== 'ai.busy') requestId.current = '';
+    if (!result.unanswered && result.error !== 'ai.busy') requestId.current = '';
+    if (result.error === 'ai.replace_confirm') setMustConfirm(true);
     const refunded = result.params?.refunded === 1 ? ` ${t(locale, 'startRefunded')}` : '';
     const message = `${translateError(locale, result.error)}${refunded}`;
     setPhase({ type: 'failed', message, error: result.error });
@@ -74,6 +79,21 @@ export function StartForm({
           setDescription(event.target.value);
         }}
       />
+      {mustConfirm ? (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="replace"
+            required
+            disabled={working}
+            checked={confirmed}
+            onChange={(event) => {
+              setConfirmed(event.target.checked);
+            }}
+          />
+          {t(locale, 'startConfirmReplace')}
+        </label>
+      ) : null}
       <Button type="submit" disabled={working}>
         {t(locale, working ? 'startWorking' : 'startSubmit')}
       </Button>
