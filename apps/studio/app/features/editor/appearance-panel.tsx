@@ -9,6 +9,7 @@ import {
   TITLE_CASES,
   TITLE_SIZES,
   chosenStyle,
+  type CustomStyleKind,
   type Site,
 } from '@marea/schema';
 import { ChoiceGrid, Segmented, Switch } from '@marea/ui';
@@ -148,7 +149,7 @@ export function AppearancePanel({
   };
 
   const styled = { theme, customStyles };
-  const ownName = (kind: 'buttons' | 'cards') => chosenStyle(styled, kind)?.name;
+  const ownName = (kind: CustomStyleKind) => chosenStyle(styled, kind)?.name;
 
   return (
     <div className="flex flex-col gap-2.5" onBlur={onDone}>

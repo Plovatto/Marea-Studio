@@ -94,7 +94,7 @@ export async function assist(options: AssistOptions): Promise<AssistResult> {
   if (!answer.ok) return answer;
   const calls = wantedCalls(toolCalls(answer.parts), options.style);
   const reply = replyOf(answer.parts);
-  if (calls.length === 0 && reply === null) return INVALID;
+  if (calls.length === 0 && (options.style !== undefined || reply === null)) return INVALID;
   const result = {
     calls: calls.slice(0, MAX_TOOL_CALLS),
     reply,

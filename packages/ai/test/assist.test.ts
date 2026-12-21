@@ -115,11 +115,16 @@ describe('assist for an own style', () => {
   });
 
   it.each([
-    ['another kind', make('cards')],
-    ['another tool', hide],
-    ['no arguments', { name: 'create_custom_style', args: {} }],
-  ])('refuses an answer with only %s', async (_name, call) => {
-    expect(await askFor(fake(callTools(call)).call)).toEqual({
+    ['another kind', callTools(make('cards'))],
+    ['another tool', callTools(hide)],
+    ['no arguments', callTools({ name: 'create_custom_style', args: {} })],
+    ['a text reply', reply('Que tal um rosa?')],
+    [
+      'a text reply and a dropped call',
+      { ok: true as const, parts: [{ text: 'Feito' }, { functionCall: hide }] },
+    ],
+  ])('refuses an answer with only %s', async (_name, answer) => {
+    expect(await askFor(fake(answer).call)).toEqual({
       ok: false,
       error: 'ai.answer_invalid',
     });
