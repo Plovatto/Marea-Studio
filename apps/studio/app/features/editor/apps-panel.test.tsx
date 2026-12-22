@@ -78,4 +78,51 @@ describe('Apps tab', () => {
     expect(screen.getByText('Plans and subscriptions')).toBeTruthy();
     expect(screen.getByText('Off')).toBeTruthy();
   });
+
+  it('warns while a plan has no monthly price and stays quiet without the app', async () => {
+    const user = await openPlans();
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(switchOf());
+
+    expect(screen.getByRole('alert').textContent).toMatch(/sem preço mensal/);
+  });
+
+  it('edits billing, trial and rules of the plans app, with undo', async () => {
+    const user = await openPlans();
+
+    expect(screen.queryByRole('combobox', { name: 'Cobrança' })).toBeNull();
+    await user.click(switchOf());
+    const cycle = screen.getByRole('combobox', { name: 'Cobrança' });
+
+    expect(screen.queryByRole('spinbutton', { name: /Desconto/ })).toBeNull();
+    await user.selectOptions(cycle, 'ambos');
+    const discount = screen.getByRole<HTMLInputElement>('spinbutton', { name: /Desconto/ });
+    await user.clear(discount);
+    await user.type(discount, '20');
+
+    expect(discount.value).toBe('20');
+    expect(screen.queryByRole('spinbutton', { name: 'Dias de teste grátis' })).toBeNull();
+
+    await user.click(screen.getByRole('switch', { name: 'Teste grátis' }));
+    const days = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Dias de teste grátis' });
+
+    expect(days.value).toBe('7');
+
+    await user.click(screen.getByRole('switch', { name: 'O assinante pode cancelar sozinho' }));
+
+    expect(
+      screen
+        .getByRole('switch', { name: 'O assinante pode cancelar sozinho' })
+        .getAttribute('aria-checked'),
+    ).toBe('false');
+
+    await user.selectOptions(cycle, 'anual');
+
+    expect(screen.queryByRole('spinbutton', { name: /Desconto/ })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+
+    expect(screen.getByRole('combobox', { name: 'Cobrança' })).toHaveProperty('value', 'ambos');
+  });
 });

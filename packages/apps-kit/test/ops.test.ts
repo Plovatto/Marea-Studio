@@ -1,7 +1,7 @@
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import example from '../../schema/examples/basic-site.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
-import { APPS, disableApp, enableApp, releaseAppSection } from '../src/index.ts';
+import { APPS, disableApp, enableApp, releaseAppSection, setPlansConfig } from '../src/index.ts';
 
 const base = siteSchema.parse(example);
 const pricing = base.sections.find((section) => section.type === 'pricing');
@@ -99,5 +99,52 @@ describe('releaseAppSection', () => {
 
     expect(releaseAppSection(on, pricing.id).apps).toEqual({});
     expect(releaseAppSection(on, hero.id).apps).toEqual(on.apps);
+  });
+});
+
+describe('setPlansConfig', () => {
+  const on = enableApp(base, 'plans', spare);
+  const settings = {
+    billing: { cycle: 'ambos', annualDiscount: 20 },
+    trial: { on: true, days: 14, askCard: true },
+    rules: { reminder: false, selfCancel: true, planChange: false },
+  } as const;
+
+  it('saves valid settings and keeps the linked section', () => {
+    const next = setPlansConfig(on, settings);
+
+    expect(next.apps.plans).toEqual({
+      enabled: true,
+      config: { sectionId: pricing.id, ...settings },
+    });
+    expect(siteSchema.safeParse(next).success).toBe(true);
+  });
+
+  it('returns the same site when nothing changes', () => {
+    const { billing, trial, rules } = APPS.plans.defaultConfig(pricing.id);
+
+    expect(setPlansConfig(on, { billing, trial, rules })).toBe(on);
+    const next = setPlansConfig(on, settings);
+
+    expect(setPlansConfig(next, settings)).toBe(next);
+  });
+
+  it('refuses an app that is off, missing or given broken settings', () => {
+    expect(setPlansConfig(base, settings)).toBe(base);
+    const off = disableApp(on, 'plans');
+
+    expect(setPlansConfig(off, settings)).toBe(off);
+    expect(
+      setPlansConfig(on, { ...settings, billing: { cycle: 'anual', annualDiscount: 10 } }),
+    ).toBe(on);
+    expect(
+      setPlansConfig(on, {
+        ...settings,
+        trial: { on: true, days: LIMITS.trialDays + 1, askCard: false },
+      }),
+    ).toBe(on);
+    expect(setPlansConfig(on, { ...settings, trial: { on: true, days: 0, askCard: false } })).toBe(
+      on,
+    );
   });
 });

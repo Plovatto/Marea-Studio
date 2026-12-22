@@ -64,5 +64,11 @@ export const missingAppSections = (site: Hosted): (string | number)[][] =>
     return section?.type === APP_SECTION_TYPES[app] ? [] : [['apps', app, 'config', 'sectionId']];
   });
 
+export const planFitsApp = (plan: { price: { type: string }; period: string }): boolean =>
+  plan.price.type === 'amount' && plan.period === 'month';
+
+export const yearlyAmountMinor = (monthlyMinor: number, discountPercent: number): number =>
+  Math.round((monthlyMinor * 12 * (100 - discountPercent)) / 100);
+
 export const appSectionIds = (apps: Apps): string[] =>
   APP_IDS.flatMap((app) => apps[app]?.config.sectionId ?? []);

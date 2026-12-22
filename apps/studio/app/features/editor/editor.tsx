@@ -1,4 +1,4 @@
-import { disableApp, enableApp } from '@marea/apps-kit';
+import { disableApp, enableApp, setPlansConfig } from '@marea/apps-kit';
 import { ImageRoot } from '@marea/blocks';
 import {
   apps,
@@ -533,6 +533,9 @@ export function Editor(props: Readonly<EditorProps>) {
                     }}
                     onDisable={(app) => {
                       change((current) => disableApp(current, app));
+                    }}
+                    onPlansChange={(settings) => {
+                      change((current) => setPlansConfig(current, settings));
                     }}
                   />
                 ),

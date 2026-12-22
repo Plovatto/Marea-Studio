@@ -1,4 +1,11 @@
-import { appSectionIds, LIMITS, type AppId, type Site } from '@marea/schema';
+import {
+  appSectionIds,
+  LIMITS,
+  plansConfigSchema,
+  type AppId,
+  type PlansConfig,
+  type Site,
+} from '@marea/schema';
 import { APPS } from './registry.ts';
 
 type Section = Site['sections'][number];
@@ -36,4 +43,14 @@ export function releaseAppSection(site: Site, sectionId: string): Site {
     Object.entries(site.apps).filter(([, entry]) => entry?.config.sectionId !== sectionId),
   );
   return { ...site, apps };
+}
+
+export type PlansSettings = Omit<PlansConfig, 'sectionId'>;
+
+export function setPlansConfig(site: Site, settings: PlansSettings): Site {
+  const current = site.apps.plans;
+  if (!current?.enabled) return site;
+  const next = plansConfigSchema.safeParse({ ...settings, sectionId: current.config.sectionId });
+  if (!next.success || JSON.stringify(next.data) === JSON.stringify(current.config)) return site;
+  return { ...site, apps: { ...site.apps, plans: { ...current, config: next.data } } };
 }
