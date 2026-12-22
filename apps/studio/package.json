@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@marea/ai": "workspace:*",
+    "@marea/apps-kit": "workspace:*",
     "@marea/blocks": "workspace:*",
     "@marea/crypto": "workspace:*",
     "@marea/db": "workspace:*",

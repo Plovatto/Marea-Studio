@@ -1,3 +1,4 @@
+import { enableApp } from '@marea/apps-kit';
 import { LIMITS, siteSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -268,5 +269,17 @@ describe('removing an own background', () => {
     expect(next.customStyles.backgrounds).toEqual([]);
     expect(next.sections).toBe(styled.sections);
     expect(next.theme).toEqual(styled.theme);
+  });
+});
+
+describe('removeSection with an app', () => {
+  it('turns the app off for good when its section is removed', () => {
+    const on = enableApp(site, 'plans', createSection('pricing', 'pricing0002', 'pt-BR'));
+    const removed = removeSection(on, 'pricing0001');
+
+    expect(on.apps.plans?.config.sectionId).toBe('pricing0001');
+    expect(removed.apps).toEqual({});
+    expect(siteSchema.safeParse(removed).success).toBe(true);
+    expect(removeSection(on, 'faq0000001').apps).toEqual(on.apps);
   });
 });

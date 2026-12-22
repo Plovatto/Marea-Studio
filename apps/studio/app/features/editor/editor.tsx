@@ -1,5 +1,13 @@
+import { disableApp, enableApp } from '@marea/apps-kit';
 import { ImageRoot } from '@marea/blocks';
-import { assistant, createTranslator, studio, translateError, type Locale } from '@marea/i18n';
+import {
+  apps,
+  assistant,
+  createTranslator,
+  studio,
+  translateError,
+  type Locale,
+} from '@marea/i18n';
 import { roomForMare, type AnimationPart, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useCallback, useRef, useState } from 'react';
@@ -13,6 +21,7 @@ import type { Assist } from './assist.ts';
 import { AssistantPanel } from './assistant-panel.tsx';
 import { useAssistant } from './use-assistant.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
+import { AppsPanel } from './apps-panel.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
 import { FreeCatalog } from './free-catalog.tsx';
@@ -58,6 +67,7 @@ import { useShortcuts } from './use-shortcuts.ts';
 import {
   ADD_ICON,
   APPEARANCE_ICON,
+  APPS_ICON,
   ASSISTANT_ICON,
   DeviceSwitch,
   PAGE_ICON,
@@ -66,6 +76,7 @@ import {
 
 const t = createTranslator(studio);
 const tAssistant = createTranslator(assistant);
+const tApps = createTranslator(apps);
 
 const STATUS_KEYS = {
   saved: 'saved',
@@ -503,6 +514,25 @@ export function Editor(props: Readonly<EditorProps>) {
                       change((current) => applyReadyStyle(current, id));
                     }}
                     onDone={endEdit}
+                  />
+                ),
+              },
+              {
+                id: 'apps',
+                label: tApps(locale, 'tabLabel'),
+                hint: tApps(locale, 'tabHint'),
+                icon: APPS_ICON,
+                content: (
+                  <AppsPanel
+                    locale={locale}
+                    site={site}
+                    onEnable={(app) => {
+                      const section = createSection('pricing', newSectionId(), site.i18n.main);
+                      change((current) => enableApp(current, app, section));
+                    }}
+                    onDisable={(app) => {
+                      change((current) => disableApp(current, app));
+                    }}
                   />
                 ),
               },

@@ -18,6 +18,8 @@ export const LIMITS = {
   benefits: 12,
   steps: 8,
   plans: 4,
+  annualDiscount: 50,
+  trialDays: 30,
   planName: 40,
   planFeatures: 12,
   planFeature: 80,

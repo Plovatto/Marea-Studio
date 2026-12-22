@@ -1,0 +1,39 @@
+import { appSectionIds, LIMITS, type AppId, type Site } from '@marea/schema';
+import { APPS } from './registry.ts';
+
+type Section = Site['sections'][number];
+
+export function enableApp(site: Site, app: AppId, section: Section): Site {
+  const current = site.apps[app];
+  if (current?.enabled) return site;
+  if (current) return { ...site, apps: { ...site.apps, [app]: { ...current, enabled: true } } };
+  const { sectionType, defaultConfig } = APPS[app];
+  const hosts = site.sections.filter((candidate) => candidate.type === sectionType);
+  const host = hosts.find((candidate) => !candidate.hidden) ?? hosts[0];
+  if (host) {
+    return {
+      ...site,
+      apps: { ...site.apps, [app]: { enabled: true, config: defaultConfig(host.id) } },
+    };
+  }
+  if (section.type !== sectionType || site.sections.length >= LIMITS.sections) return site;
+  return {
+    ...site,
+    sections: [...site.sections, section],
+    apps: { ...site.apps, [app]: { enabled: true, config: defaultConfig(section.id) } },
+  };
+}
+
+export function disableApp(site: Site, app: AppId): Site {
+  const current = site.apps[app];
+  if (!current?.enabled) return site;
+  return { ...site, apps: { ...site.apps, [app]: { ...current, enabled: false } } };
+}
+
+export function releaseAppSection(site: Site, sectionId: string): Site {
+  if (appSectionIds(site.apps).every((id) => id !== sectionId)) return site;
+  const apps = Object.fromEntries(
+    Object.entries(site.apps).filter(([, entry]) => entry?.config.sectionId !== sectionId),
+  );
+  return { ...site, apps };
+}

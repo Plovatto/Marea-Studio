@@ -116,6 +116,15 @@ export const ADD_ICON = (
   </Icon>
 );
 
+export const APPS_ICON = (
+  <Icon>
+    <rect x="3" y="3" width="7" height="7" rx="2" />
+    <rect x="14" y="3" width="7" height="7" rx="2" />
+    <rect x="3" y="14" width="7" height="7" rx="2" />
+    <rect x="14" y="14" width="7" height="7" rx="2" />
+  </Icon>
+);
+
 export const ASSISTANT_ICON = (
   <Icon>
     <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />
