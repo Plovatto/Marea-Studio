@@ -1,3 +1,4 @@
+export { admin } from './admin.ts';
 export { apps } from './apps.ts';
 export { assistant } from './assistant.ts';
 export { blocks } from './blocks.ts';

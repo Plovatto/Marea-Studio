@@ -1,4 +1,4 @@
-import { consumeDailyLimit, consumeLimit } from '@marea/db';
+import { consumeDailyLimit, consumeLimit, recordEmail } from '@marea/db';
 import { loginCodeEmail } from '@marea/email';
 import type { ErrorCode } from '@marea/i18n';
 import { codeFor, failure, type Failure } from '@marea/worker-kit';
@@ -63,6 +63,7 @@ async function sendCode(request: Request, address: string, token: string) {
     console.error('sign-in e-mail was not sent');
     return failure(502, { error: 'code.send_failed' });
   }
+  await recordEmail(appEnv().DB, 'login_code', Date.now());
   return data<SignInState>({ email: address });
 }
 

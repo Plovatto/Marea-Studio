@@ -22,3 +22,8 @@ const ASAAS_CHECKS_PER_HOUR = 10;
 
 export const allowAsaasCheck = (userId: string) =>
   within(`asaas:key:${userId}`, ASAAS_CHECKS_PER_HOUR, HOUR_MS);
+
+const INVITATIONS_PER_HOUR = 20;
+
+export const allowInvitation = (siteId: string) =>
+  within(`team:invite:${siteId}`, INVITATIONS_PER_HOUR, HOUR_MS);

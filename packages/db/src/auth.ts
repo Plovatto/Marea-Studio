@@ -2,12 +2,21 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { and, eq, gt, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { startOfUtcDay, utcDay } from './day.ts';
-import { account, authLimits, session, user, verification } from './schema/index.ts';
+import {
+  account,
+  authLimits,
+  invitation,
+  member,
+  organization,
+  session,
+  user,
+  verification,
+} from './schema/index.ts';
 
 export function authDatabase(d1: D1Database) {
   return drizzleAdapter(drizzle(d1), {
     provider: 'sqlite',
-    schema: { user, session, account, verification },
+    schema: { user, session, account, verification, organization, member, invitation },
   });
 }
 

@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { authDatabase, saveChosenLocale, saveDetectedLocale } from '@marea/db';
 import { betterAuth, type GenericEndpointContext } from 'better-auth';
-import { emailOTP } from 'better-auth/plugins';
+import { emailOTP, organization } from 'better-auth/plugins';
 import {
   chosenLocale,
   detectedLocale,
@@ -9,6 +9,7 @@ import {
   localeCookieOptions,
 } from '../i18n/locale.server.ts';
 import { appEnv } from './services.server.ts';
+import { INVITATION_SECONDS, teamAccess, teamRoles } from './team-access.server.ts';
 
 export const SIGN_IN_PATH = '/entrar';
 export const RECENT_SECONDS = 15 * 60;
@@ -20,6 +21,7 @@ export const cookiesOf = (response: Response) =>
   response.headers.getSetCookie().map((value): [string, string] => ['set-cookie', value]);
 
 const issued = new AsyncLocalStorage<{ code?: string }>();
+const invited = new AsyncLocalStorage<{ id?: string }>();
 
 async function keyedHash(secret: string, value: string): Promise<string> {
   const encoder = new TextEncoder();
@@ -95,6 +97,19 @@ function createAuth() {
           return Promise.resolve();
         },
       }),
+      organization({
+        ac: teamAccess,
+        roles: teamRoles,
+        allowUserToCreateOrganization: false,
+        invitationExpiresIn: INVITATION_SECONDS,
+        cancelPendingInvitationsOnReInvite: true,
+        requireEmailVerificationOnInvitation: true,
+        sendInvitationEmail: ({ id }) => {
+          const store = invited.getStore();
+          if (store) store.id = id;
+          return Promise.resolve();
+        },
+      }),
     ],
   });
 }
@@ -113,4 +128,14 @@ export async function issueSignInCode(email: string): Promise<string> {
   );
   if (!store.code) throw new Error('sign-in code was not issued');
   return store.code;
+}
+
+export async function createTeamInvitation(
+  headers: Headers,
+  body: { email: string; role: 'equipe' | 'financeiro'; organizationId: string },
+): Promise<string> {
+  const store: { id?: string } = {};
+  await invited.run(store, () => getAuth().api.createInvitation({ body, headers }));
+  if (!store.id) throw new Error('invitation was not issued');
+  return store.id;
 }

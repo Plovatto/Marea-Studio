@@ -10,6 +10,20 @@ export {
 } from './repos/subscriptions.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
 export {
+  ensureSiteOrganization,
+  listMemberships,
+  readMemberInvitationSite,
+  readMembership,
+  readTeam,
+  removeTeamMember,
+} from './repos/organizations.ts';
+export {
+  INVITATION_DAILY_LIMIT,
+  recordEmail,
+  releaseEmail,
+  reserveEmail,
+} from './repos/email-log.ts';
+export {
   consumeCredits,
   countActiveUsers,
   hasDailyQuota,
