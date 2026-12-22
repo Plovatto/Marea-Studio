@@ -1,7 +1,9 @@
 import type { Locale } from '@marea/i18n';
 import { ActionLink, buttonTarget } from './action-link.tsx';
 import { gridColumns, ItemList } from './item-list.tsx';
-import { mostPopular, priceLabel } from './money.ts';
+import { yearlyAmountMinor } from '@marea/schema';
+import { translate } from './labels.ts';
+import { formatMinor, mostPopular, priceLabel } from './money.ts';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
@@ -12,6 +14,8 @@ export function Pricing({
 }: Readonly<BlockProps<'pricing'> & { lang: Locale }>) {
   const { items, variant, hide } = section;
   const { theme } = site;
+  const plans = site.apps?.plans;
+  const billing = plans?.enabled && plans.config.sectionId === section.id ? plans.config : null;
   return (
     <ItemList
       section={section}
@@ -20,6 +24,18 @@ export function Pricing({
     >
       {items.map((plan) => {
         const { amount, per } = priceLabel(plan, lang);
+        const yearly =
+          billing && plan.price.type === 'amount' && billing.billing.cycle !== 'mensal'
+            ? {
+                label: formatMinor(
+                  yearlyAmountMinor(plan.price.amount_minor, billing.billing.annualDiscount),
+                  plan.price.currency,
+                  lang,
+                ),
+                discount: billing.billing.annualDiscount,
+              }
+            : null;
+        const yearOnly = yearly && billing?.billing.cycle === 'anual';
         return (
           <li
             key={plan.id}
@@ -35,9 +51,26 @@ export function Pricing({
               mark={{ field: 'name', item: plan.id }}
             />
             <div>
-              <span className="mb-price">{amount}</span>
-              <Text as="span" className="mb-per" value={per} />
+              <span className="mb-price">{yearOnly ? yearly.label : amount}</span>
+              <Text
+                as="span"
+                className="mb-per"
+                value={yearOnly ? translate(lang, 'pricing.perYear') : per}
+              />
             </div>
+            {yearly && !yearOnly ? (
+              <p className="mb-per">
+                {translate(lang, 'pricing.yearlyOr', { amount: yearly.label })}
+                {yearly.discount > 0
+                  ? ` · ${translate(lang, 'pricing.yearlySave', { percent: yearly.discount })}`
+                  : ''}
+              </p>
+            ) : null}
+            {billing?.trial.on ? (
+              <p className="mb-per">
+                {translate(lang, 'pricing.trial', { days: billing.trial.days })}
+              </p>
+            ) : null}
             <ul className="mb-features">
               {plan.features.map((feature, index) => (
                 <li key={`${String(index)}-${feature}`}>

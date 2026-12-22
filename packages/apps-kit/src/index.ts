@@ -1,5 +1,11 @@
 export { APPS } from './registry.ts';
-export { disableApp, enableApp, releaseAppSection } from './ops.ts';
+export {
+  disableApp,
+  enableApp,
+  releaseAppSection,
+  setPlansConfig,
+  type PlansSettings,
+} from './ops.ts';
 export {
   ASAAS_ENVIRONMENTS,
   ASAAS_HOSTS,

@@ -105,6 +105,7 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.section === after.section &&
   sameNext(before.next, after.next) &&
   before.site.theme === after.site.theme &&
+  before.site.apps === after.site.apps &&
   before.links === after.links &&
   before.lang === after.lang &&
   before.lead.pc === after.lead.pc &&
@@ -183,7 +184,7 @@ function pageStyle(theme: Site['theme']): Variables {
 export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: EditorView) {
   const { theme } = site;
   const sections = site.sections.filter((section) => !section.hidden);
-  const blockSite: BlockSite = { theme, sections: site.sections };
+  const blockSite: BlockSite = { theme, sections: site.sections, apps: site.apps };
   const links = site.sections.map(linkKey).join('|');
   const lead = { pc: firstOn(site, 'pc'), cel: firstOn(site, 'cel') };
   const custom = customLooks(site);

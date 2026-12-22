@@ -16,10 +16,12 @@ export {
   APP_SECTION_TYPES,
   appSectionIds,
   BILLING_CYCLES,
+  planFitsApp,
   plansConfig as plansConfigSchema,
   type AppId,
   type Apps,
   type PlansConfig,
+  yearlyAmountMinor,
 } from './apps.ts';
 export {
   animationValue as animationValueSchema,

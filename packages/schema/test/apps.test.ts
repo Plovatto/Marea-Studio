@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
-import { LIMITS, siteRulesHold, siteSchema, type Site } from '../src/index.ts';
+import {
+  LIMITS,
+  planFitsApp,
+  siteRulesHold,
+  siteSchema,
+  yearlyAmountMinor,
+  type Site,
+} from '../src/index.ts';
 
 const base = siteSchema.parse(example);
 
@@ -94,5 +101,26 @@ describe('apps in the site', () => {
 
     expect(siteRulesHold(linked)).toBe(true);
     expect(siteRulesHold(orphan)).toBe(false);
+  });
+});
+
+describe('plans app prices', () => {
+  it('computes the yearly amount in minor units, rounded', () => {
+    expect(yearlyAmountMinor(2900, 0)).toBe(34800);
+    expect(yearlyAmountMinor(2900, 20)).toBe(27840);
+    expect(yearlyAmountMinor(999, 15)).toBe(10190);
+    expect(yearlyAmountMinor(0, 30)).toBe(0);
+    expect(yearlyAmountMinor(LIMITS.priceMinor, LIMITS.annualDiscount)).toBe(
+      (LIMITS.priceMinor * 12) / 2,
+    );
+  });
+
+  it('accepts only monthly plans with an amount', () => {
+    const amount = { type: 'amount', amount_minor: 100, currency: 'BRL' };
+
+    expect(planFitsApp({ price: amount, period: 'month' })).toBe(true);
+    expect(planFitsApp({ price: amount, period: 'year' })).toBe(false);
+    expect(planFitsApp({ price: amount, period: 'once' })).toBe(false);
+    expect(planFitsApp({ price: { type: 'on_request' }, period: 'month' })).toBe(false);
   });
 });

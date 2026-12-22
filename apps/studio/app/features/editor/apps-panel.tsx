@@ -1,8 +1,9 @@
-import { APPS } from '@marea/apps-kit';
+import { APPS, type PlansSettings } from '@marea/apps-kit';
 import { apps as appsCatalog, createTranslator, type Locale } from '@marea/i18n';
-import { APP_IDS, LIMITS, type AppId, type Site } from '@marea/schema';
+import { APP_IDS, LIMITS, planFitsApp, type AppId, type Site } from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
 import { useState } from 'react';
+import { PlansSettingsForm } from './plans-settings.tsx';
 
 const t = createTranslator(appsCatalog);
 
@@ -14,6 +15,7 @@ interface AppsPanelProps {
   siteId: string;
   onEnable: (app: AppId) => void;
   onDisable: (app: AppId) => void;
+  onPlansChange: (settings: PlansSettings) => void;
 }
 
 interface DetailProps extends AppsPanelProps {
@@ -28,6 +30,7 @@ function AppDetail({
   app,
   onEnable,
   onDisable,
+  onPlansChange,
   onBack,
 }: Readonly<DetailProps>) {
   const entry = site.apps[app];
@@ -57,6 +60,11 @@ function AppDetail({
         />
       )}
       {host ? <p className="text-muted">{t(locale, 'host', { name: host.name })}</p> : null}
+      {entry?.enabled && host?.type === 'pricing' && !host.items.every(planFitsApp) ? (
+        <p role="alert" className="rounded-lg border-2 border-ink p-3">
+          {t(locale, 'plansNeedsPrice')}
+        </p>
+      ) : null}
       <ol aria-label={t(locale, 'stepsLabel')} className="grid list-decimal gap-2 pl-5">
         {STEPS.map((step) => (
           <li key={step}>
@@ -65,6 +73,9 @@ function AppDetail({
           </li>
         ))}
       </ol>
+      {entry?.enabled ? (
+        <PlansSettingsForm locale={locale} config={entry.config} onChange={onPlansChange} />
+      ) : null}
       {entry?.enabled ? (
         <a href={`/editar/${siteId}/asaas`} className="underline">
           {t(locale, 'asaasOpen')}
