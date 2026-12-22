@@ -92,6 +92,7 @@ function toBody(request: ModelRequest) {
     systemInstruction: { parts: [{ text: request.system }] },
     contents: request.contents,
     ...(request.tools.length > 0 && { tools: [{ functionDeclarations: request.tools }] }),
+    ...(request.json === true && { generationConfig: { responseMimeType: 'application/json' } }),
   };
 }
 

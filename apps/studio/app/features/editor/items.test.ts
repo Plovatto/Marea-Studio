@@ -199,6 +199,17 @@ describe('editor history and size', () => {
     expect(siteBytes(empty)).toBe(bytes(empty));
   });
 
+  it('leaves the stored translations out of the page size', () => {
+    const entry = {
+      text: 'a'.repeat(1000),
+      sourceHash: '0123456789abcdef',
+      status: 'translated',
+    } as const;
+    const translated = { ...site, translations: { fr: { 'meta.title': entry } } };
+
+    expect(siteBytes(translated)).toBe(siteBytes(site));
+  });
+
   it('accepts a text that fills the page up to the limit and refuses one byte more', () => {
     const unpadded = { ...site, pad: '' };
     const fill = LIMITS.siteBytes - siteBytes(unpadded) - 2;

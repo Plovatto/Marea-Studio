@@ -346,7 +346,7 @@ describe('what is refused', () => {
         request(9),
         action,
       );
-    await expect(ledger(DAY, 'translate')).rejects.toThrow();
+    await expect(ledger(DAY, 'refund')).rejects.toThrow();
     await expect(ledger('2026-1-1', 'adjust')).rejects.toThrow();
     await expect(ledger(DAY, 'adjust')).resolves.toBeDefined();
   });

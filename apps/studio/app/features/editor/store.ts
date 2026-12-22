@@ -30,7 +30,7 @@ const sectionBytes = (section: Section) => {
 };
 
 export const siteBytes = (site: Site) =>
-  bytes({ ...site, sections: [] }) +
+  bytes({ ...site, sections: [], translations: undefined }) +
   site.sections.reduce((total, section) => total + sectionBytes(section), 0) +
   Math.max(0, site.sections.length - 1);
 

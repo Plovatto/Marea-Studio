@@ -14,10 +14,14 @@ export {
   creditsFor,
   dailyQuota,
   DEFAULT_POOL_CREDITS,
+  LEDGER_ACTIONS,
   QUOTA_MAXIMUM,
   QUOTA_MINIMUM,
   REFUNDS_PER_DAY,
+  TRANSLATION_CREDITS,
+  translationCredits,
   type CreditAction,
+  type LedgerAction,
 } from './credits.ts';
 export {
   createPage,
@@ -48,6 +52,17 @@ export type {
 } from './model.ts';
 export { MODEL_CHAINS, type ModelId, type TaskKind } from './models.ts';
 export { nextQuotaReset, previousQuotaDay, quotaDay } from './reset.ts';
+export {
+  charsOf,
+  splitBatches,
+  translateLanguages,
+  type CreditMeter,
+  type Language,
+  type LanguageJob,
+  type LanguageResult,
+  type TranslateError,
+  type TranslateOptions,
+} from './translate.ts';
 export { kvExhaustionStore, ownKeyStore, type ExhaustionStore, type MarkerKv } from './store.ts';
 export { applyToolCall, commitPatch, type ApplyResult, type CommitResult } from './tools/apply.ts';
 export { toolDeclarations, TOOLS } from './tools/registry.ts';

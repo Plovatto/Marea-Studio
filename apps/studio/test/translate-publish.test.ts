@@ -1,0 +1,483 @@
+import { charsOf, quotaDay, translationCredits } from '@marea/ai';
+import { collectFields, siteSchema, sourceHashOf, type Site } from '@marea/schema';
+import { env } from 'cloudflare:workers';
+import { describe, expect, it, vi } from 'vitest';
+import { translationRequestId } from '../app/ai/translation.server.ts';
+import { defaultSite } from '../app/sites/default-site.ts';
+import { creditsUsed, OWN_KEY, withPlatformKey } from './ai-support.ts';
+import {
+  createOwnedSite as owner,
+  DB,
+  jsonErrorOf as errorOf,
+  outside,
+  post,
+  postBody as send,
+  useApp,
+  userId,
+} from './setup.ts';
+
+useApp();
+
+const { BUCKET } = env as unknown as { BUCKET: R2Bucket };
+
+type Languages = Record<string, { state: string; reason?: string; done: number; total: number }>;
+
+interface Published {
+  rev?: number;
+  languages?: Languages;
+  published: boolean;
+}
+
+const byText = (left: string, right: string) => left.localeCompare(right);
+
+const LONG = 'palavra '.repeat(75).trim();
+
+const publish = (id: string, cookie: string, rev: number) =>
+  send(`/editar/${id}/publicar`, cookie, JSON.stringify({ rev }));
+
+const save = (id: string, cookie: string, value: unknown, rev: number) =>
+  send(`/editar/${id}/rascunho`, cookie, JSON.stringify({ rev, site: value }));
+
+const later = () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + 31_000);
+};
+
+const draftOf = async (id: string) => {
+  const row = await DB.prepare('select rev, json from site_drafts where site_id = ?')
+    .bind(id)
+    .first<{ rev: number; json: string }>();
+  return { rev: row?.rev ?? 0, site: siteSchema.parse(JSON.parse(row?.json ?? '{}')) };
+};
+
+const livePage = async (id: string) =>
+  (await BUCKET.get(`sites/${id}/published.json`))?.json<Site>();
+
+const versionCount = async () =>
+  (await DB.prepare('select count(*) as total from site_versions').first<{ total: number }>())
+    ?.total;
+
+const withApp = (site: Site, terms: string[] = [], languages = ['fr']): Site =>
+  siteSchema.parse({
+    ...site,
+    apps: {
+      translation: { enabled: true, config: { languages, switcher: 'top', doNotTranslate: terms } },
+    },
+  });
+
+const longItem = (item: object) => {
+  if ('title' in item && 'text' in item) return { ...item, text: LONG };
+  if ('answer' in item) return { ...item, answer: LONG };
+  return item;
+};
+
+const longer = (site: Site): Site =>
+  siteSchema.parse({
+    ...site,
+    sections: site.sections.map((section) => ({
+      ...section,
+      content: { ...section.content, subtitle: LONG },
+      items: section.items.map(longItem),
+    })),
+  });
+
+const prepare = async (change: (site: Site) => Site = (site) => site) => {
+  const { cookie, id } = await owner();
+  const site = change(withApp((await draftOf(id)).site));
+  expect((await save(id, cookie, site, 1)).status).toBe(200);
+  return { cookie, id, site };
+};
+
+const asked: string[][] = [];
+
+const translating = (change: (text: string) => string = (text) => `${text} (fr)`) => {
+  asked.length = 0;
+  outside.geminiAnswer = (body) => {
+    const request = JSON.parse(body) as { contents: { parts: { text: string }[] }[] };
+    const line = request.contents[0]?.parts.find((part) => part.text.startsWith('Texts: '));
+    const texts = JSON.parse(line?.text.slice('Texts: '.length) ?? '{}') as Record<string, string>;
+    asked.push(Object.keys(texts));
+    const answer = Object.fromEntries(
+      Object.entries(texts).map(([key, text]) => [key, change(text)]),
+    );
+    return { candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] };
+  };
+};
+
+const connectKey = async (cookie: string) => {
+  expect((await post('/ia/chave', { apiKey: OWN_KEY }, { cookie })).status).toBe(302);
+  outside.geminiKeys.length = 0;
+};
+
+const publishing = async (id: string, cookie: string, rev: number) => {
+  const box: Response[] = [];
+  await withPlatformKey(async () => {
+    box.push(await publish(id, cookie, rev));
+  });
+  const response = box.at(0);
+  if (!response) throw new Error('no response');
+  return response;
+};
+
+const publishedBody = async (response: Response) => response.json<Published>();
+
+const translateRows = async () =>
+  (
+    await DB.prepare(
+      "select request_id, credits from ai_ledger where action = 'translate' order by request_id",
+    ).all<{ request_id: string; credits: number }>()
+  ).results;
+
+const fixQuota = async (quota: number, used = 0) => {
+  const day = quotaDay(Date.now());
+  const user = await userId('ana@example.com');
+  await DB.batch([
+    DB.prepare(
+      'insert or replace into ai_quota_config (day, pool_credits, active_users, quota_per_user, computed_at) values (?, 2000, 0, ?, 0)',
+    ).bind(day, quota),
+    DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, ?)').bind(
+      user,
+      day,
+      used,
+    ),
+  ]);
+};
+
+describe('publish-time translation', () => {
+  it('translates, charges per language, stores the work and publishes complete languages', async () => {
+    const { cookie, id, site } = await prepare();
+    translating();
+    const fields = collectFields(site, []);
+    expect(charsOf(fields)).toBeLessThan(6000);
+
+    const response = await publishing(id, cookie, 2);
+
+    expect(response.status).toBe(200);
+    const body = await publishedBody(response);
+    expect(body.rev).toBe(3);
+    expect(body.languages).toEqual({
+      fr: { state: 'public', done: fields.length, total: fields.length },
+    });
+    const stored = await draftOf(id);
+    expect(stored.rev).toBe(3);
+    expect(Object.keys(stored.site.translations?.fr ?? {}).sort(byText)).toEqual(
+      fields.map((item) => item.id).sort(byText),
+    );
+    const page = await livePage(id);
+    expect(page?.meta.title).toBe(site.meta.title);
+    expect(page?.translations?.fr?.['meta.title']?.text).toBe(`${site.meta.title} (fr)`);
+    expect(await translateRows()).toEqual([
+      {
+        request_id: `${await translationRequestId(id, 2)}-fr-0`,
+        credits: translationCredits(charsOf(fields)),
+      },
+    ]);
+    expect(await creditsUsed()).toBe(translationCredits(charsOf(fields)));
+  });
+
+  it('does not ask again for texts that did not change and resends only the changed one', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await publishing(id, cookie, 2);
+    const spent = await creditsUsed();
+    later();
+    const body = await publishedBody(await publishing(id, cookie, 3));
+    expect(asked).toHaveLength(1);
+    expect(body.languages?.fr?.state).toBe('public');
+    expect(await versionCount()).toBe(1);
+
+    const stored = await draftOf(id);
+    const renamed = { ...stored.site, meta: { ...stored.site.meta, title: 'Outra loja' } };
+    expect((await save(id, cookie, renamed, stored.rev)).status).toBe(200);
+    later();
+    await publishing(id, cookie, stored.rev + 1);
+
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toEqual(['meta.title']);
+    expect((await livePage(id))?.translations?.fr?.['meta.title']?.text).toBe('Outra loja (fr)');
+    expect(await creditsUsed()).toBe((spent ?? 0) + 1);
+  });
+
+  it('publishes the original and keeps the language pending when the own key ran out', async () => {
+    const { cookie, id, site } = await prepare();
+    await connectKey(cookie);
+    outside.gemini = 'spent';
+
+    const response = await publishing(id, cookie, 2);
+
+    expect(response.status).toBe(200);
+    const body = await publishedBody(response);
+    expect(body.languages?.fr).toMatchObject({
+      state: 'pending',
+      reason: 'ai.own_key_exhausted',
+      done: 0,
+    });
+    expect(body.rev).toBe(2);
+    expect((await livePage(id))?.translations).toBeUndefined();
+    expect((await livePage(id))?.meta.title).toBe(site.meta.title);
+    expect(await creditsUsed()).toBe(0);
+  });
+
+  it('takes a public language offline when its retranslation fails', async () => {
+    const { cookie, id } = await prepare();
+    await connectKey(cookie);
+    translating();
+    await publishing(id, cookie, 2);
+    expect((await livePage(id))?.translations?.fr).toBeDefined();
+    const stored = await draftOf(id);
+    const renamed = { ...stored.site, meta: { ...stored.site.meta, title: 'Outra loja' } };
+    await save(id, cookie, renamed, stored.rev);
+    later();
+    outside.geminiAnswer = null;
+    outside.gemini = 'spent';
+
+    const body = await publishedBody(await publishing(id, cookie, stored.rev + 1));
+
+    expect(body.languages?.fr).toMatchObject({ state: 'offline', reason: 'ai.own_key_exhausted' });
+    const page = await livePage(id);
+    expect(page?.meta.title).toBe('Outra loja');
+    expect(page?.translations).toBeUndefined();
+  });
+
+  it('asks nothing when the credits of the day are spent', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await fixQuota(10, 10);
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    expect(body.languages?.fr).toMatchObject({ state: 'pending', reason: 'ai.quota_reached' });
+    expect(asked).toEqual([]);
+    expect(await translateRows()).toEqual([]);
+  });
+
+  it('keeps the batches already paid when the credits run out midway', async () => {
+    const { cookie, id, site } = await prepare(longer);
+    translating();
+    await fixQuota(10, 6);
+    expect(charsOf(collectFields(site, []))).toBeGreaterThan(9000);
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    const status = body.languages?.fr;
+    expect(status).toMatchObject({ state: 'pending', reason: 'ai.quota_reached' });
+    expect(status?.done).toBeGreaterThan(0);
+    expect(status?.done).toBeLessThan(status?.total ?? 0);
+    expect(asked).toHaveLength(1);
+    expect(Object.keys((await draftOf(id)).site.translations?.fr ?? {})).toHaveLength(
+      status?.done ?? -1,
+    );
+    expect(await creditsUsed()).toBe(10 - 1);
+    expect(await translateRows()).toHaveLength(1);
+  });
+
+  it('refuses invalid model output, charges nothing and keeps the language pending', async () => {
+    const { cookie, id } = await prepare();
+    translating((text) => `<b>${text}</b>`);
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    expect(body.languages?.fr).toMatchObject({
+      state: 'pending',
+      reason: 'translation.output_invalid',
+      done: 0,
+    });
+    expect(await creditsUsed()).toBe(0);
+    expect((await draftOf(id)).site.translations).toBeUndefined();
+  });
+
+  it('never overwrites a manual text, marks it stale and does not count it', async () => {
+    const { cookie, id, site } = await prepare();
+    const manual = {
+      fr: {
+        'meta.title': {
+          text: 'Ma boutique',
+          sourceHash: sourceHashOf('Old title'),
+          status: 'manual',
+        },
+      },
+    };
+    await save(id, cookie, siteSchema.parse({ ...site, translations: manual }), 2);
+    translating();
+
+    const body = await publishedBody(await publishing(id, cookie, 3));
+
+    const entry = (await draftOf(id)).site.translations?.fr?.['meta.title'];
+    expect(entry).toMatchObject({ text: 'Ma boutique', status: 'stale' });
+    expect(asked.flat()).not.toContain('meta.title');
+    expect(body.languages?.fr).toMatchObject({
+      state: 'pending',
+      reason: 'translation.language_incomplete',
+    });
+    expect((await livePage(id))?.translations).toBeUndefined();
+  });
+
+  it('counts a reviewed text as done', async () => {
+    const { cookie, id, site } = await prepare();
+    const title = {
+      text: 'Ma boutique',
+      sourceHash: sourceHashOf(site.meta.title),
+      status: 'reviewed',
+    };
+    await save(
+      id,
+      cookie,
+      siteSchema.parse({ ...site, translations: { fr: { 'meta.title': title } } }),
+      2,
+    );
+    translating();
+
+    const body = await publishedBody(await publishing(id, cookie, 3));
+
+    expect(body.languages?.fr?.state).toBe('public');
+    expect(asked.flat()).not.toContain('meta.title');
+    expect((await livePage(id))?.translations?.fr?.['meta.title']?.text).toBe('Ma boutique');
+  });
+
+  it('charges once when the same publish is repeated after the charge', async () => {
+    const { cookie, id, site } = await prepare();
+    translating();
+    const fields = collectFields(site, []);
+    const credits = translationCredits(charsOf(fields));
+    const user = await userId('ana@example.com');
+    const day = quotaDay(Date.now());
+    await DB.batch([
+      DB.prepare(
+        "insert into ai_ledger (user_id, day, request_id, action, credits, created_at) values (?, ?, ?, 'translate', ?, 1)",
+      ).bind(user, day, `${await translationRequestId(id, 2)}-fr-0`, credits),
+      DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, ?)').bind(
+        user,
+        day,
+        credits,
+      ),
+    ]);
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    expect(body.languages?.fr?.state).toBe('public');
+    expect(await creditsUsed()).toBe(credits);
+    expect(await translateRows()).toHaveLength(1);
+  });
+
+  it('uses the own key and charges no shared credits', async () => {
+    const { cookie, id } = await prepare();
+    await connectKey(cookie);
+    translating();
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    expect(body.languages?.fr?.state).toBe('public');
+    expect(new Set(outside.geminiKeys)).toEqual(new Set([OWN_KEY]));
+    expect(await creditsUsed()).toBe(0);
+    expect(await translateRows()).toEqual([]);
+  });
+
+  it('keeps the translations when the draft changed while the model worked', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    let release: () => void = () => undefined;
+    outside.geminiGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const running = publishing(id, cookie, 2);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const stored = await draftOf(id);
+    const renamed = {
+      ...stored.site,
+      meta: { ...stored.site.meta, description: 'Nova descricao' },
+    };
+    expect((await save(id, cookie, renamed, 2)).status).toBe(200);
+    release();
+
+    const response = await running;
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toBe('draft.conflict');
+    const after = await draftOf(id);
+    expect(after.site.meta.description).toBe('Nova descricao');
+    expect(Object.keys(after.site.translations?.fr ?? {}).length).toBeGreaterThan(0);
+    expect(await versionCount()).toBe(0);
+    expect(await translateRows()).toHaveLength(1);
+  });
+
+  it('answers not found for the site of another owner and asks the model nothing', async () => {
+    const { id } = await prepare();
+    translating();
+    const { cookie: other } = await owner('bia@example.com', 'outra');
+
+    const response = await publishing(id, other, 2);
+
+    expect(response.status).toBe(404);
+    expect(await errorOf(response)).toBe('site.not_found');
+    expect(asked).toEqual([]);
+    expect(await livePage(id)).toBeUndefined();
+  });
+
+  it('keeps the translations but leaves them out when the app is off', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await publishing(id, cookie, 2);
+    const stored = await draftOf(id);
+    const off = siteSchema.parse({
+      ...stored.site,
+      apps: { translation: { ...stored.site.apps.translation, enabled: false } },
+    });
+    await save(id, cookie, off, stored.rev);
+    later();
+    asked.length = 0;
+
+    const body = await publishedBody(await publishing(id, cookie, stored.rev + 1));
+
+    expect(body).toEqual({ published: true });
+    expect(asked).toEqual([]);
+    expect((await livePage(id))?.translations).toBeUndefined();
+    expect((await draftOf(id)).site.translations?.fr).toBeDefined();
+  });
+
+  it('keeps the plain answer for a site without the app', async () => {
+    const { cookie, id } = await owner();
+
+    const response = await publishing(id, cookie, 1);
+
+    expect(await response.json()).toEqual({ published: true });
+    expect(await livePage(id)).toEqual(defaultSite('Loja', 'en'));
+  });
+});
+
+describe('shared key out of quota', () => {
+  it('keeps the general message and publishes the original', async () => {
+    const { cookie, id } = await prepare();
+    outside.gemini = 'spent';
+
+    const response = await publishing(id, cookie, 2);
+
+    expect(response.status).toBe(200);
+    expect((await publishedBody(response)).languages?.fr).toMatchObject({
+      state: 'pending',
+      reason: 'ai.exhausted',
+    });
+    expect(await creditsUsed()).toBe(0);
+  });
+});
+
+describe('translation size cap', () => {
+  const entries = (count: number, length: number) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, index) => [
+        `x.${String(index)}`,
+        { text: 'a'.repeat(length), sourceHash: sourceHashOf('x'), status: 'translated' },
+      ]),
+    );
+
+  it('does not count translations in the site cap but has a cap of its own', async () => {
+    const { cookie, id, site } = await prepare();
+    const big = (count: number, length: number) =>
+      siteSchema.parse({ ...site, translations: { fr: entries(count, length) } });
+
+    expect((await save(id, cookie, big(400, 1000), 2)).status).toBe(200);
+
+    const refused = await save(id, cookie, big(800, 2000), 3);
+    expect(refused.status).toBe(413);
+    expect(await errorOf(refused)).toBe('draft.too_large');
+  });
+});

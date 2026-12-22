@@ -23,6 +23,7 @@ import type { Publication } from '../features/editor/index.ts';
 import { contextFor } from './context.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
+import { translateForPublish } from './translate.server.ts';
 
 const KEPT_VERSIONS = 20;
 const MAX_PUBLISH_BYTES = 100;
@@ -78,8 +79,10 @@ async function publish(context: Context, siteId: string, rev: number) {
   if (fontsMissingGlyphs(draft.site).length > 0) {
     return refuse(422, 'publish.font_missing_glyphs');
   }
-  const json = JSON.stringify(draft.site);
-  const hash = await sha256Hex(json);
+  const step = await translateForPublish(context, siteId, draft);
+  if (step.conflict) return refuse(409, 'draft.conflict');
+  const json = JSON.stringify(step.published);
+  const hash = await sha256Hex(step.published === step.site ? json : JSON.stringify(step.site));
   const live = await findLiveVersion(context, siteId);
   if (live?.contentHash === hash) {
     const options = { httpMetadata: { contentType: 'application/json' } };
@@ -89,13 +92,17 @@ async function publish(context: Context, siteId: string, rev: number) {
       await discardWhenGone([publishedKey(siteId)], () => stillLive(context, siteId));
     }
   } else {
-    const { version } = await reserveVersion(context, siteId, rev, hash);
+    const { version } = await reserveVersion(context, siteId, step.rev, hash);
     await upload(siteId, version, json);
     const keys = [versionKey(siteId, version), publishedKey(siteId)];
     await discardWhenGone(keys, () => markVersionLive(context, siteId, version));
     await removeOldVersion(siteId, version);
   }
-  return Response.json({ published: true });
+  return Response.json(
+    step.languages
+      ? { published: true, rev: step.rev, languages: step.languages }
+      : { published: true },
+  );
 }
 
 export async function publishFromRequest(

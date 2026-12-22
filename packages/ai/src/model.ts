@@ -20,6 +20,7 @@ export interface ModelRequest {
   system: string;
   contents: Content[];
   tools: readonly ToolDeclaration[];
+  json?: boolean | undefined;
 }
 
 export type FailureKind =

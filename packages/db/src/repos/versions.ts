@@ -34,11 +34,14 @@ export function findLiveVersion(context: Context, siteId: string) {
     .get();
 }
 
-async function publishLimit(context: Context, siteId: string) {
-  const today = startOfUtcDay(context.now());
+export async function assertCanPublish(context: Context, siteId: string) {
+  const now = context.now();
   const versions = await listVersions(context, siteId);
-  const published = versions.filter((version) => version.publishedAt >= today).length;
-  return new DbError(published < PUBLISH_DAILY_LIMIT ? 'PUBLISH_TOO_SOON' : 'PUBLISH_DAILY_LIMIT');
+  const today = versions.filter((version) => version.publishedAt >= startOfUtcDay(now)).length;
+  if (today >= PUBLISH_DAILY_LIMIT) throw new DbError('PUBLISH_DAILY_LIMIT');
+  if (versions.some((version) => version.publishedAt > now - PUBLISH_COOLDOWN_MS)) {
+    throw new DbError('PUBLISH_TOO_SOON');
+  }
 }
 
 export async function reserveVersion(
@@ -68,8 +71,9 @@ export async function reserveVersion(
     .from(siteVersions)
     .where(and(ownedVersions(context, siteId), eq(siteVersions.draftRev, rev)))
     .get();
-  if (!version) throw await publishLimit(context, siteId);
-  return version;
+  if (version) return version;
+  await assertCanPublish(context, siteId);
+  throw new DbError('PUBLISH_TOO_SOON');
 }
 
 export async function markVersionLive(context: Context, siteId: string, version: number) {

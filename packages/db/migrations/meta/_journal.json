@@ -85,6 +85,13 @@
       "when": 1797954161511,
       "tag": "0011_admin_organizations",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797964590416,
+      "tag": "0012_ai_ledger_translate",
+      "breakpoints": true
     }
   ]
 }

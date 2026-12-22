@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertCanPublish,
   assertCanUnpublish,
   findLiveVersion,
   getSite,
@@ -74,6 +75,24 @@ describe('versions', () => {
     clock.now = START + DAY;
 
     expect(await reserveVersion(ana(), current.id, next, HASH)).toMatchObject({ version: next });
+  });
+
+  it('checks the cooldown and the daily limit before any work is spent', async () => {
+    await expect(assertCanPublish(ana(), current.id)).resolves.toBeUndefined();
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await expect(assertCanPublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'PUBLISH_TOO_SOON',
+    });
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+    await expect(assertCanPublish(ana(), current.id)).resolves.toBeUndefined();
+    for (let rev = 2; rev <= PUBLISH_DAILY_LIMIT; rev += 1) {
+      await saveDraft(ana(), current.id, site, rev - 1);
+      await reserveVersion(ana(), current.id, rev, HASH);
+      clock.now += PUBLISH_COOLDOWN_MS;
+    }
+    await expect(assertCanPublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'PUBLISH_DAILY_LIMIT',
+    });
   });
 
   it('finds the newest live version only', async () => {

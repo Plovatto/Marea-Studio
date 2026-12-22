@@ -23,6 +23,7 @@ export const outside = {
   gemini: 'ok' as 'ok' | 'invalid' | 'down' | 'spent',
   geminiKeys: [] as string[],
   geminiReply: null as unknown,
+  geminiAnswer: null as ((body: string) => unknown) | null,
   asaas: 'ok' as 'ok' | 'invalid' | 'down' | 'gone',
   asaasCalls: [] as { host: string; key: string; path: string; method: string; body: string }[],
   geminiGate: null as Promise<void> | null,
@@ -66,7 +67,8 @@ function answer(url: URL, body: string, headers: Headers, method: string): Respo
         { status: 400 },
       );
     }
-    if (outside.geminiReply !== null) return Response.json(outside.geminiReply);
+    const reply = outside.geminiAnswer?.(body) ?? outside.geminiReply;
+    if (reply !== null) return Response.json(reply);
     return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
   }
   if (url.hostname === 'api.asaas.com' || url.hostname === 'api-sandbox.asaas.com') {
@@ -134,6 +136,7 @@ export function useApp() {
     outside.asaas = 'ok';
     outside.asaasCalls.length = 0;
     outside.geminiReply = null;
+    outside.geminiAnswer = null;
     outside.geminiGate = null;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const request = new Request(input, init);

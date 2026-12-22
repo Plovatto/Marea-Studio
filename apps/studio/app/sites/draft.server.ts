@@ -1,6 +1,6 @@
 import { DbError, getSite, readDraft, revSchema, saveDraft } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { LIMITS, siteSchema, type Site } from '@marea/schema';
+import { fitsLimits, LIMITS, siteSchema, type Site } from '@marea/schema';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { aiStatus } from '../ai/credits.server.ts';
@@ -15,7 +15,7 @@ import {
 } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
 
-export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
+export const MAX_BODY_BYTES = LIMITS.siteBytes + LIMITS.translationBytes + 1024;
 
 const body = z.strictObject({ rev: revSchema, site: siteSchema });
 
@@ -65,6 +65,6 @@ export async function saveFromRequest(
   const parsed = body.safeParse(parseJson(text));
   if (!parsed.success) return refuse(400, 'request.invalid');
   const { site, rev } = parsed.data;
-  if (bytes(JSON.stringify(site)) > LIMITS.siteBytes) return refuse(413, 'draft.too_large');
+  if (!fitsLimits(site)) return refuse(413, 'draft.too_large');
   return save(userId, siteId, site, rev);
 }

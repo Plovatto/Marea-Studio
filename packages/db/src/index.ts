@@ -83,6 +83,7 @@ export {
   SLUG_CHANGE_DAILY_LIMIT,
 } from './repos/sites.ts';
 export {
+  assertCanPublish,
   assertCanUnpublish,
   findLiveVersion,
   listVersions,

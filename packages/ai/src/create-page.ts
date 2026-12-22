@@ -1,4 +1,4 @@
-import { LIMITS, ownsImageKeys, paragraphSchema, siteSchema, type Site } from '@marea/schema';
+import { fitsLimits, ownsImageKeys, paragraphSchema, siteSchema, type Site } from '@marea/schema';
 import { runChain, type ChainResult } from './chain.ts';
 import { modelText } from './model-text.ts';
 import { toolCalls, type ModelCaller, type ModelRequest } from './model.ts';
@@ -40,8 +40,6 @@ export interface PageOptions {
 
 const INVALID: PageResult = { ok: false, error: 'ai.answer_invalid' };
 
-const encoder = new TextEncoder();
-
 function pageRequest(base: Site, description: string): ModelRequest {
   return {
     system: PAGE_SYSTEM,
@@ -75,8 +73,7 @@ function applyAll(base: Site, calls: readonly ToolCall[], ctx: ToolContext): unk
 function checkWhole(candidate: unknown, siteId: string): Site | undefined {
   const parsed = siteSchema.safeParse(candidate);
   if (!parsed.success || !ownsImageKeys(parsed.data, siteId)) return undefined;
-  const size = encoder.encode(JSON.stringify(parsed.data)).byteLength;
-  return size > LIMITS.siteBytes ? undefined : parsed.data;
+  return fitsLimits(parsed.data) ? parsed.data : undefined;
 }
 
 export async function createPage(options: PageOptions): Promise<PageResult> {
