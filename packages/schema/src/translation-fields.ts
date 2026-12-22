@@ -1,3 +1,4 @@
+import { isRecord } from './fields.ts';
 import { freeForm, sectionForm, type FormField } from './form.ts';
 import type { Site } from './site.ts';
 
@@ -29,9 +30,6 @@ export function sourceHashOf(text: string): string {
   }
   return hex32(first) + hex32(second);
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const valueAt = (root: unknown, path: readonly string[]): unknown =>
   path.reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), root);
@@ -82,14 +80,22 @@ export function collectFields(site: Site, doNotTranslate: readonly string[]): So
 }
 
 const PLACEHOLDER = String.raw`\{[^{}\s]{1,40}\}|%\d{0,2}\$?[sd]`;
-const LINK = String.raw`https?://[^\s]*[^\s.,;:!?)\]]`;
-const EMAIL = String.raw`[\w.+-]+@[\w-]+(?:\.[\w-]+)+`;
+const LINK = String.raw`https?://\S+`;
+const EMAIL = String.raw`[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}`;
 const PHONE = String.raw`\+\d[\d ()-]{6,}\d|\(\d{2,4}\)[\d -]{6,}\d`;
 const PROTECTED = new RegExp(`${PLACEHOLDER}|${LINK}|${EMAIL}|${PHONE}`, 'gu');
 const MARKUP = /<\/?[A-Za-z][^>]*>|<!--|<\?/g;
 
+const TRAILING = '.,;:!?)]';
+
+function trimmed(token: string) {
+  let end = token.length;
+  while (end > 0 && TRAILING.includes(token.charAt(end - 1))) end -= 1;
+  return token.slice(0, end);
+}
+
 export function protectedTokens(text: string, terms: readonly string[]): string[] {
-  const found = Array.from(text.matchAll(PROTECTED), (match) => match[0]);
+  const found = Array.from(text.matchAll(PROTECTED), (match) => trimmed(match[0]));
   return [...new Set([...found, ...terms.filter((term) => text.includes(term))])];
 }
 

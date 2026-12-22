@@ -199,7 +199,7 @@ describe('editor history and size', () => {
     expect(siteBytes(empty)).toBe(bytes(empty));
   });
 
-  it('leaves the stored translations out of the page size', () => {
+  it('counts the stored translations in the page size, as the draft row holds them', () => {
     const entry = {
       text: 'a'.repeat(1000),
       sourceHash: '0123456789abcdef',
@@ -207,7 +207,8 @@ describe('editor history and size', () => {
     } as const;
     const translated = { ...site, translations: { fr: { 'meta.title': entry } } };
 
-    expect(siteBytes(translated)).toBe(siteBytes(site));
+    expect(siteBytes(translated)).toBe(new TextEncoder().encode(JSON.stringify(translated)).length);
+    expect(siteBytes(translated)).toBeGreaterThan(siteBytes(site) + 1000);
   });
 
   it('accepts a text that fills the page up to the limit and refuses one byte more', () => {

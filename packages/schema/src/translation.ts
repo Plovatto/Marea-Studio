@@ -66,11 +66,11 @@ export const misplacedTranslations = (site: Translated): (string | number)[][] =
   return [...mainPaths, ...strayPaths];
 };
 
-export const LANGUAGE_STATES = ['public', 'offline', 'pending'] as const;
+const LANGUAGE_STATES = ['public', 'offline', 'pending'] as const;
 
 export type LanguageState = (typeof LANGUAGE_STATES)[number];
 
-export const languageStatus = z.strictObject({
+const languageStatus = z.strictObject({
   state: z.enum(LANGUAGE_STATES),
   reason: z
     .string()
@@ -82,6 +82,6 @@ export const languageStatus = z.strictObject({
 
 export type LanguageStatus = z.infer<typeof languageStatus>;
 
-export const languageStatuses = z.partialRecord(z.enum(LANGUAGES), languageStatus);
+const languageStatuses = z.partialRecord(z.enum(LANGUAGES), languageStatus);
 
 export type LanguageStatuses = z.infer<typeof languageStatuses>;

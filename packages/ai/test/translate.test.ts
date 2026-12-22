@@ -1,6 +1,7 @@
 import { sourceHashOf, type SourceField } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import {
+  batchRequestId,
   charsOf,
   ownKeyStore,
   splitBatches,
@@ -168,12 +169,14 @@ describe('translating languages', () => {
       sourceHash: sourceHashOf('x'.repeat(2000)),
       status: 'translated',
     });
-    expect(charges.map((charge) => charge.requestId).sort((a, b) => a.localeCompare(b))).toEqual([
-      'publishrequest0001-en-0',
-      'publishrequest0001-en-1',
-      'publishrequest0001-es-0',
-      'publishrequest0001-es-1',
-    ]);
+    const batches = splitBatches(fields);
+    const expected = (['en', 'es'] as const).flatMap((language) =>
+      batches.map((batch, index) => batchRequestId('publishrequest0001', language, index, batch)),
+    );
+    expect(charges.map((charge) => charge.requestId).sort((a, b) => a.localeCompare(b))).toEqual(
+      expected.sort((a, b) => a.localeCompare(b)),
+    );
+    expect(new Set(expected).size).toBe(4);
     expect(totalOf(charges)).toBe(2 * translationCredits(10_000));
     for (const charge of charges) expect(charge.requestId.length).toBeLessThanOrEqual(64);
   });
@@ -187,8 +190,67 @@ describe('translating languages', () => {
       options(call, credits),
     );
 
-    expect(charges).toEqual([{ requestId: 'publishrequest0001-de-0', credits: 1 }]);
+    expect(charges).toEqual([
+      { requestId: batchRequestId('publishrequest0001', 'de', 0, [field('a', 'Oi')]), credits: 1 },
+    ]);
     expect(Object.keys(textsOf(only(requests)))).toEqual(['a']);
+  });
+
+  it('ties the request id to the content of the batch', () => {
+    const first = batchRequestId('publishrequest0001', 'en', 0, [field('a', 'Oi')]);
+    expect(batchRequestId('publishrequest0001', 'en', 0, [field('a', 'Oi')])).toBe(first);
+    expect(batchRequestId('publishrequest0001', 'en', 0, [field('a', 'Olá')])).not.toBe(first);
+    expect(batchRequestId('publishrequest0001', 'en', 0, [field('b', 'Oi')])).not.toBe(first);
+    expect(first.length).toBeLessThanOrEqual(64);
+  });
+
+  it('checks the credits of a batch by what it adds, not by its full size', async () => {
+    const { call } = echo();
+    const { credits, charges } = meter(4);
+
+    const fields = [1000, 1000, 1000, 1001, 2000, 2].map((size, index) =>
+      field(`f${String(index)}`, 'x'.repeat(size)),
+    );
+    expect(splitBatches(fields)).toHaveLength(2);
+
+    const result = await translateOne(call, credits, fields);
+
+    expect(Object.keys(result?.accepted ?? {})).toHaveLength(6);
+    expect(totalOf(charges)).toBe(translationCredits(6003));
+  });
+
+  it('stops asking the model when the calls of one publish are used up', async () => {
+    const { call, requests } = echo();
+    const { credits } = meter();
+
+    const results = await translateLanguages(
+      [
+        { language: 'en', fields: long(5, 2000) },
+        { language: 'es', fields: long(5, 2000) },
+      ],
+      { ...options(call, credits), maxCalls: 3 },
+    );
+
+    expect(requests).toHaveLength(3);
+    expect(results.map((result) => result.error)).toContain('translation.batch_limit');
+    expect(results.reduce((sum, result) => sum + Object.keys(result.accepted).length, 0)).toBe(8);
+  });
+
+  it('counts every model attempt of the fallback chain against the calls', async () => {
+    const call: ModelCaller = () => Promise.resolve(fail('unavailable'));
+    const calls: number[] = [];
+    const counting: ModelCaller = (model, request, signal) => {
+      calls.push(1);
+      return call(model, request, signal);
+    };
+
+    const [result] = await translateLanguages([{ language: 'en', fields: [field('a', 'Oi')] }], {
+      ...options(counting, meter().credits),
+      maxCalls: 2,
+    });
+
+    expect(calls).toHaveLength(2);
+    expect(result?.error).toBe('translation.batch_limit');
   });
 
   it('asks for a JSON answer and tells the model what to keep', async () => {
@@ -272,7 +334,7 @@ describe('translating languages', () => {
 
     expect(Object.keys(result?.accepted ?? {})).toEqual(['ok']);
     expect(result?.error).toBe('translation.output_invalid');
-    expect(totalOf(charges)).toBe(translationCredits(1500));
+    expect(totalOf(charges)).toBe(translationCredits(3000));
   });
 
   it.each([
@@ -305,7 +367,7 @@ describe('translating languages', () => {
     const credits: CreditMeter = {
       afford: () => true,
       charge: (requestId) =>
-        requestId.endsWith('-en-0') ? Promise.reject(new Error('db down')) : Promise.resolve(true),
+        requestId.includes('-en-0-') ? Promise.reject(new Error('db down')) : Promise.resolve(true),
     };
 
     const results = await translateTwo(call, credits, 'en');

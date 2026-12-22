@@ -1,5 +1,11 @@
-import { charsOf, quotaDay, translationCredits } from '@marea/ai';
-import { collectFields, siteSchema, sourceHashOf, type Site } from '@marea/schema';
+import { batchRequestId, charsOf, quotaDay, splitBatches, translationCredits } from '@marea/ai';
+import {
+  collectFields,
+  siteSchema,
+  sourceHashOf,
+  type Site,
+  type SourceField,
+} from '@marea/schema';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import { translationRequestId } from '../app/ai/translation.server.ts';
@@ -121,6 +127,29 @@ const publishing = async (id: string, cookie: string, rev: number) => {
 
 const publishedBody = async (response: Response) => response.json<Published>();
 
+const rename = async (id: string, cookie: string) => {
+  const stored = await draftOf(id);
+  const renamed = { ...stored.site, meta: { ...stored.site.meta, title: 'Outra loja' } };
+  expect((await save(id, cookie, renamed, stored.rev)).status).toBe(200);
+  return stored.rev + 1;
+};
+
+const firstBatchId = async (siteId: string, rev: number, fields: SourceField[]) =>
+  batchRequestId(await translationRequestId(siteId, rev), 'fr', 0, splitBatches(fields)[0] ?? []);
+
+const seedCharge = async (requestId: string, credits: number) => {
+  const user = await userId('ana@example.com');
+  const day = quotaDay(Date.now());
+  await DB.batch([
+    DB.prepare(
+      "insert into ai_ledger (user_id, day, request_id, action, credits, created_at) values (?, ?, ?, 'translate', ?, 1)",
+    ).bind(user, day, requestId, credits),
+    DB.prepare(
+      'insert or replace into ai_usage (user_id, day, credits_used) values (?, ?, ?)',
+    ).bind(user, day, credits),
+  ]);
+};
+
 const translateRows = async () =>
   (
     await DB.prepare(
@@ -135,11 +164,9 @@ const fixQuota = async (quota: number, used = 0) => {
     DB.prepare(
       'insert or replace into ai_quota_config (day, pool_credits, active_users, quota_per_user, computed_at) values (?, 2000, 0, ?, 0)',
     ).bind(day, quota),
-    DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, ?)').bind(
-      user,
-      day,
-      used,
-    ),
+    DB.prepare(
+      'insert or replace into ai_usage (user_id, day, credits_used) values (?, ?, ?)',
+    ).bind(user, day, used),
   ]);
 };
 
@@ -168,7 +195,7 @@ describe('publish-time translation', () => {
     expect(page?.translations?.fr?.['meta.title']?.text).toBe(`${site.meta.title} (fr)`);
     expect(await translateRows()).toEqual([
       {
-        request_id: `${await translationRequestId(id, 2)}-fr-0`,
+        request_id: await firstBatchId(id, 2, fields),
         credits: translationCredits(charsOf(fields)),
       },
     ]);
@@ -186,11 +213,9 @@ describe('publish-time translation', () => {
     expect(body.languages?.fr?.state).toBe('public');
     expect(await versionCount()).toBe(1);
 
-    const stored = await draftOf(id);
-    const renamed = { ...stored.site, meta: { ...stored.site.meta, title: 'Outra loja' } };
-    expect((await save(id, cookie, renamed, stored.rev)).status).toBe(200);
+    const next = await rename(id, cookie);
     later();
-    await publishing(id, cookie, stored.rev + 1);
+    await publishing(id, cookie, next);
 
     expect(asked).toHaveLength(2);
     expect(asked[1]).toEqual(['meta.title']);
@@ -224,14 +249,12 @@ describe('publish-time translation', () => {
     translating();
     await publishing(id, cookie, 2);
     expect((await livePage(id))?.translations?.fr).toBeDefined();
-    const stored = await draftOf(id);
-    const renamed = { ...stored.site, meta: { ...stored.site.meta, title: 'Outra loja' } };
-    await save(id, cookie, renamed, stored.rev);
+    const next = await rename(id, cookie);
     later();
     outside.geminiAnswer = null;
     outside.gemini = 'spent';
 
-    const body = await publishedBody(await publishing(id, cookie, stored.rev + 1));
+    const body = await publishedBody(await publishing(id, cookie, next));
 
     expect(body.languages?.fr).toMatchObject({ state: 'offline', reason: 'ai.own_key_exhausted' });
     const page = await livePage(id);
@@ -255,7 +278,7 @@ describe('publish-time translation', () => {
     const { cookie, id, site } = await prepare(longer);
     translating();
     await fixQuota(10, 6);
-    expect(charsOf(collectFields(site, []))).toBeGreaterThan(9000);
+    expect(charsOf(collectFields(site, []))).toBeGreaterThan(8000);
 
     const body = await publishedBody(await publishing(id, cookie, 2));
 
@@ -339,24 +362,66 @@ describe('publish-time translation', () => {
     translating();
     const fields = collectFields(site, []);
     const credits = translationCredits(charsOf(fields));
-    const user = await userId('ana@example.com');
-    const day = quotaDay(Date.now());
-    await DB.batch([
-      DB.prepare(
-        "insert into ai_ledger (user_id, day, request_id, action, credits, created_at) values (?, ?, ?, 'translate', ?, 1)",
-      ).bind(user, day, `${await translationRequestId(id, 2)}-fr-0`, credits),
-      DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, ?)').bind(
-        user,
-        day,
-        credits,
-      ),
-    ]);
+    await seedCharge(await firstBatchId(id, 2, fields), credits);
 
     const body = await publishedBody(await publishing(id, cookie, 2));
 
     expect(body.languages?.fr?.state).toBe('public');
     expect(await creditsUsed()).toBe(credits);
     expect(await translateRows()).toHaveLength(1);
+  });
+
+  it('discards the batch when the same request id was charged with other credits', async () => {
+    const { cookie, id, site } = await prepare();
+    translating();
+    const fields = collectFields(site, []);
+    const credits = translationCredits(charsOf(fields)) + 1;
+    await seedCharge(await firstBatchId(id, 2, fields), credits);
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    expect(body.languages?.fr).toMatchObject({ state: 'pending', reason: 'error.unexpected' });
+    expect(await creditsUsed()).toBe(credits);
+    expect(await translateRows()).toHaveLength(1);
+    expect((await draftOf(id)).site.translations).toBeUndefined();
+  });
+
+  it('keeps a language offline on the next publish while it is still incomplete', async () => {
+    const { cookie, id } = await prepare();
+    await connectKey(cookie);
+    translating();
+    await publishing(id, cookie, 2);
+    const next = await rename(id, cookie);
+    later();
+    outside.geminiAnswer = null;
+    outside.gemini = 'spent';
+    const first = await publishedBody(await publishing(id, cookie, next));
+    later();
+
+    const second = await publishedBody(await publishing(id, cookie, next));
+
+    expect(first.languages?.fr?.state).toBe('offline');
+    expect(second.languages?.fr).toMatchObject({
+      state: 'offline',
+      reason: 'ai.own_key_exhausted',
+    });
+    expect((await livePage(id))?.translations).toBeUndefined();
+  });
+
+  it('refuses a publish inside the cooldown before it asks the model or spends credits', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await publishing(id, cookie, 2);
+    const spent = await creditsUsed();
+    const next = await rename(id, cookie);
+    const calls = asked.length;
+
+    const response = await publishing(id, cookie, next);
+
+    expect(response.status).toBe(429);
+    expect(await errorOf(response)).toBe('publish.too_soon');
+    expect(asked).toHaveLength(calls);
+    expect(await creditsUsed()).toBe(spent);
   });
 
   it('uses the own key and charges no shared credits', async () => {
@@ -469,15 +534,59 @@ describe('translation size cap', () => {
       ]),
     );
 
-  it('does not count translations in the site cap but has a cap of its own', async () => {
+  const grow = (site: Site): Site => {
+    const template = site.sections.find((section) => section.type === 'benefits');
+    if (!template) throw new Error('no benefits section');
+    const clones = Array.from({ length: 8 }, (_, index) => ({
+      ...template,
+      id: `bigsection${String(index)}0`,
+      items: Array.from({ length: 10 }, (_item, step) => ({
+        id: `bigitem${String(index)}${String(step).padStart(2, '0')}x`,
+        title: `Beneficio ${String(step)}`,
+        text: LONG,
+      })),
+    }));
+    return siteSchema.parse({
+      ...site,
+      sections: [...site.sections, ...clones],
+      apps: {
+        translation: {
+          enabled: true,
+          config: { languages: ['fr', 'de'], switcher: 'top', doNotTranslate: [] },
+        },
+      },
+    });
+  };
+
+  it('saves translations inside their cap and refuses more', async () => {
     const { cookie, id, site } = await prepare();
-    const big = (count: number, length: number) =>
-      siteSchema.parse({ ...site, translations: { fr: entries(count, length) } });
+    const big = (count: number) =>
+      siteSchema.parse({ ...site, translations: { fr: entries(count, 2000) } });
 
-    expect((await save(id, cookie, big(400, 1000), 2)).status).toBe(200);
+    expect((await save(id, cookie, big(60), 2)).status).toBe(200);
 
-    const refused = await save(id, cookie, big(800, 2000), 3);
+    const refused = await save(id, cookie, big(90), 3);
     expect(refused.status).toBe(413);
     expect(await errorOf(refused)).toBe('draft.too_large');
+  });
+
+  it('does not send the language that would not fit and translates the others', async () => {
+    const { cookie, id, site } = await prepare(grow);
+    await fixQuota(100);
+    translating();
+    const fields = collectFields(site, []);
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    expect(body.languages?.fr?.state).toBe('public');
+    expect(body.languages?.de).toMatchObject({
+      state: 'pending',
+      reason: 'draft.too_large',
+      done: 0,
+    });
+    expect(asked).toHaveLength(splitBatches(fields).length);
+    const stored = (await draftOf(id)).site.translations;
+    expect(Object.keys(stored ?? {})).toEqual(['fr']);
+    expect(await creditsUsed()).toBe(translationCredits(charsOf(fields)));
   });
 });

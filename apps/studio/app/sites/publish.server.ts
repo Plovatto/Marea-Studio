@@ -23,7 +23,7 @@ import type { Publication } from '../features/editor/index.ts';
 import { contextFor } from './context.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
-import { translateForPublish } from './translate.server.ts';
+import { languageMetadata, translateForPublish, type TranslationStep } from './translate.server.ts';
 
 const KEPT_VERSIONS = 20;
 const MAX_PUBLISH_BYTES = 100;
@@ -60,9 +60,19 @@ async function removeOldVersion(siteId: string, version: number) {
   }
 }
 
-async function upload(siteId: string, version: number, json: string) {
+const storeOptions = (languages: TranslationStep['languages']) => ({
+  httpMetadata: { contentType: 'application/json' },
+  customMetadata: languageMetadata(languages),
+});
+
+async function upload(
+  siteId: string,
+  version: number,
+  json: string,
+  languages: TranslationStep['languages'],
+) {
   const { BUCKET } = appEnv();
-  const options = { httpMetadata: { contentType: 'application/json' } };
+  const options = storeOptions(languages);
   await BUCKET.put(versionKey(siteId, version), json, options);
   await BUCKET.put(publishedKey(siteId), json, options);
 }
@@ -85,15 +95,14 @@ async function publish(context: Context, siteId: string, rev: number) {
   const hash = await sha256Hex(step.published === step.site ? json : JSON.stringify(step.site));
   const live = await findLiveVersion(context, siteId);
   if (live?.contentHash === hash) {
-    const options = { httpMetadata: { contentType: 'application/json' } };
     const { BUCKET } = appEnv();
     if (!(await BUCKET.head(publishedKey(siteId)))) {
-      await BUCKET.put(publishedKey(siteId), json, options);
+      await BUCKET.put(publishedKey(siteId), json, storeOptions(step.languages));
       await discardWhenGone([publishedKey(siteId)], () => stillLive(context, siteId));
     }
   } else {
     const { version } = await reserveVersion(context, siteId, step.rev, hash);
-    await upload(siteId, version, json);
+    await upload(siteId, version, json, step.languages);
     const keys = [versionKey(siteId, version), publishedKey(siteId)];
     await discardWhenGone(keys, () => markVersionLive(context, siteId, version));
     await removeOldVersion(siteId, version);

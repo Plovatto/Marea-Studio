@@ -4,9 +4,11 @@ import { migrate } from '../migrations/index.ts';
 import {
   acceptAnswer,
   collectFields,
-  contentBytes,
+  fitLanguages,
   fitsLimits,
+  jsonBytes,
   LIMITS,
+  mergeTranslations,
   planTranslation,
   progressOf,
   siteSchema,
@@ -336,24 +338,34 @@ describe('size limits', () => {
       ]),
     );
 
-  it('measures the site without its translations', () => {
+  it('counts the translations inside the one draft row', () => {
     const translated = { ...site, translations: { en: entries(3, 100) } };
-    expect(contentBytes(translated)).toBe(contentBytes(site));
     expect(translationBytes(translated)).toBeGreaterThan(300);
     expect(translationBytes(site)).toBe(0);
+    expect(fitsLimits(translated)).toBe(true);
   });
 
-  it('accepts a large translation store that would not fit the site cap', () => {
-    const translated = { ...site, translations: { en: entries(400, 1000) } };
-    expect(translationBytes(translated)).toBeGreaterThan(LIMITS.siteBytes);
+  it('accepts translations inside their cap and inside the row', () => {
+    const translated = { ...site, translations: { en: entries(100, 1000) } };
     expect(fitsLimits(translated)).toBe(true);
     expect(migrate(translated).translations?.en).toBeDefined();
   });
 
   it('refuses translations above their own cap', () => {
-    const translated = { ...site, translations: { en: entries(800, LIMITS.translationText) } };
+    const translated = { ...site, translations: { en: entries(100, LIMITS.translationText) } };
     expect(translationBytes(translated)).toBeGreaterThan(LIMITS.translationBytes);
+    expect(jsonBytes(translated)).toBeLessThan(LIMITS.siteBytes);
     expect(fitsLimits(translated)).toBe(false);
+    expect(() => migrate(translated)).toThrow('TOO_LARGE');
+  });
+
+  it('refuses a site whose translations push the row past the row cap', () => {
+    const translated = {
+      ...site,
+      translations: { en: entries(120, 1900), es: entries(120, 1900) },
+    };
+    expect(translationBytes(translated)).toBeGreaterThan(LIMITS.translationBytes);
+    expect(jsonBytes(translated)).toBeGreaterThan(LIMITS.siteBytes);
     expect(() => migrate(translated)).toThrow('TOO_LARGE');
   });
 
@@ -362,5 +374,86 @@ describe('size limits', () => {
     expect(fitsLimits(padded)).toBe(false);
     const huge = { ...site, pad: 'a'.repeat(LIMITS.siteBytes + LIMITS.translationBytes) };
     expect(() => migrate(huge)).toThrow('TOO_LARGE');
+  });
+});
+
+describe('merge into the draft', () => {
+  const stored = { en: { 'meta.title': entry('Old', 'Older title', 'translated') } };
+  const seeded = siteSchema.parse({ ...site, translations: stored });
+  const huge = (text: string) => ({ 'meta.title': entry(text, site.meta.title, 'translated') });
+
+  it('keeps each language that fits and leaves the one that overflows with its old entries', () => {
+    const merged = mergeTranslations(seeded, {
+      en: huge('a'.repeat(LIMITS.translationBytes)),
+      es: huge('Hola'),
+    });
+
+    expect(merged.skipped).toEqual(['en']);
+    expect(merged.site.translations?.en).toEqual(stored.en);
+    expect(merged.site.translations?.es?.['meta.title']?.text).toBe('Hola');
+    expect(fitsLimits(merged.site)).toBe(true);
+  });
+
+  it('merges every language when all of them fit', () => {
+    const merged = mergeTranslations(seeded, { en: huge('Hi'), es: huge('Hola') });
+
+    expect(merged.skipped).toEqual([]);
+    expect(merged.site.translations?.en?.['meta.title']?.text).toBe('Hi');
+  });
+
+  it('does nothing when the app is off', () => {
+    const off = { ...site, apps: {} };
+    expect(mergeTranslations(off, { en: huge('Hi') })).toEqual({ site: off, skipped: [] });
+  });
+
+  it('puts translations before the custom styles, as the schema does', () => {
+    const merged = mergeTranslations(site, { en: huge('Hi') });
+    const keys = Object.keys(merged.site);
+    expect(keys.indexOf('translations')).toBe(keys.indexOf('customStyles') - 1);
+    expect(JSON.stringify(siteSchema.parse(merged.site))).toBe(JSON.stringify(merged.site));
+  });
+});
+
+describe('fitting languages before they are sent', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => field(`f${String(index)}`, 'a'.repeat(2000)));
+
+  it('refuses every language when the site has more fields than the store allows', () => {
+    const jobs = [{ language: 'en' as const, fields: many(1) }];
+    expect(fitLanguages(site, jobs, LIMITS.translationFields + 1)).toEqual({
+      fit: [],
+      tooLarge: ['en'],
+    });
+  });
+
+  it('keeps the languages that fit together and drops the one that would overflow', () => {
+    const jobs = [
+      { language: 'en' as const, fields: many(30) },
+      { language: 'es' as const, fields: many(30) },
+    ];
+    const { fit, tooLarge } = fitLanguages(site, jobs, 60);
+    expect(fit.map((job) => job.language)).toEqual(['en']);
+    expect(tooLarge).toEqual(['es']);
+  });
+
+  it('estimates wide scripts as larger', () => {
+    const jobs = [{ language: 'ja' as const, fields: many(30) }];
+    expect(fitLanguages(site, jobs, 30).tooLarge).toEqual(['ja']);
+    expect(
+      fitLanguages(site, [{ language: 'en' as const, fields: many(30) }], 30).tooLarge,
+    ).toEqual([]);
+  });
+
+  it('counts a text it replaces only once', () => {
+    const replaced = siteSchema.parse({
+      ...site,
+      translations: {
+        en: Object.fromEntries(
+          many(30).map((item) => [item.id, entry(item.text, item.text, 'translated')]),
+        ),
+      },
+    });
+    const jobs = [{ language: 'en' as const, fields: many(30) }];
+    expect(fitLanguages(replaced, jobs, 30).tooLarge).toEqual([]);
   });
 });

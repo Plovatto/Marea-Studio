@@ -15,7 +15,7 @@ import {
 } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
 
-export const MAX_BODY_BYTES = LIMITS.siteBytes + LIMITS.translationBytes + 1024;
+export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
 
 const body = z.strictObject({ rev: revSchema, site: siteSchema });
 

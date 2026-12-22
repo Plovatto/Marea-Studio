@@ -51,6 +51,7 @@ export const ERROR_CODES = [
   'subscribe.duplicate',
   'translation.output_invalid',
   'translation.language_incomplete',
+  'translation.batch_limit',
   'subscribe.rejected',
   'panel.state_invalid',
   'ai.blocked',

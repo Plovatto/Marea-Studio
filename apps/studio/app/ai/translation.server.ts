@@ -41,7 +41,6 @@ async function creditMeter(context: Context): Promise<CreditMeter> {
         remaining = spent.quota - spent.used;
         return true;
       } catch (error) {
-        if (error instanceof DbError && error.code === 'CONFLICT') return true;
         if (!(error instanceof DbError && error.code === 'AI_QUOTA_REACHED')) throw error;
         remaining = 0;
         return false;

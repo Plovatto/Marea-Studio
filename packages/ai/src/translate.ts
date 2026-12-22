@@ -1,17 +1,22 @@
-import { acceptAnswer, type Entries, type Site, type SourceField } from '@marea/schema';
+import {
+  acceptAnswer,
+  sourceHashOf,
+  type Entries,
+  type Language,
+  type SourceField,
+} from '@marea/schema';
 import { runChain, type ChainResult } from './chain.ts';
 import { TRANSLATION_CREDITS, translationCredits } from './credits.ts';
 import { modelText } from './model-text.ts';
-import type { ModelCaller, ModelRequest, Part } from './model.ts';
+import { failure, type ModelCaller, type ModelRequest, type Part } from './model.ts';
 import type { ExhaustionStore } from './store.ts';
-
-export type Language = Site['i18n']['main'];
 
 export type TranslateError =
   | Extract<ChainResult, { ok: false }>['error']
   | 'ai.quota_reached'
   | 'ai.own_key_exhausted'
-  | 'translation.output_invalid';
+  | 'translation.output_invalid'
+  | 'translation.batch_limit';
 
 const TRANSLATE_SYSTEM = [
   'You translate the texts of a landing page.',
@@ -40,6 +45,7 @@ export interface TranslateOptions {
   call: ModelCaller;
   store: ExhaustionStore;
   credits: CreditMeter;
+  maxCalls?: number | undefined;
   signal?: AbortSignal | undefined;
 }
 
@@ -51,6 +57,16 @@ export interface LanguageResult {
 
 export const charsOf = (fields: readonly SourceField[]) =>
   fields.reduce((total, field) => total + field.text.length, 0);
+
+export function batchRequestId(
+  requestId: string,
+  language: Language,
+  index: number,
+  batch: readonly SourceField[],
+) {
+  const content = batch.map((field) => `${field.id}:${sourceHashOf(field.text)}`).join('|');
+  return `${requestId}-${language}-${String(index)}-${sourceHashOf(content)}`;
+}
 
 export function splitBatches(
   fields: readonly SourceField[],
@@ -101,40 +117,59 @@ function requestFor(
   };
 }
 
+interface CallBudget {
+  used: number;
+  max: number;
+}
+
+const plannedCredits = (batches: readonly (readonly SourceField[])[]) => {
+  let chars = 0;
+  return batches.map((batch) => {
+    const before = translationCredits(chars);
+    chars += charsOf(batch);
+    return translationCredits(chars) - before;
+  });
+};
+
 async function translateLanguage(
   job: LanguageJob,
   options: TranslateOptions,
+  budget: CallBudget,
+  call: ModelCaller,
 ): Promise<LanguageResult> {
   const accepted: Entries = {};
   let error: TranslateError | undefined;
-  let paid = 0;
+  const batches = splitBatches(job.fields);
+  const planned = plannedCredits(batches);
   try {
-    for (const [index, batch] of splitBatches(job.fields).entries()) {
-      if (!options.credits.afford(translationCredits(charsOf(batch)))) {
+    for (const [index, batch] of batches.entries()) {
+      const credits = planned[index] ?? 0;
+      if (budget.used >= budget.max) {
+        error = 'translation.batch_limit';
+        break;
+      }
+      if (!options.credits.afford(credits)) {
         error = 'ai.quota_reached';
         break;
       }
       const answer = await runChain(
-        { kind: 'translate', call: options.call, store: options.store, signal: options.signal },
+        { kind: 'translate', call, store: options.store, signal: options.signal },
         requestFor(batch, job.language, options),
       );
       if (!answer.ok) {
-        error = answer.error;
+        error = budget.used >= budget.max ? 'translation.batch_limit' : answer.error;
         break;
       }
       const verdict = acceptAnswer(batch, textOf(answer.parts), options.terms);
-      const gained = charsOf(batch.filter((field) => verdict?.accepted[field.id] !== undefined));
-      if (verdict === undefined || gained === 0) {
+      if (verdict === undefined || Object.keys(verdict.accepted).length === 0) {
         error = 'translation.output_invalid';
         continue;
       }
-      const credits = translationCredits(paid + gained) - translationCredits(paid);
-      const requestId = `${options.requestId}-${job.language}-${String(index)}`;
+      const requestId = batchRequestId(options.requestId, job.language, index, batch);
       if (credits > 0 && !(await options.credits.charge(requestId, credits))) {
         error = 'ai.quota_reached';
         break;
       }
-      paid += gained;
       Object.assign(accepted, verdict.accepted);
       if (verdict.rejected.length > 0) error = 'translation.output_invalid';
     }
@@ -144,5 +179,12 @@ async function translateLanguage(
   return { language: job.language, accepted, error };
 }
 
-export const translateLanguages = (jobs: readonly LanguageJob[], options: TranslateOptions) =>
-  Promise.all(jobs.map((job) => translateLanguage(job, options)));
+export function translateLanguages(jobs: readonly LanguageJob[], options: TranslateOptions) {
+  const budget: CallBudget = { used: 0, max: options.maxCalls ?? TRANSLATION_CREDITS.maxCalls };
+  const call: ModelCaller = (model, request, signal) => {
+    if (budget.used >= budget.max) return Promise.resolve(failure('unavailable'));
+    budget.used += 1;
+    return options.call(model, request, signal);
+  };
+  return Promise.all(jobs.map((job) => translateLanguage(job, options, budget, call)));
+}

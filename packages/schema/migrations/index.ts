@@ -1,5 +1,6 @@
 import { LIMITS } from '../src/limits.ts';
-import { fitsLimits } from '../src/size.ts';
+import { isRecord } from '../src/fields.ts';
+import { translationBytes } from '../src/size.ts';
 import { siteSchema, type Site } from '../src/site.ts';
 
 export type SiteErrorCode = 'TOO_LARGE' | 'UNSUPPORTED_VERSION' | 'INVALID';
@@ -25,12 +26,9 @@ function serialize(input: unknown): string {
   return text;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
 function fitsSize(input: unknown, text: string) {
-  if (new TextEncoder().encode(text).byteLength <= LIMITS.siteBytes) return true;
-  return isRecord(input) && fitsLimits(input);
+  if (new TextEncoder().encode(text).byteLength > LIMITS.siteBytes) return false;
+  return !isRecord(input) || translationBytes(input) <= LIMITS.translationBytes;
 }
 
 export function migrate(input: unknown): Site {

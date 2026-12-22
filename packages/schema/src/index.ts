@@ -37,9 +37,6 @@ export {
 } from './apps.ts';
 export {
   fieldId as translationFieldIdSchema,
-  LANGUAGE_STATES,
-  languageStatus as languageStatusSchema,
-  languageStatuses as languageStatusesSchema,
   misplacedTranslations,
   sourceHash as translationSourceHashSchema,
   TRANSLATION_STATUSES,
@@ -68,7 +65,15 @@ export {
   type Entries,
   type TranslationPlan,
 } from './translation-sync.ts';
-export { contentBytes, fitsLimits, jsonBytes, translationBytes } from './size.ts';
+export { fitsLimits, jsonBytes, translationBytes } from './size.ts';
+export {
+  fitLanguages,
+  mergeTranslations,
+  withTranslations,
+  type Accepted,
+  type FitJob,
+  type Language,
+} from './translation-merge.ts';
 export {
   animationValue as animationValueSchema,
   ANIMATION_PARTS,

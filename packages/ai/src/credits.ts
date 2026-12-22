@@ -13,13 +13,14 @@ export const CREDIT_WEIGHTS: Record<CreditAction, number> = {
 
 export const creditsFor = (action: CreditAction): number => CREDIT_WEIGHTS[action];
 
-export const LEDGER_ACTIONS = [...ACTIONS, 'translate'] as const;
+const LEDGER_ACTIONS = [...ACTIONS, 'translate'] as const;
 
 export type LedgerAction = (typeof LEDGER_ACTIONS)[number];
 
 export const TRANSLATION_CREDITS = {
   charsPerCredit: 2000,
   batchChars: 6000,
+  maxCalls: 30,
 } as const;
 
 export const translationCredits = (chars: number): number =>

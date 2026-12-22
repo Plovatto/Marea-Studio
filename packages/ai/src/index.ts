@@ -14,7 +14,6 @@ export {
   creditsFor,
   dailyQuota,
   DEFAULT_POOL_CREDITS,
-  LEDGER_ACTIONS,
   QUOTA_MAXIMUM,
   QUOTA_MINIMUM,
   REFUNDS_PER_DAY,
@@ -53,11 +52,11 @@ export type {
 export { MODEL_CHAINS, type ModelId, type TaskKind } from './models.ts';
 export { nextQuotaReset, previousQuotaDay, quotaDay } from './reset.ts';
 export {
+  batchRequestId,
   charsOf,
   splitBatches,
   translateLanguages,
   type CreditMeter,
-  type Language,
   type LanguageJob,
   type LanguageResult,
   type TranslateError,
