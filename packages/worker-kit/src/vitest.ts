@@ -11,4 +11,4 @@ export function workerTestConfig(
 }
 
 export const d1TestMigrations = () =>
-  readD1Migrations(fileURLToPath(new URL('../../db/migrations', import.meta.url)));
+  readD1Migrations(fileURLToPath(new URL('../../db/migrations', import.meta.url).href));
