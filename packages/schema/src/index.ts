@@ -19,6 +19,7 @@ export {
   BILLING_CYCLES,
   CHARGE_MOVES,
   CHARGE_STATUSES,
+  HOSTED_APP_IDS,
   planFitsApp,
   plansConfig as plansConfigSchema,
   SUBSCRIBER_MOVES,
@@ -28,11 +29,24 @@ export {
   type AppId,
   type Apps,
   type ChargeStatus,
+  type HostedAppId,
   type PlansConfig,
   type SubscriberStatus,
   type SubscriptionCycle,
   yearlyAmountMinor,
 } from './apps.ts';
+export {
+  fieldId as translationFieldIdSchema,
+  misplacedTranslations,
+  sourceHash as translationSourceHashSchema,
+  TRANSLATION_STATUSES,
+  TRANSLATION_SWITCHERS,
+  translationConfig as translationConfigSchema,
+  type TranslationConfig,
+  type TranslationEntry,
+  type Translations,
+  type TranslationStatus,
+} from './translation.ts';
 export {
   animationValue as animationValueSchema,
   ANIMATION_PARTS,

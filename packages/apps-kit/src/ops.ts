@@ -3,6 +3,8 @@ import {
   LIMITS,
   plansConfigSchema,
   type AppId,
+  type HostedAppId,
+  HOSTED_APP_IDS,
   type PlansConfig,
   type Site,
 } from '@marea/schema';
@@ -10,7 +12,7 @@ import { APPS } from './registry.ts';
 
 type Section = Site['sections'][number];
 
-export function enableApp(site: Site, app: AppId, section: Section): Site {
+export function enableApp(site: Site, app: HostedAppId, section: Section): Site {
   const current = site.apps[app];
   if (current?.enabled) return site;
   if (current) return { ...site, apps: { ...site.apps, [app]: { ...current, enabled: true } } };
@@ -39,8 +41,11 @@ export function disableApp(site: Site, app: AppId): Site {
 
 export function releaseAppSection(site: Site, sectionId: string): Site {
   if (appSectionIds(site.apps).every((id) => id !== sectionId)) return site;
+  const released: string[] = HOSTED_APP_IDS.filter(
+    (app) => site.apps[app]?.config.sectionId === sectionId,
+  );
   const apps = Object.fromEntries(
-    Object.entries(site.apps).filter(([, entry]) => entry?.config.sectionId !== sectionId),
+    Object.entries(site.apps).filter(([app]) => !released.includes(app)),
   );
   return { ...site, apps };
 }

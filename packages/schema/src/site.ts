@@ -4,6 +4,7 @@ import { apps, missingAppSections } from './apps.ts';
 import { customStyles, missingStyles } from './custom-style.ts';
 import { imageKey, line, uniqueIds } from './fields.ts';
 import { i18n } from './i18n.ts';
+import { misplacedTranslations, translations } from './translation.ts';
 import { LIMITS } from './limits.ts';
 import { nav } from './nav.ts';
 import { sectionSchema } from './section.ts';
@@ -72,6 +73,7 @@ export const siteSchema = z
     ),
     apps,
     i18n,
+    translations: translations.optional(),
     customStyles,
   })
   .superRefine((site, context) => {
@@ -84,6 +86,13 @@ export const siteSchema = z
     for (const path of missingAppSections(site)) {
       context.addIssue({ code: 'custom', path, message: 'points to a missing section' });
     }
+    for (const path of misplacedTranslations(site)) {
+      context.addIssue({
+        code: 'custom',
+        path,
+        message: 'is not a language of the translation app',
+      });
+    }
   });
 
 export type Site = z.infer<typeof siteSchema>;
@@ -93,7 +102,8 @@ export const siteRulesHold = (site: Site) =>
   SECTION_RULES.every(([rule]) => rule(site.sections)) &&
   missingTargets(site).length === 0 &&
   missingStyles(site).length === 0 &&
-  missingAppSections(site).length === 0;
+  missingAppSections(site).length === 0 &&
+  misplacedTranslations(site).length === 0;
 
 export const hasVisibleSection = (site: Site) => site.sections.some((section) => !section.hidden);
 

@@ -2,12 +2,20 @@ import { z } from 'zod';
 import { id } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import type { sectionSchema } from './section.ts';
+import { translationConfig } from './translation.ts';
 
-export const APP_IDS = ['plans'] as const;
+export const HOSTED_APP_IDS = ['plans'] as const;
+
+export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
+
+export const APP_IDS = [...HOSTED_APP_IDS, 'translation'] as const;
 
 export type AppId = (typeof APP_IDS)[number];
 
-export const APP_SECTION_TYPES = { plans: 'pricing' } as const satisfies Record<AppId, string>;
+export const APP_SECTION_TYPES = { plans: 'pricing' } as const satisfies Record<
+  HostedAppId,
+  string
+>;
 
 export const BILLING_CYCLES = ['mensal', 'anual', 'ambos'] as const;
 
@@ -47,6 +55,7 @@ const entry = <C extends z.ZodType>(config: C) => z.strictObject({ enabled: z.bo
 
 export const apps = z.strictObject({
   plans: entry(plansConfig).optional(),
+  translation: entry(translationConfig).optional(),
 });
 
 export type Apps = z.infer<typeof apps>;
@@ -57,7 +66,7 @@ interface Hosted {
 }
 
 export const missingAppSections = (site: Hosted): (string | number)[][] =>
-  APP_IDS.flatMap((app) => {
+  HOSTED_APP_IDS.flatMap((app) => {
     const config = site.apps[app]?.config;
     if (config === undefined) return [];
     const section = site.sections.find((candidate) => candidate.id === config.sectionId);
@@ -110,4 +119,4 @@ export const SUBSCRIBER_STATUS_OF_CHARGE = {
 } as const satisfies Partial<Record<ChargeStatus, SubscriberStatus>>;
 
 export const appSectionIds = (apps: Apps): string[] =>
-  APP_IDS.flatMap((app) => apps[app]?.config.sectionId ?? []);
+  HOSTED_APP_IDS.flatMap((app) => apps[app]?.config.sectionId ?? []);

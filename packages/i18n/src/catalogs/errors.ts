@@ -45,6 +45,9 @@ export const errors = defineCatalog({
         'Este convite não é válido, expirou ou foi feito para outro e-mail.',
       'subscribe.unavailable': 'Este site não está aceitando assinaturas agora.',
       'subscribe.duplicate': 'Já existe uma assinatura ativa com este e-mail.',
+      'translation.output_invalid': 'A tradução desse campo veio inválida e ficou pendente.',
+      'translation.language_incomplete':
+        'O idioma só fica público quando todos os campos estão traduzidos.',
       'panel.state_invalid': 'Esta ação não é possível no estado atual. Atualize a página.',
       'subscribe.rejected': 'O Asaas recusou os dados. Confira o CPF ou CNPJ e tente de novo.',
       'ai.unavailable':
@@ -128,6 +131,10 @@ export const errors = defineCatalog({
         'This invitation is not valid, has expired or was made for another e-mail.',
       'subscribe.unavailable': 'This site is not taking subscriptions right now.',
       'subscribe.duplicate': 'There is already an active subscription with this e-mail.',
+      'translation.output_invalid':
+        'The translation of this field came back invalid and stays pending.',
+      'translation.language_incomplete':
+        'A language goes public only when every field is translated.',
       'panel.state_invalid': 'This action is not possible in the current state. Reload the page.',
       'subscribe.rejected': 'Asaas refused the details. Check the CPF or CNPJ and try again.',
       'ai.unavailable':
@@ -212,6 +219,10 @@ export const errors = defineCatalog({
       'team.invitation_invalid': 'Esta invitación no es válida, caducó o es para otro correo.',
       'subscribe.unavailable': 'Este sitio no acepta suscripciones ahora.',
       'subscribe.duplicate': 'Ya existe una suscripción activa con este correo.',
+      'translation.output_invalid':
+        'La traducción de este campo llegó no válida y queda pendiente.',
+      'translation.language_incomplete':
+        'Un idioma solo se publica cuando todos los campos están traducidos.',
       'panel.state_invalid': 'Esta acción no es posible en el estado actual. Recarga la página.',
       'subscribe.rejected': 'Asaas rechazó los datos. Revisa el CPF o CNPJ e inténtalo de nuevo.',
       'ai.unavailable':
@@ -298,6 +309,9 @@ export const errors = defineCatalog({
         "Cette invitation n'est pas valide, a expiré ou est destinée à un autre e-mail.",
       'subscribe.unavailable': 'Ce site n’accepte pas d’abonnements pour le moment.',
       'subscribe.duplicate': 'Un abonnement actif existe déjà avec cet e-mail.',
+      'translation.output_invalid': 'La traduction de ce champ est invalide et reste en attente.',
+      'translation.language_incomplete':
+        "Une langue n'est publique que lorsque tous les champs sont traduits.",
       'panel.state_invalid':
         "Cette action n'est pas possible dans l'état actuel. Rechargez la page.",
       'subscribe.rejected': 'Asaas a refusé les données. Vérifiez le CPF ou le CNPJ et réessayez.',
@@ -398,6 +412,10 @@ export const errors = defineCatalog({
         'Diese Einladung ist ungültig, abgelaufen oder für eine andere E-Mail-Adresse.',
       'subscribe.unavailable': 'Diese Seite nimmt gerade keine Abos an.',
       'subscribe.duplicate': 'Mit dieser E-Mail gibt es bereits ein aktives Abo.',
+      'translation.output_invalid':
+        'Die Übersetzung dieses Felds war ungültig und bleibt ausstehend.',
+      'translation.language_incomplete':
+        'Eine Sprache wird erst öffentlich, wenn alle Felder übersetzt sind.',
       'panel.state_invalid':
         'Diese Aktion ist im aktuellen Zustand nicht möglich. Lade die Seite neu.',
       'subscribe.rejected':
@@ -496,6 +514,10 @@ export const errors = defineCatalog({
       'team.invitation_invalid': "Questo invito non è valido, è scaduto o è per un'altra e-mail.",
       'subscribe.unavailable': 'Questo sito non accetta abbonamenti in questo momento.',
       'subscribe.duplicate': 'Esiste già un abbonamento attivo con questa e-mail.',
+      'translation.output_invalid':
+        'La traduzione di questo campo non è valida e resta in sospeso.',
+      'translation.language_incomplete':
+        'Una lingua diventa pubblica solo quando tutti i campi sono tradotti.',
       'panel.state_invalid':
         'Questa azione non è possibile nello stato attuale. Ricarica la pagina.',
       'subscribe.rejected': 'Asaas ha rifiutato i dati. Controlla il CPF o il CNPJ e riprova.',
@@ -594,6 +616,10 @@ export const errors = defineCatalog({
         'Deze uitnodiging is ongeldig, verlopen of bedoeld voor een ander e-mailadres.',
       'subscribe.unavailable': 'Deze site neemt nu geen abonnementen aan.',
       'subscribe.duplicate': 'Er is al een actief abonnement met dit e-mailadres.',
+      'translation.output_invalid':
+        'De vertaling van dit veld was ongeldig en blijft in behandeling.',
+      'translation.language_incomplete':
+        'Een taal wordt pas openbaar als alle velden vertaald zijn.',
       'panel.state_invalid':
         'Deze actie is in de huidige status niet mogelijk. Laad de pagina opnieuw.',
       'subscribe.rejected':
@@ -687,6 +713,10 @@ export const errors = defineCatalog({
         'To zaproszenie jest nieprawidłowe, wygasło lub dotyczy innego adresu e-mail.',
       'subscribe.unavailable': 'Ta strona nie przyjmuje teraz subskrypcji.',
       'subscribe.duplicate': 'Istnieje już aktywna subskrypcja z tym adresem e-mail.',
+      'translation.output_invalid':
+        'Tłumaczenie tego pola jest nieprawidłowe i czeka na ponowienie.',
+      'translation.language_incomplete':
+        'Język staje się publiczny dopiero, gdy wszystkie pola są przetłumaczone.',
       'panel.state_invalid': 'Ta czynność nie jest możliwa w obecnym stanie. Odśwież stronę.',
       'subscribe.rejected': 'Asaas odrzucił dane. Sprawdź CPF lub CNPJ i spróbuj ponownie.',
       'ai.unavailable':
@@ -773,6 +803,8 @@ export const errors = defineCatalog({
         'Bu davet geçersiz, süresi dolmuş veya başka bir e-posta için hazırlanmış.',
       'subscribe.unavailable': 'Bu site şu anda abonelik kabul etmiyor.',
       'subscribe.duplicate': 'Bu e-posta ile zaten etkin bir abonelik var.',
+      'translation.output_invalid': 'Bu alanın çevirisi geçersiz geldi ve beklemede kalıyor.',
+      'translation.language_incomplete': 'Bir dil yalnızca tüm alanlar çevrildiğinde yayımlanır.',
       'panel.state_invalid': 'Bu işlem mevcut durumda mümkün değil. Sayfayı yenileyin.',
       'subscribe.rejected':
         'Asaas bilgileri reddetti. CPF veya CNPJ numarasını kontrol edip tekrar dene.',
@@ -864,6 +896,8 @@ export const errors = defineCatalog({
       'team.invitation_invalid': 'この招待は無効、期限切れ、または別のメールアドレス宛てです。',
       'subscribe.unavailable': 'このサイトは現在、定期購読を受け付けていません。',
       'subscribe.duplicate': 'このメールアドレスで有効な定期購読がすでにあります。',
+      'translation.output_invalid': 'このフィールドの翻訳が無効だったため、保留のままです。',
+      'translation.language_incomplete': 'すべてのフィールドが翻訳された言語だけが公開されます。',
       'panel.state_invalid': '現在の状態ではこの操作はできません。ページを再読み込みしてください。',
       'subscribe.rejected':
         'Asaasが情報を受け付けませんでした。CPFまたはCNPJを確認して、もう一度お試しください。',
@@ -950,6 +984,8 @@ export const errors = defineCatalog({
       'team.invitation_invalid': '이 초대는 유효하지 않거나 만료되었거나 다른 이메일용입니다.',
       'subscribe.unavailable': '이 사이트는 지금 구독을 받지 않습니다.',
       'subscribe.duplicate': '이 이메일로 이미 활성 구독이 있습니다.',
+      'translation.output_invalid': '이 필드의 번역이 올바르지 않아 보류 상태로 남습니다.',
+      'translation.language_incomplete': '모든 필드가 번역된 언어만 공개됩니다.',
       'panel.state_invalid': '현재 상태에서는 이 작업을 할 수 없습니다. 페이지를 새로고침하세요.',
       'subscribe.rejected':
         'Asaas가 정보를 거부했습니다. CPF 또는 CNPJ를 확인하고 다시 시도하세요.',
@@ -1032,6 +1068,8 @@ export const errors = defineCatalog({
       'team.invitation_invalid': '此邀请无效、已过期，或是发给其他邮箱的。',
       'subscribe.unavailable': '此网站目前不接受订阅。',
       'subscribe.duplicate': '此邮箱已有一个有效订阅。',
+      'translation.output_invalid': '此字段的翻译无效，仍处于待处理状态。',
+      'translation.language_incomplete': '只有所有字段都已翻译，语言才会公开。',
       'panel.state_invalid': '当前状态下无法执行此操作。请刷新页面。',
       'subscribe.rejected': 'Asaas 拒绝了这些信息。请检查 CPF 或 CNPJ 后重试。',
       'ai.unavailable': 'AI 暂时没有回应。请稍后再试。你可以继续手动编辑。',
