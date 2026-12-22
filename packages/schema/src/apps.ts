@@ -70,5 +70,44 @@ export const planFitsApp = (plan: { price: { type: string }; period: string }): 
 export const yearlyAmountMinor = (monthlyMinor: number, discountPercent: number): number =>
   Math.round((monthlyMinor * 12 * (100 - discountPercent)) / 100);
 
+export const SUBSCRIPTION_CYCLES = ['month', 'year'] as const;
+
+export type SubscriptionCycle = (typeof SUBSCRIPTION_CYCLES)[number];
+
+export const SUBSCRIBER_STATUSES = ['pending', 'trial', 'active', 'past_due', 'canceled'] as const;
+
+export type SubscriberStatus = (typeof SUBSCRIBER_STATUSES)[number];
+
+export const SUBSCRIBER_MOVES = [
+  'pending>active',
+  'pending>past_due',
+  'pending>canceled',
+  'trial>active',
+  'trial>past_due',
+  'trial>canceled',
+  'active>past_due',
+  'active>canceled',
+  'past_due>active',
+  'past_due>canceled',
+] as const satisfies readonly `${SubscriberStatus}>${SubscriberStatus}`[];
+
+export const CHARGE_STATUSES = ['pending', 'paid', 'overdue', 'refunded', 'canceled'] as const;
+
+export type ChargeStatus = (typeof CHARGE_STATUSES)[number];
+
+export const CHARGE_MOVES = [
+  'pending>paid',
+  'pending>overdue',
+  'pending>canceled',
+  'overdue>paid',
+  'overdue>canceled',
+  'paid>refunded',
+] as const satisfies readonly `${ChargeStatus}>${ChargeStatus}`[];
+
+export const SUBSCRIBER_STATUS_OF_CHARGE = {
+  paid: 'active',
+  overdue: 'past_due',
+} as const satisfies Partial<Record<ChargeStatus, SubscriberStatus>>;
+
 export const appSectionIds = (apps: Apps): string[] =>
   APP_IDS.flatMap((app) => apps[app]?.config.sectionId ?? []);

@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { inOwnedSite, type Context } from '../context.ts';
+import { inOwnedSite, type Context, type SiteScope } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
 import { appSecrets } from '../schema/index.ts';
 import { getSite } from './sites.ts';
@@ -54,6 +54,19 @@ export async function readAppSecret(context: Context, siteId: string, appId: str
     })
     .from(appSecrets)
     .where(scoped(context, siteId, appId))
+    .get();
+}
+
+export async function readSiteAppSecret(scope: SiteScope, siteId: string, appId: string) {
+  return scope.db
+    .select({ environment: appSecrets.environment, ciphertext: appSecrets.ciphertext })
+    .from(appSecrets)
+    .where(
+      and(
+        eq(appSecrets.siteId, siteIdSchema.parse(siteId)),
+        eq(appSecrets.appId, appIdSchema.parse(appId)),
+      ),
+    )
     .get();
 }
 

@@ -3,7 +3,7 @@ import { redirect, type ActionFunctionArgs } from 'react-router';
 import { getAuth, RECENT_SECONDS, SIGN_IN_PATH } from './auth.server.ts';
 import { appEnv } from './services.server.ts';
 
-export type Access = 'public' | 'authenticated' | 'recent';
+export type Access = 'public' | 'external' | 'authenticated' | 'recent';
 
 type Args = Pick<ActionFunctionArgs, 'request' | 'context'>;
 type Session = NonNullable<Awaited<ReturnType<ReturnType<typeof getAuth>['api']['getSession']>>>;
@@ -29,12 +29,13 @@ function assertSameOrigin(request: Request) {
 
 export function guarded<A extends Args, R, L extends Access>(
   access: L,
-  handler: (args: A, session: L extends 'public' ? null : Session) => R,
+  handler: (args: A, session: L extends 'public' | 'external' ? null : Session) => R,
 ) {
   const run = async (args: A): Promise<Awaited<R>> => {
-    assertSameOrigin(args.request);
-    const session = access === 'public' ? null : await readSession(args);
-    if (access !== 'public' && !session) throw redirect(SIGN_IN_PATH);
+    if (access !== 'external') assertSameOrigin(args.request);
+    const anonymous = access === 'public' || access === 'external';
+    const session = anonymous ? null : await readSession(args);
+    if (!anonymous && !session) throw redirect(SIGN_IN_PATH);
     if (
       access === 'recent' &&
       session &&
@@ -42,7 +43,7 @@ export function guarded<A extends Args, R, L extends Access>(
     ) {
       throw redirect(`${SIGN_IN_PATH}?reauth=1`);
     }
-    return await handler(args, session as L extends 'public' ? null : Session);
+    return await handler(args, session as L extends 'public' | 'external' ? null : Session);
   };
   return Object.assign(run, { access });
 }

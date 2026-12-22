@@ -88,6 +88,34 @@ function answer(url: URL, body: string, headers: Headers): Response {
   throw new Error(`unexpected request to ${url.hostname}`);
 }
 
+export async function resetTables() {
+  await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
+  await DB.batch(
+    [
+      'charges',
+      'subscribers',
+      'ai_page_runs',
+      'ai_ledger',
+      'ai_user_key',
+      'ai_key_invite',
+      'ai_usage',
+      'ai_quota_config',
+      'app_secrets',
+      'site_slugs',
+      'site_versions',
+      'site_drafts',
+      'sites',
+      'auth_limits',
+      'kv_writes',
+      'deleted_slugs',
+      'verification',
+      'session',
+      'account',
+      'user',
+    ].map((table) => DB.prepare(`delete from ${table}`)),
+  );
+}
+
 export function useApp() {
   beforeEach(async () => {
     outbox.length = 0;
@@ -107,29 +135,7 @@ export function useApp() {
       }
       return answer(new URL(request.url), await request.text(), request.headers);
     });
-    await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
-    await DB.batch(
-      [
-        'ai_page_runs',
-        'ai_ledger',
-        'ai_user_key',
-        'ai_key_invite',
-        'ai_usage',
-        'ai_quota_config',
-        'app_secrets',
-        'site_slugs',
-        'site_versions',
-        'site_drafts',
-        'sites',
-        'auth_limits',
-        'kv_writes',
-        'deleted_slugs',
-        'verification',
-        'session',
-        'account',
-        'user',
-      ].map((table) => DB.prepare(`delete from ${table}`)),
-    );
+    await resetTables();
   });
   afterEach(() => {
     vi.restoreAllMocks();

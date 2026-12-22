@@ -1,9 +1,9 @@
 import { env } from 'cloudflare:workers';
 import { createDevSender, createResendSender } from '@marea/email';
-import { createHttpClient } from '@marea/http';
+import { createHttpClient, passesTurnstile as verifyTurnstile, TURNSTILE_HOST } from '@marea/http';
 import { parseEnv } from '../../workers/env.ts';
 
-const http = createHttpClient(['api.resend.com', 'challenges.cloudflare.com']);
+const http = createHttpClient(['api.resend.com', TURNSTILE_HOST]);
 
 export const appEnv = () => parseEnv(env);
 
@@ -16,16 +16,5 @@ export function emailSender() {
     : createResendSender({ apiKey, from, http });
 }
 
-export async function passesTurnstile(token: string, ip: string): Promise<boolean> {
-  const response = await http('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST',
-    body: new URLSearchParams({
-      secret: appEnv().TURNSTILE_SECRET_KEY,
-      response: token,
-      remoteip: ip,
-    }),
-  });
-  if (!response.ok) return false;
-  const result = await response.json<{ success?: unknown }>();
-  return result.success === true;
-}
+export const passesTurnstile = (token: string, ip: string): Promise<boolean> =>
+  verifyTurnstile(http, { secret: appEnv().TURNSTILE_SECRET_KEY, token, ip });

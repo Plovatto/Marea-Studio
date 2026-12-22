@@ -26,6 +26,11 @@ const schema = envSchema({
     .default(DEFAULT_POOL_CREDITS),
   MASTER_ENCRYPTION_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
+  ASAAS_WEBHOOK_TOKEN: z
+    .string()
+    .regex(/^\S{32,255}$/)
+    .optional()
+    .catch(undefined),
 });
 
 export function parseEnv(source: unknown) {

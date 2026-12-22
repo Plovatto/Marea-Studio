@@ -21,7 +21,14 @@ const CLIENT_NAME = 'Marea-Studio/1.0';
 
 export type AsaasKeyCheck = 'ok' | 'rejected' | 'unavailable';
 
+export const asaasSecretBinding = (siteId: string) => `app-secret:${siteId}:plans`;
+
 export const asaasKeyTail = (apiKey: string) => apiKey.slice(-KEY_TAIL_LENGTH);
+
+export const asaasClientHeaders = (apiKey: string) => ({
+  access_token: apiKey,
+  'user-agent': CLIENT_NAME,
+});
 
 const balanceSchema = z.object({ balance: z.number() });
 
@@ -37,7 +44,7 @@ export async function checkAsaasKey(
   try {
     response = await http(`https://${host}${CHECK_PATH}`, {
       method: 'GET',
-      headers: { access_token: apiKey, 'user-agent': CLIENT_NAME },
+      headers: asaasClientHeaders(apiKey),
     });
   } catch {
     return 'unavailable';

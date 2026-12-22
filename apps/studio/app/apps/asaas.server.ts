@@ -2,6 +2,7 @@ import {
   asaasEnvironmentSchema,
   asaasKeySchema,
   asaasKeyTail,
+  asaasSecretBinding,
   checkAsaasKey,
 } from '@marea/apps-kit';
 import { decryptSecret, encryptSecret } from '@marea/crypto';
@@ -22,8 +23,6 @@ const connectSchema = z.strictObject({
   environment: asaasEnvironmentSchema,
 });
 
-const bindingOf = (siteId: string) => `app-secret:${siteId}:${APP_ID}`;
-
 const refused = (error: ErrorCode) => ({ ok: false, error }) as const;
 
 export async function connectAsaas(userId: string, rawSiteId: string | undefined, input: unknown) {
@@ -42,7 +41,7 @@ export async function connectAsaas(userId: string, rawSiteId: string | undefined
     const check = await checkAsaasKey(apiKey, environment);
     if (check === 'rejected') return refused('asaas.key_rejected');
     if (check === 'unavailable') return refused('asaas.unavailable');
-    const ciphertext = await encryptSecret(master, apiKey, bindingOf(siteId));
+    const ciphertext = await encryptSecret(master, apiKey, asaasSecretBinding(siteId));
     const last4 = asaasKeyTail(apiKey);
     await saveAppSecret(context, siteId, APP_ID, { environment, ciphertext, last4 });
     return { ok: true, last4, environment } as const;
@@ -79,7 +78,7 @@ export async function resolveAsaasKey(userId: string, siteId: string) {
   const stored = await readAppSecret(contextFor(userId), siteId, APP_ID);
   const master = masterKey();
   if (!stored || !master) return null;
-  const apiKey = await decryptSecret(master, stored.ciphertext, bindingOf(siteId));
+  const apiKey = await decryptSecret(master, stored.ciphertext, asaasSecretBinding(siteId));
   return apiKey
     ? ({ apiKey, environment: asaasEnvironmentSchema.parse(stored.environment) } as const)
     : null;

@@ -27,6 +27,12 @@ describe('studio env', () => {
     expect(() => parseEnv({ ...env, BETTER_AUTH_SECRET: 'short' })).toThrow('BETTER_AUTH_SECRET');
   });
 
+  it('treats a malformed Asaas webhook token as unset so the studio stays up', () => {
+    expect(parseEnv({ ...env, ASAAS_WEBHOOK_TOKEN: 'short' }).ASAAS_WEBHOOK_TOKEN).toBeUndefined();
+    const token = 'w'.repeat(40);
+    expect(parseEnv({ ...env, ASAAS_WEBHOOK_TOKEN: token }).ASAAS_WEBHOOK_TOKEN).toBe(token);
+  });
+
   it('rejects an unknown variable', () => {
     expect(() => parseEnv({ ...env, EXTRA: 'x' })).toThrow('EXTRA');
   });

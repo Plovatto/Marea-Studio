@@ -1,4 +1,13 @@
-export { openContext, type Context } from './context.ts';
+export { openContext, openSiteScope, type Context, type SiteScope } from './context.ts';
+export {
+  applyCancelEvent,
+  applyChargeEvent,
+  dropUnlinkedSubscriber,
+  linkAsaasSubscription,
+  readCharges,
+  readSubscriber,
+  startSubscriber,
+} from './repos/subscriptions.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
 export {
   consumeCredits,
@@ -27,6 +36,7 @@ export {
 } from './repos/ai-key.ts';
 export {
   readAppSecret,
+  readSiteAppSecret,
   removeAppSecret,
   saveAppSecret,
   SECRET_ENVIRONMENTS,
