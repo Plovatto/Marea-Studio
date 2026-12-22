@@ -1,14 +1,20 @@
 import { asaasWebhookToken, readAsaasEvent, sameToken } from '@marea/apps-kit';
-import { applyCancelEvent, applyChargeEvent, openSiteScope, siteIdSchema } from '@marea/db';
-import type { PlansDeps } from './subscribe.ts';
-import { readBody, refuse } from './respond.ts';
+import {
+  applyCancelEvent,
+  applyChargeEvent,
+  linkAsaasSubscription,
+  openSiteScope,
+  siteIdSchema,
+} from '@marea/db';
+import { readBody, refuse } from './public-response.server.ts';
+import type { PlansDeps } from './subscribe.server.ts';
 
 const MAX_BODY_BYTES = 64 * 1024;
 
 export async function receiveAsaasEvent(
   request: Request,
   rawSiteId: string | undefined,
-  deps: Omit<PlansDeps, 'fetcher'>,
+  deps: Pick<PlansDeps, 'env' | 'now'>,
 ): Promise<Response> {
   const siteId = siteIdSchema.safeParse(rawSiteId);
   if (!siteId.success) return refuse(404, 'site.not_found');
@@ -25,5 +31,9 @@ export async function receiveAsaasEvent(
   const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
   if (event.kind === 'charge') await applyChargeEvent(scope, siteId.data, event.charge);
   if (event.kind === 'cancel') await applyCancelEvent(scope, siteId.data, event.cancel);
+  if (event.kind === 'link') {
+    const { subscriberId, ...link } = event.link;
+    await linkAsaasSubscription(scope, siteId.data, subscriberId, link);
+  }
   return Response.json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
 }

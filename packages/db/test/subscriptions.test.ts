@@ -10,7 +10,7 @@ import {
   readSubscriber,
   startSubscriber,
 } from '../src/index.ts';
-import { ana, bia, clock, create, DB, useDatabase } from './setup.ts';
+import { ana, bia, clock, create, DAY, DB, useDatabase } from './setup.ts';
 
 useDatabase();
 
@@ -100,19 +100,40 @@ describe('subscribers', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('links Asaas once and never through another site', async () => {
+  it('links Asaas idempotently, never to other ids and never through another site', async () => {
     const { id: siteId } = await create(ana(), 'ana-site');
     const { id: otherSite } = await create(bia(), 'bia-site');
     const { id } = await startSubscriber(scope(), siteId, visitor);
     const link = { customerId: 'cus_000001', subscriptionId: 'sub_abc123' };
-    await expect(linkAsaasSubscription(scope(), otherSite, id, link)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    });
-    await linkAsaasSubscription(scope(), siteId, id, link);
-    await expect(linkAsaasSubscription(scope(), siteId, id, link)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    });
+    expect(await linkAsaasSubscription(scope(), otherSite, id, link)).toBe(false);
+    expect(await linkAsaasSubscription(scope(), siteId, id, link)).toBe(true);
+    expect(await linkAsaasSubscription(scope(), siteId, id, link)).toBe(true);
+    const other = { customerId: 'cus_000002', subscriptionId: 'sub_zzz999' };
+    expect(await linkAsaasSubscription(scope(), siteId, id, other)).toBe(false);
+    expect((await readSubscriber(scope(), siteId, id))?.asaasSubscriptionId).toBe('sub_abc123');
     expect(await readSubscriber(scope(), otherSite, id)).toBeUndefined();
+  });
+
+  it('replaces an unlinked attempt only after 24 hours', async () => {
+    const { id: siteId } = await create(ana(), 'ana-site');
+    const stuck = await startSubscriber(scope(), siteId, visitor);
+    clock.now += DAY - 1;
+    await expect(startSubscriber(scope(), siteId, visitor)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    clock.now += 1;
+    const fresh = await startSubscriber(scope(), siteId, visitor);
+    expect(await readSubscriber(scope(), siteId, stuck.id)).toBeUndefined();
+    expect(await readSubscriber(scope(), siteId, fresh.id)).toMatchObject({ status: 'pending' });
+  });
+
+  it('never expires a linked subscriber', async () => {
+    const { id: siteId } = await create(ana(), 'ana-site');
+    await linked(siteId);
+    clock.now += 30 * DAY;
+    await expect(startSubscriber(scope(), siteId, visitor)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
   });
 
   it('drops only a subscriber that was never linked', async () => {
@@ -156,6 +177,17 @@ describe('charge events', () => {
     await applyChargeEvent(scope(), siteId, charge('overdue', T));
     expect(await statusOf(siteId, id)).toBe('active');
     expect((await readCharges(scope(), siteId, id))[0]?.status).toBe('paid');
+  });
+
+  it('does not reactivate on a repeated payment while another charge is overdue', async () => {
+    const { id: siteId } = await create(ana(), 'ana-site');
+    const id = await linked(siteId);
+    await applyChargeEvent(scope(), siteId, charge('paid', T));
+    await applyChargeEvent(scope(), siteId, { ...charge('overdue', T + 5000), paymentId: 'pay_2' });
+    expect(await statusOf(siteId, id)).toBe('past_due');
+    const late = await applyChargeEvent(scope(), siteId, charge('paid', T + 9000));
+    expect(late).toEqual({ charge: false, subscriber: false });
+    expect(await statusOf(siteId, id)).toBe('past_due');
   });
 
   it('keeps the newest subscriber state when an older charge is paid late', async () => {

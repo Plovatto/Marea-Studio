@@ -57,6 +57,14 @@ const paymentSchema = z.object({
 
 const subscriptionSchema = z.object({ subscription: z.object({ id: subscriptionId }) });
 
+const createdSchema = z.object({
+  subscription: z.object({
+    id: subscriptionId,
+    customer: z.string().regex(/^cus_[A-Za-z0-9]{1,64}$/),
+    externalReference: z.uuid(),
+  }),
+});
+
 type AsaasEvent =
   | {
       kind: 'charge';
@@ -70,6 +78,7 @@ type AsaasEvent =
       };
     }
   | { kind: 'cancel'; cancel: { subscriptionId: string; at: number } }
+  | { kind: 'link'; link: { subscriberId: string; customerId: string; subscriptionId: string } }
   | { kind: 'ignored' };
 
 const isChargeEvent = (event: string): event is keyof typeof CHARGE_EVENTS =>
@@ -103,5 +112,15 @@ export function readAsaasEvent(body: unknown): AsaasEvent | undefined {
       ? { kind: 'cancel', cancel: { subscriptionId: canceled.data.subscription.id, at } }
       : { kind: 'ignored' };
   }
-  return { kind: 'ignored' };
+  return event === 'SUBSCRIPTION_CREATED' ? readCreated(body) : { kind: 'ignored' };
+}
+
+function readCreated(body: unknown): AsaasEvent {
+  const created = createdSchema.safeParse(body);
+  if (!created.success) return { kind: 'ignored' };
+  const { id, customer, externalReference } = created.data.subscription;
+  return {
+    kind: 'link',
+    link: { subscriberId: externalReference, customerId: customer, subscriptionId: id },
+  };
 }

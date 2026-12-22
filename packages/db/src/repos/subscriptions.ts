@@ -7,7 +7,7 @@ import {
   SUBSCRIPTION_CYCLES,
   type SubscriberStatus,
 } from '@marea/schema';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, type SiteScope } from '../context.ts';
 import { DbError } from '../errors.ts';
@@ -19,6 +19,8 @@ const asaasSubscriptionIdSchema = z.string().regex(/^sub_[A-Za-z0-9]{1,64}$/);
 const asaasPaymentIdSchema = z.string().regex(/^\w{1,100}$/);
 
 const subscriberIdSchema = z.uuid();
+
+const UNLINKED_TTL_MS = 24 * 60 * 60 * 1000;
 
 const newSubscriberSchema = z.strictObject({
   planId: z.string().min(1).max(64),
@@ -76,17 +78,29 @@ export async function startSubscriber(
   const now = scope.now();
   const id = uuidv7(now);
   const status: SubscriberStatus = trialDays > 0 ? 'trial' : 'pending';
+  const site = siteIdSchema.parse(siteId);
+  const expired = scope.db
+    .delete(subscribers)
+    .where(
+      and(
+        eq(subscribers.siteId, site),
+        eq(subscribers.email, values.email),
+        isNull(subscribers.asaasSubscriptionId),
+        lte(subscribers.createdAt, now - UNLINKED_TTL_MS),
+      ),
+    );
+  const insert = scope.db.insert(subscribers).values({
+    id,
+    siteId: site,
+    ...values,
+    currency: 'BRL',
+    status,
+    statusAt: 0,
+    createdAt: now,
+    updatedAt: now,
+  });
   try {
-    await scope.db.insert(subscribers).values({
-      id,
-      siteId: siteIdSchema.parse(siteId),
-      ...values,
-      currency: 'BRL',
-      status,
-      statusAt: 0,
-      createdAt: now,
-      updatedAt: now,
-    });
+    await batch(scope, [expired.getSQL(), insert.getSQL()]);
   } catch (error) {
     if (isUnique(error)) throw new DbError('CONFLICT');
     if (isMissingSite(error)) throw new DbError('NOT_FOUND');
@@ -112,11 +126,17 @@ export async function linkAsaasSubscription(
     .where(
       and(
         ofSite(siteId, subscriberIdSchema.parse(subscriberId)),
-        isNull(subscribers.asaasSubscriptionId),
+        or(
+          isNull(subscribers.asaasSubscriptionId),
+          and(
+            eq(subscribers.asaasSubscriptionId, subscriptionId),
+            eq(subscribers.asaasCustomerId, customerId),
+          ),
+        ),
       ),
     )
     .returning({ id: subscribers.id });
-  if (linked.length === 0) throw new DbError('NOT_FOUND');
+  return linked.length > 0;
 }
 
 export async function dropUnlinkedSubscriber(
@@ -194,7 +214,7 @@ export async function applyChargeEvent(
     queries.push(sql`update subscribers set status = ${target}, status_at = ${event.at},
         updated_at = ${now}
       where site_id = ${site} and asaas_subscription_id = ${event.subscriptionId}
-        and status_at <= ${event.at}
+        and changes() > 0 and status_at <= ${event.at}
         and status || '>' || ${target} in (${oneOf(SUBSCRIBER_MOVES)})
         and exists (select 1 from charges where site_id = ${site}
           and asaas_payment_id = ${event.paymentId} and status = ${event.status})`);

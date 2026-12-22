@@ -4,6 +4,7 @@ import { parseEnv } from '../workers/env.ts';
 
 const editorSecrets = [
   'GEMINI_API_KEY',
+  'MASTER_ENCRYPTION_KEY',
   'RESEND_API_KEY',
   'BETTER_AUTH_SECRET',
   'GOOGLE_CLIENT_ID',
@@ -17,7 +18,7 @@ describe('sites env', () => {
     expect(() => parseEnv(env)).not.toThrow();
   });
 
-  it.each(['BUCKET', 'SITE_HOSTS', 'DB'])('fails without %s', (name) => {
+  it.each(['BUCKET', 'SITE_HOSTS'])('fails without %s', (name) => {
     expect(() => parseEnv({ ...env, [name]: undefined })).toThrow(name);
   });
 
@@ -25,17 +26,7 @@ describe('sites env', () => {
     expect(() => parseEnv({ ...env, [name]: 'value' })).toThrow(name);
   });
 
-  it('rejects a database object without the D1 methods', () => {
+  it('rejects the editor database', () => {
     expect(() => parseEnv({ ...env, DB: {} })).toThrow('DB');
-  });
-
-  it('rejects a webhook token shorter than Asaas allows', () => {
-    expect(() => parseEnv({ ...env, ASAAS_WEBHOOK_TOKEN: 'short' })).toThrow('ASAAS_WEBHOOK_TOKEN');
-  });
-
-  it('rejects a master key that is not base64', () => {
-    expect(() => parseEnv({ ...env, MASTER_ENCRYPTION_KEY: 'not base64!' })).toThrow(
-      'MASTER_ENCRYPTION_KEY',
-    );
   });
 });

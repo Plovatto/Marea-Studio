@@ -74,6 +74,7 @@ export async function startAsaasSubscription(
   account: AsaasAccount,
   order: AsaasSubscriptionOrder,
 ): Promise<AsaasSubscriptionResult> {
+  let customerId: string | undefined;
   try {
     const customer = await post(
       account,
@@ -86,6 +87,7 @@ export async function startAsaasSubscription(
       },
       customerSchema,
     );
+    customerId = customer.id;
     const subscription = await post(
       account,
       '/v3/subscriptions',
@@ -102,7 +104,17 @@ export async function startAsaasSubscription(
     );
     return { ok: true, customerId: customer.id, subscriptionId: subscription.id };
   } catch (error) {
-    if (error instanceof AsaasCallError) return { ok: false, reason: error.reason };
-    throw error;
+    if (!(error instanceof AsaasCallError)) throw error;
+    if (customerId) await removeCustomer(account, customerId);
+    return { ok: false, reason: error.reason };
   }
+}
+
+async function removeCustomer(account: AsaasAccount, customerId: string) {
+  const host = ASAAS_HOSTS[account.environment];
+  const http = createHttpClient([host], account.fetcher, CALL_TIMEOUT_MS);
+  await http(`https://${host}/v3/customers/${customerId}`, {
+    method: 'DELETE',
+    headers: asaasClientHeaders(account.apiKey),
+  }).catch(() => undefined);
 }

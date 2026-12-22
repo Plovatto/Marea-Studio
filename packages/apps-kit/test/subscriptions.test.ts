@@ -196,6 +196,22 @@ describe('Asaas events', () => {
     });
   });
 
+  it('reads SUBSCRIPTION_CREATED as a link to the subscriber in externalReference', () => {
+    const subscriberId = '01890000-0000-7000-8000-000000000001';
+    const created = (externalReference: unknown) => ({
+      id: 'evt_2',
+      event: 'SUBSCRIPTION_CREATED',
+      dateCreated: '2026-02-01 10:00:00',
+      subscription: { id: 'sub_abc123', customer: 'cus_000001', externalReference },
+    });
+    expect(readAsaasEvent(created(subscriberId))).toEqual({
+      kind: 'link',
+      link: { subscriberId, customerId: 'cus_000001', subscriptionId: 'sub_abc123' },
+    });
+    expect(readAsaasEvent(created('someone-else'))).toEqual({ kind: 'ignored' });
+    expect(readAsaasEvent(created(null))).toEqual({ kind: 'ignored' });
+  });
+
   it('ignores other events and charges outside a subscription', () => {
     expect(readAsaasEvent(payment('PAYMENT_BANK_SLIP_VIEWED'))).toEqual({ kind: 'ignored' });
     expect(readAsaasEvent(payment('PAYMENT_RECEIVED', { subscription: undefined }))).toEqual({
@@ -275,6 +291,37 @@ describe('Asaas subscription', () => {
     );
     expect(result).toEqual({ ok: false, reason });
     expect(urlOf(fetcher.mock.calls[0]?.[0])).toBe('https://api.asaas.com/v3/customers');
+  });
+
+  it('removes the new customer when the subscription call fails', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockImplementationOnce(() => answer(200, { id: 'cus_000005401844' }))
+      .mockImplementationOnce(() => answer(500, { errors: [] }))
+      .mockImplementationOnce(() => answer(200, { deleted: true, id: 'cus_000005401844' }));
+    const result = await startAsaasSubscription(
+      { apiKey: 'k'.repeat(30), environment: 'sandbox', fetcher },
+      order,
+    );
+    expect(result).toEqual({ ok: false, reason: 'unavailable' });
+    expect(urlOf(fetcher.mock.calls[2]?.[0])).toBe(
+      'https://api-sandbox.asaas.com/v3/customers/cus_000005401844',
+    );
+    expect(fetcher.mock.calls[2]?.[1]?.method).toBe('DELETE');
+  });
+
+  it('still answers when removing the customer fails too', async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockImplementationOnce(() => answer(200, { id: 'cus_000005401844' }))
+      .mockImplementationOnce(() => answer(400, { errors: [] }))
+      .mockImplementationOnce(() => Promise.reject(new Error('down')));
+    expect(
+      await startAsaasSubscription(
+        { apiKey: 'k'.repeat(30), environment: 'sandbox', fetcher },
+        order,
+      ),
+    ).toEqual({ ok: false, reason: 'rejected' });
   });
 
   it('treats a network failure or an odd body as unavailable', async () => {

@@ -1,18 +1,17 @@
 import { asaasWebhookToken } from '@marea/apps-kit';
 import { encryptSecret } from '@marea/crypto';
-import { applyD1Migrations } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { subscribe } from '../app/plans/subscribe.ts';
-import { receiveAsaasEvent } from '../app/plans/webhook.ts';
+import { receiveAsaasEvent } from '../app/apps/asaas-webhook.server.ts';
+import { subscribe, type PlansEnv } from '../app/apps/subscribe.server.ts';
 import worker from '../workers/app.ts';
-import { parseEnv } from '../workers/env.ts';
+import { resetTables } from './setup.ts';
 
 const test = env as unknown as {
   DB: D1Database;
   BUCKET: R2Bucket;
-  __TEST_MIGRATIONS: Parameters<typeof applyD1Migrations>[1];
+  SITE_HOSTS: KVNamespace;
 };
 
 const SITE = '01890000-0000-7000-8000-000000000001';
@@ -20,7 +19,7 @@ const OTHER = '01890000-0000-7000-8000-000000000002';
 const MASTER = `${'A'.repeat(43)}=`;
 const WEBHOOK_SECRET = 'w'.repeat(40);
 const NOW = Date.UTC(2026, 1, 1, 12);
-const ORIGIN = 'https://loja.plovatto.dev';
+const ORIGIN = 'https://loja0.plovatto.dev';
 
 const siteJson = (trial: unknown = { on: false }) =>
   JSON.stringify({
@@ -51,26 +50,37 @@ const siteJson = (trial: unknown = { on: false }) =>
     ],
   });
 
-const deps = (fetcher: typeof fetch, patch: Record<string, unknown> = {}) => ({
-  env: parseEnv({
-    ...env,
-    MASTER_ENCRYPTION_KEY: MASTER,
-    ASAAS_WEBHOOK_TOKEN: WEBHOOK_SECRET,
+const deps = (
+  fetcher: typeof fetch,
+  patch: Partial<PlansEnv> = {},
+  masterKey: string | null = MASTER,
+) => ({
+  env: {
+    DB: test.DB,
+    BUCKET: test.BUCKET,
+    SITE_HOSTS: test.SITE_HOSTS,
     TURNSTILE_SECRET_KEY: 'turnstile-secret',
+    ASAAS_WEBHOOK_TOKEN: WEBHOOK_SECRET,
     ...patch,
-  }),
+  },
+  masterKey,
   now: () => NOW,
+  allowLocalhost: false,
   fetcher,
 });
+
+const originOf = (index: number) => `https://loja${String(index)}.plovatto.dev`;
 
 const reply = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-function fakeServices(options: { human?: boolean; asaasStatus?: number } = {}) {
+function fakeServices(options: { human?: boolean; asaasStatus?: number; servedOn?: string } = {}) {
   return vi.fn<typeof fetch>((input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
-    if (url.hostname === 'challenges.cloudflare.com')
-      return reply({ success: options.human ?? true });
+    if (url.hostname === 'challenges.cloudflare.com') {
+      const hostname = options.servedOn ?? 'loja0.plovatto.dev';
+      return reply({ success: options.human ?? true, hostname });
+    }
     if (options.asaasStatus) return reply({ errors: [] }, options.asaasStatus);
     if (url.pathname === '/v3/customers') return reply({ id: 'cus_000005401844' });
     return reply({ id: 'sub_VXJBYgP2u0eO', status: 'ACTIVE' });
@@ -87,7 +97,7 @@ const visitor = {
 };
 
 const subscribeRequest = (body: unknown = visitor, headers: Record<string, string> = {}) =>
-  new Request(`${ORIGIN}/_apps/plans/subscribe`, {
+  new Request('https://studio.test/api/planos/assinar', {
     method: 'POST',
     headers: {
       origin: ORIGIN,
@@ -106,12 +116,7 @@ const statusOf = async () =>
   (await test.DB.prepare('select status from subscribers').first<{ status: string }>())?.status;
 
 beforeEach(async () => {
-  await applyD1Migrations(test.DB, test.__TEST_MIGRATIONS);
-  await test.DB.batch(
-    ['charges', 'subscribers', 'app_secrets', 'auth_limits', 'sites', 'user'].map((table) =>
-      test.DB.prepare(`delete from ${table}`),
-    ),
-  );
+  await resetTables();
   await test.DB.batch([
     test.DB.prepare(
       "insert into user (id, name, email, created_at, updated_at) values ('ana', 'ana', 'ana@example.test', 0, 0)",
@@ -129,12 +134,14 @@ beforeEach(async () => {
     .bind(SITE, ciphertext)
     .run();
   await test.BUCKET.put(`sites/${SITE}/published.json`, siteJson());
+  await test.SITE_HOSTS.put('host:loja0.plovatto.dev', SITE);
+  await test.SITE_HOSTS.put('host:loja1.plovatto.dev', OTHER);
 });
 
 describe('subscribe', () => {
   it('creates the subscriber and the Asaas subscription', async () => {
     const fetcher = fakeServices();
-    const response = await subscribe(subscribeRequest(), SITE, deps(fetcher));
+    const response = await subscribe(subscribeRequest(), deps(fetcher));
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ ok: true, status: 'pending' });
     const row = await test.DB.prepare(
@@ -153,7 +160,7 @@ describe('subscribe', () => {
       `sites/${SITE}/published.json`,
       siteJson({ on: true, days: 7, askCard: false }),
     );
-    const response = await subscribe(subscribeRequest(), SITE, deps(fakeServices()));
+    const response = await subscribe(subscribeRequest(), deps(fakeServices()));
     expect(await response.json()).toEqual({ ok: true, status: 'trial' });
   });
 
@@ -173,23 +180,69 @@ describe('subscribe', () => {
     ],
   ])('refuses %s before any call', async (_label, request, status, error) => {
     const fetcher = fakeServices();
-    const response = await subscribe(request, SITE, deps(fetcher));
+    const response = await subscribe(request, deps(fetcher));
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ error });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('answers NOT_FOUND for an unknown site', async () => {
-    const response = await subscribe(subscribeRequest(), undefined, deps(fakeServices()));
-    expect(response.status).toBe(404);
+  it.each([
+    ['an unknown site', 'https://nobody.plovatto.dev'],
+    ['a page without TLS', ORIGIN.replace('https:', 'http:')],
+    ['the studio itself', 'https://studio.test'],
+  ])('refuses %s as origin and sends no CORS grant', async (_label, origin) => {
+    const response = await subscribe(subscribeRequest(visitor, { origin }), deps(fakeServices()));
+    expect(response.status).toBe(403);
+    expect(response.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('grants CORS only to the published site that asked', async () => {
+    const response = await subscribe(subscribeRequest(), deps(fakeServices()));
+    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+  });
+
+  it('refuses a Turnstile pass served on another hostname', async () => {
+    const response = await subscribe(
+      subscribeRequest(),
+      deps(fakeServices({ servedOn: 'evil.test' })),
+    );
+    expect(await response.json()).toEqual({ error: 'captcha.failed' });
+    expect(await count('subscribers')).toBe(0);
+  });
+
+  it('answers 201 when linking fails after Asaas billed, and the webhook links later', async () => {
+    const failing = {
+      prepare: (query: string) => {
+        if (query.includes('"asaas_customer_id" = ?')) throw new Error('d1 down');
+        return test.DB.prepare(query);
+      },
+      batch: (statements: D1PreparedStatement[]) => test.DB.batch(statements),
+    } as unknown as D1Database;
+    const response = await subscribe(subscribeRequest(), deps(fakeServices(), { DB: failing }));
+    expect(response.status).toBe(201);
+    const row = await test.DB.prepare(
+      'select id, asaas_subscription_id as sub from subscribers',
+    ).first<{
+      id: string;
+      sub: string | null;
+    }>();
+    expect(row?.sub).toBeNull();
+    const created = event({
+      event: 'SUBSCRIPTION_CREATED',
+      subscription: {
+        id: 'sub_VXJBYgP2u0eO',
+        customer: 'cus_000005401844',
+        externalReference: row?.id,
+      },
+    });
+    expect((await webhook(SITE, created)).status).toBe(200);
+    expect((await webhook(SITE, created)).status).toBe(200);
+    await webhook(SITE, paid);
+    expect(await statusOf()).toBe('active');
   });
 
   it('refuses a failed Turnstile check without spending the limits', async () => {
-    const response = await subscribe(
-      subscribeRequest(),
-      SITE,
-      deps(fakeServices({ human: false })),
-    );
+    const response = await subscribe(subscribeRequest(), deps(fakeServices({ human: false })));
     expect(await response.json()).toEqual({ error: 'captcha.failed' });
     expect(await count('auth_limits')).toBe(0);
   });
@@ -197,9 +250,9 @@ describe('subscribe', () => {
   it('allows 10 tries an hour per IP', async () => {
     const fetcher = fakeServices({ asaasStatus: 500 });
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      expect((await subscribe(subscribeRequest(), SITE, deps(fetcher))).status).toBe(502);
+      expect((await subscribe(subscribeRequest(), deps(fetcher))).status).toBe(502);
     }
-    const response = await subscribe(subscribeRequest(), SITE, deps(fetcher));
+    const response = await subscribe(subscribeRequest(), deps(fetcher));
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({ error: 'request.rate_limited' });
   });
@@ -208,6 +261,8 @@ describe('subscribe', () => {
     ['without an Asaas account', OTHER],
     ['when the plan does not fit', SITE],
   ])('is unavailable %s', async (_label, siteId) => {
+    const index = siteId === SITE ? 0 : 1;
+    const servedOn = `loja${String(index)}.plovatto.dev`;
     await test.BUCKET.put(`sites/${OTHER}/published.json`, siteJson());
     if (siteId === SITE) {
       await test.BUCKET.put(
@@ -215,34 +270,29 @@ describe('subscribe', () => {
         siteJson().replace('"mensal"', '"anual"'),
       );
     }
-    const response = await subscribe(subscribeRequest(), siteId, deps(fakeServices()));
+    const response = await subscribe(
+      subscribeRequest(visitor, { origin: originOf(index) }),
+      deps(fakeServices({ servedOn })),
+    );
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'subscribe.unavailable' });
     expect(await count('subscribers')).toBe(0);
   });
 
   it('is unavailable while the secrets are missing', async () => {
-    const response = await subscribe(
-      subscribeRequest(),
-      SITE,
-      deps(fakeServices(), { MASTER_ENCRYPTION_KEY: undefined }),
-    );
+    const response = await subscribe(subscribeRequest(), deps(fakeServices(), {}, null));
     expect(response.status).toBe(503);
   });
 
   it('refuses a second open subscription with the same e-mail', async () => {
-    await subscribe(subscribeRequest(), SITE, deps(fakeServices()));
-    const response = await subscribe(subscribeRequest(), SITE, deps(fakeServices()));
+    await subscribe(subscribeRequest(), deps(fakeServices()));
+    const response = await subscribe(subscribeRequest(), deps(fakeServices()));
     expect(await response.json()).toEqual({ error: 'subscribe.duplicate' });
     expect(await count('subscribers')).toBe(1);
   });
 
   it('keeps nothing when Asaas refuses the details', async () => {
-    const response = await subscribe(
-      subscribeRequest(),
-      SITE,
-      deps(fakeServices({ asaasStatus: 400 })),
-    );
+    const response = await subscribe(subscribeRequest(), deps(fakeServices({ asaasStatus: 400 })));
     expect(await response.json()).toEqual({ error: 'subscribe.rejected' });
     expect(await count('subscribers')).toBe(0);
   });
@@ -262,7 +312,7 @@ const paid = event({
 async function webhook(siteId: string, body: unknown, token?: string) {
   const header = token ?? (await asaasWebhookToken(WEBHOOK_SECRET, siteId));
   return receiveAsaasEvent(
-    new Request(`https://loja.plovatto.dev/_apps/plans/webhook/${siteId}`, {
+    new Request(`https://studio.test/api/planos/asaas/${siteId}`, {
       method: 'POST',
       headers: { 'asaas-access-token': header, 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -274,7 +324,7 @@ async function webhook(siteId: string, body: unknown, token?: string) {
 
 describe('Asaas webhook', () => {
   beforeEach(async () => {
-    await subscribe(subscribeRequest(), SITE, deps(fakeServices()));
+    await subscribe(subscribeRequest(), deps(fakeServices()));
   });
 
   it('applies a paid charge once, however often it arrives', async () => {
@@ -320,9 +370,18 @@ describe('Asaas webhook', () => {
     expect((await webhook('nope', paid)).status).toBe(404);
   });
 
-  it('is routed and unavailable while the token secret is missing', async () => {
+  it('is unavailable while the token secret is missing or malformed', async () => {
+    const response = await receiveAsaasEvent(
+      new Request(`https://studio.test/api/planos/asaas/${SITE}`, { method: 'POST' }),
+      SITE,
+      deps(fakeServices(), { ASAAS_WEBHOOK_TOKEN: undefined }),
+    );
+    expect(response.status).toBe(503);
+  });
+
+  it('is routed without a session or same-origin check', async () => {
     const response = await worker.fetch(
-      new Request(`https://loja.plovatto.dev/_apps/plans/webhook/${SITE}`, {
+      new Request(`https://studio.test/api/planos/asaas/${SITE}`, {
         method: 'POST',
         body: JSON.stringify(paid),
       }),

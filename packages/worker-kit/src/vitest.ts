@@ -1,5 +1,4 @@
-import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
-import { fileURLToPath } from 'node:url';
+import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig, type ViteUserConfig } from 'vitest/config';
 
 export function workerTestConfig(
@@ -9,6 +8,3 @@ export function workerTestConfig(
 ) {
   return defineConfig({ plugins: [...plugins, cloudflareTest(options)], test });
 }
-
-export const d1TestMigrations = () =>
-  readD1Migrations(fileURLToPath(new URL('../../db/migrations', import.meta.url).href));
