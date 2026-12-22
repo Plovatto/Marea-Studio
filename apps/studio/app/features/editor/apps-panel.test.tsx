@@ -27,7 +27,8 @@ describe('Apps tab', () => {
     const steps = within(screen.getByRole('list', { name: 'Passos' }));
 
     expect(steps.getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getAllByText(/Em breve/)).toHaveLength(2);
+    expect(screen.getAllByText(/Em breve/)).toHaveLength(1);
+    expect(screen.queryByRole('link', { name: 'Conectar conta Asaas' })).toBeNull();
   });
 
   it('turns the app on over the page pricing section and back off', async () => {
@@ -40,6 +41,18 @@ describe('Apps tab', () => {
     await user.click(switchOf());
 
     expect(switchOf().getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('links to the Asaas page only while the app is on', async () => {
+    const user = await openPlans();
+    await user.click(switchOf());
+
+    const link = screen.getByRole<HTMLAnchorElement>('link', { name: 'Conectar conta Asaas' });
+    expect(link.getAttribute('href')).toBe('/editar/site-1/asaas');
+
+    await user.click(switchOf());
+
+    expect(screen.queryByRole('link', { name: 'Conectar conta Asaas' })).toBeNull();
   });
 
   it('undoes turning the app on', async () => {

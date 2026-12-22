@@ -69,6 +69,7 @@ export function useDatabase() {
         'verification',
         'site_versions',
         'site_drafts',
+        'app_secrets',
         'site_slugs',
         'sites',
         'user',

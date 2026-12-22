@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { sealedSecretColumns } from './sealed-secret.ts';
 import { user } from './users.ts';
 
 export const aiUserKey = sqliteTable(
@@ -8,10 +9,7 @@ export const aiUserKey = sqliteTable(
     userId: text('user_id')
       .primaryKey()
       .references(() => user.id, { onDelete: 'cascade' }),
-    ciphertext: text('ciphertext').notNull(),
-    last4: text('last4').notNull(),
-    createdAt: integer('created_at').notNull(),
-    updatedAt: integer('updated_at').notNull(),
+    ...sealedSecretColumns(),
   },
   (table) => [
     check('ai_user_key_last4_check', sql`length(${table.last4}) = 4`),

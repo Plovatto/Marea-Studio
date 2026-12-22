@@ -526,6 +526,7 @@ export function Editor(props: Readonly<EditorProps>) {
                   <AppsPanel
                     locale={locale}
                     site={site}
+                    siteId={siteId}
                     onEnable={(app) => {
                       const section = createSection('pricing', newSectionId(), site.i18n.main);
                       change((current) => enableApp(current, app, section));

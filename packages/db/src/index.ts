@@ -25,6 +25,12 @@ export {
   removeAiKey,
   saveAiKey,
 } from './repos/ai-key.ts';
+export {
+  readAppSecret,
+  removeAppSecret,
+  saveAppSecret,
+  SECRET_ENVIRONMENTS,
+} from './repos/app-secrets.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
 export { findDraft, readDraft, revSchema, saveDraft } from './repos/drafts.ts';
 export {

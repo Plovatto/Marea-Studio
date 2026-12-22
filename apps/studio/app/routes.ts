@@ -18,6 +18,7 @@ export default [
   route('editar/:siteId/imagens', 'routes/images.ts'),
   route('editar/:siteId/imagens/:file', 'routes/image.ts'),
   route('editar/:siteId/endereco', 'routes/change-address.ts'),
+  route('editar/:siteId/asaas', 'routes/asaas.tsx'),
   route('editar/:siteId/comecar', 'routes/start.tsx'),
   route('editar/:siteId/comecar/criar', 'routes/start-create.ts'),
   route('api/auth/callback/google', 'routes/google-callback.ts'),

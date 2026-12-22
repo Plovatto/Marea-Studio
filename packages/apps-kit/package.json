@@ -10,7 +10,9 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
-    "@marea/schema": "workspace:*"
+    "@marea/http": "workspace:*",
+    "@marea/schema": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "vitest": "catalog:"

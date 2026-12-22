@@ -1,14 +1,8 @@
-import { createTranslator, studio, translateError } from '@marea/i18n';
-import { Button, Field } from '@marea/ui';
-import {
-  Form,
-  redirect,
-  data,
-  type ActionFunctionArgs,
-  type LoaderFunctionArgs,
-} from 'react-router';
+import { createTranslator, studio } from '@marea/i18n';
+import { redirect, data, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { connectKey, disconnectKey, keyStatus } from '../ai/key.server.ts';
 import { guarded } from '../auth/guard.server.ts';
+import { KeyForm, KeySteps } from '../components/key-form.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/ai-key.ts';
@@ -43,44 +37,17 @@ export default function AiKey({ loaderData, actionData }: Route.ComponentProps) 
       <p role="note" className="rounded-lg border border-line p-3 text-sm">
         {t(locale, 'aiKeyPrivacy')}
       </p>
-      <ol className="grid list-decimal gap-1 pl-5">
-        {STEPS.map((step) => (
-          <li key={step}>{t(locale, step)}</li>
-        ))}
-      </ol>
-      {loaderData.connected ? (
-        <p role="status" className="font-semibold">
-          {t(locale, 'aiKeyConnected', { tail: loaderData.last4 })}
-        </p>
-      ) : null}
-      {actionData ? (
-        <p role="alert" data-error={actionData.error} className="font-semibold">
-          {translateError(locale, actionData.error)}
-        </p>
-      ) : null}
-      <Form method="post" reloadDocument className="grid gap-3">
-        <Field
-          label={t(locale, loaderData.connected ? 'aiKeyReplaceLabel' : 'aiKeyLabel')}
-          name="apiKey"
-          type="password"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={200}
-          required
-        />
-        <Button type="submit">
-          {t(locale, loaderData.connected ? 'aiKeyReplace' : 'aiKeyConnect')}
-        </Button>
-      </Form>
-      {loaderData.connected ? (
-        <Form method="post" reloadDocument className="grid">
-          <input type="hidden" name="intent" value="remove" />
-          <Button type="submit" variant="secondary">
-            {t(locale, 'aiKeyRemove')}
-          </Button>
-        </Form>
-      ) : null}
+      <KeySteps items={STEPS.map((step) => t(locale, step))} />
+      <KeyForm
+        locale={locale}
+        status={
+          loaderData.connected ? t(locale, 'aiKeyConnected', { tail: loaderData.last4 }) : null
+        }
+        error={actionData?.error}
+        connected={loaderData.connected}
+        text={(suffix) => t(locale, `aiKey${suffix}`)}
+        maxLength={200}
+      />
     </Page>
   );
 }

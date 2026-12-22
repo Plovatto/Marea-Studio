@@ -11,6 +11,7 @@ const STEPS = ['1', '2', '3'] as const;
 interface AppsPanelProps {
   locale: Locale;
   site: Site;
+  siteId: string;
   onEnable: (app: AppId) => void;
   onDisable: (app: AppId) => void;
 }
@@ -20,7 +21,15 @@ interface DetailProps extends AppsPanelProps {
   onBack: () => void;
 }
 
-function AppDetail({ locale, site, app, onEnable, onDisable, onBack }: Readonly<DetailProps>) {
+function AppDetail({
+  locale,
+  site,
+  siteId,
+  app,
+  onEnable,
+  onDisable,
+  onBack,
+}: Readonly<DetailProps>) {
   const entry = site.apps[app];
   const host = site.sections.find((section) => section.id === entry?.config.sectionId);
   const hasHost = site.sections.some((section) => section.type === APPS[app].sectionType);
@@ -52,10 +61,15 @@ function AppDetail({ locale, site, app, onEnable, onDisable, onBack }: Readonly<
         {STEPS.map((step) => (
           <li key={step}>
             {t(locale, `${app}Step${step}`)}
-            {step === '1' ? null : <span className="text-muted"> ({t(locale, 'soon')})</span>}
+            {step === '2' ? <span className="text-muted"> ({t(locale, 'soon')})</span> : null}
           </li>
         ))}
       </ol>
+      {entry?.enabled ? (
+        <a href={`/editar/${siteId}/asaas`} className="underline">
+          {t(locale, 'asaasOpen')}
+        </a>
+      ) : null}
     </div>
   );
 }
