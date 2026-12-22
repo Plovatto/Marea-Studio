@@ -1,3 +1,4 @@
+import { releaseAppSection } from '@marea/apps-kit';
 import {
   CUSTOM_STYLE_SLOTS,
   LIMITS,
@@ -44,7 +45,7 @@ export function removeSection(site: Site, id: string): Site {
     });
   const { nav } = site;
   return {
-    ...site,
+    ...releaseAppSection(site, id),
     sections,
     nav: {
       ...nav,

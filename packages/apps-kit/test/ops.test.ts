@@ -1,0 +1,86 @@
+import { LIMITS, siteSchema, type Site } from '@marea/schema';
+import example from '../../schema/examples/basic-site.json' with { type: 'json' };
+import { describe, expect, it } from 'vitest';
+import { APPS, disableApp, enableApp, releaseAppSection } from '../src/index.ts';
+
+const base = siteSchema.parse(example);
+const pricing = base.sections.find((section) => section.type === 'pricing');
+const hero = base.sections.find((section) => section.type === 'hero');
+if (!pricing || !hero) throw new Error('fixture');
+const spare = { ...pricing, id: 'pricing0002' };
+const without = (site: Site): Site => {
+  const button = { ...site.nav.button };
+  delete button.targetSectionId;
+  return {
+    ...site,
+    sections: site.sections.filter((section) => section.type !== 'pricing'),
+    nav: { ...site.nav, button, links: [] },
+  };
+};
+
+describe('enableApp', () => {
+  it('links the pricing section the page already has, without adding another', () => {
+    const on = enableApp(base, 'plans', spare);
+
+    expect(on.sections).toBe(base.sections);
+    expect(on.apps.plans).toEqual({ enabled: true, config: APPS.plans.defaultConfig(pricing.id) });
+    expect(siteSchema.safeParse(on).success).toBe(true);
+  });
+
+  it('adds the given section when the page has none', () => {
+    const on = enableApp(without(base), 'plans', spare);
+
+    expect(on.sections.at(-1)).toBe(spare);
+    expect(on.apps.plans?.config.sectionId).toBe('pricing0002');
+    expect(siteSchema.safeParse(on).success).toBe(true);
+  });
+
+  it('refuses a section of the wrong type and a full page', () => {
+    const bare = without(base);
+
+    expect(enableApp(bare, 'plans', hero)).toBe(bare);
+    const full = {
+      ...bare,
+      sections: Array.from({ length: LIMITS.sections }, (_, index) => ({
+        ...hero,
+        id: `hero${String(index).padStart(6, '0')}`,
+      })),
+    };
+
+    expect(enableApp(full, 'plans', spare)).toBe(full);
+  });
+
+  it('turns an existing entry back on and keeps its settings', () => {
+    const tuned = enableApp(base, 'plans', spare);
+    const entry = tuned.apps.plans;
+    if (!entry) throw new Error('entry');
+    const custom = { ...entry.config, trial: { on: true as const, days: 7, askCard: true } };
+    const off = disableApp(
+      { ...tuned, apps: { plans: { enabled: true, config: custom } } },
+      'plans',
+    );
+    const again = enableApp(off, 'plans', spare);
+
+    expect(off.apps.plans?.enabled).toBe(false);
+    expect(again.apps.plans).toEqual({ enabled: true, config: custom });
+    expect(again.sections).toBe(off.sections);
+  });
+});
+
+describe('disableApp', () => {
+  it('does nothing when the app is off or was never turned on', () => {
+    expect(disableApp(base, 'plans')).toBe(base);
+    const off = disableApp(enableApp(base, 'plans', spare), 'plans');
+
+    expect(disableApp(off, 'plans')).toBe(off);
+  });
+});
+
+describe('releaseAppSection', () => {
+  it('drops the app that lives in the removed section only', () => {
+    const on = enableApp(base, 'plans', spare);
+
+    expect(releaseAppSection(on, pricing.id).apps).toEqual({});
+    expect(releaseAppSection(on, hero.id).apps).toEqual(on.apps);
+  });
+});

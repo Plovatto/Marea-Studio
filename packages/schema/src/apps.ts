@@ -1,0 +1,68 @@
+import { z } from 'zod';
+import { id } from './fields.ts';
+import { LIMITS } from './limits.ts';
+import type { sectionSchema } from './section.ts';
+
+export const APP_IDS = ['plans'] as const;
+
+export type AppId = (typeof APP_IDS)[number];
+
+export const APP_SECTION_TYPES = { plans: 'pricing' } as const satisfies Record<AppId, string>;
+
+export const BILLING_CYCLES = ['mensal', 'anual', 'ambos'] as const;
+
+const plansBilling = z
+  .strictObject({
+    cycle: z.enum(BILLING_CYCLES),
+    annualDiscount: z.number().int().min(0).max(LIMITS.annualDiscount),
+  })
+  .refine((billing) => billing.cycle === 'ambos' || billing.annualDiscount === 0, {
+    path: ['annualDiscount'],
+    error: 'needs both billing cycles',
+  });
+
+const plansTrial = z.discriminatedUnion('on', [
+  z.strictObject({ on: z.literal(false) }),
+  z.strictObject({
+    on: z.literal(true),
+    days: z.number().int().min(1).max(LIMITS.trialDays),
+    askCard: z.boolean(),
+  }),
+]);
+
+export const plansConfig = z.strictObject({
+  sectionId: id,
+  billing: plansBilling,
+  trial: plansTrial,
+  rules: z.strictObject({
+    reminder: z.boolean(),
+    selfCancel: z.boolean(),
+    planChange: z.boolean(),
+  }),
+});
+
+export type PlansConfig = z.infer<typeof plansConfig>;
+
+const entry = <C extends z.ZodType>(config: C) => z.strictObject({ enabled: z.boolean(), config });
+
+export const apps = z.strictObject({
+  plans: entry(plansConfig).optional(),
+});
+
+export type Apps = z.infer<typeof apps>;
+
+interface Hosted {
+  apps: Apps;
+  sections: z.infer<typeof sectionSchema>[];
+}
+
+export const missingAppSections = (site: Hosted): (string | number)[][] =>
+  APP_IDS.flatMap((app) => {
+    const config = site.apps[app]?.config;
+    if (config === undefined) return [];
+    const section = site.sections.find((candidate) => candidate.id === config.sectionId);
+    return section?.type === APP_SECTION_TYPES[app] ? [] : [['apps', app, 'config', 'sectionId']];
+  });
+
+export const appSectionIds = (apps: Apps): string[] =>
+  APP_IDS.flatMap((app) => apps[app]?.config.sectionId ?? []);

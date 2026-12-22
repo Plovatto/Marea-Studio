@@ -321,6 +321,9 @@ importers:
       '@marea/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@marea/apps-kit':
+        specifier: workspace:*
+        version: link:../../packages/apps-kit
       '@marea/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks
@@ -439,6 +442,16 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+    devDependencies:
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@types/node@26.6.12)(jsdom@31.2.0(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/apps-kit:
+    dependencies:
+      '@marea/schema':
+        specifier: workspace:*
+        version: link:../schema
     devDependencies:
       vitest:
         specifier: 'catalog:'
