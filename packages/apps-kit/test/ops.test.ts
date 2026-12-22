@@ -67,6 +67,23 @@ describe('enableApp', () => {
   });
 });
 
+describe('enableApp repeated or with several pricing sections', () => {
+  it('returns the same site when the app is already on', () => {
+    const on = enableApp(base, 'plans', spare);
+
+    expect(enableApp(on, 'plans', spare)).toBe(on);
+  });
+
+  it('prefers a visible pricing section over a hidden one', () => {
+    const hidden = { ...pricing, hidden: true };
+    const visible = { ...pricing, id: 'pricing0003' };
+    const site = { ...base, sections: [hidden, visible] };
+    const on = enableApp(site, 'plans', spare);
+
+    expect(on.apps.plans?.config.sectionId).toBe('pricing0003');
+  });
+});
+
 describe('disableApp', () => {
   it('does nothing when the app is off or was never turned on', () => {
     expect(disableApp(base, 'plans')).toBe(base);

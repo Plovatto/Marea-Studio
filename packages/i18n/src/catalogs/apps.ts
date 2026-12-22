@@ -99,7 +99,7 @@ export const apps = defineCatalog({
       tabHint: 'Attiva funzioni già pronte, come piani e abbonamenti.',
       back: 'Torna alle app',
       open: 'Apri',
-      on: 'Attiva',
+      on: 'Attivata',
       off: 'Disattivata',
       enable: 'Attiva questa app',
       stepsLabel: 'Passaggi',

@@ -5,9 +5,11 @@ type Section = Site['sections'][number];
 
 export function enableApp(site: Site, app: AppId, section: Section): Site {
   const current = site.apps[app];
+  if (current?.enabled) return site;
   if (current) return { ...site, apps: { ...site.apps, [app]: { ...current, enabled: true } } };
   const { sectionType, defaultConfig } = APPS[app];
-  const host = site.sections.find((candidate) => candidate.type === sectionType);
+  const hosts = site.sections.filter((candidate) => candidate.type === sectionType);
+  const host = hosts.find((candidate) => !candidate.hidden) ?? hosts[0];
   if (host) {
     return {
       ...site,
