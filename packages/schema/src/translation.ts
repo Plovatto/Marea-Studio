@@ -50,18 +50,18 @@ export type Translations = z.infer<typeof translations>;
 
 interface Translated {
   apps: { translation?: { config: TranslationConfig } | undefined };
-  i18n: { main: string };
+  i18n: { main: (typeof LANGUAGES)[number] };
   translations?: Translations | undefined;
 }
 
 export const misplacedTranslations = (site: Translated): (string | number)[][] => {
   const languages = site.apps.translation?.config.languages ?? [];
-  const mainPaths = languages.includes(site.i18n.main as never)
+  const mainPaths = languages.includes(site.i18n.main)
     ? [['apps', 'translation', 'config', 'languages']]
     : [];
   const stored = Object.keys(site.translations ?? {});
   const strayPaths = stored
-    .filter((language) => !languages.includes(language as never))
+    .filter((language) => !languages.some((allowed) => allowed === language))
     .map((language) => ['translations', language]);
   return [...mainPaths, ...strayPaths];
 };
