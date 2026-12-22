@@ -16,6 +16,12 @@ export function openContext(options: { d1: D1Database; userId: string; now?: () 
 
 export type Context = ReturnType<typeof openContext>;
 
+export function openSiteScope(options: { d1: D1Database; now?: () => number }) {
+  return { d1: options.d1, db: drizzle(options.d1), now: options.now ?? Date.now };
+}
+
+export type SiteScope = ReturnType<typeof openSiteScope>;
+
 export function ownedSite(context: Context, siteId: string) {
   return and(eq(sites.id, siteId), eq(sites.ownerUserId, context.userId));
 }

@@ -38,6 +38,9 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'O Asaas recusou a sua chave. Confira a chave e o ambiente (sandbox ou produção).',
       'asaas.unavailable': 'O Asaas não respondeu agora. Tente de novo em instantes.',
+      'subscribe.unavailable': 'Este site não está aceitando assinaturas agora.',
+      'subscribe.duplicate': 'Já existe uma assinatura ativa com este e-mail.',
+      'subscribe.rejected': 'O Asaas recusou os dados. Confira o CPF ou CNPJ e tente de novo.',
       'ai.unavailable':
         'A IA não respondeu agora. Tente de novo em instantes. Você pode continuar editando à mão.',
       'ai.key_rejected':
@@ -112,6 +115,9 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas refused your key. Check the key and the environment (sandbox or production).',
       'asaas.unavailable': 'Asaas did not answer right now. Try again in a moment.',
+      'subscribe.unavailable': 'This site is not taking subscriptions right now.',
+      'subscribe.duplicate': 'There is already an active subscription with this e-mail.',
+      'subscribe.rejected': 'Asaas refused the details. Check the CPF or CNPJ and try again.',
       'ai.unavailable':
         'The AI did not answer just now. Try again in a moment. You can keep editing by hand.',
       'ai.key_rejected': 'Google refused your Gemini key. Check the key or connect another one.',
@@ -187,6 +193,9 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas rechazó tu clave. Revisa la clave y el entorno (sandbox o producción).',
       'asaas.unavailable': 'Asaas no respondió ahora. Inténtalo de nuevo en un momento.',
+      'subscribe.unavailable': 'Este sitio no acepta suscripciones ahora.',
+      'subscribe.duplicate': 'Ya existe una suscripción activa con este correo.',
+      'subscribe.rejected': 'Asaas rechazó los datos. Revisa el CPF o CNPJ e inténtalo de nuevo.',
       'ai.unavailable':
         'La IA no respondió ahora. Inténtalo de nuevo en un momento. Puedes seguir editando a mano.',
       'ai.key_rejected': 'Google rechazó tu clave de Gemini. Revisa la clave o conecta otra.',
@@ -263,6 +272,9 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas a refusé votre clé. Vérifiez la clé et l’environnement (sandbox ou production).',
       'asaas.unavailable': 'Asaas n’a pas répondu à l’instant. Réessayez dans un moment.',
+      'subscribe.unavailable': 'Ce site n’accepte pas d’abonnements pour le moment.',
+      'subscribe.duplicate': 'Un abonnement actif existe déjà avec cet e-mail.',
+      'subscribe.rejected': 'Asaas a refusé les données. Vérifiez le CPF ou le CNPJ et réessayez.',
       'ai.unavailable':
         "L'IA n'a pas répondu pour l'instant. Réessayez dans un moment. Vous pouvez continuer à modifier à la main.",
       'ai.key_rejected':
@@ -351,6 +363,10 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas hat deinen Schlüssel abgelehnt. Prüfe den Schlüssel und die Umgebung (Sandbox oder Produktion).',
       'asaas.unavailable': 'Asaas hat gerade nicht geantwortet. Versuche es gleich noch einmal.',
+      'subscribe.unavailable': 'Diese Seite nimmt gerade keine Abos an.',
+      'subscribe.duplicate': 'Mit dieser E-Mail gibt es bereits ein aktives Abo.',
+      'subscribe.rejected':
+        'Asaas hat die Angaben abgelehnt. Prüfe CPF oder CNPJ und versuche es erneut.',
       'ai.unavailable':
         'Die KI hat gerade nicht geantwortet. Versuchen Sie es gleich noch einmal. Sie können von Hand weiterbearbeiten.',
       'ai.key_rejected':
@@ -439,6 +455,9 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas ha rifiutato la tua chiave. Controlla la chiave e l’ambiente (sandbox o produzione).',
       'asaas.unavailable': 'Asaas non ha risposto ora. Riprova tra poco.',
+      'subscribe.unavailable': 'Questo sito non accetta abbonamenti in questo momento.',
+      'subscribe.duplicate': 'Esiste già un abbonamento attivo con questa e-mail.',
+      'subscribe.rejected': 'Asaas ha rifiutato i dati. Controlla il CPF o il CNPJ e riprova.',
       'ai.unavailable':
         'L’IA non ha risposto adesso. Riprova tra un momento. Puoi continuare a modificare a mano.',
       'ai.key_rejected':
@@ -526,6 +545,10 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas heeft je sleutel geweigerd. Controleer de sleutel en de omgeving (sandbox of productie).',
       'asaas.unavailable': 'Asaas antwoordde nu niet. Probeer het zo opnieuw.',
+      'subscribe.unavailable': 'Deze site neemt nu geen abonnementen aan.',
+      'subscribe.duplicate': 'Er is al een actief abonnement met dit e-mailadres.',
+      'subscribe.rejected':
+        'Asaas weigerde de gegevens. Controleer het CPF of CNPJ en probeer het opnieuw.',
       'ai.unavailable':
         'De AI antwoordde nu niet. Probeer het zo opnieuw. Je kunt met de hand verder bewerken.',
       'ai.key_rejected':
@@ -608,6 +631,9 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas odrzucił Twój klucz. Sprawdź klucz i środowisko (sandbox lub produkcja).',
       'asaas.unavailable': 'Asaas nie odpowiedział w tej chwili. Spróbuj ponownie za moment.',
+      'subscribe.unavailable': 'Ta strona nie przyjmuje teraz subskrypcji.',
+      'subscribe.duplicate': 'Istnieje już aktywna subskrypcja z tym adresem e-mail.',
+      'subscribe.rejected': 'Asaas odrzucił dane. Sprawdź CPF lub CNPJ i spróbuj ponownie.',
       'ai.unavailable':
         'AI teraz nie odpowiedziała. Spróbuj ponownie za chwilę. Możesz dalej edytować ręcznie.',
       'ai.key_rejected': 'Google odrzucił Twój klucz Gemini. Sprawdź klucz lub połącz inny.',
@@ -685,6 +711,10 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas anahtarını reddetti. Anahtarı ve ortamı (sandbox veya üretim) kontrol et.',
       'asaas.unavailable': 'Asaas şu anda yanıt vermedi. Birazdan tekrar dene.',
+      'subscribe.unavailable': 'Bu site şu anda abonelik kabul etmiyor.',
+      'subscribe.duplicate': 'Bu e-posta ile zaten etkin bir abonelik var.',
+      'subscribe.rejected':
+        'Asaas bilgileri reddetti. CPF veya CNPJ numarasını kontrol edip tekrar dene.',
       'ai.unavailable':
         'Yapay zekâ şu anda yanıt vermedi. Birazdan tekrar deneyin. Elle düzenlemeye devam edebilirsiniz.',
       'ai.key_rejected':
@@ -766,6 +796,10 @@ export const errors = defineCatalog({
         'Asaasがキーを受け付けませんでした。キーと環境（サンドボックスまたは本番）を確認してください。',
       'asaas.unavailable':
         'Asaasがいま応答しませんでした。しばらくしてからもう一度お試しください。',
+      'subscribe.unavailable': 'このサイトは現在、定期購読を受け付けていません。',
+      'subscribe.duplicate': 'このメールアドレスで有効な定期購読がすでにあります。',
+      'subscribe.rejected':
+        'Asaasが情報を受け付けませんでした。CPFまたはCNPJを確認して、もう一度お試しください。',
       'ai.unavailable':
         'AI が今は応答しませんでした。少ししてからもう一度お試しください。手動での編集は続けられます。',
       'ai.key_rejected':
@@ -843,6 +877,10 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas가 키를 거부했습니다. 키와 환경(샌드박스 또는 운영)을 확인하세요.',
       'asaas.unavailable': 'Asaas가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요.',
+      'subscribe.unavailable': '이 사이트는 지금 구독을 받지 않습니다.',
+      'subscribe.duplicate': '이 이메일로 이미 활성 구독이 있습니다.',
+      'subscribe.rejected':
+        'Asaas가 정보를 거부했습니다. CPF 또는 CNPJ를 확인하고 다시 시도하세요.',
       'ai.unavailable':
         'AI가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요. 직접 편집은 계속할 수 있습니다.',
       'ai.key_rejected': 'Google이 Gemini 키를 거부했습니다. 키를 확인하거나 다른 키를 연결하세요.',
@@ -916,6 +954,9 @@ export const errors = defineCatalog({
         '您的 Gemini 密钥今天已达到 Google 的使用上限。请明天再来，或继续手动编辑。',
       'asaas.key_rejected': 'Asaas 拒绝了你的密钥。请检查密钥和环境（沙盒或正式环境）。',
       'asaas.unavailable': 'Asaas 暂时没有响应。请稍后再试。',
+      'subscribe.unavailable': '此网站目前不接受订阅。',
+      'subscribe.duplicate': '此邮箱已有一个有效订阅。',
+      'subscribe.rejected': 'Asaas 拒绝了这些信息。请检查 CPF 或 CNPJ 后重试。',
       'ai.unavailable': 'AI 暂时没有回应。请稍后再试。你可以继续手动编辑。',
       'ai.key_rejected': 'Google 拒绝了你的 Gemini 密钥。请检查密钥或连接另一个。',
       'ai.blocked': 'AI 拒绝了此请求。请换一种方式描述。',

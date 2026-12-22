@@ -1,0 +1,85 @@
+import { CHARGE_STATUSES, LIMITS, SUBSCRIBER_STATUSES, SUBSCRIPTION_CYCLES } from '@marea/schema';
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+  type SQLiteColumn,
+} from 'drizzle-orm/sqlite-core';
+import { siteReference } from './site-reference.ts';
+
+const quoted = (value: string) => `'${value}'`;
+
+const oneOf = (column: SQLiteColumn, values: readonly string[]) =>
+  sql`${column} in (${sql.raw(values.map(quoted).join(', '))})`;
+
+export const MAX_SUBSCRIPTION_MINOR = LIMITS.priceMinor * 12;
+
+export const subscribers = sqliteTable(
+  'subscribers',
+  {
+    id: text('id').primaryKey(),
+    siteId: siteReference(),
+    planId: text('plan_id').notNull(),
+    cycle: text('cycle').notNull(),
+    amountMinor: integer('amount_minor').notNull(),
+    currency: text('currency').notNull(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    status: text('status').notNull(),
+    statusAt: integer('status_at').notNull(),
+    asaasCustomerId: text('asaas_customer_id'),
+    asaasSubscriptionId: text('asaas_subscription_id'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('subscribers_open_email_unique')
+      .on(table.siteId, table.email)
+      .where(sql`${table.status} <> 'canceled'`),
+    uniqueIndex('subscribers_asaas_unique').on(table.siteId, table.asaasSubscriptionId),
+    check('subscribers_status_check', oneOf(table.status, SUBSCRIBER_STATUSES)),
+    check('subscribers_cycle_check', oneOf(table.cycle, SUBSCRIPTION_CYCLES)),
+    check('subscribers_currency_check', sql`${table.currency} = 'BRL'`),
+    check(
+      'subscribers_amount_check',
+      sql`${table.amountMinor} between 1 and ${sql.raw(String(MAX_SUBSCRIPTION_MINOR))}`,
+    ),
+    check('subscribers_name_check', sql`length(${table.name}) between 1 and 100`),
+    check('subscribers_email_check', sql`length(${table.email}) between 3 and 254`),
+  ],
+);
+
+export const charges = sqliteTable(
+  'charges',
+  {
+    siteId: siteReference(),
+    asaasPaymentId: text('asaas_payment_id').notNull(),
+    subscriberId: text('subscriber_id')
+      .notNull()
+      .references(() => subscribers.id, { onDelete: 'cascade' }),
+    status: text('status').notNull(),
+    amountMinor: integer('amount_minor').notNull(),
+    dueDate: text('due_date').notNull(),
+    eventAt: integer('event_at').notNull(),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.siteId, table.asaasPaymentId] }),
+    index('charges_subscriber_idx').on(table.subscriberId),
+    check('charges_status_check', oneOf(table.status, CHARGE_STATUSES)),
+    check(
+      'charges_amount_check',
+      sql`${table.amountMinor} between 0 and ${sql.raw(String(MAX_SUBSCRIPTION_MINOR))}`,
+    ),
+    check(
+      'charges_due_check',
+      sql`${table.dueDate} glob '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
+    ),
+  ],
+);

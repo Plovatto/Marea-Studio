@@ -10,7 +10,11 @@
     "test": "vitest run --reporter=dot"
   },
   "dependencies": {
+    "@marea/apps-kit": "workspace:*",
     "@marea/blocks": "workspace:*",
+    "@marea/crypto": "workspace:*",
+    "@marea/db": "workspace:*",
+    "@marea/http": "workspace:*",
     "@marea/i18n": "workspace:*",
     "@marea/schema": "workspace:*",
     "@marea/ui": "workspace:*",
@@ -18,7 +22,8 @@
     "isbot": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-router": "catalog:"
+    "react-router": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "catalog:",

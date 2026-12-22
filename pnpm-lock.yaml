@@ -263,9 +263,21 @@ importers:
 
   apps/sites:
     dependencies:
+      '@marea/apps-kit':
+        specifier: workspace:*
+        version: link:../../packages/apps-kit
       '@marea/blocks':
         specifier: workspace:*
         version: link:../../packages/blocks
+      '@marea/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
+      '@marea/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@marea/http':
+        specifier: workspace:*
+        version: link:../../packages/http
       '@marea/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -290,6 +302,9 @@ importers:
       react-router:
         specifier: 'catalog:'
         version: 8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@cloudflare/vitest-plugin':
         specifier: 'catalog:'

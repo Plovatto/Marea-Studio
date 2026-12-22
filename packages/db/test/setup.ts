@@ -70,6 +70,8 @@ export function useDatabase() {
         'site_versions',
         'site_drafts',
         'app_secrets',
+        'charges',
+        'subscribers',
         'site_slugs',
         'sites',
         'user',
