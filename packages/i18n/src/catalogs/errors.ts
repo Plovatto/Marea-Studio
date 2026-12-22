@@ -45,6 +45,7 @@ export const errors = defineCatalog({
         'Este convite não é válido, expirou ou foi feito para outro e-mail.',
       'subscribe.unavailable': 'Este site não está aceitando assinaturas agora.',
       'subscribe.duplicate': 'Já existe uma assinatura ativa com este e-mail.',
+      'panel.state_invalid': 'Esta ação não é possível no estado atual. Atualize a página.',
       'subscribe.rejected': 'O Asaas recusou os dados. Confira o CPF ou CNPJ e tente de novo.',
       'ai.unavailable':
         'A IA não respondeu agora. Tente de novo em instantes. Você pode continuar editando à mão.',
@@ -127,6 +128,7 @@ export const errors = defineCatalog({
         'This invitation is not valid, has expired or was made for another e-mail.',
       'subscribe.unavailable': 'This site is not taking subscriptions right now.',
       'subscribe.duplicate': 'There is already an active subscription with this e-mail.',
+      'panel.state_invalid': 'This action is not possible in the current state. Reload the page.',
       'subscribe.rejected': 'Asaas refused the details. Check the CPF or CNPJ and try again.',
       'ai.unavailable':
         'The AI did not answer just now. Try again in a moment. You can keep editing by hand.',
@@ -210,6 +212,7 @@ export const errors = defineCatalog({
       'team.invitation_invalid': 'Esta invitación no es válida, caducó o es para otro correo.',
       'subscribe.unavailable': 'Este sitio no acepta suscripciones ahora.',
       'subscribe.duplicate': 'Ya existe una suscripción activa con este correo.',
+      'panel.state_invalid': 'Esta acción no es posible en el estado actual. Recarga la página.',
       'subscribe.rejected': 'Asaas rechazó los datos. Revisa el CPF o CNPJ e inténtalo de nuevo.',
       'ai.unavailable':
         'La IA no respondió ahora. Inténtalo de nuevo en un momento. Puedes seguir editando a mano.',
@@ -295,6 +298,8 @@ export const errors = defineCatalog({
         "Cette invitation n'est pas valide, a expiré ou est destinée à un autre e-mail.",
       'subscribe.unavailable': 'Ce site n’accepte pas d’abonnements pour le moment.',
       'subscribe.duplicate': 'Un abonnement actif existe déjà avec cet e-mail.',
+      'panel.state_invalid':
+        "Cette action n'est pas possible dans l'état actuel. Rechargez la page.",
       'subscribe.rejected': 'Asaas a refusé les données. Vérifiez le CPF ou le CNPJ et réessayez.',
       'ai.unavailable':
         "L'IA n'a pas répondu pour l'instant. Réessayez dans un moment. Vous pouvez continuer à modifier à la main.",
@@ -393,6 +398,8 @@ export const errors = defineCatalog({
         'Diese Einladung ist ungültig, abgelaufen oder für eine andere E-Mail-Adresse.',
       'subscribe.unavailable': 'Diese Seite nimmt gerade keine Abos an.',
       'subscribe.duplicate': 'Mit dieser E-Mail gibt es bereits ein aktives Abo.',
+      'panel.state_invalid':
+        'Diese Aktion ist im aktuellen Zustand nicht möglich. Lade die Seite neu.',
       'subscribe.rejected':
         'Asaas hat die Angaben abgelehnt. Prüfe CPF oder CNPJ und versuche es erneut.',
       'ai.unavailable':
@@ -489,6 +496,8 @@ export const errors = defineCatalog({
       'team.invitation_invalid': "Questo invito non è valido, è scaduto o è per un'altra e-mail.",
       'subscribe.unavailable': 'Questo sito non accetta abbonamenti in questo momento.',
       'subscribe.duplicate': 'Esiste già un abbonamento attivo con questa e-mail.',
+      'panel.state_invalid':
+        'Questa azione non è possibile nello stato attuale. Ricarica la pagina.',
       'subscribe.rejected': 'Asaas ha rifiutato i dati. Controlla il CPF o il CNPJ e riprova.',
       'ai.unavailable':
         'L’IA non ha risposto adesso. Riprova tra un momento. Puoi continuare a modificare a mano.',
@@ -585,6 +594,8 @@ export const errors = defineCatalog({
         'Deze uitnodiging is ongeldig, verlopen of bedoeld voor een ander e-mailadres.',
       'subscribe.unavailable': 'Deze site neemt nu geen abonnementen aan.',
       'subscribe.duplicate': 'Er is al een actief abonnement met dit e-mailadres.',
+      'panel.state_invalid':
+        'Deze actie is in de huidige status niet mogelijk. Laad de pagina opnieuw.',
       'subscribe.rejected':
         'Asaas weigerde de gegevens. Controleer het CPF of CNPJ en probeer het opnieuw.',
       'ai.unavailable':
@@ -676,6 +687,7 @@ export const errors = defineCatalog({
         'To zaproszenie jest nieprawidłowe, wygasło lub dotyczy innego adresu e-mail.',
       'subscribe.unavailable': 'Ta strona nie przyjmuje teraz subskrypcji.',
       'subscribe.duplicate': 'Istnieje już aktywna subskrypcja z tym adresem e-mail.',
+      'panel.state_invalid': 'Ta czynność nie jest możliwa w obecnym stanie. Odśwież stronę.',
       'subscribe.rejected': 'Asaas odrzucił dane. Sprawdź CPF lub CNPJ i spróbuj ponownie.',
       'ai.unavailable':
         'AI teraz nie odpowiedziała. Spróbuj ponownie za chwilę. Możesz dalej edytować ręcznie.',
@@ -761,6 +773,7 @@ export const errors = defineCatalog({
         'Bu davet geçersiz, süresi dolmuş veya başka bir e-posta için hazırlanmış.',
       'subscribe.unavailable': 'Bu site şu anda abonelik kabul etmiyor.',
       'subscribe.duplicate': 'Bu e-posta ile zaten etkin bir abonelik var.',
+      'panel.state_invalid': 'Bu işlem mevcut durumda mümkün değil. Sayfayı yenileyin.',
       'subscribe.rejected':
         'Asaas bilgileri reddetti. CPF veya CNPJ numarasını kontrol edip tekrar dene.',
       'ai.unavailable':
@@ -851,6 +864,7 @@ export const errors = defineCatalog({
       'team.invitation_invalid': 'この招待は無効、期限切れ、または別のメールアドレス宛てです。',
       'subscribe.unavailable': 'このサイトは現在、定期購読を受け付けていません。',
       'subscribe.duplicate': 'このメールアドレスで有効な定期購読がすでにあります。',
+      'panel.state_invalid': '現在の状態ではこの操作はできません。ページを再読み込みしてください。',
       'subscribe.rejected':
         'Asaasが情報を受け付けませんでした。CPFまたはCNPJを確認して、もう一度お試しください。',
       'ai.unavailable':
@@ -936,6 +950,7 @@ export const errors = defineCatalog({
       'team.invitation_invalid': '이 초대는 유효하지 않거나 만료되었거나 다른 이메일용입니다.',
       'subscribe.unavailable': '이 사이트는 지금 구독을 받지 않습니다.',
       'subscribe.duplicate': '이 이메일로 이미 활성 구독이 있습니다.',
+      'panel.state_invalid': '현재 상태에서는 이 작업을 할 수 없습니다. 페이지를 새로고침하세요.',
       'subscribe.rejected':
         'Asaas가 정보를 거부했습니다. CPF 또는 CNPJ를 확인하고 다시 시도하세요.',
       'ai.unavailable':
@@ -1017,6 +1032,7 @@ export const errors = defineCatalog({
       'team.invitation_invalid': '此邀请无效、已过期，或是发给其他邮箱的。',
       'subscribe.unavailable': '此网站目前不接受订阅。',
       'subscribe.duplicate': '此邮箱已有一个有效订阅。',
+      'panel.state_invalid': '当前状态下无法执行此操作。请刷新页面。',
       'subscribe.rejected': 'Asaas 拒绝了这些信息。请检查 CPF 或 CNPJ 后重试。',
       'ai.unavailable': 'AI 暂时没有回应。请稍后再试。你可以继续手动编辑。',
       'ai.key_rejected': 'Google 拒绝了你的 Gemini 密钥。请检查密钥或连接另一个。',

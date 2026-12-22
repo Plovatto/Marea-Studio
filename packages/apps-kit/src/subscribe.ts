@@ -75,6 +75,20 @@ export function quotePlan(
     : { planName: plan.name, amountMinor, trialDays: 0, askCard: false };
 }
 
+export function listPlanChoices(published: unknown) {
+  const site = hostedPlans.safeParse(published);
+  if (!site.success) return [];
+  const { config } = site.data.apps.plans;
+  const section = site.data.sections.find((entry) => entry.id === config.sectionId);
+  const items = z.array(planItem).safeParse(section?.items);
+  const cycles: readonly SubscriptionCycle[] = CYCLES_OF_BILLING[config.billing.cycle];
+  return (items.success ? items.data : []).flatMap((plan) =>
+    cycles
+      .filter((cycle) => quotePlan(published, { planId: plan.id, cycle }))
+      .map((cycle) => ({ planId: plan.id, name: plan.name, cycle })),
+  );
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const brazilDate = new Intl.DateTimeFormat('en-CA', {

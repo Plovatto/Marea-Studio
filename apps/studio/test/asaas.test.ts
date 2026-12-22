@@ -38,8 +38,8 @@ describe('own Asaas account', () => {
     const response = await connect(cookie, id, ` ${KEY} `, 'production');
 
     expect(response.status).toBe(302);
-    expect(outside.asaasCalls).toEqual([
-      { host: 'api.asaas.com', key: KEY, path: '/v3/finance/balance' },
+    expect(outside.asaasCalls).toMatchObject([
+      { host: 'api.asaas.com', key: KEY, path: '/v3/finance/balance', method: 'GET' },
     ]);
     const { results } = await stored();
     expect(results).toHaveLength(1);

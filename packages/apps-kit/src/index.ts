@@ -18,5 +18,21 @@ export {
   type AsaasKeyCheck,
 } from './asaas.ts';
 export { startAsaasSubscription } from './asaas-billing.ts';
+export type { AsaasAccount } from './asaas-call.ts';
+export {
+  refundAsaasPayment,
+  reissueAsaasPayment,
+  removeAsaasSubscription,
+  updateAsaasSubscription,
+  type AsaasManageResult,
+} from './asaas-manage.ts';
+export {
+  addDays,
+  addMonths,
+  mayManagePlans,
+  panelActionSchema,
+  REISSUE_DAYS,
+  type PanelAction,
+} from './panel.ts';
 export { asaasWebhookToken, readAsaasEvent, sameToken } from './asaas-webhook.ts';
-export { firstDueDate, quotePlan, subscribeSchema } from './subscribe.ts';
+export { firstDueDate, listPlanChoices, quotePlan, subscribeSchema } from './subscribe.ts';

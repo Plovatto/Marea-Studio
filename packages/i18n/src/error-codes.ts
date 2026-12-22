@@ -50,6 +50,7 @@ export const ERROR_CODES = [
   'subscribe.unavailable',
   'subscribe.duplicate',
   'subscribe.rejected',
+  'panel.state_invalid',
   'ai.blocked',
   'ai.tool_unknown',
   'ai.tool_args_invalid',

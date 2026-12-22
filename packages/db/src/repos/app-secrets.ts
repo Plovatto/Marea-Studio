@@ -59,7 +59,11 @@ export async function readAppSecret(context: Context, siteId: string, appId: str
 
 export async function readSiteAppSecret(scope: SiteScope, siteId: string, appId: string) {
   return scope.db
-    .select({ environment: appSecrets.environment, ciphertext: appSecrets.ciphertext })
+    .select({
+      environment: appSecrets.environment,
+      ciphertext: appSecrets.ciphertext,
+      last4: appSecrets.last4,
+    })
     .from(appSecrets)
     .where(
       and(
