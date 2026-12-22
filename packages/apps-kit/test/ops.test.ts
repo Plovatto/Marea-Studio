@@ -91,6 +91,13 @@ describe('disableApp', () => {
 
     expect(disableApp(off, 'plans')).toBe(off);
   });
+
+  it('only turns the translation app off and keeps its config', () => {
+    const config = { languages: ['en' as const], switcher: 'footer' as const, doNotTranslate: [] };
+    const on = { ...base, apps: { translation: { enabled: true, config } } };
+
+    expect(disableApp(on, 'translation').apps).toEqual({ translation: { enabled: false, config } });
+  });
 });
 
 describe('releaseAppSection', () => {
@@ -99,6 +106,16 @@ describe('releaseAppSection', () => {
 
     expect(releaseAppSection(on, pricing.id).apps).toEqual({});
     expect(releaseAppSection(on, hero.id).apps).toEqual(on.apps);
+  });
+
+  it('keeps the translation app, which has no section', () => {
+    const translation = {
+      enabled: true,
+      config: { languages: ['en' as const], switcher: 'top' as const, doNotTranslate: [] },
+    };
+    const on = { ...enableApp(base, 'plans', spare), apps: { translation } };
+
+    expect(releaseAppSection(on, pricing.id).apps).toEqual({ translation });
   });
 });
 

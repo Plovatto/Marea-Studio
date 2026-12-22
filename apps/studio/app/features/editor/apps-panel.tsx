@@ -1,6 +1,6 @@
 import { APPS, type PlansSettings } from '@marea/apps-kit';
 import { apps as appsCatalog, createTranslator, type Locale } from '@marea/i18n';
-import { APP_IDS, LIMITS, planFitsApp, type AppId, type Site } from '@marea/schema';
+import { HOSTED_APP_IDS, LIMITS, planFitsApp, type HostedAppId, type Site } from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
 import { useState } from 'react';
 import { PlansSettingsForm } from './plans-settings.tsx';
@@ -13,13 +13,13 @@ interface AppsPanelProps {
   locale: Locale;
   site: Site;
   siteId: string;
-  onEnable: (app: AppId) => void;
-  onDisable: (app: AppId) => void;
+  onEnable: (app: HostedAppId) => void;
+  onDisable: (app: HostedAppId) => void;
   onPlansChange: (settings: PlansSettings) => void;
 }
 
 interface DetailProps extends AppsPanelProps {
-  app: AppId;
+  app: HostedAppId;
   onBack: () => void;
 }
 
@@ -87,7 +87,7 @@ function AppDetail({
 
 export function AppsPanel(props: Readonly<AppsPanelProps>) {
   const { locale, site } = props;
-  const [open, setOpen] = useState<AppId | null>(null);
+  const [open, setOpen] = useState<HostedAppId | null>(null);
 
   if (open) {
     return (
@@ -102,7 +102,7 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
   }
   return (
     <ul className="grid gap-2 text-sm">
-      {APP_IDS.map((app) => (
+      {HOSTED_APP_IDS.map((app) => (
         <li key={app} className="grid gap-2 rounded-lg border-2 border-ink p-3">
           <span className="font-semibold">{t(locale, `${app}Name`)}</span>
           <span className="text-muted">{t(locale, `${app}Summary`)}</span>

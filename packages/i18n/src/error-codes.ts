@@ -49,6 +49,8 @@ export const ERROR_CODES = [
   'team.invitation_invalid',
   'subscribe.unavailable',
   'subscribe.duplicate',
+  'translation.output_invalid',
+  'translation.language_incomplete',
   'subscribe.rejected',
   'panel.state_invalid',
   'ai.blocked',

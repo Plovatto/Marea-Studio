@@ -1,12 +1,12 @@
-import { APP_SECTION_TYPES, type AppId, type PlansConfig } from '@marea/schema';
+import { APP_SECTION_TYPES, type HostedAppId, type PlansConfig } from '@marea/schema';
 
 interface AppDefinition {
-  id: AppId;
+  id: HostedAppId;
   sectionType: 'pricing';
   defaultConfig: (sectionId: string) => PlansConfig;
 }
 
-export const APPS: Readonly<Record<AppId, AppDefinition>> = {
+export const APPS: Readonly<Record<HostedAppId, AppDefinition>> = {
   plans: {
     id: 'plans',
     sectionType: APP_SECTION_TYPES.plans,
