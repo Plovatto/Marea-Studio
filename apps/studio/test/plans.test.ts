@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { receiveAsaasEvent } from '../app/apps/asaas-webhook.server.ts';
 import { subscribe, type PlansEnv } from '../app/apps/subscribe.server.ts';
 import worker from '../workers/app.ts';
+import { siteJson } from './plans-site.ts';
 import { resetTables } from './setup.ts';
 
 const test = env as unknown as {
@@ -20,35 +21,6 @@ const MASTER = `${'A'.repeat(43)}=`;
 const WEBHOOK_SECRET = 'w'.repeat(40);
 const NOW = Date.UTC(2026, 1, 1, 12);
 const ORIGIN = 'https://loja0.plovatto.dev';
-
-const siteJson = (trial: unknown = { on: false }) =>
-  JSON.stringify({
-    apps: {
-      plans: {
-        enabled: true,
-        config: {
-          sectionId: 'pricing0001',
-          billing: { cycle: 'mensal', annualDiscount: 0 },
-          trial,
-          rules: { reminder: true, selfCancel: true, planChange: true },
-        },
-      },
-    },
-    sections: [
-      {
-        id: 'pricing0001',
-        type: 'pricing',
-        items: [
-          {
-            id: 'basic00001',
-            name: 'Basic',
-            price: { type: 'amount', amount_minor: 4990, currency: 'BRL' },
-            period: 'month',
-          },
-        ],
-      },
-    ],
-  });
 
 const deps = (
   fetcher: typeof fetch,

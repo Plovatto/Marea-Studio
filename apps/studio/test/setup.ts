@@ -23,26 +23,29 @@ export const outside = {
   gemini: 'ok' as 'ok' | 'invalid' | 'down' | 'spent',
   geminiKeys: [] as string[],
   geminiReply: null as unknown,
-  asaas: 'ok' as 'ok' | 'invalid' | 'down',
-  asaasCalls: [] as { host: string; key: string; path: string }[],
+  asaas: 'ok' as 'ok' | 'invalid' | 'down' | 'gone',
+  asaasCalls: [] as { host: string; key: string; path: string; method: string; body: string }[],
   geminiGate: null as Promise<void> | null,
 };
 
 const base64url = (value: unknown) =>
   btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 
-function answerAsaas(url: URL, headers: Headers) {
+function answerAsaas(url: URL, headers: Headers, method: string, body: string) {
   outside.asaasCalls.push({
     host: url.hostname,
     key: headers.get('access_token') ?? '',
     path: url.pathname,
+    method,
+    body,
   });
+  if (outside.asaas === 'gone') return Response.json({}, { status: 404 });
   if (outside.asaas === 'down') return Response.json({}, { status: 503 });
   if (outside.asaas === 'invalid') return Response.json({}, { status: 401 });
-  return Response.json({ balance: 0 });
+  return Response.json({ balance: 0, id: 'asaas_ok', deleted: true });
 }
 
-function answer(url: URL, body: string, headers: Headers): Response {
+function answer(url: URL, body: string, headers: Headers, method: string): Response {
   if (url.hostname === 'generativelanguage.googleapis.com') {
     outside.geminiKeys.push(headers.get('x-goog-api-key') ?? '');
     if (outside.gemini === 'down') return Response.json({}, { status: 503 });
@@ -67,7 +70,7 @@ function answer(url: URL, body: string, headers: Headers): Response {
     return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
   }
   if (url.hostname === 'api.asaas.com' || url.hostname === 'api-sandbox.asaas.com') {
-    return answerAsaas(url, headers);
+    return answerAsaas(url, headers, method, body);
   }
   if (url.hostname === 'challenges.cloudflare.com') {
     return Response.json({ success: outside.human });
@@ -137,7 +140,7 @@ export function useApp() {
       if (outside.geminiGate && request.url.includes('generativelanguage')) {
         await outside.geminiGate;
       }
-      return answer(new URL(request.url), await request.text(), request.headers);
+      return answer(new URL(request.url), await request.text(), request.headers, request.method);
     });
     await resetTables();
   });

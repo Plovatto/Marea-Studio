@@ -1,0 +1,232 @@
+import {
+  addDays,
+  addMonths,
+  asaasEnvironmentSchema,
+  asaasSecretBinding,
+  firstDueDate,
+  listPlanChoices,
+  mayManagePlans,
+  panelActionSchema,
+  quotePlan,
+  REISSUE_DAYS,
+  refundAsaasPayment,
+  reissueAsaasPayment,
+  removeAsaasSubscription,
+  updateAsaasSubscription,
+  type AsaasAccount,
+  type AsaasManageResult,
+  type PanelAction,
+} from '@marea/apps-kit';
+import { decryptSecret } from '@marea/crypto';
+import {
+  applyCancelEvent,
+  applyChargeEvent,
+  changeSubscriberPlan,
+  listPanelCharges,
+  listPanelSubscribers,
+  moveOpenChargeDueDates,
+  openSiteScope,
+  readPanelCharge,
+  readPanelHome,
+  readPanelSubscriber,
+  readSiteAppSecret,
+} from '@marea/db';
+import type { ErrorCode } from '@marea/i18n';
+import { publishedKey } from '@marea/schema';
+import { masterKey } from '../auth/master-key.server.ts';
+import { appEnv } from '../auth/services.server.ts';
+import { panelOf } from './panel.server.ts';
+
+const APP_ID = 'plans';
+const FROM_RANGE_DAYS = 400;
+
+type Scope = ReturnType<typeof openSiteScope>;
+
+const refused = (error: ErrorCode) => ({ ok: false, error }) as const;
+const done = { ok: true } as const;
+
+const readPublished = async (siteId: string) =>
+  (await appEnv().BUCKET.get(publishedKey(siteId)))?.json().catch(() => null);
+
+const scopeOf = () => openSiteScope({ d1: appEnv().DB, now: Date.now });
+
+export async function panelHome(userId: string, rawSiteId: string | undefined) {
+  const panel = await panelOf(userId, rawSiteId);
+  return { ...panel, home: await readPanelHome(scopeOf(), panel.siteId) };
+}
+
+export async function panelSubscribers(userId: string, rawSiteId: string | undefined) {
+  const panel = await panelOf(userId, rawSiteId);
+  return {
+    ...panel,
+    today: firstDueDate(Date.now(), 0),
+    choices: listPlanChoices(await readPublished(panel.siteId)),
+    canManage: mayManagePlans(panel.role),
+    subscribers: await listPanelSubscribers(scopeOf(), panel.siteId),
+  };
+}
+
+export async function panelCharges(userId: string, rawSiteId: string | undefined) {
+  const panel = await panelOf(userId, rawSiteId);
+  return {
+    ...panel,
+    canManage: mayManagePlans(panel.role),
+    charges: await listPanelCharges(scopeOf(), panel.siteId),
+  };
+}
+
+export async function panelSettings(userId: string, rawSiteId: string | undefined) {
+  const panel = await panelOf(userId, rawSiteId);
+  const stored = await readSiteAppSecret(scopeOf(), panel.siteId, APP_ID);
+  const environment = asaasEnvironmentSchema.safeParse(stored?.environment);
+  return {
+    ...panel,
+    asaas:
+      stored && environment.success ? { last4: stored.last4, environment: environment.data } : null,
+  };
+}
+
+async function accountOf(scope: Scope, siteId: string): Promise<AsaasAccount | undefined> {
+  const master = masterKey();
+  const stored = master ? await readSiteAppSecret(scope, siteId, APP_ID) : undefined;
+  const environment = asaasEnvironmentSchema.safeParse(stored?.environment);
+  if (!master || !stored || !environment.success) return undefined;
+  const apiKey = await decryptSecret(master, stored.ciphertext, asaasSecretBinding(siteId));
+  return apiKey ? { apiKey, environment: environment.data } : undefined;
+}
+
+function answer(result: AsaasManageResult, onDone: () => Promise<unknown>) {
+  if (result.ok) return onDone().then(() => done);
+  return Promise.resolve(
+    refused(result.reason === 'rejected' ? 'subscribe.rejected' : 'asaas.unavailable'),
+  );
+}
+
+const notFound = () => new Response(null, { status: 404 });
+
+interface Ctx {
+  scope: Scope;
+  siteId: string;
+  account: AsaasAccount;
+  now: number;
+}
+
+async function shiftDueDate(
+  ctx: Ctx,
+  action: PanelAction & { action: 'extra_days' | 'free_month' },
+) {
+  const { scope, siteId, now } = ctx;
+  const subscriber = await readPanelSubscriber(scope, siteId, action.subscriberId);
+  if (!subscriber?.asaasSubscriptionId) throw notFound();
+  if (subscriber.status === 'canceled') return refused('panel.state_invalid');
+  const today = firstDueDate(now, 0);
+  if (
+    action.from < addDays(today, -FROM_RANGE_DAYS) ||
+    action.from > addDays(today, FROM_RANGE_DAYS)
+  ) {
+    return refused('request.invalid');
+  }
+  const nextDueDate =
+    action.action === 'extra_days' ? addDays(action.from, action.days) : addMonths(action.from, 1);
+  const result = await updateAsaasSubscription(ctx.account, subscriber.asaasSubscriptionId, {
+    nextDueDate,
+  });
+  return answer(result, () =>
+    moveOpenChargeDueDates(scope, siteId, { subscriberId: subscriber.id }, nextDueDate),
+  );
+}
+
+async function changePlan(ctx: Ctx, action: PanelAction & { action: 'change_plan' }) {
+  const { scope, siteId } = ctx;
+  const subscriber = await readPanelSubscriber(scope, siteId, action.subscriberId);
+  if (!subscriber?.asaasSubscriptionId) throw notFound();
+  if (subscriber.status === 'canceled') return refused('panel.state_invalid');
+  const quote = quotePlan(await readPublished(siteId), action);
+  if (!quote) return refused('subscribe.unavailable');
+  const plan = { planId: action.planId, cycle: action.cycle, amountMinor: quote.amountMinor };
+  if (subscriber.planId === plan.planId && subscriber.cycle === plan.cycle) return done;
+  const result = await updateAsaasSubscription(ctx.account, subscriber.asaasSubscriptionId, {
+    amountMinor: plan.amountMinor,
+    cycle: plan.cycle,
+  });
+  return answer(result, () => changeSubscriberPlan(scope, siteId, subscriber.id, plan));
+}
+
+async function cancel(ctx: Ctx, action: PanelAction & { action: 'cancel' }) {
+  const { scope, siteId, now } = ctx;
+  const subscriber = await readPanelSubscriber(scope, siteId, action.subscriberId);
+  if (!subscriber?.asaasSubscriptionId) throw notFound();
+  if (subscriber.status === 'canceled') return done;
+  const subscriptionId = subscriber.asaasSubscriptionId;
+  const result = await removeAsaasSubscription(ctx.account, subscriptionId);
+  const gone = result.ok || result.reason === 'missing';
+  return answer(gone ? done : result, () =>
+    applyCancelEvent(scope, siteId, { subscriptionId, at: now }),
+  );
+}
+
+async function chargeAgain(ctx: Ctx, action: PanelAction & { action: 'charge_again' }) {
+  const { scope, siteId, now } = ctx;
+  const charge = await readPanelCharge(scope, siteId, action.paymentId);
+  if (!charge) throw notFound();
+  if (charge.status !== 'overdue') return refused('panel.state_invalid');
+  const dueDate = addDays(firstDueDate(now, 0), REISSUE_DAYS);
+  const result = await reissueAsaasPayment(ctx.account, charge.paymentId, {
+    amountMinor: charge.amountMinor,
+    dueDate,
+  });
+  return answer(result, () =>
+    moveOpenChargeDueDates(scope, siteId, { paymentId: charge.paymentId }, dueDate),
+  );
+}
+
+async function refund(ctx: Ctx, action: PanelAction & { action: 'refund' }) {
+  const { scope, siteId, now } = ctx;
+  const charge = await readPanelCharge(scope, siteId, action.paymentId);
+  if (!charge?.subscriptionId) throw notFound();
+  if (charge.status === 'refunded') return done;
+  if (charge.status !== 'paid') return refused('panel.state_invalid');
+  const result = await refundAsaasPayment(ctx.account, charge.paymentId);
+  const { subscriptionId } = charge;
+  return answer(result, () =>
+    applyChargeEvent(scope, siteId, {
+      paymentId: charge.paymentId,
+      subscriptionId,
+      status: 'refunded',
+      amountMinor: charge.amountMinor,
+      dueDate: charge.dueDate,
+      at: now,
+    }),
+  );
+}
+
+function perform(ctx: Ctx, action: PanelAction) {
+  switch (action.action) {
+    case 'extra_days':
+    case 'free_month':
+      return shiftDueDate(ctx, action);
+    case 'change_plan':
+      return changePlan(ctx, action);
+    case 'cancel':
+      return cancel(ctx, action);
+    case 'charge_again':
+      return chargeAgain(ctx, action);
+    case 'refund':
+      return refund(ctx, action);
+  }
+}
+
+export async function runPanelAction(
+  userId: string,
+  rawSiteId: string | undefined,
+  input: unknown,
+) {
+  const { siteId, role } = await panelOf(userId, rawSiteId);
+  if (!mayManagePlans(role)) return refused('request.forbidden');
+  const parsed = panelActionSchema.safeParse(input);
+  if (!parsed.success) return refused('request.invalid');
+  const scope = scopeOf();
+  const account = await accountOf(scope, siteId);
+  if (!account) return refused('subscribe.unavailable');
+  return perform({ scope, siteId, account, now: Date.now() }, parsed.data);
+}

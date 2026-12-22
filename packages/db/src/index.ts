@@ -8,6 +8,15 @@ export {
   readSubscriber,
   startSubscriber,
 } from './repos/subscriptions.ts';
+export {
+  changeSubscriberPlan,
+  listPanelCharges,
+  listPanelSubscribers,
+  moveOpenChargeDueDates,
+  readPanelCharge,
+  readPanelHome,
+  readPanelSubscriber,
+} from './repos/panel.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
 export {
   ensureSiteOrganization,

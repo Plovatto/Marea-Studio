@@ -1,37 +1,49 @@
-import { admin, createTranslator } from '@marea/i18n';
-import { Link, type LoaderFunctionArgs } from 'react-router';
-import { panelOf } from '../admin/panel.server.ts';
+import type { LoaderFunctionArgs } from 'react-router';
+import { panelHome } from '../admin/plans-panel.server.ts';
+import { formatMoney, PanelShell, t } from '../admin/panel-ui.tsx';
 import { guarded } from '../auth/guard.server.ts';
-import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin.ts';
 
-const t = createTranslator(admin);
+export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
+  panelHome(session.user.id, params.siteId),
+);
 
-const ROLE_LABELS = {
-  owner: 'roleOwner',
-  equipe: 'roleEquipe',
-  financeiro: 'roleFinanceiro',
+const COUNT_LABELS = {
+  active: 'homeActive',
+  trial: 'homeTrial',
+  past_due: 'homePastDue',
+  pending: 'homeWaiting',
 } as const;
 
-export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
-  panelOf(session.user.id, params.siteId),
-);
+const COUNTED = ['active', 'trial', 'past_due', 'pending'] as const;
 
 export default function Admin({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
-  const role = ROLE_LABELS[loaderData.role as keyof typeof ROLE_LABELS];
+  const { home } = loaderData;
 
   return (
-    <Page>
-      <h1 className="font-display text-2xl font-[560] wrap-anywhere">
-        {t(locale, 'adminTitle')}: {loaderData.name}
-      </h1>
-      <p>{t(locale, 'adminYourRole', { role: t(locale, role) })}</p>
-      <p>{t(locale, 'adminSoon')}</p>
-      <Link to="/" className="underline">
-        {t(locale, 'adminBack')}
-      </Link>
-    </Page>
+    <PanelShell siteId={loaderData.siteId} name={loaderData.name}>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt>{t(locale, 'homeMonthly')}</dt>
+          <dd className="font-display text-xl">{formatMoney(locale, home.monthlyMinor)}</dd>
+        </div>
+        {COUNTED.map((status) => (
+          <div key={status}>
+            <dt>{t(locale, COUNT_LABELS[status])}</dt>
+            <dd className="font-display text-xl">{home.byStatus[status] ?? 0}</dd>
+          </div>
+        ))}
+        <div>
+          <dt>{t(locale, 'homeOverdueCharges')}</dt>
+          <dd className="font-display text-xl">{home.overdueCharges}</dd>
+        </div>
+        <div>
+          <dt>{t(locale, 'homePendingCharges')}</dt>
+          <dd className="font-display text-xl">{home.pendingCharges}</dd>
+        </div>
+      </dl>
+    </PanelShell>
   );
 }

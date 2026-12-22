@@ -1,0 +1,128 @@
+import { admin, createTranslator, ERROR_CODES, translateError, type Locale } from '@marea/i18n';
+import { MareaLogo } from '@marea/ui';
+import type { ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useLocale } from '../components/use-locale.ts';
+
+export const t = createTranslator(admin);
+
+const TABS = [
+  { path: '', label: 'panelNavHome' },
+  { path: '/assinantes', label: 'panelNavSubscribers' },
+  { path: '/cobrancas', label: 'panelNavCharges' },
+  { path: '/ajustes', label: 'panelNavSettings' },
+] as const;
+
+export const SUBSCRIBER_LABELS = {
+  pending: 'statusPending',
+  trial: 'statusTrial',
+  active: 'statusActive',
+  past_due: 'statusPastDue',
+  canceled: 'statusCanceled',
+} as const;
+
+export const CHARGE_LABELS = {
+  pending: 'chargePending',
+  paid: 'chargePaid',
+  overdue: 'chargeOverdue',
+  refunded: 'chargeRefunded',
+  canceled: 'chargeCanceled',
+} as const;
+
+export const CYCLE_LABELS = { month: 'cycleMonth', year: 'cycleYear' } as const;
+
+export const formatMoney = (locale: Locale, amountMinor: number) =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'BRL' }).format(amountMinor / 100);
+
+export const formatDay = (locale: Locale, isoDate: string) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+    new Date(`${isoDate}T00:00:00Z`),
+  );
+
+export function label<M extends Readonly<Record<string, string>>>(map: M, key: string) {
+  return map[key as keyof M] as M[keyof M];
+}
+
+function Outcome() {
+  const locale = useLocale();
+  const [params] = useSearchParams();
+  const error = ERROR_CODES.find((code) => code === params.get('erro'));
+  if (error) {
+    return (
+      <p role="alert" data-error={error} className="font-semibold">
+        {translateError(locale, error)}
+      </p>
+    );
+  }
+  return params.get('feito') ? <p role="status">{t(locale, 'actDone')}</p> : null;
+}
+
+interface ShellProps {
+  siteId: string;
+  name: string;
+  children: ReactNode;
+}
+
+export function PanelShell({ siteId, name, children }: Readonly<ShellProps>) {
+  const locale = useLocale();
+  return (
+    <main className="mx-auto grid max-w-3xl gap-6 px-4 py-12">
+      <MareaLogo />
+      <h1 className="font-display text-2xl font-[560] wrap-anywhere">
+        {t(locale, 'adminTitle')}: {name}
+      </h1>
+      <nav aria-label={t(locale, 'adminTitle')} className="flex flex-wrap gap-4">
+        {TABS.map((tab) => (
+          <Link key={tab.path} to={`/admin/${siteId}${tab.path}`} className="underline">
+            {t(locale, tab.label)}
+          </Link>
+        ))}
+      </nav>
+      <Outcome />
+      {children}
+      <Link to="/" className="underline">
+        {t(locale, 'adminBack')}
+      </Link>
+    </main>
+  );
+}
+
+interface ActionFormProps {
+  siteId: string;
+  back: 'assinantes' | 'cobrancas';
+  fields: Readonly<Record<string, string>>;
+  submit:
+    | 'actExtraDays'
+    | 'actFreeMonth'
+    | 'actChangePlan'
+    | 'actCancel'
+    | 'actChargeAgain'
+    | 'actRefund';
+  children?: ReactNode;
+}
+
+export function ActionForm({ siteId, back, fields, submit, children }: Readonly<ActionFormProps>) {
+  const locale = useLocale();
+  return (
+    <form method="post" action={`/admin/${siteId}/acao`} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="back" value={back} />
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {children}
+      <button type="submit" className="rounded border border-line px-3 py-1">
+        {t(locale, submit)}
+      </button>
+    </form>
+  );
+}
+
+export function Confirm({ text }: Readonly<{ text: 'actConfirmCancel' | 'actConfirmRefund' }>) {
+  const locale = useLocale();
+  return (
+    <label className="flex items-center gap-1">
+      <input type="checkbox" name="confirm" value="yes" required />
+      {t(locale, text)}
+    </label>
+  );
+}
