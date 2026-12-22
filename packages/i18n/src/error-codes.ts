@@ -41,6 +41,8 @@ export const ERROR_CODES = [
   'ai.own_key_exhausted',
   'ai.unavailable',
   'ai.key_rejected',
+  'asaas.key_rejected',
+  'asaas.unavailable',
   'ai.blocked',
   'ai.tool_unknown',
   'ai.tool_args_invalid',

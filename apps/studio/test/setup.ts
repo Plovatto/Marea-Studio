@@ -23,11 +23,24 @@ export const outside = {
   gemini: 'ok' as 'ok' | 'invalid' | 'down' | 'spent',
   geminiKeys: [] as string[],
   geminiReply: null as unknown,
+  asaas: 'ok' as 'ok' | 'invalid' | 'down',
+  asaasCalls: [] as { host: string; key: string; path: string }[],
   geminiGate: null as Promise<void> | null,
 };
 
 const base64url = (value: unknown) =>
   btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+
+function answerAsaas(url: URL, headers: Headers) {
+  outside.asaasCalls.push({
+    host: url.hostname,
+    key: headers.get('access_token') ?? '',
+    path: url.pathname,
+  });
+  if (outside.asaas === 'down') return Response.json({}, { status: 503 });
+  if (outside.asaas === 'invalid') return Response.json({}, { status: 401 });
+  return Response.json({ balance: 0 });
+}
 
 function answer(url: URL, body: string, headers: Headers): Response {
   if (url.hostname === 'generativelanguage.googleapis.com') {
@@ -52,6 +65,9 @@ function answer(url: URL, body: string, headers: Headers): Response {
     }
     if (outside.geminiReply !== null) return Response.json(outside.geminiReply);
     return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
+  }
+  if (url.hostname === 'api.asaas.com' || url.hostname === 'api-sandbox.asaas.com') {
+    return answerAsaas(url, headers);
   }
   if (url.hostname === 'challenges.cloudflare.com') {
     return Response.json({ success: outside.human });
@@ -80,6 +96,8 @@ export function useApp() {
     outside.google = { sub: 'google-1', email: 'ana@example.com', email_verified: true };
     outside.gemini = 'ok';
     outside.geminiKeys.length = 0;
+    outside.asaas = 'ok';
+    outside.asaasCalls.length = 0;
     outside.geminiReply = null;
     outside.geminiGate = null;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -98,6 +116,7 @@ export function useApp() {
         'ai_key_invite',
         'ai_usage',
         'ai_quota_config',
+        'app_secrets',
         'site_slugs',
         'site_versions',
         'site_drafts',

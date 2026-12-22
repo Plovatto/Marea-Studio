@@ -17,3 +17,8 @@ export const allowAiRun = async (userId: string) =>
 
 export const allowKeyCheck = (userId: string) =>
   within(`ai:key:${userId}`, KEY_CHECKS_PER_HOUR, HOUR_MS);
+
+const ASAAS_CHECKS_PER_HOUR = 10;
+
+export const allowAsaasCheck = (userId: string) =>
+  within(`asaas:key:${userId}`, ASAAS_CHECKS_PER_HOUR, HOUR_MS);

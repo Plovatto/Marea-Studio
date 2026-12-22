@@ -1,8 +1,9 @@
 import { checkGeminiKey, geminiKeySchema, keyTail } from '@marea/ai';
-import { decryptSecret, encryptSecret, masterKeySchema } from '@marea/crypto';
+import { decryptSecret, encryptSecret } from '@marea/crypto';
 import { hasSeenKeyInvite, markKeyInviteSeen, readAiKey, removeAiKey, saveAiKey } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { z } from 'zod';
+import { masterKey } from '../auth/master-key.server.ts';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { allowKeyCheck } from './limits.server.ts';
@@ -14,11 +15,6 @@ const connectSchema = z.strictObject({ apiKey: z.string().max(MAX_PASTE) });
 const bindingOf = (userId: string) => `ai-key:${userId}`;
 
 const refused = (error: ErrorCode) => ({ ok: false, error }) as const;
-
-function masterKey() {
-  const parsed = masterKeySchema.safeParse(appEnv().MASTER_ENCRYPTION_KEY);
-  return parsed.success ? parsed.data : null;
-}
 
 export async function connectKey(userId: string, input: unknown) {
   const parsed = connectSchema.safeParse(input);
