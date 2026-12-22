@@ -38,6 +38,11 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'O Asaas recusou a sua chave. Confira a chave e o ambiente (sandbox ou produção).',
       'asaas.unavailable': 'O Asaas não respondeu agora. Tente de novo em instantes.',
+      'team.daily_limit': 'O envio de convites atingiu o limite de hoje. Tente amanhã.',
+      'team.send_failed': 'Não foi possível enviar o convite agora. Tente de novo em instantes.',
+      'team.already_member': 'Esta pessoa já faz parte da equipe.',
+      'team.invitation_invalid':
+        'Este convite não é válido, expirou ou foi feito para outro e-mail.',
       'subscribe.unavailable': 'Este site não está aceitando assinaturas agora.',
       'subscribe.duplicate': 'Já existe uma assinatura ativa com este e-mail.',
       'subscribe.rejected': 'O Asaas recusou os dados. Confira o CPF ou CNPJ e tente de novo.',
@@ -115,6 +120,11 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas refused your key. Check the key and the environment (sandbox or production).',
       'asaas.unavailable': 'Asaas did not answer right now. Try again in a moment.',
+      'team.daily_limit': "Invitations reached today's limit. Try again tomorrow.",
+      'team.send_failed': 'The invitation could not be sent right now. Try again in a moment.',
+      'team.already_member': 'This person is already on the team.',
+      'team.invitation_invalid':
+        'This invitation is not valid, has expired or was made for another e-mail.',
       'subscribe.unavailable': 'This site is not taking subscriptions right now.',
       'subscribe.duplicate': 'There is already an active subscription with this e-mail.',
       'subscribe.rejected': 'Asaas refused the details. Check the CPF or CNPJ and try again.',
@@ -193,6 +203,11 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas rechazó tu clave. Revisa la clave y el entorno (sandbox o producción).',
       'asaas.unavailable': 'Asaas no respondió ahora. Inténtalo de nuevo en un momento.',
+      'team.daily_limit': 'Las invitaciones alcanzaron el límite de hoy. Inténtalo mañana.',
+      'team.send_failed':
+        'No se pudo enviar la invitación ahora. Inténtalo de nuevo en un momento.',
+      'team.already_member': 'Esta persona ya forma parte del equipo.',
+      'team.invitation_invalid': 'Esta invitación no es válida, caducó o es para otro correo.',
       'subscribe.unavailable': 'Este sitio no acepta suscripciones ahora.',
       'subscribe.duplicate': 'Ya existe una suscripción activa con este correo.',
       'subscribe.rejected': 'Asaas rechazó los datos. Revisa el CPF o CNPJ e inténtalo de nuevo.',
@@ -272,6 +287,12 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas a refusé votre clé. Vérifiez la clé et l’environnement (sandbox ou production).',
       'asaas.unavailable': 'Asaas n’a pas répondu à l’instant. Réessayez dans un moment.',
+      'team.daily_limit': 'Les invitations ont atteint la limite du jour. Réessayez demain.',
+      'team.send_failed':
+        "L'invitation n'a pas pu être envoyée maintenant. Réessayez dans un instant.",
+      'team.already_member': "Cette personne fait déjà partie de l'équipe.",
+      'team.invitation_invalid':
+        "Cette invitation n'est pas valide, a expiré ou est destinée à un autre e-mail.",
       'subscribe.unavailable': 'Ce site n’accepte pas d’abonnements pour le moment.',
       'subscribe.duplicate': 'Un abonnement actif existe déjà avec cet e-mail.',
       'subscribe.rejected': 'Asaas a refusé les données. Vérifiez le CPF ou le CNPJ et réessayez.',
@@ -363,6 +384,13 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas hat deinen Schlüssel abgelehnt. Prüfe den Schlüssel und die Umgebung (Sandbox oder Produktion).',
       'asaas.unavailable': 'Asaas hat gerade nicht geantwortet. Versuche es gleich noch einmal.',
+      'team.daily_limit':
+        'Die Einladungen haben das heutige Limit erreicht. Versuchen Sie es morgen erneut.',
+      'team.send_failed':
+        'Die Einladung konnte gerade nicht gesendet werden. Versuchen Sie es gleich erneut.',
+      'team.already_member': 'Diese Person gehört bereits zum Team.',
+      'team.invitation_invalid':
+        'Diese Einladung ist ungültig, abgelaufen oder für eine andere E-Mail-Adresse.',
       'subscribe.unavailable': 'Diese Seite nimmt gerade keine Abos an.',
       'subscribe.duplicate': 'Mit dieser E-Mail gibt es bereits ein aktives Abo.',
       'subscribe.rejected':
@@ -455,6 +483,10 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas ha rifiutato la tua chiave. Controlla la chiave e l’ambiente (sandbox o produzione).',
       'asaas.unavailable': 'Asaas non ha risposto ora. Riprova tra poco.',
+      'team.daily_limit': 'Gli inviti hanno raggiunto il limite di oggi. Riprova domani.',
+      'team.send_failed': "Non è stato possibile inviare l'invito ora. Riprova tra un momento.",
+      'team.already_member': 'Questa persona fa già parte del team.',
+      'team.invitation_invalid': "Questo invito non è valido, è scaduto o è per un'altra e-mail.",
       'subscribe.unavailable': 'Questo sito non accetta abbonamenti in questo momento.',
       'subscribe.duplicate': 'Esiste già un abbonamento attivo con questa e-mail.',
       'subscribe.rejected': 'Asaas ha rifiutato i dati. Controlla il CPF o il CNPJ e riprova.',
@@ -545,6 +577,12 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas heeft je sleutel geweigerd. Controleer de sleutel en de omgeving (sandbox of productie).',
       'asaas.unavailable': 'Asaas antwoordde nu niet. Probeer het zo opnieuw.',
+      'team.daily_limit':
+        'Uitnodigingen hebben de limiet van vandaag bereikt. Probeer het morgen opnieuw.',
+      'team.send_failed': 'De uitnodiging kon nu niet worden verstuurd. Probeer het zo opnieuw.',
+      'team.already_member': 'Deze persoon hoort al bij het team.',
+      'team.invitation_invalid':
+        'Deze uitnodiging is ongeldig, verlopen of bedoeld voor een ander e-mailadres.',
       'subscribe.unavailable': 'Deze site neemt nu geen abonnementen aan.',
       'subscribe.duplicate': 'Er is al een actief abonnement met dit e-mailadres.',
       'subscribe.rejected':
@@ -631,6 +669,11 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas odrzucił Twój klucz. Sprawdź klucz i środowisko (sandbox lub produkcja).',
       'asaas.unavailable': 'Asaas nie odpowiedział w tej chwili. Spróbuj ponownie za moment.',
+      'team.daily_limit': 'Zaproszenia osiągnęły dzisiejszy limit. Spróbuj jutro.',
+      'team.send_failed': 'Nie udało się teraz wysłać zaproszenia. Spróbuj ponownie za chwilę.',
+      'team.already_member': 'Ta osoba jest już w zespole.',
+      'team.invitation_invalid':
+        'To zaproszenie jest nieprawidłowe, wygasło lub dotyczy innego adresu e-mail.',
       'subscribe.unavailable': 'Ta strona nie przyjmuje teraz subskrypcji.',
       'subscribe.duplicate': 'Istnieje już aktywna subskrypcja z tym adresem e-mail.',
       'subscribe.rejected': 'Asaas odrzucił dane. Sprawdź CPF lub CNPJ i spróbuj ponownie.',
@@ -711,6 +754,11 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas anahtarını reddetti. Anahtarı ve ortamı (sandbox veya üretim) kontrol et.',
       'asaas.unavailable': 'Asaas şu anda yanıt vermedi. Birazdan tekrar dene.',
+      'team.daily_limit': 'Davetler bugünkü sınıra ulaştı. Yarın tekrar deneyin.',
+      'team.send_failed': 'Davet şu anda gönderilemedi. Birazdan tekrar deneyin.',
+      'team.already_member': 'Bu kişi zaten ekipte.',
+      'team.invitation_invalid':
+        'Bu davet geçersiz, süresi dolmuş veya başka bir e-posta için hazırlanmış.',
       'subscribe.unavailable': 'Bu site şu anda abonelik kabul etmiyor.',
       'subscribe.duplicate': 'Bu e-posta ile zaten etkin bir abonelik var.',
       'subscribe.rejected':
@@ -796,6 +844,11 @@ export const errors = defineCatalog({
         'Asaasがキーを受け付けませんでした。キーと環境（サンドボックスまたは本番）を確認してください。',
       'asaas.unavailable':
         'Asaasがいま応答しませんでした。しばらくしてからもう一度お試しください。',
+      'team.daily_limit': '招待の送信が本日の上限に達しました。明日もう一度お試しください。',
+      'team.send_failed':
+        'いま招待を送信できませんでした。しばらくしてからもう一度お試しください。',
+      'team.already_member': 'この人はすでにチームにいます。',
+      'team.invitation_invalid': 'この招待は無効、期限切れ、または別のメールアドレス宛てです。',
       'subscribe.unavailable': 'このサイトは現在、定期購読を受け付けていません。',
       'subscribe.duplicate': 'このメールアドレスで有効な定期購読がすでにあります。',
       'subscribe.rejected':
@@ -877,6 +930,10 @@ export const errors = defineCatalog({
       'asaas.key_rejected':
         'Asaas가 키를 거부했습니다. 키와 환경(샌드박스 또는 운영)을 확인하세요.',
       'asaas.unavailable': 'Asaas가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요.',
+      'team.daily_limit': '초대 발송이 오늘 한도에 도달했습니다. 내일 다시 시도하세요.',
+      'team.send_failed': '지금은 초대를 보낼 수 없습니다. 잠시 후 다시 시도하세요.',
+      'team.already_member': '이 사람은 이미 팀에 있습니다.',
+      'team.invitation_invalid': '이 초대는 유효하지 않거나 만료되었거나 다른 이메일용입니다.',
       'subscribe.unavailable': '이 사이트는 지금 구독을 받지 않습니다.',
       'subscribe.duplicate': '이 이메일로 이미 활성 구독이 있습니다.',
       'subscribe.rejected':
@@ -954,6 +1011,10 @@ export const errors = defineCatalog({
         '您的 Gemini 密钥今天已达到 Google 的使用上限。请明天再来，或继续手动编辑。',
       'asaas.key_rejected': 'Asaas 拒绝了你的密钥。请检查密钥和环境（沙盒或正式环境）。',
       'asaas.unavailable': 'Asaas 暂时没有响应。请稍后再试。',
+      'team.daily_limit': '邀请已达到今日上限。请明天再试。',
+      'team.send_failed': '暂时无法发送邀请。请稍后再试。',
+      'team.already_member': '此人已在团队中。',
+      'team.invitation_invalid': '此邀请无效、已过期，或是发给其他邮箱的。',
       'subscribe.unavailable': '此网站目前不接受订阅。',
       'subscribe.duplicate': '此邮箱已有一个有效订阅。',
       'subscribe.rejected': 'Asaas 拒绝了这些信息。请检查 CPF 或 CNPJ 后重试。',

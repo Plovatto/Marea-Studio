@@ -1,6 +1,12 @@
-import { createTranslator, studio } from '@marea/i18n';
+import { admin, createTranslator, studio } from '@marea/i18n';
 import { Button } from '@marea/ui';
-import { Form, Link, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
+import {
+  Form,
+  Link,
+  redirect,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+} from 'react-router';
 import { CreateSiteForm } from '../components/create-site-form.tsx';
 import { ChangeAddress, sendAddress } from '../features/address/index.ts';
 import { RenameSite, sendRename } from '../features/rename/index.ts';
@@ -9,18 +15,26 @@ import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { showKeyInvite } from '../ai/key.server.ts';
 import { guarded } from '../auth/guard.server.ts';
+import { forgetNext, readNext } from '../auth/next.server.ts';
+import { panelsOf } from '../admin/panel.server.ts';
 import { createFromForm, sitesOf } from '../sites/sites.server.ts';
 import type { Route } from './+types/home.ts';
 
 const t = createTranslator(studio);
+const tAdmin = createTranslator(admin);
 
 const STATUS = { draft: 'statusDraft', published: 'statusPublished' } as const;
 
-export const loader = guarded('authenticated', async (_args: LoaderFunctionArgs, session) => ({
-  email: session.user.email,
-  sites: await sitesOf(session.user.id),
-  keyInvite: await showKeyInvite(session.user.id),
-}));
+export const loader = guarded('authenticated', async ({ request }: LoaderFunctionArgs, session) => {
+  const next = readNext(request.headers.get('cookie'));
+  if (next) throw redirect(next, { headers: { 'set-cookie': forgetNext } });
+  return {
+    email: session.user.email,
+    sites: await sitesOf(session.user.id),
+    panels: await panelsOf(session.user.id),
+    keyInvite: await showKeyInvite(session.user.id),
+  };
+});
 
 export const action = guarded('authenticated', ({ request }: ActionFunctionArgs, session) =>
   createFromForm(request, session.user.id),
@@ -55,9 +69,26 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
               <Link to={`/editar/${site.id}/comecar`} className="underline">
                 {t(locale, 'startLink')}
               </Link>
+              <Link to={`/editar/${site.id}/equipe`} className="underline">
+                {tAdmin(locale, 'teamLink')}
+              </Link>
             </li>
           ))}
         </ul>
+      )}
+      {loaderData.panels.length === 0 ? null : (
+        <section className="grid gap-2">
+          <h2 className="font-display text-xl font-[560]">{tAdmin(locale, 'panelsTitle')}</h2>
+          <ul className="grid gap-1">
+            {loaderData.panels.map((panel) => (
+              <li key={panel.siteId} className="wrap-anywhere">
+                <Link to={`/admin/${panel.siteId}`} className="underline">
+                  {panel.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {loaderData.keyInvite ? (
         <section className="grid gap-2 rounded-lg border border-line p-4">
