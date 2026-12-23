@@ -1,3 +1,4 @@
+import { sectionSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { readDraft, saveDraft } from '../src/index.ts';
 import { ana, bia, exec, site, useSite } from './setup.ts';
@@ -62,6 +63,28 @@ describe('draft save', () => {
           }
         : section,
     );
+  const testimonialSections = (siteId: string) => [
+    ...site.sections,
+    sectionSchema.parse({
+      id: 'testimsec1',
+      type: 'testimonials',
+      name: 'Testimonials',
+      hidden: false,
+      showOn: 'todos',
+      variant: 'cards',
+      padding: 'm',
+      align: 'center',
+      divider: 'none',
+      content: {},
+      items: [{ id: 'testimon01', text: 'Great', author: 'Ana', photo: imageOf(siteId) }],
+      hide: {},
+      offsets: {},
+      partStyles: {},
+      background: { type: 'tema' },
+      animation: {},
+      free: [],
+    }),
+  ];
   const freeImageSections = (siteId: string) =>
     site.sections.map((section, index) =>
       index === 0
@@ -102,6 +125,9 @@ describe('draft save', () => {
     await expect(
       saveDraft(ana(), current.id, { ...site, sections: freeImageSections(current.id) }, 2),
     ).resolves.toEqual({ rev: 3 });
+    await expect(
+      saveDraft(ana(), current.id, { ...site, sections: testimonialSections(current.id) }, 3),
+    ).resolves.toEqual({ rev: 4 });
   });
 
   it('refuses an image key under another site prefix', async () => {
@@ -113,6 +139,7 @@ describe('draft save', () => {
       { ...site, nav: { ...site.nav, logo: imageLogo(foreign) } },
       { ...site, sections: imageSections(foreign) },
       { ...site, sections: freeImageSections(foreign) },
+      { ...site, sections: testimonialSections(foreign) },
     ]) {
       await expect(saveDraft(ana(), current.id, changed, 1)).rejects.toMatchObject({
         code: 'FOREIGN_IMAGE',

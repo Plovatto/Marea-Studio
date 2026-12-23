@@ -3,6 +3,7 @@ import example from '../examples/basic-site.json' with { type: 'json' };
 import {
   ANIMATION_PARTS,
   collectFields,
+  imageKeysIn,
   ITEM_MOTION,
   LIMITS,
   MOVABLE_PARTS,
@@ -131,6 +132,12 @@ describe('testimonials section', () => {
     expect(ownsImageKeys(siteWith(PHOTO), 'site-1')).toBe(true);
     expect(ownsImageKeys(siteWith(PHOTO), 'site-2')).toBe(false);
     expect(ownsImageKeys(siteWith('sites/site-2/img/photoana001.webp'), 'site-1')).toBe(false);
+  });
+
+  it('keeps the photo among the image keys that the orphan cleanup finds in the page', () => {
+    expect(imageKeysIn(JSON.stringify(siteWith(PHOTO)))).toEqual([PHOTO]);
+    const published = siteWith(PHOTO);
+    expect(imageKeysIn(JSON.stringify({ ...published, sections: [] }))).toEqual([]);
   });
 
   it('describes the item fields for the editor and leaves the photo out of the texts', () => {

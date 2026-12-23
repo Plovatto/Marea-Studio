@@ -37,7 +37,7 @@ export function TestimonialPhoto({
       <ImageUploadField
         locale={locale}
         label={t(locale, photo ? 'imageReplace' : 'imageUpload')}
-        use="logo"
+        use="avatar"
         upload={upload}
         announce={announce}
         onUploaded={set}

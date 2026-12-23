@@ -3,18 +3,13 @@ import { gridColumns, ItemList } from './item-list.tsx';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
-interface PhotoProps {
-  photo: string;
-  name: string;
-}
-
-function Photo({ photo, name }: Readonly<PhotoProps>) {
+function Photo({ photo }: Readonly<{ photo: string }>) {
   const src = useImageSrc(photo);
   return (
     <img
       className="mb-testimonial-photo"
       src={src}
-      alt={name}
+      alt=""
       width={48}
       height={48}
       loading="lazy"
@@ -49,7 +44,7 @@ export function Testimonials({ section, site }: Readonly<BlockProps<'testimonial
               />
             </blockquote>
             <figcaption className="mb-testimonial-by">
-              {item.photo ? <Photo photo={item.photo} name={item.author} /> : null}
+              {item.photo ? <Photo photo={item.photo} /> : null}
               <span className="mb-testimonial-who">
                 <Text
                   as="span"

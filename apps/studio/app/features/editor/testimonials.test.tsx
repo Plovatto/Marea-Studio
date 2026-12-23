@@ -70,18 +70,18 @@ describe('testimonials section in the editor', () => {
     expect(quotes()[1]).toBe(first);
   });
 
-  it('adds a photo described by the author name, and removes it', async () => {
+  it('adds a decorative photo next to the author name, and removes it', async () => {
     const upload = vi.fn(() =>
       Promise.resolve({ type: 'uploaded' as const, key: 'sites/site-1/img/photoana001.webp' }),
     );
     const user = await select(upload);
     const file = new File(['photo'], 'ana.webp', { type: 'image/webp' });
     await user.upload(found(item(0).getByLabelText('Enviar imagem do computador')), file);
-    expect(upload).toHaveBeenCalledWith(file, 'logo');
+    expect(upload).toHaveBeenCalledWith(file, 'avatar');
     const photos = () => section().querySelectorAll('img');
     expect(photos()).toHaveLength(1);
     expect(found(photos()[0]).getAttribute('src')).toBe('/editar/site-1/imagens/photoana001.webp');
-    expect(found(photos()[0]).getAttribute('alt')).toBe('[Nome do cliente]');
+    expect(found(photos()[0]).getAttribute('alt')).toBe('');
     expect(item(0).getByRole('button', { name: 'Tirar imagem' })).toBeTruthy();
     expect(item(1).queryByRole('button', { name: 'Tirar imagem' })).toBeNull();
     await user.click(item(0).getByRole('button', { name: 'Tirar imagem' }));

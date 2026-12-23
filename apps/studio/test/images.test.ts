@@ -15,6 +15,7 @@ import {
   signInByCode,
   useApp,
 } from './setup.ts';
+import { testimonialsWith } from './testimonials.ts';
 
 useApp();
 
@@ -274,9 +275,9 @@ describe('image limits', () => {
     expect(await stored(id)).toHaveLength(LIMITS.imagesPerSite);
   });
 
-  it('frees old images that the draft and the published page no longer use', async () => {
+  it('frees old images that the draft and the published page no longer use, keeping a testimonial photo', async () => {
     const { cookie, id } = await owner();
-    const [inDraft = '', inPublished = ''] = await fill(id);
+    const [inDraft = '', inPublished = '', inTestimonial = ''] = await fill(id);
     const site = defaultSite('Loja', 'en');
     const logo = (imageKey: string) => ({
       ...site,
@@ -285,7 +286,10 @@ describe('image limits', () => {
     await postBody(
       `/editar/${id}/rascunho`,
       cookie,
-      JSON.stringify({ rev: 1, site: logo(inDraft) }),
+      JSON.stringify({
+        rev: 1,
+        site: { ...logo(inDraft), sections: [...site.sections, testimonialsWith(inTestimonial)] },
+      }),
     );
     await BUCKET.put(`sites/${id}/published.json`, JSON.stringify(logo(inPublished)));
 
@@ -293,8 +297,10 @@ describe('image limits', () => {
 
     expect(response.status).toBe(201);
     const left = await stored(id);
-    expect(left).toHaveLength(3);
-    expect(left).toEqual(expect.arrayContaining([inDraft, inPublished, await keyOf(response)]));
+    expect(left).toHaveLength(4);
+    expect(left).toEqual(
+      expect.arrayContaining([inDraft, inPublished, inTestimonial, await keyOf(response)]),
+    );
   });
 
   it('still frees images when the published copy cannot be read', async () => {
