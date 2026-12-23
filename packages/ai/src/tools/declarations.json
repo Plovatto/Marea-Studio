@@ -598,7 +598,9 @@
                       "properties": {
                         "type": {
                           "type": "string",
-                          "const": "amount"
+                          "enum": [
+                            "amount"
+                          ]
                         },
                         "amount_minor": {
                           "type": "integer",
@@ -627,7 +629,9 @@
                       "properties": {
                         "type": {
                           "type": "string",
-                          "const": "on_request"
+                          "enum": [
+                            "on_request"
+                          ]
                         }
                       },
                       "required": [
@@ -780,7 +784,9 @@
                       "properties": {
                         "type": {
                           "type": "string",
-                          "const": "amount"
+                          "enum": [
+                            "amount"
+                          ]
                         },
                         "amount_minor": {
                           "type": "integer",
@@ -809,7 +815,9 @@
                       "properties": {
                         "type": {
                           "type": "string",
-                          "const": "on_request"
+                          "enum": [
+                            "on_request"
+                          ]
                         }
                       },
                       "required": [
@@ -897,7 +905,9 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "const": "tema"
+                  "enum": [
+                    "tema"
+                  ]
                 }
               },
               "required": [
@@ -910,7 +920,9 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "const": "cor"
+                  "enum": [
+                    "cor"
+                  ]
                 },
                 "color": {
                   "type": "string",
@@ -928,7 +940,9 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "const": "degrade"
+                  "enum": [
+                    "degrade"
+                  ]
                 },
                 "from": {
                   "type": "string",
@@ -960,7 +974,9 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "const": "imagem"
+                  "enum": [
+                    "imagem"
+                  ]
                 },
                 "imageKey": {
                   "type": "string",
@@ -997,7 +1013,9 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "const": "efeito"
+                  "enum": [
+                    "efeito"
+                  ]
                 },
                 "pattern": {
                   "type": "string",
@@ -1021,7 +1039,9 @@
               "properties": {
                 "type": {
                   "type": "string",
-                  "const": "mare"
+                  "enum": [
+                    "mare"
+                  ]
                 },
                 "preset": {
                   "type": "string",
@@ -1441,7 +1461,9 @@
                   "properties": {
                     "type": {
                       "type": "string",
-                      "const": "cor"
+                      "enum": [
+                        "cor"
+                      ]
                     },
                     "color": {
                       "type": "string",
@@ -1459,7 +1481,9 @@
                   "properties": {
                     "type": {
                       "type": "string",
-                      "const": "degrade"
+                      "enum": [
+                        "degrade"
+                      ]
                     },
                     "from": {
                       "type": "string",
@@ -1491,7 +1515,9 @@
                   "properties": {
                     "type": {
                       "type": "string",
-                      "const": "efeito"
+                      "enum": [
+                        "efeito"
+                      ]
                     },
                     "pattern": {
                       "type": "string",
@@ -1515,7 +1541,9 @@
                   "properties": {
                     "type": {
                       "type": "string",
-                      "const": "mare"
+                      "enum": [
+                        "mare"
+                      ]
                     },
                     "preset": {
                       "type": "string",

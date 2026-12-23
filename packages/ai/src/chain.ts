@@ -1,6 +1,8 @@
 import type { ErrorCode } from '@marea/i18n';
 import {
   failure,
+  refusedProfile,
+  relax,
   type FailureKind,
   type ModelAnswer,
   type ModelCaller,
@@ -17,12 +19,13 @@ type ChainError = Extract<
 >;
 
 export type ChainResult =
-  { ok: true; model: ModelId; parts: Part[] } | { ok: false; error: ChainError };
+  { ok: true; model: ModelId; parts: Part[]; relaxed?: true } | { ok: false; error: ChainError };
 
 export interface ChainOptions {
   kind: TaskKind;
   call: ModelCaller;
   store: ExhaustionStore;
+  models?: readonly ModelId[] | undefined;
   now?: (() => number) | undefined;
   signal?: AbortSignal | undefined;
   attemptTimeoutMs?: number | undefined;
@@ -54,11 +57,23 @@ async function attempt(
 export async function runChain(options: ChainOptions, request: ModelRequest): Promise<ChainResult> {
   const now = options.now ?? Date.now;
   let exhausted = true;
-  for (const model of MODEL_CHAINS[options.kind]) {
+  let current = request;
+  for (const model of options.models ?? MODEL_CHAINS[options.kind]) {
     options.signal?.throwIfAborted();
     if (await options.store.isExhausted(model, now())) continue;
-    const answer = await attempt(options, model, request);
-    if (answer.ok) return { ok: true, model, parts: answer.parts };
+    let answer = await attempt(options, model, current);
+    if (refusedProfile(answer, current)) {
+      current = relax(request);
+      answer = await attempt(options, model, current);
+    }
+    if (answer.ok) {
+      return {
+        ok: true,
+        model,
+        parts: answer.parts,
+        ...(current !== request && { relaxed: true }),
+      };
+    }
     const stop = STOPS[answer.failure.kind];
     if (stop) return { ok: false, error: stop };
     if (answer.failure.kind === 'quota_daily') {

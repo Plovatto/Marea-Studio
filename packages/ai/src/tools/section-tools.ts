@@ -4,7 +4,7 @@ import { defineTool, insertionIndex, MISSING, REJECTED, withSection } from './de
 
 const SECTION_TYPES = sectionSchema.options.map((option) => option.shape.type.value);
 
-const TEXT_FIELDS = [
+export const TEXT_FIELDS = [
   'title',
   'subtitle',
   'eyebrow',
