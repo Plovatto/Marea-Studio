@@ -413,6 +413,25 @@
       "background": { "type": "tema" },
       "animation": {},
       "free": []
+    },
+    {
+      "id": "mapsection1",
+      "type": "map",
+      "name": "Endereço",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "Onde nos encontrar" },
+      "items": [],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
     }
   ],
   "apps": {},

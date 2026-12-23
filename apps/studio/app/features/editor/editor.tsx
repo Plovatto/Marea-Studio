@@ -2,6 +2,7 @@ import {
   disableApp,
   enableApp,
   enableSiteWide,
+  setLocationConfig,
   setPlansConfig,
   setSiteWideConfig,
 } from '@marea/apps-kit';
@@ -542,7 +543,11 @@ export function Editor(props: Readonly<EditorProps>) {
                     site={site}
                     siteId={siteId}
                     onEnable={(app) => {
-                      const section = createSection('pricing', newSectionId(), site.i18n.main);
+                      const section = createSection(
+                        app === 'location' ? 'map' : 'pricing',
+                        newSectionId(),
+                        site.i18n.main,
+                      );
                       change((current) =>
                         isSiteWideApp(app)
                           ? enableSiteWide(current, app, whatsappTexts(current.i18n.main))
@@ -554,6 +559,9 @@ export function Editor(props: Readonly<EditorProps>) {
                     }}
                     onPlansChange={(settings) => {
                       change((current) => setPlansConfig(current, settings));
+                    }}
+                    onLocationChange={(settings, editing) => {
+                      change((current) => setLocationConfig(current, settings), editing);
                     }}
                     onSiteWideChange={(config, editing) => {
                       change((current) => setSiteWideConfig(current, 'whatsapp', config), editing);

@@ -12,6 +12,7 @@ import {
   whatsappLink,
   type WhatsappConfig,
 } from '../src/index.ts';
+import { englishOf } from './translation-fixture.ts';
 
 const base = siteSchema.parse(example);
 
@@ -121,17 +122,7 @@ describe('phoneDigits', () => {
 });
 
 describe('whatsapp texts in the translation core', () => {
-  const site = siteSchema.parse({
-    ...withWhatsapp(),
-    apps: {
-      ...withWhatsapp().apps,
-      translation: {
-        enabled: true,
-        config: { languages: ['en'], switcher: 'top', doNotTranslate: [] },
-      },
-    },
-    i18n: { ...base.i18n, enabled: ['pt-BR'], overrides: {} },
-  });
+  const site = englishOf(siteSchema.parse(withWhatsapp()), withWhatsapp().apps);
   const entry = (source: string, text: string) => ({
     text,
     sourceHash: sourceHashOf(source),

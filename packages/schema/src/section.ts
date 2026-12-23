@@ -224,6 +224,7 @@ export const sectionSchema = z.discriminatedUnion('type', [
     itemList(testimonial, LIMITS.testimonials),
     LIST_PARTS,
   ),
+  section('map', ['padrao'], heading, noItems, LIST_PARTS),
   section('cta', ['padrao'], { ...heading, placeholder: title, button: buttonText }, noItems, [
     'titulo',
     'texto',

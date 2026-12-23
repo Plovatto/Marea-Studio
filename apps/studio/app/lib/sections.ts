@@ -13,6 +13,7 @@ export const SECTION_TYPES = [
   'pricing',
   'faq',
   'testimonials',
+  'map',
   'cta',
   'tilt_cards',
   'card_stack',
@@ -32,6 +33,7 @@ export const SECTION_NAME_KEYS = {
   pricing: 'plansName',
   faq: 'faqName',
   testimonials: 'testimonialsName',
+  map: 'mapName',
   cta: 'ctaName',
   tilt_cards: 'tiltName',
   card_stack: 'stackName',
@@ -127,6 +129,11 @@ export function createSection(
         author: text('testimonialAuthor'),
         role: text('testimonialRole'),
       })),
+    },
+    map: {
+      variant: 'padrao',
+      content: { title: text('locationTitle') },
+      items: [],
     },
     cta: {
       variant: 'padrao',

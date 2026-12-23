@@ -13,6 +13,7 @@ import { Faq } from './faq.tsx';
 import { GravityTags } from './gravity-tags.tsx';
 import { Hero } from './hero.tsx';
 import { LanguageSwitcher } from './language-switcher.tsx';
+import { MapBlock } from './map-block.tsx';
 import { WhatsappButton } from './whatsapp-button.tsx';
 import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
@@ -59,6 +60,8 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
       return <Faq section={section} site={site} />;
     case 'testimonials':
       return <Testimonials section={section} site={site} />;
+    case 'map':
+      return <MapBlock section={section} site={site} lang={lang} />;
     case 'card_stack':
       return <CardDeck section={section} site={site} lang={lang} />;
     case 'card_fan':
@@ -111,6 +114,7 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   sameNext(before.next, after.next) &&
   before.site.theme === after.site.theme &&
   before.site.apps?.plans === after.site.apps?.plans &&
+  before.site.apps?.location === after.site.apps?.location &&
   before.links === after.links &&
   before.lang === after.lang &&
   before.lead.pc === after.lead.pc &&
