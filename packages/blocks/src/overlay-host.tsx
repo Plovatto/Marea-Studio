@@ -2,28 +2,31 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 const STORAGE_PREFIX = 'marea.overlay.v1.';
 
-const overlayStorageKey = (id: string) => `${STORAGE_PREFIX}${id}`;
+export interface OverlayEntry {
+  id: string;
+  dialog: boolean;
+  oncePerVisitor?: boolean;
+  version?: string;
+  render: (close: () => void) => ReactNode;
+}
 
-function wasDismissed(id: string): boolean {
+const keyOf = ({ id, version }: Pick<OverlayEntry, 'id' | 'version'>) =>
+  version === undefined ? `${STORAGE_PREFIX}${id}` : `${STORAGE_PREFIX}${id}.${version}`;
+
+function wasStored(key: string): boolean {
   try {
-    return localStorage.getItem(overlayStorageKey(id)) !== null;
+    return localStorage.getItem(key) !== null;
   } catch {
     return false;
   }
 }
 
-function remember(id: string) {
+function remember(key: string) {
   try {
-    localStorage.setItem(overlayStorageKey(id), '1');
+    localStorage.setItem(key, '1');
   } catch {
     return;
   }
-}
-
-export interface OverlayEntry {
-  id: string;
-  dialog: boolean;
-  render: (close: () => void) => ReactNode;
 }
 
 interface OverlayHostProps {
@@ -31,22 +34,43 @@ interface OverlayHostProps {
   preview: boolean;
 }
 
-const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
+const FOCUSABLE = [
+  'button:not([disabled])',
+  'a[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
 
 export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const [earlier] = useState(() => new Map<string, boolean>());
   const host = useRef<HTMLDivElement>(null);
-  const current = entries.find(
-    (entry) => !closed.has(entry.id) && (preview || !wasDismissed(entry.id)),
-  );
-  const currentId = current?.id;
-  const isDialog = current?.dialog === true;
+  const before = (key: string) => {
+    const known = earlier.get(key);
+    if (known !== undefined) return known;
+    const stored = wasStored(key);
+    earlier.set(key, stored);
+    return stored;
+  };
+  const current = entries.find((entry) => {
+    const key = keyOf(entry);
+    return !closed.has(key) && (preview || !before(key));
+  });
+  const currentKey = current === undefined ? undefined : keyOf(current);
+  const onShow = current?.oncePerVisitor === true;
+  const isDialog = current?.dialog === true && !preview;
 
   const close = useCallback(() => {
-    if (preview || currentId === undefined) return;
-    remember(currentId);
-    setClosed((before) => new Set(before).add(currentId));
-  }, [preview, currentId]);
+    if (preview || currentKey === undefined) return;
+    remember(currentKey);
+    setClosed((after) => new Set(after).add(currentKey));
+  }, [preview, currentKey]);
+
+  useEffect(() => {
+    if (!preview && onShow && currentKey !== undefined) remember(currentKey);
+  }, [preview, onShow, currentKey]);
 
   useEffect(() => {
     if (!isDialog) return undefined;
@@ -60,7 +84,7 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
       document.removeEventListener('keydown', onKey);
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [isDialog, currentId, close]);
+  }, [isDialog, currentKey, close]);
 
   return (
     <div className="mb-overlays" ref={host}>

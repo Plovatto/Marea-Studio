@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import {
   collectFields,
@@ -85,6 +85,35 @@ describe('isPrivacyUrl', () => {
     expect(isPrivacyUrl('//example.com')).toBe(false);
     expect(isPrivacyUrl('https://')).toBe(false);
     expect(isPrivacyUrl(' https://example.com')).toBe(false);
+  });
+});
+
+describe('browsers without URL.parse', () => {
+  const original = Object.getOwnPropertyDescriptor(URL, 'parse');
+
+  beforeEach(() => {
+    Object.defineProperty(URL, 'parse', { value: undefined, configurable: true, writable: true });
+  });
+
+  afterEach(() => {
+    if (original) Object.defineProperty(URL, 'parse', original);
+  });
+
+  it('checks the privacy address without throwing', () => {
+    expect(isPrivacyUrl('https://example.com/privacy')).toBe(true);
+    expect(isPrivacyUrl('http://example.com')).toBe(false);
+    expect(isPrivacyUrl('https://exa mple.com')).toBe(false);
+    expect(isPrivacyUrl('https://')).toBe(false);
+  });
+
+  it('checks social links in the site without throwing', () => {
+    const social = (url: string) => ({
+      ...base,
+      nav: { ...base.nav, social: [{ network: 'instagram', url }] },
+    });
+
+    expect(siteSchema.safeParse(social('https://instagram.com/a')).success).toBe(true);
+    expect(siteSchema.safeParse(social('javascript:alert(1)')).success).toBe(false);
   });
 });
 

@@ -152,6 +152,10 @@ describe('cookie notice styles', () => {
     expect(styles.indexOf('.mb-notice {')).toBeLessThan(styles.indexOf('@keyframes mb-confetti'));
   });
 
+  it('has a touch target of at least 44 px on the button', () => {
+    expect(rule('.mb-notice button')).toContain('min-height: 44px');
+  });
+
   it('has enough contrast: white on a dark fill, dark on a white button', () => {
     expect(rule('.mb-notice')).toContain('background: #1f2328');
     expect(rule('.mb-notice')).toContain('color: #fff');

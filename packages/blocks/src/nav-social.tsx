@@ -1,4 +1,4 @@
-import type { Site } from '@marea/schema';
+import { parseUrl, type Site } from '@marea/schema';
 
 type Link = Site['nav']['social'][number];
 
@@ -23,7 +23,7 @@ const SHAPES = {
   ),
 } as const;
 
-const safe = (url: string) => URL.parse(url)?.protocol === 'https:';
+const safe = (url: string) => parseUrl(url)?.protocol === 'https:';
 
 export function NavSocial({ links }: Readonly<{ links: readonly Link[] }>) {
   const shown = links.filter((link) => safe(link.url));

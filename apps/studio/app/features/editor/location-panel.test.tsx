@@ -232,6 +232,26 @@ describe('location app and its section', () => {
   });
 });
 
+describe('open app in the Apps tab', () => {
+  it('stays open when the panel is collapsed and opened again from the same tab', async () => {
+    const user = await openLocation();
+    const tab = screen.getByRole('tab', { name: 'Apps' });
+    await user.click(tab);
+    await user.click(tab);
+
+    expect(switchOf().getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('goes back to the list after another tab was used', async () => {
+    const user = await openLocation();
+    await user.click(screen.getByRole('tab', { name: 'Página' }));
+    await user.click(screen.getByRole('tab', { name: 'Apps' }));
+
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Abrir: Endereço e horário' })).toBeTruthy();
+  });
+});
+
 describe('hint on a map section without the app', () => {
   const hint = () => screen.queryByText(/Esta seção de mapa mostra só o título/);
 

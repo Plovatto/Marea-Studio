@@ -234,3 +234,79 @@ describe('overlay layer', () => {
     expect(document.querySelector('.mb-overlays')?.children).toHaveLength(0);
   });
 });
+
+describe('overlay layer contract for later overlays', () => {
+  const coupon = (version: string): OverlayEntry => ({
+    id: 'coupon',
+    dialog: true,
+    oncePerVisitor: true,
+    version,
+    render: (close) => (
+      <div role="dialog" aria-label="Cupom">
+        <button type="button" disabled>
+          Copiar
+        </button>
+        <button type="button" onClick={close}>
+          Fechar cupom
+        </button>
+      </div>
+    ),
+  });
+
+  it('remembers a once-per-visitor entry when it is shown, not when it is closed', () => {
+    const first = render(<OverlayHost entries={[coupon('ab12')]} preview={false} />);
+
+    expect(screen.getByRole('dialog', { name: 'Cupom' })).toBeTruthy();
+    expect(localStorage.getItem('marea.overlay.v1.coupon.ab12')).toBe('1');
+    first.unmount();
+    render(<OverlayHost entries={[coupon('ab12')]} preview={false} />);
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps showing it for the whole visit after it was remembered', () => {
+    const view = render(<OverlayHost entries={[coupon('ab12')]} preview={false} />);
+    view.rerender(<OverlayHost entries={[coupon('ab12')]} preview={false} />);
+
+    expect(screen.getByRole('dialog', { name: 'Cupom' })).toBeTruthy();
+  });
+
+  it('shows again when the version changes, as a new coupon code would', () => {
+    localStorage.setItem('marea.overlay.v1.coupon.ab12', '1');
+    render(<OverlayHost entries={[coupon('cd34')]} preview={false} />);
+
+    expect(screen.getByRole('dialog', { name: 'Cupom' })).toBeTruthy();
+    expect(localStorage.getItem('marea.overlay.v1.coupon.cd34')).toBe('1');
+  });
+
+  it('does not remember a once-per-visitor entry in a preview', () => {
+    localStorage.setItem('marea.overlay.v1.coupon.ab12', '1');
+    render(<OverlayHost entries={[coupon('cd34')]} preview />);
+
+    expect(screen.getByRole('dialog', { name: 'Cupom' })).toBeTruthy();
+    expect(localStorage.getItem('marea.overlay.v1.coupon.cd34')).toBeNull();
+  });
+
+  it('focuses the first enabled control of a dialog', () => {
+    render(<OverlayHost entries={[coupon('ab12')]} preview={false} />);
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar cupom' }));
+  });
+
+  it('takes no focus and ignores Esc for a dialog in a preview', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Antes</button>
+        <OverlayHost entries={[offer]} preview />
+      </>,
+    );
+    const before = screen.getByRole('button', { name: 'Antes' });
+    before.focus();
+    await user.keyboard('{Escape}');
+
+    expect(document.activeElement).toBe(before);
+    expect(screen.getByRole('dialog', { name: 'Oferta' })).toBeTruthy();
+    expect(localStorage.getItem('marea.overlay.v1.offer')).toBeNull();
+  });
+});

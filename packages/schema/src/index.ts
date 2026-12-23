@@ -80,6 +80,7 @@ export {
   phoneLink,
   type LocationConfig,
 } from './location.ts';
+export { parseUrl } from './parse-url.ts';
 export {
   COOKIE_NOTICE_POSITIONS,
   cookieNoticeConfig as cookieNoticeConfigSchema,

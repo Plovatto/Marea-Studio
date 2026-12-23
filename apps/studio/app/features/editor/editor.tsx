@@ -503,7 +503,7 @@ export function Editor(props: Readonly<EditorProps>) {
             closeLabel={t(locale, 'closePanel')}
             selected={tab}
             onSelect={(id) => {
-              setOpenApp(null);
+              if (id !== tab) setOpenApp(null);
               setTab(id);
             }}
             open={panel.open}
