@@ -1,4 +1,4 @@
-import type { Site } from '@marea/schema';
+import type { Site, SwitcherView } from '@marea/schema';
 import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
@@ -12,6 +12,7 @@ import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
 import { GravityTags } from './gravity-tags.tsx';
 import { Hero } from './hero.tsx';
+import { LanguageSwitcher } from './language-switcher.tsx';
 import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
 import { PrizeWheel } from './prize-wheel.tsx';
@@ -181,7 +182,12 @@ function pageStyle(theme: Site['theme']): Variables {
   return style;
 }
 
-export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: EditorView) {
+export function renderSite(
+  site: Site,
+  lang: Site['i18n']['main'],
+  editor?: EditorView,
+  switcher?: SwitcherView,
+) {
   const { theme } = site;
   const sections = site.sections.filter((section) => !section.hidden);
   const blockSite: BlockSite = { theme, sections: site.sections, apps: site.apps };
@@ -202,6 +208,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
       {...custom.attributes}
       style={{ ...pageStyle(theme), ...custom.variables }}
     >
+      {switcher?.position === 'top' && <LanguageSwitcher view={switcher} />}
       <NavView
         site={site}
         lang={lang}
@@ -228,6 +235,7 @@ export function renderSite(site: Site, lang: Site['i18n']['main'], editor?: Edit
           />
         );
       })}
+      {switcher?.position === 'footer' && <LanguageSwitcher view={switcher} />}
     </div>
   );
 }
