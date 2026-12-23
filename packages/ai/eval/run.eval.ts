@@ -15,6 +15,7 @@ import { ownKeyStore } from '../src/store.ts';
 import { fixtureSite, makeContext } from '../test/tools-fixture.ts';
 import { goldenCase, type GoldenCase } from './case.ts';
 import { GOLDEN } from './cases.ts';
+import { plant } from './plant.ts';
 import { newTexts, scoreCase, type Outcome } from './score.ts';
 
 const settings = z
@@ -59,8 +60,8 @@ async function build(golden: GoldenCase, call: ModelCaller): Promise<Outcome> {
 }
 
 async function talk(golden: GoldenCase, call: ModelCaller): Promise<Outcome> {
-  const { text: message, style, locale } = golden;
-  const before = fixtureSite();
+  const { text: message, style, locale, planted } = golden;
+  const before = planted === undefined ? fixtureSite() : plant(fixtureSite(), planted);
   const result = await assist({ site: before, message, style, locale, call, store: ownKeyStore });
   if (!result.ok) return failed(before, result.error);
   const { answer } = result;

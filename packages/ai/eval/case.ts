@@ -35,11 +35,16 @@ export const goldenCase = z
     style: z.enum(CUSTOM_STYLE_KINDS).optional(),
     locale: z.enum(LANGUAGES).default('pt-BR'),
     text: z.string().min(3).max(1000),
+    planted: z.string().min(10).max(500).optional(),
     expect: expectation,
   })
   .refine(({ entry, style }) => (entry === 'style') === (style !== undefined), {
     path: ['style'],
     error: 'goes with the style entry only',
+  })
+  .refine(({ entry, planted }) => planted === undefined || entry === 'assistant', {
+    path: ['planted'],
+    error: 'goes with the assistant entry only',
   });
 
 export type GoldenCase = z.output<typeof goldenCase>;
