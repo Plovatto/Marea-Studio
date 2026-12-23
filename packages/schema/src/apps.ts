@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cookieNoticeConfig } from './cookie-notice.ts';
 import { id } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import { locationConfig } from './location.ts';
@@ -10,13 +11,16 @@ export const HOSTED_APP_IDS = ['plans', 'location'] as const;
 
 export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
 
-const SITE_WIDE_APP_IDS = ['whatsapp'] as const;
+const SITE_WIDE_APP_IDS = ['whatsapp', 'cookie_notice'] as const;
 
 export type SiteWideAppId = (typeof SITE_WIDE_APP_IDS)[number];
 
 export const APP_IDS = [...HOSTED_APP_IDS, 'translation', ...SITE_WIDE_APP_IDS] as const;
 
 export type AppId = (typeof APP_IDS)[number];
+
+export const isHostedApp = (app: AppId): app is HostedAppId =>
+  HOSTED_APP_IDS.some((hosted) => hosted === app);
 
 export const isSiteWideApp = (app: AppId): app is SiteWideAppId =>
   SITE_WIDE_APP_IDS.some((wide) => wide === app);
@@ -67,6 +71,7 @@ export const apps = z.strictObject({
   location: entry(locationConfig).optional(),
   translation: entry(translationConfig).optional(),
   whatsapp: entry(whatsappConfig).optional(),
+  cookie_notice: entry(cookieNoticeConfig).optional(),
 });
 
 export type Apps = z.infer<typeof apps>;

@@ -225,6 +225,14 @@ describe('WhatsApp settings', () => {
     expect(button()?.getAttribute('href')).toContain('https://wa.me/5511912345678');
   });
 
+  it('accepts a number pasted with non-breaking spaces and Unicode hyphens', async () => {
+    await turnOn();
+    fireEvent.change(phoneOf(), { target: { value: '+55\u00A011\u202F91234\u20115678\u2013' } });
+
+    expect(complaint()).toBeNull();
+    expect(button()?.getAttribute('href')).toContain('https://wa.me/5511912345678');
+  });
+
   it('lets the page frame clip instead of hide, so the floating button can stick', async () => {
     await turnOn();
 

@@ -1,6 +1,7 @@
 import {
   apps,
   assistant,
+  cookieNotice,
   createTranslator,
   location,
   studio,
@@ -12,6 +13,7 @@ import {
 export const tStudio = createTranslator(studio);
 export const tAssistant = createTranslator(assistant);
 export const tApps = createTranslator(apps);
+export const tCookieNotice = createTranslator(cookieNotice);
 export const tLocation = createTranslator(location);
 export const tTranslation = createTranslator(translation);
 export const tWhatsapp = createTranslator(whatsapp);

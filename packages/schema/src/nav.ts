@@ -13,13 +13,14 @@ import {
 } from './enums.ts';
 import { color, hasUniqueValues, imageKey, line } from './fields.ts';
 import { LIMITS } from './limits.ts';
+import { parseUrl } from './parse-url.ts';
 
 type Network = keyof typeof SOCIAL_HOSTS;
 
 const NETWORKS = Object.keys(SOCIAL_HOSTS) as Network[];
 
 function isProfileUrl(network: Network, value: string) {
-  const url = URL.parse(value);
+  const url = parseUrl(value);
   if (url?.protocol !== 'https:' || url.username !== '' || url.password !== '') return false;
   const hosts: readonly string[] = SOCIAL_HOSTS[network];
   return url.port === '' && hosts.includes(url.hostname);

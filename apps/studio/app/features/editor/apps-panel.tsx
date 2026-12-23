@@ -2,19 +2,28 @@ import {
   APPS,
   type LocationSettings,
   type PlansSettings,
-  type SiteWideConfig,
+  type SiteWideConfigs,
 } from '@marea/apps-kit';
 import {
   apps as appsCatalog,
+  cookieNotice as cookieNoticeCatalog,
   createTranslator,
   location as locationCatalog,
   translation as translationCatalog,
   whatsapp as whatsappCatalog,
   type Locale,
 } from '@marea/i18n';
-import { APP_IDS, LIMITS, planFitsApp, type AppId, type Language, type Site } from '@marea/schema';
+import {
+  APP_IDS,
+  LIMITS,
+  planFitsApp,
+  type AppId,
+  type Language,
+  type Site,
+  type SiteWideAppId,
+} from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
-import { useState } from 'react';
+import { CookieNoticePanel } from './cookie-notice-panel.tsx';
 import { LocationPanel } from './location-panel.tsx';
 import { PlansSettingsForm } from './plans-settings.tsx';
 import type { Translated } from './publish.ts';
@@ -25,6 +34,7 @@ const t = createTranslator(appsCatalog);
 const tTranslation = createTranslator(translationCatalog);
 const tWhatsapp = createTranslator(whatsappCatalog);
 const tLocation = createTranslator(locationCatalog);
+const tCookieNotice = createTranslator(cookieNoticeCatalog);
 
 export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
 
@@ -38,6 +48,8 @@ export interface TranslationState {
 const STEPS = ['1', '2', '3'] as const;
 
 interface AppsPanelProps {
+  open: AppId | null;
+  onOpenChange: (app: AppId | null) => void;
   locale: Locale;
   site: Site;
   siteId: string;
@@ -45,7 +57,11 @@ interface AppsPanelProps {
   onDisable: (app: AppId) => void;
   onPlansChange: (settings: PlansSettings) => void;
   onLocationChange: (settings: LocationSettings, editing?: string) => void;
-  onSiteWideChange: (config: SiteWideConfig, editing?: string) => void;
+  onSiteWideChange: <App extends SiteWideAppId>(
+    app: App,
+    config: SiteWideConfigs[App],
+    editing?: string,
+  ) => void;
   onEditDone: () => void;
   translation: TranslationState;
 }
@@ -123,6 +139,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   translation: tTranslation,
   whatsapp: tWhatsapp,
   location: tLocation,
+  cookie_notice: tCookieNotice,
 };
 
 function cardOf(locale: Locale, app: AppId) {
@@ -132,8 +149,7 @@ function cardOf(locale: Locale, app: AppId) {
 }
 
 export function AppsPanel(props: Readonly<AppsPanelProps>) {
-  const { locale, site, translation } = props;
-  const [open, setOpen] = useState<AppId | null>(null);
+  const { locale, site, translation, open, onOpenChange: setOpen } = props;
 
   if (open === 'translation') {
     return (
@@ -170,7 +186,32 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
           onDisable: () => {
             props.onDisable('whatsapp');
           },
-          onConfig: props.onSiteWideChange,
+          onConfig: (config, editing) => {
+            props.onSiteWideChange('whatsapp', config, editing);
+          },
+          onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'cookie_notice') {
+    return (
+      <CookieNoticePanel
+        locale={locale}
+        entry={site.apps.cookie_notice}
+        actions={{
+          onEnable: () => {
+            props.onEnable('cookie_notice');
+          },
+          onDisable: () => {
+            props.onDisable('cookie_notice');
+          },
+          onConfig: (config, editing) => {
+            props.onSiteWideChange('cookie_notice', config, editing);
+          },
           onDone: props.onEditDone,
         }}
         onBack={() => {

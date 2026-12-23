@@ -5,7 +5,13 @@ import {
   location as locationCatalog,
   type Locale,
 } from '@marea/i18n';
-import { LIMITS, locationConfigSchema, type LocationConfig, type Site } from '@marea/schema';
+import {
+  cleanTypedPhone,
+  LIMITS,
+  locationConfigSchema,
+  type LocationConfig,
+  type Site,
+} from '@marea/schema';
 import { AppFrame } from './app-frame.tsx';
 import { DraftText } from './draft-text.tsx';
 
@@ -84,6 +90,7 @@ function LocationSettingsForm({ locale, config, hostName, actions }: Readonly<Se
         hint={t(locale, 'phoneHint', phoneLimits)}
         error={t(locale, 'phoneInvalid', phoneLimits)}
         value={config.phone}
+        normalize={cleanTypedPhone}
         onCommit={(phone) => {
           onConfig({ ...current, phone }, 'location:phone');
         }}

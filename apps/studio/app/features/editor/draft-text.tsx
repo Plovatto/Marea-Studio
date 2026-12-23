@@ -28,6 +28,7 @@ interface DraftTextProps {
   hint?: string | undefined;
   error: string;
   value: string;
+  normalize?: (typed: string) => string;
   onCommit: (text: string) => void;
   onDone: () => void;
 }
@@ -39,11 +40,12 @@ export function DraftText({
   hint,
   error,
   value,
+  normalize = (typed) => typed,
   onCommit,
   onDone,
 }: Readonly<DraftTextProps>) {
   const { draft, type, clear } = useDraft(value);
-  const check = (typed: string) => rule.safeParse(plainText(typed, multiline));
+  const check = (typed: string) => rule.safeParse(plainText(normalize(typed), multiline));
   const invalid = draft !== null && !check(draft).success;
   const shared = {
     label,

@@ -24,6 +24,13 @@ export type WhatsappConfig = z.infer<typeof whatsappConfig>;
 
 export const phoneDigits = (typed: string): string => typed.replaceAll(/\D/gu, '');
 
+export const cleanTypedPhone = (typed: string): string =>
+  typed
+    .replaceAll(/\p{Cf}/gu, '')
+    .replaceAll(/\p{Zs}/gu, ' ')
+    .replaceAll(/\p{Pd}/gu, '-')
+    .trim();
+
 export function whatsappLink(config: WhatsappConfig): string | undefined {
   if (!PHONE_DIGITS.test(config.phone)) return undefined;
   const text = config.message === '' ? '' : `?text=${encodeURIComponent(config.message)}`;

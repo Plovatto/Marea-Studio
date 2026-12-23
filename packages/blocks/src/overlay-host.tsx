@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+
+const STORAGE_PREFIX = 'marea.overlay.v1.';
+
+export interface OverlayEntry {
+  id: string;
+  dialog: boolean;
+  oncePerVisitor?: boolean;
+  version?: string;
+  render: (close: () => void) => ReactNode;
+}
+
+const keyOf = ({ id, version }: Pick<OverlayEntry, 'id' | 'version'>) =>
+  version === undefined ? `${STORAGE_PREFIX}${id}` : `${STORAGE_PREFIX}${id}.${version}`;
+
+function wasStored(key: string): boolean {
+  try {
+    return localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function remember(key: string) {
+  try {
+    localStorage.setItem(key, '1');
+  } catch {
+    return;
+  }
+}
+
+interface OverlayHostProps {
+  entries: readonly OverlayEntry[];
+  preview: boolean;
+}
+
+const FOCUSABLE = [
+  'button:not([disabled])',
+  'a[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const [earlier] = useState(() => new Map<string, boolean>());
+  const host = useRef<HTMLDivElement>(null);
+  const before = (key: string) => {
+    const known = earlier.get(key);
+    if (known !== undefined) return known;
+    const stored = wasStored(key);
+    earlier.set(key, stored);
+    return stored;
+  };
+  const current = entries.find((entry) => {
+    const key = keyOf(entry);
+    return !closed.has(key) && (preview || !before(key));
+  });
+  const currentKey = current === undefined ? undefined : keyOf(current);
+  const onShow = current?.oncePerVisitor === true;
+  const isDialog = current?.dialog === true && !preview;
+
+  const close = useCallback(() => {
+    if (preview || currentKey === undefined) return;
+    remember(currentKey);
+    setClosed((after) => new Set(after).add(currentKey));
+  }, [preview, currentKey]);
+
+  useEffect(() => {
+    if (!preview && onShow && currentKey !== undefined) remember(currentKey);
+  }, [preview, onShow, currentKey]);
+
+  useEffect(() => {
+    if (!isDialog) return undefined;
+    const opener = document.activeElement;
+    host.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [isDialog, currentKey, close]);
+
+  return (
+    <div className="mb-overlays" ref={host}>
+      {current?.render(close)}
+    </div>
+  );
+}

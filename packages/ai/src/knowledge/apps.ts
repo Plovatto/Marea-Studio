@@ -1,12 +1,22 @@
 import type { Locale } from '@marea/i18n';
 import { APP_IDS, type AppId } from '@marea/schema';
-import { quoted, tApps, tLocation, tTranslation, tWhatsapp } from './labels.ts';
+import { quoted, tApps, tCookieNotice, tLocation, tTranslation, tWhatsapp } from './labels.ts';
 
 interface AppText {
   name: string;
   summary: string;
   steps: readonly string[];
 }
+
+type CardKey = 'name' | 'summary' | 'step1' | 'step2' | 'step3';
+
+const cardOf =
+  (t: (locale: Locale, key: CardKey) => string) =>
+  (locale: Locale): AppText => ({
+    name: t(locale, 'name'),
+    summary: t(locale, 'summary'),
+    steps: [t(locale, 'step1'), t(locale, 'step2'), t(locale, 'step3')],
+  });
 
 const APP_TEXTS: Record<AppId, (locale: Locale) => AppText> = {
   plans: (locale) => ({
@@ -18,25 +28,10 @@ const APP_TEXTS: Record<AppId, (locale: Locale) => AppText> = {
       `${tApps(locale, 'plansStep3')} (${quoted(tApps(locale, 'asaasOpen'))})`,
     ],
   }),
-  location: (locale) => ({
-    name: tLocation(locale, 'name'),
-    summary: tLocation(locale, 'summary'),
-    steps: [tLocation(locale, 'step1'), tLocation(locale, 'step2'), tLocation(locale, 'step3')],
-  }),
-  translation: (locale) => ({
-    name: tTranslation(locale, 'name'),
-    summary: tTranslation(locale, 'summary'),
-    steps: [
-      tTranslation(locale, 'step1'),
-      tTranslation(locale, 'step2'),
-      tTranslation(locale, 'step3'),
-    ],
-  }),
-  whatsapp: (locale) => ({
-    name: tWhatsapp(locale, 'name'),
-    summary: tWhatsapp(locale, 'summary'),
-    steps: [tWhatsapp(locale, 'step1'), tWhatsapp(locale, 'step2'), tWhatsapp(locale, 'step3')],
-  }),
+  location: cardOf(tLocation),
+  translation: cardOf(tTranslation),
+  whatsapp: cardOf(tWhatsapp),
+  cookie_notice: cardOf(tCookieNotice),
 };
 
 export const appLines = (locale: Locale) =>

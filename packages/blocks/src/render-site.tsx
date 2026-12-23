@@ -1,4 +1,4 @@
-import type { Site, SwitcherView } from '@marea/schema';
+import { whatsappLink, type Site, type SwitcherView } from '@marea/schema';
 import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
@@ -8,12 +8,14 @@ import { Carousel } from './carousel.tsx';
 import { pagePalette } from './colors.ts';
 import { Countdown } from './countdown.tsx';
 import { customLooks } from './custom-style.ts';
+import { CookieNotice } from './cookie-notice.tsx';
 import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
 import { GravityTags } from './gravity-tags.tsx';
 import { Hero } from './hero.tsx';
 import { LanguageSwitcher } from './language-switcher.tsx';
 import { MapBlock } from './map-block.tsx';
+import { OverlayHost, type OverlayEntry } from './overlay-host.tsx';
 import { WhatsappButton } from './whatsapp-button.tsx';
 import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
@@ -190,11 +192,35 @@ function pageStyle(theme: Site['theme']): Variables {
   return style;
 }
 
+function floating(site: Site, lang: Site['i18n']['main'], preview: boolean) {
+  const wa = site.apps.whatsapp;
+  const whatsapp = wa?.enabled === true && whatsappLink(wa.config) !== undefined ? wa.config : null;
+  const notice = site.apps.cookie_notice?.enabled === true ? site.apps.cookie_notice.config : null;
+  const entries: OverlayEntry[] = [];
+  if (notice) {
+    entries.push({
+      id: 'cookie_notice',
+      dialog: false,
+      render: (close) => (
+        <CookieNotice config={notice} lang={lang} preview={preview} onAccept={close} />
+      ),
+    });
+  }
+  if (!whatsapp && entries.length === 0) return null;
+  return (
+    <div className="mb-dock">
+      {whatsapp ? <WhatsappButton config={whatsapp} lang={lang} /> : null}
+      {entries.length > 0 ? <OverlayHost entries={entries} preview={preview} /> : null}
+    </div>
+  );
+}
+
 export function renderSite(
   site: Site,
   lang: Site['i18n']['main'],
   editor?: EditorView,
   switcher?: SwitcherView,
+  preview = editor !== undefined,
 ) {
   const { theme } = site;
   const sections = site.sections.filter((section) => !section.hidden);
@@ -244,9 +270,7 @@ export function renderSite(
         );
       })}
       {switcher?.position === 'footer' && <LanguageSwitcher view={switcher} />}
-      {site.apps.whatsapp?.enabled === true && (
-        <WhatsappButton config={site.apps.whatsapp.config} lang={lang} />
-      )}
+      {floating(site, lang, preview)}
     </div>
   );
 }

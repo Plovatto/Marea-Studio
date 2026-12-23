@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite } from '../src/render-site.tsx';
 import styles from '../src/styles.css?raw';
-import { site } from './fixtures.ts';
+import { rule, site } from './fixtures.ts';
 
 const config = (patch: Partial<WhatsappConfig> = {}): WhatsappConfig => ({
   phone: '5511912345678',
@@ -18,11 +18,6 @@ const withApp = (patch: Partial<WhatsappConfig> = {}, enabled = true): Site =>
 
 const markup = (target: Site, lang: Site['i18n']['main'] = 'pt-BR') =>
   renderToStaticMarkup(renderSite(target, lang));
-
-const rule = (selector: string) => {
-  const start = styles.indexOf(`${selector} {`);
-  return start === -1 ? '' : styles.slice(start, styles.indexOf('\n}\n', start));
-};
 
 describe('whatsapp button', () => {
   it('draws one link to wa.me that opens in a new tab without opener or referrer', () => {
@@ -87,20 +82,18 @@ describe('whatsapp button styles', () => {
   it('stays below the menu, so an open mobile menu is never covered', () => {
     const level = (selector: string) => Number(/z-index: (\d+)/u.exec(rule(selector))?.[1]);
 
-    expect(level('.mb-whatsapp')).toBeLessThan(level('.mb-header'));
-    expect(level('.mb-whatsapp')).toBeGreaterThan(7);
+    expect(level('.mb-dock')).toBeLessThan(level('.mb-header'));
+    expect(level('.mb-dock')).toBeGreaterThan(7);
   });
 
   it('reserves its own room at the end of the page, so it never hides the last line', () => {
     expect(rule('.mb-whatsapp')).toMatch(/height: calc\(4\.5rem/u);
-    expect(rule('.mb-whatsapp a')).toContain('bottom: 0');
+    expect(rule('.mb-whatsapp a')).toContain('bottom: calc(1rem');
   });
 
   it('floats with sticky so it stays inside the page frame', () => {
-    const box = rule('.mb-whatsapp');
-
-    expect(box).toContain('position: sticky');
-    expect(box).toContain('env(safe-area-inset-bottom');
+    expect(rule('.mb-dock')).toContain('position: sticky');
+    expect(rule('.mb-whatsapp a')).toContain('env(safe-area-inset-bottom');
     expect(rule('.mb-whatsapp a')).toContain('env(safe-area-inset-right');
     expect(rule(".mb-whatsapp[data-position='left'] a")).toContain('env(safe-area-inset-left');
   });
@@ -112,7 +105,7 @@ describe('whatsapp button styles', () => {
   });
 
   it('has no animation or transition, so reduced motion has nothing to turn off', () => {
-    const start = styles.indexOf('.mb-whatsapp {');
+    const start = styles.indexOf('.mb-dock {');
     const end = styles.indexOf('@media (prefers-reduced-motion: reduce)', start);
 
     expect(styles.slice(start, end)).not.toMatch(/animation|transition|transform/u);
@@ -121,6 +114,6 @@ describe('whatsapp button styles', () => {
   it('is left out of print', () => {
     const start = styles.indexOf('@media print {');
 
-    expect(styles.slice(start, styles.indexOf('\n}\n', start))).toContain('.mb-whatsapp');
+    expect(styles.slice(start, styles.indexOf('\n}\n', start))).toContain('.mb-dock');
   });
 });

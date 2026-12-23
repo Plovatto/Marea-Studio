@@ -1,6 +1,7 @@
 import type { SiteWideTexts } from '@marea/apps-kit';
 import { createTranslator, whatsapp, type Locale } from '@marea/i18n';
 import {
+  cleanTypedPhone,
   LIMITS,
   phoneDigits,
   WHATSAPP_POSITIONS,
@@ -41,9 +42,8 @@ interface PhoneProps {
 function PhoneField({ locale, config, onConfig, onDone }: Readonly<PhoneProps>) {
   const { draft, type, clear } = useDraft(config.phone);
   const limits = { min: LIMITS.whatsappPhoneMin, max: LIMITS.whatsappPhoneMax };
-  const cleaned = (typed: string) => typed.replaceAll(/\p{Cf}/gu, '');
   const accepts = (typed: string) =>
-    TYPED_PHONE.test(cleaned(typed)) &&
+    TYPED_PHONE.test(cleanTypedPhone(typed)) &&
     whatsappConfigSchema.safeParse({ ...config, phone: phoneDigits(typed) }).success;
   const invalid = draft !== null && !accepts(draft);
   return (
