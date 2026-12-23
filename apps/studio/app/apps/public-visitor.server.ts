@@ -44,6 +44,7 @@ export async function siteOfOrigin(
   if (origin.protocol !== 'https:' && !deps.allowLocalhost) return undefined;
   const slug = slugOfHost(origin.hostname, deps.allowLocalhost);
   if (!slug) return undefined;
+  if (!deps.allowLocalhost && header !== `https://${addressOf(slug)}`) return undefined;
   const value = await deps.env.SITE_HOSTS.get(hostKey(addressOf(slug)));
   const target = value ? readHost(value) : undefined;
   if (!target || target.redirectTo !== undefined) return undefined;
@@ -96,6 +97,21 @@ export async function admitVisitor<Input>(
   return { input: input.data, now };
 }
 
+const PREFLIGHT_SECONDS = 600;
+
+function preflight(origin: string) {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'POST, OPTIONS',
+      'access-control-allow-headers': 'content-type',
+      'access-control-max-age': String(PREFLIGHT_SECONDS),
+      vary: 'origin',
+    },
+  });
+}
+
 export async function answerVisitor(
   request: Request,
   deps: VisitorDeps,
@@ -103,6 +119,7 @@ export async function answerVisitor(
 ): Promise<Response> {
   const visitor = await siteOfOrigin(request.headers.get('origin'), deps);
   if (!visitor) return refuse(403, 'request.forbidden');
+  if (request.method === 'OPTIONS') return preflight(visitor.origin);
   const response = await handle(visitor);
   response.headers.set('access-control-allow-origin', visitor.origin);
   response.headers.set('vary', 'origin');

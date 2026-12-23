@@ -1,11 +1,12 @@
 import { env } from 'cloudflare:workers';
 import { hostRedirect } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { get, useApp } from './setup.ts';
+import worker from '../workers/app.ts';
+import { get, ORIGIN as STUDIO, useApp } from './setup.ts';
 
 useApp();
 
-const kv = (env as unknown as { SITE_HOSTS: KVNamespace }).SITE_HOSTS;
+const { SITE_HOSTS: kv, BUCKET } = env as unknown as { SITE_HOSTS: KVNamespace; BUCKET: R2Bucket };
 
 const SITE = '0189aaaa-0000-7000-8000-0000000000c1';
 const OTHER = '0189aaaa-0000-7000-8000-0000000000c2';
@@ -27,6 +28,8 @@ beforeEach(async () => {
   await kv.put('host:frameloja.plovatto.dev', SITE);
   await kv.put('host:framemovida.plovatto.dev', hostRedirect(SITE, 'frameloja'));
   await kv.put('host:frameoutra.plovatto.dev', OTHER);
+  await BUCKET.put(`sites/${SITE}/published.json`, '{}');
+  await BUCKET.delete(`sites/${OTHER}/published.json`);
 });
 
 describe('visitor check frame', () => {
@@ -92,6 +95,15 @@ describe('visitor check frame', () => {
     ['an address that moved', SITE, 'https://framemovida.plovatto.dev'],
     ['a page without TLS', SITE, `${HTTP}://frameloja.plovatto.dev`],
     ['an origin with a path', SITE, `${ORIGIN}/x`],
+    ['an origin with a port', SITE, `${ORIGIN}:8443`],
+    ['an origin with a trailing dot', SITE, `${ORIGIN}.`],
+    ['an origin with user info', SITE, 'https://user@frameloja.plovatto.dev'],
+    ['an origin in capitals', SITE, 'https://FRAMELOJA.plovatto.dev'],
+    [
+      'a site that was never published or was unpublished',
+      OTHER,
+      'https://frameoutra.plovatto.dev',
+    ],
     ['an unknown site id', 'unknown-site', ORIGIN],
     ['an id that is not a site id', 'a%20b', ORIGIN],
   ])('answers 404 without detail for %s', async (_label, siteId, origin) => {
@@ -105,7 +117,51 @@ describe('visitor check frame', () => {
   });
 });
 
+describe('visitor check frame query', () => {
+  const at = (query: string) => get(`/verificar/${SITE}?${query}`);
+  const origin = `origin=${encodeURIComponent(ORIGIN)}`;
+
+  it('serves a site again once it has a published page', async () => {
+    await BUCKET.put(`sites/${OTHER}/published.json`, '{}');
+
+    expect((await frame(OTHER, 'https://frameoutra.plovatto.dev')).status).toBe(200);
+  });
+
+  it.each([
+    ['a repeated origin', `${origin}&${origin}`],
+    ['another origin after the right one', `${origin}&origin=https%3A%2F%2Fevil.test`],
+    ['an unknown parameter', `${origin}&x=1`],
+    ['a repeated language', `${origin}&lang=en&lang=ja`],
+  ])('answers 404 for %s', async (_label, query) => {
+    expect((await at(query)).status).toBe(404);
+  });
+});
+
 describe('studio security headers outside the frame', () => {
+  const sneaky = { 'x-marea-frame-ancestor': 'https://evil.test', 'x-mb-check': '1' };
+  const ask = (path: string) => worker.fetch(new Request(`${STUDIO}${path}`, { headers: sneaky }));
+
+  it.each(['/', '/entrar', '/_health'])(
+    'ignores internal headers sent by a client on %s',
+    async (path) => {
+      const response = await ask(path);
+
+      expect(directive(response, 'frame-ancestors')).toBe("frame-ancestors 'none'");
+      expect(response.headers.get('x-frame-options')).toBe('DENY');
+      expect(response.headers.get('x-marea-frame-ancestor')).toBeNull();
+    },
+  );
+
+  it.each(['/ENTRAR', '/entrar/', '/Entrar'])(
+    'keeps Turnstile on the sign-in page as %s',
+    async (path) => {
+      const response = await get(path);
+
+      expect(directive(response, 'script-src')).toContain(TURNSTILE);
+      expect(directive(response, 'frame-src')).toBe(`frame-src ${TURNSTILE}`);
+    },
+  );
+
   it.each(['/', '/_health', '/missing'])(
     'keeps %s closed to Turnstile and to framing',
     async (path) => {

@@ -23,19 +23,24 @@ export const checkMessage = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal(CHECK_MESSAGE.error), code: z.enum(CHECK_ERRORS) }),
 ]);
 
-export const checkCommand = z.strictObject({ type: z.literal(CHECK_MESSAGE.refresh) });
-
 export type CheckMessage = z.infer<typeof checkMessage>;
 
 export type CheckTheme = (typeof CHECK_THEMES)[number];
 
 export const checkFramePath = (siteId: string) => `${FRAME_PATH}${siteId}`;
 
-export const checkFrameQuery = z.object({
+const checkFrameQuery = z.strictObject({
   origin: z.string().max(300),
   lang: z.enum(LANGUAGES).catch('en'),
   theme: z.enum(CHECK_THEMES).catch('auto'),
 });
+
+export function readCheckFrameQuery(params: URLSearchParams) {
+  const keys = [...params.keys()];
+  if (new Set(keys).size !== keys.length) return undefined;
+  const parsed = checkFrameQuery.safeParse(Object.fromEntries(params));
+  return parsed.success ? parsed.data : undefined;
+}
 
 export function checkFrameUrl(
   frame: string,

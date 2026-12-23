@@ -2,6 +2,7 @@ import {
   checkFrameUrl,
   checkMessageSchema,
   checkSiteIdSchema,
+  CHECK_MESSAGE,
   CHECK_META,
   type CheckError,
   type CheckTheme,
@@ -11,7 +12,7 @@ import { translate } from './labels.ts';
 
 const FRAME_WIDTH = 300;
 const FRAME_HEIGHT = 65;
-const REFRESH = { type: 'marea.check.refresh' };
+const REFRESH = { type: CHECK_MESSAGE.refresh };
 
 export interface VisitorCheckOptions {
   container: HTMLElement;

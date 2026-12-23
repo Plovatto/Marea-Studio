@@ -59,6 +59,18 @@ describe('visitor check on published pages', () => {
     expect(response.headers.get('x-mb-check')).toBeNull();
   });
 
+  it('ignores internal headers sent by the visitor', async () => {
+    await publish('semplanos2', JSON.stringify(example));
+    const response = await visit('semplanos2', 'GET', {
+      'x-mb-check': '1',
+      'x-marea-frame-ancestor': 'https://evil.test',
+    });
+
+    expect(directive(response, 'frame-src')).toBeUndefined();
+    expect(directive(response, 'frame-ancestors')).toBe("frame-ancestors 'none'");
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+  });
+
   it('keeps the same policy on HEAD and on a conditional request', async () => {
     await publish('cabeca', withPlans(true));
     const etag = (await visit('cabeca')).headers.get('etag') ?? '';

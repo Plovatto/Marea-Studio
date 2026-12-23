@@ -81,9 +81,13 @@ const visitor = {
   turnstile: 'token',
 };
 
-const subscribeRequest = (body: unknown = visitor, headers: Record<string, string> = {}) =>
+const subscribeRequest = (
+  body: unknown = visitor,
+  headers: Record<string, string> = {},
+  method = 'POST',
+) =>
   new Request('https://studio.test/api/planos/assinar', {
-    method: 'POST',
+    method,
     headers: {
       origin: ORIGIN,
       'content-type': 'application/json',
@@ -175,10 +179,41 @@ describe('subscribe', () => {
     ['an unknown site', 'https://nobody.plovatto.dev'],
     ['a page without TLS', ORIGIN.replace('https:', 'http:')],
     ['the studio itself', 'https://studio.test'],
+    ['an address with a port', `${ORIGIN}:8443`],
+    ['an address with a trailing dot', `${ORIGIN}.`],
+    ['an address with user info', 'https://user@loja0.plovatto.dev'],
+    ['an address in capitals', 'https://LOJA0.plovatto.dev'],
   ])('refuses %s as origin and sends no CORS grant', async (_label, origin) => {
     const response = await subscribe(subscribeRequest(visitor, { origin }), deps(fakeServices()));
     expect(response.status).toBe(403);
     expect(response.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('answers a preflight only for the published site that asked', async () => {
+    const ask = (origin: string) =>
+      subscribe(subscribeRequest(null, { origin }, 'OPTIONS'), deps(fakeServices()));
+    const granted = await ask(ORIGIN);
+    expect(granted.status).toBe(204);
+    expect(granted.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(granted.headers.get('access-control-allow-methods')).toBe('POST, OPTIONS');
+    expect(granted.headers.get('access-control-allow-headers')).toBe('content-type');
+    expect(granted.headers.get('vary')).toBe('origin');
+    const refused = await ask('https://evil.test');
+    expect(refused.status).toBe(403);
+    expect(refused.headers.get('access-control-allow-origin')).toBeNull();
+    expect(await count('subscribers')).toBe(0);
+  });
+
+  it.each([
+    ['the check answers with an error status', () => reply({ success: true }, 500)],
+    ['the check cannot be reached', () => Promise.reject(new Error('offline'))],
+    ['the check answers with something else', () => reply('odd')],
+  ])('fails closed when %s', async (_label, answer) => {
+    const fetcher = vi.fn<typeof fetch>(answer);
+    const response = await subscribe(subscribeRequest(), deps(fetcher));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'captcha.failed' });
+    expect(await count('subscribers')).toBe(0);
   });
 
   it('grants CORS only to the published site that asked', async () => {

@@ -1,6 +1,7 @@
 import {
-  checkFrameQuerySchema,
   checkSiteIdSchema,
+  publishedKey,
+  readCheckFrameQuery,
   type CheckTheme,
   type Language,
 } from '@marea/schema';
@@ -17,7 +18,10 @@ const CAPTCHA_LANGUAGES: Partial<Record<Language, string>> = {
 const NO_STORE = { 'cache-control': 'no-store' };
 
 interface CheckFrameDeps {
-  env: Pick<VisitorEnv, 'SITE_HOSTS'> & { TURNSTILE_SITE_KEY: string };
+  env: Pick<VisitorEnv, 'SITE_HOSTS'> & {
+    BUCKET: Pick<R2Bucket, 'head'>;
+    TURNSTILE_SITE_KEY: string;
+  };
   allowLocalhost: boolean;
 }
 
@@ -71,13 +75,12 @@ export async function checkFrame(
   deps: CheckFrameDeps,
   assets: CheckFrameAssets,
 ): Promise<Response> {
-  const query = checkFrameQuerySchema.safeParse(
-    Object.fromEntries(new URL(request.url).searchParams),
-  );
-  if (!checkSiteIdSchema.safeParse(siteId).success || !query.success) return notFound();
-  const visitor = await siteOfOrigin(query.data.origin, deps);
+  const query = readCheckFrameQuery(new URL(request.url).searchParams);
+  if (!checkSiteIdSchema.safeParse(siteId).success || !query) return notFound();
+  const visitor = await siteOfOrigin(query.origin, deps);
   if (visitor?.siteId !== siteId) return notFound();
-  const { theme, lang } = query.data;
+  if (!(await deps.env.BUCKET.head(publishedKey(siteId)))) return notFound();
+  const { theme, lang } = query;
   const settings = {
     siteKey: deps.env.TURNSTILE_SITE_KEY,
     siteId,

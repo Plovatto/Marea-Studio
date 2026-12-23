@@ -1,5 +1,5 @@
 import { responseHeadersContext } from '@marea/worker-kit';
-import { redirect, type ActionFunctionArgs } from 'react-router';
+import { redirectDocument, type ActionFunctionArgs } from 'react-router';
 import { getAuth, RECENT_SECONDS, SIGN_IN_PATH } from './auth.server.ts';
 import { rememberNext, safeNext } from './next.server.ts';
 import { appEnv } from './services.server.ts';
@@ -38,14 +38,15 @@ export function guarded<A extends Args, R, L extends Access>(
     const session = anonymous ? null : await readSession(args);
     if (!anonymous && !session) {
       const next = safeNext(new URL(args.request.url).pathname);
-      throw redirect(SIGN_IN_PATH, next ? { headers: { 'set-cookie': rememberNext(next) } } : {});
+      const init = next ? { headers: { 'set-cookie': rememberNext(next) } } : {};
+      throw redirectDocument(SIGN_IN_PATH, init);
     }
     if (
       access === 'recent' &&
       session &&
       Date.now() - session.session.createdAt.getTime() > RECENT_SECONDS * 1000
     ) {
-      throw redirect(`${SIGN_IN_PATH}?reauth=1`);
+      throw redirectDocument(`${SIGN_IN_PATH}?reauth=1`);
     }
     return await handler(args, session as L extends 'public' | 'external' ? null : Session);
   };

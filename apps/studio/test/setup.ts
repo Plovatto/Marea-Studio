@@ -18,6 +18,7 @@ export const { DB } = tables;
 export const outbox: { to: string; subject: string; text: string }[] = [];
 export const outside = {
   human: true,
+  captcha: { hostname: 'studio.test', action: 'sign-in' },
   mailStatus: 200,
   google: { sub: 'google-1', email: 'ana@example.com', email_verified: true },
   gemini: 'ok' as 'ok' | 'invalid' | 'down' | 'spent',
@@ -75,7 +76,7 @@ function answer(url: URL, body: string, headers: Headers, method: string): Respo
     return answerAsaas(url, headers, method, body);
   }
   if (url.hostname === 'challenges.cloudflare.com') {
-    return Response.json({ success: outside.human });
+    return Response.json({ success: outside.human, ...outside.captcha });
   }
   if (url.hostname === 'api.resend.com') {
     if (outside.mailStatus === 200) outbox.push(JSON.parse(body) as (typeof outbox)[number]);
@@ -129,6 +130,7 @@ export function useApp() {
   beforeEach(async () => {
     outbox.length = 0;
     outside.human = true;
+    outside.captcha = { hostname: 'studio.test', action: 'sign-in' };
     outside.mailStatus = 200;
     outside.google = { sub: 'google-1', email: 'ana@example.com', email_verified: true };
     outside.gemini = 'ok';

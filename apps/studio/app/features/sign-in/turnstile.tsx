@@ -1,9 +1,10 @@
+import { SIGN_IN_ACTION } from '@marea/schema/check-protocol';
 import { useEffect, useRef } from 'react';
 
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 interface TurnstileApi {
-  render: (container: HTMLElement, options: { sitekey: string }) => string;
+  render: (container: HTMLElement, options: { sitekey: string; action: string }) => string;
   remove: (widgetId: string) => void;
 }
 
@@ -29,7 +30,10 @@ export function Turnstile({ siteKey }: Readonly<{ siteKey: string }>) {
     let widgetId: string | undefined;
     const show = () => {
       if (container.current) {
-        widgetId = window.turnstile?.render(container.current, { sitekey: siteKey });
+        widgetId = window.turnstile?.render(container.current, {
+          sitekey: siteKey,
+          action: SIGN_IN_ACTION,
+        });
       }
     };
     const script = window.turnstile ? undefined : turnstileScript();

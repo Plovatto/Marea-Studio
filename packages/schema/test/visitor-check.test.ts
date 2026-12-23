@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checkCommandSchema,
   checkFramePath,
-  checkFrameQuerySchema,
   checkFrameUrl,
   checkMessageSchema,
+  readCheckFrameQuery,
   siteNeedsVisitorCheck,
   type Apps,
   type PlansConfig,
@@ -38,12 +37,6 @@ describe('visitor check messages', () => {
   ])('rejects %j', (message) => {
     expect(checkMessageSchema.safeParse(message).success).toBe(false);
   });
-
-  it('accepts only the refresh command from the page', () => {
-    expect(checkCommandSchema.safeParse({ type: 'marea.check.refresh' }).success).toBe(true);
-    expect(checkCommandSchema.safeParse({ type: 'marea.check.reset' }).success).toBe(false);
-    expect(checkCommandSchema.safeParse({ type: 'marea.check.refresh', x: 1 }).success).toBe(false);
-  });
 });
 
 describe('visitor check frame address', () => {
@@ -59,15 +52,24 @@ describe('visitor check frame address', () => {
     );
   });
 
+  const query = (search: string) => readCheckFrameQuery(new URLSearchParams(search));
+
   it('falls back to English and the automatic theme for unknown values', () => {
-    expect(
-      checkFrameQuerySchema.parse({ origin: 'https://a.test', lang: 'xx', theme: 'blue' }),
-    ).toEqual({ origin: 'https://a.test', lang: 'en', theme: 'auto' });
+    expect(query('origin=https%3A%2F%2Fa.test&lang=xx&theme=blue')).toEqual({
+      origin: 'https://a.test',
+      lang: 'en',
+      theme: 'auto',
+    });
   });
 
-  it('requires an origin of bounded length', () => {
-    expect(checkFrameQuerySchema.safeParse({}).success).toBe(false);
-    expect(checkFrameQuerySchema.safeParse({ origin: 'a'.repeat(301) }).success).toBe(false);
+  it.each([
+    ['no origin', ''],
+    ['an oversized origin', `origin=${'a'.repeat(301)}`],
+    ['a repeated origin', 'origin=https%3A%2F%2Fa.test&origin=https%3A%2F%2Fb.test'],
+    ['a repeated language', 'origin=a&lang=en&lang=pt-BR'],
+    ['an unknown parameter', 'origin=a&x=1'],
+  ])('refuses %s', (_label, search) => {
+    expect(query(search)).toBeUndefined();
   });
 });
 

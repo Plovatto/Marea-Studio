@@ -28,6 +28,20 @@ describe('Turnstile check', () => {
     ).toBe(false);
   });
 
+  it('fails closed when the call itself fails', async () => {
+    const down = createHttpClient([TURNSTILE_HOST], () => Promise.reject(new Error('offline')));
+    await expect(passesTurnstile(down, check)).rejects.toThrow('offline');
+  });
+
+  it('leaves hostname, action and data unchecked only for Cloudflare test secrets', async () => {
+    const dummy = verdict({ success: true, hostname: 'example.com' });
+    const expected = { ...check, hostname: 'studio.test', action: 'sign-in', cdata: 'site-1' };
+    expect(await passesTurnstile(dummy, expected)).toBe(false);
+    const testSecret = { ...expected, secret: '1x0000000000000000000000000000000AA' };
+    expect(await passesTurnstile(dummy, testSecret)).toBe(true);
+    expect(await passesTurnstile(verdict({ success: false }), testSecret)).toBe(false);
+  });
+
   it('requires the expected action and customer data when they are given', async () => {
     const served = verdict({ success: true, action: 'visitor-check', cdata: 'site-1' });
     const expected = { ...check, action: 'visitor-check', cdata: 'site-1' };

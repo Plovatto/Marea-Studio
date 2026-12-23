@@ -190,12 +190,11 @@ export {
 } from './site.ts';
 export { STARTER_THEME, starterNav } from './starter.ts';
 export { theme as themeSchema } from './theme.ts';
-export { CHECK_ACTION, type CheckError } from './check-protocol.ts';
+export { CHECK_ACTION, CHECK_MESSAGE, SIGN_IN_ACTION, type CheckError } from './check-protocol.ts';
 export {
   CHECK_META,
-  checkCommand as checkCommandSchema,
   checkFramePath,
-  checkFrameQuery as checkFrameQuerySchema,
+  readCheckFrameQuery,
   checkFrameUrl,
   checkMessage as checkMessageSchema,
   checkSiteId as checkSiteIdSchema,

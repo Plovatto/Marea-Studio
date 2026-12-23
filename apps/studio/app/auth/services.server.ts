@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { createDevSender, createResendSender } from '@marea/email';
 import { createHttpClient, passesTurnstile as verifyTurnstile, TURNSTILE_HOST } from '@marea/http';
+import { SIGN_IN_ACTION } from '@marea/schema/check-protocol';
 import { parseEnv } from '../../workers/env.ts';
 
 const http = createHttpClient(['api.resend.com', TURNSTILE_HOST]);
@@ -16,5 +17,13 @@ export function emailSender() {
     : createResendSender({ apiKey, from, http });
 }
 
-export const passesTurnstile = (token: string, ip: string): Promise<boolean> =>
-  verifyTurnstile(http, { secret: appEnv().TURNSTILE_SECRET_KEY, token, ip });
+export const passesTurnstile = (token: string, ip: string): Promise<boolean> => {
+  const { TURNSTILE_SECRET_KEY: secret, BETTER_AUTH_URL: studio } = appEnv();
+  return verifyTurnstile(http, {
+    secret,
+    token,
+    ip,
+    hostname: new URL(studio).hostname,
+    action: SIGN_IN_ACTION,
+  });
+};

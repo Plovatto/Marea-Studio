@@ -2,6 +2,12 @@ import type { HttpClient } from './client.ts';
 
 export const TURNSTILE_HOST = 'challenges.cloudflare.com';
 
+const TEST_SECRETS = new Set([
+  '1x0000000000000000000000000000000AA',
+  '2x0000000000000000000000000000000AA',
+  '3x0000000000000000000000000000000AA',
+]);
+
 interface TurnstileCheck {
   secret: string;
   token: string;
@@ -24,6 +30,7 @@ export async function passesTurnstile(http: HttpClient, check: TurnstileCheck): 
   if (!response.ok) return false;
   const result: unknown = await response.json().catch(() => null);
   if (field(result, 'success') !== true) return false;
+  if (TEST_SECRETS.has(check.secret)) return true;
   const expected = [
     ['hostname', check.hostname],
     ['action', check.action],

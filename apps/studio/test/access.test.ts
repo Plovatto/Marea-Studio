@@ -50,6 +50,23 @@ describe('access', () => {
     expect(response.headers.get('location')).toBe('/entrar');
   });
 
+  it.each(['/', '/editar/abc'])(
+    'sends a visitor without session to the sign-in page with a full page load (%s)',
+    async (path) => {
+      const response = await get(path);
+
+      expect(response.headers.get('x-remix-reload-document')).toBe('true');
+    },
+  );
+
+  it('reloads the page on a sensitive action that needs a fresh sign-in', async () => {
+    const cookie = await signInByCode();
+    later(15 * 60_000 + 1000);
+    const failure = await sensitive(args(cookie)).catch((error: unknown) => error);
+
+    expect((failure as Response).headers.get('x-remix-reload-document')).toBe('true');
+  });
+
   it('sends a signed-in visitor away from the sign-in page unless confirming', async () => {
     const cookie = await signInByCode();
 

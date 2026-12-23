@@ -7,19 +7,18 @@ import { parseEnv } from './env.ts';
 
 const TURNSTILE = 'https://challenges.cloudflare.com';
 
-const CHECK_FRAME_PATH = '/verificar/';
-
-const needsCaptcha = (pathname: string) =>
-  pathname === '/entrar' || pathname === '/entrar/' || pathname.startsWith(CHECK_FRAME_PATH);
+const segmentsOf = (pathname: string) => pathname.toLowerCase().split('/').filter(Boolean);
 
 function security(request: Request, headers: Headers): SecurityOptions {
   const ancestor = headers.get(FRAME_ANCESTOR_HEADER);
   headers.delete(FRAME_ANCESTOR_HEADER);
-  const captcha = needsCaptcha(new URL(request.url).pathname);
+  const [first, ...rest] = segmentsOf(new URL(request.url).pathname);
+  const framed = first === 'verificar' && rest.length === 1;
+  const captcha = framed || (first === 'entrar' && rest.length === 0);
   return {
     forms: ['https://accounts.google.com'],
     ...(captcha ? { scripts: [TURNSTILE], frames: [TURNSTILE] } : {}),
-    ...(ancestor
+    ...(framed && ancestor
       ? { frameAncestors: [ancestor], referrerPolicy: 'strict-origin-when-cross-origin' }
       : {}),
   };
