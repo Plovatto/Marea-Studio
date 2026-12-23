@@ -29,6 +29,7 @@ export const LIMITS = {
   answer: 1000,
   tiltCards: 12,
   stackCards: 10,
+  testimonials: 12,
   fanCards: 6,
   carouselCards: 12,
   signature: 80,

@@ -78,6 +78,21 @@ describe('add_item', () => {
     expect(sectionIn(tagged, 'tags000001').items).toHaveLength(2);
   });
 
+  it('adds a testimonial with an author and refuses one without', () => {
+    const wall = siteWith([buildSection('testimonials', 'testi00002')]);
+    const added = applied(wall, 'add_item', {
+      sectionId: 'testi00002',
+      item: { text: 'Nice', author: 'Bia' },
+    });
+    expect(sectionIn(added, 'testi00002').items).toHaveLength(2);
+    expectRefused(
+      wall,
+      'add_item',
+      { sectionId: 'testi00002', item: { text: 'Nice', author: '' } },
+      'ai.tool_rejected',
+    );
+  });
+
   it('accepts the 12th benefit and refuses the 13th', () => {
     const full = fillTo(BENEFITS, LIMITS.benefits, { title: 'More', text: 'Body' });
     expect(itemIds(full, BENEFITS)).toHaveLength(LIMITS.benefits);

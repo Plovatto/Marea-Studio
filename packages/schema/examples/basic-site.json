@@ -386,6 +386,33 @@
       "background": { "type": "tema" },
       "animation": {},
       "free": []
+    },
+    {
+      "id": "testimsec1",
+      "type": "testimonials",
+      "name": "Depoimentos",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "cards",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "O que nossos clientes dizem" },
+      "items": [
+        {
+          "id": "testimon01",
+          "text": "Atendimento impecável, entregaram antes do prazo.",
+          "author": "Ana Souza",
+          "role": "Padaria · Recife"
+        },
+        { "id": "testimon02", "text": "Recomendo de olhos fechados.", "author": "Bruno Lima" }
+      ],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
     }
   ],
   "apps": {},

@@ -4,7 +4,7 @@ import type { Section } from './types.ts';
 
 type ListSection = Extract<
   Section,
-  { type: 'benefits' | 'how_it_works' | 'pricing' | 'faq' | 'tilt_cards' }
+  { type: 'benefits' | 'how_it_works' | 'pricing' | 'faq' | 'tilt_cards' | 'testimonials' }
 >;
 
 interface ItemListProps {

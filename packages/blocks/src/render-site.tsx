@@ -22,6 +22,7 @@ import { ScratchCard } from './scratch-card.tsx';
 import { SectionFrame } from './section-frame.tsx';
 import { SiteNav } from './site-nav.tsx';
 import { Steps } from './steps.tsx';
+import { Testimonials } from './testimonials.tsx';
 import { themeVariables, type Variables } from './theme.ts';
 import type { BlockSite, Section } from './types.ts';
 
@@ -56,6 +57,8 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
       return <Pricing section={section} site={site} lang={lang} />;
     case 'faq':
       return <Faq section={section} site={site} />;
+    case 'testimonials':
+      return <Testimonials section={section} site={site} />;
     case 'card_stack':
       return <CardDeck section={section} site={site} lang={lang} />;
     case 'card_fan':

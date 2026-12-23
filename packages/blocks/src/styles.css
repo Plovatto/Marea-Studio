@@ -2251,6 +2251,66 @@ button.mb-button[aria-disabled='true'] {
   }
 }
 
+.mb-testimonial-figure {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0;
+}
+
+.mb-testimonial-quote {
+  margin: 0;
+}
+
+.mb-testimonial-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.mb-testimonial-by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mb-testimonial-photo {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.mb-testimonial-who {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mb-testimonial-author {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.mb-testimonial-role {
+  overflow-wrap: anywhere;
+  color: var(--mb-muted);
+  font-size: 13px;
+}
+
+.mb-testimonial[data-variant='lista'] .mb-testimonial-text {
+  font-size: 19px;
+}
+
 @keyframes mb-confetti {
   to {
     opacity: 0;

@@ -9,6 +9,7 @@ import {
   type Site,
   type TranslationStatus,
 } from '../src/index.ts';
+import { frenchOf } from './translation-fixture.ts';
 
 const base = siteSchema.parse(example);
 
@@ -18,18 +19,7 @@ const entry = (source: string, text: string, status: TranslationStatus = 'transl
   status,
 });
 
-const withEntries = (entries: Entries): Site =>
-  siteSchema.parse({
-    ...base,
-    i18n: { ...base.i18n, enabled: ['pt-BR'], overrides: {} },
-    apps: {
-      translation: {
-        enabled: true,
-        config: { languages: ['fr'], switcher: 'top', doNotTranslate: [] },
-      },
-    },
-    translations: { fr: entries },
-  });
+const withEntries = (entries: Entries): Site => frenchOf(base, entries);
 
 const fields = collectFields(base, []);
 const sourceOf = (id: string) => fields.find((field) => field.id === id)?.text ?? '';

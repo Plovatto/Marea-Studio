@@ -60,6 +60,11 @@ const FILLERS = {
       answer: `Answer ${String(index)}`,
     })),
   },
+  testimonials: {
+    variant: 'cards',
+    content: {},
+    items: [{ id: 'testi00001', text: 'Great', author: 'Ana' }],
+  },
   cta: { variant: 'padrao', content: { button: 'Go' }, items: [] },
   tilt_cards: { variant: 'padrao', content: {}, items: [1, 2].map(titled) },
   card_stack: {

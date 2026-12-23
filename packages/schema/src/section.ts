@@ -109,6 +109,12 @@ const quoteItem = z.strictObject({
   author: line(0, LIMITS.signature),
 });
 
+const testimonial = quoteItem.extend({
+  author: line(1, LIMITS.signature),
+  role: line(0, LIMITS.signature).optional(),
+  photo: imageKey.optional(),
+});
+
 const wheelPrize = z.strictObject({ id, prize: line(1, LIMITS.wheelPrize) });
 
 const tag = z.strictObject({ id, text: line(1, LIMITS.tag) });
@@ -211,6 +217,13 @@ export const sectionSchema = z.discriminatedUnion('type', [
   ),
   section('pricing', ['cards', 'lista'], heading, plans, [...LIST_PARTS, 'botoes']),
   section('faq', ['padrao'], heading, itemList(question, LIMITS.questions), LIST_PARTS),
+  section(
+    'testimonials',
+    ['cards', 'lista'],
+    heading,
+    itemList(testimonial, LIMITS.testimonials),
+    LIST_PARTS,
+  ),
   section('cta', ['padrao'], { ...heading, placeholder: title, button: buttonText }, noItems, [
     'titulo',
     'texto',
