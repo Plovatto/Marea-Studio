@@ -66,7 +66,7 @@ describe('draft save', () => {
   const testimonialSections = (siteId: string) => [
     ...site.sections,
     sectionSchema.parse({
-      id: 'testimsec1',
+      id: 'photosec01',
       type: 'testimonials',
       name: 'Testimonials',
       hidden: false,
