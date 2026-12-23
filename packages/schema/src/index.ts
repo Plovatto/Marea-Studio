@@ -88,6 +88,15 @@ export {
   type CookieNoticeConfig,
 } from './cookie-notice.ts';
 export {
+  COUPON_DELAY_SECONDS,
+  COUPON_PERCENTS,
+  COUPON_TRIGGERS,
+  couponConfig as couponConfigSchema,
+  isCouponCode,
+  normalizeCouponCode,
+  type CouponConfig,
+} from './coupon.ts';
+export {
   cleanTypedPhone,
   phoneDigits,
   WHATSAPP_POSITIONS,

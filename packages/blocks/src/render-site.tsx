@@ -1,4 +1,4 @@
-import { whatsappLink, type Site, type SwitcherView } from '@marea/schema';
+import { isCouponCode, whatsappLink, type Site, type SwitcherView } from '@marea/schema';
 import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
@@ -9,6 +9,8 @@ import { pagePalette } from './colors.ts';
 import { Countdown } from './countdown.tsx';
 import { customLooks } from './custom-style.ts';
 import { CookieNotice } from './cookie-notice.tsx';
+import { CouponPopup, couponVersion } from './coupon-popup.tsx';
+import { armCoupon } from './coupon-trigger.ts';
 import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
 import { GravityTags } from './gravity-tags.tsx';
@@ -196,6 +198,11 @@ function floating(site: Site, lang: Site['i18n']['main'], preview: boolean) {
   const wa = site.apps.whatsapp;
   const whatsapp = wa?.enabled === true && whatsappLink(wa.config) !== undefined ? wa.config : null;
   const notice = site.apps.cookie_notice?.enabled === true ? site.apps.cookie_notice.config : null;
+  const coupon = site.apps.coupon;
+  const offer =
+    coupon?.enabled === true && coupon.config.code !== '' && isCouponCode(coupon.config.code)
+      ? coupon.config
+      : null;
   const entries: OverlayEntry[] = [];
   if (notice) {
     entries.push({
@@ -203,6 +210,18 @@ function floating(site: Site, lang: Site['i18n']['main'], preview: boolean) {
       dialog: false,
       render: (close) => (
         <CookieNotice config={notice} lang={lang} preview={preview} onAccept={close} />
+      ),
+    });
+  }
+  if (offer) {
+    entries.push({
+      id: 'coupon',
+      dialog: true,
+      oncePerVisitor: true,
+      version: couponVersion(offer),
+      arm: (show) => armCoupon(offer.trigger, show),
+      render: (close) => (
+        <CouponPopup config={offer} lang={lang} preview={preview} onClose={close} />
       ),
     });
   }

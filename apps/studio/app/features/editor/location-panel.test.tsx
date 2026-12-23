@@ -192,7 +192,7 @@ describe('location app and its section', () => {
     expect(screen.queryByText('Onde nos encontrar', { selector: 'h2' })).toBeNull();
     expect(card()).toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Apps' }));
-    expect(screen.getAllByText('Desligado')).toHaveLength(5);
+    expect(screen.getAllByText('Desligado')).toHaveLength(6);
 
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
 

@@ -1,4 +1,10 @@
-import { siteSchema, type CookieNoticeConfig, type Site, type WhatsappConfig } from '@marea/schema';
+import {
+  siteSchema,
+  type CookieNoticeConfig,
+  type CouponConfig,
+  type Site,
+  type WhatsappConfig,
+} from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import example from '../../schema/examples/basic-site.json' with { type: 'json' };
 import {
@@ -225,5 +231,54 @@ describe('cookie notice as a site-wide app', () => {
     expect(enableSiteWide(off, 'cookie_notice', texts).apps.cookie_notice?.config).toEqual(
       notice(),
     );
+  });
+});
+
+describe('coupon app', () => {
+  const couponOn = (): Site => enableSiteWide(base, 'coupon', texts);
+  const offer = (patch: Partial<CouponConfig> = {}): CouponConfig => ({
+    percent: 15,
+    code: 'WELCOME15',
+    trigger: 'scroll',
+    ...patch,
+  });
+
+  it('turns on with 10 percent, no code yet and the delay trigger', () => {
+    const site = couponOn();
+
+    expect(site.apps.coupon).toEqual({
+      enabled: true,
+      config: { percent: 10, code: '', trigger: 'delay' },
+    });
+    expect(siteSchema.safeParse(site).success).toBe(true);
+    expect(enableApp(base, 'coupon', section)).toBe(base);
+  });
+
+  it('saves a valid coupon and ignores the same one saved twice', () => {
+    const saved = setSiteWideConfig(couponOn(), 'coupon', offer());
+
+    expect(saved.apps.coupon?.config).toEqual(offer());
+    expect(setSiteWideConfig(saved, 'coupon', offer())).toBe(saved);
+  });
+
+  it.each([
+    ['percent outside the set', { percent: 25 as unknown as 5 }],
+    ['lowercase code', { code: 'welcome' }],
+    ['code with a space', { code: 'WEL COME' }],
+    ['code too short', { code: 'AB' }],
+    ['code too long', { code: 'A'.repeat(21) }],
+    ['trigger outside the set', { trigger: 'click' as unknown as 'delay' }],
+  ])('refuses %s', (_name, patch) => {
+    const site = couponOn();
+
+    expect(setSiteWideConfig(site, 'coupon', offer(patch))).toBe(site);
+  });
+
+  it('does nothing while the app is off and keeps the config when turned on again', () => {
+    const saved = setSiteWideConfig(couponOn(), 'coupon', offer());
+    const off = disableApp(saved, 'coupon');
+
+    expect(setSiteWideConfig(off, 'coupon', offer({ percent: 5 }))).toBe(off);
+    expect(enableSiteWide(off, 'coupon', texts).apps.coupon?.config).toEqual(offer());
   });
 });
