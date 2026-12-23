@@ -35,6 +35,8 @@ interface OverlayHostProps {
   preview: boolean;
 }
 
+const FIRST_FOCUS = '[role="dialog"][tabindex="-1"]';
+
 const FOCUSABLE = [
   'button:not([disabled])',
   'a[href]',
@@ -93,14 +95,18 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
   useEffect(() => {
     if (!isDialog) return undefined;
     const opener = document.activeElement;
-    host.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const first =
+      host.current?.querySelector<HTMLElement>(FIRST_FOCUS) ??
+      host.current?.querySelector<HTMLElement>(FOCUSABLE);
+    first?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
     };
   }, [isDialog, currentKey, close]);
 

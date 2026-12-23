@@ -2473,20 +2473,35 @@ button.mb-button[aria-disabled='true'] {
 }
 .mb-coupon {
   position: relative;
-  display: grid;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
   align-self: center;
-  gap: 0.5rem;
   box-sizing: border-box;
   width: min(22rem, calc(100cqw - 2rem));
+  max-height: max(9rem, calc(100vh - 12rem));
+  max-height: max(9rem, calc(100dvh - 12rem - env(safe-area-inset-bottom, 0px)));
   margin: 0 0 calc(1rem + env(safe-area-inset-bottom, 0px));
-  padding: 1.5rem 1.25rem 1.25rem;
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 8px 28px rgb(0 0 0 / 32%);
   color: #1f2328;
   text-align: center;
   pointer-events: auto;
+}
+
+.mb-coupon:focus {
+  outline: none;
+}
+
+.mb-coupon-body {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1.5rem 1.25rem 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .mb-coupon p {

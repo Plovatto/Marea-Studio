@@ -1,4 +1,4 @@
-import { isCouponCode, whatsappLink, type Site, type SwitcherView } from '@marea/schema';
+import { couponConfigSchema, whatsappLink, type Site, type SwitcherView } from '@marea/schema';
 import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
@@ -194,15 +194,18 @@ function pageStyle(theme: Site['theme']): Variables {
   return style;
 }
 
+function couponOffer(site: Site) {
+  const coupon = site.apps.coupon;
+  if (coupon?.enabled !== true) return null;
+  const parsed = couponConfigSchema.safeParse(coupon.config);
+  return parsed.success && parsed.data.code !== '' ? parsed.data : null;
+}
+
 function floating(site: Site, lang: Site['i18n']['main'], preview: boolean) {
   const wa = site.apps.whatsapp;
   const whatsapp = wa?.enabled === true && whatsappLink(wa.config) !== undefined ? wa.config : null;
   const notice = site.apps.cookie_notice?.enabled === true ? site.apps.cookie_notice.config : null;
-  const coupon = site.apps.coupon;
-  const offer =
-    coupon?.enabled === true && coupon.config.code !== '' && isCouponCode(coupon.config.code)
-      ? coupon.config
-      : null;
+  const offer = couponOffer(site);
   const entries: OverlayEntry[] = [];
   if (notice) {
     entries.push({

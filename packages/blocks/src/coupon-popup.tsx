@@ -45,6 +45,7 @@ export function CouponPopup({ config, lang, preview, onClose }: Readonly<CouponP
   const codeNode = useRef<HTMLElement>(null);
   const [copy, setCopy] = useState<CopyState>('idle');
   const copyCode = async () => {
+    setCopy('idle');
     try {
       await navigator.clipboard.writeText(config.code);
       setCopy('copied');
@@ -54,28 +55,30 @@ export function CouponPopup({ config, lang, preview, onClose }: Readonly<CouponP
     }
   };
   return (
-    <div className="mb-coupon" role="dialog" aria-labelledby={titleId}>
-      <p id={titleId} className="mb-coupon-title">
-        {translate(lang, 'coupon.title', { percent: formatPercent(lang, config.percent) })}
-      </p>
-      <p className="mb-coupon-text">{translate(lang, 'coupon.text')}</p>
-      <p className="mb-coupon-label">{translate(lang, 'coupon.codeLabel')}</p>
-      <code className="mb-coupon-code" ref={codeNode}>
-        {config.code}
-      </code>
-      <button
-        type="button"
-        className="mb-coupon-copy"
-        disabled={preview}
-        onClick={() => {
-          void copyCode();
-        }}
-      >
-        {translate(lang, 'coupon.copy')}
-      </button>
-      <p className="mb-coupon-status" role="status">
-        {statusText(copy, lang, config.code)}
-      </p>
+    <div className="mb-coupon" role="dialog" aria-labelledby={titleId} tabIndex={-1}>
+      <div className="mb-coupon-body">
+        <p id={titleId} className="mb-coupon-title">
+          {translate(lang, 'coupon.title', { percent: formatPercent(lang, config.percent) })}
+        </p>
+        <p className="mb-coupon-text">{translate(lang, 'coupon.text')}</p>
+        <p className="mb-coupon-label">{translate(lang, 'coupon.codeLabel')}</p>
+        <code className="mb-coupon-code" ref={codeNode}>
+          {config.code}
+        </code>
+        <button
+          type="button"
+          className="mb-coupon-copy"
+          disabled={preview}
+          onClick={() => {
+            void copyCode();
+          }}
+        >
+          {translate(lang, 'coupon.copy')}
+        </button>
+        <p className="mb-coupon-status" role="status">
+          {statusText(copy, lang, config.code)}
+        </p>
+      </div>
       <button
         type="button"
         className="mb-coupon-close"

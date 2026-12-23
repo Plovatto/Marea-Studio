@@ -165,7 +165,9 @@ describe('coupon discount and trigger', () => {
 
     expect(radio('No meio da página').checked).toBe(true);
     expect(radio('Depois de 5 segundos').checked).toBe(false);
-    expect(screen.getByText(/no celular, aparece depois de 5 segundos/)).toBeTruthy();
+    expect(
+      screen.getByText(/no celular, aparece quando a pessoa rola até o meio da página/),
+    ).toBeTruthy();
   });
 
   it('keeps the settings when turned off and on again', async () => {

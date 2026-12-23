@@ -21,7 +21,7 @@ const markup = (target: Site, lang: Site['i18n']['main'] = 'pt-BR', preview = tr
 
 const popupOf = (page: string) => {
   const start = page.indexOf('class="mb-coupon"');
-  return start === -1 ? '' : page.slice(start, page.indexOf('</div>', start));
+  return start === -1 ? '' : page.slice(start, page.indexOf('</svg></button></div>', start));
 };
 
 describe('coupon pop-up', () => {
@@ -65,6 +65,12 @@ describe('coupon pop-up', () => {
     }
   });
 
+  const slippedConfig = (patch: Record<string, unknown>) =>
+    ({
+      ...site,
+      apps: { coupon: { enabled: true, config: { ...config(), ...patch } } },
+    }) as unknown as Site;
+
   const slipped = (code: string): Site => ({
     ...site,
     apps: { coupon: { enabled: true, config: config({ code }) } },
@@ -74,6 +80,9 @@ describe('coupon pop-up', () => {
     ['empty code', withApp({ code: '' })],
     ['lowercase code that slipped in', slipped('welcome')],
     ['markup that slipped in as a code', slipped('<B>X</B>')],
+    ['trigger that slipped in', slippedConfig({ trigger: 'click' })],
+    ['percent that slipped in', slippedConfig({ percent: 25 })],
+    ['field that slipped in', slippedConfig({ extra: 'x' })],
     ['app off', withApp({}, false)],
   ])('is not drawn for %s', (_name, target) => {
     expect(markup(target)).not.toContain('mb-coupon');
@@ -114,6 +123,28 @@ describe('coupon version', () => {
 });
 
 describe('coupon pop-up styles', () => {
+  it('is a dialog that takes focus itself, with the close button outside the scrolling part', () => {
+    const popup = popupOf(markup(withApp()));
+
+    expect(popup).toMatch(/^class="mb-coupon" role="dialog"[^>]*tabindex="-1"/u);
+    expect(popup.indexOf('mb-coupon-close')).toBeGreaterThan(popup.lastIndexOf('mb-coupon-status'));
+    expect(popup.slice(popup.indexOf('mb-coupon-close'))).not.toContain('mb-coupon-body');
+    expect(popup.slice(0, popup.indexOf('mb-coupon-close'))).toContain('class="mb-coupon-body"');
+  });
+
+  it('keeps the close button on a short screen: the card has a height limit and the body scrolls', () => {
+    expect(rule('.mb-coupon')).toMatch(/max-height: max\(9rem, calc\(100dvh - 12rem/u);
+    expect(rule('.mb-coupon')).not.toContain('overflow');
+    expect(rule('.mb-coupon-body')).toContain('overflow-y: auto');
+    expect(rule('.mb-coupon-body')).toContain('min-height: 0');
+    expect(rule('.mb-coupon-close')).toContain('position: absolute');
+  });
+
+  it('lets clicks through the dock; only the cards take them', () => {
+    expect(rule('.mb-dock')).toContain('pointer-events: none');
+    expect(rule('.mb-coupon')).toContain('pointer-events: auto');
+  });
+
   it('sits in the dock, which stays below the menu and out of print', () => {
     expect(rule('.mb-coupon')).toContain('pointer-events: auto');
     expect(rule('.mb-coupon')).toContain('env(safe-area-inset-bottom');

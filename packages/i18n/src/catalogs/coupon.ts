@@ -23,7 +23,7 @@ export const coupon = defineCatalog({
       triggerExit: 'Ao sair da página',
       triggerScroll: 'No meio da página',
       triggerHint:
-        'Ao sair da página vale para o mouse saindo pelo topo; no celular, aparece depois de {seconds} segundos. Cada pessoa vê o cupom uma vez; se você mudar o desconto, o código ou o momento, ele volta a aparecer.',
+        'Ao sair da página vale para o mouse saindo pelo topo; no celular, aparece quando a pessoa rola até o meio da página (ou depois de {seconds} segundos, se a página não rola). Cada pessoa vê o cupom uma vez; se você mudar o desconto, o código ou o momento, ele volta a aparecer.',
       displayOnly:
         'O cupom só mostra o código: nada aplica o desconto sozinho. Você aplica o desconto na hora do pagamento.',
     },
@@ -46,7 +46,7 @@ export const coupon = defineCatalog({
       triggerExit: 'When leaving the page',
       triggerScroll: 'Halfway down the page',
       triggerHint:
-        'Leaving the page works when the mouse leaves through the top; on a phone it appears after {seconds} seconds. Each person sees the coupon once; if you change the discount, the code or the moment, it shows again.',
+        'Leaving the page works when the mouse leaves through the top; on a phone it appears when the visitor scrolls halfway down (or after {seconds} seconds if the page does not scroll). Each person sees the coupon once; if you change the discount, the code or the moment, it shows again.',
       displayOnly:
         'The coupon only shows the code: nothing applies the discount by itself. You apply the discount when the customer pays.',
     },
@@ -70,7 +70,7 @@ export const coupon = defineCatalog({
       triggerExit: 'Al salir de la página',
       triggerScroll: 'A mitad de la página',
       triggerHint:
-        'Al salir de la página vale cuando el ratón sale por arriba; en el móvil aparece después de {seconds} segundos. Cada persona ve el cupón una vez; si cambias el descuento, el código o el momento, vuelve a aparecer.',
+        'Al salir de la página vale cuando el ratón sale por arriba; en el móvil aparece al bajar hasta la mitad de la página (o después de {seconds} segundos si la página no se desplaza). Cada persona ve el cupón una vez; si cambias el descuento, el código o el momento, vuelve a aparecer.',
       displayOnly:
         'El cupón solo muestra el código: nada aplica el descuento por sí solo. Tú aplicas el descuento al cobrar.',
     },
@@ -94,7 +94,7 @@ export const coupon = defineCatalog({
       triggerExit: 'En quittant la page',
       triggerScroll: 'À mi-page',
       triggerHint:
-        'En quittant la page vaut pour la souris qui sort par le haut ; sur mobile, il apparaît après {seconds} secondes. Chaque personne voit le coupon une fois ; si vous changez la réduction, le code ou le moment, il réapparaît.',
+        'En quittant la page vaut pour la souris qui sort par le haut ; sur mobile, il apparaît quand la personne fait défiler jusqu’à mi-page (ou après {seconds} secondes si la page ne défile pas). Chaque personne voit le coupon une fois ; si vous changez la réduction, le code ou le moment, il réapparaît.',
       displayOnly:
         'Le coupon affiche seulement le code : rien n’applique la réduction tout seul. Vous appliquez la réduction au moment du paiement.',
     },
@@ -118,7 +118,7 @@ export const coupon = defineCatalog({
       triggerExit: 'Beim Verlassen der Seite',
       triggerScroll: 'Auf halber Seite',
       triggerHint:
-        'Beim Verlassen der Seite gilt, wenn die Maus oben hinausfährt; auf dem Handy erscheint er nach {seconds} Sekunden. Jede Person sieht den Gutschein einmal; ändern Sie Rabatt, Code oder Zeitpunkt, erscheint er erneut.',
+        'Beim Verlassen der Seite gilt, wenn die Maus oben hinausfährt; auf dem Handy erscheint er, sobald bis zur Seitenmitte gescrollt wird (oder nach {seconds} Sekunden, wenn die Seite nicht scrollt). Jede Person sieht den Gutschein einmal; ändern Sie Rabatt, Code oder Zeitpunkt, erscheint er erneut.',
       displayOnly:
         'Der Gutschein zeigt nur den Code: nichts wendet den Rabatt automatisch an. Sie gewähren den Rabatt beim Bezahlen.',
     },
@@ -142,7 +142,7 @@ export const coupon = defineCatalog({
       triggerExit: 'Quando si lascia la pagina',
       triggerScroll: 'A metà pagina',
       triggerHint:
-        'Lasciando la pagina vale quando il mouse esce dall’alto; sul telefono compare dopo {seconds} secondi. Ogni persona vede il coupon una volta; se cambi sconto, codice o momento, compare di nuovo.',
+        'Lasciando la pagina vale quando il mouse esce dall’alto; sul telefono compare quando si scorre fino a metà pagina (o dopo {seconds} secondi se la pagina non scorre). Ogni persona vede il coupon una volta; se cambi sconto, codice o momento, compare di nuovo.',
       displayOnly:
         'Il coupon mostra solo il codice: niente applica lo sconto da solo. Lo sconto lo applichi tu al momento del pagamento.',
     },
@@ -166,7 +166,7 @@ export const coupon = defineCatalog({
       triggerExit: 'Bij het verlaten van de pagina',
       triggerScroll: 'Halverwege de pagina',
       triggerHint:
-        'Bij het verlaten van de pagina geldt als de muis aan de bovenkant naar buiten gaat; op een telefoon verschijnt hij na {seconds} seconden. Iedereen ziet de kortingsbon één keer; verander je de korting, de code of het moment, dan verschijnt hij opnieuw.',
+        'Bij het verlaten van de pagina geldt als de muis aan de bovenkant naar buiten gaat; op een telefoon verschijnt hij zodra tot halverwege de pagina is gescrold (of na {seconds} seconden als de pagina niet scrolt). Iedereen ziet de kortingsbon één keer; verander je de korting, de code of het moment, dan verschijnt hij opnieuw.',
       displayOnly:
         'De kortingsbon toont alleen de code: niets past de korting vanzelf toe. Jij past de korting toe bij het betalen.',
     },
@@ -189,7 +189,7 @@ export const coupon = defineCatalog({
       triggerExit: 'Przy opuszczaniu strony',
       triggerScroll: 'W połowie strony',
       triggerHint:
-        'Opuszczenie strony działa, gdy mysz wyjeżdża górą; na telefonie kupon pojawia się po {seconds} sekundach. Każda osoba widzi kupon raz; jeśli zmienisz rabat, kod lub moment, pojawi się ponownie.',
+        'Opuszczenie strony działa, gdy mysz wyjeżdża górą; na telefonie kupon pojawia się po przewinięciu do połowy strony (lub po {seconds} sekundach, jeśli strona się nie przewija). Każda osoba widzi kupon raz; jeśli zmienisz rabat, kod lub moment, pojawi się ponownie.',
       displayOnly:
         'Kupon tylko pokazuje kod: nic nie naliczy rabatu samo. Rabat naliczasz Ty przy płatności.',
     },
@@ -213,7 +213,7 @@ export const coupon = defineCatalog({
       triggerExit: 'Sayfadan çıkarken',
       triggerScroll: 'Sayfanın ortasında',
       triggerHint:
-        'Sayfadan çıkarken, fare üstten çıktığında geçerlidir; telefonda {seconds} saniye sonra görünür. Her kişi kuponu bir kez görür; indirimi, kodu veya zamanı değiştirirseniz yeniden görünür.',
+        'Sayfadan çıkarken, fare üstten çıktığında geçerlidir; telefonda sayfanın ortasına kadar kaydırınca görünür (sayfa kaymıyorsa {seconds} saniye sonra). Her kişi kuponu bir kez görür; indirimi, kodu veya zamanı değiştirirseniz yeniden görünür.',
       displayOnly:
         'Kupon yalnızca kodu gösterir: hiçbir şey indirimi kendiliğinden uygulamaz. İndirimi ödeme sırasında siz uygularsınız.',
     },
@@ -236,7 +236,7 @@ export const coupon = defineCatalog({
       triggerExit: 'ページを離れるとき',
       triggerScroll: 'ページの中ほど',
       triggerHint:
-        '「ページを離れるとき」は、マウスが上から出たときに働きます。スマートフォンでは{seconds}秒後に表示されます。クーポンは一人につき一度だけ表示され、割引率・コード・タイミングを変えると再び表示されます。',
+        '「ページを離れるとき」は、マウスが上から出たときに働きます。スマートフォンではページの中ほどまでスクロールすると表示されます（ページがスクロールしない場合は{seconds}秒後）。クーポンは一人につき一度だけ表示され、割引率・コード・タイミングを変えると再び表示されます。',
       displayOnly:
         'クーポンはコードを表示するだけで、割引が自動で適用されることはありません。割引はお支払いの際にご自身で適用してください。',
     },
@@ -258,7 +258,7 @@ export const coupon = defineCatalog({
       triggerExit: '페이지를 떠날 때',
       triggerScroll: '페이지 중간',
       triggerHint:
-        '페이지를 떠날 때는 마우스가 위쪽으로 나갈 때 작동하며, 휴대폰에서는 {seconds}초 후에 나타납니다. 쿠폰은 한 사람에게 한 번만 보이고, 할인율·코드·시점을 바꾸면 다시 나타납니다.',
+        '페이지를 떠날 때는 마우스가 위쪽으로 나갈 때 작동하며, 휴대폰에서는 페이지 중간까지 스크롤하면 나타납니다(페이지가 스크롤되지 않으면 {seconds}초 후). 쿠폰은 한 사람에게 한 번만 보이고, 할인율·코드·시점을 바꾸면 다시 나타납니다.',
       displayOnly:
         '쿠폰은 코드만 보여 줄 뿐, 할인이 자동으로 적용되지 않습니다. 할인은 결제할 때 직접 적용하세요.',
     },
@@ -280,7 +280,7 @@ export const coupon = defineCatalog({
       triggerExit: '离开页面时',
       triggerScroll: '页面中部',
       triggerHint:
-        '“离开页面时”在鼠标从顶部移出时生效；在手机上会在 {seconds} 秒后出现。每个人只会看到一次优惠券；如果您更改折扣、优惠码或时机，它会再次出现。',
+        '“离开页面时”在鼠标从顶部移出时生效；在手机上，滚动到页面中部时出现（如果页面不能滚动，则在 {seconds} 秒后出现）。每个人只会看到一次优惠券；如果您更改折扣、优惠码或时机，它会再次出现。',
       displayOnly: '优惠券只显示优惠码，不会自动应用折扣。折扣由您在顾客付款时应用。',
     },
   },

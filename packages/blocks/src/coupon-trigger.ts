@@ -33,21 +33,38 @@ function afterDelay(show: () => void): () => void {
 
 const scrollRoom = () => document.documentElement.scrollHeight - window.innerHeight;
 
+const passedHalfway = (room: number) => window.scrollY / room >= HALFWAY;
+
 function onHalfway(show: () => void): () => void {
-  if (scrollRoom() <= 0) return afterDelay(show);
   let frame = 0;
+  let fallback: (() => void) | null = null;
   const check = () => {
     frame = 0;
     const room = scrollRoom();
-    if (room > 0 && window.scrollY / room >= HALFWAY) show();
+    if (room <= 0) {
+      fallback ??= afterDelay(show);
+      return;
+    }
+    fallback?.();
+    fallback = null;
+    if (passedHalfway(room)) show();
   };
-  const onScroll = () => {
+  const schedule = () => {
     if (frame === 0) frame = window.requestAnimationFrame(check);
   };
-  window.addEventListener('scroll', onScroll, { passive: true });
+  const resized = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  window.addEventListener('load', schedule);
+  resized?.observe(document.documentElement);
+  check();
   return () => {
-    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('scroll', schedule);
+    window.removeEventListener('resize', schedule);
+    window.removeEventListener('load', schedule);
+    resized?.disconnect();
     window.cancelAnimationFrame(frame);
+    fallback?.();
   };
 }
 
@@ -56,7 +73,7 @@ const hasMouse = () =>
   window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 function onExit(show: () => void): () => void {
-  if (!hasMouse()) return afterDelay(show);
+  if (!hasMouse()) return onHalfway(show);
   const root = document.documentElement;
   const onLeave = (event: MouseEvent) => {
     if (event.clientY <= 0 && event.relatedTarget === null) show();

@@ -293,6 +293,23 @@ describe('overlay layer contract for later overlays', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar cupom' }));
   });
 
+  it('focuses the dialog itself when it asks for it with tabindex -1', () => {
+    const own: OverlayEntry = {
+      id: 'own',
+      dialog: true,
+      render: (close) => (
+        <div role="dialog" aria-label="Própria" tabIndex={-1}>
+          <button type="button" onClick={close}>
+            Fechar própria
+          </button>
+        </div>
+      ),
+    };
+    render(<OverlayHost entries={[own]} preview={false} />);
+
+    expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Própria' }));
+  });
+
   it('takes no focus and ignores Esc for a dialog in a preview', async () => {
     const user = userEvent.setup();
     render(
