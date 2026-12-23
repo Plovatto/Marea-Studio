@@ -16,6 +16,7 @@ export async function checkGeminiKey(apiKey: string, fetcher?: typeof fetch): Pr
   const answer = await createGeminiCaller({ apiKey, ...(fetcher && { fetcher }) })(
     CHECK_MODEL,
     {
+      task: 'key_check',
       system: 'Reply with one word.',
       contents: [{ role: 'user', parts: [{ text: 'ok' }] }],
       tools: [],

@@ -7,6 +7,10 @@ function declare(schema: z.ZodObject): Record<string, unknown> {
     io: 'input',
     unrepresentable: 'any',
     override: ({ jsonSchema }) => {
+      if (typeof jsonSchema.const === 'string') {
+        jsonSchema.enum = [jsonSchema.const];
+        delete jsonSchema.const;
+      }
       const { min, max } = jsonSchema;
       if (typeof min !== 'number' || typeof max !== 'number') return;
       jsonSchema.minLength = min;

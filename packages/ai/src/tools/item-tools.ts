@@ -23,6 +23,10 @@ const newItem = z.union([
   planFields,
 ]);
 
+export const ITEM_FIELDS: ReadonlySet<string> = new Set(
+  newItem.options.flatMap((option) => Object.keys(option.shape)),
+);
+
 const itemChanges = z
   .union([
     titledItem.omit({ id: true }).partial(),

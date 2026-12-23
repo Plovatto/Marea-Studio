@@ -1,4 +1,5 @@
 import type { ModelId } from './models.ts';
+import type { ModelTask } from './profiles.ts';
 import type { ToolCall } from './tools/types.ts';
 
 export type Part =
@@ -21,6 +22,9 @@ export interface ModelRequest {
   contents: Content[];
   tools: readonly ToolDeclaration[];
   json?: boolean | undefined;
+  task?: ModelTask | undefined;
+  schema?: Record<string, unknown> | undefined;
+  relaxed?: boolean | undefined;
 }
 
 export type FailureKind =
