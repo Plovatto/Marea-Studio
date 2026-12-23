@@ -7,6 +7,7 @@ import {
 } from '@marea/apps-kit';
 import type { Language, Site } from '@marea/schema';
 import { useRef, useState } from 'react';
+import { useStableHandlers } from './use-latest.ts';
 import type { TranslationState, TranslationTools } from './apps-panel.tsx';
 import type { Translated } from './publish.ts';
 import type { EditorStore } from './store.ts';
@@ -29,7 +30,7 @@ export function useTranslation({ store, site, change, adopt }: Readonly<Translat
   const targets = site.apps.translation?.enabled ? site.apps.translation.config.languages : [];
   const previewing = preview !== null && targets.includes(preview) ? preview : null;
 
-  const tools: TranslationTools = {
+  const tools = useStableHandlers<TranslationTools>({
     onConfig: (config) => {
       change((current) => setTranslationConfig(current, config));
     },
@@ -49,10 +50,10 @@ export function useTranslation({ store, site, change, adopt }: Readonly<Translat
     onRetry: () => {
       runRef.current?.();
     },
-  };
+  });
 
-  const onPublished = (translated: Translated) => {
-    const apply = adoptTranslations(translated.translations);
+  const onPublished = (translated: Translated, sent: Site) => {
+    const apply = adoptTranslations(translated.translations, sent);
     const latest = adopt(translated.rev, apply);
     if (latest) store.getState().adopt(latest, apply);
     setStatuses(translated.languages);

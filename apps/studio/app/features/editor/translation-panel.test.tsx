@@ -1,6 +1,6 @@
 import { translationCredits } from '@marea/ai/browser';
 import { LIMITS } from '@marea/schema';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { found, open } from './render-editor.tsx';
 import {
@@ -240,7 +240,6 @@ describe('reviewing the texts', () => {
     await user.click(found(before[0]));
 
     expect(screen.getAllByRole('button', { name: 'Ainda vale' })).toHaveLength(1);
-    expect(screen.getAllByText('Revisado').length).toBeGreaterThan(0);
     expect(
       row('English').getByText(`${String(fields.length - 1)} de ${String(fields.length)} textos`),
     ).toBeTruthy();
@@ -253,6 +252,7 @@ describe('reviewing the texts', () => {
 
     expect(screen.queryByRole('button', { name: 'Marcar todos como revisados' })).toBeNull();
     expect(stateOf('English').textContent).toBe('Completo');
+    expect(screen.getAllByText(/Tudo revisado: publique de novo/).length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     expect(screen.getByRole('button', { name: 'Marcar todos como revisados' })).toBeTruthy();
   });
@@ -265,6 +265,67 @@ describe('reviewing the texts', () => {
 
     expect(screen.getAllByRole('button', { name: 'Ainda vale' })).toHaveLength(1);
     expect(screen.getAllByText('Aguardando tradução').length).toBeGreaterThan(0);
+  });
+});
+
+describe('reviewing many texts', () => {
+  it('lists what needs attention first and every text with the other filter', async () => {
+    const entries = {
+      ...fullEntries('EN'),
+      [HERO_TITLE]: entryFor('older', 'Old title', 'manual'),
+    };
+    const user = await openTranslation(translating(['en'], { en: entries }));
+    await user.click(row('English').getByRole('button', { name: /Revisar textos/ }));
+
+    expect(row('English').getAllByRole('textbox', { name: 'Tradução em English' })).toHaveLength(1);
+    await user.click(screen.getByRole('radio', { name: 'Todos' }));
+
+    expect(
+      row('English').getAllByRole('textbox', { name: 'Tradução em English' }).length,
+    ).toBeGreaterThan(1);
+  });
+
+  it('shows 25 at a time and a button for more', async () => {
+    const user = await openTranslation(translating(['en'], { en: fullEntries('EN') }));
+    await user.click(row('English').getByRole('button', { name: /Revisar textos/ }));
+    const boxes = () => row('English').getAllByRole('textbox', { name: 'Tradução em English' });
+
+    expect(fields.length).toBeGreaterThan(25);
+    expect(boxes()).toHaveLength(25);
+    expect(screen.getByText(`25 de ${String(fields.length)} textos na lista.`)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Mostrar mais' }));
+
+    expect(boxes()).toHaveLength(Math.min(50, fields.length));
+  });
+
+  it('has one live region for the whole list, and marks the language of each text', async () => {
+    const user = await openTranslation(translating(['en'], { en: fullEntries('EN') }));
+    await user.click(row('English').getByRole('button', { name: /Revisar textos/ }));
+
+    expect(row('English').getAllByRole('status')).toHaveLength(1);
+    const [first] = row('English').getAllByRole('textbox', { name: 'Tradução em English' });
+    expect(found(first).getAttribute('lang')).toBe('en');
+    expect(document.querySelector('[lang="pt-BR"]')).toBeTruthy();
+  });
+
+  it('keeps a text that was typed and not saved when another text changes', async () => {
+    const user = await openTranslation(translating(['en'], { en: fullEntries('EN') }));
+    await user.click(row('English').getByRole('button', { name: /Revisar textos/ }));
+    const [first] = row('English').getAllByRole<HTMLInputElement>('textbox', {
+      name: 'Tradução em English',
+    });
+    await user.type(found(first), ' more');
+    const typed = found(first).value;
+
+    await user.click(
+      found(row('English').getAllByRole('button', { name: 'Descartar para retraduzir' })[3]),
+    );
+
+    expect(typed.endsWith(' more')).toBe(true);
+    expect(
+      row('English').getAllByRole<HTMLInputElement>('textbox', { name: 'Tradução em English' })[0]
+        ?.value,
+    ).toBe(typed);
   });
 });
 
@@ -287,6 +348,14 @@ describe('preview in a language', () => {
     await user.click(screen.getByRole('button', { name: 'Voltar ao original' }));
 
     expect(screen.getByTestId('canvas')).toBeTruthy();
+  });
+
+  it('does not follow links or send forms', async () => {
+    const user = await openTranslation(translating(['en']));
+    await user.click(row('English').getByRole('button', { name: /Ver prévia/ }));
+    const link = found(screen.getByTestId('translation-preview').querySelector('a[href]'));
+
+    expect(fireEvent.click(link)).toBe(false);
   });
 
   it('shows the original text where a translation is missing', async () => {

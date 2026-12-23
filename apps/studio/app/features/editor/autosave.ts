@@ -27,6 +27,7 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
   let retry = FIRST_RETRY_MS;
   let stopped = false;
   let holds = 0;
+  const waiting: (() => void)[] = [];
 
   const schedule = (delay: number) => {
     clearTimeout(timer);
@@ -76,7 +77,15 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
     retry = Math.min(retry * 2, MAX_RETRY_MS);
   }
 
+  const whenFree = () =>
+    holds === 0
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          waiting.push(resolve);
+        });
+
   async function settle() {
+    await whenFree();
     while (!stopped && (pending || latest !== saved)) {
       clearTimeout(timer);
       await flush();
@@ -92,7 +101,9 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
       if (released) return;
       released = true;
       holds -= 1;
-      if (holds === 0 && !stopped && !pending && latest !== saved) schedule(0);
+      if (holds > 0) return;
+      for (const resume of waiting.splice(0)) resume();
+      if (!stopped && !pending && latest !== saved) schedule(0);
     };
   }
 
@@ -113,6 +124,7 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
     dispose: () => {
       stopped = true;
       clearTimeout(timer);
+      for (const resume of waiting.splice(0)) resume();
     },
   };
 }

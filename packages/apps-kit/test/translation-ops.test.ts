@@ -292,6 +292,35 @@ describe('markStillValid and reviewAll', () => {
   });
 });
 
+describe('machine texts of an older source', () => {
+  const others = collectFields(base, [])
+    .filter((field) => field.id !== TITLE)
+    .slice(0, 10);
+  const site = enabled({
+    fr: {
+      [TITLE]: entry('manual', 'Texto antigo', 'Ancien'),
+      ...Object.fromEntries(
+        others.map((field) => [field.id, entry('translated', 'older', `Vieux ${field.id}`)]),
+      ),
+    },
+  });
+
+  it('are never approved by "review all": only the human text is', () => {
+    const next = reviewAll(site, 'fr');
+    const entries = next.translations?.fr ?? {};
+
+    expect(entries[TITLE]?.status).toBe('reviewed');
+    for (const field of others) expect(entries[field.id]).toBe(site.translations?.fr?.[field.id]);
+  });
+
+  it('are not approved by "still valid" either, so they are sent again', () => {
+    const [first] = others;
+    if (!first) throw new Error('fixture');
+
+    expect(markStillValid(site, 'fr', first.id)).toBe(site);
+  });
+});
+
 describe('dropTranslation', () => {
   it('removes one entry so it can be translated again, and the language when it empties', () => {
     const site = enabled({ fr: { [TITLE]: entry('stale') } });

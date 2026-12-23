@@ -40,12 +40,14 @@ export interface PublishControlsProps {
   settle: () => Promise<number | undefined>;
   latest: () => Site;
   hold: () => () => void;
-  onPublished: (translated: Translated) => (site: Site) => Site;
+  onPublished: (translated: Translated, sent: Site) => (site: Site) => Site;
   onBusy: (busy: boolean) => void;
   runRef: RefObject<(() => void) | null>;
 }
 
 const unchanged = (site: Site) => site;
+
+const nothing = () => undefined;
 
 export function PublishControls(props: Readonly<PublishControlsProps>) {
   const { locale, name, site, address, publication, publish, unpublish, settle, latest } = props;
@@ -74,14 +76,15 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
     onBusy(true);
     setFailure(undefined);
     setOffline(false);
-    const release = hold();
+    let release: () => void = nothing;
     try {
       const rev = await settle();
       if (rev !== undefined) {
+        release = hold();
         const sent = latest();
         const result = await publish(rev);
         if (result.type === 'published') {
-          const adopt = result.translated ? onPublished(result.translated) : unchanged;
+          const adopt = result.translated ? onPublished(result.translated, sent) : unchanged;
           setLive({ ever: true, site: adopt(sent) });
         } else setFailure(result);
       }

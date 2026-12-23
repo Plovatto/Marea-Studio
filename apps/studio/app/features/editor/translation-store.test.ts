@@ -7,7 +7,7 @@ import {
   setTranslationConfig,
   setTranslationText,
 } from '@marea/apps-kit';
-import type { Site, TranslationConfig } from '@marea/schema';
+import { siteSchema, withTranslations, type Site, type TranslationConfig } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { createSection } from '../../lib/sections.ts';
 import { adoptTranslations } from './translation-adopt.ts';
@@ -89,36 +89,110 @@ describe('translation operations in the editor history', () => {
 });
 
 describe('adopting the translations of a publish', () => {
-  const stored = { en: fullEntries('EN') };
+  const server = { en: fullEntries('EN') };
+  const sent = translating(['en']);
+  const other = Object.keys(server.en).find((id) => id !== TITLE) ?? '';
+  const adopt = adoptTranslations(server, sent);
 
-  it('puts the same translations in the site, the history and the unfinished edit', () => {
-    const store = createEditorStore(translating(['en']));
-    store.getState().change((site) => setTranslationText(site, 'en', TITLE, 'Shop'));
-    store.getState().change((site) => ({ ...site, meta: { ...site.meta, description: 'x' } }));
+  it('takes the translations of the server when nothing was touched meanwhile', () => {
+    expect(adopt(sent).translations).toEqual(server);
+  });
+
+  it('keeps a manual text written while the publish ran and takes the rest from the server', () => {
+    const edited = setTranslationText(sent, 'en', TITLE, 'Hand made');
+    const merged = adopt(edited).translations?.en;
+
+    expect(merged?.[TITLE]).toBe(edited.translations?.en?.[TITLE]);
+    expect(merged?.[other]).toBe(server.en[other]);
+  });
+
+  it('keeps a text discarded or marked valid meanwhile', () => {
+    const stale = translating(['en'], {
+      en: { ...server.en, [TITLE]: entryFor('older', 'Old', 'manual') },
+    });
+    const apply = adoptTranslations(
+      { en: { ...server.en, [TITLE]: entryFor('older', 'Old', 'stale') } },
+      stale,
+    );
+
+    const discarded = dropTranslation(stale, 'en', TITLE);
+    const valid = markStillValid(stale, 'en', TITLE);
+
+    expect(apply(discarded).translations?.en?.[TITLE]).toBeUndefined();
+    expect(apply(valid).translations?.en?.[TITLE]?.status).toBe('reviewed');
+    expect(apply(stale).translations?.en?.[TITLE]?.status).toBe('stale');
+  });
+
+  it('forgets a language removed meanwhile and stays valid for the schema', () => {
+    const both = translating(['en', 'es'], { en: server.en, es: fullEntries('ES') });
+    const apply = adoptTranslations({ en: server.en, es: fullEntries('ES') }, both);
+    const removed = setTranslationConfig(both, {
+      languages: ['en'],
+      switcher: 'top',
+      doNotTranslate: [],
+    });
+
+    const merged = apply(removed);
+
+    expect(Object.keys(merged.translations ?? {})).toEqual(['en']);
+    expect(siteSchema.safeParse(merged).success).toBe(true);
+  });
+
+  it('puts the translations in the history without breaking states from before the app was on', () => {
+    const store = createEditorStore(baseSite);
+    store.getState().change((site) => enableApp(site, 'translation', pricing));
+    const turnedOn = store.getState().site;
+    const apply = adoptTranslations(server, turnedOn);
+
+    store.getState().adopt(apply(turnedOn), apply);
+
+    expect(store.getState().site.translations).toEqual(server);
     store.temporal.getState().undo();
-    const apply = adoptTranslations(stored);
-
-    store.getState().adopt(apply(store.getState().site), apply);
-
-    const state = store.getState();
-    expect(state.site.translations).toBe(stored);
-    expect(
-      store.temporal.getState().pastStates.every((entry) => entry.site?.translations === stored),
-    ).toBe(true);
-    expect(
-      store.temporal.getState().futureStates.every((entry) => entry.site?.translations === stored),
-    ).toBe(true);
+    const before = store.getState().site;
+    expect(before.apps.translation).toBeUndefined();
+    expect(before.translations).toBeUndefined();
+    expect(siteSchema.safeParse(before).success).toBe(true);
     store.temporal.getState().redo();
-    expect(store.getState().site.translations).toBe(stored);
-    expect(store.getState().site.meta.description).toBe('x');
+    expect(siteSchema.safeParse(store.getState().site).success).toBe(true);
+  });
+
+  it('keeps the undo of a manual edit made before the publish', () => {
+    const store = createEditorStore(sent);
+    store.getState().change((site) => setTranslationText(site, 'en', TITLE, 'Hand made'));
+    const edited = store.getState().site;
+    const apply = adoptTranslations(
+      { en: { ...server.en, [TITLE]: edited.translations?.en?.[TITLE] ?? entryFor('x', 'x') } },
+      edited,
+    );
+
+    store.getState().adopt(apply(edited), apply);
+    store.temporal.getState().undo();
+
+    expect(store.getState().site.translations?.en?.[TITLE]).toBeUndefined();
   });
 
   it('maps the same site to the same object, so the publish state can be compared by identity', () => {
-    const apply = adoptTranslations(stored);
-    const site = translating(['en']);
+    expect(adopt(sent)).toBe(adopt(sent));
+    expect(adoptTranslations(undefined, sent)(sent).translations).toBeUndefined();
+  });
+});
 
-    expect(apply(site)).toBe(apply(site));
-    expect(apply(site).translations).toBe(stored);
-    expect(adoptTranslations(undefined)(site).translations).toBeUndefined();
+describe('size limit of the translations', () => {
+  const junk = (from: number, count: number) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_unused, index) => [
+        `junk.${String(from + index)}`,
+        entryFor('x', 'a'.repeat(2000)),
+      ]),
+    );
+  const withJunk = (site: Site, from: number, count: number): Site =>
+    withTranslations(site, { en: { ...site.translations?.en, ...junk(from, count) } });
+
+  it('refuses an edit that pushes the translations over their own cap even when the site fits', () => {
+    const store = createEditorStore(withJunk(translating(['en']), 0, 70));
+
+    expect(store.getState().change((site) => withJunk(site, 100, 40))).toBe(false);
+    expect(store.getState().full).toBe(true);
+    expect(store.getState().change((site) => withJunk(site, 100, 2))).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { jsonBytes, LIMITS, type Site } from '@marea/schema';
+import { jsonBytes, LIMITS, translationBytes, type Site } from '@marea/schema';
 import { temporal } from 'zundo';
 import { createStore } from 'zustand';
 import type { Section } from '../../lib/sections.ts';
@@ -33,9 +33,16 @@ export const siteBytes = (site: Site) =>
   site.sections.reduce((total, section) => total + sectionBytes(section), 0) +
   Math.max(0, site.sections.length - 1);
 
+const translationsOverflow = (before: Site, after: Site) => {
+  if (after.translations === before.translations) return false;
+  const next = translationBytes(after);
+  return next > LIMITS.translationBytes && next > translationBytes(before);
+};
+
 const overflows = (before: Site, after: Site) => {
   const next = siteBytes(after);
-  return next > LIMITS.siteBytes && next > siteBytes(before);
+  const siteFull = next > LIMITS.siteBytes && next > siteBytes(before);
+  return siteFull || translationsOverflow(before, after);
 };
 
 export function createEditorStore(initial: Site) {

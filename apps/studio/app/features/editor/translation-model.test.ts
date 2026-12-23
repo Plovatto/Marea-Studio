@@ -21,8 +21,8 @@ describe('estimateTranslation', () => {
     const chars = sourceFields().reduce((total, field) => total + field.text.length, 0);
 
     expect(estimateTranslation(translating(['en', 'es']))).toEqual([
-      { language: 'en', chars, credits: translationCredits(chars) },
-      { language: 'es', chars, credits: translationCredits(chars) },
+      { language: 'en', chars, credits: translationCredits(chars), blocked: false },
+      { language: 'es', chars, credits: translationCredits(chars), blocked: false },
     ]);
     expect(totalOf(estimateTranslation(translating(['en', 'es'])))).toEqual({
       chars: chars * 2,
@@ -33,7 +33,9 @@ describe('estimateTranslation', () => {
   it('is zero when nothing changed since the last translation', () => {
     const site = translating(['en'], { en: fullEntries('EN') });
 
-    expect(estimateTranslation(site)).toEqual([{ language: 'en', chars: 0, credits: 0 }]);
+    expect(estimateTranslation(site)).toEqual([
+      { language: 'en', chars: 0, credits: 0, blocked: false },
+    ]);
     expect(totalOf(estimateTranslation(site))).toEqual({ chars: 0, credits: 0 });
   });
 
@@ -47,6 +49,7 @@ describe('estimateTranslation', () => {
       language: 'en',
       chars: title().length,
       credits: 1,
+      blocked: false,
     });
   });
 
@@ -55,6 +58,23 @@ describe('estimateTranslation', () => {
     expect(translationCredits(2000)).toBe(1);
     expect(translationCredits(2001)).toBe(2);
     expect(translationCredits(0)).toBe(0);
+  });
+});
+
+describe('estimate for a language the server will not send', () => {
+  it('is zero and blocked when the translations would not fit the site', () => {
+    const big = Object.fromEntries(
+      Array.from({ length: 90 }, (_unused, index) => [
+        `junk.${String(index)}`,
+        entryFor('x', 'a'.repeat(2000)),
+      ]),
+    );
+    const site = { ...translating(['en', 'es']), translations: { es: big } };
+
+    const estimates = estimateTranslation(site);
+
+    expect(estimates.map((estimate) => estimate.blocked)).toEqual([true, true]);
+    expect(totalOf(estimates)).toEqual({ chars: 0, credits: 0 });
   });
 });
 
@@ -73,6 +93,13 @@ describe('languageProgress and fieldRows', () => {
       total: fields.length,
       stale: 1,
     });
+  });
+
+  it('counts a text stored as stale even when its source did not change', () => {
+    const entries = { ...fullEntries('EN'), [TITLE]: entryFor(title(), 'Shop', 'stale') };
+    const [progress] = languageProgress(translating(['en'], { en: entries }));
+
+    expect(progress).toMatchObject({ stale: 1, done: sourceFields().length - 1 });
   });
 
   it('classifies each text', () => {

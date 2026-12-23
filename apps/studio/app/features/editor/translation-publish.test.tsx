@@ -78,6 +78,42 @@ describe('publishing with the translation app', () => {
   });
 });
 
+describe('an edit made while the publish runs', () => {
+  it('keeps a translation typed and saved meanwhile, even though the server answer lacks it', async () => {
+    let finish: () => void = () => undefined;
+    const publish = vi.fn<Publish>(
+      () =>
+        new Promise((resolve) => {
+          finish = () => {
+            resolve({
+              type: 'published',
+              translated: { rev: 5, languages: {}, translations: stored },
+            });
+          };
+        }),
+    );
+    const user = open({ site: translating(['en']), publish });
+    await user.click(publishButton());
+    await openPanel(user);
+    await user.click(screen.getByRole('button', { name: /Revisar textos/ }));
+    const [first] = screen.getAllByRole<HTMLInputElement>('textbox', {
+      name: 'Tradução em English',
+    });
+    await user.type(found(first), 'Mine');
+    await user.click(found(screen.getAllByRole('button', { name: 'Salvar texto' })[0]));
+
+    finish();
+    await screen.findByText('Há mudanças não publicadas');
+    await user.click(screen.getByRole('radio', { name: 'Todos' }));
+
+    const [after] = screen.getAllByRole<HTMLInputElement>('textbox', {
+      name: 'Tradução em English',
+    });
+    expect(found(after).value).toBe('Mine');
+    expect(screen.getAllByText('Escrito por você').length).toBeGreaterThan(0);
+  });
+});
+
 describe('language that is offline or pending', () => {
   it('tells which language is offline and why, and retries with the publish button', async () => {
     const publish = vi.fn<Publish>().mockResolvedValueOnce({

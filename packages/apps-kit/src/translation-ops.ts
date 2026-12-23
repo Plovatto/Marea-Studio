@@ -117,7 +117,8 @@ function review(site: Site, language: Language, only?: string): Site {
   for (const [id, entry] of Object.entries(entries)) {
     const sourceHash = hashes.get(id);
     const stale = entry.status === 'stale' || entry.sourceHash !== sourceHash;
-    if (sourceHash !== undefined && stale && (only === undefined || only === id)) {
+    const human = entry.status !== 'translated';
+    if (sourceHash !== undefined && human && stale && (only === undefined || only === id)) {
       next[id] = { ...entry, sourceHash, status: 'reviewed' };
       changed = true;
     }

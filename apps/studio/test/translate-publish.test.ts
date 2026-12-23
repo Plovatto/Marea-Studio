@@ -426,6 +426,32 @@ describe('publish-time translation', () => {
     expect(await creditsUsed()).toBe(spent);
   });
 
+  it('refuses inside the cooldown before saving when only a human text became stale', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await publishing(id, cookie, 2);
+    const stored = await draftOf(id);
+    const entries = stored.site.translations?.fr ?? {};
+    const title = entries['meta.title'];
+    if (!title) throw new Error('fixture');
+    const edited = siteSchema.parse({
+      ...stored.site,
+      meta: { ...stored.site.meta, title: 'Outra loja' },
+      translations: { fr: { ...entries, 'meta.title': { ...title, status: 'manual' } } },
+    });
+    expect((await save(id, cookie, edited, stored.rev)).status).toBe(200);
+    const calls = asked.length;
+
+    const response = await publishing(id, cookie, stored.rev + 1);
+
+    expect(response.status).toBe(429);
+    expect(await errorOf(response)).toBe('publish.too_soon');
+    const after = await draftOf(id);
+    expect(after.rev).toBe(stored.rev + 1);
+    expect(after.site.translations?.fr?.['meta.title']?.status).toBe('manual');
+    expect(asked).toHaveLength(calls);
+  });
+
   it('uses the own key and charges no shared credits', async () => {
     const { cookie, id } = await prepare();
     await connectKey(cookie);

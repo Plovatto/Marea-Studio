@@ -2,8 +2,8 @@ import { translationCredits } from '@marea/ai/browser';
 import {
   charsOf,
   collectFields,
+  fitLanguages,
   planTranslation,
-  progressOf,
   sourceHashOf,
   type Language,
   type Site,
@@ -15,6 +15,7 @@ interface LanguageEstimate {
   language: Language;
   chars: number;
   credits: number;
+  blocked: boolean;
 }
 
 export interface LanguageProgress {
@@ -43,9 +44,18 @@ const targetsOf = (site: Site): readonly Language[] =>
 export function estimateTranslation(site: Site): LanguageEstimate[] {
   if (!site.apps.translation?.enabled) return [];
   const fields = fieldsOf(site);
-  return targetsOf(site).map((language) => {
-    const chars = charsOf(planTranslation(fields, site.translations?.[language]).send);
-    return { language, chars, credits: translationCredits(chars) };
+  const plans = targetsOf(site).map((language) => ({
+    language,
+    send: planTranslation(fields, site.translations?.[language]).send,
+  }));
+  const jobs = plans
+    .filter((plan) => plan.send.length > 0)
+    .map(({ language, send }) => ({ language, fields: send }));
+  const { tooLarge } = fitLanguages(site, jobs, fields.length);
+  return plans.map(({ language, send }) => {
+    const blocked = tooLarge.includes(language);
+    const chars = blocked ? 0 : charsOf(send);
+    return { language, chars, credits: translationCredits(chars), blocked };
   });
 }
 
@@ -53,16 +63,6 @@ export const totalOf = (estimates: readonly LanguageEstimate[]) => ({
   chars: estimates.reduce((total, estimate) => total + estimate.chars, 0),
   credits: estimates.reduce((total, estimate) => total + estimate.credits, 0),
 });
-
-export function languageProgress(site: Site): LanguageProgress[] {
-  const fields = fieldsOf(site);
-  return targetsOf(site).map((language) => {
-    const entries = site.translations?.[language];
-    const { done, total } = progressOf(fields, entries);
-    const stale = planTranslation(fields, entries).stale.length;
-    return { language, done, total, stale };
-  });
-}
 
 function stateOf(entry: TranslationEntry | undefined, source: string): FieldState {
   if (entry === undefined) return 'pending';
@@ -82,5 +82,14 @@ export function fieldRows(site: Site, language: Language): FieldRow[] {
       entry,
       state: stateOf(entry, field.text),
     };
+  });
+}
+
+export function languageProgress(site: Site): LanguageProgress[] {
+  return targetsOf(site).map((language) => {
+    const rows = fieldRows(site, language);
+    const pending = rows.filter((row) => row.state === 'pending').length;
+    const stale = rows.filter((row) => row.state === 'stale').length;
+    return { language, done: rows.length - pending - stale, total: rows.length, stale };
   });
 }

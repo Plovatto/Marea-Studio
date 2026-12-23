@@ -120,7 +120,7 @@ async function translateJobs(
   const reasons: Reasons = {};
   const { fit, tooLarge } = fitLanguages(draft.site, jobs, fieldCount);
   for (const language of tooLarge) reasons[language] = 'draft.too_large';
-  if (fit.length === 0) return { results: [], reasons };
+  if (fit.length === 0) return { results: [], reasons, checked: false };
   await assertCanPublish(context, siteId);
   const results = await runTranslation(context, fit, {
     main: draft.site.i18n.main,
@@ -128,7 +128,7 @@ async function translateJobs(
     requestId: await translationRequestId(siteId, draft.rev),
   });
   for (const { language, error } of results) if (error) reasons[language] = error;
-  return { results, reasons };
+  return { results, reasons, checked: true };
 }
 
 export async function translateForPublish(
@@ -152,10 +152,17 @@ export async function translateForPublish(
   const jobs: LanguageJob[] = plans
     .filter(({ plan }) => plan.send.length > 0)
     .map(({ language, plan }) => ({ language, fields: plan.send }));
-  const { results, reasons } = await translateJobs(context, siteId, draft, jobs, fields.length);
+  const { results, reasons, checked } = await translateJobs(
+    context,
+    siteId,
+    draft,
+    jobs,
+    fields.length,
+  );
   const changed =
     results.some(({ accepted }) => Object.keys(accepted).length > 0) ||
     plans.some(({ plan }) => plan.stale.length > 0 || plan.drop.length > 0);
+  if (changed && !checked) await assertCanPublish(context, siteId);
   const saved = changed
     ? await persist(context, siteId, draft, acceptedOf(results))
     : { site: draft.site, rev: draft.rev, conflict: false, skipped: [] };

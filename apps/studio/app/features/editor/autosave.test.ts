@@ -146,12 +146,26 @@ describe('autosave', () => {
     expect(send.mock.calls).toEqual([[changed, 1]]);
   });
 
-  it('still settles while held, so the publish can send the pending edit first', async () => {
+  it('makes a settle wait for the hold to end, then saves the pending edit', async () => {
     const { autosave, send } = setup();
     const release = autosave.hold();
-
     autosave.changed(changed);
+
+    const settled = autosave.settle();
+    await wait(DEBOUNCE_MS * 2);
+    expect(send).not.toHaveBeenCalled();
+    release();
+
+    await expect(settled).resolves.toBe(2);
+    expect(send.mock.calls).toEqual([[changed, 1]]);
+  });
+
+  it('lets the holder save before it holds', async () => {
+    const { autosave, send } = setup();
+    autosave.changed(changed);
+
     await expect(autosave.settle()).resolves.toBe(2);
+    const release = autosave.hold();
 
     expect(send.mock.calls).toEqual([[changed, 1]]);
     release();

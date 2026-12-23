@@ -43,6 +43,12 @@ export function TranslationPreview({
           data-testid="translation-preview"
           className="relative mx-auto flex-none self-start overflow-hidden rounded-2xl bg-surface"
           style={{ width }}
+          onClickCapture={(event) => {
+            event.preventDefault();
+          }}
+          onSubmitCapture={(event) => {
+            event.preventDefault();
+          }}
         >
           {page}
         </div>
