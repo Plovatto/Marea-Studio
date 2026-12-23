@@ -4,6 +4,7 @@ import { findTool } from './registry.ts';
 import type { Patch, ToolCall, ToolContext, ToolState } from './types.ts';
 
 export const MAX_TOOL_CALLS = 12;
+export const PAGE_TOOL_CALLS = 24;
 
 const UNKNOWN_TOOL_NAME = 'unknown';
 

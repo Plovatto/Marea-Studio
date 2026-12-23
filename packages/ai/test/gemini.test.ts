@@ -170,6 +170,20 @@ describe('gemini caller', () => {
       'blocked',
     ],
     ['an empty answer', json(200, { candidates: [{ finishReason: 'MAX_TOKENS' }] }), 'unavailable'],
+    [
+      'an answer cut at the token limit',
+      json(200, {
+        candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'Half' }] } }],
+      }),
+      'unavailable',
+    ],
+    [
+      'an answer blocked halfway',
+      json(200, {
+        candidates: [{ finishReason: 'SAFETY', content: { parts: [{ text: 'Half' }] } }],
+      }),
+      'blocked',
+    ],
     ['a body that is not JSON', () => new Response('<html>', { status: 200 }), 'unavailable'],
     ['an answer of the wrong shape', json(200, { candidates: 'none' }), 'unavailable'],
   ] as const)('maps %s to %s', async (_name, response, kind) => {

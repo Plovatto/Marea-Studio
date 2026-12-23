@@ -1,4 +1,5 @@
 import type { ModelId } from './models.ts';
+import type { ModelTask } from './profiles.ts';
 import type { ToolCall } from './tools/types.ts';
 
 export type Part =
@@ -21,6 +22,9 @@ export interface ModelRequest {
   contents: Content[];
   tools: readonly ToolDeclaration[];
   json?: boolean | undefined;
+  task?: ModelTask | undefined;
+  schema?: Record<string, unknown> | undefined;
+  relaxed?: boolean | undefined;
 }
 
 export type FailureKind =
@@ -36,6 +40,11 @@ export type ModelCaller = (
 ) => Promise<ModelAnswer>;
 
 export const failure = (kind: FailureKind): ModelAnswer => ({ ok: false, failure: { kind } });
+
+export const relax = (request: ModelRequest): ModelRequest => ({ ...request, relaxed: true });
+
+export const refusedProfile = (answer: ModelAnswer, { task, relaxed }: ModelRequest): boolean =>
+  !answer.ok && answer.failure.kind === 'bad_request' && task !== undefined && relaxed !== true;
 
 export const toolCalls = (parts: readonly Part[]): ToolCall[] =>
   parts.flatMap((part) =>

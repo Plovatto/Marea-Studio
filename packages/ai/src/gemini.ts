@@ -8,10 +8,19 @@ import {
   type ModelRequest,
   type Part,
 } from './model.ts';
-import { ATTEMPT_TIMEOUT_MS } from './models.ts';
+import { ATTEMPT_TIMEOUT_MS, thinkingFor, type ModelId } from './models.ts';
+import { GENERATION_PROFILES } from './profiles.ts';
 
 const GEMINI_HOST = 'generativelanguage.googleapis.com';
 const BLOCK_REASONS = new Set(['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'RECITATION']);
+
+const CUT_REASONS = new Set([
+  'MAX_TOKENS',
+  'MALFORMED_FUNCTION_CALL',
+  'MALFORMED_RESPONSE',
+  'UNEXPECTED_TOOL_CALL',
+  'TOO_MANY_TOOL_CALLS',
+]);
 
 const partSchema = z.union([
   z
@@ -59,15 +68,16 @@ function readAnswer(body: unknown): ModelAnswer {
   const answer = answerSchema.safeParse(body);
   if (!answer.success) return failure('unavailable');
   const candidate = answer.data.candidates[0];
+  const finish = candidate?.finishReason ?? '';
+  if (answer.data.promptFeedback?.blockReason !== undefined || BLOCK_REASONS.has(finish)) {
+    return failure('blocked');
+  }
+  if (CUT_REASONS.has(finish)) return failure('unavailable');
   const parts = (candidate?.content?.parts ?? []).flatMap((part) => {
     const parsed = partSchema.safeParse(part);
     return parsed.success ? [parsed.data] : [];
   });
-  if (parts.length > 0) return { ok: true, parts };
-  const blocked =
-    answer.data.promptFeedback?.blockReason !== undefined ||
-    BLOCK_REASONS.has(candidate?.finishReason ?? '');
-  return failure(blocked ? 'blocked' : 'unavailable');
+  return parts.length > 0 ? { ok: true, parts } : failure('unavailable');
 }
 
 function classify(status: number, body: unknown): FailureKind {
@@ -87,12 +97,44 @@ function classify(status: number, body: unknown): FailureKind {
   return 'unavailable';
 }
 
-function toBody(request: ModelRequest) {
+function formatOf({ json, schema, relaxed }: ModelRequest) {
+  if (schema !== undefined && relaxed !== true) {
+    return { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } } };
+  }
+  return json === true ? { responseMimeType: 'application/json' } : {};
+}
+
+const profileOf = ({ task, relaxed }: ModelRequest) =>
+  task === undefined || relaxed === true ? undefined : GENERATION_PROFILES[task];
+
+function generationConfigOf(model: ModelId, request: ModelRequest) {
+  const profile = profileOf(request);
+  return {
+    ...(profile && {
+      thinkingConfig: { thinkingLevel: thinkingFor(model, profile.thinking) },
+      maxOutputTokens: profile.maxOutputTokens,
+      ...(profile.seed !== undefined && { seed: profile.seed }),
+    }),
+    ...formatOf(request),
+  };
+}
+
+function toolConfigOf(request: ModelRequest) {
+  const mode = profileOf(request)?.toolMode;
+  if (mode === undefined || request.tools.length === 0) return undefined;
+  const allowedFunctionNames = request.tools.map((tool) => tool.name);
+  return { functionCallingConfig: mode === 'ANY' ? { mode, allowedFunctionNames } : { mode } };
+}
+
+function toBody(model: ModelId, request: ModelRequest) {
+  const generationConfig = generationConfigOf(model, request);
+  const toolConfig = toolConfigOf(request);
   return {
     systemInstruction: { parts: [{ text: request.system }] },
     contents: request.contents,
     ...(request.tools.length > 0 && { tools: [{ functionDeclarations: request.tools }] }),
-    ...(request.json === true && { generationConfig: { responseMimeType: 'application/json' } }),
+    ...(toolConfig && { toolConfig }),
+    ...(Object.keys(generationConfig).length > 0 && { generationConfig }),
   };
 }
 
@@ -111,7 +153,7 @@ export function createGeminiCaller(options: {
       response = await http(`https://${GEMINI_HOST}/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'x-goog-api-key': options.apiKey, 'content-type': 'application/json' },
-        body: JSON.stringify(toBody(request)),
+        body: JSON.stringify(toBody(model, request)),
         signal,
       });
     } catch {

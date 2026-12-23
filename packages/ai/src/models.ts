@@ -1,13 +1,22 @@
 const GEMINI_MODELS = [
-  { id: 'gemini-3.8-flash', tier: 'flash' },
-  { id: 'gemini-3.5-flash-lite', tier: 'lite' },
-  { id: 'gemini-3.6-flash', tier: 'flash' },
-  { id: 'gemini-3.1-flash-lite', tier: 'lite' },
+  { id: 'gemini-3.8-flash', tier: 'flash', lowestThinking: 'LOW' },
+  { id: 'gemini-3.5-flash-lite', tier: 'lite', lowestThinking: 'MINIMAL' },
+  { id: 'gemini-3.6-flash', tier: 'flash', lowestThinking: 'MINIMAL' },
+  { id: 'gemini-3.1-flash-lite', tier: 'lite', lowestThinking: 'MINIMAL' },
 ] as const;
 
 type Model = (typeof GEMINI_MODELS)[number];
 
 export type ModelId = Model['id'];
+
+export type ThinkingLevel = 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH';
+
+const LOWEST_THINKING = new Map<ModelId, ThinkingLevel>(
+  GEMINI_MODELS.map((model) => [model.id, model.lowestThinking]),
+);
+
+export const thinkingFor = (model: ModelId, wanted: ThinkingLevel): ThinkingLevel =>
+  wanted === 'MINIMAL' ? (LOWEST_THINKING.get(model) ?? 'LOW') : wanted;
 
 export type TaskKind = 'heavy' | 'standard' | 'light' | 'translate';
 

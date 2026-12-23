@@ -28,7 +28,6 @@ export {
   DESCRIPTION_MIN,
   descriptionSchema,
   PAGE_RUN_LEASE_MS,
-  PAGE_TOOL_CALLS,
   type PageError,
   type PageResult,
 } from './create-page.ts';
@@ -67,6 +66,7 @@ export { applyToolCall, commitPatch, type ApplyResult, type CommitResult } from 
 export { toolDeclarations, TOOLS } from './tools/registry.ts';
 export {
   MAX_TOOL_CALLS,
+  PAGE_TOOL_CALLS,
   runTools,
   type RunResult,
   type Step,
