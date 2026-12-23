@@ -1,7 +1,7 @@
 import { isRecord } from './fields.ts';
 import type { Site } from './site.ts';
 import { collectFields } from './translation-fields.ts';
-import type { Language } from './translation-merge.ts';
+import { withTranslations, type Language } from './translation-merge.ts';
 import { entryCounts } from './translation-sync.ts';
 
 type Section = Site['sections'][number];
@@ -46,4 +46,16 @@ export function translatedSite(site: Site, language: Language): Site {
       : current;
   }, site);
   return { ...translated, i18n: { ...translated.i18n, main: language, enabled: [language] } };
+}
+
+const withoutTranslationApp = (apps: Site['apps']) =>
+  Object.fromEntries(Object.entries(apps).filter(([id]) => id !== 'translation')) as Site['apps'];
+
+export function languagePage(site: Site, language: Language): Site {
+  const page = withTranslations(translatedSite(site, language), undefined);
+  return {
+    ...page,
+    i18n: { ...page.i18n, overrides: {} },
+    apps: withoutTranslationApp(page.apps),
+  };
 }

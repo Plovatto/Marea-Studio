@@ -60,6 +60,12 @@ export const siteStoragePrefix = (siteId: string) => `sites/${siteId}/`;
 
 export const publishedKey = (siteId: string) => `${siteStoragePrefix(siteId)}published.json`;
 
+export const publishedLanguageKey = (siteId: string, language: string) =>
+  `${siteStoragePrefix(siteId)}published/${language}.json`;
+
+export const publishedLanguageKeys = (siteId: string, languages: readonly string[]) =>
+  languages.map((language) => publishedLanguageKey(siteId, language));
+
 export const imagePrefix = (siteId: string) => `${siteStoragePrefix(siteId)}img/`;
 
 export function slugOfHost(hostname: string, allowLocalhost: boolean): string | undefined {
