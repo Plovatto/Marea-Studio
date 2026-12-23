@@ -7,6 +7,7 @@ import {
 import {
   apps as appsCatalog,
   cookieNotice as cookieNoticeCatalog,
+  coupon as couponCatalog,
   createTranslator,
   location as locationCatalog,
   translation as translationCatalog,
@@ -24,6 +25,7 @@ import {
 } from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
 import { CookieNoticePanel } from './cookie-notice-panel.tsx';
+import { CouponPanel } from './coupon-panel.tsx';
 import { LocationPanel } from './location-panel.tsx';
 import { PlansSettingsForm } from './plans-settings.tsx';
 import type { Translated } from './publish.ts';
@@ -35,6 +37,7 @@ const tTranslation = createTranslator(translationCatalog);
 const tWhatsapp = createTranslator(whatsappCatalog);
 const tLocation = createTranslator(locationCatalog);
 const tCookieNotice = createTranslator(cookieNoticeCatalog);
+const tCoupon = createTranslator(couponCatalog);
 
 export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
 
@@ -140,6 +143,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   whatsapp: tWhatsapp,
   location: tLocation,
   cookie_notice: tCookieNotice,
+  coupon: tCoupon,
 };
 
 function cardOf(locale: Locale, app: AppId) {
@@ -211,6 +215,29 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
           },
           onConfig: (config, editing) => {
             props.onSiteWideChange('cookie_notice', config, editing);
+          },
+          onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'coupon') {
+    return (
+      <CouponPanel
+        locale={locale}
+        entry={site.apps.coupon}
+        actions={{
+          onEnable: () => {
+            props.onEnable('coupon');
+          },
+          onDisable: () => {
+            props.onDisable('coupon');
+          },
+          onConfig: (config, editing) => {
+            props.onSiteWideChange('coupon', config, editing);
           },
           onDone: props.onEditDone,
         }}

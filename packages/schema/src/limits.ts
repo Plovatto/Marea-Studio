@@ -53,6 +53,8 @@ export const LIMITS = {
   translationFields: 1500,
   translationText: 2000,
   translationBytes: 160 * 1024,
+  couponCodeMin: 3,
+  couponCodeMax: 20,
   whatsappLabel: 40,
   whatsappMessage: 300,
   whatsappPhoneMin: 8,

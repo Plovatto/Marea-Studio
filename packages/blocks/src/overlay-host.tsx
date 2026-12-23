@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 const STORAGE_PREFIX = 'marea.overlay.v1.';
 
@@ -7,6 +7,7 @@ export interface OverlayEntry {
   dialog: boolean;
   oncePerVisitor?: boolean;
   version?: string;
+  arm?: (show: () => void) => () => void;
   render: (close: () => void) => ReactNode;
 }
 
@@ -34,6 +35,8 @@ interface OverlayHostProps {
   preview: boolean;
 }
 
+const FIRST_FOCUS = '[role="dialog"][tabindex="-1"]';
+
 const FOCUSABLE = [
   'button:not([disabled])',
   'a[href]',
@@ -45,6 +48,7 @@ const FOCUSABLE = [
 
 export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
   const [earlier] = useState(() => new Map<string, boolean>());
   const host = useRef<HTMLDivElement>(null);
   const before = (key: string) => {
@@ -59,8 +63,13 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
     return !closed.has(key) && (preview || !before(key));
   });
   const currentKey = current === undefined ? undefined : keyOf(current);
-  const onShow = current?.oncePerVisitor === true;
-  const isDialog = current?.dialog === true && !preview;
+  const arm = current?.arm;
+  const armRef = useRef(arm);
+  const waiting =
+    !preview && arm !== undefined && currentKey !== undefined && !shown.has(currentKey);
+  const visible = current !== undefined && !waiting;
+  const onShow = visible && current.oncePerVisitor === true;
+  const isDialog = visible && current.dialog && !preview;
 
   const close = useCallback(() => {
     if (preview || currentKey === undefined) return;
@@ -69,26 +78,43 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
   }, [preview, currentKey]);
 
   useEffect(() => {
+    armRef.current = arm;
+  });
+
+  useEffect(() => {
+    if (!waiting) return undefined;
+    return armRef.current?.(() => {
+      setShown((after) => (after.has(currentKey) ? after : new Set(after).add(currentKey)));
+    });
+  }, [waiting, currentKey]);
+
+  useEffect(() => {
     if (!preview && onShow && currentKey !== undefined) remember(currentKey);
   }, [preview, onShow, currentKey]);
 
   useEffect(() => {
     if (!isDialog) return undefined;
     const opener = document.activeElement;
-    host.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const first =
+      host.current?.querySelector<HTMLElement>(FIRST_FOCUS) ??
+      host.current?.querySelector<HTMLElement>(FOCUSABLE);
+    first?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
     };
   }, [isDialog, currentKey, close]);
 
   return (
     <div className="mb-overlays" ref={host}>
-      {current?.render(close)}
+      {preview
+        ? entries.map((entry) => <Fragment key={keyOf(entry)}>{entry.render(close)}</Fragment>)
+        : visible && current.render(close)}
     </div>
   );
 }
