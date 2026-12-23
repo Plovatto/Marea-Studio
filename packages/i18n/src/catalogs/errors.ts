@@ -48,6 +48,8 @@ export const errors = defineCatalog({
       'translation.output_invalid': 'A tradução desse campo veio inválida e ficou pendente.',
       'translation.language_incomplete':
         'O idioma só fica público quando todos os campos estão traduzidos.',
+      'translation.batch_limit':
+        'Muitas chamadas de tradução em uma só publicação. Publique de novo para continuar.',
       'panel.state_invalid': 'Esta ação não é possível no estado atual. Atualize a página.',
       'subscribe.rejected': 'O Asaas recusou os dados. Confira o CPF ou CNPJ e tente de novo.',
       'ai.unavailable':
@@ -135,6 +137,8 @@ export const errors = defineCatalog({
         'The translation of this field came back invalid and stays pending.',
       'translation.language_incomplete':
         'A language goes public only when every field is translated.',
+      'translation.batch_limit':
+        'Too many translation requests in one publish. Publish again to continue.',
       'panel.state_invalid': 'This action is not possible in the current state. Reload the page.',
       'subscribe.rejected': 'Asaas refused the details. Check the CPF or CNPJ and try again.',
       'ai.unavailable':
@@ -223,6 +227,8 @@ export const errors = defineCatalog({
         'La traducción de este campo llegó no válida y queda pendiente.',
       'translation.language_incomplete':
         'Un idioma solo se publica cuando todos los campos están traducidos.',
+      'translation.batch_limit':
+        'Demasiadas solicitudes de traducción en una publicación. Publica de nuevo para continuar.',
       'panel.state_invalid': 'Esta acción no es posible en el estado actual. Recarga la página.',
       'subscribe.rejected': 'Asaas rechazó los datos. Revisa el CPF o CNPJ e inténtalo de nuevo.',
       'ai.unavailable':
@@ -312,6 +318,8 @@ export const errors = defineCatalog({
       'translation.output_invalid': 'La traduction de ce champ est invalide et reste en attente.',
       'translation.language_incomplete':
         "Une langue n'est publique que lorsque tous les champs sont traduits.",
+      'translation.batch_limit':
+        'Trop de demandes de traduction pour une seule publication. Publiez de nouveau pour continuer.',
       'panel.state_invalid':
         "Cette action n'est pas possible dans l'état actuel. Rechargez la page.",
       'subscribe.rejected': 'Asaas a refusé les données. Vérifiez le CPF ou le CNPJ et réessayez.',
@@ -416,6 +424,8 @@ export const errors = defineCatalog({
         'Die Übersetzung dieses Felds war ungültig und bleibt ausstehend.',
       'translation.language_incomplete':
         'Eine Sprache wird erst öffentlich, wenn alle Felder übersetzt sind.',
+      'translation.batch_limit':
+        'Zu viele Übersetzungsanfragen in einer Veröffentlichung. Veröffentliche erneut, um fortzufahren.',
       'panel.state_invalid':
         'Diese Aktion ist im aktuellen Zustand nicht möglich. Lade die Seite neu.',
       'subscribe.rejected':
@@ -518,6 +528,8 @@ export const errors = defineCatalog({
         'La traduzione di questo campo non è valida e resta in sospeso.',
       'translation.language_incomplete':
         'Una lingua diventa pubblica solo quando tutti i campi sono tradotti.',
+      'translation.batch_limit':
+        'Troppe richieste di traduzione in una sola pubblicazione. Pubblica di nuovo per continuare.',
       'panel.state_invalid':
         'Questa azione non è possibile nello stato attuale. Ricarica la pagina.',
       'subscribe.rejected': 'Asaas ha rifiutato i dati. Controlla il CPF o il CNPJ e riprova.',
@@ -620,6 +632,8 @@ export const errors = defineCatalog({
         'De vertaling van dit veld was ongeldig en blijft in behandeling.',
       'translation.language_incomplete':
         'Een taal wordt pas openbaar als alle velden vertaald zijn.',
+      'translation.batch_limit':
+        'Te veel vertaalverzoeken in één publicatie. Publiceer opnieuw om door te gaan.',
       'panel.state_invalid':
         'Deze actie is in de huidige status niet mogelijk. Laad de pagina opnieuw.',
       'subscribe.rejected':
@@ -717,6 +731,8 @@ export const errors = defineCatalog({
         'Tłumaczenie tego pola jest nieprawidłowe i czeka na ponowienie.',
       'translation.language_incomplete':
         'Język staje się publiczny dopiero, gdy wszystkie pola są przetłumaczone.',
+      'translation.batch_limit':
+        'Zbyt wiele próśb o tłumaczenie w jednej publikacji. Opublikuj ponownie, aby kontynuować.',
       'panel.state_invalid': 'Ta czynność nie jest możliwa w obecnym stanie. Odśwież stronę.',
       'subscribe.rejected': 'Asaas odrzucił dane. Sprawdź CPF lub CNPJ i spróbuj ponownie.',
       'ai.unavailable':
@@ -805,6 +821,8 @@ export const errors = defineCatalog({
       'subscribe.duplicate': 'Bu e-posta ile zaten etkin bir abonelik var.',
       'translation.output_invalid': 'Bu alanın çevirisi geçersiz geldi ve beklemede kalıyor.',
       'translation.language_incomplete': 'Bir dil yalnızca tüm alanlar çevrildiğinde yayımlanır.',
+      'translation.batch_limit':
+        'Tek bir yayında çok fazla çeviri isteği oldu. Devam etmek için yeniden yayımlayın.',
       'panel.state_invalid': 'Bu işlem mevcut durumda mümkün değil. Sayfayı yenileyin.',
       'subscribe.rejected':
         'Asaas bilgileri reddetti. CPF veya CNPJ numarasını kontrol edip tekrar dene.',
@@ -898,6 +916,8 @@ export const errors = defineCatalog({
       'subscribe.duplicate': 'このメールアドレスで有効な定期購読がすでにあります。',
       'translation.output_invalid': 'このフィールドの翻訳が無効だったため、保留のままです。',
       'translation.language_incomplete': 'すべてのフィールドが翻訳された言語だけが公開されます。',
+      'translation.batch_limit':
+        '1回の公開で翻訳リクエストが多すぎます。続けるには、もう一度公開してください。',
       'panel.state_invalid': '現在の状態ではこの操作はできません。ページを再読み込みしてください。',
       'subscribe.rejected':
         'Asaasが情報を受け付けませんでした。CPFまたはCNPJを確認して、もう一度お試しください。',
@@ -986,6 +1006,8 @@ export const errors = defineCatalog({
       'subscribe.duplicate': '이 이메일로 이미 활성 구독이 있습니다.',
       'translation.output_invalid': '이 필드의 번역이 올바르지 않아 보류 상태로 남습니다.',
       'translation.language_incomplete': '모든 필드가 번역된 언어만 공개됩니다.',
+      'translation.batch_limit':
+        '한 번의 게시에서 번역 요청이 너무 많습니다. 계속하려면 다시 게시하세요.',
       'panel.state_invalid': '현재 상태에서는 이 작업을 할 수 없습니다. 페이지를 새로고침하세요.',
       'subscribe.rejected':
         'Asaas가 정보를 거부했습니다. CPF 또는 CNPJ를 확인하고 다시 시도하세요.',
@@ -1070,6 +1092,7 @@ export const errors = defineCatalog({
       'subscribe.duplicate': '此邮箱已有一个有效订阅。',
       'translation.output_invalid': '此字段的翻译无效，仍处于待处理状态。',
       'translation.language_incomplete': '只有所有字段都已翻译，语言才会公开。',
+      'translation.batch_limit': '一次发布中的翻译请求过多。请再次发布以继续。',
       'panel.state_invalid': '当前状态下无法执行此操作。请刷新页面。',
       'subscribe.rejected': 'Asaas 拒绝了这些信息。请检查 CPF 或 CNPJ 后重试。',
       'ai.unavailable': 'AI 暂时没有回应。请稍后再试。你可以继续手动编辑。',

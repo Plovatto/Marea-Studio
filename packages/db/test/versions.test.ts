@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertCanPublish,
   assertCanUnpublish,
   findLiveVersion,
   getSite,
@@ -74,6 +75,30 @@ describe('versions', () => {
     clock.now = START + DAY;
 
     expect(await reserveVersion(ana(), current.id, next, HASH)).toMatchObject({ version: next });
+  });
+
+  it('checks the cooldown and the daily limit before any work is spent', async () => {
+    await expect(assertCanPublish(ana(), current.id)).resolves.toBeUndefined();
+    await reserveVersion(ana(), current.id, 1, HASH);
+    await expect(assertCanPublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'PUBLISH_TOO_SOON',
+    });
+    clock.now += PUBLISH_COOLDOWN_MS + 1;
+    await expect(assertCanPublish(ana(), current.id)).resolves.toBeUndefined();
+    await exec(
+      `with recursive n(i) as (select 2 union all select i + 1 from n where i < ?)
+      insert into site_versions (site_id, version, r2_prefix, published_at, published_by, draft_rev, content_hash, state)
+      select ?, i, 'sites/' || ? || '/v' || i || '/', ?, 'ana', i, ?, 'live' from n`,
+      PUBLISH_DAILY_LIMIT,
+      current.id,
+      current.id,
+      START + 1000,
+      HASH,
+    );
+    clock.now += PUBLISH_COOLDOWN_MS;
+    await expect(assertCanPublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'PUBLISH_DAILY_LIMIT',
+    });
   });
 
   it('finds the newest live version only', async () => {

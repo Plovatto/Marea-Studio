@@ -1,4 +1,4 @@
-import { LIMITS, type Site } from '@marea/schema';
+import { jsonBytes, LIMITS, type Site } from '@marea/schema';
 import { temporal } from 'zundo';
 import { createStore } from 'zustand';
 import type { Section } from '../../lib/sections.ts';
@@ -17,20 +17,18 @@ export interface EditorState {
   select: (id: string | null) => void;
 }
 
-const encoder = new TextEncoder();
-const bytes = (value: unknown) => encoder.encode(JSON.stringify(value)).length;
 const sectionSizes = new WeakMap<Section, number>();
 
 const sectionBytes = (section: Section) => {
   const known = sectionSizes.get(section);
   if (known !== undefined) return known;
-  const counted = bytes(section);
+  const counted = jsonBytes(section);
   sectionSizes.set(section, counted);
   return counted;
 };
 
 export const siteBytes = (site: Site) =>
-  bytes({ ...site, sections: [] }) +
+  jsonBytes({ ...site, sections: [] }) +
   site.sections.reduce((total, section) => total + sectionBytes(section), 0) +
   Math.max(0, site.sections.length - 1);
 

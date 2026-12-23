@@ -65,3 +65,14 @@ export const misplacedTranslations = (site: Translated): (string | number)[][] =
     .map((language) => ['translations', language]);
   return [...mainPaths, ...strayPaths];
 };
+
+export type LanguageState = 'public' | 'offline' | 'pending';
+
+export interface LanguageStatus {
+  state: LanguageState;
+  reason?: string | undefined;
+  done: number;
+  total: number;
+}
+
+export type LanguageStatuses = Partial<Record<(typeof LANGUAGES)[number], LanguageStatus>>;

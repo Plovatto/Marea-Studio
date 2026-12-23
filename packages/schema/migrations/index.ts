@@ -1,4 +1,6 @@
 import { LIMITS } from '../src/limits.ts';
+import { isRecord } from '../src/fields.ts';
+import { translationBytes } from '../src/size.ts';
 import { siteSchema, type Site } from '../src/site.ts';
 
 export type SiteErrorCode = 'TOO_LARGE' | 'UNSUPPORTED_VERSION' | 'INVALID';
@@ -24,10 +26,13 @@ function serialize(input: unknown): string {
   return text;
 }
 
+function fitsSize(input: unknown, text: string) {
+  if (new TextEncoder().encode(text).byteLength > LIMITS.siteBytes) return false;
+  return !isRecord(input) || translationBytes(input) <= LIMITS.translationBytes;
+}
+
 export function migrate(input: unknown): Site {
-  if (new TextEncoder().encode(serialize(input)).byteLength > LIMITS.siteBytes) {
-    throw new SiteError('TOO_LARGE');
-  }
+  if (!fitsSize(input, serialize(input))) throw new SiteError('TOO_LARGE');
   if (typeof input !== 'object' || input === null || !('schemaVersion' in input)) {
     throw new SiteError('UNSUPPORTED_VERSION');
   }

@@ -1,0 +1,176 @@
+import type { LanguageJob, LanguageResult } from '@marea/ai';
+import { assertCanPublish, DbError, readDraft, saveDraft, type Context } from '@marea/db';
+import {
+  collectFields,
+  fitLanguages,
+  mergeTranslations,
+  planTranslation,
+  progressOf,
+  publishedKey,
+  withTranslations,
+  type Accepted,
+  type Language,
+  type LanguageStatuses,
+  type Site,
+  type SourceField,
+  type Translations,
+} from '@marea/schema';
+import { runTranslation, translationRequestId } from '../ai/translation.server.ts';
+import { appEnv } from '../auth/services.server.ts';
+
+const PERSIST_ATTEMPTS = 3;
+
+export interface TranslationStep {
+  site: Site;
+  rev: number;
+  published: Site;
+  languages?: LanguageStatuses;
+  conflict: boolean;
+}
+
+type Reasons = Partial<Record<Language, string>>;
+
+const acceptedOf = (results: readonly LanguageResult[]): Accepted =>
+  Object.fromEntries(results.map((result) => [result.language, result.accepted]));
+
+async function persist(
+  context: Context,
+  siteId: string,
+  draft: { site: Site; rev: number },
+  accepted: Accepted,
+) {
+  let base = draft;
+  for (let attempt = 1; ; attempt += 1) {
+    const merged = mergeTranslations(base.site, accepted);
+    try {
+      const saved = await saveDraft(context, siteId, merged.site, base.rev);
+      return {
+        site: merged.site,
+        rev: saved.rev,
+        conflict: base !== draft,
+        skipped: merged.skipped,
+      };
+    } catch (error) {
+      const conflict = error instanceof DbError && error.code === 'CONFLICT';
+      if (!conflict || attempt >= PERSIST_ATTEMPTS) throw error;
+      base = await readDraft(context, siteId);
+    }
+  }
+}
+
+const listed = (value: string | undefined) => (value ?? '').split(',').filter(Boolean);
+
+async function previouslyPublic(siteId: string) {
+  const stored = await appEnv().BUCKET.head(publishedKey(siteId));
+  return [...listed(stored?.customMetadata?.public), ...listed(stored?.customMetadata?.offline)];
+}
+
+export function languageMetadata(statuses: LanguageStatuses | undefined) {
+  const named = (state: string) =>
+    Object.entries(statuses ?? {})
+      .filter(([, status]) => status.state === state)
+      .map(([language]) => language)
+      .join(',');
+  return statuses ? { public: named('public'), offline: named('offline') } : {};
+}
+
+async function statusesOf(
+  siteId: string,
+  site: Site,
+  fields: readonly SourceField[],
+  reasons: Reasons,
+) {
+  const languages = site.apps.translation?.config.languages ?? [];
+  const progress = languages.map((language) => ({
+    language,
+    ...progressOf(fields, site.translations?.[language]),
+  }));
+  const before = progress.some((entry) => !entry.complete) ? await previouslyPublic(siteId) : [];
+  const statuses: LanguageStatuses = {};
+  for (const { language, done, total, complete } of progress) {
+    const reason = reasons[language] ?? 'translation.language_incomplete';
+    if (complete) statuses[language] = { state: 'public', done, total };
+    else {
+      const state = before.includes(language) ? 'offline' : 'pending';
+      statuses[language] = { state, reason, done, total };
+    }
+  }
+  return {
+    languages: statuses,
+    complete: progress.filter((entry) => entry.complete).map((entry) => entry.language),
+  };
+}
+
+const publicOnly = (site: Site, complete: readonly Language[]): Site => {
+  const kept: Translations = {};
+  for (const language of complete) {
+    const entries = site.translations?.[language];
+    if (entries) kept[language] = entries;
+  }
+  return withTranslations(site, Object.keys(kept).length > 0 ? kept : undefined);
+};
+
+async function translateJobs(
+  context: Context,
+  siteId: string,
+  draft: { site: Site; rev: number },
+  jobs: readonly LanguageJob[],
+  fieldCount: number,
+) {
+  const reasons: Reasons = {};
+  const { fit, tooLarge } = fitLanguages(draft.site, jobs, fieldCount);
+  for (const language of tooLarge) reasons[language] = 'draft.too_large';
+  if (fit.length === 0) return { results: [], reasons };
+  await assertCanPublish(context, siteId);
+  const results = await runTranslation(context, fit, {
+    main: draft.site.i18n.main,
+    terms: draft.site.apps.translation?.config.doNotTranslate ?? [],
+    requestId: await translationRequestId(siteId, draft.rev),
+  });
+  for (const { language, error } of results) if (error) reasons[language] = error;
+  return { results, reasons };
+}
+
+export async function translateForPublish(
+  context: Context,
+  siteId: string,
+  draft: { site: Site; rev: number },
+): Promise<TranslationStep> {
+  const app = draft.site.apps.translation;
+  if (!app?.enabled) {
+    const published = draft.site.translations
+      ? withTranslations(draft.site, undefined)
+      : draft.site;
+    return { ...draft, published, conflict: false };
+  }
+  const { languages, doNotTranslate } = app.config;
+  const fields = collectFields(draft.site, doNotTranslate);
+  const plans = languages.map((language) => ({
+    language,
+    plan: planTranslation(fields, draft.site.translations?.[language]),
+  }));
+  const jobs: LanguageJob[] = plans
+    .filter(({ plan }) => plan.send.length > 0)
+    .map(({ language, plan }) => ({ language, fields: plan.send }));
+  const { results, reasons } = await translateJobs(context, siteId, draft, jobs, fields.length);
+  const changed =
+    results.some(({ accepted }) => Object.keys(accepted).length > 0) ||
+    plans.some(({ plan }) => plan.stale.length > 0 || plan.drop.length > 0);
+  const saved = changed
+    ? await persist(context, siteId, draft, acceptedOf(results))
+    : { site: draft.site, rev: draft.rev, conflict: false, skipped: [] };
+  for (const language of saved.skipped) reasons[language] = 'draft.too_large';
+  const status = await statusesOf(
+    siteId,
+    saved.site,
+    collectFields(saved.site, doNotTranslate),
+    reasons,
+  );
+  return {
+    site: saved.site,
+    rev: saved.rev,
+    published: publicOnly(saved.site, status.complete),
+    languages: status.languages,
+    conflict: saved.conflict,
+  };
+}

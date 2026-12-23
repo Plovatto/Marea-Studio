@@ -13,6 +13,17 @@ export const CREDIT_WEIGHTS: Record<CreditAction, number> = {
 
 export const creditsFor = (action: CreditAction): number => CREDIT_WEIGHTS[action];
 
+export type LedgerAction = CreditAction | 'translate';
+
+export const TRANSLATION_CREDITS = {
+  charsPerCredit: 2000,
+  batchChars: 6000,
+  maxCalls: 30,
+} as const;
+
+export const translationCredits = (chars: number): number =>
+  chars <= 0 ? 0 : Math.max(1, Math.ceil(chars / TRANSLATION_CREDITS.charsPerCredit));
+
 export const REFUNDS_PER_DAY = 3;
 
 export const QUOTA_MINIMUM = 10;

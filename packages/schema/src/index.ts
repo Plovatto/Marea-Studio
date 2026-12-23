@@ -42,11 +42,38 @@ export {
   TRANSLATION_STATUSES,
   TRANSLATION_SWITCHERS,
   translationConfig as translationConfigSchema,
+  type LanguageState,
+  type LanguageStatus,
+  type LanguageStatuses,
   type TranslationConfig,
   type TranslationEntry,
   type Translations,
   type TranslationStatus,
 } from './translation.ts';
+export {
+  collectFields,
+  sourceHashOf,
+  type SourceField,
+  type SourceKind,
+} from './translation-fields.ts';
+export {
+  acceptAnswer,
+  planTranslation,
+  progressOf,
+  syncEntries,
+  type BatchVerdict,
+  type Entries,
+  type TranslationPlan,
+} from './translation-sync.ts';
+export { fitsLimits, jsonBytes, translationBytes } from './size.ts';
+export {
+  fitLanguages,
+  mergeTranslations,
+  withTranslations,
+  type Accepted,
+  type FitJob,
+  type Language,
+} from './translation-merge.ts';
 export {
   animationValue as animationValueSchema,
   ANIMATION_PARTS,

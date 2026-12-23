@@ -51,6 +51,7 @@ export const LIMITS = {
   glossaryTerm: 60,
   translationFields: 1500,
   translationText: 2000,
+  translationBytes: 160 * 1024,
   energy: 100,
   mareSections: 3,
   animationDuration: 2000,

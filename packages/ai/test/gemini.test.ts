@@ -73,6 +73,25 @@ describe('gemini caller', () => {
     );
   });
 
+  it('asks for a JSON answer only when the request says so', async () => {
+    const { fetcher } = answering(json(200, { candidates: [] }));
+    const call = createGeminiCaller({ apiKey: 'k', fetcher });
+
+    await call(
+      'gemini-3.8-flash',
+      { ...request, tools: [], json: true },
+      new AbortController().signal,
+    );
+
+    expect(fetcher.mock.calls[0]?.[1]?.body).toBe(
+      JSON.stringify({
+        systemInstruction: { parts: [{ text: 'Edit the page.' }] },
+        contents: request.contents,
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
+    );
+  });
+
   it('returns text and function calls, dropping unknown parts', async () => {
     const { ask } = answering(
       json(200, {
