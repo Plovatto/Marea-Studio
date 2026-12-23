@@ -1,13 +1,8 @@
-import { createTranslator, studio, templates, type Locale } from '@marea/i18n';
+import { createTranslator, SECTION_NAME_KEYS, studio, templates, type Locale } from '@marea/i18n';
 import { LIMITS, type Site } from '@marea/schema';
 import { Button, Field, Select } from '@marea/ui';
 import { memo, useState } from 'react';
-import {
-  SECTION_NAME_KEYS,
-  SECTION_TYPES,
-  type Section,
-  type SectionType,
-} from '../../lib/sections.ts';
+import { SECTION_TYPES, type Section, type SectionType } from '../../lib/sections.ts';
 import { MoveButtons } from './move-buttons.tsx';
 import { NAV_ID } from './nav-selection.ts';
 

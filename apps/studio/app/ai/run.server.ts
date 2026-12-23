@@ -48,6 +48,8 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   'ai.key_rejected': 422,
   'ai.blocked': 422,
   'ai.answer_invalid': 422,
+  'ai.description_unclear': 422,
+  'ai.request_unsupported': 422,
   'ai.tool_unknown': 422,
 };
 

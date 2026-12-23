@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Locale } from '@marea/i18n';
 import type { CustomStyleKind, Site } from '@marea/schema';
 import type { ChainResult } from './chain.ts';
 import { messageSchema } from './message.ts';
@@ -11,18 +12,24 @@ import { pageForModel } from './prompts/build.ts';
 import { ownStyleSystem } from './prompts/own-style.ts';
 import { askWithRepair, type Judgement } from './repair.ts';
 import type { ExhaustionStore } from './store.ts';
+import { splitTalk, talkTools } from './talk/read.ts';
+import { talkSchema, type TalkTool } from './talk/schemas.ts';
 import { callProblems } from './tools/hints.ts';
 import { findTool, toolDeclarations } from './tools/registry.ts';
 import type { ToolCall } from './tools/types.ts';
 import { MAX_TOOL_CALLS } from './tools/run.ts';
 
 export const REPLY_MAX = 600;
+
+const ASSIST_TALK: readonly TalkTool[] = ['answer_help', 'ask_clarification', 'cannot_do'];
+const STYLE_TALK: readonly TalkTool[] = ['cannot_do'];
 export const ANSWER_MAX_CHARS = 32_000;
 
 export const assistAnswerSchema = z.strictObject({
   calls: z.array(z.strictObject({ name: z.string(), args: z.unknown() })).max(MAX_TOOL_CALLS),
   reply: z.string().nullable(),
   limited: z.boolean(),
+  talk: talkSchema.nullable().default(null),
 });
 
 export type AssistAnswer = z.infer<typeof assistAnswerSchema>;
@@ -36,6 +43,7 @@ export type AssistResult =
 export interface AssistOptions {
   site: Site;
   message: string;
+  locale: Locale;
   style?: CustomStyleKind | undefined;
   call: ModelCaller;
   store: ExhaustionStore;
@@ -50,7 +58,7 @@ function wantedCalls(calls: ToolCall[], style: CustomStyleKind | undefined) {
     .slice(0, 1);
 }
 
-function assistRequest({ site, style }: AssistOptions, message: string): ModelRequest {
+function assistRequest({ site, style, locale }: AssistOptions, message: string): ModelRequest {
   const request = modelText('Request', message);
   if (style !== undefined) {
     const look = modelText('Current look', lookForModel(site, style));
@@ -58,15 +66,15 @@ function assistRequest({ site, style }: AssistOptions, message: string): ModelRe
       task: 'own_style',
       system: ownStyleSystem(style),
       contents: [{ role: 'user', parts: [look, request] }],
-      tools: ownStyleTools(style),
+      tools: [...ownStyleTools(style), ...talkTools(...STYLE_TALK)],
     };
   }
   const page = modelText('Current page', pageForModel(site));
   return {
     task: 'assist',
-    system: assistSystem(site.i18n.main),
+    system: assistSystem(site.i18n.main, locale),
     contents: [{ role: 'user', parts: [page, request] }],
-    tools: toolDeclarations(),
+    tools: [...toolDeclarations(), ...talkTools(...ASSIST_TALK)],
   };
 }
 
@@ -86,24 +94,27 @@ const nothingUsable = (style: CustomStyleKind | undefined) =>
     : `${OWN_STYLE_TOOL} was not called with kind "${style}"`;
 
 function judgeAnswer({ site, style }: AssistOptions, parts: readonly Part[]): Judgement<Verdict> {
-  const asked = toolCalls(parts);
+  const offered = style === undefined ? ASSIST_TALK : STYLE_TALK;
+  const { calls: asked, mayChange, talk, problems } = splitTalk(toolCalls(parts), offered);
   if (asked.some((call) => !findTool(call.name))) {
     return { value: { error: 'ai.tool_unknown' }, problems: [] };
   }
-  const calls = wantedCalls(asked, style);
+  const calls = mayChange ? wantedCalls(asked, style) : [];
   const reply = replyOf(parts);
-  if (calls.length === 0 && (style !== undefined || reply === null)) {
-    return { problems: [nothingUsable(style)] };
+  if (calls.length === 0 && talk === null && (style !== undefined || reply === null)) {
+    return { problems: problems.length > 0 ? problems : [nothingUsable(style)] };
   }
   const answer = {
     calls: calls.slice(0, MAX_TOOL_CALLS),
     reply,
     limited: calls.length > MAX_TOOL_CALLS,
+    talk,
   };
   if (JSON.stringify(answer).length > ANSWER_MAX_CHARS) {
     return { problems: ['the answer was too long'] };
   }
-  return { value: { answer }, problems: answer.calls.flatMap((call) => callProblems(site, call)) };
+  const refused = answer.calls.flatMap((call) => callProblems(site, call));
+  return { value: { answer }, problems: [...problems, ...refused] };
 }
 
 export async function assist(options: AssistOptions): Promise<AssistResult> {

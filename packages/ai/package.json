@@ -9,7 +9,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --reporter=dot"
+    "test": "vitest run --reporter=dot",
+    "eval": "vitest run --config eval/vitest.config.ts"
   },
   "dependencies": {
     "@marea/http": "workspace:*",

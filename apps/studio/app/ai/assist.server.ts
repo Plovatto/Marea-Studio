@@ -1,8 +1,9 @@
 import { assist, assistAnswerSchema, messageSchema, type AssistAnswer } from '@marea/ai';
 import { CUSTOM_STYLE_KINDS, LIMITS, type CustomStyleKind } from '@marea/schema';
 import { completePageRun, requestIdSchema, revSchema, type Context, type PageRun } from '@marea/db';
-import type { ErrorCode } from '@marea/i18n';
+import type { ErrorCode, Locale } from '@marea/i18n';
 import { z } from 'zod';
+import { resolveLocale } from '../i18n/locale.server.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
 import { creditUsage } from './credits.server.ts';
@@ -44,11 +45,11 @@ async function withUsage(response: Response, context: Context) {
   return refuse(response.status, error, { ...params, ...usage });
 }
 
-type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style'>;
+type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style'> & { locale: Locale };
 
-async function ask(draft: OwnedDraft, { message, style }: Asked, key: GeminiKey) {
+async function ask(draft: OwnedDraft, asked: Asked, key: GeminiKey) {
   try {
-    return await assist({ site: draft.site, message, style, ...modelAccess(key) });
+    return await assist({ site: draft.site, ...asked, ...modelAccess(key) });
   } catch {
     console.error('assistant request failed');
     return { ok: false, error: 'error.unexpected' } as const;
@@ -83,7 +84,11 @@ export async function assistFromRequest(
     siteId,
     done: replay,
     refusal: (draft) => refusalFor(draft, data.rev, data.style),
-    execute: (run, draft, key) => answerAndStore(run, draft, data, key),
+    execute: async (run, draft, key) => {
+      const { message, style } = data;
+      const locale = await resolveLocale(request, { id: userId });
+      return answerAndStore(run, draft, { message, style, locale }, key);
+    },
   });
   return withUsage(response, contextFor(userId));
 }

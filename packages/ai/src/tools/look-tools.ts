@@ -12,6 +12,7 @@ import {
 } from '@marea/schema';
 import { z } from 'zod';
 import { defineTool, REJECTED, withSection } from './define.ts';
+import { legibleLook } from './legible.ts';
 
 const PARTS = [...new Set(Object.values(ANIMATION_PARTS).flat())];
 
@@ -75,7 +76,7 @@ export const createCustomStyle = defineTool({
   apply: (site, { kind, style, preset, sectionId }, ctx) => {
     if (preset) return savePreset(site, preset, ctx.newId(), sectionId);
     if (kind === 'backgrounds' || !style) return REJECTED;
-    const created = { ...style, id: ctx.newId() };
+    const created = { ...legibleLook(style), id: ctx.newId() };
     return {
       candidate: {
         ...site,

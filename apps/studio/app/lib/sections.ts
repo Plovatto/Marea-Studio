@@ -1,4 +1,4 @@
-import { createTranslator, templates, type Locale } from '@marea/i18n';
+import { createTranslator, SECTION_NAME_KEYS, templates, type Locale } from '@marea/i18n';
 import { presetAnimation, sectionSchema, type Site } from '@marea/schema';
 
 export type Section = Site['sections'][number];
@@ -25,26 +25,6 @@ export const SECTION_TYPES = [
   'before_after',
   'countdown',
 ] as const satisfies readonly SectionType[];
-
-export const SECTION_NAME_KEYS = {
-  hero: 'heroName',
-  benefits: 'benefitsName',
-  how_it_works: 'stepsName',
-  pricing: 'plansName',
-  faq: 'faqName',
-  testimonials: 'testimonialsName',
-  map: 'mapName',
-  cta: 'ctaName',
-  tilt_cards: 'tiltName',
-  card_stack: 'stackName',
-  card_fan: 'fanName',
-  carousel: 'carouselName',
-  scratch_card: 'scratchName',
-  prize_wheel: 'wheelName',
-  gravity_tags: 'tagsName',
-  before_after: 'compareName',
-  countdown: 'countdownName',
-} as const satisfies Record<SectionType, string>;
 
 const t = createTranslator(templates);
 

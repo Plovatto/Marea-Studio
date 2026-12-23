@@ -1,10 +1,22 @@
-import type { Site } from '@marea/schema';
+import {
+  closestColor,
+  contrast,
+  gradientEnd,
+  gradientStops,
+  luminance,
+  mix,
+  readable,
+  remember,
+  TEXT_CONTRAST,
+  type Site,
+} from '@marea/schema';
 import { effectPaint, type Pattern } from './effects.ts';
+
+export { contrast, gradientEnd, luminance, mix, readable };
 
 type Background = Site['sections'][number]['background'];
 export type Mare = Extract<Background, { type: 'mare' }>;
 
-const TEXT_CONTRAST = 4.5;
 const WHITE = '#FFFFFF';
 const BLACK = '#000000';
 const LIGHT_TEXT = '#F4F2EE';
@@ -12,47 +24,6 @@ const PAINTED_LIGHT_TEXT = '#F7F5F2';
 const DARK_TEXT = '#16151A';
 const ON_DARK = '#0B0B10';
 const NEARLY_WHITE = 0.93;
-const BLEND_STEPS = 100;
-const GRADIENT_SAMPLES = [0.25, 0.5, 0.75, 1];
-
-const channels = (hex: string) =>
-  [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
-
-export function luminance(hex: string) {
-  const [red = 0, green = 0, blue = 0] = channels(hex).map((value) => {
-    const channel = value / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-export function contrast(first: string, second: string) {
-  const [low = 0, high = 0] = [luminance(first), luminance(second)].sort((a, b) => a - b);
-  return (high + 0.05) / (low + 0.05);
-}
-
-export function mix(from: string, to: string, weight: number) {
-  const target = channels(to);
-  const blended = channels(from).map((value, index) =>
-    Math.round(value + ((target[index] ?? 0) - value) * weight)
-      .toString(16)
-      .padStart(2, '0'),
-  );
-  return `#${blended.join('')}`.toUpperCase();
-}
-
-function closest(color: string, passes: (candidate: string) => boolean) {
-  for (let step = 0; step <= BLEND_STEPS; step += 1) {
-    for (const end of [WHITE, BLACK]) {
-      const candidate = mix(color, end, step / BLEND_STEPS);
-      if (passes(candidate)) return candidate;
-    }
-  }
-  return undefined;
-}
-
-const worst = (color: string, against: readonly string[]) =>
-  Math.min(...against.map((background) => contrast(color, background)));
 
 export const prefersLight = (background: string) =>
   contrast(WHITE, background) > contrast(BLACK, background);
@@ -64,26 +35,6 @@ export const keepsText = (
   [palette.fg, palette.muted, palette.accentText].every(
     (text) => contrast(text, background) >= TEXT_CONTRAST,
   );
-
-const KEPT = 256;
-
-function remember<Value>(cache: Map<string, Value>, key: string, make: () => Value) {
-  const known = cache.get(key);
-  if (known !== undefined) return known;
-  const value = make();
-  if (cache.size >= KEPT) cache.clear();
-  cache.set(key, value);
-  return value;
-}
-
-const readables = new Map<string, string>();
-
-export const readable = (color: string, against: readonly string[]) =>
-  remember(readables, `${color}|${against.join()}`, () => {
-    const found = closest(color, (candidate) => worst(candidate, against) >= TEXT_CONTRAST);
-    if (found) return found;
-    return worst(WHITE, against) > worst(BLACK, against) ? WHITE : BLACK;
-  });
 
 export function keptInk(
   ink: string,
@@ -102,19 +53,13 @@ export function keptInk(
     );
   const opacity = steps.find((step) => passes(ink, step));
   if (opacity !== undefined) return { ink, opacity };
-  const darker = closest(ink, (candidate) => passes(candidate, 100));
+  const darker = closestColor(ink, (candidate) => passes(candidate, 100));
   return darker ? { ink: darker, opacity: 100 } : undefined;
 }
 
 export function onColor(background: string) {
   const preferred = contrast(WHITE, background) > contrast(ON_DARK, background) ? WHITE : ON_DARK;
   return readable(preferred, [background]);
-}
-
-export function gradientEnd(from: string, to: string, text: string) {
-  const passes = (end: string) =>
-    GRADIENT_SAMPLES.every((at) => contrast(text, mix(from, end, at)) >= TEXT_CONTRAST);
-  return closest(to, passes) ?? from;
 }
 
 interface PaletteSource {
@@ -193,7 +138,7 @@ function paint({ stops, background, dark, accent, textOver }: Paint) {
 }
 
 function paintedPalette(from: string, to: string, background: string, accent: string) {
-  const stops = [from, ...GRADIENT_SAMPLES.map((at) => mix(from, to, at))] as const;
+  const stops = gradientStops(from, to);
   return paint({ stops, background, dark: prefersLight(from), accent, textOver: [from] });
 }
 

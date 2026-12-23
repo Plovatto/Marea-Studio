@@ -60,6 +60,28 @@ describe('editor assistant', () => {
     expect(await draftRev(id)).toBe(1);
   });
 
+  it('answers a question about the editor without any change, and replays it', async () => {
+    const { cookie, id } = await owner();
+    const talk = { answer: 'No topo da tela.', steps: ['Clique em "Publicar"'] };
+    const parts = [CALL, { name: 'answer_help', args: talk }].map((functionCall) => ({
+      functionCall,
+    }));
+    outside.geminiReply = { candidates: [{ content: { parts } }] };
+
+    await withPlatformKey(async () => {
+      for (const response of [await ask(cookie, id), await ask(cookie, id)]) {
+        expect(await response.json()).toMatchObject({
+          calls: [],
+          talk: { kind: 'answer_help', ...talk },
+          usage: { used: 1 },
+        });
+      }
+    });
+
+    expect(outside.geminiKeys).toHaveLength(1);
+    expect(await draftRev(id)).toBe(1);
+  });
+
   it('replays a repeated request without a second model call or charge', async () => {
     const { cookie, id } = await owner();
     outside.geminiReply = GOOD;
@@ -229,7 +251,13 @@ describe('editor assistant', () => {
 
     await assertCpuBudget(async () => {
       const fake = createFakeCaller({ 'gemini-3.5-flash-lite': [callTools(CALL)] });
-      const result = await assist({ site, message: MESSAGE, call: fake.call, store });
+      const result = await assist({
+        site,
+        message: MESSAGE,
+        locale: 'pt-BR',
+        call: fake.call,
+        store,
+      });
       expect(result.ok).toBe(true);
     });
   });

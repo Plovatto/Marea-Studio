@@ -4,6 +4,7 @@ import type { Site } from '@marea/schema';
 import { Button, TextArea } from '@marea/ui';
 import { useEffect, useRef } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
+import { TalkMessage } from './talk-message.tsx';
 import type { Assistant } from './use-assistant.ts';
 
 const t = createTranslator(assistant);
@@ -85,6 +86,14 @@ export function AssistantPanel({
       {ai.notes.map((note) => (
         <p key={note}>{note}</p>
       ))}
+      <TalkMessage
+        locale={locale}
+        talk={ai.talk}
+        onPick={(option) => {
+          ai.pick(option);
+          input.current?.focus();
+        }}
+      />
       {ai.reply ? <p className="rounded-lg bg-s3 p-2.5 wrap-anywhere">{ai.reply}</p> : null}
       {ai.steps.length > 0 ? (
         <ol aria-label={t(locale, 'stepsLabel')} className="grid gap-1">

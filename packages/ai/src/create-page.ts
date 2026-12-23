@@ -8,6 +8,8 @@ import { pageForModel } from './prompts/build.ts';
 import { pageSystem } from './prompts/page.ts';
 import { askWithRepair, type Judgement } from './repair.ts';
 import type { ExhaustionStore } from './store.ts';
+import { talkTools } from './talk/read.ts';
+import { TALK_TOOLS, type PageBrief, type TalkTool } from './talk/schemas.ts';
 import { callProblems, issueHints } from './tools/hints.ts';
 import { findTool, toolDeclarations } from './tools/registry.ts';
 import { PAGE_TOOL_CALLS } from './tools/run.ts';
@@ -23,9 +25,21 @@ export const PAGE_RUN_LEASE_MS =
 
 export const descriptionSchema = paragraphSchema(DESCRIPTION_MIN, DESCRIPTION_MAX);
 
-export type PageError = Extract<ChainResult, { ok: false }>['error'] | 'ai.answer_invalid';
+const PAGE_TALK: readonly TalkTool[] = ['plan_page', 'stop_page'];
 
-export type PageResult = { ok: true; site: Site; model: string } | { ok: false; error: PageError };
+const STOP_ERRORS = {
+  unclear: 'ai.description_unclear',
+  unsupported: 'ai.request_unsupported',
+} as const;
+
+type StopError = (typeof STOP_ERRORS)[keyof typeof STOP_ERRORS];
+
+export type PageError =
+  Extract<ChainResult, { ok: false }>['error'] | 'ai.answer_invalid' | StopError;
+
+export type PageResult =
+  | { ok: true; site: Site; brief: PageBrief | null; model: string }
+  | { ok: false; error: PageError };
 
 export interface PageOptions {
   base: Site;
@@ -49,7 +63,7 @@ function pageRequest(base: Site, description: string): ModelRequest {
         ],
       },
     ],
-    tools: toolDeclarations(),
+    tools: [...toolDeclarations(), ...talkTools(...PAGE_TALK)],
   };
 }
 
@@ -78,8 +92,28 @@ function checkWhole(candidate: unknown, siteId: string): Judgement<Site> {
     : { problems: ['page: the result is too large'] };
 }
 
-function judgePage({ base, ctx }: PageOptions, parts: readonly Part[]): Judgement<Site> {
-  const calls = toolCalls(parts);
+type Verdict = { site: Site; brief: PageBrief | null } | { error: StopError };
+
+const argsOf = (calls: readonly ToolCall[], name: string) =>
+  calls.find((call) => call.name === name)?.args;
+
+function stopOf(asked: readonly ToolCall[]): StopError | undefined {
+  const stop = TALK_TOOLS.stop_page.args.safeParse(argsOf(asked, 'stop_page'));
+  return stop.success ? STOP_ERRORS[stop.data.reason] : undefined;
+}
+
+function judgePage(options: PageOptions, parts: readonly Part[]): Judgement<Verdict> {
+  const asked = toolCalls(parts);
+  const calls = asked.filter((call) => !PAGE_TALK.some((name) => name === call.name));
+  const error = calls.length === 0 ? stopOf(asked) : undefined;
+  if (error !== undefined) return { value: { error }, problems: [] };
+  const { value: site, problems } = judgeCalls(options, calls);
+  if (site === undefined) return { problems };
+  const brief = TALK_TOOLS.plan_page.args.safeParse(argsOf(asked, 'plan_page')).data ?? null;
+  return { value: { site, brief }, problems };
+}
+
+function judgeCalls({ base, ctx }: PageOptions, calls: readonly ToolCall[]): Judgement<Site> {
   if (calls.some((call) => !findTool(call.name))) return { problems: [] };
   if (calls.length === 0) return { problems: ['no tool was called'] };
   if (calls.length > PAGE_TOOL_CALLS) {
@@ -100,5 +134,8 @@ export async function createPage(options: PageOptions): Promise<PageResult> {
     pageRequest(options.base, description.data),
     (parts) => judgePage(options, parts),
   );
-  return answer.ok ? { ok: true, site: answer.value, model: answer.model } : answer;
+  if (!answer.ok) return answer;
+  return 'error' in answer.value
+    ? { ok: false, error: answer.value.error }
+    : { ok: true, ...answer.value, model: answer.model };
 }

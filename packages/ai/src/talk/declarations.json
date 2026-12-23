@@ -1,0 +1,238 @@
+[
+  {
+    "name": "answer_help",
+    "description": "Answer a question about how to use Marea Studio. Changes nothing. answer: one or two sentences. steps: the clicks in order, one per entry, without numbers, or an empty list.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "steps": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        }
+      },
+      "required": [
+        "answer",
+        "steps"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ask_clarification",
+    "description": "Ask the owner one short question before changing anything, with 2 to 4 short answers to pick from.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "options": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      },
+      "required": [
+        "question",
+        "options"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "cannot_do",
+    "description": "Say plainly that a request, or a part of it, cannot be done, why, and the nearest thing that can.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "custom_code",
+            "not_available",
+            "by_hand",
+            "whole_page"
+          ]
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "reason",
+        "explanation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "stop_page",
+    "description": "Stop without building the page: unclear when the description does not say what the business or project is, unsupported when it does not ask for a page about one.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "unclear",
+            "unsupported"
+          ]
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "plan_page",
+    "description": "Write down what the description asks for, before building. offer, audience, tone and mood: a few words. mustHave and mustAvoid: only what the owner said. sections: the visible sections in order.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "trade": {
+          "type": "string",
+          "enum": [
+            "services",
+            "restaurant",
+            "store",
+            "portfolio",
+            "health",
+            "classes",
+            "event",
+            "nonprofit",
+            "software",
+            "other"
+          ]
+        },
+        "offer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "tone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "pt-BR",
+            "en",
+            "es",
+            "fr",
+            "de",
+            "it",
+            "nl",
+            "pl",
+            "tr",
+            "ja",
+            "ko",
+            "zh-Hans"
+          ]
+        },
+        "mood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mustHave": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "mustAvoid": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "apps": {
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "plans",
+              "location",
+              "translation",
+              "whatsapp"
+            ]
+          }
+        },
+        "sections": {
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "hero",
+              "benefits",
+              "how_it_works",
+              "pricing",
+              "faq",
+              "testimonials",
+              "map",
+              "cta",
+              "tilt_cards",
+              "card_stack",
+              "card_fan",
+              "carousel",
+              "scratch_card",
+              "prize_wheel",
+              "gravity_tags",
+              "before_after",
+              "countdown"
+            ]
+          }
+        }
+      },
+      "required": [
+        "trade",
+        "offer",
+        "audience",
+        "tone",
+        "language",
+        "mood",
+        "mustHave",
+        "mustAvoid",
+        "apps",
+        "sections"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

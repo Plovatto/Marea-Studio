@@ -1,3 +1,4 @@
+import type { Talk } from '@marea/ai/browser';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Assist } from './assist.ts';
@@ -6,7 +7,7 @@ import { open, site } from './render-editor.tsx';
 const WAIT = { timeout: 4000 };
 const HERO = site.sections[0]?.id ?? '';
 
-const answer = (titles: string[], reply: string | null = null) => ({
+const answer = (titles: string[], reply: string | null = null, talk: Talk | null = null) => ({
   type: 'ok' as const,
   status: 200,
   body: {
@@ -16,6 +17,7 @@ const answer = (titles: string[], reply: string | null = null) => ({
     })),
     reply,
     limited: false,
+    talk,
     usage: { used: 19, quota: 30 },
   },
 });
@@ -200,6 +202,87 @@ describe('editor assistant', () => {
     expect(announcement()).not.toBe(before);
     expect(announcement()).toContain('Pedindo à IA');
     expect(assist).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the steps of a help answer and leaves the page as it is', async () => {
+    const talk: Talk = {
+      kind: 'answer_help',
+      answer: 'Fica no topo da tela.',
+      steps: ['Clique em "Publicar"', 'Copie o endereço'],
+    };
+    await ask(() => Promise.resolve(answer([], null, talk)));
+
+    await announced('A página não mudou. Fica no topo da tela. Clique em "Publicar"');
+    expect(leftPanel().getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Desfazer tudo' })).toBeNull();
+    expect(button('Desfazer').disabled).toBe(true);
+  });
+
+  it('shows markup from the model as plain text', async () => {
+    const talk: Talk = { kind: 'answer_help', answer: 'a <img src=x> b', steps: [] };
+    await ask(() => Promise.resolve(answer([], null, talk)));
+
+    expect(await screen.findByText('a <img src=x> b', { selector: 'p' }, WAIT)).toBeTruthy();
+  });
+
+  it('sends the picked answer together with the first request', async () => {
+    const talk: Talk = {
+      kind: 'ask_clarification',
+      question: 'O que tirar?',
+      options: ['A seção', 'Só os valores'],
+    };
+    const assist = vi
+      .fn<Assist>()
+      .mockResolvedValueOnce(answer([], null, talk))
+      .mockResolvedValueOnce(answer(['Primeiro']));
+    const user = await ask(assist);
+    await announced('O que tirar?');
+    const options = within(screen.getByRole('group', { name: 'Escolha uma resposta' }));
+
+    await user.click(options.getByRole('button', { name: 'Só os valores' }));
+
+    await announced('Mudanças aplicadas: 1');
+    expect(assist.mock.calls[1]?.[0].message).toBe('Mude o título O que tirar? Só os valores');
+    expect(assist.mock.calls[1]?.[0].requestId).not.toBe(assist.mock.calls[0]?.[0].requestId);
+    expect(screen.queryByRole('group', { name: 'Escolha uma resposta' })).toBeNull();
+  });
+
+  it('keeps a long request inside the limit when an answer is picked', async () => {
+    const talk: Talk = { kind: 'ask_clarification', question: 'Qual?', options: ['Um', 'Dois'] };
+    const assist = vi.fn<Assist>().mockResolvedValue(answer([], null, talk));
+    const user = open({ assist });
+    await user.click(screen.getByRole('tab', { name: 'Assistente' }));
+    await user.click(screen.getByLabelText('O que você quer mudar?'));
+    await user.paste('a'.repeat(500));
+    await user.click(button('Enviar'));
+
+    await user.click(await screen.findByRole('button', { name: 'Dois' }, WAIT));
+
+    await called(assist, 2);
+    const sent = assist.mock.calls[1]?.[0].message ?? '';
+    expect(sent).toHaveLength(500);
+    expect(sent.endsWith('a Qual? Dois')).toBe(true);
+  });
+
+  it('says why a request cannot be done', async () => {
+    const talk: Talk = {
+      kind: 'cannot_do',
+      reason: 'custom_code',
+      explanation: 'O mais perto é o app de WhatsApp.',
+    };
+    await ask(() => Promise.resolve(answer([], null, talk)));
+
+    await announced('Não dá para fazer este pedido por aqui');
+    expect(screen.getByText(/não aceita códigos/)).toBeTruthy();
+    expect(screen.getByText('O mais perto é o app de WhatsApp.')).toBeTruthy();
+  });
+
+  it('counts the changes when only a part cannot be done', async () => {
+    const talk: Talk = { kind: 'cannot_do', reason: 'by_hand', explanation: 'A foto é à mão.' };
+    await ask(() => Promise.resolve(answer(['Primeiro'], null, talk)));
+
+    await announced('Mudanças aplicadas: 1. A foto é à mão.');
+    expect(canvas().getByText('Primeiro')).toBeTruthy();
   });
 
   it('updates the credit meter from a refusal', async () => {

@@ -25,7 +25,7 @@ function fake(answer: Awaited<ReturnType<ModelCaller>>) {
 }
 
 const ask = (call: ModelCaller, message = 'Change the title') =>
-  assist({ site, message, call, store: ownKeyStore });
+  assist({ site, message, locale: 'pt-BR', call, store: ownKeyStore });
 
 describe('assist', () => {
   it('sends the page and the request and returns the tool calls', async () => {
@@ -89,6 +89,7 @@ describe('assist', () => {
     await assist({
       site: planted,
       message: `Change${hidden} the title`,
+      locale: 'pt-BR',
       call: model.call,
       store: ownKeyStore,
     });
@@ -147,14 +148,24 @@ describe('assist for an own style', () => {
     args: { kind, style: { name: 'Neon' } },
   });
   const askFor = (call: ModelCaller) =>
-    assist({ site, message: 'Neon rosa', style: 'buttons', call, store: ownKeyStore });
+    assist({
+      site,
+      message: 'Neon rosa',
+      locale: 'pt-BR',
+      style: 'buttons',
+      call,
+      store: ownKeyStore,
+    });
 
-  it('offers only the creation tool and names the kind', async () => {
+  it('offers only the creation tool and the way to say no, and names the kind', async () => {
     const model = fake(callTools(make('buttons')));
 
     await askFor(model.call);
 
-    expect(model.requests[0]?.tools.map((tool) => tool.name)).toEqual(['create_custom_style']);
+    expect(model.requests[0]?.tools.map((tool) => tool.name)).toEqual([
+      'create_custom_style',
+      'cannot_do',
+    ]);
     expect(model.requests[0]?.system).toContain('with kind "buttons"');
   });
 
@@ -201,6 +212,7 @@ describe('assist for an own background', () => {
     const result = await assist({
       site,
       message: 'Areia clara',
+      locale: 'pt-BR',
       style: 'backgrounds',
       call: model.call,
       store: ownKeyStore,
