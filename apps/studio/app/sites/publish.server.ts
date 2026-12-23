@@ -109,7 +109,12 @@ async function publish(context: Context, siteId: string, rev: number) {
   }
   return Response.json(
     step.languages
-      ? { published: true, rev: step.rev, languages: step.languages }
+      ? {
+          published: true,
+          rev: step.rev,
+          languages: step.languages,
+          translations: step.site.translations,
+        }
       : { published: true },
   );
 }

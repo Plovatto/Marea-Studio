@@ -130,6 +130,101 @@ describe('autosave', () => {
     expect(statuses.at(-1)).toBe(type);
     expect(autosave.dirty()).toBe(true);
   });
+
+  it('holds the timer save while a publish runs and sends it afterwards', async () => {
+    const { autosave, send } = setup();
+    const release = autosave.hold();
+
+    autosave.changed(changed);
+    await wait(DEBOUNCE_MS * 2);
+
+    expect(send).not.toHaveBeenCalled();
+    release();
+    release();
+    await wait(1);
+
+    expect(send.mock.calls).toEqual([[changed, 1]]);
+  });
+
+  it('makes a settle wait for the hold to end, then saves the pending edit', async () => {
+    const { autosave, send } = setup();
+    const release = autosave.hold();
+    autosave.changed(changed);
+
+    const settled = autosave.settle();
+    await wait(DEBOUNCE_MS * 2);
+    expect(send).not.toHaveBeenCalled();
+    release();
+
+    await expect(settled).resolves.toBe(2);
+    expect(send.mock.calls).toEqual([[changed, 1]]);
+  });
+
+  it('lets the holder save before it holds', async () => {
+    const { autosave, send } = setup();
+    autosave.changed(changed);
+
+    await expect(autosave.settle()).resolves.toBe(2);
+    const release = autosave.hold();
+
+    expect(send.mock.calls).toEqual([[changed, 1]]);
+    release();
+  });
+
+  it('keeps the save held until every hold is released', async () => {
+    const { autosave, send } = setup();
+    const first = autosave.hold();
+    const second = autosave.hold();
+
+    autosave.changed(changed);
+    first();
+    await wait(DEBOUNCE_MS * 2);
+    expect(send).not.toHaveBeenCalled();
+    second();
+    await wait(1);
+
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  describe('adopting what a publish stored', () => {
+    const withMeta = (current: typeof site, title: string) => ({
+      ...current,
+      meta: { ...current.meta, title },
+    });
+    const apply = (current: typeof site) => withMeta(current, 'adopted');
+
+    it('takes the new rev and counts the adopted site as saved', async () => {
+      const { autosave, send, statuses } = setup();
+      await autosave.settle();
+
+      const latest = autosave.adopt(5, apply);
+      autosave.changed(latest);
+      await wait();
+
+      expect(send).not.toHaveBeenCalled();
+      expect(autosave.dirty()).toBe(false);
+      expect(statuses.at(-1)).toBe('saved');
+      await expect(autosave.settle()).resolves.toBe(5);
+    });
+
+    it('keeps an unfinished edit unsaved and sends it with the new rev and the adopted data', async () => {
+      const { autosave, send } = setup();
+      autosave.changed(changed);
+      await wait();
+      autosave.changed(again);
+      const release = autosave.hold();
+
+      const latest = autosave.adopt(5, apply);
+      autosave.changed(latest);
+      release();
+      await wait();
+
+      expect(latest.meta.title).toBe('adopted');
+      expect(latest.sections).toBe(again.sections);
+      expect(autosave.dirty()).toBe(false);
+      expect(send.mock.calls.at(-1)).toEqual([latest, 5]);
+    });
+  });
 });
 
 describe('draft request', () => {

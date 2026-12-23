@@ -1,9 +1,17 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import { fontsMissingGlyphs, hasVisibleSection, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { DeleteSiteButton } from './delete-site-button.tsx';
-import type { DeleteSite, Publication, Publish, PublishResult, Unpublish } from './publish.ts';
+import type {
+  DeleteSite,
+  Publication,
+  Publish,
+  PublishResult,
+  Translated,
+  Unpublish,
+} from './publish.ts';
+import { PublishEstimate } from './publish-estimate.tsx';
 import { UnpublishButton } from './unpublish-button.tsx';
 
 const t = createTranslator(studio);
@@ -31,11 +39,19 @@ export interface PublishControlsProps {
   onDeleted: () => void;
   settle: () => Promise<number | undefined>;
   latest: () => Site;
+  hold: () => () => void;
+  onPublished: (translated: Translated, sent: Site) => (site: Site) => Site;
+  onBusy: (busy: boolean) => void;
+  runRef: RefObject<(() => void) | null>;
 }
+
+const unchanged = (site: Site) => site;
+
+const nothing = () => undefined;
 
 export function PublishControls(props: Readonly<PublishControlsProps>) {
   const { locale, name, site, address, publication, publish, unpublish, settle, latest } = props;
-  const { deleteSite, onDeleted } = props;
+  const { deleteSite, onDeleted, hold, onPublished, onBusy, runRef } = props;
   const reasonId = useId();
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -55,18 +71,33 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
   const blocker = blockerOf(site);
 
   const run = async () => {
+    if (busy) return;
     setBusy(true);
+    onBusy(true);
     setFailure(undefined);
     setOffline(false);
-    const rev = await settle();
-    if (rev !== undefined) {
-      const sent = latest();
-      const result = await publish(rev);
-      if (result.type === 'published') setLive({ ever: true, site: sent });
-      else setFailure(result);
+    let release: () => void = nothing;
+    try {
+      const rev = await settle();
+      if (rev !== undefined) {
+        release = hold();
+        const sent = latest();
+        const result = await publish(rev);
+        if (result.type === 'published') {
+          const adopt = result.translated ? onPublished(result.translated, sent) : unchanged;
+          setLive({ ever: true, site: adopt(sent) });
+        } else setFailure(result);
+      }
+    } finally {
+      release();
+      setBusy(false);
+      onBusy(false);
     }
-    setBusy(false);
   };
+
+  useEffect(() => {
+    runRef.current = () => void run();
+  });
 
   const takeDown = async () => {
     setBusy(true);
@@ -105,6 +136,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
         {deleted ? t(locale, 'deletedNotice') : null}
         {offline && !deleted ? t(locale, 'unpublishedNotice') : null}
       </p>
+      <PublishEstimate locale={locale} site={site} />
       {blocker ? (
         <p id={reasonId}>{translateError(locale, blocker)}</p>
       ) : (

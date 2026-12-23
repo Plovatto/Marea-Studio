@@ -15,6 +15,7 @@ import {
   sourceHashOf,
   syncEntries,
   translationBytes,
+  translationTextRule,
   type Entries,
   type SourceField,
 } from '../src/index.ts';
@@ -326,6 +327,20 @@ describe('model answer', () => {
     expect(acceptAnswer(long, JSON.stringify({ p: 'a'.repeat(limit + 1) }), [])?.rejected).toEqual([
       'p',
     ]);
+  });
+});
+
+describe('text maximum per kind', () => {
+  it('allows a line up to the text maximum and a paragraph up to the translation maximum', () => {
+    const line = [field('l', 'Titulo', 'line')];
+    const ask = (text: string) => acceptAnswer(line, JSON.stringify({ l: text }), [])?.rejected;
+
+    expect(ask('a'.repeat(LIMITS.text))).toEqual([]);
+    expect(ask('a'.repeat(LIMITS.text + 1))).toEqual(['l']);
+    expect(
+      translationTextRule('paragraph').safeParse('a'.repeat(LIMITS.translationText)).success,
+    ).toBe(true);
+    expect(translationTextRule('line').safeParse('a\nb').success).toBe(false);
   });
 });
 

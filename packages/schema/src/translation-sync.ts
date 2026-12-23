@@ -13,6 +13,9 @@ export type Entries = Record<string, TranslationEntry>;
 
 const COUNTED: readonly TranslationStatus[] = ['translated', 'manual', 'reviewed'];
 
+export const entryCounts = (entry: TranslationEntry | undefined, text: string) =>
+  entry?.sourceHash === sourceHashOf(text) && COUNTED.includes(entry.status);
+
 export interface TranslationPlan {
   send: SourceField[];
   stale: string[];
@@ -60,10 +63,7 @@ export function syncEntries(
 }
 
 export function progressOf(fields: readonly SourceField[], entries: Entries = {}) {
-  const done = fields.filter((field) => {
-    const entry = entries[field.id];
-    return entry?.sourceHash === sourceHashOf(field.text) && COUNTED.includes(entry.status);
-  }).length;
+  const done = fields.filter((field) => entryCounts(entries[field.id], field.text)).length;
   return { done, total: fields.length, complete: done === fields.length };
 }
 
@@ -78,11 +78,11 @@ function unfence(raw: string) {
 
 const answerSchema = z.record(z.string(), z.unknown());
 
-const textRule = (kind: SourceField['kind']) =>
-  kind === 'line' ? line(1, LIMITS.translationText) : paragraph(1, LIMITS.translationText);
+export const translationTextRule = (kind: SourceField['kind']) =>
+  kind === 'line' ? line(1, LIMITS.text) : paragraph(1, LIMITS.translationText);
 
 function validText(field: SourceField, value: unknown, terms: readonly string[]) {
-  const parsed = textRule(field.kind).safeParse(value);
+  const parsed = translationTextRule(field.kind).safeParse(value);
   if (!parsed.success) return undefined;
   const text = parsed.data;
   const kept = protectedTokens(field.text, terms).every((token) => text.includes(token));

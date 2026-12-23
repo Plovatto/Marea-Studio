@@ -26,10 +26,14 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let retry = FIRST_RETRY_MS;
   let stopped = false;
+  let holds = 0;
+  const waiting: (() => void)[] = [];
 
   const schedule = (delay: number) => {
     clearTimeout(timer);
-    timer = setTimeout(() => void flush(), delay);
+    timer = setTimeout(() => {
+      if (holds === 0) void flush();
+    }, delay);
   };
 
   function changed(next: Site) {
@@ -73,7 +77,15 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
     retry = Math.min(retry * 2, MAX_RETRY_MS);
   }
 
+  const whenFree = () =>
+    holds === 0
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          waiting.push(resolve);
+        });
+
   async function settle() {
+    await whenFree();
     while (!stopped && (pending || latest !== saved)) {
       clearTimeout(timer);
       await flush();
@@ -82,13 +94,37 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
     return stopped ? undefined : savedRev;
   }
 
+  function hold() {
+    holds += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      holds -= 1;
+      if (holds > 0) return;
+      for (const resume of waiting.splice(0)) resume();
+      if (!stopped && !pending && latest !== saved) schedule(0);
+    };
+  }
+
+  function adopt(nextRev: number, apply: (site: Site) => Site) {
+    const clean = latest === saved;
+    savedRev = nextRev;
+    saved = apply(saved);
+    latest = clean ? saved : apply(latest);
+    return latest;
+  }
+
   return {
     changed,
     settle,
+    hold,
+    adopt,
     dirty: () => latest !== saved,
     dispose: () => {
       stopped = true;
       clearTimeout(timer);
+      for (const resume of waiting.splice(0)) resume();
     },
   };
 }

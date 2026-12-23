@@ -1,4 +1,4 @@
-import { sourceHashOf, type SourceField } from '@marea/schema';
+import { LIMITS, sourceHashOf, type SourceField } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import {
   batchRequestId,
@@ -35,7 +35,11 @@ const only = (requests: ModelRequest[]) => {
   return first;
 };
 
-const field = (id: string, text: string): SourceField => ({ id, text, kind: 'line' });
+const field = (id: string, text: string): SourceField => ({
+  id,
+  text,
+  kind: text.length > LIMITS.text ? 'paragraph' : 'line',
+});
 
 const echo = (
   change: (id: string, text: string) => string = (_id, text) =>

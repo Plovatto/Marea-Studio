@@ -20,6 +20,7 @@ export {
   CHARGE_MOVES,
   CHARGE_STATUSES,
   HOSTED_APP_IDS,
+  isHostedApp,
   planFitsApp,
   plansConfig as plansConfigSchema,
   SUBSCRIBER_MOVES,
@@ -42,6 +43,7 @@ export {
   TRANSLATION_STATUSES,
   TRANSLATION_SWITCHERS,
   translationConfig as translationConfigSchema,
+  translations as translationsSchema,
   type LanguageState,
   type LanguageStatus,
   type LanguageStatuses,
@@ -51,16 +53,20 @@ export {
   type TranslationStatus,
 } from './translation.ts';
 export {
+  charsOf,
   collectFields,
   sourceHashOf,
   type SourceField,
   type SourceKind,
 } from './translation-fields.ts';
+export { translatedSite } from './translation-apply.ts';
 export {
   acceptAnswer,
+  entryCounts,
   planTranslation,
   progressOf,
   syncEntries,
+  translationTextRule,
   type BatchVerdict,
   type Entries,
   type TranslationPlan,

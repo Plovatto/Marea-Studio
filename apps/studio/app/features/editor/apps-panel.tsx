@@ -1,11 +1,37 @@
 import { APPS, type PlansSettings } from '@marea/apps-kit';
-import { apps as appsCatalog, createTranslator, type Locale } from '@marea/i18n';
-import { HOSTED_APP_IDS, LIMITS, planFitsApp, type HostedAppId, type Site } from '@marea/schema';
+import {
+  apps as appsCatalog,
+  createTranslator,
+  translation as translationCatalog,
+  type Locale,
+} from '@marea/i18n';
+import {
+  APP_IDS,
+  isHostedApp,
+  LIMITS,
+  planFitsApp,
+  type AppId,
+  type HostedAppId,
+  type Language,
+  type Site,
+} from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
 import { useState } from 'react';
 import { PlansSettingsForm } from './plans-settings.tsx';
+import type { Translated } from './publish.ts';
+import { TranslationPanel, type TranslationActions } from './translation-panel.tsx';
 
 const t = createTranslator(appsCatalog);
+const tTranslation = createTranslator(translationCatalog);
+
+export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
+
+export interface TranslationState {
+  statuses: Translated['languages'] | undefined;
+  publishing: boolean;
+  previewing: Language | null;
+  tools: TranslationTools;
+}
 
 const STEPS = ['1', '2', '3'] as const;
 
@@ -13,9 +39,10 @@ interface AppsPanelProps {
   locale: Locale;
   site: Site;
   siteId: string;
-  onEnable: (app: HostedAppId) => void;
-  onDisable: (app: HostedAppId) => void;
+  onEnable: (app: AppId) => void;
+  onDisable: (app: AppId) => void;
   onPlansChange: (settings: PlansSettings) => void;
+  translation: TranslationState;
 }
 
 interface DetailProps extends AppsPanelProps {
@@ -85,10 +112,38 @@ function AppDetail({
   );
 }
 
-export function AppsPanel(props: Readonly<AppsPanelProps>) {
-  const { locale, site } = props;
-  const [open, setOpen] = useState<HostedAppId | null>(null);
+const cardOf = (locale: Locale, app: AppId) =>
+  isHostedApp(app)
+    ? { name: t(locale, `${app}Name`), summary: t(locale, `${app}Summary`) }
+    : { name: tTranslation(locale, 'name'), summary: tTranslation(locale, 'summary') };
 
+export function AppsPanel(props: Readonly<AppsPanelProps>) {
+  const { locale, site, translation } = props;
+  const [open, setOpen] = useState<AppId | null>(null);
+
+  if (open === 'translation') {
+    return (
+      <TranslationPanel
+        locale={locale}
+        site={site}
+        statuses={translation.statuses}
+        publishing={translation.publishing}
+        previewing={translation.previewing}
+        actions={{
+          ...translation.tools,
+          onEnable: () => {
+            props.onEnable('translation');
+          },
+          onDisable: () => {
+            props.onDisable('translation');
+          },
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
   if (open) {
     return (
       <AppDetail
@@ -102,13 +157,14 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
   }
   return (
     <ul className="grid gap-2 text-sm">
-      {HOSTED_APP_IDS.map((app) => (
+      {APP_IDS.map((app) => (
         <li key={app} className="grid gap-2 rounded-lg border-2 border-ink p-3">
-          <span className="font-semibold">{t(locale, `${app}Name`)}</span>
-          <span className="text-muted">{t(locale, `${app}Summary`)}</span>
+          <span className="font-semibold">{cardOf(locale, app).name}</span>
+          <span className="text-muted">{cardOf(locale, app).summary}</span>
           <span className="flex items-center justify-between gap-2">
             <span>{t(locale, site.apps[app]?.enabled ? 'on' : 'off')}</span>
             <Button
+              aria-label={`${t(locale, 'open')}: ${cardOf(locale, app).name}`}
               onClick={() => {
                 setOpen(app);
               }}
