@@ -68,7 +68,7 @@ function sectionFields(site: Site): SourceField[] {
   });
 }
 
-function appFields(site: Site): SourceField[] {
+function whatsappFields(site: Site): SourceField[] {
   const whatsapp = site.apps.whatsapp;
   if (!whatsapp?.enabled) return [];
   const { label, message } = whatsapp.config;
@@ -77,6 +77,19 @@ function appFields(site: Site): SourceField[] {
     ...fieldOf('apps.whatsapp.config.message', message, 'paragraph', LIMITS.whatsappMessage),
   ];
 }
+
+function locationFields(site: Site): SourceField[] {
+  const location = site.apps.location;
+  if (!location?.enabled) return [];
+  return fieldOf(
+    'apps.location.config.hours',
+    location.config.hours,
+    'paragraph',
+    LIMITS.locationHours,
+  );
+}
+
+const appFields = (site: Site): SourceField[] => [...whatsappFields(site), ...locationFields(site)];
 
 function pageFields(site: Site): SourceField[] {
   const { nav, meta } = site;

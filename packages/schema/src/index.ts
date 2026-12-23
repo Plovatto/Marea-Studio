@@ -74,6 +74,12 @@ export {
   type SwitcherView,
 } from './language-route.ts';
 export {
+  directionsLink,
+  locationConfig as locationConfigSchema,
+  phoneLink,
+  type LocationConfig,
+} from './location.ts';
+export {
   phoneDigits,
   WHATSAPP_POSITIONS,
   whatsappConfig as whatsappConfigSchema,

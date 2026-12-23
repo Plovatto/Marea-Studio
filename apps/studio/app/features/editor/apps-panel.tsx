@@ -1,22 +1,21 @@
-import { APPS, type PlansSettings, type SiteWideConfig } from '@marea/apps-kit';
+import {
+  APPS,
+  type LocationSettings,
+  type PlansSettings,
+  type SiteWideConfig,
+} from '@marea/apps-kit';
 import {
   apps as appsCatalog,
   createTranslator,
+  location as locationCatalog,
   translation as translationCatalog,
   whatsapp as whatsappCatalog,
   type Locale,
 } from '@marea/i18n';
-import {
-  APP_IDS,
-  LIMITS,
-  planFitsApp,
-  type AppId,
-  type HostedAppId,
-  type Language,
-  type Site,
-} from '@marea/schema';
+import { APP_IDS, LIMITS, planFitsApp, type AppId, type Language, type Site } from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
 import { useState } from 'react';
+import { LocationPanel } from './location-panel.tsx';
 import { PlansSettingsForm } from './plans-settings.tsx';
 import type { Translated } from './publish.ts';
 import { TranslationPanel, type TranslationActions } from './translation-panel.tsx';
@@ -25,6 +24,7 @@ import { WhatsappPanel } from './whatsapp-panel.tsx';
 const t = createTranslator(appsCatalog);
 const tTranslation = createTranslator(translationCatalog);
 const tWhatsapp = createTranslator(whatsappCatalog);
+const tLocation = createTranslator(locationCatalog);
 
 export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
 
@@ -44,13 +44,14 @@ interface AppsPanelProps {
   onEnable: (app: AppId) => void;
   onDisable: (app: AppId) => void;
   onPlansChange: (settings: PlansSettings) => void;
+  onLocationChange: (settings: LocationSettings, editing?: string) => void;
   onSiteWideChange: (config: SiteWideConfig, editing?: string) => void;
   onEditDone: () => void;
   translation: TranslationState;
 }
 
 interface DetailProps extends AppsPanelProps {
-  app: HostedAppId;
+  app: 'plans';
   onBack: () => void;
 }
 
@@ -116,14 +117,18 @@ function AppDetail({
   );
 }
 
+type CardTexts = (locale: Locale, key: 'name' | 'summary') => string;
+
+const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
+  translation: tTranslation,
+  whatsapp: tWhatsapp,
+  location: tLocation,
+};
+
 function cardOf(locale: Locale, app: AppId) {
-  if (app === 'translation') {
-    return { name: tTranslation(locale, 'name'), summary: tTranslation(locale, 'summary') };
-  }
-  if (app === 'whatsapp') {
-    return { name: tWhatsapp(locale, 'name'), summary: tWhatsapp(locale, 'summary') };
-  }
-  return { name: t(locale, `${app}Name`), summary: t(locale, `${app}Summary`) };
+  if (app === 'plans') return { name: t(locale, 'plansName'), summary: t(locale, 'plansSummary') };
+  const texts = CARD_TEXTS[app];
+  return { name: texts(locale, 'name'), summary: texts(locale, 'summary') };
 }
 
 export function AppsPanel(props: Readonly<AppsPanelProps>) {
@@ -166,6 +171,27 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
             props.onDisable('whatsapp');
           },
           onConfig: props.onSiteWideChange,
+          onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'location') {
+    return (
+      <LocationPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('location');
+          },
+          onDisable: () => {
+            props.onDisable('location');
+          },
+          onConfig: props.onLocationChange,
           onDone: props.onEditDone,
         }}
         onBack={() => {

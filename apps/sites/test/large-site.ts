@@ -4,7 +4,7 @@ export function largeSite() {
   const answers = Array.from({ length: 20 }, (_, index) => ({
     id: `question${String(index).padStart(4, '0')}`,
     question: 'q'.repeat(160),
-    answer: 'a'.repeat(1000),
+    answer: 'a'.repeat(990),
   }));
   const faq = example.sections.find((section) => section.type === 'faq');
   const free = (section: number) =>

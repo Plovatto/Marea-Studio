@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { id } from './fields.ts';
 import { LIMITS } from './limits.ts';
+import { locationConfig } from './location.ts';
 import type { sectionSchema } from './section.ts';
 import { translationConfig } from './translation.ts';
 import { whatsappConfig } from './whatsapp.ts';
 
-export const HOSTED_APP_IDS = ['plans'] as const;
+export const HOSTED_APP_IDS = ['plans', 'location'] as const;
 
 export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
 
@@ -20,7 +21,7 @@ export type AppId = (typeof APP_IDS)[number];
 export const isSiteWideApp = (app: AppId): app is SiteWideAppId =>
   SITE_WIDE_APP_IDS.some((wide) => wide === app);
 
-export const APP_SECTION_TYPES = { plans: 'pricing' } as const satisfies Record<
+export const APP_SECTION_TYPES = { plans: 'pricing', location: 'map' } as const satisfies Record<
   HostedAppId,
   string
 >;
@@ -63,6 +64,7 @@ const entry = <C extends z.ZodType>(config: C) => z.strictObject({ enabled: z.bo
 
 export const apps = z.strictObject({
   plans: entry(plansConfig).optional(),
+  location: entry(locationConfig).optional(),
   translation: entry(translationConfig).optional(),
   whatsapp: entry(whatsappConfig).optional(),
 });

@@ -3,16 +3,15 @@ import { createTranslator, whatsapp, type Locale } from '@marea/i18n';
 import {
   LIMITS,
   phoneDigits,
-  plainText,
   WHATSAPP_POSITIONS,
   whatsappConfigSchema,
   type Language,
   type Site,
   type WhatsappConfig,
 } from '@marea/schema';
-import { Field, Segmented, TextArea } from '@marea/ui';
-import { useState } from 'react';
+import { Field, Segmented } from '@marea/ui';
 import { AppFrame } from './app-frame.tsx';
+import { DraftText, useDraft } from './draft-text.tsx';
 
 const t = createTranslator(whatsapp);
 
@@ -30,63 +29,6 @@ interface WhatsappActions {
   onDisable: () => void;
   onConfig: (config: WhatsappConfig, editing?: string) => void;
   onDone: () => void;
-}
-
-const TEXT_FIELDS = {
-  label: { max: LIMITS.whatsappLabel, multiline: false },
-  message: { max: LIMITS.whatsappMessage, multiline: true },
-} as const;
-
-function useDraft(value: string) {
-  const [state, setState] = useState<{ draft: string | null; seen: string }>({
-    draft: null,
-    seen: value,
-  });
-  if (state.seen !== value) setState({ draft: null, seen: value });
-  const draft = state.seen === value ? state.draft : null;
-  return {
-    draft,
-    type: (typed: string, expected: string) => {
-      setState({ draft: typed, seen: expected });
-    },
-    clear: () => {
-      setState({ draft: null, seen: value });
-    },
-  };
-}
-
-interface TextProps {
-  locale: Locale;
-  field: keyof typeof TEXT_FIELDS;
-  label: string;
-  hint?: string | undefined;
-  value: string;
-  onCommit: (text: string) => void;
-  onDone: () => void;
-}
-
-function DraftText({ locale, field, label, hint, value, onCommit, onDone }: Readonly<TextProps>) {
-  const { max, multiline } = TEXT_FIELDS[field];
-  const { draft, type, clear } = useDraft(value);
-  const check = (typed: string) =>
-    whatsappConfigSchema.shape[field].safeParse(plainText(typed, multiline));
-  const invalid = draft !== null && !check(draft).success;
-  const shared = {
-    label,
-    hint,
-    error: invalid ? t(locale, 'textInvalid', { max }) : undefined,
-    value: draft ?? value,
-    onChange: (event: { target: { value: string } }) => {
-      const parsed = check(event.target.value);
-      type(event.target.value, parsed.success ? parsed.data : value);
-      if (parsed.success) onCommit(parsed.data);
-    },
-    onBlur: () => {
-      if (!invalid) clear();
-      onDone();
-    },
-  };
-  return multiline ? <TextArea {...shared} rows={4} /> : <Field {...shared} />;
 }
 
 interface PhoneProps {
@@ -145,8 +87,9 @@ function WhatsappSettings({ locale, config, actions }: Readonly<SettingsProps>) 
         </p>
       ) : null}
       <DraftText
-        locale={locale}
-        field="label"
+        rule={whatsappConfigSchema.shape.label}
+        multiline={false}
+        error={t(locale, 'textInvalid', { max: LIMITS.whatsappLabel })}
         label={t(locale, 'labelLabel')}
         value={config.label}
         onCommit={(label) => {
@@ -155,8 +98,9 @@ function WhatsappSettings({ locale, config, actions }: Readonly<SettingsProps>) 
         onDone={onDone}
       />
       <DraftText
-        locale={locale}
-        field="message"
+        rule={whatsappConfigSchema.shape.message}
+        multiline
+        error={t(locale, 'textInvalid', { max: LIMITS.whatsappMessage })}
         label={t(locale, 'messageLabel')}
         hint={t(locale, 'messageHint', { max: LIMITS.whatsappMessage })}
         value={config.message}

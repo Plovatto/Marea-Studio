@@ -18,7 +18,9 @@ export {
   disableApp,
   enableApp,
   releaseAppSection,
+  setLocationConfig,
   setPlansConfig,
+  type LocationSettings,
   type PlansSettings,
 } from './ops.ts';
 export {

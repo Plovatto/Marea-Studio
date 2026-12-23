@@ -5,6 +5,8 @@ import {
   type AppId,
   HOSTED_APP_IDS,
   isSiteWideApp,
+  locationConfigSchema,
+  type LocationConfig,
   type PlansConfig,
   type Site,
 } from '@marea/schema';
@@ -61,4 +63,14 @@ export function setPlansConfig(site: Site, settings: PlansSettings): Site {
   const next = plansConfigSchema.safeParse({ ...settings, sectionId: current.config.sectionId });
   if (!next.success || JSON.stringify(next.data) === JSON.stringify(current.config)) return site;
   return { ...site, apps: { ...site.apps, plans: { ...current, config: next.data } } };
+}
+
+export type LocationSettings = Omit<LocationConfig, 'sectionId'>;
+
+export function setLocationConfig(site: Site, settings: LocationSettings): Site {
+  const current = site.apps.location;
+  if (!current?.enabled) return site;
+  const next = locationConfigSchema.safeParse({ ...settings, sectionId: current.config.sectionId });
+  if (!next.success || JSON.stringify(next.data) === JSON.stringify(current.config)) return site;
+  return { ...site, apps: { ...site.apps, location: { ...current, config: next.data } } };
 }

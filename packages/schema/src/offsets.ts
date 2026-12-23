@@ -17,6 +17,7 @@ export const MOVABLE_PARTS = {
   pricing: HEADING_PARTS,
   faq: HEADING_PARTS,
   testimonials: HEADING_PARTS,
+  map: HEADING_PARTS,
   cta: HEADING_PARTS,
   tilt_cards: HEADING_PARTS,
   card_stack: HEADING_PARTS,

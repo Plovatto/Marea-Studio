@@ -12,3 +12,16 @@ export const frenchOf = (base: Site, entries: Entries): Site =>
     },
     translations: { fr: entries },
   });
+
+export const englishOf = (base: Site, apps: object): Site =>
+  siteSchema.parse({
+    ...base,
+    apps: {
+      ...apps,
+      translation: {
+        enabled: true,
+        config: { languages: ['en'], switcher: 'top', doNotTranslate: [] },
+      },
+    },
+    i18n: { ...base.i18n, enabled: ['pt-BR'], overrides: {} },
+  });
