@@ -20,10 +20,7 @@ function answering(...answers: ModelAnswer[]) {
     requests.push(request);
     return Promise.resolve(answers[requests.length - 1] ?? fail('unavailable'));
   };
-  const noteAt = (index: number) => {
-    const part = requests[index]?.contents[0]?.parts.at(-1);
-    return part && 'text' in part ? part.text : '';
-  };
+  const noteAt = (index: number) => requests[index]?.system.split('<repair>')[1] ?? '';
   return { call, requests, models, noteAt };
 }
 
@@ -59,9 +56,9 @@ describe('repair of a page', () => {
     expect(model.models).toEqual(['gemini-3.8-flash', 'gemini-3.8-flash']);
     expect(model.noteAt(1)).toContain('must have 0 to 120 characters');
     expect(model.noteAt(1)).not.toContain('segredo');
-    expect(model.requests[1]?.contents[0]?.parts.slice(0, 2)).toEqual(
-      model.requests[0]?.contents[0]?.parts,
-    );
+    expect(model.requests[1]?.contents).toEqual(model.requests[0]?.contents);
+    expect(model.requests[1]?.system.startsWith(model.requests[0]?.system ?? '-')).toBe(true);
+    expect(model.noteAt(0)).toBe('');
   });
 
   it.each([
@@ -206,6 +203,7 @@ describe('repair of a translation', () => {
       text: 'Texts: {"a":"Oi {name}"}',
     });
     expect(model.noteAt(1)).toContain('lost a placeholder');
+    expect(model.requests.map((request) => request.relaxed)).toEqual([undefined, true]);
   });
 
   it('stops after one repair and charges nothing for a useless answer', async () => {

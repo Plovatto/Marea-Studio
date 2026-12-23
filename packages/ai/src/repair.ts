@@ -1,5 +1,5 @@
 import { runChain, type ChainOptions, type ChainResult } from './chain.ts';
-import type { ModelRequest, Part } from './model.ts';
+import { relax, type ModelRequest, type Part } from './model.ts';
 import type { ModelId } from './models.ts';
 
 const PROBLEMS_SENT = 8;
@@ -15,15 +15,8 @@ type Settled<Value> =
 
 export function repairRequest(request: ModelRequest, problems: readonly string[]): ModelRequest {
   const listed = [...new Set(problems)].slice(0, PROBLEMS_SENT).join('; ');
-  const text = `Your previous answer was refused by the validator: ${listed}. Answer the whole task again, complete, with every problem fixed.`;
-  return {
-    ...request,
-    contents: request.contents.map((content, index) =>
-      index === request.contents.length - 1
-        ? { ...content, parts: [...content.parts, { text }] }
-        : content,
-    ),
-  };
+  const note = `Your previous answer to this task was refused by the validator: ${listed}. Answer the whole task again, complete, with every problem fixed.`;
+  return { ...request, system: `${request.system}\n\n<repair>\n${note}\n</repair>` };
 }
 
 export async function askWithRepair<Value>(
@@ -38,11 +31,9 @@ export async function askWithRepair<Value>(
   const { model } = first;
   const judged = judge(first.parts);
   if (judged.problems.length === 0) return settle(model, judged.value);
-  const second = await runChain(
-    { ...options, models: [model] },
-    repairRequest(request, judged.problems),
-  );
-  const again = second.ok ? judge(second.parts) : undefined;
-  if (again?.problems.length === 0) return settle(model, again.value);
-  return settle(model, judged.value ?? again?.value);
+  const again = repairRequest(first.relaxed ? relax(request) : request, judged.problems);
+  const second = await runChain({ ...options, models: [model] }, again);
+  const repaired = second.ok ? judge(second.parts) : undefined;
+  if (repaired?.problems.length === 0) return settle(model, repaired.value);
+  return settle(model, judged.value ?? repaired?.value);
 }

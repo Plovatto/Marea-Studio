@@ -108,6 +108,23 @@ describe('rules in the prompts', () => {
     expect(text.length).toBeLessThan(12_000);
   });
 
+  it('lets only the Request of the owner give orders, and only to the editor', () => {
+    const exception = 'except the last part, called Request';
+
+    for (const text of [assistSystem('en'), ownStyleSystem('cards')]) {
+      expect(text).toContain(exception);
+      expect(text).toContain('in this one too');
+    }
+    for (const text of [pageSystem('en'), translateSystem('en')]) {
+      expect(text).not.toContain(exception);
+    }
+  });
+
+  it('tells the translator that the maximum of a field is hard', () => {
+    expect(translateSystem('de')).toContain('Maximum characters');
+    expect(translateSystem('de')).toContain('hard limit');
+  });
+
   it('names the call limits', () => {
     expect(pageSystem('en')).toContain(`at most ${String(PAGE_TOOL_CALLS)}.`);
     expect(assistSystem('en')).toContain(`at most ${String(MAX_TOOL_CALLS)} calls`);

@@ -19,6 +19,7 @@ export const translateSystem = cachedBy((target: Language) =>
       `Register: ${registerOf(target)}. Use the same register in every text.`,
       'Translate the meaning, not word by word, and keep the tone of the source.',
       'Stay close to the length of the source. Fields whose id ends in cta, cta2, button, button.text or label, and those that start with nav, are buttons and menu links: use the shortest natural wording.',
+      'When there is a part called Maximum characters, the number of each id is a hard limit for its translation: a longer text is refused, so shorten the wording until it fits.',
       'Keep the punctuation style of the source: no final period where the source has none, and the same line breaks. Follow the quotation marks and spacing of the target language.',
       'Write plain text: no HTML, no markdown, and no emoji that the source text does not have.',
     ]),

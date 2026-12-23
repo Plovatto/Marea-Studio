@@ -104,8 +104,11 @@ function formatOf({ json, schema, relaxed }: ModelRequest) {
   return json === true ? { responseMimeType: 'application/json' } : {};
 }
 
+const profileOf = ({ task, relaxed }: ModelRequest) =>
+  task === undefined || relaxed === true ? undefined : GENERATION_PROFILES[task];
+
 function generationConfigOf(model: ModelId, request: ModelRequest) {
-  const profile = request.task && GENERATION_PROFILES[request.task];
+  const profile = profileOf(request);
   return {
     ...(profile && {
       thinkingConfig: { thinkingLevel: thinkingFor(model, profile.thinking) },
@@ -116,12 +119,11 @@ function generationConfigOf(model: ModelId, request: ModelRequest) {
   };
 }
 
-function toolConfigOf({ task, tools, relaxed }: ModelRequest) {
-  const mode = task && GENERATION_PROFILES[task].toolMode;
-  if (mode === undefined || tools.length === 0) return undefined;
-  return mode === 'ANY' && relaxed !== true
-    ? { functionCallingConfig: { mode, allowedFunctionNames: tools.map((tool) => tool.name) } }
-    : { functionCallingConfig: { mode: 'AUTO' } };
+function toolConfigOf(request: ModelRequest) {
+  const mode = profileOf(request)?.toolMode;
+  if (mode === undefined || request.tools.length === 0) return undefined;
+  const allowedFunctionNames = request.tools.map((tool) => tool.name);
+  return { functionCallingConfig: mode === 'ANY' ? { mode, allowedFunctionNames } : { mode } };
 }
 
 function toBody(model: ModelId, request: ModelRequest) {

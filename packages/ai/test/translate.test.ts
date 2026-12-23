@@ -1,4 +1,4 @@
-import { LIMITS, sourceHashOf, type SourceField } from '@marea/schema';
+import { LANGUAGES, LIMITS, sourceHashOf, type SourceField } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import {
   batchRequestId,
@@ -390,5 +390,63 @@ describe('translating languages', () => {
     };
 
     expect(await run()).toEqual(await run());
+  });
+});
+
+describe('a schema the models refuse', () => {
+  const refusing = () => {
+    const good = echo();
+    const refused: ModelRequest[] = [];
+    const call: ModelCaller = (model, request, signal) => {
+      if (request.relaxed === true) return good.call(model, request, signal);
+      refused.push(request);
+      return Promise.resolve(fail('bad_request'));
+    };
+    return { call, refused, answered: good.requests };
+  };
+
+  it('is sent once in a publish and dropped for every later batch', async () => {
+    const { call, refused, answered } = refusing();
+    const { credits, charges } = meter();
+
+    const [result] = await translateLanguages([{ language: 'en', fields: long(9, 2000) }], {
+      ...options(call, credits),
+      maxCalls: 4,
+    });
+
+    expect(result?.error).toBeUndefined();
+    expect(Object.keys(result?.accepted ?? {})).toHaveLength(9);
+    expect([refused.length, answered.length]).toEqual([1, 3]);
+    expect(totalOf(charges)).toBe(translationCredits(18_000));
+  });
+
+  it('is sent again in the next publish', async () => {
+    const { call, refused } = refusing();
+    const job = { language: 'en' as const, fields: [field('a', 'Oi')] };
+
+    await translateLanguages([job], options(call, meter().credits));
+    await translateLanguages([job], options(call, meter().credits));
+
+    expect(refused).toHaveLength(2);
+  });
+
+  it('never passes the calls of one publish, even with every language at once', async () => {
+    const { call, refused, answered } = refusing();
+    const { credits, charges } = meter();
+    const jobs = LANGUAGES.filter((language) => language !== 'pt-BR').map((language) => ({
+      language,
+      fields: long(4, 2000),
+    }));
+
+    const results = await translateLanguages(jobs, options(call, credits));
+
+    expect(jobs).toHaveLength(11);
+    expect(refused).toHaveLength(11);
+    expect(refused.length + answered.length).toBe(TRANSLATION_CREDITS.maxCalls);
+    expect(charges).toHaveLength(answered.length);
+    expect(results.filter((result) => result.error === undefined)).toHaveLength(8);
+    expect(new Set(results.map((result) => result.error))).toEqual(
+      new Set([undefined, 'translation.batch_limit']),
+    );
   });
 });

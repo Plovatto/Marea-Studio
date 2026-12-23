@@ -41,6 +41,11 @@ export type ModelCaller = (
 
 export const failure = (kind: FailureKind): ModelAnswer => ({ ok: false, failure: { kind } });
 
+export const relax = (request: ModelRequest): ModelRequest => ({ ...request, relaxed: true });
+
+export const refusedProfile = (answer: ModelAnswer, { task, relaxed }: ModelRequest): boolean =>
+  !answer.ok && answer.failure.kind === 'bad_request' && task !== undefined && relaxed !== true;
+
 export const toolCalls = (parts: readonly Part[]): ToolCall[] =>
   parts.flatMap((part) =>
     'functionCall' in part ? [{ name: part.functionCall.name, args: part.functionCall.args }] : [],

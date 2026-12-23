@@ -9,7 +9,14 @@ import {
 import { runChain, type ChainOptions, type ChainResult } from './chain.ts';
 import { TRANSLATION_CREDITS, translationCredits } from './credits.ts';
 import { modelText } from './model-text.ts';
-import { failure, type ModelCaller, type ModelRequest, type Part } from './model.ts';
+import {
+  failure,
+  refusedProfile,
+  relax,
+  type ModelCaller,
+  type ModelRequest,
+  type Part,
+} from './model.ts';
 import type { ModelId } from './models.ts';
 import { GENERATION_PROFILES } from './profiles.ts';
 import { languageName } from './prompts/languages.ts';
@@ -121,6 +128,7 @@ interface CallBudget {
   used: number;
   max: number;
   waiting: number;
+  schemaRefused: boolean;
 }
 
 const plannedCredits = (batches: readonly (readonly SourceField[])[]) => {
@@ -160,7 +168,7 @@ async function repairBatch(run: BatchRun, model: ModelId, failed: readonly Sourc
   if (failed.length === 0 || spare(budget) < 1) return undefined;
   const answer = await runChain(
     chainOf(run, [model]),
-    repairRequest(requestFor(failed, job.language, options), [REFUSED]),
+    relax(repairRequest(requestFor(failed, job.language, options), [REFUSED])),
   );
   return answer.ok ? acceptAnswer(failed, textOf(answer.parts), options.terms) : undefined;
 }
@@ -188,7 +196,8 @@ async function translateBatch(run: BatchRun): Promise<BatchOutcome> {
   const { job, options, budget, batch, credits } = run;
   if (budget.used >= budget.max) return halt('translation.batch_limit');
   if (!options.credits.afford(credits)) return halt('ai.quota_reached');
-  const answer = await runChain(chainOf(run), requestFor(batch, job.language, options));
+  const request = requestFor(batch, job.language, options);
+  const answer = await runChain(chainOf(run), budget.schemaRefused ? relax(request) : request);
   budget.waiting -= 1;
   if (!answer.ok) return halt(budget.used >= budget.max ? 'translation.batch_limit' : answer.error);
   const entries = await acceptedTexts(run, answer);
@@ -231,11 +240,14 @@ export function translateLanguages(jobs: readonly LanguageJob[], options: Transl
     used: 0,
     max: options.maxCalls ?? TRANSLATION_CREDITS.maxCalls,
     waiting: jobs.reduce((total, job) => total + splitBatches(job.fields).length, 0),
+    schemaRefused: false,
   };
-  const call: ModelCaller = (model, request, signal) => {
-    if (budget.used >= budget.max) return Promise.resolve(failure('unavailable'));
+  const call: ModelCaller = async (model, request, signal) => {
+    if (budget.used >= budget.max) return failure('unavailable');
     budget.used += 1;
-    return options.call(model, request, signal);
+    const answer = await options.call(model, request, signal);
+    if (refusedProfile(answer, request)) budget.schemaRefused = true;
+    return answer;
   };
   return Promise.all(jobs.map((job) => translateLanguage(job, options, budget, call)));
 }

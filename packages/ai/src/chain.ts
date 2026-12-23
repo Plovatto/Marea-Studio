@@ -1,6 +1,8 @@
 import type { ErrorCode } from '@marea/i18n';
 import {
   failure,
+  refusedProfile,
+  relax,
   type FailureKind,
   type ModelAnswer,
   type ModelCaller,
@@ -8,7 +10,6 @@ import {
   type Part,
 } from './model.ts';
 import { ATTEMPT_TIMEOUT_MS, MODEL_CHAINS, type ModelId, type TaskKind } from './models.ts';
-import { GENERATION_PROFILES } from './profiles.ts';
 import { nextQuotaReset } from './reset.ts';
 import type { ExhaustionStore } from './store.ts';
 
@@ -18,7 +19,7 @@ type ChainError = Extract<
 >;
 
 export type ChainResult =
-  { ok: true; model: ModelId; parts: Part[] } | { ok: false; error: ChainError };
+  { ok: true; model: ModelId; parts: Part[]; relaxed?: true } | { ok: false; error: ChainError };
 
 export interface ChainOptions {
   kind: TaskKind;
@@ -53,33 +54,26 @@ async function attempt(
   return answer;
 }
 
-function isConstrained({ relaxed, schema, task }: ModelRequest): boolean {
-  if (relaxed === true) return false;
-  return (
-    schema !== undefined || (task !== undefined && GENERATION_PROFILES[task].toolMode === 'ANY')
-  );
-}
-
-async function attemptOrRelax(
-  options: ChainOptions,
-  model: ModelId,
-  request: ModelRequest,
-): Promise<ModelAnswer> {
-  const answer = await attempt(options, model, request);
-  const refused = !answer.ok && answer.failure.kind === 'bad_request';
-  return refused && isConstrained(request)
-    ? attempt(options, model, { ...request, relaxed: true })
-    : answer;
-}
-
 export async function runChain(options: ChainOptions, request: ModelRequest): Promise<ChainResult> {
   const now = options.now ?? Date.now;
   let exhausted = true;
+  let current = request;
   for (const model of options.models ?? MODEL_CHAINS[options.kind]) {
     options.signal?.throwIfAborted();
     if (await options.store.isExhausted(model, now())) continue;
-    const answer = await attemptOrRelax(options, model, request);
-    if (answer.ok) return { ok: true, model, parts: answer.parts };
+    let answer = await attempt(options, model, current);
+    if (refusedProfile(answer, current)) {
+      current = relax(request);
+      answer = await attempt(options, model, current);
+    }
+    if (answer.ok) {
+      return {
+        ok: true,
+        model,
+        parts: answer.parts,
+        ...(current !== request && { relaxed: true }),
+      };
+    }
     const stop = STOPS[answer.failure.kind];
     if (stop) return { ok: false, error: stop };
     if (answer.failure.kind === 'quota_daily') {
