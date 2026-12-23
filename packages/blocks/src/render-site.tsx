@@ -107,7 +107,7 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.section === after.section &&
   sameNext(before.next, after.next) &&
   before.site.theme === after.site.theme &&
-  before.site.apps === after.site.apps &&
+  before.site.apps?.plans === after.site.apps?.plans &&
   before.links === after.links &&
   before.lang === after.lang &&
   before.lead.pc === after.lead.pc &&

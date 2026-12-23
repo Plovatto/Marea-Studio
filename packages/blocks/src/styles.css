@@ -97,8 +97,8 @@
 .mb-whatsapp {
   position: sticky;
   bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  z-index: 25;
-  height: 0;
+  z-index: 19;
+  height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 }
 

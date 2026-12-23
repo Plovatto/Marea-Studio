@@ -32,29 +32,57 @@ interface WhatsappActions {
   onDone: () => void;
 }
 
+const TEXT_FIELDS = {
+  label: { max: LIMITS.whatsappLabel, multiline: false },
+  message: { max: LIMITS.whatsappMessage, multiline: true },
+} as const;
+
+function useDraft(value: string) {
+  const [state, setState] = useState<{ draft: string | null; seen: string }>({
+    draft: null,
+    seen: value,
+  });
+  if (state.seen !== value) setState({ draft: null, seen: value });
+  const draft = state.seen === value ? state.draft : null;
+  return {
+    draft,
+    type: (typed: string, expected: string) => {
+      setState({ draft: typed, seen: expected });
+    },
+    clear: () => {
+      setState({ draft: null, seen: value });
+    },
+  };
+}
+
 interface TextProps {
+  locale: Locale;
+  field: keyof typeof TEXT_FIELDS;
   label: string;
   hint?: string | undefined;
   value: string;
-  max: number;
-  multiline: boolean;
   onCommit: (text: string) => void;
   onDone: () => void;
 }
 
-function DraftText({ label, hint, value, max, multiline, onCommit, onDone }: Readonly<TextProps>) {
-  const [draft, setDraft] = useState<string | null>(null);
+function DraftText({ locale, field, label, hint, value, onCommit, onDone }: Readonly<TextProps>) {
+  const { max, multiline } = TEXT_FIELDS[field];
+  const { draft, type, clear } = useDraft(value);
+  const check = (typed: string) =>
+    whatsappConfigSchema.shape[field].safeParse(plainText(typed, multiline));
+  const invalid = draft !== null && !check(draft).success;
   const shared = {
     label,
     hint,
-    maxLength: max,
+    error: invalid ? t(locale, 'textInvalid', { max }) : undefined,
     value: draft ?? value,
     onChange: (event: { target: { value: string } }) => {
-      setDraft(event.target.value);
-      onCommit(plainText(event.target.value, multiline));
+      const parsed = check(event.target.value);
+      type(event.target.value, parsed.success ? parsed.data : value);
+      if (parsed.success) onCommit(parsed.data);
     },
     onBlur: () => {
-      setDraft(null);
+      if (!invalid) clear();
       onDone();
     },
   };
@@ -69,38 +97,30 @@ interface PhoneProps {
 }
 
 function PhoneField({ locale, config, onConfig, onDone }: Readonly<PhoneProps>) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const { draft, type, clear } = useDraft(config.phone);
+  const limits = { min: LIMITS.whatsappPhoneMin, max: LIMITS.whatsappPhoneMax };
+  const cleaned = (typed: string) => typed.replaceAll(/\p{Cf}/gu, '');
   const accepts = (typed: string) =>
-    TYPED_PHONE.test(typed) &&
+    TYPED_PHONE.test(cleaned(typed)) &&
     whatsappConfigSchema.safeParse({ ...config, phone: phoneDigits(typed) }).success;
   const invalid = draft !== null && !accepts(draft);
   return (
     <Field
       label={t(locale, 'phoneLabel')}
-      hint={t(locale, 'phoneHint', {
-        min: LIMITS.whatsappPhoneMin,
-        max: LIMITS.whatsappPhoneMax,
-      })}
-      error={
-        invalid
-          ? t(locale, 'phoneInvalid', {
-              min: LIMITS.whatsappPhoneMin,
-              max: LIMITS.whatsappPhoneMax,
-            })
-          : undefined
-      }
+      hint={t(locale, 'phoneHint', limits)}
+      error={invalid ? t(locale, 'phoneInvalid', limits) : undefined}
       type="tel"
       inputMode="tel"
       autoComplete="off"
       value={draft ?? config.phone}
       onChange={(event) => {
-        setDraft(event.target.value);
         const typed = event.target.value;
         const phone = accepts(typed) ? phoneDigits(typed) : '';
+        type(typed, phone);
         onConfig({ ...config, phone }, 'whatsapp:phone');
       }}
       onBlur={() => {
-        if (!invalid) setDraft(null);
+        if (!invalid) clear();
         onDone();
       }}
     />
@@ -125,21 +145,21 @@ function WhatsappSettings({ locale, config, actions }: Readonly<SettingsProps>) 
         </p>
       ) : null}
       <DraftText
+        locale={locale}
+        field="label"
         label={t(locale, 'labelLabel')}
         value={config.label}
-        max={LIMITS.whatsappLabel}
-        multiline={false}
         onCommit={(label) => {
           onConfig({ ...config, label }, 'whatsapp:label');
         }}
         onDone={onDone}
       />
       <DraftText
+        locale={locale}
+        field="message"
         label={t(locale, 'messageLabel')}
         hint={t(locale, 'messageHint', { max: LIMITS.whatsappMessage })}
         value={config.message}
-        max={LIMITS.whatsappMessage}
-        multiline
         onCommit={(message) => {
           onConfig({ ...config, message }, 'whatsapp:message');
         }}

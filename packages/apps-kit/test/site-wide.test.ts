@@ -7,6 +7,7 @@ import {
   enableSiteWide,
   releaseAppSection,
   setSiteWideConfig,
+  setTranslationText,
 } from '../src/index.ts';
 
 const base = siteSchema.parse(example);
@@ -148,5 +149,24 @@ describe('setSiteWideConfig', () => {
 
     expect(shortest.apps.whatsapp?.config.phone).toBe('12345678');
     expect(longest.apps.whatsapp?.config.phone).toBe('123456789012345');
+  });
+});
+
+describe('translated texts of the site-wide app', () => {
+  const translating = (): Site => {
+    const site = enableApp(on(), 'translation', section);
+    return { ...site, i18n: { ...site.i18n, enabled: [site.i18n.main], overrides: {} } };
+  };
+  const language = (site: Site) => site.apps.translation?.config.languages[0] ?? 'en';
+
+  it('keeps a manual translation of the label within 40 characters', () => {
+    const site = translating();
+    const target = language(site);
+    const id = 'apps.whatsapp.config.label';
+
+    expect(setTranslationText(site, target, id, 'x'.repeat(41))).toBe(site);
+    expect(
+      setTranslationText(site, target, id, 'x'.repeat(40)).translations?.[target]?.[id]?.text,
+    ).toBe('x'.repeat(40));
   });
 });

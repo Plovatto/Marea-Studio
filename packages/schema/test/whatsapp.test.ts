@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import {
+  acceptAnswer,
   collectFields,
   isSiteWideApp,
   languagePage,
@@ -180,6 +181,37 @@ describe('whatsapp texts in the translation core', () => {
     );
     expect(english.apps.translation).toBeUndefined();
     expect(translatedSite(translated, 'en').apps.whatsapp?.config.phone).toBe('5511912345678');
+  });
+
+  it('carries the limit of each field, so a translation cannot outgrow the button', () => {
+    const fields = collectFields(site, []).filter((field) => field.id.startsWith('apps.'));
+
+    expect(fields.map((field) => [field.id, field.max])).toEqual([
+      ['apps.whatsapp.config.label', 40],
+      ['apps.whatsapp.config.message', 300],
+    ]);
+    expect(collectFields(site, []).find((field) => field.id === 'meta.title')?.max).toBeUndefined();
+  });
+
+  it('refuses a translated label over 40 characters and a message over 300', () => {
+    const fields = collectFields(site, []).filter((field) => field.id.startsWith('apps.'));
+    const answer = (label: string, message: string) =>
+      acceptAnswer(
+        fields,
+        JSON.stringify({
+          'apps.whatsapp.config.label': label,
+          'apps.whatsapp.config.message': message,
+        }),
+        [],
+      );
+
+    expect(answer('x'.repeat(40), 'y'.repeat(300))?.rejected).toEqual([]);
+    expect(answer('x'.repeat(41), 'y'.repeat(300))?.rejected).toEqual([
+      'apps.whatsapp.config.label',
+    ]);
+    expect(answer('x'.repeat(40), 'y'.repeat(301))?.rejected).toEqual([
+      'apps.whatsapp.config.message',
+    ]);
   });
 
   it('leaves the original untouched when the entry is stale', () => {

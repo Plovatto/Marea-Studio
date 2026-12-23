@@ -1,5 +1,6 @@
 import { isRecord } from './fields.ts';
 import { freeForm, sectionForm, type FormField } from './form.ts';
+import { LIMITS } from './limits.ts';
 import type { Site } from './site.ts';
 
 export type SourceKind = 'line' | 'paragraph';
@@ -8,6 +9,7 @@ export interface SourceField {
   id: string;
   text: string;
   kind: SourceKind;
+  max?: number | undefined;
 }
 
 const FNV_PRIME = 0x01000193;
@@ -37,8 +39,10 @@ export function sourceHashOf(text: string): string {
 const valueAt = (root: unknown, path: readonly string[]): unknown =>
   path.reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), root);
 
-const fieldOf = (id: string, text: unknown, kind: SourceKind): SourceField[] =>
-  typeof text === 'string' && text !== '' ? [{ id, text, kind }] : [];
+const fieldOf = (id: string, text: unknown, kind: SourceKind, max?: number): SourceField[] =>
+  typeof text === 'string' && text !== ''
+    ? [{ id, text, kind, ...(max === undefined ? {} : { max }) }]
+    : [];
 
 function fieldsOf(base: string, root: unknown, rules: readonly FormField[]): SourceField[] {
   return rules.flatMap((rule) => {
@@ -69,8 +73,8 @@ function appFields(site: Site): SourceField[] {
   if (!whatsapp?.enabled) return [];
   const { label, message } = whatsapp.config;
   return [
-    ...fieldOf('apps.whatsapp.config.label', label, 'line'),
-    ...fieldOf('apps.whatsapp.config.message', message, 'paragraph'),
+    ...fieldOf('apps.whatsapp.config.label', label, 'line', LIMITS.whatsappLabel),
+    ...fieldOf('apps.whatsapp.config.message', message, 'paragraph', LIMITS.whatsappMessage),
   ];
 }
 

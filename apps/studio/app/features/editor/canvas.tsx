@@ -420,7 +420,7 @@ export function Canvas({
       <div
         ref={frame}
         data-testid="frame"
-        className={`relative mx-auto flex-none self-start overflow-hidden bg-surface ${OFFSCREEN_SKIP} ${FRAME_CLASSES[device]}`}
+        className={`relative mx-auto flex-none self-start overflow-clip bg-surface ${OFFSCREEN_SKIP} ${FRAME_CLASSES[device]}`}
         style={{ width: DEVICE_WIDTHS[device], zoom }}
       >
         {page}

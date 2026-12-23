@@ -84,11 +84,22 @@ describe('whatsapp button', () => {
 });
 
 describe('whatsapp button styles', () => {
-  it('floats with sticky so it stays inside the page frame and takes no space', () => {
+  it('stays below the menu, so an open mobile menu is never covered', () => {
+    const level = (selector: string) => Number(/z-index: (\d+)/u.exec(rule(selector))?.[1]);
+
+    expect(level('.mb-whatsapp')).toBeLessThan(level('.mb-header'));
+    expect(level('.mb-whatsapp')).toBeGreaterThan(7);
+  });
+
+  it('reserves its own room at the end of the page, so it never hides the last line', () => {
+    expect(rule('.mb-whatsapp')).toMatch(/height: calc\(4\.5rem/u);
+    expect(rule('.mb-whatsapp a')).toContain('bottom: 0');
+  });
+
+  it('floats with sticky so it stays inside the page frame', () => {
     const box = rule('.mb-whatsapp');
 
     expect(box).toContain('position: sticky');
-    expect(box).toContain('height: 0');
     expect(box).toContain('env(safe-area-inset-bottom');
     expect(rule('.mb-whatsapp a')).toContain('env(safe-area-inset-right');
     expect(rule(".mb-whatsapp[data-position='left'] a")).toContain('env(safe-area-inset-left');

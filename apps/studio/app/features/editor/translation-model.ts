@@ -31,6 +31,7 @@ export interface FieldRow {
   id: string;
   source: string;
   kind: SourceField['kind'];
+  max: number | undefined;
   entry: TranslationEntry | undefined;
   state: FieldState;
 }
@@ -79,6 +80,7 @@ export function fieldRows(site: Site, language: Language): FieldRow[] {
       id: field.id,
       source: field.text,
       kind: field.kind,
+      max: field.max,
       entry,
       state: stateOf(entry, field.text),
     };

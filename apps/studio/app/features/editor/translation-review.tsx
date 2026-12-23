@@ -62,7 +62,7 @@ const RowEditor = memo(function RowEditor({
   const shared = {
     id,
     value: draft,
-    maxLength: row.kind === 'line' ? LIMITS.text : LIMITS.translationText,
+    maxLength: row.max ?? (row.kind === 'line' ? LIMITS.text : LIMITS.translationText),
     lang: language,
     'aria-describedby': `${id}-source`,
     className: 'w-full rounded-lg border border-line bg-surface p-2',
