@@ -74,6 +74,9 @@ export const setItem = (
     items.map((item) => (item.id === itemId ? withValue(item, path, value) : item)),
   );
 
+export const testimonialOf = (section: Section, item: Item) =>
+  section.type === 'testimonials' ? section.items.find((entry) => entry.id === item.id) : undefined;
+
 export const addItem = (site: Site, id: string, itemId: string) =>
   editSection(site, id, (section) => {
     if (section.items.length >= sectionForm(section.type).maxItems) return section;

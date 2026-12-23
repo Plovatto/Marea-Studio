@@ -29,6 +29,7 @@ import { placeKey, type Change } from './part-place.ts';
 import { PartPosition, type Placing } from './part-position.tsx';
 import { PlanFields, type PlanActions } from './plan-fields.tsx';
 import { ShowParts } from './show-parts.tsx';
+import { TestimonialPhoto } from './testimonial-photo.tsx';
 import { arrowDelta } from './use-shortcuts.ts';
 
 const t = createTranslator(studio);
@@ -153,6 +154,14 @@ export function Inspector({
             className="grid gap-2 rounded-lg border border-line p-2"
           >
             {fields(item, form.item, item)}
+            <TestimonialPhoto
+              locale={locale}
+              section={section}
+              item={item}
+              change={change}
+              announce={announce}
+              upload={upload}
+            />
             {'price' in item ? (
               <PlanFields
                 locale={locale}

@@ -45,6 +45,16 @@ describe('prepareImage', () => {
     expect(bitmap.close).toHaveBeenCalled();
   });
 
+  it('keeps an avatar small and never larger than its side', async () => {
+    const wide = fakeBrowser(4000, 1000, (type) => sized(10, type));
+    await prepareImage(photo, 'avatar');
+    expect(wide.draws).toEqual([[LONGEST_SIDE.avatar, LONGEST_SIDE.avatar / 4]]);
+
+    const tiny = fakeBrowser(100, 80, (type) => sized(10, type));
+    await prepareImage(photo, 'avatar');
+    expect(tiny.draws).toEqual([[100, 80]]);
+  });
+
   it('never enlarges a small image and keeps a logo small', async () => {
     const small = fakeBrowser(300, 200, (type) => sized(10, type));
     await prepareImage(photo, 'background');
@@ -58,6 +68,7 @@ describe('prepareImage', () => {
   it.each([
     ['background', 'image/jpeg'],
     ['logo', 'image/png'],
+    ['avatar', 'image/jpeg'],
   ] as const)('falls back for a %s to %s when the browser cannot write WebP', async (use, type) => {
     fakeBrowser(800, 600, (asked) => sized(10, asked === 'image/webp' ? 'image/png' : asked));
 

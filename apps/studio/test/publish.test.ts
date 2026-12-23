@@ -12,6 +12,7 @@ import {
   signInByCode,
   useApp,
 } from './setup.ts';
+import { testimonialsWith } from './testimonials.ts';
 
 useApp();
 
@@ -144,10 +145,16 @@ describe('publishing', () => {
     },
   );
 
-  it('refuses to save or publish an image from another site', async () => {
+  it.each([
+    ['an image', (foreign: string) => ({ ...site, meta: { ...site.meta, ogImage: foreign } })],
+    [
+      'a testimonial photo',
+      (foreign: string) => ({ ...site, sections: [...site.sections, testimonialsWith(foreign)] }),
+    ],
+  ])('refuses to save or publish %s from another site', async (_case, stealing) => {
     const { cookie, id } = await owner();
     const foreign = `sites/${id.replace(/.$/, id.endsWith('0') ? '1' : '0')}/img/abcdefghij12.webp`;
-    const stolen = { ...site, meta: { ...site.meta, ogImage: foreign } };
+    const stolen = stealing(foreign);
 
     const saved = await save(id, cookie, stolen, 1);
     await DB.prepare('update site_drafts set json = ? where site_id = ?')

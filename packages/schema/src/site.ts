@@ -113,6 +113,7 @@ function imageKeysOf(site: Site): string[] {
     ...(section.type === 'before_after'
       ? [section.content.beforeImage?.key, section.content.afterImage?.key]
       : []),
+    ...(section.type === 'testimonials' ? section.items.map((item) => item.photo) : []),
     ...section.free.map((element) => (element.kind === 'imagem' ? element.image?.key : undefined)),
   ]);
   const keys = [site.meta.ogImage, site.meta.favicon, site.nav.logo.imageKey, ...sections];

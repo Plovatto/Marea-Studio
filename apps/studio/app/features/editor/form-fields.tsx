@@ -21,6 +21,7 @@ export const LABELS = {
   question: 'fieldQuestion',
   answer: 'fieldAnswer',
   author: 'fieldSignature',
+  role: 'fieldRole',
   features: 'fieldFeatures',
   reveal: 'fieldReveal',
   prize: 'fieldPrize',

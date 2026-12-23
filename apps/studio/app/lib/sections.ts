@@ -12,6 +12,7 @@ export const SECTION_TYPES = [
   'how_it_works',
   'pricing',
   'faq',
+  'testimonials',
   'cta',
   'tilt_cards',
   'card_stack',
@@ -30,6 +31,7 @@ export const SECTION_NAME_KEYS = {
   how_it_works: 'stepsName',
   pricing: 'plansName',
   faq: 'faqName',
+  testimonials: 'testimonialsName',
   cta: 'ctaName',
   tilt_cards: 'tiltName',
   card_stack: 'stackName',
@@ -114,6 +116,16 @@ export function createSection(
         id: `ques00000${index}`,
         question: text(`question${index}`),
         answer: text(`answer${index}`),
+      })),
+    },
+    testimonials: {
+      variant: 'cards',
+      content: { title: text('testimonialsTitle') },
+      items: (['1', '2', '3'] as const).map((index) => ({
+        id: `testimon0${index}`,
+        text: text(`testimonial${index}Text`),
+        author: text('testimonialAuthor'),
+        role: text('testimonialRole'),
       })),
     },
     cta: {
