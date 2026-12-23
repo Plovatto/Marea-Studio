@@ -1,5 +1,5 @@
 import './dev-preamble.ts';
-import { mareEngineFrom, MareLoader, renderSite } from '@marea/blocks';
+import { frameOfPage, mareEngineFrom, MareLoader, renderSite, SubscribeFrame } from '@marea/blocks';
 import type { Site, SwitcherView } from '@marea/schema';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -18,9 +18,11 @@ if (data && container) {
   const root = createRoot(container);
   flushSync(() => {
     root.render(
-      <MareLoader value={loadMare}>
-        {renderSite(site, site.i18n.main, undefined, switcher)}
-      </MareLoader>,
+      <SubscribeFrame value={frameOfPage(document)}>
+        <MareLoader value={loadMare}>
+          {renderSite(site, site.i18n.main, undefined, switcher)}
+        </MareLoader>
+      </SubscribeFrame>,
     );
   });
   document.getElementById(location.hash.slice(1))?.scrollIntoView();

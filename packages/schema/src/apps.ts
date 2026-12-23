@@ -101,6 +101,40 @@ export const SUBSCRIPTION_CYCLES = ['month', 'year'] as const;
 
 export type SubscriptionCycle = (typeof SUBSCRIPTION_CYCLES)[number];
 
+const CYCLES_OF_BILLING = {
+  mensal: ['month'],
+  anual: ['year'],
+  ambos: ['month', 'year'],
+} as const satisfies Record<(typeof BILLING_CYCLES)[number], readonly SubscriptionCycle[]>;
+
+export const billingCycles = (
+  cycle: (typeof BILLING_CYCLES)[number],
+): readonly SubscriptionCycle[] => CYCLES_OF_BILLING[cycle];
+
+export const SUBSCRIPTION_CURRENCY = 'BRL';
+
+interface PricedPlan {
+  period: string;
+  price: { type: string; amount_minor?: number; currency?: string };
+}
+
+export function planAmountMinor(
+  plan: PricedPlan,
+  billing: PlansConfig['billing'],
+  cycle: SubscriptionCycle,
+): number | undefined {
+  const { price } = plan;
+  if (!planFitsApp(plan) || price.currency !== SUBSCRIPTION_CURRENCY) return undefined;
+  if (price.amount_minor === undefined || !billingCycles(billing.cycle).includes(cycle)) {
+    return undefined;
+  }
+  const amountMinor =
+    cycle === 'year'
+      ? yearlyAmountMinor(price.amount_minor, billing.annualDiscount)
+      : price.amount_minor;
+  return amountMinor >= 1 ? amountMinor : undefined;
+}
+
 export const SUBSCRIBER_STATUSES = ['pending', 'trial', 'active', 'past_due', 'canceled'] as const;
 
 export type SubscriberStatus = (typeof SUBSCRIBER_STATUSES)[number];

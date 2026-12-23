@@ -1,7 +1,7 @@
 import type { PlansConfig, Site } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { renderSite } from '../src/index.ts';
+import { renderSite, SubscribeFrame } from '../src/index.ts';
 import { pricing, site } from './fixtures.ts';
 
 const config = (patch: Partial<PlansConfig>, enabled = true): Site => ({
@@ -73,5 +73,32 @@ describe('pricing block with the plans app', () => {
     });
 
     expect(page(other)).toBe(page({ ...site, sections: [pricing] }));
+  });
+});
+
+describe('plan buttons with the visitor check frame', () => {
+  const frame = 'https://studio.test/verificar/0189aaaa-0000-7000-8000-0000000000c1';
+  const framed = (target: Site, value: string | null = frame) =>
+    renderToStaticMarkup(
+      <SubscribeFrame value={value ?? undefined}>{renderSite(target, 'pt-BR')}</SubscribeFrame>,
+    );
+  const buttons = (markup: string) =>
+    markup.match(/<button class="mb-button"[^>]* type="button"/gu) ?? [];
+
+  it('turns only the plan that can be subscribed to into a button, with no address', () => {
+    const markup = framed(config({}));
+
+    expect(buttons(markup)).toHaveLength(1);
+    expect(markup).toContain('>Assinar</button>');
+    expect(markup).not.toContain('href="#"');
+  });
+
+  it.each([
+    ['the app is off', () => framed(config({}, false))],
+    ['the page has no frame', () => framed(config({}), null)],
+    ['the config points to another section', () => framed(config({ sectionId: 'pricing0099' }))],
+  ])('keeps links when %s', (_name, draw) => {
+    expect(buttons(draw())).toHaveLength(0);
+    expect(draw()).toBe(page(config({}, false)));
   });
 });

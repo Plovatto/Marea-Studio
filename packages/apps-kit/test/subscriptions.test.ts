@@ -79,18 +79,21 @@ describe('subscribe input', () => {
     cycle: 'month',
     name: 'Ana',
     email: 'ana@example.test',
-    document: '12345678901',
+    document: '52998224725',
     turnstile: 'token',
   };
 
   it('accepts a CPF or CNPJ made of digits only', () => {
     expect(subscribeSchema.safeParse(valid).success).toBe(true);
-    expect(subscribeSchema.safeParse({ ...valid, document: '12345678000199' }).success).toBe(true);
+    expect(subscribeSchema.safeParse({ ...valid, document: '11222333000181' }).success).toBe(true);
   });
 
   it.each([
     { document: '123.456.789-01' },
     { document: '1234567890' },
+    { document: '12345678901' },
+    { document: '11111111111' },
+    { document: '11222333000180' },
     { email: 'nope' },
     { name: ' ' },
     { cycle: 'week' },

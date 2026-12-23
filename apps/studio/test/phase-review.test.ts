@@ -64,7 +64,7 @@ const subscribeAs = (email: string, ip: string) =>
         cycle: 'month',
         name: 'Ana',
         email,
-        document: '12345678901',
+        document: '52998224725',
         turnstile: 'token',
       }),
     }),
