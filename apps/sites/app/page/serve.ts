@@ -1,13 +1,27 @@
 import { env } from 'cloudflare:workers';
 import { localeFromHeader } from '@marea/i18n';
-import { addressOf, hostKey, publishedKey, readHost, slugOfHost } from '@marea/schema';
+import {
+  addressOf,
+  hostKey,
+  languageOfSegment,
+  languagePath,
+  publishedKey,
+  publishedLanguageKey,
+  readHost,
+  slugOfHost,
+  type Language,
+} from '@marea/schema';
 import { sha256Hex } from '@marea/worker-kit';
 import { parseEnv } from '../../workers/env.ts';
-import { messagePage, sitePage } from './documents.ts';
+import { messagePage, sitePage, translatedPage, type PageLanguages } from './documents.ts';
+import { languagesOf, preferredLanguage } from './languages.ts';
 
 const TTL_SECONDS = 30;
 const KV_TTL_SECONDS = 60;
 const HTML = 'text/html; charset=utf-8';
+const LANGUAGES_HEADER = 'x-mb-languages';
+const VARY = 'Accept-Language, Cookie';
+const shortCache = `public, max-age=${String(TTL_SECONDS)}`;
 
 function message(request: Request, status: 404 | 500) {
   const locale = localeFromHeader(request.headers.get('accept-language'));
@@ -27,29 +41,59 @@ export async function hostAt(address: string) {
 export const slugOfRequest = (url: URL) =>
   slugOfHost(url.hostname, import.meta.env.MODE === 'development');
 
-const moved = (slug: string) =>
+const moved = (slug: string, path = '/') =>
   new Response(null, {
     status: 302,
+    headers: { location: `https://${addressOf(slug)}${path}`, 'cache-control': shortCache },
+  });
+
+const toOriginal = () =>
+  new Response(null, { status: 302, headers: { location: '/', 'cache-control': shortCache } });
+
+async function pageResponse(html: string, extra: Record<string, string> = {}) {
+  return new Response(html, {
     headers: {
-      location: `https://${addressOf(slug)}/`,
-      'cache-control': `public, max-age=${String(TTL_SECONDS)}`,
+      'content-type': HTML,
+      'cache-control': shortCache,
+      etag: `"${await sha256Hex(html)}"`,
+      ...extra,
     },
   });
+}
 
 async function render(address: string) {
   const target = await hostAt(address);
   if (!target) return undefined;
   if (target.redirectTo !== undefined) return moved(target.redirectTo);
-  const json = await (await parseEnv(env).BUCKET.get(publishedKey(target.siteId)))?.text();
-  if (json === undefined) return undefined;
-  const html = sitePage(json, address);
-  return new Response(html, {
-    headers: {
-      'content-type': HTML,
-      'cache-control': `public, max-age=${String(TTL_SECONDS)}`,
-      etag: `"${await sha256Hex(html)}"`,
-    },
-  });
+  const object = await parseEnv(env).BUCKET.get(publishedKey(target.siteId));
+  if (!object) return undefined;
+  const languages = languagesOf(object.customMetadata);
+  const html = sitePage(await object.text(), address, languages);
+  return pageResponse(
+    html,
+    languages ? { [LANGUAGES_HEADER]: [languages.main, ...languages.public].join(',') } : {},
+  );
+}
+
+async function renderLanguage(address: string, language: Language, path: string) {
+  const target = await hostAt(address);
+  if (!target) return undefined;
+  if (target.redirectTo !== undefined) return moved(target.redirectTo, path);
+  const { BUCKET } = parseEnv(env);
+  const published = await BUCKET.head(publishedKey(target.siteId));
+  if (!published) return undefined;
+  const languages = languagesOf(published.customMetadata);
+  if (!languages?.public.includes(language)) return toOriginal();
+  const object = await BUCKET.get(publishedLanguageKey(target.siteId, language));
+  if (!object) return toOriginal();
+  return pageResponse(translatedPage(await object.text(), address, languages));
+}
+
+async function isPublic(address: string, language: Language) {
+  const target = await hostAt(address);
+  if (!target || target.redirectTo !== undefined) return false;
+  const head = await parseEnv(env).BUCKET.head(publishedKey(target.siteId));
+  return languagesOf(head?.customMetadata)?.public.includes(language) === true;
 }
 
 export async function fromCache(key: string, load: () => Promise<Response | undefined>) {
@@ -70,15 +114,44 @@ export function answer(request: Request, response: Response) {
   return request.method === 'HEAD' ? new Response(null, response) : response;
 }
 
+const asLanguages = (value: string): PageLanguages | undefined => {
+  const [main, ...rest] = value.split(',');
+  return languagesOf({ main: main ?? '', public: rest.join(',') });
+};
+
+async function withDetection(request: Request, address: string, page: Response) {
+  const header = page.headers.get(LANGUAGES_HEADER);
+  const languages = header === null ? undefined : asLanguages(header);
+  if (!languages) return page;
+  const language = preferredLanguage(request, languages);
+  if (language !== languages.main && (await isPublic(address, language))) {
+    return new Response(null, {
+      status: 302,
+      headers: { location: languagePath(language), 'cache-control': 'no-store', vary: VARY },
+    });
+  }
+  const plain = new Response(page.body, page);
+  plain.headers.delete(LANGUAGES_HEADER);
+  plain.headers.set('vary', VARY);
+  return plain;
+}
+
 export async function servePage(request: Request) {
   const url = new URL(request.url);
   const slug = slugOfRequest(url);
-  if (!slug || url.pathname !== '/') return message(request, 404);
+  const [, segment = '', ...rest] = url.pathname.split('/');
+  const language = languageOfSegment(segment);
+  const isRoot = url.pathname === '/';
+  const isLanguagePage = language !== undefined && rest.length === 1 && rest[0] === '';
+  if (!slug || (!isRoot && !isLanguagePage)) return message(request, 404);
   try {
     const address = addressOf(slug);
-    const page = await fromCache(`https://${address}/`, () => render(address));
+    const key = `https://${address}${url.pathname}`;
+    const page = await fromCache(key, () =>
+      isLanguagePage ? renderLanguage(address, language, url.pathname) : render(address),
+    );
     if (!page) return message(request, 404);
-    return answer(request, page);
+    return answer(request, isLanguagePage ? page : await withDetection(request, address, page));
   } catch {
     console.error('page rendering failed');
     return message(request, 500);
