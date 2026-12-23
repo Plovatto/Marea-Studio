@@ -303,6 +303,20 @@ describe('top menu targets and extras', () => {
     expect(page).toContain('aria-label="Instagram"');
   });
 
+  it('still draws and filters social links where URL.parse does not exist', () => {
+    const original = Object.getOwnPropertyDescriptor(URL, 'parse');
+    Object.defineProperty(URL, 'parse', { value: undefined, configurable: true, writable: true });
+    try {
+      const good = [{ network: 'instagram' as const, url: 'https://instagram.com/ateliemare' }];
+      const bad = [{ network: 'instagram' as const, url: 'javascript:alert(1)' }];
+
+      expect(withNav({ social: good })).toContain('href="https://instagram.com/ateliemare"');
+      expect(withNav({ social: bad })).not.toContain('javascript:');
+    } finally {
+      if (original) Object.defineProperty(URL, 'parse', original);
+    }
+  });
+
   it('never draws a social link that is not https', () => {
     const social = [{ network: 'instagram' as const, url: 'javascript:alert(1)' }];
     expect(withNav({ social })).not.toContain('javascript:');

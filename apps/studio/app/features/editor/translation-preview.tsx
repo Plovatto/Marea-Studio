@@ -22,7 +22,7 @@ export function TranslationPreview({
   onBack,
 }: Readonly<PreviewProps>) {
   const page = useMemo(
-    () => renderSite(translatedSite(site, language), language),
+    () => renderSite(translatedSite(site, language), language, undefined, undefined, true),
     [site, language],
   );
   return (

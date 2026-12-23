@@ -1,4 +1,4 @@
-import { siteSchema, type Site, type WhatsappConfig } from '@marea/schema';
+import { siteSchema, type CookieNoticeConfig, type Site, type WhatsappConfig } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import example from '../../schema/examples/basic-site.json' with { type: 'json' };
 import {
@@ -168,5 +168,62 @@ describe('translated texts of the site-wide app', () => {
     expect(
       setTranslationText(site, target, id, 'x'.repeat(40)).translations?.[target]?.[id]?.text,
     ).toBe('x'.repeat(40));
+  });
+});
+
+describe('cookie notice as a site-wide app', () => {
+  const noticeOn = (): Site => enableSiteWide(base, 'cookie_notice', texts);
+  const notice = (patch: Partial<CookieNoticeConfig> = {}): CookieNoticeConfig => ({
+    position: 'corner',
+    privacyUrl: 'https://example.com/privacy',
+    ...patch,
+  });
+
+  it('turns on as a bar with no privacy link', () => {
+    expect(noticeOn().apps.cookie_notice).toEqual({
+      enabled: true,
+      config: { position: 'bar', privacyUrl: '' },
+    });
+    expect(enableApp(base, 'cookie_notice', section)).toBe(base);
+  });
+
+  it('keeps the other site-wide app untouched', () => {
+    const wide = on();
+    const both = enableSiteWide(wide, 'cookie_notice', texts);
+
+    expect(both.apps.whatsapp).toBe(wide.apps.whatsapp);
+    expect(both.apps.cookie_notice?.enabled).toBe(true);
+  });
+
+  it('saves a valid position and link, and returns the same site when nothing changes', () => {
+    const site = noticeOn();
+    const saved = setSiteWideConfig(site, 'cookie_notice', notice());
+
+    expect(saved.apps.cookie_notice?.config).toEqual(notice());
+    expect(setSiteWideConfig(saved, 'cookie_notice', notice())).toBe(saved);
+  });
+
+  it.each([
+    ['http link', { privacyUrl: 'http://example.com' }],
+    ['javascript link', { privacyUrl: 'javascript:alert(1)' }],
+    ['link with a password', { privacyUrl: 'https://a:b@example.com/' }],
+    ['position outside the set', { position: 'top' as unknown as 'bar' }],
+  ])('refuses %s', (_name, patch) => {
+    const site = noticeOn();
+
+    expect(setSiteWideConfig(site, 'cookie_notice', { ...notice(), ...patch })).toBe(site);
+  });
+
+  it('refuses unknown fields and does nothing while the app is off', () => {
+    const site = noticeOn();
+    const off = disableApp(setSiteWideConfig(site, 'cookie_notice', notice()), 'cookie_notice');
+
+    const extra = { ...notice(), text: 'x' };
+
+    expect(setSiteWideConfig(site, 'cookie_notice', extra)).toBe(site);
+    expect(setSiteWideConfig(off, 'cookie_notice', notice({ position: 'bar' }))).toBe(off);
+    expect(enableSiteWide(off, 'cookie_notice', texts).apps.cookie_notice?.config).toEqual(
+      notice(),
+    );
   });
 });

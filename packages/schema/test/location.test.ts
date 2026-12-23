@@ -142,6 +142,17 @@ describe('directionsLink', () => {
   it('has no link without an address', () => {
     expect(directionsLink('')).toBeUndefined();
   });
+
+  it('has no link when the encoded address would pass the URL limit of Maps', () => {
+    const emoji = '😀'.repeat(LIMITS.locationAddress);
+    const edge = 'a'.repeat(LIMITS.locationAddress);
+
+    expect(locationConfigSchema.safeParse({ ...config(), address: emoji }).success).toBe(true);
+    expect(directionsLink(emoji)).toBeUndefined();
+    expect(directionsLink(edge)?.length).toBeLessThanOrEqual(LIMITS.directionsUrl);
+    expect(directionsLink('😀'.repeat(166))?.length).toBeLessThanOrEqual(LIMITS.directionsUrl);
+    expect(directionsLink('😀'.repeat(167))).toBeUndefined();
+  });
 });
 
 describe('phoneLink', () => {

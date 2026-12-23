@@ -1,7 +1,7 @@
 import { LIMITS, siteSchema } from '@marea/schema';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { open, site } from './render-editor.tsx';
+import { found, open, site } from './render-editor.tsx';
 
 afterEach(cleanup);
 
@@ -171,5 +171,114 @@ describe('location settings', () => {
 
     expect(addressOf().value).toBe('');
     expect(directions()).toBeNull();
+  });
+});
+
+const mapRow = () =>
+  found(
+    within(found(document.querySelector('aside')))
+      .getAllByRole('listitem')
+      .find((item) => within(item).queryByText('Endereço e horário') !== null),
+  );
+
+describe('location app and its section', () => {
+  it('takes the app away with its section and brings both back on undo', async () => {
+    const user = await turnOn();
+    fireEvent.change(addressOf(), { target: { value: 'Rua das Flores, 100' } });
+    fireEvent.blur(addressOf());
+    await user.click(screen.getByRole('tab', { name: 'Página' }));
+    await user.click(within(mapRow()).getByRole('button', { name: 'Remover' }));
+
+    expect(screen.queryByText('Onde nos encontrar', { selector: 'h2' })).toBeNull();
+    expect(card()).toBeNull();
+    await user.click(screen.getByRole('tab', { name: 'Apps' }));
+    expect(screen.getAllByText('Desligado')).toHaveLength(5);
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+
+    expect(screen.getByText('Onde nos encontrar', { selector: 'h2' })).toBeTruthy();
+    expect(directions()?.getAttribute('href')).toContain('Rua%20das%20Flores');
+    await user.click(screen.getByRole('button', { name: 'Abrir: Endereço e horário' }));
+
+    expect(switchOf().getAttribute('aria-checked')).toBe('true');
+    expect(addressOf().value).toBe('Rua das Flores, 100');
+  });
+
+  it('keeps control characters out of the address', async () => {
+    await turnOn();
+    fireEvent.change(addressOf(), { target: { value: 'Rua A\u0007\u0000, 100\t' } });
+
+    expect(directions()?.getAttribute('href')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Rua%20A%2C%20100',
+    );
+    expect(document.querySelector('.mb-place-list dd')?.textContent).toBe('Rua A, 100');
+  });
+
+  it('turns odd spaces, hyphens and invisible marks of a pasted phone into plain ones', async () => {
+    await turnOn();
+    fireEvent.change(phoneOf(), { target: { value: '\u200E+55\u00A011 91234\u20135678\u200F' } });
+
+    expect(phoneLink()?.getAttribute('href')).toBe('tel:+5511912345678');
+    expect(phoneLink()?.textContent).toBe('+55 11 91234-5678');
+    expect(screen.queryByText(/Telefone inválido/)).toBeNull();
+  });
+
+  it('hides the directions link for an address that would pass the Maps limit', async () => {
+    await turnOn();
+    fireEvent.change(addressOf(), { target: { value: '😀'.repeat(LIMITS.locationAddress) } });
+
+    expect(card()).not.toBeNull();
+    expect(directions()).toBeNull();
+  });
+});
+
+describe('open app in the Apps tab', () => {
+  it('stays open when the panel is collapsed and opened again from the same tab', async () => {
+    const user = await openLocation();
+    const tab = screen.getByRole('tab', { name: 'Apps' });
+    await user.click(tab);
+    await user.click(tab);
+
+    expect(switchOf().getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('goes back to the list after another tab was used', async () => {
+    const user = await openLocation();
+    await user.click(screen.getByRole('tab', { name: 'Página' }));
+    await user.click(screen.getByRole('tab', { name: 'Apps' }));
+
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Abrir: Endereço e horário' })).toBeTruthy();
+  });
+});
+
+describe('hint on a map section without the app', () => {
+  const hint = () => screen.queryByText(/Esta seção de mapa mostra só o título/);
+
+  async function selectMap(user: ReturnType<typeof open>, withApp: boolean) {
+    await user.click(screen.getByRole('tab', { name: 'Apps' }));
+    await user.click(screen.getByRole('button', { name: 'Abrir: Endereço e horário' }));
+    await user.click(switchOf());
+    if (!withApp) await user.click(switchOf());
+    await user.click(screen.getByRole('tab', { name: 'Página' }));
+    await user.click(found(mapRow().querySelector('button')));
+  }
+
+  it('shows while the app is off and opens the app from a button', async () => {
+    const user = open();
+    await selectMap(user, false);
+
+    expect(hint()).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Abrir o app Endereço e horário' }));
+
+    expect(switchOf().getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('tab', { name: 'Apps' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('does not show while the app uses the section', async () => {
+    const user = open();
+    await selectMap(user, true);
+
+    expect(hint()).toBeNull();
   });
 });

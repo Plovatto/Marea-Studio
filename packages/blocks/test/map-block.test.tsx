@@ -102,6 +102,15 @@ describe('map block with the location app', () => {
     expect(markup).toContain('Seg a sex');
   });
 
+  it('keeps the address but drops the button when the link would pass 2,048 characters', () => {
+    const address = '😀'.repeat(200);
+    const markup = sectionOf(draw(withPlace({ address })));
+
+    expect(markup).toContain(`<dd>${address}</dd>`);
+    expect(markup).not.toContain('google.com');
+    expect(markup).not.toContain('mb-button');
+  });
+
   it('draws only the title when nothing is filled in or the app is off', () => {
     const empty = sectionOf(draw(withPlace({ address: '', hours: '', phone: '' })));
     const off = sectionOf(draw(withPlace({}, false)));

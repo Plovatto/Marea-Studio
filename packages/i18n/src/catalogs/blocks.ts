@@ -48,6 +48,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Telefone',
       'map.directions': 'Como chegar',
       'map.directionsOpen': 'Como chegar (Google Maps, abre em uma nova aba)',
+      'notice.label': 'Aviso de privacidade',
+      'notice.text':
+        'Este site guarda no seu navegador só o que precisa para funcionar, como o idioma escolhido e este aviso. Não usa cookies de rastreamento nem de publicidade.',
+      'notice.accept': 'Entendi',
+      'notice.privacy': 'Política de privacidade',
     },
     en: {
       'pricing.onRequest': 'On request',
@@ -94,6 +99,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Phone',
       'map.directions': 'Get directions',
       'map.directionsOpen': 'Get directions (Google Maps, opens in a new tab)',
+      'notice.label': 'Privacy notice',
+      'notice.text':
+        'This site only keeps in your browser what it needs to work, such as your chosen language and this notice. It uses no tracking or advertising cookies.',
+      'notice.accept': 'Got it',
+      'notice.privacy': 'Privacy policy',
     },
     es: {
       'pricing.onRequest': 'A consultar',
@@ -140,6 +150,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Teléfono',
       'map.directions': 'Cómo llegar',
       'map.directionsOpen': 'Cómo llegar (Google Maps, se abre en una pestaña nueva)',
+      'notice.label': 'Aviso de privacidad',
+      'notice.text':
+        'Este sitio solo guarda en tu navegador lo necesario para funcionar, como el idioma elegido y este aviso. No usa cookies de rastreo ni de publicidad.',
+      'notice.accept': 'Entendido',
+      'notice.privacy': 'Política de privacidad',
     },
     fr: {
       'pricing.onRequest': 'Sur devis',
@@ -186,6 +201,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Téléphone',
       'map.directions': 'Itinéraire',
       'map.directionsOpen': 'Itinéraire (Google Maps, s’ouvre dans un nouvel onglet)',
+      'notice.label': 'Avis de confidentialité',
+      'notice.text':
+        'Ce site ne conserve dans votre navigateur que ce qui est nécessaire à son fonctionnement, comme la langue choisie et cet avis. Il n’utilise aucun cookie de suivi ni de publicité.',
+      'notice.accept': 'Compris',
+      'notice.privacy': 'Politique de confidentialité',
     },
     de: {
       'pricing.onRequest': 'Auf Anfrage',
@@ -232,6 +252,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Telefon',
       'map.directions': 'Route anzeigen',
       'map.directionsOpen': 'Route anzeigen (Google Maps, öffnet in einem neuen Tab)',
+      'notice.label': 'Datenschutzhinweis',
+      'notice.text':
+        'Diese Website speichert in Ihrem Browser nur, was sie zum Funktionieren braucht, etwa die gewählte Sprache und diesen Hinweis. Sie verwendet keine Tracking- oder Werbe-Cookies.',
+      'notice.accept': 'Verstanden',
+      'notice.privacy': 'Datenschutzerklärung',
     },
     it: {
       'pricing.onRequest': 'Su richiesta',
@@ -278,6 +303,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Telefono',
       'map.directions': 'Indicazioni stradali',
       'map.directionsOpen': 'Indicazioni stradali (Google Maps, si apre in una nuova scheda)',
+      'notice.label': 'Avviso sulla privacy',
+      'notice.text':
+        'Questo sito conserva nel tuo browser solo ciò che serve al suo funzionamento, come la lingua scelta e questo avviso. Non usa cookie di tracciamento né pubblicitari.',
+      'notice.accept': 'Ho capito',
+      'notice.privacy': 'Informativa sulla privacy',
     },
     nl: {
       'pricing.onRequest': 'Op aanvraag',
@@ -324,6 +354,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Telefoon',
       'map.directions': 'Route',
       'map.directionsOpen': 'Route (Google Maps, opent in een nieuw tabblad)',
+      'notice.label': 'Privacymelding',
+      'notice.text':
+        'Deze website bewaart in je browser alleen wat nodig is om te werken, zoals de gekozen taal en deze melding. Er worden geen tracking- of advertentiecookies gebruikt.',
+      'notice.accept': 'Begrepen',
+      'notice.privacy': 'Privacybeleid',
     },
     pl: {
       'pricing.onRequest': 'Na zapytanie',
@@ -370,6 +405,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Telefon',
       'map.directions': 'Wyznacz trasę',
       'map.directionsOpen': 'Wyznacz trasę (Mapy Google, otwiera się w nowej karcie)',
+      'notice.label': 'Informacja o prywatności',
+      'notice.text':
+        'Ta strona zapisuje w przeglądarce tylko to, co jest potrzebne do jej działania, na przykład wybrany język i tę informację. Nie używa plików cookie śledzących ani reklamowych.',
+      'notice.accept': 'Rozumiem',
+      'notice.privacy': 'Polityka prywatności',
     },
     tr: {
       'pricing.onRequest': 'Teklif alın',
@@ -416,6 +456,11 @@ export const blocks = defineCatalog({
       'map.phone': 'Telefon',
       'map.directions': 'Yol tarifi al',
       'map.directionsOpen': 'Yol tarifi al (Google Haritalar, yeni sekmede açılır)',
+      'notice.label': 'Gizlilik bildirimi',
+      'notice.text':
+        'Bu site tarayıcınızda yalnızca çalışması için gereken bilgileri, örneğin seçtiğiniz dili ve bu bildirimi saklar. İzleme veya reklam çerezi kullanmaz.',
+      'notice.accept': 'Anladım',
+      'notice.privacy': 'Gizlilik politikası',
     },
     ja: {
       'pricing.onRequest': 'お問い合わせ',
@@ -462,6 +507,11 @@ export const blocks = defineCatalog({
       'map.phone': '電話',
       'map.directions': '道順を見る',
       'map.directionsOpen': '道順を見る（Google マップ、新しいタブで開きます）',
+      'notice.label': 'プライバシーのお知らせ',
+      'notice.text':
+        'このサイトは、選択した言語やこのお知らせなど、動作に必要な情報だけをブラウザに保存します。トラッキング用や広告用のCookieは使用しません。',
+      'notice.accept': '了解しました',
+      'notice.privacy': 'プライバシーポリシー',
     },
     ko: {
       'pricing.onRequest': '별도 문의',
@@ -508,6 +558,11 @@ export const blocks = defineCatalog({
       'map.phone': '전화',
       'map.directions': '길찾기',
       'map.directionsOpen': '길찾기 (Google 지도, 새 탭에서 열림)',
+      'notice.label': '개인정보 안내',
+      'notice.text':
+        '이 사이트는 선택한 언어와 이 안내처럼 작동에 필요한 정보만 브라우저에 저장합니다. 추적용 또는 광고용 쿠키는 사용하지 않습니다.',
+      'notice.accept': '확인',
+      'notice.privacy': '개인정보 처리방침',
     },
     'zh-Hans': {
       'pricing.onRequest': '价格面议',
@@ -554,6 +609,11 @@ export const blocks = defineCatalog({
       'map.phone': '电话',
       'map.directions': '导航',
       'map.directionsOpen': '导航（谷歌地图，在新标签页中打开）',
+      'notice.label': '隐私提示',
+      'notice.text':
+        '本网站仅在您的浏览器中保存运行所需的信息，例如您选择的语言和此提示。不使用跟踪或广告类 Cookie。',
+      'notice.accept': '知道了',
+      'notice.privacy': '隐私政策',
     },
   },
 });

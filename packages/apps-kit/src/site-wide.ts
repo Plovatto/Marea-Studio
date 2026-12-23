@@ -1,27 +1,35 @@
 import {
+  cookieNoticeConfigSchema,
   whatsappConfigSchema,
-  type SiteWideAppId,
+  type CookieNoticeConfig,
   type Site,
+  type SiteWideAppId,
   type WhatsappConfig,
 } from '@marea/schema';
 
-export type SiteWideConfig = WhatsappConfig;
+export interface SiteWideConfigs {
+  whatsapp: WhatsappConfig;
+  cookie_notice: CookieNoticeConfig;
+}
+
+export type SiteWideConfig = SiteWideConfigs[SiteWideAppId];
 
 export interface SiteWideTexts {
   label: string;
   message: string;
 }
 
-const SCHEMAS = { whatsapp: whatsappConfigSchema } as const;
+const SCHEMAS = {
+  whatsapp: whatsappConfigSchema,
+  cookie_notice: cookieNoticeConfigSchema,
+} as const;
 
-const DEFAULTS = {
-  whatsapp: ({ label, message }: SiteWideTexts): WhatsappConfig => ({
-    phone: '',
-    label,
-    message,
-    position: 'right',
-  }),
-} as const satisfies Record<SiteWideAppId, (texts: SiteWideTexts) => SiteWideConfig>;
+const DEFAULTS: {
+  [App in SiteWideAppId]: (texts: SiteWideTexts) => SiteWideConfigs[App];
+} = {
+  whatsapp: ({ label, message }) => ({ phone: '', label, message, position: 'right' }),
+  cookie_notice: () => ({ position: 'bar', privacyUrl: '' }),
+};
 
 export function enableSiteWide(site: Site, app: SiteWideAppId, texts: SiteWideTexts): Site {
   const current = site.apps[app];
@@ -32,7 +40,11 @@ export function enableSiteWide(site: Site, app: SiteWideAppId, texts: SiteWideTe
   return { ...site, apps: { ...site.apps, [app]: { enabled: true, config: config.data } } };
 }
 
-export function setSiteWideConfig(site: Site, app: SiteWideAppId, settings: SiteWideConfig): Site {
+export function setSiteWideConfig<App extends SiteWideAppId>(
+  site: Site,
+  app: App,
+  settings: SiteWideConfigs[App],
+): Site {
   const current = site.apps[app];
   if (!current?.enabled) return site;
   const next = SCHEMAS[app].safeParse(settings);

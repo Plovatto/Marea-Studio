@@ -12,6 +12,7 @@ export {
   enableSiteWide,
   setSiteWideConfig,
   type SiteWideConfig,
+  type SiteWideConfigs,
   type SiteWideTexts,
 } from './site-wide.ts';
 export {

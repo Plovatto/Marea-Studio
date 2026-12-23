@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import {
   acceptAnswer,
+  cleanTypedPhone,
   collectFields,
   isSiteWideApp,
   languagePage,
@@ -118,6 +119,20 @@ describe('phoneDigits', () => {
     expect(phoneDigits('+55 (11) 91234-5678')).toBe('5511912345678');
     expect(phoneDigits('')).toBe('');
     expect(phoneDigits('abc')).toBe('');
+  });
+});
+
+describe('cleanTypedPhone', () => {
+  it('drops invisible marks and turns odd spaces and hyphens into plain ones', () => {
+    expect(cleanTypedPhone('\u200E+55\u00A011\u2011 91234\u20135678\u200F')).toBe(
+      '+55 11- 91234-5678',
+    );
+    expect(cleanTypedPhone('  (11) 91234-5678 ')).toBe('(11) 91234-5678');
+    expect(cleanTypedPhone('')).toBe('');
+  });
+
+  it('keeps letters, so a bad paste is still refused', () => {
+    expect(cleanTypedPhone('11 9123x')).toBe('11 9123x');
   });
 });
 
