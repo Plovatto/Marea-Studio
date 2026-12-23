@@ -71,6 +71,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'Este site já tem conteúdo. Confirme que quer trocar a página atual pela nova.',
       'ai.busy': 'Já existe uma página sendo criada. Espere ela terminar.',
+      'ai.description_unclear':
+        'Não ficou claro qual é o negócio ou projeto. Conte o que você oferece e para quem, e tente de novo.',
+      'ai.request_unsupported':
+        'A descrição não pede uma página sobre um negócio ou projeto. Descreva o site que você quer e tente de novo.',
       'ai.answer_invalid':
         'A resposta da IA não pôde ser usada e nada foi alterado. Tente de novo ou edite à mão.',
       'error.unexpected': 'Algo deu errado. Tente de novo.',
@@ -161,6 +165,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'This site already has content. Confirm that you want to replace the current page with the new one.',
       'ai.busy': 'A page is already being created. Wait for it to finish.',
+      'ai.description_unclear':
+        'It is not clear what the business or project is. Tell us what you offer and to whom, and try again.',
+      'ai.request_unsupported':
+        'The description does not ask for a page about a business or project. Describe the site you want and try again.',
       'ai.answer_invalid':
         'The AI answer could not be used and nothing was changed. Try again or edit by hand.',
       'error.unexpected': 'Something went wrong. Try again.',
@@ -249,6 +257,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'Este sitio ya tiene contenido. Confirma que quieres reemplazar la página actual por la nueva.',
       'ai.busy': 'Ya se está creando una página. Espera a que termine.',
+      'ai.description_unclear':
+        'No queda claro cuál es el negocio o proyecto. Cuenta qué ofreces y a quién, e inténtalo de nuevo.',
+      'ai.request_unsupported':
+        'La descripción no pide una página sobre un negocio o proyecto. Describe el sitio que quieres e inténtalo de nuevo.',
       'ai.answer_invalid':
         'No se pudo usar la respuesta de la IA y no se cambió nada. Inténtalo de nuevo o edita a mano.',
       'error.unexpected': 'Algo ha fallado. Inténtalo de nuevo.',
@@ -347,6 +359,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'Ce site a déjà du contenu. Confirmez que vous voulez remplacer la page actuelle par la nouvelle.',
       'ai.busy': 'Une page est déjà en cours de création. Attendez qu’elle se termine.',
+      'ai.description_unclear':
+        'On ne comprend pas quelle est l’activité ou quel est le projet. Dites ce que vous proposez et à qui, puis réessayez.',
+      'ai.request_unsupported':
+        'La description ne demande pas une page sur une activité ou un projet. Décrivez le site que vous voulez, puis réessayez.',
       'ai.answer_invalid':
         'La réponse de l’IA n’a pas pu être utilisée et rien n’a été modifié. Réessayez ou modifiez à la main.',
       'error.unexpected': "Une erreur s'est produite. Réessayez.",
@@ -456,6 +472,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'Diese Website hat bereits Inhalte. Bestätigen Sie, dass die aktuelle Seite durch die neue ersetzt werden soll.',
       'ai.busy': 'Es wird bereits eine Seite erstellt. Warten Sie, bis sie fertig ist.',
+      'ai.description_unclear':
+        'Es ist nicht klar, um welches Geschäft oder Projekt es geht. Schreiben Sie, was Sie wem anbieten, und versuchen Sie es erneut.',
+      'ai.request_unsupported':
+        'Die Beschreibung verlangt keine Seite über ein Geschäft oder Projekt. Beschreiben Sie die gewünschte Website und versuchen Sie es erneut.',
       'ai.answer_invalid':
         'Die Antwort der KI konnte nicht verwendet werden, es wurde nichts geändert. Versuchen Sie es erneut oder bearbeiten Sie von Hand.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
@@ -558,6 +578,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'Questo sito ha già dei contenuti. Conferma che vuoi sostituire la pagina attuale con quella nuova.',
       'ai.busy': 'Una pagina è già in creazione. Attendi che finisca.',
+      'ai.description_unclear':
+        'Non è chiaro quale sia l’attività o il progetto. Racconta che cosa offri e a chi, poi riprova.',
+      'ai.request_unsupported':
+        'La descrizione non chiede una pagina su un’attività o un progetto. Descrivi il sito che vuoi, poi riprova.',
       'ai.answer_invalid':
         'La risposta dell’IA non è utilizzabile e non è stato modificato nulla. Riprova o modifica a mano.',
       'error.unexpected': 'Qualcosa è andato storto. Riprova.',
@@ -661,6 +685,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'Deze site heeft al inhoud. Bevestig dat je de huidige pagina wilt vervangen door de nieuwe.',
       'ai.busy': 'Er wordt al een pagina gemaakt. Wacht tot die klaar is.',
+      'ai.description_unclear':
+        'Het is niet duidelijk om welk bedrijf of project het gaat. Vertel wat je aanbiedt en aan wie, en probeer het opnieuw.',
+      'ai.request_unsupported':
+        'De beschrijving vraagt niet om een pagina over een bedrijf of project. Beschrijf de site die je wilt en probeer het opnieuw.',
       'ai.answer_invalid':
         'Het antwoord van de AI kon niet worden gebruikt en er is niets gewijzigd. Probeer het opnieuw of bewerk met de hand.',
       'error.unexpected': 'Er ging iets mis. Probeer het opnieuw.',
@@ -755,6 +783,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'Ta witryna ma już treść. Potwierdź, że chcesz zastąpić obecną stronę nową.',
       'ai.busy': 'Strona jest już tworzona. Poczekaj, aż się skończy.',
+      'ai.description_unclear':
+        'Nie wiadomo, o jaką firmę lub projekt chodzi. Napisz, co oferujesz i komu, i spróbuj ponownie.',
+      'ai.request_unsupported':
+        'Opis nie dotyczy strony o firmie lub projekcie. Opisz stronę, której potrzebujesz, i spróbuj ponownie.',
       'ai.answer_invalid':
         'Odpowiedzi AI nie dało się użyć i nic nie zostało zmienione. Spróbuj ponownie lub edytuj ręcznie.',
       'error.unexpected': 'Coś poszło nie tak. Spróbuj ponownie.',
@@ -848,6 +880,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'Bu sitede zaten içerik var. Mevcut sayfayı yenisiyle değiştirmek istediğinizi onaylayın.',
       'ai.busy': 'Zaten bir sayfa oluşturuluyor. Bitmesini bekleyin.',
+      'ai.description_unclear':
+        'İşletmenin veya projenin ne olduğu anlaşılmadı. Ne sunduğunuzu ve kime sunduğunuzu yazıp tekrar deneyin.',
+      'ai.request_unsupported':
+        'Açıklama bir işletme veya proje sayfası istemiyor. İstediğiniz siteyi anlatıp tekrar deneyin.',
       'ai.answer_invalid':
         'Yapay zekâ yanıtı kullanılamadı ve hiçbir şey değişmedi. Tekrar deneyin veya elle düzenleyin.',
       'error.unexpected': 'Bir sorun oluştu. Tekrar deneyin.',
@@ -942,6 +978,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         'このサイトにはすでにコンテンツがあります。現在のページを新しいページに置き換えることを確認してください。',
       'ai.busy': 'すでにページを作成中です。終わるまでお待ちください。',
+      'ai.description_unclear':
+        'どのようなお店やプロジェクトなのかが分かりませんでした。提供するものと対象のお客様を書いて、もう一度お試しください。',
+      'ai.request_unsupported':
+        '説明が、お店やプロジェクトのページを求める内容ではありません。作りたいサイトを説明して、もう一度お試しください。',
       'ai.answer_invalid':
         'AIの回答を使えなかったため、何も変更されていません。もう一度試すか、手動で編集してください。',
       'error.unexpected': '問題が発生しました。もう一度お試しください。',
@@ -1032,6 +1072,10 @@ export const errors = defineCatalog({
       'ai.replace_confirm':
         '이 사이트에는 이미 콘텐츠가 있습니다. 현재 페이지를 새 페이지로 바꾸는 것을 확인하세요.',
       'ai.busy': '이미 페이지를 만드는 중입니다. 끝날 때까지 기다리세요.',
+      'ai.description_unclear':
+        '어떤 사업이나 프로젝트인지 분명하지 않습니다. 무엇을 누구에게 제공하는지 적고 다시 시도하세요.',
+      'ai.request_unsupported':
+        '설명이 사업이나 프로젝트 페이지를 요청하는 내용이 아닙니다. 원하는 사이트를 설명하고 다시 시도하세요.',
       'ai.answer_invalid':
         'AI 답변을 사용할 수 없어 아무것도 바뀌지 않았습니다. 다시 시도하거나 직접 편집하세요.',
       'error.unexpected': '문제가 발생했습니다. 다시 시도하세요.',
@@ -1109,6 +1153,9 @@ export const errors = defineCatalog({
       'ai.request_conflict': '此请求已用其他操作提交过。请重试。',
       'ai.replace_confirm': '此网站已有内容。请确认要用新页面替换当前页面。',
       'ai.busy': '已有页面正在创建。请等待完成。',
+      'ai.description_unclear': '无法判断是什么业务或项目。请说明您提供什么、面向谁，然后重试。',
+      'ai.request_unsupported':
+        '该描述不是在请求创建业务或项目页面。请描述您想要的网站，然后重试。',
       'ai.answer_invalid': '无法使用 AI 的回答，未做任何更改。请重试或手动编辑。',
       'error.unexpected': '出了点问题，请重试。',
       'name.invalid': '请输入不超过60个字符的名称。',

@@ -60,6 +60,43 @@ describe('editor assistant', () => {
     expect(await draftRev(id)).toBe(1);
   });
 
+  it('answers a question about the editor without any change, and replays it', async () => {
+    const { cookie, id } = await owner();
+    const talk = { answer: 'No topo da tela.', steps: ['Clique em "Publicar"'] };
+    const parts = [CALL, { name: 'answer_help', args: talk }].map((functionCall) => ({
+      functionCall,
+    }));
+    outside.geminiReply = { candidates: [{ content: { parts } }] };
+
+    await withPlatformKey(async () => {
+      for (const response of [await ask(cookie, id), await ask(cookie, id)]) {
+        expect(await response.json()).toMatchObject({
+          calls: [],
+          talk: { kind: 'answer_help', ...talk },
+          usage: { used: 1 },
+        });
+      }
+    });
+
+    expect(outside.geminiKeys).toHaveLength(1);
+    expect(await draftRev(id)).toBe(1);
+  });
+
+  it('takes the answer to a question in its own field', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id, {
+        message: 'a'.repeat(500),
+        clarified: { question: 'x'.repeat(200), option: 'y'.repeat(80) },
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ calls: [CALL], usage: { used: 1 } });
+    });
+  });
+
   it('replays a repeated request without a second model call or charge', async () => {
     const { cookie, id } = await owner();
     outside.geminiReply = GOOD;
@@ -210,6 +247,11 @@ describe('editor assistant', () => {
     ['a short message', { message: 'a' }],
     ['an unknown field', { site: {} }],
     ['a bad request id', { requestId: 'x' }],
+    ['an answer without its question', { clarified: { option: 'A seção' } }],
+    [
+      'an answer to a style request',
+      { style: 'buttons', clarified: { question: 'Qual?', option: 'A' } },
+    ],
   ])('refuses %s', async (_name, overrides) => {
     const { cookie, id } = await owner();
 
@@ -229,7 +271,13 @@ describe('editor assistant', () => {
 
     await assertCpuBudget(async () => {
       const fake = createFakeCaller({ 'gemini-3.5-flash-lite': [callTools(CALL)] });
-      const result = await assist({ site, message: MESSAGE, call: fake.call, store });
+      const result = await assist({
+        site,
+        message: MESSAGE,
+        locale: 'pt-BR',
+        call: fake.call,
+        store,
+      });
       expect(result.ok).toBe(true);
     });
   });

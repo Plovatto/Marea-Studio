@@ -1,8 +1,20 @@
 import { idSchema, LIMITS, lineSchema, paragraphSchema, sectionSchema } from '@marea/schema';
 import { z } from 'zod';
-import { defineTool, insertionIndex, MISSING, REJECTED, withSection } from './define.ts';
+import {
+  definedOnly,
+  defineTool,
+  insertionIndex,
+  MISSING,
+  REJECTED,
+  withSection,
+} from './define.ts';
+import { createItem, newItem } from './item-tools.ts';
 
 const SECTION_TYPES = sectionSchema.options.map((option) => option.shape.type.value);
+
+const VARIANTS = [
+  ...new Set(sectionSchema.options.flatMap((option) => [...option.shape.variant.options])),
+];
 
 export const TEXT_FIELDS = [
   'title',
@@ -17,6 +29,12 @@ export const TEXT_FIELDS = [
   'after',
   'endText',
 ] as const;
+
+const newTexts = z.strictObject(
+  Object.fromEntries(
+    TEXT_FIELDS.map((field) => [field, paragraphSchema(0, LIMITS.text).optional()]),
+  ),
+);
 
 export const updateText = defineTool({
   name: 'update_text',
@@ -37,18 +55,27 @@ export const updateText = defineTool({
 export const addSection = defineTool({
   name: 'add_section',
   description:
-    'Add a new section with its default content after another section, or at the end of the page.',
+    'Add a new section after another section, or at the end of the page. Send its texts and items, written for this page, in the same call: what is left out keeps a sample text. texts takes the same fields as update_text; each item takes the same fields as add_item.',
   args: z.strictObject({
     type: z.enum(SECTION_TYPES),
     afterSectionId: idSchema.optional(),
     name: lineSchema(1, LIMITS.sectionName).optional(),
+    variant: z.enum(VARIANTS).optional(),
+    texts: newTexts.optional(),
+    items: z.array(newItem).min(1).max(LIMITS.questions).optional(),
   }),
-  apply: (site, { type, afterSectionId, name }, ctx) => {
+  apply: (site, { type, afterSectionId, name, variant, texts, items }, ctx) => {
     const at = insertionIndex(site.sections, afterSectionId);
     if (at === undefined) return MISSING;
     const defaults = ctx.sectionDefaults(type);
     if (defaults.type !== type) return REJECTED;
-    const section = { ...defaults, id: ctx.newId(), ...(name === undefined ? {} : { name }) };
+    const section = {
+      ...defaults,
+      ...definedOnly({ name, variant }),
+      id: ctx.newId(),
+      content: { ...defaults.content, ...definedOnly(texts ?? {}) },
+      items: items?.map((item) => createItem(type, item, ctx.newId())) ?? defaults.items,
+    };
     const sections: readonly unknown[] = site.sections;
     return { candidate: { ...site, sections: sections.toSpliced(at, 0, section) } };
   },
@@ -76,6 +103,15 @@ export const moveSection = defineTool({
       },
     };
   },
+});
+
+export const setVariant = defineTool({
+  name: 'set_variant',
+  description:
+    'Change how one section is arranged, using one of the variants of its type. The texts and items stay.',
+  args: z.strictObject({ sectionId: idSchema, variant: z.enum(VARIANTS) }),
+  apply: (site, { sectionId, variant }) =>
+    withSection(site, sectionId, (section) => ({ ...section, variant })),
 });
 
 export const setSectionHidden = defineTool({

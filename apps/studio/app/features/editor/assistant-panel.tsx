@@ -4,6 +4,7 @@ import type { Site } from '@marea/schema';
 import { Button, TextArea } from '@marea/ui';
 import { useEffect, useRef } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
+import { TalkMessage } from './talk-message.tsx';
 import type { Assistant } from './use-assistant.ts';
 
 const t = createTranslator(assistant);
@@ -25,6 +26,9 @@ export function AssistantPanel({
 }: Readonly<AssistantPanelProps>) {
   const input = useRef<HTMLTextAreaElement>(null);
   const wasBusy = useRef(ai.busy);
+  const cost = keyConnected
+    ? t(locale, 'costOwnKey')
+    : t(locale, 'cost', { credits: creditsFor('adjust') });
   const canUndo = !ai.busy && ai.applied === site;
 
   useEffect(() => {
@@ -47,11 +51,7 @@ export function AssistantPanel({
         <TextArea
           ref={input}
           label={t(locale, 'messageLabel')}
-          hint={
-            keyConnected
-              ? t(locale, 'costOwnKey')
-              : t(locale, 'cost', { credits: creditsFor('adjust') })
-          }
+          hint={cost}
           rows={4}
           required
           minLength={MESSAGE_MIN}
@@ -85,6 +85,15 @@ export function AssistantPanel({
       {ai.notes.map((note) => (
         <p key={note}>{note}</p>
       ))}
+      <TalkMessage
+        locale={locale}
+        talk={ai.talk}
+        cost={cost}
+        onPick={(option) => {
+          ai.pick(option);
+          input.current?.focus();
+        }}
+      />
       {ai.reply ? <p className="rounded-lg bg-s3 p-2.5 wrap-anywhere">{ai.reply}</p> : null}
       {ai.steps.length > 0 ? (
         <ol aria-label={t(locale, 'stepsLabel')} className="grid gap-1">

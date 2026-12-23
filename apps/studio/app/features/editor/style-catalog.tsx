@@ -4,6 +4,7 @@ import { LIMITS, type CustomStyleKind } from '@marea/schema';
 import { Button, ChoiceGrid, TextArea } from '@marea/ui';
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
+import { TalkMessage } from './talk-message.tsx';
 import type { Assistant } from './use-assistant.ts';
 
 const t = createTranslator(assistant);
@@ -195,6 +196,7 @@ export function StyleCatalog<Value extends string>({
         <div className="grid gap-1 text-xs text-muted">
           <p>{ai.status}</p>
           <KeyOffer locale={locale} error={ai.error} usage={ai.usage} />
+          <TalkMessage locale={locale} talk={ai.talk} onPick={ai.pick} />
           {ai.reply ? <p>{ai.reply}</p> : null}
           {ai.notes.map((note) => (
             <p key={note}>{note}</p>

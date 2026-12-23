@@ -11,6 +11,7 @@ import {
   type ModelCaller,
   type ModelRequest,
 } from '../src/index.ts';
+import { talkTools } from '../src/talk/read.ts';
 import { callTools, createFakeCaller, fail, reply } from '../src/testing.ts';
 import {
   CTA,
@@ -181,7 +182,7 @@ describe('create page', () => {
       text: `Business description: ${DESCRIPTION}`,
     });
     expect(request?.system).not.toContain(DESCRIPTION);
-    expect(request?.tools).toBe(toolDeclarations());
+    expect(request?.tools).toEqual([...toolDeclarations(), ...talkTools('plan_page', 'stop_page')]);
   });
 });
 

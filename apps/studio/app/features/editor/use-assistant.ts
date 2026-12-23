@@ -1,4 +1,10 @@
-import { applyToolCall, type ToolCall, type ToolContext } from '@marea/ai/browser';
+import {
+  applyToolCall,
+  type Clarified,
+  type Talk,
+  type ToolCall,
+  type ToolContext,
+} from '@marea/ai/browser';
 import {
   createTranslator,
   translateError,
@@ -11,8 +17,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { PostFailure } from '../../lib/post-json.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
 import type { AiUsage } from './ai-meter.tsx';
-import type { Assist } from './assist.ts';
+import type { Assist, AssistRequest } from './assist.ts';
 import type { EditorStore } from './store.ts';
+import { talkText } from './talk-text.ts';
 
 const t = createTranslator(assistant);
 
@@ -26,6 +33,7 @@ const ACTION_KEYS = {
   add_section: 'actionAddSection',
   move_section: 'actionMoveSection',
   set_section_hidden: 'actionHideSection',
+  set_variant: 'actionVariant',
   add_item: 'actionAddItem',
   update_item: 'actionUpdateItem',
   remove_item: 'actionRemoveItem',
@@ -33,6 +41,12 @@ const ACTION_KEYS = {
   set_animation: 'actionAnimation',
   create_custom_style: 'actionCustomStyle',
 } as const;
+
+const TALK_STATUS = {
+  answer_help: 'answered',
+  ask_clarification: 'asked',
+  cannot_do: 'cannot',
+} as const satisfies Record<Talk['kind'], string>;
 
 const isKnown = (name: string): name is keyof typeof ACTION_KEYS =>
   Object.hasOwn(ACTION_KEYS, name);
@@ -42,6 +56,8 @@ export interface AssistantView {
   status: string;
   error: ErrorCode | null;
   reply: string | null;
+  talk: Talk | null;
+  request: string;
   notes: readonly string[];
   steps: readonly string[];
   applied: Site | null;
@@ -53,6 +69,8 @@ const IDLE: AssistantView = {
   status: '',
   error: null,
   reply: null,
+  talk: null,
+  request: '',
   notes: [],
   steps: [],
   applied: null,
@@ -62,6 +80,13 @@ const IDLE: AssistantView = {
 interface Run {
   cancelled: boolean;
   applied: number;
+  question: Talk | null;
+}
+
+interface Choice {
+  message: string;
+  clarified: Clarified;
+  question: Talk;
 }
 
 interface AssistantOptions {
@@ -74,8 +99,9 @@ interface AssistantOptions {
   announce: (message: string) => void;
 }
 
-interface OwnStyleRequest {
-  style: CustomStyleKind;
+interface DirectRequest {
+  style?: CustomStyleKind;
+  choice?: Choice;
   message: string;
   sectionId?: string | undefined;
 }
@@ -106,11 +132,22 @@ function endingKey(
   site: Site,
   sectionId: string | undefined,
   saved: boolean,
-  ending: 'done' | 'stopped',
+  ending: ReturnType<typeof endedAs>,
 ) {
   if (!saved) return ending;
   return leftUnapplied(site, sectionId) ? 'savedNotApplied' : 'savedToCatalog';
 }
+
+type Ending = 'done' | 'stopped';
+
+const endedAs = (ending: Ending, talk: Talk | null, calls: readonly ToolCall[]) =>
+  talk !== null && calls.length === 0 ? TALK_STATUS[talk.kind] : ending;
+
+const choiceFor = (choice: Choice | null, text: string) =>
+  choice?.message === text ? choice : undefined;
+
+const isAnswered = (ending: Ending, talk: Talk | null) =>
+  ending === 'done' && talk?.kind !== 'ask_clarification';
 
 function touchedSection(before: Site, after: Site, args: unknown) {
   const known = new Set(before.sections.map((section) => section.id));
@@ -127,11 +164,10 @@ export function useAssistant(options: AssistantOptions) {
   const [usage, setUsage] = useState(options.usage);
   const run = useRef<Run>(null);
   const unanswered = useRef<{
-    message: string;
-    style: CustomStyleKind | undefined;
-    rev: number;
+    key: string;
     requestId: string;
   }>(null);
+  const chosen = useRef<Choice>(null);
   const repeated = useRef(false);
 
   useEffect(
@@ -144,12 +180,16 @@ export function useAssistant(options: AssistantOptions) {
   const end = (status: string, extra: Partial<AssistantView> = {}) => {
     run.current = null;
     setView((current) => ({ ...current, ...extra, busy: false, status }));
-    announce([status, ...(extra.notes ?? []), extra.reply ?? ''].join(' ').trim());
+    announce(
+      [status, ...(extra.notes ?? []), talkText(locale, extra.talk ?? null), extra.reply ?? '']
+        .join(' ')
+        .trim(),
+    );
   };
 
   const failed = (error: ErrorCode, refunded = false) => {
     const notes = refunded ? [t(locale, 'noCredit')] : [];
-    end(translateError(locale, error), { error, notes });
+    end(translateError(locale, error), { error, notes, talk: run.current?.question ?? null });
   };
 
   const rejected = (result: PostFailure) => {
@@ -230,7 +270,20 @@ export function useAssistant(options: AssistantOptions) {
     announce(repeated.current ? `${line}${NBSP}` : line);
   };
 
-  async function start(own?: OwnStyleRequest) {
+  const requestIdFor = (asked: Omit<AssistRequest, 'requestId'>) => {
+    const key = JSON.stringify(asked);
+    const known = unanswered.current;
+    const requestId = known?.key === key ? known.requestId : crypto.randomUUID();
+    unanswered.current = { key, requestId };
+    return requestId;
+  };
+
+  const forget = (text: string) => {
+    chosen.current = null;
+    setMessage((typed) => (typed.trim() === text ? '' : typed));
+  };
+
+  async function start(own?: DirectRequest) {
     if (run.current) {
       announceBusy();
       return false;
@@ -238,10 +291,12 @@ export function useAssistant(options: AssistantOptions) {
     const text = (own?.message ?? message).trim();
     const style = own?.style;
     if (!text) return false;
-    const active: Run = { cancelled: false, applied: 0 };
+    const choice = own ? own.choice : choiceFor(chosen.current, text);
+    if (!style) chosen.current = choice ?? null;
+    const active: Run = { cancelled: false, applied: 0, question: choice?.question ?? null };
     run.current = active;
     const waiting = t(locale, 'waiting');
-    setView({ ...IDLE, style: style ?? null, busy: true, status: waiting });
+    setView({ ...IDLE, style: style ?? null, request: text, busy: true, status: waiting });
     announce(waiting);
     const rev = await settle();
     if (isCancelled(active)) return false;
@@ -249,30 +304,37 @@ export function useAssistant(options: AssistantOptions) {
       failed('error.unexpected');
       return false;
     }
-    const known = unanswered.current;
-    const repeats = known?.message === text && known.style === style && known.rev === rev;
-    const requestId = repeats ? known.requestId : crypto.randomUUID();
-    unanswered.current = { message: text, style, rev, requestId };
-    const result = await send({ requestId, rev, message: text, ...(style && { style }) });
+    const clarified = choice?.clarified;
+    const asked = { rev, message: text, ...(style && { style }), ...(clarified && { clarified }) };
+    const result = await send({ requestId: requestIdFor(asked), ...asked });
     if (isCancelled(active)) return false;
     if (result.type !== 'ok') {
       rejected(result);
       return false;
     }
-    const { calls, reply, limited, usage: next } = result.body;
+    const { calls, reply, limited, talk, usage: next } = result.body;
     setUsage(next);
     const ending = await applyAll(active, calls, rev, own?.sectionId);
     if (!ending) return false;
     unanswered.current = null;
-    if (ending === 'done' && !style) setMessage('');
+    if (!style && isAnswered(ending, talk)) forget(text);
     const saved = style !== undefined && active.applied > 0;
-    const key = endingKey(store.getState().site, own?.sectionId, saved, ending);
-    end(t(locale, key, { count: active.applied, max: LIMITS.mareSections }), {
+    const ended = endedAs(ending, talk, calls);
+    const statusKey = endingKey(store.getState().site, own?.sectionId, saved, ended);
+    end(t(locale, statusKey, { count: active.applied, max: LIMITS.mareSections }), {
       reply,
+      talk,
       notes: limited ? [translateError(locale, 'ai.tool_limit')] : [],
     });
     return saved;
   }
+
+  const pick = (option: string) => {
+    const { talk: question, request } = view;
+    if (question?.kind !== 'ask_clarification') return;
+    const clarified = { question: question.question, option };
+    void start({ message: request, choice: { message: request, clarified, question } });
+  };
 
   const cancel = () => {
     const active = run.current;
@@ -289,7 +351,7 @@ export function useAssistant(options: AssistantOptions) {
     announce(status);
   };
 
-  return { ...view, message, setMessage, usage, start, cancel, undoAll };
+  return { ...view, message, setMessage, usage, start, pick, cancel, undoAll };
 }
 
 export type Assistant = ReturnType<typeof useAssistant>;

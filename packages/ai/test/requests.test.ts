@@ -9,6 +9,7 @@ import {
   translateLanguages,
 } from '../src/index.ts';
 import { ownKeyStore } from '../src/store.ts';
+import { talkTools } from '../src/talk/read.ts';
 import { fixtureSite, makeContext } from './tools-fixture.ts';
 
 interface Body {
@@ -48,7 +49,14 @@ function recorder(replies: readonly (number | object)[] = []) {
 }
 
 const askAssist = (recorded: ReturnType<typeof recorder>, style?: CustomStyleKind) =>
-  assist({ site: site(), message: 'Rosa neon', style, call: recorded.call, store: ownKeyStore });
+  assist({
+    site: site(),
+    message: 'Rosa neon',
+    locale: 'pt-BR',
+    style,
+    call: recorded.call,
+    store: ownKeyStore,
+  });
 
 const askPage = (recorded: ReturnType<typeof recorder>) =>
   createPage({
@@ -85,7 +93,10 @@ const thinking = (thinkingLevel: string) => ({ thinkingConfig: { thinkingLevel }
 const AUTO = { functionCallingConfig: { mode: 'AUTO' } };
 
 const ONLY_OWN_STYLE = {
-  functionCallingConfig: { mode: 'ANY', allowedFunctionNames: ['create_custom_style'] },
+  functionCallingConfig: {
+    mode: 'ANY',
+    allowedFunctionNames: ['create_custom_style', 'cannot_do'],
+  },
 };
 
 const TRANSLATION_FORMAT = {
@@ -107,7 +118,9 @@ describe('request of each task', () => {
     expect(recorded.sent[0]?.url).toContain('/gemini-3.8-flash:generateContent');
     expect(body.generationConfig).toEqual({ ...thinking('MEDIUM'), maxOutputTokens: 16_384 });
     expect(body.toolConfig).toEqual(AUTO);
-    expect(body.tools).toEqual([{ functionDeclarations: toolDeclarations() }]);
+    expect(body.tools).toEqual([
+      { functionDeclarations: [...toolDeclarations(), ...talkTools('plan_page', 'stop_page')] },
+    ]);
   });
 
   it('edits with little thinking and lets the model answer in words', async () => {
@@ -125,21 +138,24 @@ describe('request of each task', () => {
     ['buttons', 'style'],
     ['cards', 'style'],
     ['backgrounds', 'preset'],
-  ] as const)('forces the one tool for %s, with only its fields', async (style, field) => {
-    const recorded = recorder();
+  ] as const)(
+    'forces the creation of %s, with only its fields, or a refusal',
+    async (style, field) => {
+      const recorded = recorder();
 
-    await askAssist(recorded, style);
+      await askAssist(recorded, style);
 
-    const body = recorded.bodyAt(0);
-    expect(body.generationConfig).toEqual({ ...thinking('LOW'), maxOutputTokens: 4096 });
-    expect(body.toolConfig).toEqual(ONLY_OWN_STYLE);
-    expect(body.tools?.[0]?.functionDeclarations).toHaveLength(1);
-    expect(body.tools?.[0]?.functionDeclarations[0]?.parametersJsonSchema).toMatchObject({
-      properties: { kind: { type: 'string', enum: [style] }, [field]: { type: 'object' } },
-      required: ['kind', field],
-    });
-    expect(JSON.stringify(body.contents).length).toBeLessThan(2000);
-  });
+      const body = recorded.bodyAt(0);
+      expect(body.generationConfig).toEqual({ ...thinking('LOW'), maxOutputTokens: 4096 });
+      expect(body.toolConfig).toEqual(ONLY_OWN_STYLE);
+      expect(body.tools?.[0]?.functionDeclarations).toHaveLength(2);
+      expect(body.tools?.[0]?.functionDeclarations[0]?.parametersJsonSchema).toMatchObject({
+        properties: { kind: { type: 'string', enum: [style] }, [field]: { type: 'object' } },
+        required: ['kind', field],
+      });
+      expect(JSON.stringify(body.contents).length).toBeLessThan(2000);
+    },
+  );
 
   it('translates with a schema, a fixed seed and the least thinking of each model', async () => {
     const recorded = recorder();
@@ -210,6 +226,7 @@ describe('request of each task', () => {
     await assist({
       site: { ...site(), translations: { en: { 'meta.title': entry } } },
       message: 'Rosa neon',
+      locale: 'pt-BR',
       call: recorded.call,
       store: ownKeyStore,
     });

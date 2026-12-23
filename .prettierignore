@@ -8,3 +8,4 @@ pnpm-lock.yaml
 **/.turbo/
 .vscode/
 packages/ai/src/tools/declarations.json
+packages/ai/src/talk/declarations.json

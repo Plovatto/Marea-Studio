@@ -141,6 +141,63 @@ describe('add_section', () => {
     expect(next.sections.at(-1)?.name).toBe('Doubts');
   });
 
+  it('writes the texts, items and variant sent with the section', () => {
+    const next = applied(site, 'add_section', {
+      type: 'benefits',
+      variant: 'lista',
+      texts: { title: 'Our breads' },
+      items: [
+        { title: 'Rye', text: 'Dark and dense' },
+        { title: 'Wheat', text: 'Light' },
+      ],
+    });
+
+    expect(next.sections.at(-1)).toMatchObject({
+      id: 'new00000001',
+      variant: 'lista',
+      content: { title: 'Our breads' },
+      items: [
+        { id: 'new00000002', title: 'Rye', text: 'Dark and dense' },
+        { id: 'new00000003', title: 'Wheat', text: 'Light' },
+      ],
+    });
+  });
+
+  it('completes the plans sent with a new pricing section', () => {
+    const next = applied(site, 'add_section', {
+      type: 'pricing',
+      items: [{ name: 'Basic', buttonText: 'Order' }],
+    });
+
+    expect(next.sections.at(-1)?.items).toEqual([
+      {
+        id: 'new00000002',
+        name: 'Basic',
+        price: { type: 'on_request' },
+        period: 'month',
+        features: [],
+        highlighted: false,
+        button: { text: 'Order' },
+      },
+    ]);
+  });
+
+  it.each([
+    ['a variant of another type', { type: 'faq', variant: 'split' }],
+    ['a text the type does not have', { type: 'faq', texts: { cta: 'Buy' } }],
+    ['items of another type', { type: 'faq', items: [{ prize: 'Gift' }] }],
+    ['items in a section without a list', { type: 'cta', items: [{ text: 'Tag' }] }],
+    [
+      'more items than the type takes',
+      {
+        type: 'card_fan',
+        items: Array.from({ length: LIMITS.fanCards + 1 }, () => ({ title: 'A', text: 'B' })),
+      },
+    ],
+  ])('refuses %s', (_name, args) => {
+    expectRefused(site, 'add_section', args, 'ai.tool_rejected');
+  });
+
   it('accepts the 30th section and refuses the 31st', () => {
     const almost = siteOfSize(LIMITS.sections - 1);
     const full = applied(almost, 'add_section', { type: 'cta' });
@@ -164,6 +221,10 @@ describe('add_section', () => {
   it.each([
     [{ type: 'video' }],
     [{ type: 'hero', html: '<b>x</b>' }],
+    [{ type: 'faq', variant: 'huge' }],
+    [{ type: 'faq', texts: { html: 'x' } }],
+    [{ type: 'faq', items: [] }],
+    [{ type: 'faq', items: [{ id: 'mychosenid1', question: 'A', answer: 'B' }] }],
     [{ type: 'hero', name: '' }],
     [{ type: 'hero', name: 'x'.repeat(LIMITS.sectionName + 1) }],
     [{}],
@@ -210,6 +271,24 @@ describe('move_section', () => {
       { sectionId: MISSING_ID, toIndex: 0 },
       'ai.tool_target_missing',
     );
+  });
+});
+
+describe('set_variant', () => {
+  it('changes only the arrangement', () => {
+    const next = applied(site, 'set_variant', { sectionId: BENEFITS, variant: 'lista' });
+
+    expect(sectionIn(next, BENEFITS)).toEqual({ ...sectionIn(site, BENEFITS), variant: 'lista' });
+  });
+
+  it.each([
+    [{ sectionId: BENEFITS, variant: 'split' }, 'ai.tool_rejected'],
+    [{ sectionId: BENEFITS, variant: 'huge' }, 'ai.tool_args_invalid'],
+    [{ sectionId: BENEFITS }, 'ai.tool_args_invalid'],
+    [{ sectionId: BENEFITS, variant: 'lista', css: 'x' }, 'ai.tool_args_invalid'],
+    [{ sectionId: MISSING_ID, variant: 'lista' }, 'ai.tool_target_missing'],
+  ] as const)('refuses %j with %s', (args, code) => {
+    expectRefused(site, 'set_variant', args, code);
   });
 });
 

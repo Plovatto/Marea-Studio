@@ -28,6 +28,7 @@ const created = (kind: 'buttons' | 'cards') => ({
     calls: [{ name: 'create_custom_style', args: { kind, style: { name: 'Neon rosa' } } }],
     reply: null,
     limited: false,
+    talk: null,
     usage: { used: 19, quota: 30 },
   },
 });
@@ -256,6 +257,7 @@ describe('own backgrounds in the background tab', () => {
           ],
           reply: null,
           limited: false,
+          talk: null,
           usage: { used: 19, quota: 30 },
         },
       }),
@@ -287,6 +289,7 @@ describe('own backgrounds in the background tab', () => {
       ],
       reply: null,
       limited: false,
+      talk: null,
       usage: { used: 19, quota: 30 },
     },
   });

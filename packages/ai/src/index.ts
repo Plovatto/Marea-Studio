@@ -61,6 +61,9 @@ export {
   type TranslateError,
   type TranslateOptions,
 } from './translate.ts';
+export { INTENTS, intentOf, type Intent } from './talk/intent.ts';
+export { clarifiedSchema, type Clarified, type PageBrief, type Talk } from './talk/schemas.ts';
+export { howToLines, PLACES, type PlaceKey } from './knowledge/index.ts';
 export { kvExhaustionStore, ownKeyStore, type ExhaustionStore, type MarkerKv } from './store.ts';
 export { applyToolCall, commitPatch, type ApplyResult, type CommitResult } from './tools/apply.ts';
 export { toolDeclarations, TOOLS } from './tools/registry.ts';

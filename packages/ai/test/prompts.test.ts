@@ -29,8 +29,10 @@ import { SECTION_LINES } from '../src/prompts/vocabulary.ts';
 
 const PAGE_PROMPTS = [
   ['the page', pageSystem('pt-BR')],
-  ['the assistant', assistSystem('pt-BR')],
+  ['the assistant', assistSystem('pt-BR', 'pt-BR')],
 ] as const;
+
+const BUDGETS: Partial<Record<string, number>> = { 'the page': 14_000, 'the assistant': 20_000 };
 
 const EVERY_PROMPT = [
   ...PAGE_PROMPTS,
@@ -92,8 +94,11 @@ describe('closed vocabularies in the prompts', () => {
   it.each(CUSTOM_STYLE_KINDS)('shows an example of %s that the tool accepts', (kind) => {
     const tool = TOOLS.find((entry) => entry.name === 'create_custom_style');
 
-    expect(tool?.args.safeParse(STYLE_EXAMPLES[kind]).success).toBe(true);
-    expect(ownStyleSystem(kind)).toContain(JSON.stringify(STYLE_EXAMPLES[kind]));
+    expect(STYLE_EXAMPLES[kind].length).toBeGreaterThanOrEqual(2);
+    for (const { request, args } of STYLE_EXAMPLES[kind]) {
+      expect(tool?.args.safeParse(args).success).toBe(true);
+      expect(ownStyleSystem(kind)).toContain(`${request}": ${JSON.stringify(args)}`);
+    }
   });
 });
 
@@ -104,14 +109,14 @@ describe('rules in the prompts', () => {
     expect(text).toContain('no HTML');
   });
 
-  it.each(EVERY_PROMPT)('%s stays short', (_name, text) => {
-    expect(text.length).toBeLessThan(12_000);
+  it.each(EVERY_PROMPT)('%s stays inside its budget', (name, text) => {
+    expect(text.length).toBeLessThan(BUDGETS[name] ?? 12_000);
   });
 
   it('lets only the Request of the owner give orders, and only to the editor', () => {
     const exception = 'except the last part, called Request';
 
-    for (const text of [assistSystem('en'), ownStyleSystem('cards')]) {
+    for (const text of [assistSystem('en', 'en'), ownStyleSystem('cards')]) {
       expect(text).toContain(exception);
       expect(text).toContain('in this one too');
     }
@@ -127,7 +132,7 @@ describe('rules in the prompts', () => {
 
   it('names the call limits', () => {
     expect(pageSystem('en')).toContain(`at most ${String(PAGE_TOOL_CALLS)}.`);
-    expect(assistSystem('en')).toContain(`at most ${String(MAX_TOOL_CALLS)} calls`);
+    expect(assistSystem('en', 'en')).toContain(`at most ${String(MAX_TOOL_CALLS)} calls`);
   });
 
   it('forbids invented facts wherever copy is written', () => {
@@ -138,7 +143,11 @@ describe('rules in the prompts', () => {
     const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(language);
 
     expect(languageName(language)).toBe(name);
-    for (const text of [pageSystem(language), assistSystem(language), translateSystem(language)]) {
+    for (const text of [
+      pageSystem(language),
+      assistSystem(language, language),
+      translateSystem(language),
+    ]) {
       expect(text).toContain(name);
       expect(text).toContain(registerOf(language));
     }

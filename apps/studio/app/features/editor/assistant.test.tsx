@@ -1,12 +1,13 @@
+import type { Talk } from '@marea/ai/browser';
 import { cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { Assist } from './assist.ts';
 import { open, site } from './render-editor.tsx';
 
 const WAIT = { timeout: 4000 };
 const HERO = site.sections[0]?.id ?? '';
 
-const answer = (titles: string[], reply: string | null = null) => ({
+const answer = (titles: string[], reply: string | null = null, talk: Talk | null = null) => ({
   type: 'ok' as const,
   status: 200,
   body: {
@@ -16,6 +17,7 @@ const answer = (titles: string[], reply: string | null = null) => ({
     })),
     reply,
     limited: false,
+    talk,
     usage: { used: 19, quota: 30 },
   },
 });
@@ -72,7 +74,7 @@ function heldAnswer() {
   return { assist, held };
 }
 
-const called = (assist: ReturnType<typeof heldAnswer>['assist'], times: number) =>
+const called = (assist: Mock<Assist>, times: number) =>
   vi.waitFor(() => {
     expect(assist).toHaveBeenCalledTimes(times);
   });
@@ -200,6 +202,151 @@ describe('editor assistant', () => {
     expect(announcement()).not.toBe(before);
     expect(announcement()).toContain('Pedindo à IA');
     expect(assist).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the steps of a help answer and leaves the page as it is', async () => {
+    const talk: Talk = {
+      kind: 'answer_help',
+      answer: 'Fica no topo da tela.',
+      steps: ['Clique em "Publicar"', 'Copie o endereço'],
+    };
+    await ask(() => Promise.resolve(answer([], null, talk)));
+
+    await announced('A página não mudou. Fica no topo da tela. Clique em "Publicar"');
+    expect(leftPanel().getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Desfazer tudo' })).toBeNull();
+    expect(button('Desfazer').disabled).toBe(true);
+  });
+
+  it('shows markup from the model as plain text', async () => {
+    const talk: Talk = { kind: 'answer_help', answer: 'a <img src=x> b', steps: [] };
+    await ask(() => Promise.resolve(answer([], null, talk)));
+
+    expect(await screen.findByText('a <img src=x> b', { selector: 'p' }, WAIT)).toBeTruthy();
+  });
+
+  const question: Talk = {
+    kind: 'ask_clarification',
+    question: 'O que tirar?',
+    options: ['A seção', 'Só os valores'],
+  };
+  const picked = { question: 'O que tirar?', option: 'Só os valores' };
+  const box = () => screen.getByLabelText<HTMLTextAreaElement>('O que você quer mudar?');
+  const pickOption = async (user: User) => {
+    await user.click(await screen.findByRole('button', { name: 'Só os valores' }, WAIT));
+  };
+
+  it('sends the picked answer in its own field, with the whole first request', async () => {
+    const assist = vi
+      .fn<Assist>()
+      .mockResolvedValueOnce(answer([], null, question))
+      .mockResolvedValueOnce(answer(['Primeiro']));
+    const user = open({ assist });
+    await user.click(screen.getByRole('tab', { name: 'Assistente' }));
+    await user.click(box());
+    await user.paste('a'.repeat(500));
+    await user.click(button('Enviar'));
+    await announced('O que tirar?');
+
+    await pickOption(user);
+
+    await announced('Mudanças aplicadas: 1');
+    expect(assist.mock.calls[1]?.[0]).toMatchObject({
+      message: 'a'.repeat(500),
+      clarified: picked,
+    });
+    expect(assist.mock.calls[0]?.[0]).not.toHaveProperty('clarified');
+    expect(assist.mock.calls[1]?.[0].requestId).not.toBe(assist.mock.calls[0]?.[0].requestId);
+    expect(screen.queryByRole('group', { name: 'Escolha uma resposta' })).toBeNull();
+    expect(box().value).toBe('');
+  });
+
+  it.each(['the option', 'Send'])(
+    'repeats the same request with the picked answer when %s is pressed after a network failure',
+    async (way) => {
+      const assist = vi
+        .fn<Assist>()
+        .mockResolvedValueOnce(answer([], null, question))
+        .mockResolvedValueOnce({ type: 'refused', error: 'error.unexpected', unanswered: true })
+        .mockResolvedValueOnce(answer(['Primeiro']));
+      const user = await ask(assist);
+      await pickOption(user);
+      await announced('Algo deu errado');
+      expect(box().value).toBe('Mude o título');
+
+      if (way === 'Send') await user.click(button('Enviar'));
+      else await pickOption(user);
+
+      await announced('Mudanças aplicadas: 1');
+      expect(assist.mock.calls[2]?.[0]).toEqual(assist.mock.calls[1]?.[0]);
+      expect(assist.mock.calls[2]?.[0].clarified).toEqual(picked);
+    },
+  );
+
+  it('keeps what was typed while the question was open', async () => {
+    const assist = vi
+      .fn<Assist>()
+      .mockResolvedValueOnce(answer([], null, question))
+      .mockResolvedValueOnce(answer(['Primeiro']));
+    const user = await ask(assist);
+    await announced('O que tirar?');
+    await user.clear(box());
+    await user.type(box(), 'Outra ideia');
+
+    await pickOption(user);
+
+    await announced('Mudanças aplicadas: 1');
+    expect(assist.mock.calls[1]?.[0].message).toBe('Mude o título');
+    expect(box().value).toBe('Outra ideia');
+  });
+
+  it('drops the picked answer when another request is sent', async () => {
+    const assist = vi
+      .fn<Assist>()
+      .mockResolvedValueOnce(answer([], null, question))
+      .mockResolvedValueOnce({ type: 'refused', error: 'ai.unavailable' })
+      .mockResolvedValue(answer(['Primeiro']));
+    const user = await ask(assist);
+    await pickOption(user);
+    await announced('O que tirar?');
+    await called(assist, 2);
+    await user.clear(box());
+    await user.type(box(), 'Outra ideia');
+
+    await user.click(button('Enviar'));
+
+    await called(assist, 3);
+    expect(assist.mock.calls[2]?.[0]).not.toHaveProperty('clarified');
+  });
+
+  it('shows the cost of an answer next to the options', async () => {
+    await ask(() => Promise.resolve(answer([], null, question)));
+    await announced('O que tirar?');
+
+    expect(screen.getAllByText('Créditos por pedido: 1')).toHaveLength(2);
+  });
+
+  it('says why a request cannot be done', async () => {
+    const talk: Talk = {
+      kind: 'cannot_do',
+      reason: 'custom_code',
+      explanation: 'O mais perto é o app de WhatsApp.',
+    };
+    await ask(() => Promise.resolve(answer([], null, talk)));
+
+    await announced(
+      'A página não mudou. O Marea Studio não aceita códigos nem conteúdo incorporado de outros sites. O mais perto',
+    );
+    expect(leftPanel().getByText(/não aceita códigos/)).toBeTruthy();
+    expect(screen.getByText('O mais perto é o app de WhatsApp.')).toBeTruthy();
+  });
+
+  it('counts the changes when only a part cannot be done', async () => {
+    const talk: Talk = { kind: 'cannot_do', reason: 'by_hand', explanation: 'A foto é à mão.' };
+    await ask(() => Promise.resolve(answer(['Primeiro'], null, talk)));
+
+    await announced('Mudanças aplicadas: 1. Isso você faz à mão no editor. A foto é à mão.');
+    expect(canvas().getByText('Primeiro')).toBeTruthy();
   });
 
   it('updates the credit meter from a refusal', async () => {

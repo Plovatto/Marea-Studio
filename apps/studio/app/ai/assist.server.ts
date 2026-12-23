@@ -1,8 +1,15 @@
-import { assist, assistAnswerSchema, messageSchema, type AssistAnswer } from '@marea/ai';
+import {
+  assist,
+  assistAnswerSchema,
+  clarifiedSchema,
+  messageSchema,
+  type AssistAnswer,
+} from '@marea/ai';
 import { CUSTOM_STYLE_KINDS, LIMITS, type CustomStyleKind } from '@marea/schema';
 import { completePageRun, requestIdSchema, revSchema, type Context, type PageRun } from '@marea/db';
-import type { ErrorCode } from '@marea/i18n';
+import type { ErrorCode, Locale } from '@marea/i18n';
 import { z } from 'zod';
+import { detectedLocale, resolveLocale } from '../i18n/locale.server.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
 import { creditUsage } from './credits.server.ts';
@@ -16,12 +23,15 @@ import {
 
 const MAX_BODY_BYTES = 8 * 1024;
 
-const assistSchema = z.strictObject({
-  requestId: requestIdSchema,
-  rev: revSchema,
-  message: messageSchema,
-  style: z.enum(CUSTOM_STYLE_KINDS).optional(),
-});
+const assistSchema = z
+  .strictObject({
+    requestId: requestIdSchema,
+    rev: revSchema,
+    message: messageSchema,
+    style: z.enum(CUSTOM_STYLE_KINDS).optional(),
+    clarified: clarifiedSchema.optional(),
+  })
+  .refine(({ style, clarified }) => style === undefined || clarified === undefined);
 
 function refusalFor(draft: OwnedDraft, rev: number, style: CustomStyleKind | undefined) {
   if (draft.rev !== rev) return 'ai.stale';
@@ -44,11 +54,22 @@ async function withUsage(response: Response, context: Context) {
   return refuse(response.status, error, { ...params, ...usage });
 }
 
-type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style'>;
+type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style' | 'clarified'> & {
+  locale: Locale;
+};
 
-async function ask(draft: OwnedDraft, { message, style }: Asked, key: GeminiKey) {
+async function localeOf(request: Request, userId: string): Promise<Locale> {
   try {
-    return await assist({ site: draft.site, message, style, ...modelAccess(key) });
+    return await resolveLocale(request, { id: userId });
+  } catch {
+    console.error('assistant locale lookup failed');
+    return detectedLocale(request.headers);
+  }
+}
+
+async function ask(draft: OwnedDraft, asked: Asked, key: GeminiKey) {
+  try {
+    return await assist({ site: draft.site, ...asked, ...modelAccess(key) });
   } catch {
     console.error('assistant request failed');
     return { ok: false, error: 'error.unexpected' } as const;
@@ -73,6 +94,8 @@ export async function assistFromRequest(
   const parsed = await parseSiteRequest(request, rawSiteId, assistSchema, MAX_BODY_BYTES);
   if (parsed instanceof Response) return parsed;
   const { siteId, data } = parsed;
+  const { message, style, clarified } = data;
+  const locale = await localeOf(request, userId);
   const replay = ({ result }: PageRun) =>
     result === null
       ? refuse(409, 'ai.request_conflict')
@@ -82,8 +105,9 @@ export async function assistFromRequest(
     requestId: data.requestId,
     siteId,
     done: replay,
-    refusal: (draft) => refusalFor(draft, data.rev, data.style),
-    execute: (run, draft, key) => answerAndStore(run, draft, data, key),
+    refusal: (draft) => refusalFor(draft, data.rev, style),
+    execute: (run, draft, key) =>
+      answerAndStore(run, draft, { message, style, clarified, locale }, key),
   });
   return withUsage(response, contextFor(userId));
 }
