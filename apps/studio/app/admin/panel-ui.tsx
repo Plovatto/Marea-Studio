@@ -1,3 +1,4 @@
+import type { PanelModuleId } from '@marea/apps-kit';
 import { admin, createTranslator, ERROR_CODES, translateError, type Locale } from '@marea/i18n';
 import { MareaLogo } from '@marea/ui';
 import type { ReactNode } from 'react';
@@ -6,12 +7,20 @@ import { useLocale } from '../components/use-locale.ts';
 
 export const t = createTranslator(admin);
 
-const TABS = [
-  { path: '', label: 'panelNavHome' },
-  { path: '/assinantes', label: 'panelNavSubscribers' },
-  { path: '/cobrancas', label: 'panelNavCharges' },
-  { path: '/ajustes', label: 'panelNavSettings' },
-] as const;
+const HOME_TAB = { path: '', label: 'panelNavHome' } as const;
+
+const MODULE_TABS = {
+  plans: [
+    { path: '/assinantes', label: 'panelNavSubscribers' },
+    { path: '/cobrancas', label: 'panelNavCharges' },
+    { path: '/ajustes', label: 'panelNavSettings' },
+  ],
+} as const satisfies Record<PanelModuleId, readonly { path: string; label: string }[]>;
+
+export const MODULE_NAMES = { plans: 'modulePlans' } as const satisfies Record<
+  PanelModuleId,
+  string
+>;
 
 export const SUBSCRIBER_LABELS = {
   pending: 'statusPending',
@@ -60,11 +69,13 @@ function Outcome() {
 interface ShellProps {
   siteId: string;
   name: string;
+  modules: readonly PanelModuleId[];
   children: ReactNode;
 }
 
-export function PanelShell({ siteId, name, children }: Readonly<ShellProps>) {
+export function PanelShell({ siteId, name, modules, children }: Readonly<ShellProps>) {
   const locale = useLocale();
+  const tabs = [HOME_TAB, ...modules.flatMap((id) => MODULE_TABS[id])];
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 py-12">
       <MareaLogo />
@@ -72,7 +83,7 @@ export function PanelShell({ siteId, name, children }: Readonly<ShellProps>) {
         {t(locale, 'adminTitle')}: {name}
       </h1>
       <nav aria-label={t(locale, 'adminTitle')} className="flex flex-wrap gap-4">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <Link key={tab.path} to={`/admin/${siteId}${tab.path}`} className="underline">
             {t(locale, tab.label)}
           </Link>

@@ -14,7 +14,7 @@ export default function AdminSettings({ loaderData }: Route.ComponentProps) {
   const { asaas } = loaderData;
 
   return (
-    <PanelShell siteId={loaderData.siteId} name={loaderData.name}>
+    <PanelShell siteId={loaderData.siteId} name={loaderData.name} modules={loaderData.modules}>
       <section className="grid gap-2">
         <h2 className="font-display text-xl font-[560]">{t(locale, 'setAsaasTitle')}</h2>
         <p>

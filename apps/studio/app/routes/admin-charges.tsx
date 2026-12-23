@@ -20,11 +20,11 @@ export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, 
 
 export default function AdminCharges({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
-  const { siteId, name, charges, canManage } = loaderData;
+  const { siteId, name, modules, charges, canManage } = loaderData;
   const act = { siteId, back: 'cobrancas' } as const;
 
   return (
-    <PanelShell siteId={siteId} name={name}>
+    <PanelShell siteId={siteId} name={name} modules={modules}>
       {canManage ? null : <p>{t(locale, 'readOnlyNote')}</p>}
       {charges.length === 0 ? <p>{t(locale, 'emptyList')}</p> : null}
       <ul className="grid gap-4">

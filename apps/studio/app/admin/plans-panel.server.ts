@@ -32,10 +32,9 @@ import {
   readSiteAppSecret,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { publishedKey } from '@marea/schema';
 import { masterKey } from '../auth/master-key.server.ts';
 import { appEnv } from '../auth/services.server.ts';
-import { panelOf } from './panel.server.ts';
+import { openPanel, readPublished } from './panel.server.ts';
 
 const APP_ID = 'plans';
 const FROM_RANGE_DAYS = 400;
@@ -45,29 +44,33 @@ type Scope = ReturnType<typeof openSiteScope>;
 const refused = (error: ErrorCode) => ({ ok: false, error }) as const;
 const done = { ok: true } as const;
 
-const readPublished = async (siteId: string) =>
-  (await appEnv().BUCKET.get(publishedKey(siteId)))?.json().catch(() => null);
-
 const scopeOf = () => openSiteScope({ d1: appEnv().DB, now: Date.now });
 
 export async function panelHome(userId: string, rawSiteId: string | undefined) {
-  const panel = await panelOf(userId, rawSiteId);
-  return { ...panel, home: await readPanelHome(scopeOf(), panel.siteId) };
+  const { panel } = await openPanel(userId, rawSiteId);
+  return {
+    ...panel,
+    cards: {
+      plans: panel.modules.includes('plans')
+        ? await readPanelHome(scopeOf(), panel.siteId)
+        : undefined,
+    },
+  };
 }
 
 export async function panelSubscribers(userId: string, rawSiteId: string | undefined) {
-  const panel = await panelOf(userId, rawSiteId);
+  const { panel, published } = await openPanel(userId, rawSiteId, 'plans');
   return {
     ...panel,
     today: firstDueDate(Date.now(), 0),
-    choices: listPlanChoices(await readPublished(panel.siteId)),
+    choices: listPlanChoices(published),
     canManage: mayManagePlans(panel.role),
     subscribers: await listPanelSubscribers(scopeOf(), panel.siteId),
   };
 }
 
 export async function panelCharges(userId: string, rawSiteId: string | undefined) {
-  const panel = await panelOf(userId, rawSiteId);
+  const { panel } = await openPanel(userId, rawSiteId, 'plans');
   return {
     ...panel,
     canManage: mayManagePlans(panel.role),
@@ -76,7 +79,7 @@ export async function panelCharges(userId: string, rawSiteId: string | undefined
 }
 
 export async function panelSettings(userId: string, rawSiteId: string | undefined) {
-  const panel = await panelOf(userId, rawSiteId);
+  const { panel } = await openPanel(userId, rawSiteId, 'plans');
   const stored = await readSiteAppSecret(scopeOf(), panel.siteId, APP_ID);
   const environment = asaasEnvironmentSchema.safeParse(stored?.environment);
   return {
@@ -221,7 +224,9 @@ export async function runPanelAction(
   rawSiteId: string | undefined,
   input: unknown,
 ) {
-  const { siteId, role } = await panelOf(userId, rawSiteId);
+  const {
+    panel: { siteId, role },
+  } = await openPanel(userId, rawSiteId, 'plans');
   if (!mayManagePlans(role)) return refused('request.forbidden');
   const parsed = panelActionSchema.safeParse(input);
   if (!parsed.success) return refused('request.invalid');

@@ -74,6 +74,38 @@ describe('panel reads', () => {
     expect(await listPanelSubscribers(scope(), current)).toHaveLength(2);
   });
 
+  it('reads the home numbers of a site with one query', async () => {
+    current = (await create(ana(), 'ana-site')).id;
+    await subscriber(current, 'a@example.test', 'sub_a00001');
+    await charge('sub_a00001', 'pay_1', 'overdue');
+    const queries: string[] = [];
+    const counted = new Proxy(DB, {
+      get(target, key): unknown {
+        if (key !== 'prepare') return Reflect.get(target, key);
+        return (query: string) => {
+          queries.push(query);
+          return target.prepare(query);
+        };
+      },
+    });
+
+    const home = await readPanelHome(openSiteScope({ d1: counted, now: () => clock.now }), current);
+
+    expect(queries).toHaveLength(1);
+    expect(home).toMatchObject({ byStatus: { past_due: 1 }, overdueCharges: 1, pendingCharges: 0 });
+  });
+
+  it('counts the home numbers of an empty site as zero', async () => {
+    current = (await create(ana(), 'ana-site')).id;
+
+    expect(await readPanelHome(scope(), current)).toEqual({
+      byStatus: {},
+      monthlyMinor: 0,
+      overdueCharges: 0,
+      pendingCharges: 0,
+    });
+  });
+
   it('lists charges with the person and the open due date of each subscriber', async () => {
     current = (await create(ana(), 'ana-site')).id;
     await subscriber(current, 'a@example.test', 'sub_a00001');

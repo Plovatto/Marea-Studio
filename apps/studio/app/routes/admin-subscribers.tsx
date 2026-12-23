@@ -21,11 +21,11 @@ export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, 
 
 export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
-  const { siteId, name, subscribers, choices, canManage, today } = loaderData;
+  const { siteId, name, modules, subscribers, choices, canManage, today } = loaderData;
   const act = { siteId, back: 'assinantes' } as const;
 
   return (
-    <PanelShell siteId={siteId} name={name}>
+    <PanelShell siteId={siteId} name={name} modules={modules}>
       {canManage ? null : <p>{t(locale, 'readOnlyNote')}</p>}
       {subscribers.length === 0 ? <p>{t(locale, 'emptyList')}</p> : null}
       <ul className="grid gap-4">

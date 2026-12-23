@@ -1,0 +1,126 @@
+import { publishedKey } from '@marea/schema';
+import { env } from 'cloudflare:workers';
+import { describe, expect, it } from 'vitest';
+import { siteJson } from './plans-site.ts';
+import {
+  addMember,
+  createOtherSiteMember,
+  createOwnedSite as owner,
+  DB,
+  get,
+  outside,
+  post,
+  seedSubscriber,
+  signInByCode,
+  SUBSCRIBER,
+  useApp,
+} from './setup.ts';
+
+useApp();
+
+const BUCKET = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
+const KEY = `asaas_${'a'.repeat(30)}Z9x2`;
+const ON = siteJson();
+const OFF = ON.replace('"enabled":true', '"enabled":false');
+const NO_APP = JSON.stringify({ apps: {}, sections: [] });
+const OTHER_APP = JSON.stringify({
+  apps: { whatsapp: { enabled: true, config: {} } },
+  sections: [],
+});
+const MODULE_PAGES = ['/assinantes', '/cobrancas', '/ajustes'];
+const EMPTY = 'No module is on';
+
+async function setup(published: string | null) {
+  const { cookie, id } = await owner();
+  await post(`/editar/${id}/asaas`, { apiKey: KEY, environment: 'sandbox' }, { cookie });
+  await get(`/editar/${id}/equipe`, cookie);
+  if (published !== null) await BUCKET.put(publishedKey(id), published);
+  outside.asaasCalls.length = 0;
+  return { cookie, id };
+}
+
+const pageStatuses = (cookie: string, siteId: string, pages: readonly string[]) =>
+  Promise.all(pages.map(async (page) => (await get(`/admin/${siteId}${page}`, cookie)).status));
+
+const cancel = (cookie: string, siteId: string) =>
+  post(
+    `/admin/${siteId}/acao`,
+    { back: 'assinantes', action: 'cancel', subscriberId: SUBSCRIBER, confirm: 'yes' },
+    { cookie },
+  );
+
+const subscribers = () =>
+  DB.prepare('select status from subscribers')
+    .all<{ status: string }>()
+    .then((result) => result.results);
+
+describe('panel modules', () => {
+  it('shows the menu and one card for the plans module to the owner, finance and team', async () => {
+    const { cookie, id } = await setup(ON);
+    const finance = await addMember(id, cookie, 'financeiro', 'fin@example.com');
+    const team = await addMember(id, cookie, 'equipe', 'eq@example.com');
+
+    for (const who of [cookie, finance, team]) {
+      const response = await get(`/admin/${id}`, who);
+      const html = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(html.match(/id="card-plans"/g)).toHaveLength(1);
+      expect(html).not.toContain(EMPTY);
+      for (const page of MODULE_PAGES) expect(html).toContain(`/admin/${id}${page}`);
+      expect(await pageStatuses(who, id, MODULE_PAGES)).toEqual([200, 200, 200]);
+    }
+  });
+
+  it.each([
+    ['no published copy', null],
+    ['no app', NO_APP],
+    ['an app without a module', OTHER_APP],
+    ['a broken published copy', '{'],
+  ])('shows the empty state and no module for %s', async (_name, published) => {
+    const { cookie, id } = await setup(published);
+    const team = await addMember(id, cookie, 'equipe', 'eq@example.com');
+
+    for (const who of [cookie, team]) {
+      const response = await get(`/admin/${id}`, who);
+      const html = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(html).toContain(EMPTY);
+      expect(html).not.toContain('id="card-plans"');
+      for (const page of MODULE_PAGES) expect(html).not.toContain(`/admin/${id}${page}`);
+      expect(await pageStatuses(who, id, MODULE_PAGES)).toEqual([404, 404, 404]);
+    }
+  });
+
+  it('hides the module of an app that is off, keeps its data and brings it back when on again', async () => {
+    const { cookie, id } = await setup(OFF);
+    await seedSubscriber(id);
+    const team = await addMember(id, cookie, 'equipe', 'eq@example.com');
+
+    for (const who of [cookie, team]) {
+      expect(await (await get(`/admin/${id}`, who)).text()).toContain(EMPTY);
+      expect(await pageStatuses(who, id, MODULE_PAGES)).toEqual([404, 404, 404]);
+      expect((await cancel(who, id)).status).toBe(404);
+    }
+    expect(outside.asaasCalls).toEqual([]);
+    expect(await subscribers()).toEqual([{ status: 'active' }]);
+
+    await BUCKET.put(publishedKey(id), ON);
+
+    expect(await (await get(`/admin/${id}/assinantes`, cookie)).text()).toContain('Caio');
+    expect(await (await get(`/admin/${id}`, cookie)).text()).toContain('id="card-plans"');
+  });
+
+  it('answers not found to a stranger and to a member of another site, whatever the app state', async () => {
+    const { id } = await setup(ON);
+    const stranger = await signInByCode('zed@example.com');
+    const { intruder } = await createOtherSiteMember();
+
+    for (const who of [stranger, intruder]) {
+      expect(await pageStatuses(who, id, ['', ...MODULE_PAGES])).toEqual([404, 404, 404, 404]);
+      expect((await cancel(who, id)).status).toBe(404);
+    }
+    expect(outside.asaasCalls).toEqual([]);
+  });
+});

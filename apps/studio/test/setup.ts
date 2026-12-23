@@ -222,6 +222,38 @@ export async function createOwnedSite(email = 'ana@example.com', slug = 'loja') 
   return { cookie, id: row?.id ?? '' };
 }
 
+export async function addMember(siteId: string, ownerCookie: string, role: string, email: string) {
+  await post(`/editar/${siteId}/equipe`, { email, role }, { cookie: ownerCookie });
+  const link = /\/admin\/convite\/[\w-]+/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
+  const guest = await signInByCode(email);
+  await get(link, guest);
+  return guest;
+}
+
+export async function createOtherSiteMember() {
+  const other = await createOwnedSite('bob@example.com', 'outra');
+  await get(`/editar/${other.id}/equipe`, other.cookie);
+  const intruder = await addMember(other.id, other.cookie, 'financeiro', 'fin2@example.com');
+  return { other, intruder };
+}
+
+export const SUBSCRIBER = '01890000-0000-7000-8000-0000000000a1';
+
+export async function seedSubscriber(
+  siteId: string,
+  status = 'active',
+  subscriber = SUBSCRIBER,
+  sub = 'sub_1',
+) {
+  await DB.batch([
+    DB.prepare(
+      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+        status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       values (?, ?, 'basic00001', 'month', 4990, 'BRL', 'Caio', ?, ?, 0, 'cus_1', ?, 1, 1)`,
+    ).bind(subscriber, siteId, `${subscriber.slice(-2)}@example.com`, status, sub),
+  ]);
+}
+
 export const postBody = (
   path: string,
   cookie: string,

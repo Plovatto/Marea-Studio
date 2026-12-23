@@ -4,13 +4,16 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { BASIC, PRO, siteJson } from './plans-site.ts';
 import {
+  addMember,
+  createOtherSiteMember,
   createOwnedSite as owner,
   DB,
   get,
-  outbox,
   outside,
   post,
+  seedSubscriber as seed,
   signInByCode,
+  SUBSCRIBER,
   useApp,
 } from './setup.ts';
 
@@ -21,18 +24,6 @@ const KEY = `asaas_${'a'.repeat(30)}Z9x2`;
 const FAR = addDays(firstDueDate(Date.now(), 0), 10);
 
 const planSite = siteJson({ on: false }, [BASIC, PRO]);
-
-const SUBSCRIBER = '01890000-0000-7000-8000-0000000000a1';
-
-async function seed(siteId: string, status = 'active', subscriber = SUBSCRIBER, sub = 'sub_1') {
-  await DB.batch([
-    DB.prepare(
-      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
-        status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
-       values (?, ?, 'basic00001', 'month', 4990, 'BRL', 'Caio', ?, ?, 0, 'cus_1', ?, 1, 1)`,
-    ).bind(subscriber, siteId, `${subscriber.slice(-2)}@example.com`, status, sub),
-  ]);
-}
 
 const seedCharge = (siteId: string, payment: string, status: string, subscriber = SUBSCRIBER) =>
   DB.prepare(
@@ -51,14 +42,6 @@ async function setup() {
   return { cookie, id };
 }
 
-async function member(siteId: string, ownerCookie: string, role: string, email: string) {
-  await post(`/editar/${siteId}/equipe`, { email, role }, { cookie: ownerCookie });
-  const link = /\/admin\/convite\/[\w-]+/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
-  const guest = await signInByCode(email);
-  await get(link, guest);
-  return guest;
-}
-
 const act = (cookie: string, siteId: string, fields: Record<string, string>) =>
   post(`/admin/${siteId}/acao`, { back: 'assinantes', ...fields }, { cookie });
 
@@ -74,7 +57,7 @@ describe('plans admin panel', () => {
     const { cookie, id } = await setup();
     await seed(id);
     await seedCharge(id, 'pay_1', 'overdue');
-    const team = await member(id, cookie, 'equipe', 'eq@example.com');
+    const team = await addMember(id, cookie, 'equipe', 'eq@example.com');
 
     const home = await (await get(`/admin/${id}`, team)).text();
     const list = await (await get(`/admin/${id}/assinantes`, team)).text();
@@ -95,7 +78,7 @@ describe('plans admin panel', () => {
   it('gives the forms and the action to finance members', async () => {
     const { cookie, id } = await setup();
     await seed(id);
-    const finance = await member(id, cookie, 'financeiro', 'fin@example.com');
+    const finance = await addMember(id, cookie, 'financeiro', 'fin@example.com');
 
     const list = await (await get(`/admin/${id}/assinantes`, finance)).text();
     const done = await act(finance, id, {
@@ -112,9 +95,7 @@ describe('plans admin panel', () => {
     const { id } = await setup();
     await seed(id);
     const stranger = await signInByCode('zed@example.com');
-    const other = await owner('bob@example.com', 'outra');
-    await get(`/editar/${other.id}/equipe`, other.cookie);
-    const intruder = await member(other.id, other.cookie, 'financeiro', 'fin2@example.com');
+    const { other, intruder } = await createOtherSiteMember();
     await post(`/editar/${other.id}/asaas`, { apiKey: KEY, environment: 'sandbox' }, other);
     outside.asaasCalls.length = 0;
 
