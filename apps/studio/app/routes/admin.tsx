@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from 'react-router';
 import { panelHome } from '../admin/plans-panel.server.ts';
-import { formatMoney, PanelShell, t } from '../admin/panel-ui.tsx';
+import { formatMoney, MODULE_NAMES, PanelShell, t } from '../admin/panel-ui.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin.ts';
@@ -18,12 +18,15 @@ const COUNT_LABELS = {
 
 const COUNTED = ['active', 'trial', 'past_due', 'pending'] as const;
 
-export default function Admin({ loaderData }: Route.ComponentProps) {
-  const locale = useLocale();
-  const { home } = loaderData;
+type PlansHome = NonNullable<Route.ComponentProps['loaderData']['cards']['plans']>;
 
+function PlansCard({ home }: Readonly<{ home: PlansHome }>) {
+  const locale = useLocale();
   return (
-    <PanelShell siteId={loaderData.siteId} name={loaderData.name}>
+    <section aria-labelledby="card-plans" className="grid gap-3">
+      <h2 id="card-plans" className="font-display text-xl font-[560]">
+        {t(locale, MODULE_NAMES.plans)}
+      </h2>
       <dl className="grid gap-3 sm:grid-cols-2">
         <div>
           <dt>{t(locale, 'homeMonthly')}</dt>
@@ -44,6 +47,23 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
           <dd className="font-display text-xl">{home.pendingCharges}</dd>
         </div>
       </dl>
+    </section>
+  );
+}
+
+export default function Admin({ loaderData }: Route.ComponentProps) {
+  const locale = useLocale();
+  const { cards, modules } = loaderData;
+
+  return (
+    <PanelShell siteId={loaderData.siteId} name={loaderData.name} modules={modules}>
+      {modules.length === 0 ? (
+        <section className="grid gap-2">
+          <h2 className="font-display text-xl font-[560]">{t(locale, 'homeEmptyTitle')}</h2>
+          <p>{t(locale, 'homeEmptyBody')}</p>
+        </section>
+      ) : null}
+      {cards.plans ? <PlansCard home={cards.plans} /> : null}
     </PanelShell>
   );
 }

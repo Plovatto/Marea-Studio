@@ -18,25 +18,45 @@ const linked = isNotNull(subscribers.asaasSubscriptionId);
 const monthlyShare = (cycle: SubscriptionCycle, amountMinor: number) =>
   cycle === 'year' ? Math.round(amountMinor / 12) : amountMinor;
 
+export async function hasLiveSubscribers(scope: SiteScope, siteId: string) {
+  const site = siteIdSchema.parse(siteId);
+  const row = await scope.db
+    .select({ id: subscribers.id })
+    .from(subscribers)
+    .where(and(eq(subscribers.siteId, site), linked, ne(subscribers.status, 'canceled')))
+    .limit(1)
+    .get();
+  return row !== undefined;
+}
+
 export async function readPanelHome(scope: SiteScope, siteId: string) {
   const site = siteIdSchema.parse(siteId);
-  const [people, money] = await Promise.all([
-    scope.db
-      .select({
-        status: subscribers.status,
-        cycle: subscribers.cycle,
-        amountMinor: subscribers.amountMinor,
-        total: count(),
-      })
-      .from(subscribers)
-      .where(and(eq(subscribers.siteId, site), linked))
-      .groupBy(subscribers.status, subscribers.cycle, subscribers.amountMinor),
-    scope.db
-      .select({ status: charges.status, total: count() })
-      .from(charges)
-      .where(and(eq(charges.siteId, site), inArray(charges.status, ['overdue', 'pending'])))
-      .groupBy(charges.status),
-  ]);
+  const rows = await scope.db
+    .select({
+      kind: sql<string>`'subscriber'`,
+      status: sql<string>`${subscribers.status}`,
+      cycle: sql<string>`${subscribers.cycle}`,
+      amountMinor: sql<number>`${subscribers.amountMinor}`,
+      total: count(),
+    })
+    .from(subscribers)
+    .where(and(eq(subscribers.siteId, site), linked))
+    .groupBy(subscribers.status, subscribers.cycle, subscribers.amountMinor)
+    .unionAll(
+      scope.db
+        .select({
+          kind: sql<string>`'charge'`,
+          status: sql<string>`${charges.status}`,
+          cycle: sql<string>`''`,
+          amountMinor: sql<number>`0`,
+          total: count(),
+        })
+        .from(charges)
+        .where(and(eq(charges.siteId, site), inArray(charges.status, ['overdue', 'pending'])))
+        .groupBy(charges.status),
+    );
+  const people = rows.filter((row) => row.kind === 'subscriber');
+  const money = rows.filter((row) => row.kind === 'charge');
   const byStatus: Record<string, number> = {};
   let monthlyMinor = 0;
   for (const row of people) {

@@ -43,6 +43,10 @@ export const addressOf = (slug: string) => `${slug}.${SITE_DOMAIN}`;
 
 export const hostKey = (address: string) => `host:${address}`;
 
+export const ADMIN_PATH = '/admin';
+
+export const adminPath = (siteId: string) => `${ADMIN_PATH}/${siteId}`;
+
 const REDIRECT_PREFIX = 'redirect:';
 
 export const hostRedirect = (siteId: string, slug: string) => `${REDIRECT_PREFIX}${siteId}:${slug}`;

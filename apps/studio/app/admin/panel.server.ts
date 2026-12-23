@@ -1,14 +1,50 @@
-import { ensureSiteOrganization, listMemberships, readMembership } from '@marea/db';
+import { PANEL_MODULE_IDS, visibleModules, type PanelModuleId } from '@marea/apps-kit';
+import {
+  ensureSiteOrganization,
+  hasLiveSubscribers,
+  listMemberships,
+  openSiteScope,
+  readMembership,
+} from '@marea/db';
+import { publishedKey } from '@marea/schema';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { orNotFound, ownedSiteId } from '../sites/json.server.ts';
+
+export const scopeOf = () => openSiteScope({ d1: appEnv().DB, now: Date.now });
+
+const HOLDS_LIVE_DATA = {
+  plans: (siteId) => hasLiveSubscribers(scopeOf(), siteId),
+} as const satisfies Record<PanelModuleId, (siteId: string) => Promise<boolean>>;
 
 export async function panelsOf(userId: string) {
   const memberships = await listMemberships(appEnv().DB, userId);
   return memberships.filter((entry) => entry.role !== 'owner');
 }
 
-export async function panelOf(userId: string, rawSiteId: string | undefined) {
+async function readPublished(siteId: string): Promise<unknown> {
+  try {
+    const object = await appEnv().BUCKET.get(publishedKey(siteId));
+    return object ? await object.json() : null;
+  } catch {
+    console.error('published copy unreadable', siteId);
+    return null;
+  }
+}
+
+async function modulesWithLiveData(siteId: string, role: string, published: unknown) {
+  const shown = visibleModules(published, role);
+  const hidden = PANEL_MODULE_IDS.filter((id) => !shown.includes(id));
+  const live = await Promise.all(hidden.map((id) => HOLDS_LIVE_DATA[id](siteId)));
+  const kept = hidden.filter((_id, index) => live[index]);
+  return kept.length > 0 ? visibleModules(published, role, kept) : shown;
+}
+
+export async function openPanel(
+  userId: string,
+  rawSiteId: string | undefined,
+  required?: PanelModuleId,
+) {
   const siteId = ownedSiteId(rawSiteId);
   const { DB } = appEnv();
   const membership =
@@ -18,5 +54,8 @@ export async function panelOf(userId: string, rawSiteId: string | undefined) {
       return readMembership(DB, siteId, userId);
     }));
   if (!membership) throw new Response(null, { status: 404 });
-  return { siteId, name: membership.name, role: membership.role };
+  const published = await readPublished(siteId);
+  const modules = await modulesWithLiveData(siteId, membership.role, published);
+  if (required && !modules.includes(required)) throw new Response(null, { status: 404 });
+  return { panel: { siteId, name: membership.name, role: membership.role, modules }, published };
 }

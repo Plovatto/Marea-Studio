@@ -1,4 +1,5 @@
 import { admin, createTranslator, studio } from '@marea/i18n';
+import { adminPath } from '@marea/schema';
 import { Button } from '@marea/ui';
 import {
   Form,
@@ -82,7 +83,7 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
           <ul className="grid gap-1">
             {loaderData.panels.map((panel) => (
               <li key={panel.siteId} className="wrap-anywhere">
-                <Link to={`/admin/${panel.siteId}`} className="underline">
+                <Link to={adminPath(panel.siteId)} className="underline">
                   {panel.name}
                 </Link>
               </li>

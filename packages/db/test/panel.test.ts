@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyChargeEvent,
   changeSubscriberPlan,
+  hasLiveSubscribers,
   linkAsaasSubscription,
   listPanelCharges,
   listPanelSubscribers,
@@ -72,6 +73,77 @@ describe('panel reads', () => {
     expect(home.overdueCharges).toBe(1);
     expect(home.pendingCharges).toBe(0);
     expect(await listPanelSubscribers(scope(), current)).toHaveLength(2);
+  });
+
+  it('never counts the subscribers and charges of another site in the home numbers', async () => {
+    const mine = (await create(ana(), 'ana-site')).id;
+    const theirs = (await create(bia(), 'bia-site')).id;
+    await subscriber(mine, 'a@example.test', 'sub_a00001');
+    current = mine;
+    await charge('sub_a00001', 'pay_1', 'paid');
+    await subscriber(theirs, 'b@example.test', 'sub_b00001');
+    await subscriber(theirs, 'c@example.test', 'sub_c00001');
+    current = theirs;
+    await charge('sub_b00001', 'pay_2', 'overdue');
+    await charge('sub_c00001', 'pay_3', 'pending');
+
+    expect(await readPanelHome(scope(), mine)).toEqual({
+      byStatus: { active: 1 },
+      monthlyMinor: 4990,
+      overdueCharges: 0,
+      pendingCharges: 0,
+    });
+    expect((await readPanelHome(scope(), theirs)).overdueCharges).toBe(1);
+  });
+
+  it('tells whether a site still has a linked subscriber that is not canceled', async () => {
+    const mine = (await create(ana(), 'ana-site')).id;
+    const theirs = (await create(bia(), 'bia-site')).id;
+    expect(await hasLiveSubscribers(scope(), mine)).toBe(false);
+
+    await subscriber(mine, 'a@example.test', null);
+    expect(await hasLiveSubscribers(scope(), mine)).toBe(false);
+
+    const linkedId = await subscriber(mine, 'b@example.test', 'sub_b00001');
+    expect(await hasLiveSubscribers(scope(), mine)).toBe(true);
+    expect(await hasLiveSubscribers(scope(), theirs)).toBe(false);
+
+    await DB.prepare("update subscribers set status = 'canceled' where id = ?")
+      .bind(linkedId)
+      .run();
+    expect(await hasLiveSubscribers(scope(), mine)).toBe(false);
+  });
+
+  it('reads the home numbers of a site with one query', async () => {
+    current = (await create(ana(), 'ana-site')).id;
+    await subscriber(current, 'a@example.test', 'sub_a00001');
+    await charge('sub_a00001', 'pay_1', 'overdue');
+    const queries: string[] = [];
+    const counted = new Proxy(DB, {
+      get(target, key): unknown {
+        if (key !== 'prepare') return Reflect.get(target, key);
+        return (query: string) => {
+          queries.push(query);
+          return target.prepare(query);
+        };
+      },
+    });
+
+    const home = await readPanelHome(openSiteScope({ d1: counted, now: () => clock.now }), current);
+
+    expect(queries).toHaveLength(1);
+    expect(home).toMatchObject({ byStatus: { past_due: 1 }, overdueCharges: 1, pendingCharges: 0 });
+  });
+
+  it('counts the home numbers of an empty site as zero', async () => {
+    current = (await create(ana(), 'ana-site')).id;
+
+    expect(await readPanelHome(scope(), current)).toEqual({
+      byStatus: {},
+      monthlyMinor: 0,
+      overdueCharges: 0,
+      pendingCharges: 0,
+    });
   });
 
   it('lists charges with the person and the open due date of each subscriber', async () => {

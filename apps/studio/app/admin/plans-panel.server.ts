@@ -16,6 +16,7 @@ import {
   type AsaasAccount,
   type AsaasManageResult,
   type PanelAction,
+  type PanelModuleId,
 } from '@marea/apps-kit';
 import { decryptSecret } from '@marea/crypto';
 import {
@@ -25,49 +26,45 @@ import {
   listPanelCharges,
   listPanelSubscribers,
   moveOpenChargeDueDates,
-  openSiteScope,
   readPanelCharge,
   readPanelHome,
   readPanelSubscriber,
   readSiteAppSecret,
+  type SiteScope,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { publishedKey } from '@marea/schema';
 import { masterKey } from '../auth/master-key.server.ts';
-import { appEnv } from '../auth/services.server.ts';
-import { panelOf } from './panel.server.ts';
+import { openPanel, scopeOf } from './panel.server.ts';
 
 const APP_ID = 'plans';
 const FROM_RANGE_DAYS = 400;
 
-type Scope = ReturnType<typeof openSiteScope>;
-
 const refused = (error: ErrorCode) => ({ ok: false, error }) as const;
 const done = { ok: true } as const;
 
-const readPublished = async (siteId: string) =>
-  (await appEnv().BUCKET.get(publishedKey(siteId)))?.json().catch(() => null);
-
-const scopeOf = () => openSiteScope({ d1: appEnv().DB, now: Date.now });
-
 export async function panelHome(userId: string, rawSiteId: string | undefined) {
-  const panel = await panelOf(userId, rawSiteId);
-  return { ...panel, home: await readPanelHome(scopeOf(), panel.siteId) };
+  const { panel } = await openPanel(userId, rawSiteId);
+  const cards = {
+    plans: panel.modules.includes('plans')
+      ? await readPanelHome(scopeOf(), panel.siteId)
+      : undefined,
+  } satisfies Record<PanelModuleId, unknown>;
+  return { ...panel, cards };
 }
 
 export async function panelSubscribers(userId: string, rawSiteId: string | undefined) {
-  const panel = await panelOf(userId, rawSiteId);
+  const { panel, published } = await openPanel(userId, rawSiteId, 'plans');
   return {
     ...panel,
     today: firstDueDate(Date.now(), 0),
-    choices: listPlanChoices(await readPublished(panel.siteId)),
+    choices: listPlanChoices(published),
     canManage: mayManagePlans(panel.role),
     subscribers: await listPanelSubscribers(scopeOf(), panel.siteId),
   };
 }
 
 export async function panelCharges(userId: string, rawSiteId: string | undefined) {
-  const panel = await panelOf(userId, rawSiteId);
+  const { panel } = await openPanel(userId, rawSiteId, 'plans');
   return {
     ...panel,
     canManage: mayManagePlans(panel.role),
@@ -76,7 +73,7 @@ export async function panelCharges(userId: string, rawSiteId: string | undefined
 }
 
 export async function panelSettings(userId: string, rawSiteId: string | undefined) {
-  const panel = await panelOf(userId, rawSiteId);
+  const { panel } = await openPanel(userId, rawSiteId, 'plans');
   const stored = await readSiteAppSecret(scopeOf(), panel.siteId, APP_ID);
   const environment = asaasEnvironmentSchema.safeParse(stored?.environment);
   return {
@@ -86,7 +83,7 @@ export async function panelSettings(userId: string, rawSiteId: string | undefine
   };
 }
 
-async function accountOf(scope: Scope, siteId: string): Promise<AsaasAccount | undefined> {
+async function accountOf(scope: SiteScope, siteId: string): Promise<AsaasAccount | undefined> {
   const master = masterKey();
   const stored = master ? await readSiteAppSecret(scope, siteId, APP_ID) : undefined;
   const environment = asaasEnvironmentSchema.safeParse(stored?.environment);
@@ -105,9 +102,10 @@ function answer(result: AsaasManageResult, onDone: () => Promise<unknown>) {
 const notFound = () => new Response(null, { status: 404 });
 
 interface Ctx {
-  scope: Scope;
+  scope: SiteScope;
   siteId: string;
   account: AsaasAccount;
+  published: unknown;
   now: number;
 }
 
@@ -141,7 +139,7 @@ async function changePlan(ctx: Ctx, action: PanelAction & { action: 'change_plan
   const subscriber = await readPanelSubscriber(scope, siteId, action.subscriberId);
   if (!subscriber?.asaasSubscriptionId) throw notFound();
   if (subscriber.status === 'canceled') return refused('panel.state_invalid');
-  const quote = quotePlan(await readPublished(siteId), action);
+  const quote = quotePlan(ctx.published, action);
   if (!quote) return refused('subscribe.unavailable');
   const plan = { planId: action.planId, cycle: action.cycle, amountMinor: quote.amountMinor };
   if (subscriber.planId === plan.planId && subscriber.cycle === plan.cycle) return done;
@@ -221,12 +219,15 @@ export async function runPanelAction(
   rawSiteId: string | undefined,
   input: unknown,
 ) {
-  const { siteId, role } = await panelOf(userId, rawSiteId);
+  const {
+    panel: { siteId, role },
+    published,
+  } = await openPanel(userId, rawSiteId, 'plans');
   if (!mayManagePlans(role)) return refused('request.forbidden');
   const parsed = panelActionSchema.safeParse(input);
   if (!parsed.success) return refused('request.invalid');
   const scope = scopeOf();
   const account = await accountOf(scope, siteId);
   if (!account) return refused('subscribe.unavailable');
-  return perform({ scope, siteId, account, now: Date.now() }, parsed.data);
+  return perform({ scope, siteId, account, published, now: Date.now() }, parsed.data);
 }

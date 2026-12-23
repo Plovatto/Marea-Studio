@@ -1,7 +1,9 @@
 import { env } from 'cloudflare:workers';
 import { localeFromHeader } from '@marea/i18n';
 import {
+  ADMIN_PATH,
   addressOf,
+  adminPath,
   checkFramePath,
   hostKey,
   languageOfSegment,
@@ -158,8 +160,24 @@ async function withDetection(request: Request, address: string, page: Response, 
   return plain;
 }
 
+async function toPanel(address: string) {
+  const target = await hostAt(address);
+  if (!target) return undefined;
+  if (target.redirectTo !== undefined) return moved(target.redirectTo, ADMIN_PATH);
+  const { BUCKET, STUDIO_ORIGIN } = parseEnv(env);
+  if (!(await BUCKET.head(publishedKey(target.siteId)))) return undefined;
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location: `${STUDIO_ORIGIN}${adminPath(target.siteId)}`,
+      'cache-control': 'no-store',
+    },
+  });
+}
+
 function routeOf({ pathname }: URL) {
   if (pathname === '/') return { kind: 'root' } as const;
+  if (pathname === ADMIN_PATH || pathname === `${ADMIN_PATH}/`) return { kind: 'admin' } as const;
   const [, segment = '', ...rest] = pathname.split('/');
   const language = languageOfSegment(segment);
   if (language === undefined) return undefined;
@@ -180,6 +198,8 @@ export async function servePage(request: Request) {
   }
   try {
     const address = addressOf(slug);
+    if (route.kind === 'admin')
+      return answer(request, (await toPanel(address)) ?? message(request, 404));
     const page = await fromCache(`https://${address}${url.pathname}`, () =>
       route.kind === 'language'
         ? renderLanguage(address, route.language, url.pathname)

@@ -1,6 +1,8 @@
 export { INVITE_ROLES, MEMBER_ROLES } from './team.ts';
 export {
+  ADMIN_PATH,
   addressOf,
+  adminPath,
   hostKey,
   hostRedirect,
   imagePrefix,

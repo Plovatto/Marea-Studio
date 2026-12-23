@@ -170,6 +170,72 @@ describe('old address', () => {
   );
 });
 
+describe('site admin address', () => {
+  const STUDIO = 'https://marea-studio.plovatto.dev';
+
+  beforeAll(async () => {
+    await publish('painel');
+    await publish('semsite', null);
+    await SITE_HOSTS.put('host:antiga.plovatto.dev', hostRedirect('id-painel', 'painel'));
+  });
+
+  it.each(['/admin', '/admin/', '/admin?next=https://evil.example/', '/admin/?host=evil.example'])(
+    'sends %s to the panel on the fixed studio origin',
+    async (path) => {
+      const response = await request(`https://painel.plovatto.dev${path}`);
+
+      expect(response.status).toBe(302);
+      expect(response.headers.get('location')).toBe(`${STUDIO}/admin/id-painel`);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+    },
+  );
+
+  it('ignores the host header and forwarded headers when it picks the target', async () => {
+    const response = await request('https://painel.plovatto.dev/admin', {
+      host: 'evil.example',
+      'x-forwarded-host': 'evil.example',
+      origin: 'https://evil.example',
+      referer: 'https://evil.example/',
+    });
+
+    expect(response.headers.get('location')).toBe(`${STUDIO}/admin/id-painel`);
+  });
+
+  it('answers HEAD and refuses other methods', async () => {
+    expect((await request('https://painel.plovatto.dev/admin', {}, 'HEAD')).status).toBe(302);
+    expect((await request('https://painel.plovatto.dev/admin', {}, 'POST')).status).toBe(405);
+  });
+
+  it('keeps the redirect out of the page cache and within the CPU budget', async () => {
+    await expect(
+      assertCpuBudget(() => request('https://painel.plovatto.dev/admin')),
+    ).resolves.toBeUndefined();
+
+    expect(await caches.default.match('https://painel.plovatto.dev/admin')).toBeUndefined();
+  });
+
+  it('sends an old address to the new address admin path', async () => {
+    const response = await request('https://antiga.plovatto.dev/admin');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('https://painel.plovatto.dev/admin');
+  });
+
+  it.each([
+    'https://nada.plovatto.dev/admin',
+    'https://semsite.plovatto.dev/admin',
+    'https://app.plovatto.dev/admin',
+    'https://plovatto.dev/admin',
+    'https://painel.plovatto.dev/admin/extra',
+    'https://painel.plovatto.dev/administrador',
+  ])('answers 404 for %s', async (url) => {
+    const response = await request(url);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('location')).toBeNull();
+  });
+});
+
 describe('missing site', () => {
   beforeAll(async () => {
     await publish('loja');
