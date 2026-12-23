@@ -9,6 +9,7 @@ export const sites = defineCatalog({
       'error.title': 'Não foi possível abrir o site',
       'error.body': 'Tente de novo em alguns minutos.',
       noscript: 'Ative o JavaScript para ver este site.',
+      'switcher.label': 'Idioma',
     },
     en: {
       'notFound.title': 'Site not found',
@@ -16,6 +17,7 @@ export const sites = defineCatalog({
       'error.title': 'The site could not be opened',
       'error.body': 'Try again in a few minutes.',
       noscript: 'Turn on JavaScript to see this site.',
+      'switcher.label': 'Language',
     },
     es: {
       'notFound.title': 'Sitio no encontrado',
@@ -23,6 +25,7 @@ export const sites = defineCatalog({
       'error.title': 'No se pudo abrir el sitio',
       'error.body': 'Inténtalo de nuevo en unos minutos.',
       noscript: 'Activa JavaScript para ver este sitio.',
+      'switcher.label': 'Idioma',
     },
     fr: {
       'notFound.title': 'Site introuvable',
@@ -30,6 +33,7 @@ export const sites = defineCatalog({
       'error.title': 'Impossible d’ouvrir le site',
       'error.body': 'Réessayez dans quelques minutes.',
       noscript: 'Activez JavaScript pour voir ce site.',
+      'switcher.label': 'Langue',
     },
     de: {
       'notFound.title': 'Website nicht gefunden',
@@ -37,6 +41,7 @@ export const sites = defineCatalog({
       'error.title': 'Die Website konnte nicht geöffnet werden',
       'error.body': 'Versuche es in ein paar Minuten erneut.',
       noscript: 'Aktiviere JavaScript, um diese Website zu sehen.',
+      'switcher.label': 'Sprache',
     },
     it: {
       'notFound.title': 'Sito non trovato',
@@ -44,6 +49,7 @@ export const sites = defineCatalog({
       'error.title': 'Impossibile aprire il sito',
       'error.body': 'Riprova tra qualche minuto.',
       noscript: 'Attiva JavaScript per vedere questo sito.',
+      'switcher.label': 'Lingua',
     },
     nl: {
       'notFound.title': 'Site niet gevonden',
@@ -51,6 +57,7 @@ export const sites = defineCatalog({
       'error.title': 'De site kon niet worden geopend',
       'error.body': 'Probeer het over een paar minuten opnieuw.',
       noscript: 'Zet JavaScript aan om deze site te zien.',
+      'switcher.label': 'Taal',
     },
     pl: {
       'notFound.title': 'Nie znaleziono strony',
@@ -58,6 +65,7 @@ export const sites = defineCatalog({
       'error.title': 'Nie udało się otworzyć strony',
       'error.body': 'Spróbuj ponownie za kilka minut.',
       noscript: 'Włącz JavaScript, aby zobaczyć tę stronę.',
+      'switcher.label': 'Język',
     },
     tr: {
       'notFound.title': 'Site bulunamadı',
@@ -65,6 +73,7 @@ export const sites = defineCatalog({
       'error.title': 'Site açılamadı',
       'error.body': 'Birkaç dakika sonra tekrar deneyin.',
       noscript: 'Bu siteyi görmek için JavaScript’i açın.',
+      'switcher.label': 'Dil',
     },
     ja: {
       'notFound.title': 'サイトが見つかりません',
@@ -73,6 +82,7 @@ export const sites = defineCatalog({
       'error.title': 'サイトを開けませんでした',
       'error.body': '数分後にもう一度お試しください。',
       noscript: 'このサイトを表示するには JavaScript を有効にしてください。',
+      'switcher.label': '言語',
     },
     ko: {
       'notFound.title': '사이트를 찾을 수 없습니다',
@@ -80,6 +90,7 @@ export const sites = defineCatalog({
       'error.title': '사이트를 열 수 없습니다',
       'error.body': '몇 분 후에 다시 시도해 주세요.',
       noscript: '이 사이트를 보려면 JavaScript를 켜 주세요.',
+      'switcher.label': '언어',
     },
     'zh-Hans': {
       'notFound.title': '找不到网站',
@@ -87,6 +98,7 @@ export const sites = defineCatalog({
       'error.title': '无法打开网站',
       'error.body': '请几分钟后再试。',
       noscript: '请启用 JavaScript 以查看此网站。',
+      'switcher.label': '语言',
     },
   },
 });

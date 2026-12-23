@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localeFromHeader } from '../src/index.ts';
+import { localeFromHeader, localesFromHeader } from '../src/index.ts';
 
 describe('locale from Accept-Language', () => {
   it.each([
@@ -20,5 +20,18 @@ describe('locale from Accept-Language', () => {
     ['es;q=0, fr', 'fr'],
   ])('reads %s as %s', (header, locale) => {
     expect(localeFromHeader(header)).toBe(locale);
+  });
+});
+
+describe('locales from Accept-Language', () => {
+  it.each([
+    [null, []],
+    ['sv, *', []],
+    ['fr;q=0.8, es, en;q=0.5', ['es', 'fr', 'en']],
+    ['pt-PT, pt;q=0.9, en', ['pt-BR', 'en']],
+    ['de; q=0.4, ja ; q=0.9', ['ja', 'de']],
+    ['es;q=0, fr;q=abc, it', ['it']],
+  ])('lists %s in order of preference', (header, locales) => {
+    expect(localesFromHeader(header)).toEqual(locales);
   });
 });

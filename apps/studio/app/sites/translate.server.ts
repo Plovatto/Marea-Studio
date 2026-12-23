@@ -5,6 +5,7 @@ import {
   fitLanguages,
   mergeTranslations,
   planTranslation,
+  languagePage,
   progressOf,
   publishedKey,
   withTranslations,
@@ -13,7 +14,6 @@ import {
   type LanguageStatuses,
   type Site,
   type SourceField,
-  type Translations,
 } from '@marea/schema';
 import { runTranslation, translationRequestId } from '../ai/translation.server.ts';
 import { appEnv } from '../auth/services.server.ts';
@@ -24,6 +24,7 @@ export interface TranslationStep {
   site: Site;
   rev: number;
   published: Site;
+  complete: readonly Language[];
   languages?: LanguageStatuses;
   conflict: boolean;
 }
@@ -65,13 +66,20 @@ async function previouslyPublic(siteId: string) {
   return [...listed(stored?.customMetadata?.public), ...listed(stored?.customMetadata?.offline)];
 }
 
-export function languageMetadata(statuses: LanguageStatuses | undefined) {
+export function languageMetadata(site: Site, statuses: LanguageStatuses | undefined) {
   const named = (state: string) =>
     Object.entries(statuses ?? {})
       .filter(([, status]) => status.state === state)
       .map(([language]) => language)
       .join(',');
-  return statuses ? { public: named('public'), offline: named('offline') } : {};
+  return statuses
+    ? {
+        public: named('public'),
+        offline: named('offline'),
+        main: site.i18n.main,
+        switcher: site.apps.translation?.config.switcher ?? 'top',
+      }
+    : {};
 }
 
 async function statusesOf(
@@ -101,14 +109,12 @@ async function statusesOf(
   };
 }
 
-const publicOnly = (site: Site, complete: readonly Language[]): Site => {
-  const kept: Translations = {};
-  for (const language of complete) {
-    const entries = site.translations?.[language];
-    if (entries) kept[language] = entries;
-  }
-  return withTranslations(site, Object.keys(kept).length > 0 ? kept : undefined);
-};
+export function pagesOf(site: Site, complete: readonly Language[]) {
+  const fields = collectFields(site, site.apps.translation?.config.doNotTranslate ?? []);
+  return Object.fromEntries(
+    complete.map((language) => [language, JSON.stringify(languagePage(site, language, fields))]),
+  );
+}
 
 async function translateJobs(
   context: Context,
@@ -141,7 +147,7 @@ export async function translateForPublish(
     const published = draft.site.translations
       ? withTranslations(draft.site, undefined)
       : draft.site;
-    return { ...draft, published, conflict: false };
+    return { ...draft, published, complete: [], conflict: false };
   }
   const { languages, doNotTranslate } = app.config;
   const fields = collectFields(draft.site, doNotTranslate);
@@ -176,7 +182,8 @@ export async function translateForPublish(
   return {
     site: saved.site,
     rev: saved.rev,
-    published: publicOnly(saved.site, status.complete),
+    published: withTranslations(saved.site, undefined),
+    complete: status.complete,
     languages: status.languages,
     conflict: saved.conflict,
   };

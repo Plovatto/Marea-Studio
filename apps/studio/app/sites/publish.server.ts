@@ -13,8 +13,11 @@ import { sha256Hex } from '@marea/worker-kit';
 import {
   fontsMissingGlyphs,
   hasVisibleSection,
+  LANGUAGES,
   ownsImageKeys,
   publishedKey,
+  publishedLanguageKey,
+  publishedLanguageKeys,
   type Site,
 } from '@marea/schema';
 import { z } from 'zod';
@@ -23,7 +26,12 @@ import type { Publication } from '../features/editor/index.ts';
 import { contextFor } from './context.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
-import { languageMetadata, translateForPublish, type TranslationStep } from './translate.server.ts';
+import {
+  languageMetadata,
+  pagesOf,
+  translateForPublish,
+  type TranslationStep,
+} from './translate.server.ts';
 
 const KEPT_VERSIONS = 20;
 const MAX_PUBLISH_BYTES = 100;
@@ -60,21 +68,53 @@ async function removeOldVersion(siteId: string, version: number) {
   }
 }
 
-const storeOptions = (languages: TranslationStep['languages']) => ({
+const storeOptions = ({ site, languages }: TranslationStep) => ({
   httpMetadata: { contentType: 'application/json' },
-  customMetadata: languageMetadata(languages),
+  customMetadata: languageMetadata(site, languages),
 });
 
-async function upload(
-  siteId: string,
-  version: number,
-  json: string,
-  languages: TranslationStep['languages'],
-) {
+const pageKeys = (siteId: string, step: TranslationStep) =>
+  publishedLanguageKeys(siteId, step.complete);
+
+async function storePages(siteId: string, step: TranslationStep) {
   const { BUCKET } = appEnv();
-  const options = storeOptions(languages);
+  const options = { httpMetadata: { contentType: 'application/json' } };
+  await Promise.all(
+    Object.entries(pagesOf(step.site, step.complete)).map(([language, page]) =>
+      BUCKET.put(publishedLanguageKey(siteId, language), page, options),
+    ),
+  );
+}
+
+async function pruneLanguages(siteId: string, step: TranslationStep) {
+  const gone = LANGUAGES.filter((language) => !step.complete.includes(language));
+  try {
+    await appEnv().BUCKET.delete(publishedLanguageKeys(siteId, gone));
+  } catch {
+    console.error('language cleanup failed');
+  }
+}
+
+async function needsRestore(siteId: string, step: TranslationStep) {
+  const { BUCKET } = appEnv();
+  const published = await BUCKET.head(publishedKey(siteId));
+  if (!published) return true;
+  const found = published.customMetadata ?? {};
+  const expected = languageMetadata(step.site, step.languages);
+  if (Object.entries(expected).some(([name, value]) => (found[name] ?? '') !== value)) return true;
+  const stored = await Promise.all(
+    step.complete.map((language) => BUCKET.head(publishedLanguageKey(siteId, language))),
+  );
+  return stored.includes(null);
+}
+
+async function upload(siteId: string, version: number, json: string, step: TranslationStep) {
+  const { BUCKET } = appEnv();
+  const options = storeOptions(step);
+  await storePages(siteId, step);
   await BUCKET.put(versionKey(siteId, version), json, options);
   await BUCKET.put(publishedKey(siteId), json, options);
+  await pruneLanguages(siteId, step);
 }
 
 async function stillLive(context: Context, siteId: string) {
@@ -95,15 +135,18 @@ async function publish(context: Context, siteId: string, rev: number) {
   const hash = await sha256Hex(step.published === step.site ? json : JSON.stringify(step.site));
   const live = await findLiveVersion(context, siteId);
   if (live?.contentHash === hash) {
-    const { BUCKET } = appEnv();
-    if (!(await BUCKET.head(publishedKey(siteId)))) {
-      await BUCKET.put(publishedKey(siteId), json, storeOptions(step.languages));
-      await discardWhenGone([publishedKey(siteId)], () => stillLive(context, siteId));
+    if (await needsRestore(siteId, step)) {
+      await storePages(siteId, step);
+      await appEnv().BUCKET.put(publishedKey(siteId), json, storeOptions(step));
+      await pruneLanguages(siteId, step);
+      await discardWhenGone([publishedKey(siteId), ...pageKeys(siteId, step)], () =>
+        stillLive(context, siteId),
+      );
     }
   } else {
     const { version } = await reserveVersion(context, siteId, step.rev, hash);
-    await upload(siteId, version, json, step.languages);
-    const keys = [versionKey(siteId, version), publishedKey(siteId)];
+    await upload(siteId, version, json, step);
+    const keys = [versionKey(siteId, version), publishedKey(siteId), ...pageKeys(siteId, step)];
     await discardWhenGone(keys, () => markVersionLive(context, siteId, version));
     await removeOldVersion(siteId, version);
   }

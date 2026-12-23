@@ -59,6 +59,41 @@
   }
 }
 
+.mb-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.mb-switcher a {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mb-switcher a:hover,
+.mb-switcher a:focus-visible {
+  text-decoration: underline;
+}
+
+.mb-switcher a[aria-current] {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.mb-switcher[data-position='footer'] {
+  padding-block: 2rem;
+}
+
+.mb-switcher[data-position='top'] + .mb-header:not([data-sticky]) {
+  position: relative;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mb-photo[data-effect='zoom'] {
     animation: none;

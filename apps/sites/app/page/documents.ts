@@ -1,6 +1,6 @@
 import { preloadFont } from '@marea/blocks/fonts';
-import { createTranslator, sites, type Locale } from '@marea/i18n';
-import type { Site } from '@marea/schema';
+import { createTranslator, LOCALE_NAMES, sites, type Locale } from '@marea/i18n';
+import { languagePath, type Language, type Site, type SwitcherView } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
 import stylesUrl from '../../client/site.css?url';
 import mareUrl from '../../client/mare.ts?worker&url';
@@ -21,11 +21,43 @@ function fontLinks({ theme }: Site) {
   return `${hint}${stylesheet(href)}`;
 }
 
-function meta(site: Site, address: string) {
+export interface PageLanguages {
+  main: Language;
+  position: SwitcherView['position'];
+  public: readonly Language[];
+}
+
+const pathOf = (language: Language, languages: PageLanguages | undefined) =>
+  languages && language !== languages.main ? languagePath(language) : '/';
+
+function alternates(address: string, languages: PageLanguages) {
+  const link = (hreflang: string, language: Language) =>
+    `<link rel="alternate" hreflang="${escapeHtml(hreflang)}" href="https://${escapeHtml(address)}${pathOf(language, languages)}">`;
+  return [
+    ...[languages.main, ...languages.public].map((language) => link(language, language)),
+    link('x-default', languages.main),
+  ].join('');
+}
+
+function switcherView(site: Site, languages: PageLanguages): SwitcherView {
+  const current = site.i18n.main;
+  return {
+    position: languages.position,
+    label: t(current, 'switcher.label'),
+    current,
+    items: [languages.main, ...languages.public].map((language) => ({
+      language,
+      name: LOCALE_NAMES[language],
+      href: pathOf(language, languages),
+    })),
+  };
+}
+
+function meta(site: Site, address: string, path: string) {
   const { title, description } = site.meta;
   const properties = [
     ['og:type', 'website'],
-    ['og:url', `https://${address}/`],
+    ['og:url', `https://${address}${path}`],
     ['og:title', title],
     ['og:description', description],
   ] as const;
@@ -37,18 +69,33 @@ function meta(site: Site, address: string) {
   ].join('');
 }
 
-export function sitePage(json: string, address: string) {
-  const site = migrate(JSON.parse(json));
+function page(site: Site, address: string, languages: PageLanguages | undefined) {
   const lang = site.i18n.main;
+  const path = pathOf(lang, languages);
+  const multilingual = languages !== undefined && languages.public.length > 0;
   const script = `<script type="module" src="${escapeHtml(clientUrl)}"></script>`;
   const noscript = escapeHtml(t(lang, 'noscript'));
   const data = jsonForScript(JSON.stringify(site));
+  const canonical = `<link rel="canonical" href="https://${escapeHtml(address)}${path}">`;
+  const links = multilingual ? alternates(address, languages) : '';
+  const view = multilingual
+    ? `<script type="application/json" id="site-languages">${jsonForScript(JSON.stringify(switcherView(site, languages)))}</script>`
+    : '';
   return htmlDocument({
     lang,
     title: site.meta.title,
-    head: `${meta(site, address)}${stylesheet(stylesUrl)}${fontLinks(site)}${script}`,
-    body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script>`,
+    head: `${meta(site, address, path)}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${script}`,
+    body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script>${view}`,
   });
+}
+
+export const sitePage = (json: string, address: string, languages?: PageLanguages) =>
+  page(migrate(JSON.parse(json)), address, languages);
+
+export function translatedPage(json: string, address: string, languages: PageLanguages) {
+  const value = JSON.parse(json) as Partial<Site> | null;
+  if (value?.schemaVersion !== 1) throw new Error('invalid language page');
+  return page(value as Site, address, languages);
 }
 
 export function messagePage(locale: Locale, kind: 'notFound' | 'error') {
