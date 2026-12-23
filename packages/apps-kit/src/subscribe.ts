@@ -1,8 +1,11 @@
 import {
-  planFitsApp,
+  billingCycles,
+  planAmountMinor,
   plansConfigSchema,
+  subscriberDocument,
+  subscriberEmail,
+  subscriberName,
   SUBSCRIPTION_CYCLES,
-  yearlyAmountMinor,
   type SubscriptionCycle,
 } from '@marea/schema';
 import { z } from 'zod';
@@ -10,9 +13,9 @@ import { z } from 'zod';
 export const subscribeSchema = z.strictObject({
   planId: z.string().regex(/^[a-z0-9]{10,24}$/),
   cycle: z.enum(SUBSCRIPTION_CYCLES),
-  name: z.string().trim().min(1).max(100),
-  email: z.email().max(254),
-  document: z.string().regex(/^(?:\d{11}|\d{14})$/),
+  name: subscriberName,
+  email: subscriberEmail,
+  document: subscriberDocument,
   turnstile: z.string().min(1).max(2048),
 });
 
@@ -33,12 +36,6 @@ const planItem = z.object({
   ]),
 });
 
-const CYCLES_OF_BILLING = {
-  mensal: ['month'],
-  anual: ['year'],
-  ambos: ['month', 'year'],
-} as const satisfies Record<string, readonly SubscriptionCycle[]>;
-
 interface PlanQuote {
   planName: string;
   amountMinor: number;
@@ -56,15 +53,8 @@ export function quotePlan(
   const section = site.data.sections.find((entry) => entry.id === config.sectionId);
   const items = z.array(planItem).safeParse(section?.items);
   const plan = items.success ? items.data.find((entry) => entry.id === choice.planId) : undefined;
-  if (!plan || !planFitsApp(plan) || plan.price.type !== 'amount') return undefined;
-  if (plan.price.currency !== 'BRL') return undefined;
-  const cycles: readonly SubscriptionCycle[] = CYCLES_OF_BILLING[config.billing.cycle];
-  if (!cycles.includes(choice.cycle)) return undefined;
-  const amountMinor =
-    choice.cycle === 'year'
-      ? yearlyAmountMinor(plan.price.amount_minor, config.billing.annualDiscount)
-      : plan.price.amount_minor;
-  if (amountMinor < 1) return undefined;
+  const amountMinor = plan && planAmountMinor(plan, config.billing, choice.cycle);
+  if (!plan || amountMinor === undefined) return undefined;
   return config.trial.on
     ? {
         planName: plan.name,
@@ -81,7 +71,7 @@ export function listPlanChoices(published: unknown) {
   const { config } = site.data.apps.plans;
   const section = site.data.sections.find((entry) => entry.id === config.sectionId);
   const items = z.array(planItem).safeParse(section?.items);
-  const cycles: readonly SubscriptionCycle[] = CYCLES_OF_BILLING[config.billing.cycle];
+  const cycles = billingCycles(config.billing.cycle);
   return (items.success ? items.data : []).flatMap((plan) =>
     cycles
       .filter((cycle) => quotePlan(published, { planId: plan.id, cycle }))

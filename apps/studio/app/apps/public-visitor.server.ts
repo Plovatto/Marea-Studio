@@ -120,7 +120,14 @@ export async function answerVisitor(
   const visitor = await siteOfOrigin(request.headers.get('origin'), deps);
   if (!visitor) return refuse(403, 'request.forbidden');
   if (request.method === 'OPTIONS') return preflight(visitor.origin);
-  const response = await handle(visitor);
+  const response = await handle(visitor).catch((error: unknown) => {
+    console.error(
+      'visitor handler failed',
+      error instanceof Error ? error.name : 'unknown',
+      visitor.siteId,
+    );
+    return refuse(500, 'error.unexpected');
+  });
   response.headers.set('access-control-allow-origin', visitor.origin);
   response.headers.set('vary', 'origin');
   return response;

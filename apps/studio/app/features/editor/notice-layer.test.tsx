@@ -1,6 +1,6 @@
 import { OverlayHost, renderSite, type OverlayEntry } from '@marea/blocks';
 import type { Site } from '@marea/schema';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -285,6 +285,40 @@ describe('overlay layer contract for later overlays', () => {
 
     expect(screen.getByRole('dialog', { name: 'Cupom' })).toBeTruthy();
     expect(localStorage.getItem('marea.overlay.v1.coupon.cd34')).toBeNull();
+  });
+
+  it('waits while the site is inert, neither showing nor remembering the entry, and shows it after', async () => {
+    const view = render(
+      <div className="mb-site" inert>
+        <OverlayHost entries={[coupon('ab12')]} preview={false} />
+      </div>,
+    );
+    const site = view.container.querySelector('.mb-site');
+
+    expect(screen.queryByRole('dialog', { name: 'Cupom' })).toBeNull();
+    expect(localStorage.getItem('marea.overlay.v1.coupon.ab12')).toBeNull();
+    site?.removeAttribute('inert');
+
+    expect(await screen.findByRole('dialog', { name: 'Cupom' })).toBeTruthy();
+    expect(localStorage.getItem('marea.overlay.v1.coupon.ab12')).toBe('1');
+  });
+
+  it('hides a shown entry while the site becomes inert and brings it back', async () => {
+    const view = render(
+      <div className="mb-site">
+        <OverlayHost entries={[note]} preview={false} />
+      </div>,
+    );
+    const site = view.container.querySelector('.mb-site');
+
+    expect(screen.getByRole('region', { name: 'Aviso' })).toBeTruthy();
+    site?.setAttribute('inert', '');
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Aviso' })).toBeNull();
+    });
+    site?.removeAttribute('inert');
+
+    expect(await screen.findByRole('region', { name: 'Aviso' })).toBeTruthy();
   });
 
   it('focuses the first enabled control of a dialog', () => {

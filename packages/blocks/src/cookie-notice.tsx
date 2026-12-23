@@ -1,4 +1,4 @@
-import { isPrivacyUrl, type CookieNoticeConfig, type Language } from '@marea/schema';
+import { privacyLinkOf, type CookieNoticeConfig, type Language } from '@marea/schema';
 import { translate } from './labels.ts';
 
 interface CookieNoticeProps {
@@ -9,7 +9,7 @@ interface CookieNoticeProps {
 }
 
 export function CookieNotice({ config, lang, preview, onAccept }: Readonly<CookieNoticeProps>) {
-  const privacy = config.privacyUrl !== '' && isPrivacyUrl(config.privacyUrl);
+  const privacy = privacyLinkOf(config);
   return (
     <section
       className="mb-notice"
@@ -19,7 +19,7 @@ export function CookieNotice({ config, lang, preview, onAccept }: Readonly<Cooki
       <p>{translate(lang, 'notice.text')}</p>
       <div className="mb-notice-actions">
         {privacy ? (
-          <a href={config.privacyUrl} rel="noopener noreferrer">
+          <a href={privacy} rel="noopener noreferrer">
             {translate(lang, 'notice.privacy')}
           </a>
         ) : null}

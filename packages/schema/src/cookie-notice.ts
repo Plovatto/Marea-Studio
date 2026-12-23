@@ -25,3 +25,6 @@ export const cookieNoticeConfig = z.strictObject({
 });
 
 export type CookieNoticeConfig = z.infer<typeof cookieNoticeConfig>;
+
+export const privacyLinkOf = (config: CookieNoticeConfig): string | undefined =>
+  config.privacyUrl !== '' && isPrivacyUrl(config.privacyUrl) ? config.privacyUrl : undefined;

@@ -1,5 +1,5 @@
 import type { Offset, Site } from '@marea/schema';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { useMarks, type Mark } from './marks.tsx';
 import { moved } from './offsets.ts';
 import type { BlockSite, Section, SectionLink } from './types.ts';
@@ -57,6 +57,12 @@ interface ActionLinkProps {
   size?: Site['theme']['buttonSize'];
   mark?: Mark;
   still?: boolean;
+  onPress?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
+}
+
+function tagOf(still: boolean, pressable: boolean) {
+  if (pressable) return 'button';
+  return still ? 'span' : 'a';
 }
 
 export function ActionLink({
@@ -68,14 +74,17 @@ export function ActionLink({
   size = theme.buttonSize,
   mark,
   still = false,
+  onPress,
 }: Readonly<ActionLinkProps>) {
   const marks = useMarks(mark);
-  if (!text || (!target && !still)) return null;
-  const Tag = still ? 'span' : 'a';
+  if (!text || (!target && !still && !onPress)) return null;
+  const Tag = tagOf(still, onPress !== undefined);
   return (
     <Tag
       className="mb-button"
-      href={still ? undefined : `#${target ?? ''}`}
+      href={still || onPress ? undefined : `#${target ?? ''}`}
+      type={onPress ? 'button' : undefined}
+      onClick={onPress}
       data-style={look}
       data-size={size}
       data-upper={theme.buttonUpper}

@@ -2582,6 +2582,202 @@ button.mb-button[aria-disabled='true'] {
   box-shadow: 0 0 0 5px #fff;
 }
 
+.mb-subscribe-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 55%);
+}
+
+.mb-subscribe {
+  position: relative;
+  box-sizing: border-box;
+  width: min(28rem, 100%);
+  max-height: 100%;
+  padding: 1.5rem 1.25rem 1.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 32%);
+  color: #1f2328;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.mb-subscribe h2 {
+  margin: 0 2.5rem 0.75rem 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.mb-subscribe:focus,
+.mb-subscribe h2:focus,
+.mb-subscribe-problem:focus {
+  outline: none;
+}
+
+.mb-subscribe p {
+  margin: 0 0 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.mb-subscribe-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1f2328;
+  cursor: pointer;
+  font-size: 1.75rem;
+  line-height: 1;
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+  border-radius: 999px;
+}
+
+.mb-subscribe-submit,
+.mb-subscribe-retry {
+  box-sizing: border-box;
+  padding: 0.5rem 1.25rem;
+  border-radius: 10px;
+  border: 0;
+  min-height: 44px;
+  cursor: pointer;
+  color: #fff;
+  background: #1f2328;
+  font: inherit;
+  font-weight: 600;
+}
+
+.mb-subscribe-close:disabled,
+.mb-subscribe-submit:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.mb-subscribe-trial,
+.mb-subscribe-price {
+  font-weight: 600;
+}
+
+.mb-subscribe-field {
+  display: grid;
+  gap: 0.25rem;
+  margin-block-end: 0.75rem;
+}
+
+.mb-subscribe-field label,
+.mb-subscribe-cycles legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mb-subscribe-field p {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.mb-subscribe-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #5b6470;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.mb-subscribe-field input[aria-invalid='true'] {
+  border-color: #b42318;
+}
+
+.mb-subscribe-field .mb-subscribe-error,
+.mb-subscribe-problem {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.mb-subscribe-cycles {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.mb-subscribe-cycle {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.mb-subscribe-cycle input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: #1f2328;
+}
+
+.mb-subscribe-consent {
+  font-size: 0.8125rem;
+}
+
+.mb-subscribe-consent a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.mb-subscribe-check {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.mb-subscribe-status {
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.mb-subscribe-submit {
+  width: 100%;
+}
+
+.mb-subscribe-retry {
+  margin-block-end: 0.75rem;
+}
+
+.mb-subscribe-close:focus-visible,
+.mb-subscribe-submit:focus-visible,
+.mb-subscribe-retry:focus-visible,
+.mb-subscribe-cycle input:focus-visible,
+.mb-subscribe-consent a:focus-visible {
+  outline: 3px solid #1f2328;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #fff;
+}
+
+.mb-subscribe-field input:focus-visible {
+  outline: 3px solid #1f2328;
+  outline-offset: 1px;
+}
+
 @keyframes mb-confetti {
   to {
     opacity: 0;

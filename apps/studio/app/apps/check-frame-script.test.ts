@@ -120,6 +120,29 @@ describe('visitor check frame script', () => {
     expect(stop).not.toThrow();
   });
 
+  it('tries to load the script again when the page asks after a failure', async () => {
+    const { api, options } = fakeApi();
+    const loadApi = vi
+      .fn<CheckFrameHost['loadApi']>()
+      .mockRejectedValueOnce(new Error('blocked'))
+      .mockResolvedValue(api);
+    const stop = await startCheckFrame(container, settings, { self: window, parent, loadApi });
+    send({ type: 'marea.check.refresh' });
+    await vi.waitFor(() => {
+      expect(api.render).toHaveBeenCalledTimes(1);
+    });
+    options.current?.callback('token-1');
+
+    expect(loadApi).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenLastCalledWith(
+      { type: 'marea.check', token: 'token-1', siteId: SITE },
+      ORIGIN,
+    );
+    stop();
+
+    expect(api.remove).toHaveBeenCalledWith('widget-1');
+  });
+
   it('posts nothing when it is not framed', async () => {
     const { api, options } = fakeApi();
     await startCheckFrame(container, settings, {

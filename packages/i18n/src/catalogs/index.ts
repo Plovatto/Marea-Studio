@@ -9,6 +9,7 @@ export { errors } from './errors.ts';
 export { location } from './location.ts';
 export { sites } from './sites.ts';
 export { studio } from './studio.ts';
+export { subscribe } from './subscribe.ts';
 export { templates } from './templates.ts';
 export { translation } from './translation.ts';
 export { whatsapp } from './whatsapp.ts';

@@ -1,9 +1,9 @@
 import type { Locale } from '@marea/i18n';
-import { ActionLink, buttonTarget } from './action-link.tsx';
 import { gridColumns, ItemList } from './item-list.tsx';
-import { yearlyAmountMinor } from '@marea/schema';
+import { privacyLinkOf, yearlyAmountMinor } from '@marea/schema';
 import { translate } from './labels.ts';
 import { formatMinor, mostPopular, priceLabel } from './money.ts';
+import { PlanAction } from './plan-action.tsx';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
@@ -16,6 +16,8 @@ export function Pricing({
   const { theme } = site;
   const plans = site.apps?.plans;
   const billing = plans?.enabled && plans.config.sectionId === section.id ? plans.config : null;
+  const notice = site.apps?.cookie_notice;
+  const privacyUrl = notice?.enabled ? privacyLinkOf(notice.config) : undefined;
   return (
     <ItemList
       section={section}
@@ -86,12 +88,13 @@ export function Pricing({
               ))}
             </ul>
             {hide.botoes ? null : (
-              <ActionLink
-                text={plan.button.text}
-                target={buttonTarget(site, section, plan.button.targetSectionId)}
-                look={theme.button}
-                theme={theme}
-                mark={{ field: 'button.text', item: plan.id }}
+              <PlanAction
+                plan={plan}
+                section={section}
+                site={site}
+                plans={billing}
+                privacyUrl={privacyUrl}
+                lang={lang}
               />
             )}
           </li>
