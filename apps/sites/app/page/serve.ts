@@ -48,7 +48,7 @@ const moved = (slug: string, path = '/') =>
   });
 
 const toOriginal = () =>
-  new Response(null, { status: 302, headers: { location: '/', 'cache-control': shortCache } });
+  new Response(null, { status: 302, headers: { location: '/', 'cache-control': 'no-store' } });
 
 async function pageResponse(html: string, extra: Record<string, string> = {}) {
   return new Response(html, {
@@ -92,8 +92,14 @@ async function renderLanguage(address: string, language: Language, path: string)
 async function isPublic(address: string, language: Language) {
   const target = await hostAt(address);
   if (!target || target.redirectTo !== undefined) return false;
-  const head = await parseEnv(env).BUCKET.head(publishedKey(target.siteId));
-  return languagesOf(head?.customMetadata)?.public.includes(language) === true;
+  const { BUCKET } = parseEnv(env);
+  const [published, object] = await Promise.all([
+    BUCKET.head(publishedKey(target.siteId)),
+    BUCKET.head(publishedLanguageKey(target.siteId, language)),
+  ]);
+  return (
+    object !== null && languagesOf(published?.customMetadata)?.public.includes(language) === true
+  );
 }
 
 export async function fromCache(key: string, load: () => Promise<Response | undefined>) {
@@ -119,7 +125,7 @@ const asLanguages = (value: string): PageLanguages | undefined => {
   return languagesOf({ main: main ?? '', public: rest.join(',') });
 };
 
-async function withDetection(request: Request, address: string, page: Response) {
+async function withDetection(request: Request, address: string, page: Response, search: string) {
   const header = page.headers.get(LANGUAGES_HEADER);
   const languages = header === null ? undefined : asLanguages(header);
   if (!languages) return page;
@@ -127,7 +133,11 @@ async function withDetection(request: Request, address: string, page: Response) 
   if (language !== languages.main && (await isPublic(address, language))) {
     return new Response(null, {
       status: 302,
-      headers: { location: languagePath(language), 'cache-control': 'no-store', vary: VARY },
+      headers: {
+        location: `${languagePath(language)}${search}`,
+        'cache-control': 'no-store',
+        vary: VARY,
+      },
     });
   }
   const plain = new Response(page.body, page);
@@ -136,22 +146,37 @@ async function withDetection(request: Request, address: string, page: Response) 
   return plain;
 }
 
+function routeOf({ pathname }: URL) {
+  if (pathname === '/') return { kind: 'root' } as const;
+  const [, segment = '', ...rest] = pathname.split('/');
+  const language = languageOfSegment(segment);
+  if (language === undefined) return undefined;
+  if (rest.length === 0) return { kind: 'slash', language } as const;
+  return rest.length === 1 && rest[0] === ''
+    ? ({ kind: 'language', language } as const)
+    : undefined;
+}
+
 export async function servePage(request: Request) {
   const url = new URL(request.url);
   const slug = slugOfRequest(url);
-  const [, segment = '', ...rest] = url.pathname.split('/');
-  const language = languageOfSegment(segment);
-  const isRoot = url.pathname === '/';
-  const isLanguagePage = language !== undefined && rest.length === 1 && rest[0] === '';
-  if (!slug || (!isRoot && !isLanguagePage)) return message(request, 404);
+  const route = routeOf(url);
+  if (!slug || !route) return message(request, 404);
+  if (route.kind === 'slash') {
+    const location = `${languagePath(route.language)}${url.search}`;
+    return new Response(null, { status: 302, headers: { location, 'cache-control': shortCache } });
+  }
   try {
     const address = addressOf(slug);
-    const key = `https://${address}${url.pathname}`;
-    const page = await fromCache(key, () =>
-      isLanguagePage ? renderLanguage(address, language, url.pathname) : render(address),
+    const page = await fromCache(`https://${address}${url.pathname}`, () =>
+      route.kind === 'language'
+        ? renderLanguage(address, route.language, url.pathname)
+        : render(address),
     );
     if (!page) return message(request, 404);
-    return answer(request, isLanguagePage ? page : await withDetection(request, address, page));
+    const decided =
+      route.kind === 'root' ? await withDetection(request, address, page, url.search) : page;
+    return answer(request, decided);
   } catch {
     console.error('page rendering failed');
     return message(request, 500);

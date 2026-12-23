@@ -3,7 +3,7 @@ import { isLanguage, languageOfCookie, type Language } from '@marea/schema';
 import type { PageLanguages } from './documents.ts';
 
 const BOT =
-  /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|skype|embedly|quora|pinterest|lighthouse|curl|wget|python-requests|go-http-client/iu;
+  /(?<!cu)bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|skype|embedly|quora|pinterest|lighthouse|curl|wget|python-requests|go-http-client/iu;
 
 const isCrawler = (userAgent: string | null) => !userAgent || BOT.test(userAgent);
 

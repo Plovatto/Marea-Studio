@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LanguageSwitcher } from '../src/language-switcher.tsx';
 import { renderSite } from '../src/render-site.tsx';
+import styles from '../src/styles.css?raw';
 import { site } from './fixtures.ts';
 
 const view = (position: SwitcherView['position'], hostile = 'Español'): SwitcherView => ({
@@ -46,6 +47,24 @@ describe('language switcher', () => {
     expect(top.indexOf('mb-switcher')).toBeLessThan(top.indexOf('mb-header'));
     expect(footer.indexOf('mb-switcher')).toBeGreaterThan(footer.indexOf('mb-header'));
     expect(footer.lastIndexOf('<section')).toBeLessThan(footer.indexOf('mb-switcher'));
+  });
+
+  it('keeps the menu below the switcher when the menu is not sticky', () => {
+    const page = markup(view('top'));
+
+    expect(page).toMatch(/<\/nav><header class="mb-header"/u);
+    expect(styles).toMatch(
+      /\.mb-switcher\[data-position='top'\] \+ \.mb-header:not\(\[data-sticky\]\) \{\s+position: relative;/u,
+    );
+  });
+
+  it('draws the links at full opacity so the page text contrast is kept', () => {
+    const rules = styles.slice(
+      styles.indexOf('.mb-switcher {'),
+      styles.indexOf('.mb-switcher[data-position='),
+    );
+
+    expect(rules).not.toContain('opacity');
   });
 
   it('renders names as text', () => {

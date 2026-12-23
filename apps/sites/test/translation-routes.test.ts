@@ -234,7 +234,7 @@ describe('language that is not public', () => {
 
     expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/');
-    expect(response.headers.get('cache-control')).toBe('public, max-age=30');
+    expect(response.headers.get('cache-control')).toBe('no-store');
     expect((await at(slug, path, {}, 'HEAD')).status).toBe(302);
   });
 
@@ -257,7 +257,7 @@ describe('language that is not public', () => {
 });
 
 describe('paths that are not languages', () => {
-  it.each(['/zz/', '/es', '/es/extra', '/es//', '//', '/ES/', '/xx-yy/', '/constructor/'])(
+  it.each(['/zz/', '/es/extra', '/es//', '//', '/ES/', '/xx-yy/', '/constructor/'])(
     'answers 404 to %s',
     async (path) => {
       await publish('caminhos');
@@ -268,6 +268,16 @@ describe('paths that are not languages', () => {
       expect(await response.text()).toContain('<meta name="robots" content="noindex">');
     },
   );
+
+  it('sends a language without the slash to its page, with the query', async () => {
+    await publish('sembarra');
+
+    const response = await at('sembarra', '/es?x=1');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('/es/?x=1');
+    expect((await at('sembarra', '/ES')).status).toBe(404);
+  });
 
   it('answers 404 for a language of an unpublished or unknown site', async () => {
     await SITE_HOSTS.put('host:rascunho.plovatto.dev', 'id-rascunho');
@@ -333,6 +343,36 @@ describe('first visit to the root', () => {
     const response = await worker.fetch(new Request('https://robos.plovatto.dev/', { headers }));
 
     expect(response.status).toBe(200);
+  });
+
+  it('keeps the query of the first visit and never leaves the site', async () => {
+    await publish('consulta');
+
+    const tracked = await at('consulta', '/?utm_source=a&ref=b', { 'accept-language': 'es' });
+    const sneaky = await at('consulta', '/?//evil.example', { 'accept-language': 'es' });
+
+    expect(tracked.headers.get('location')).toBe('/es/?utm_source=a&ref=b');
+    expect(sneaky.headers.get('location')).toBe('/es/?//evil.example');
+  });
+
+  it('does not redirect to a language whose object is missing', async () => {
+    await publish('semobjeto', { public: 'en,es', pages: ['en'] });
+
+    const lost = await at('semobjeto', '/', { 'accept-language': 'es' });
+    const kept = await at('semobjeto', '/', { 'accept-language': 'en' });
+
+    expect(lost.status).toBe(200);
+    expect(kept.status).toBe(302);
+    expect(kept.headers.get('location')).toBe('/en/');
+  });
+
+  it('does not take the CUBOT phone brand for a crawler', async () => {
+    await publish('marca');
+    const agent = 'Mozilla/5.0 (Linux; Android 12; CUBOT P80) AppleWebKit/537.36 Chrome/130 Mobile';
+
+    const response = await at('marca', '/', { 'accept-language': 'es', 'user-agent': agent });
+
+    expect(response.status).toBe(302);
   });
 
   it('redirects HEAD requests like GET', async () => {
