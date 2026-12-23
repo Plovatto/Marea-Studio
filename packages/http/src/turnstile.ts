@@ -2,11 +2,19 @@ import type { HttpClient } from './client.ts';
 
 export const TURNSTILE_HOST = 'challenges.cloudflare.com';
 
+const TEST_SECRETS = new Set([
+  '1x0000000000000000000000000000000AA',
+  '2x0000000000000000000000000000000AA',
+  '3x0000000000000000000000000000000AA',
+]);
+
 interface TurnstileCheck {
   secret: string;
   token: string;
   ip: string;
   hostname?: string;
+  action?: string;
+  cdata?: string;
 }
 
 const field = (result: unknown, name: string): unknown =>
@@ -22,5 +30,11 @@ export async function passesTurnstile(http: HttpClient, check: TurnstileCheck): 
   if (!response.ok) return false;
   const result: unknown = await response.json().catch(() => null);
   if (field(result, 'success') !== true) return false;
-  return check.hostname === undefined || field(result, 'hostname') === check.hostname;
+  if (TEST_SECRETS.has(check.secret)) return true;
+  const expected = [
+    ['hostname', check.hostname],
+    ['action', check.action],
+    ['cdata', check.cdata],
+  ] as const;
+  return expected.every(([name, value]) => value === undefined || field(result, name) === value);
 }

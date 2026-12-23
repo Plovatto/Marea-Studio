@@ -32,6 +32,7 @@ const deps = (
     BUCKET: test.BUCKET,
     SITE_HOSTS: test.SITE_HOSTS,
     TURNSTILE_SECRET_KEY: 'turnstile-secret',
+    BETTER_AUTH_URL: 'https://studio.test',
     ASAAS_WEBHOOK_TOKEN: WEBHOOK_SECRET,
     ...patch,
   },
@@ -46,12 +47,24 @@ const originOf = (index: number) => `https://loja${String(index)}.plovatto.dev`;
 const reply = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-function fakeServices(options: { human?: boolean; asaasStatus?: number; servedOn?: string } = {}) {
+interface Services {
+  human?: boolean;
+  asaasStatus?: number;
+  servedOn?: string;
+  action?: string;
+  cdata?: string;
+}
+
+function fakeServices(options: Services = {}) {
   return vi.fn<typeof fetch>((input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.hostname === 'challenges.cloudflare.com') {
-      const hostname = options.servedOn ?? 'loja0.plovatto.dev';
-      return reply({ success: options.human ?? true, hostname });
+      return reply({
+        success: options.human ?? true,
+        hostname: options.servedOn ?? 'studio.test',
+        action: options.action ?? 'visitor-check',
+        cdata: options.cdata ?? SITE,
+      });
     }
     if (options.asaasStatus) return reply({ errors: [] }, options.asaasStatus);
     if (url.pathname === '/v3/customers') return reply({ id: 'cus_000005401844' });
@@ -68,9 +81,13 @@ const visitor = {
   turnstile: 'token',
 };
 
-const subscribeRequest = (body: unknown = visitor, headers: Record<string, string> = {}) =>
+const subscribeRequest = (
+  body: unknown = visitor,
+  headers: Record<string, string> = {},
+  method = 'POST',
+) =>
   new Request('https://studio.test/api/planos/assinar', {
-    method: 'POST',
+    method,
     headers: {
       origin: ORIGIN,
       'content-type': 'application/json',
@@ -162,10 +179,41 @@ describe('subscribe', () => {
     ['an unknown site', 'https://nobody.plovatto.dev'],
     ['a page without TLS', ORIGIN.replace('https:', 'http:')],
     ['the studio itself', 'https://studio.test'],
+    ['an address with a port', `${ORIGIN}:8443`],
+    ['an address with a trailing dot', `${ORIGIN}.`],
+    ['an address with user info', 'https://user@loja0.plovatto.dev'],
+    ['an address in capitals', 'https://LOJA0.plovatto.dev'],
   ])('refuses %s as origin and sends no CORS grant', async (_label, origin) => {
     const response = await subscribe(subscribeRequest(visitor, { origin }), deps(fakeServices()));
     expect(response.status).toBe(403);
     expect(response.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('answers a preflight only for the published site that asked', async () => {
+    const ask = (origin: string) =>
+      subscribe(subscribeRequest(null, { origin }, 'OPTIONS'), deps(fakeServices()));
+    const granted = await ask(ORIGIN);
+    expect(granted.status).toBe(204);
+    expect(granted.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(granted.headers.get('access-control-allow-methods')).toBe('POST, OPTIONS');
+    expect(granted.headers.get('access-control-allow-headers')).toBe('content-type');
+    expect(granted.headers.get('vary')).toBe('origin');
+    const refused = await ask('https://evil.test');
+    expect(refused.status).toBe(403);
+    expect(refused.headers.get('access-control-allow-origin')).toBeNull();
+    expect(await count('subscribers')).toBe(0);
+  });
+
+  it.each([
+    ['the check answers with an error status', () => reply({ success: true }, 500)],
+    ['the check cannot be reached', () => Promise.reject(new Error('offline'))],
+    ['the check answers with something else', () => reply('odd')],
+  ])('fails closed when %s', async (_label, answer) => {
+    const fetcher = vi.fn<typeof fetch>(answer);
+    const response = await subscribe(subscribeRequest(), deps(fetcher));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'captcha.failed' });
+    expect(await count('subscribers')).toBe(0);
   });
 
   it('grants CORS only to the published site that asked', async () => {
@@ -178,6 +226,16 @@ describe('subscribe', () => {
       subscribeRequest(),
       deps(fakeServices({ servedOn: 'evil.test' })),
     );
+    expect(await response.json()).toEqual({ error: 'captcha.failed' });
+    expect(await count('subscribers')).toBe(0);
+  });
+
+  it.each([
+    ['another action', { action: 'sign-in' }],
+    ['another site', { cdata: OTHER }],
+    ['the site hostname instead of the studio', { servedOn: 'loja0.plovatto.dev' }],
+  ])('refuses a Turnstile pass issued for %s', async (_label, served) => {
+    const response = await subscribe(subscribeRequest(), deps(fakeServices(served)));
     expect(await response.json()).toEqual({ error: 'captcha.failed' });
     expect(await count('subscribers')).toBe(0);
   });
@@ -234,7 +292,6 @@ describe('subscribe', () => {
     ['when the plan does not fit', SITE],
   ])('is unavailable %s', async (_label, siteId) => {
     const index = siteId === SITE ? 0 : 1;
-    const servedOn = `loja${String(index)}.plovatto.dev`;
     await test.BUCKET.put(`sites/${OTHER}/published.json`, siteJson());
     if (siteId === SITE) {
       await test.BUCKET.put(
@@ -244,7 +301,7 @@ describe('subscribe', () => {
     }
     const response = await subscribe(
       subscribeRequest(visitor, { origin: originOf(index) }),
-      deps(fakeServices({ servedOn })),
+      deps(fakeServices({ cdata: siteId })),
     );
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'subscribe.unavailable' });

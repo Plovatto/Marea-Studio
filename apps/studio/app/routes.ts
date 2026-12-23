@@ -31,6 +31,7 @@ export default [
   route('api/auth/callback/google', 'routes/google-callback.ts'),
   route('api/planos/assinar', 'routes/plans-subscribe.ts'),
   route('api/planos/asaas/:siteId', 'routes/plans-webhook.ts'),
+  route('verificar/:siteId', 'routes/check-frame.ts'),
   route('fontes.css', 'routes/fonts.ts'),
   route('_health', 'routes/health.ts'),
 ] satisfies RouteConfig;

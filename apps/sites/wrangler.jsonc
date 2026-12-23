@@ -6,6 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "routes": [{ "pattern": "*.plovatto.dev/*", "zone_name": "plovatto.dev" }],
   "observability": { "enabled": true },
+  "vars": { "STUDIO_ORIGIN": "https://marea-studio.plovatto.dev" },
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "marea-studio" }],
   "kv_namespaces": [{ "binding": "SITE_HOSTS", "id": "4d87a28a6ed34d249a491d6d8ae33426" }],
 }

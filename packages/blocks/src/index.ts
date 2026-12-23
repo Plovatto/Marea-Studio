@@ -5,6 +5,7 @@ export { ImageRoot } from './images.ts';
 export { CONTROL, DRAGGED } from './interaction.ts';
 export { mareEngineFrom, MareLoader, type MareEngine } from './mare.ts';
 export { OverlayHost, type OverlayEntry } from './overlay-host.tsx';
+export { frameOfPage, mountVisitorCheck, type VisitorCheck } from './visitor-check.ts';
 export { offsetScale, paintOffset, sideRoom, type Span } from './offsets.ts';
 export { renderSite, UnknownSectionError, type EditorView } from './render-site.tsx';
 export { StylePreview } from './style-preview.tsx';

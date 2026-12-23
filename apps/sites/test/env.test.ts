@@ -26,6 +26,17 @@ describe('sites env', () => {
     expect(() => parseEnv({ ...env, [name]: 'value' })).toThrow(name);
   });
 
+  it('reads the studio origin as a plain variable', () => {
+    expect(parseEnv(env).STUDIO_ORIGIN).toBe('https://marea-studio.plovatto.dev');
+  });
+
+  it.each([undefined, 'marea-studio.plovatto.dev', 'https://marea-studio.plovatto.dev/x'])(
+    'rejects the studio origin %j',
+    (value) => {
+      expect(() => parseEnv({ ...env, STUDIO_ORIGIN: value })).toThrow('STUDIO_ORIGIN');
+    },
+  );
+
   it('rejects the editor database', () => {
     expect(() => parseEnv({ ...env, DB: {} })).toThrow('DB');
   });

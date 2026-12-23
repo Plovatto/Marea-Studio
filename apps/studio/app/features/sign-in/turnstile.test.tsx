@@ -26,6 +26,7 @@ describe('turnstile', () => {
     expect(window.turnstile.render).toHaveBeenCalledTimes(2);
     expect(window.turnstile.render).toHaveBeenCalledWith(expect.any(HTMLDivElement), {
       sitekey: 'site',
+      action: 'sign-in',
     });
   });
 

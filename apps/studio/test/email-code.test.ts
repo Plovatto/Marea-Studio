@@ -121,6 +121,16 @@ describe('sending limits', () => {
     expect(outbox).toEqual([]);
   });
 
+  it.each([
+    ['another action', { action: 'visitor-check' }],
+    ['another hostname', { hostname: 'loja.plovatto.dev' }],
+  ])('refuses a pass issued for %s', async (_label, served) => {
+    outside.captcha = { ...outside.captcha, ...served };
+
+    expect(await errorOf(await askCode())).toBe('captcha.failed');
+    expect(outbox).toEqual([]);
+  });
+
   it('waits 60 seconds between two codes for one address', async () => {
     await askCode();
 
