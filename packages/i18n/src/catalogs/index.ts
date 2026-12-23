@@ -7,3 +7,4 @@ export { errors } from './errors.ts';
 export { sites } from './sites.ts';
 export { studio } from './studio.ts';
 export { templates } from './templates.ts';
+export { translation } from './translation.ts';

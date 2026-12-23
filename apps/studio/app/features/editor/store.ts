@@ -15,6 +15,7 @@ export interface EditorState {
   endEdit: () => void;
   cancelEdit: () => void;
   select: (id: string | null) => void;
+  adopt: (site: Site, apply: (site: Site) => Site) => void;
 }
 
 const sectionSizes = new WeakMap<Section, number>();
@@ -84,6 +85,18 @@ export function createEditorStore(initial: Site) {
         },
         select: (selectedId) => {
           set({ selectedId, editing: null, editBase: null });
+        },
+        adopt: (site, apply) => {
+          const history = store.temporal.getState();
+          history.pause();
+          set((state) => ({ site, editBase: state.editBase ? apply(state.editBase) : null }));
+          history.resume();
+          const move = (states: Partial<{ site: Site }>[]) =>
+            states.map((entry) => (entry.site ? { site: apply(entry.site) } : entry));
+          store.temporal.setState((state) => ({
+            pastStates: move(state.pastStates),
+            futureStates: move(state.futureStates),
+          }));
         },
       }),
       {

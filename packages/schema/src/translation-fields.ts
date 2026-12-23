@@ -19,6 +19,9 @@ const HEX_WIDTH = 8;
 
 const hex32 = (value: number) => (value >>> 0).toString(16).padStart(HEX_WIDTH, '0');
 
+export const charsOf = (fields: readonly SourceField[]) =>
+  fields.reduce((total, field) => total + field.text.length, 0);
+
 export function sourceHashOf(text: string): string {
   let first = FNV_OFFSET;
   let second = MIX_OFFSET;

@@ -1,8 +1,26 @@
+import { ERROR_CODES } from '@marea/i18n';
+import { LANGUAGES, translationsSchema } from '@marea/schema';
+import { z } from 'zod';
 import { postJson, type PostFailure } from '../../lib/post-json.ts';
 
 export type Publication = 'never' | 'changed' | 'published';
 
-export type PublishResult = { type: 'published' } | PostFailure;
+const languageStatus = z.object({
+  state: z.enum(['public', 'offline', 'pending']),
+  reason: z.enum(ERROR_CODES).catch('error.unexpected').optional(),
+  done: z.int().min(0),
+  total: z.int().min(0),
+});
+
+const translatedSchema = z.object({
+  rev: z.int().positive(),
+  languages: z.partialRecord(z.enum(LANGUAGES), languageStatus),
+  translations: translationsSchema.optional(),
+});
+
+export type Translated = z.infer<typeof translatedSchema>;
+
+export type PublishResult = { type: 'published'; translated?: Translated } | PostFailure;
 
 export type Publish = (rev: number) => Promise<PublishResult>;
 
@@ -27,8 +45,12 @@ async function post(
 export const sendPublish =
   (url: string): Publish =>
   async (rev) => {
-    const result = await post(url, { rev });
-    return result.type === 'ok' ? { type: 'published' } : result;
+    const result = await postJson<unknown>(url, { rev });
+    if (result.type !== 'ok') return result;
+    const translated = translatedSchema.safeParse(result.body);
+    return translated.success
+      ? { type: 'published', translated: translated.data }
+      : { type: 'published' };
   };
 
 export const sendUnpublish =

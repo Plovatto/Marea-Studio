@@ -1,3 +1,4 @@
+import type { Site } from '@marea/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createAutosave, type SaveStatus, type Send } from './autosave.ts';
 import type { EditorStore } from './store.ts';
@@ -30,6 +31,11 @@ export function useAutosave(store: EditorStore, rev: number, send: Send) {
   }, [store, initial]);
 
   const settle = useCallback(async () => current.current?.settle(), []);
+  const hold = useCallback(() => current.current?.hold() ?? (() => undefined), []);
+  const adopt = useCallback(
+    (nextRev: number, apply: (site: Site) => Site) => current.current?.adopt(nextRev, apply),
+    [],
+  );
 
-  return { status, settle };
+  return { status, settle, hold, adopt };
 }

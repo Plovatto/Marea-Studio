@@ -9,7 +9,7 @@ const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Li
 async function openPlans() {
   const user = open();
   await user.click(screen.getByRole('tab', { name: 'Apps' }));
-  await user.click(screen.getByRole('button', { name: 'Abrir' }));
+  await user.click(screen.getByRole('button', { name: 'Abrir: Planos e assinaturas' }));
   return user;
 }
 
@@ -19,9 +19,9 @@ describe('Apps tab', () => {
     await user.click(screen.getByRole('tab', { name: 'Apps' }));
 
     expect(screen.getByText('Planos e assinaturas')).toBeTruthy();
-    expect(screen.getByText('Desligado')).toBeTruthy();
+    expect(screen.getAllByText('Desligado')).toHaveLength(2);
 
-    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    await user.click(screen.getByRole('button', { name: 'Abrir: Planos e assinaturas' }));
 
     expect(switchOf().getAttribute('aria-checked')).toBe('false');
     const steps = within(screen.getByRole('list', { name: 'Passos' }));
@@ -76,7 +76,8 @@ describe('Apps tab', () => {
     await user.click(screen.getByRole('tab', { name: 'Apps' }));
 
     expect(screen.getByText('Plans and subscriptions')).toBeTruthy();
-    expect(screen.getByText('Off')).toBeTruthy();
+    expect(screen.getByText('Site translation')).toBeTruthy();
+    expect(screen.getAllByText('Off')).toHaveLength(2);
   });
 
   it('warns while a plan has no monthly price and stays quiet without the app', async () => {

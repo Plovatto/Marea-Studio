@@ -1,4 +1,4 @@
-export { creditsFor } from './credits.ts';
+export { creditsFor, translationCredits } from './credits.ts';
 export { MESSAGE_MAX, MESSAGE_MIN } from './message.ts';
 export { applyToolCall } from './tools/apply.ts';
 export type { ToolCall, ToolContext } from './tools/types.ts';

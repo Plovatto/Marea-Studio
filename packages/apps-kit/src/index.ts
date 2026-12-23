@@ -1,5 +1,14 @@
 export { APPS } from './registry.ts';
 export {
+  dropTranslation,
+  markStillValid,
+  pruneTranslations,
+  reviewAll,
+  setMainLanguage,
+  setTranslationConfig,
+  setTranslationText,
+} from './translation-ops.ts';
+export {
   disableApp,
   enableApp,
   releaseAppSection,

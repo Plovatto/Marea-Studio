@@ -1,5 +1,6 @@
 import {
   acceptAnswer,
+  charsOf,
   sourceHashOf,
   type Entries,
   type Language,
@@ -55,8 +56,7 @@ export interface LanguageResult {
   error?: TranslateError | undefined;
 }
 
-export const charsOf = (fields: readonly SourceField[]) =>
-  fields.reduce((total, field) => total + field.text.length, 0);
+export { charsOf };
 
 export function batchRequestId(
   requestId: string,

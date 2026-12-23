@@ -59,7 +59,9 @@ import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import type { OwnCatalog } from './style-catalog.tsx';
 import { Toast, useToast } from './toast.tsx';
+import { TranslationPreview } from './translation-preview.tsx';
 import { useAutosave } from './use-autosave.ts';
+import { useTranslation } from './use-translation.ts';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
 import { useStableHandlers } from './use-latest.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
@@ -153,7 +155,8 @@ export function Editor(props: Readonly<EditorProps>) {
   const selected = site.sections.find((section) => section.id === selectedId);
   const menuSelected = selectedId === NAV_ID;
   const history = useStore(store.temporal);
-  const { status, settle } = useAutosave(store, rev, send);
+  const { status, settle, hold, adopt } = useAutosave(store, rev, send);
+  const translating = useTranslation({ store, site, change, adopt });
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
   const ai = useAssistant({
@@ -429,6 +432,10 @@ export function Editor(props: Readonly<EditorProps>) {
               onDeleted={onDeleted}
               settle={settle}
               latest={() => store.getState().site}
+              hold={hold}
+              onPublished={translating.onPublished}
+              onBusy={translating.onBusy}
+              runRef={translating.runRef}
             />
           </div>
         </header>
@@ -537,6 +544,7 @@ export function Editor(props: Readonly<EditorProps>) {
                     onPlansChange={(settings) => {
                       change((current) => setPlansConfig(current, settings));
                     }}
+                    translation={translating.state}
                   />
                 ),
               },
@@ -576,27 +584,37 @@ export function Editor(props: Readonly<EditorProps>) {
                 {t(locale, 'pickTool')}
               </span>
             )}
-            <Canvas
-              locale={locale}
-              site={site}
-              selectedId={selectedId}
-              onSelect={select}
-              device={device}
-              onZoom={onZoom}
-              change={change}
-              endEdit={endEdit}
-              cancelEdit={cancelEdit}
-              announce={setAnnouncement}
-              flash={toast.flash}
-              onTab={showTab}
-              onPick={(sectionId, tab, part) => {
-                setTabFor((current) => viewOf(current, sectionId, keptTab(current, tab), part));
-              }}
-              frame={frame}
-              picked={picked}
-              onPicked={setPicked}
-              free={free}
-            />
+            {translating.previewing ? (
+              <TranslationPreview
+                locale={locale}
+                site={site}
+                language={translating.previewing}
+                width={DEVICE_WIDTHS[device]}
+                onBack={translating.back}
+              />
+            ) : (
+              <Canvas
+                locale={locale}
+                site={site}
+                selectedId={selectedId}
+                onSelect={select}
+                device={device}
+                onZoom={onZoom}
+                change={change}
+                endEdit={endEdit}
+                cancelEdit={cancelEdit}
+                announce={setAnnouncement}
+                flash={toast.flash}
+                onTab={showTab}
+                onPick={(sectionId, tab, part) => {
+                  setTabFor((current) => viewOf(current, sectionId, keptTab(current, tab), part));
+                }}
+                frame={frame}
+                picked={picked}
+                onPicked={setPicked}
+                free={free}
+              />
+            )}
             <Toast message={toast.message} />
           </div>
           {inspecting ? (

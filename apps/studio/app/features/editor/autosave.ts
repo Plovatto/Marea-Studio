@@ -26,10 +26,13 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let retry = FIRST_RETRY_MS;
   let stopped = false;
+  let holds = 0;
 
   const schedule = (delay: number) => {
     clearTimeout(timer);
-    timer = setTimeout(() => void flush(), delay);
+    timer = setTimeout(() => {
+      if (holds === 0) void flush();
+    }, delay);
   };
 
   function changed(next: Site) {
@@ -82,9 +85,30 @@ export function createAutosave({ site, rev, send, onStatus }: AutosaveOptions) {
     return stopped ? undefined : savedRev;
   }
 
+  function hold() {
+    holds += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      holds -= 1;
+      if (holds === 0 && !stopped && !pending && latest !== saved) schedule(0);
+    };
+  }
+
+  function adopt(nextRev: number, apply: (site: Site) => Site) {
+    const clean = latest === saved;
+    savedRev = nextRev;
+    saved = apply(saved);
+    latest = clean ? saved : apply(latest);
+    return latest;
+  }
+
   return {
     changed,
     settle,
+    hold,
+    adopt,
     dirty: () => latest !== saved,
     dispose: () => {
       stopped = true;

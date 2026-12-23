@@ -12,6 +12,9 @@ export const APP_IDS = [...HOSTED_APP_IDS, 'translation'] as const;
 
 export type AppId = (typeof APP_IDS)[number];
 
+export const isHostedApp = (app: AppId): app is HostedAppId =>
+  HOSTED_APP_IDS.some((hosted) => hosted === app);
+
 export const APP_SECTION_TYPES = { plans: 'pricing' } as const satisfies Record<
   HostedAppId,
   string

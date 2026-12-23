@@ -3,16 +3,17 @@ import {
   LIMITS,
   plansConfigSchema,
   type AppId,
-  type HostedAppId,
   HOSTED_APP_IDS,
   type PlansConfig,
   type Site,
 } from '@marea/schema';
 import { APPS } from './registry.ts';
+import { enableTranslation } from './translation-ops.ts';
 
 type Section = Site['sections'][number];
 
-export function enableApp(site: Site, app: HostedAppId, section: Section): Site {
+export function enableApp(site: Site, app: AppId, section: Section): Site {
+  if (app === 'translation') return enableTranslation(site);
   const current = site.apps[app];
   if (current?.enabled) return site;
   if (current) return { ...site, apps: { ...site.apps, [app]: { ...current, enabled: true } } };

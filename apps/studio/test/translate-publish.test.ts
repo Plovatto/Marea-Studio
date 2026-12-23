@@ -31,6 +31,7 @@ type Languages = Record<string, { state: string; reason?: string; done: number; 
 interface Published {
   rev?: number;
   languages?: Languages;
+  translations?: Record<string, Record<string, unknown>>;
   published: boolean;
 }
 
@@ -187,6 +188,7 @@ describe('publish-time translation', () => {
     });
     const stored = await draftOf(id);
     expect(stored.rev).toBe(3);
+    expect(body.translations).toEqual(stored.site.translations);
     expect(Object.keys(stored.site.translations?.fr ?? {}).sort(byText)).toEqual(
       fields.map((item) => item.id).sort(byText),
     );
