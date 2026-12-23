@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { localeFromHeader } from '@marea/i18n';
 import {
   addressOf,
+  checkFramePath,
   hostKey,
   languageOfSegment,
   languagePath,
@@ -13,7 +14,14 @@ import {
 } from '@marea/schema';
 import { sha256Hex } from '@marea/worker-kit';
 import { parseEnv } from '../../workers/env.ts';
-import { messagePage, sitePage, translatedPage, type PageLanguages } from './documents.ts';
+import {
+  CHECK_HEADER,
+  hasCheckFrame,
+  messagePage,
+  sitePage,
+  translatedPage,
+  type PageLanguages,
+} from './documents.ts';
 import { languagesOf, preferredLanguage } from './languages.ts';
 
 const TTL_SECONDS = 30;
@@ -56,10 +64,13 @@ async function pageResponse(html: string, extra: Record<string, string> = {}) {
       'content-type': HTML,
       'cache-control': shortCache,
       etag: `"${await sha256Hex(html)}"`,
+      ...(hasCheckFrame(html) ? { [CHECK_HEADER]: '1' } : {}),
       ...extra,
     },
   });
 }
+
+const frameOf = (siteId: string) => `${parseEnv(env).STUDIO_ORIGIN}${checkFramePath(siteId)}`;
 
 async function render(address: string) {
   const target = await hostAt(address);
@@ -68,7 +79,7 @@ async function render(address: string) {
   const object = await parseEnv(env).BUCKET.get(publishedKey(target.siteId));
   if (!object) return undefined;
   const languages = languagesOf(object.customMetadata);
-  const html = sitePage(await object.text(), address, languages);
+  const html = sitePage(await object.text(), address, languages, frameOf(target.siteId));
   return pageResponse(
     html,
     languages ? { [LANGUAGES_HEADER]: [languages.main, ...languages.public].join(',') } : {},
@@ -86,7 +97,8 @@ async function renderLanguage(address: string, language: Language, path: string)
   if (!languages?.public.includes(language)) return toOriginal();
   const object = await BUCKET.get(publishedLanguageKey(target.siteId, language));
   if (!object) return toOriginal();
-  return pageResponse(translatedPage(await object.text(), address, languages));
+  const html = translatedPage(await object.text(), address, languages, frameOf(target.siteId));
+  return pageResponse(html);
 }
 
 async function isPublic(address: string, language: Language) {

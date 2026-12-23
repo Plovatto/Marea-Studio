@@ -1,6 +1,13 @@
 import { preloadFont } from '@marea/blocks/fonts';
 import { createTranslator, LOCALE_NAMES, sites, type Locale } from '@marea/i18n';
-import { languagePath, type Language, type Site, type SwitcherView } from '@marea/schema';
+import {
+  CHECK_META,
+  languagePath,
+  siteNeedsVisitorCheck,
+  type Language,
+  type Site,
+  type SwitcherView,
+} from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
 import stylesUrl from '../../client/site.css?url';
 import mareUrl from '../../client/mare.ts?worker&url';
@@ -8,6 +15,15 @@ import clientUrl from '../../client/site.tsx?worker&url';
 import { escapeHtml, htmlDocument, jsonForScript } from './html.ts';
 
 const t = createTranslator(sites);
+
+export const CHECK_HEADER = 'x-mb-check';
+
+const CHECK_TAG = `<meta name="${CHECK_META}" content="`;
+
+const checkMeta = (frame: string) => `${CHECK_TAG}${escapeHtml(frame)}">`;
+
+export const hasCheckFrame = (html: string) => html.includes(CHECK_TAG);
+
 const stylesheet = (href: string) => `<link rel="stylesheet" href="${escapeHtml(href)}">`;
 const preloadLink = (href: string) =>
   `<link rel="preload" href="${escapeHtml(href)}" as="font" type="font/woff2" crossorigin>`;
@@ -69,13 +85,19 @@ function meta(site: Site, address: string, path: string) {
   ].join('');
 }
 
-function page(site: Site, address: string, languages: PageLanguages | undefined) {
+function page(
+  site: Site,
+  address: string,
+  languages: PageLanguages | undefined,
+  frame: string | undefined,
+) {
   const lang = site.i18n.main;
   const path = pathOf(lang, languages);
   const multilingual = languages !== undefined && languages.public.length > 0;
   const script = `<script type="module" src="${escapeHtml(clientUrl)}"></script>`;
   const noscript = escapeHtml(t(lang, 'noscript'));
   const data = jsonForScript(JSON.stringify(site));
+  const check = frame !== undefined && siteNeedsVisitorCheck(site.apps) ? checkMeta(frame) : '';
   const canonical = `<link rel="canonical" href="https://${escapeHtml(address)}${path}">`;
   const links = multilingual ? alternates(address, languages) : '';
   const view = multilingual
@@ -84,18 +106,27 @@ function page(site: Site, address: string, languages: PageLanguages | undefined)
   return htmlDocument({
     lang,
     title: site.meta.title,
-    head: `${meta(site, address, path)}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${script}`,
+    head: `${meta(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${script}`,
     body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script>${view}`,
   });
 }
 
-export const sitePage = (json: string, address: string, languages?: PageLanguages) =>
-  page(migrate(JSON.parse(json)), address, languages);
+export const sitePage = (
+  json: string,
+  address: string,
+  languages?: PageLanguages,
+  frame?: string,
+) => page(migrate(JSON.parse(json)), address, languages, frame);
 
-export function translatedPage(json: string, address: string, languages: PageLanguages) {
+export function translatedPage(
+  json: string,
+  address: string,
+  languages: PageLanguages,
+  frame?: string,
+) {
   const value = JSON.parse(json) as Partial<Site> | null;
   if (value?.schemaVersion !== 1) throw new Error('invalid language page');
-  return page(value as Site, address, languages);
+  return page(value as Site, address, languages, frame);
 }
 
 export function messagePage(locale: Locale, kind: 'notFound' | 'error') {

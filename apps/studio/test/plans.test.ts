@@ -32,6 +32,7 @@ const deps = (
     BUCKET: test.BUCKET,
     SITE_HOSTS: test.SITE_HOSTS,
     TURNSTILE_SECRET_KEY: 'turnstile-secret',
+    BETTER_AUTH_URL: 'https://studio.test',
     ASAAS_WEBHOOK_TOKEN: WEBHOOK_SECRET,
     ...patch,
   },
@@ -46,12 +47,24 @@ const originOf = (index: number) => `https://loja${String(index)}.plovatto.dev`;
 const reply = (body: unknown, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
-function fakeServices(options: { human?: boolean; asaasStatus?: number; servedOn?: string } = {}) {
+interface Services {
+  human?: boolean;
+  asaasStatus?: number;
+  servedOn?: string;
+  action?: string;
+  cdata?: string;
+}
+
+function fakeServices(options: Services = {}) {
   return vi.fn<typeof fetch>((input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.hostname === 'challenges.cloudflare.com') {
-      const hostname = options.servedOn ?? 'loja0.plovatto.dev';
-      return reply({ success: options.human ?? true, hostname });
+      return reply({
+        success: options.human ?? true,
+        hostname: options.servedOn ?? 'studio.test',
+        action: options.action ?? 'visitor-check',
+        cdata: options.cdata ?? SITE,
+      });
     }
     if (options.asaasStatus) return reply({ errors: [] }, options.asaasStatus);
     if (url.pathname === '/v3/customers') return reply({ id: 'cus_000005401844' });
@@ -182,6 +195,16 @@ describe('subscribe', () => {
     expect(await count('subscribers')).toBe(0);
   });
 
+  it.each([
+    ['another action', { action: 'sign-in' }],
+    ['another site', { cdata: OTHER }],
+    ['the site hostname instead of the studio', { servedOn: 'loja0.plovatto.dev' }],
+  ])('refuses a Turnstile pass issued for %s', async (_label, served) => {
+    const response = await subscribe(subscribeRequest(), deps(fakeServices(served)));
+    expect(await response.json()).toEqual({ error: 'captcha.failed' });
+    expect(await count('subscribers')).toBe(0);
+  });
+
   it('answers 201 when linking fails after Asaas billed, and the webhook links later', async () => {
     const failing = {
       prepare: (query: string) => {
@@ -234,7 +257,6 @@ describe('subscribe', () => {
     ['when the plan does not fit', SITE],
   ])('is unavailable %s', async (_label, siteId) => {
     const index = siteId === SITE ? 0 : 1;
-    const servedOn = `loja${String(index)}.plovatto.dev`;
     await test.BUCKET.put(`sites/${OTHER}/published.json`, siteJson());
     if (siteId === SITE) {
       await test.BUCKET.put(
@@ -244,7 +266,7 @@ describe('subscribe', () => {
     }
     const response = await subscribe(
       subscribeRequest(visitor, { origin: originOf(index) }),
-      deps(fakeServices({ servedOn })),
+      deps(fakeServices({ cdata: siteId })),
     );
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'subscribe.unavailable' });

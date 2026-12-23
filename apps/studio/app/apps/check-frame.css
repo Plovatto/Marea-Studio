@@ -1,0 +1,11 @@
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+
+#check {
+  display: flex;
+  align-items: center;
+  min-height: 65px;
+}

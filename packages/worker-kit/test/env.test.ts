@@ -1,9 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { binding, envSchema, readEnv, requireEnv } from '../src/index.ts';
+import { binding, envSchema, httpsOrigin, readEnv, requireEnv } from '../src/index.ts';
 
 const schema = binding<{ get: () => void; put: () => void }>('get', 'put');
 const noop = () => undefined;
+
+const HTTP = 'http';
+
+describe('httpsOrigin', () => {
+  it.each([
+    'https://marea-studio.plovatto.dev',
+    'https://studio.test:8443',
+    `${HTTP}://localhost:5173`,
+  ])('accepts %s', (value) => {
+    expect(httpsOrigin.safeParse(value).success).toBe(true);
+  });
+
+  it.each([
+    '',
+    'marea-studio.plovatto.dev',
+    `${HTTP}://marea-studio.plovatto.dev`,
+    'https://marea-studio.plovatto.dev/',
+    'https://marea-studio.plovatto.dev/verificar',
+    'https://marea-studio.plovatto.dev?x=1',
+    'https://user@marea-studio.plovatto.dev',
+    'ftp://localhost',
+    'https://a.test; script-src *',
+  ])('rejects %j', (value) => {
+    expect(httpsOrigin.safeParse(value).success).toBe(false);
+  });
+});
 
 describe('binding', () => {
   it('accepts an object with every method', () => {

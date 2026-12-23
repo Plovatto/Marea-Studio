@@ -27,4 +27,14 @@ describe('Turnstile check', () => {
       }),
     ).toBe(false);
   });
+
+  it('requires the expected action and customer data when they are given', async () => {
+    const served = verdict({ success: true, action: 'visitor-check', cdata: 'site-1' });
+    const expected = { ...check, action: 'visitor-check', cdata: 'site-1' };
+    expect(await passesTurnstile(served, expected)).toBe(true);
+    expect(await passesTurnstile(served, { ...expected, action: 'sign-in' })).toBe(false);
+    expect(await passesTurnstile(served, { ...expected, cdata: 'site-2' })).toBe(false);
+    expect(await passesTurnstile(verdict({ success: true }), expected)).toBe(false);
+    expect(await passesTurnstile(served, check)).toBe(true);
+  });
 });

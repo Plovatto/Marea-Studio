@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./check-protocol": "./src/check-protocol.ts",
     "./migrations": "./migrations/index.ts"
   },
   "scripts": {

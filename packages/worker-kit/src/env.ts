@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+const isOrigin = (value: string) => {
+  const url = URL.canParse(value) ? new URL(value) : undefined;
+  const local = url?.protocol === 'http:' && url.hostname === 'localhost';
+  return url?.origin === value && (url.protocol === 'https:' || local);
+};
+
+export const httpsOrigin = z.string().refine(isOrigin, 'expected an https origin without a path');
+
 export function binding<T>(...methods: (keyof T & string)[]) {
   return z.custom<T>(
     (value) =>

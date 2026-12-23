@@ -42,6 +42,23 @@ describe('security headers', () => {
     );
   });
 
+  it('adds connect sources only when asked', () => {
+    expect(directives(secured())).toContain("connect-src 'self'");
+    expect(directives(secured({ connects: ['https://c.test'] }))).toContain(
+      "connect-src 'self' https://c.test",
+    );
+  });
+
+  it('lets a page be framed only by the origins it names and drops the frame deny', () => {
+    const response = secured({ frameAncestors: ['https://loja.plovatto.dev'] });
+
+    expect(directives(response)).toContain('frame-ancestors https://loja.plovatto.dev');
+    expect(directives(response)).not.toContain("frame-ancestors 'none'");
+    expect(response.headers.get('x-frame-options')).toBeNull();
+    expect(secured().headers.get('x-frame-options')).toBe('DENY');
+    expect(secured({ frameAncestors: [] }).headers.get('x-frame-options')).toBe('DENY');
+  });
+
   it('allows the dev server inline scripts and socket only in development', () => {
     expect(directives(secured({ development: true }))).toEqual(
       expect.arrayContaining(["script-src 'self' 'unsafe-inline'", "connect-src 'self' ws:"]),

@@ -7,6 +7,8 @@ interface TurnstileCheck {
   token: string;
   ip: string;
   hostname?: string;
+  action?: string;
+  cdata?: string;
 }
 
 const field = (result: unknown, name: string): unknown =>
@@ -22,5 +24,10 @@ export async function passesTurnstile(http: HttpClient, check: TurnstileCheck): 
   if (!response.ok) return false;
   const result: unknown = await response.json().catch(() => null);
   if (field(result, 'success') !== true) return false;
-  return check.hostname === undefined || field(result, 'hostname') === check.hostname;
+  const expected = [
+    ['hostname', check.hostname],
+    ['action', check.action],
+    ['cdata', check.cdata],
+  ] as const;
+  return expected.every(([name, value]) => value === undefined || field(result, name) === value);
 }

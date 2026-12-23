@@ -23,10 +23,11 @@ const NOW = Date.UTC(2026, 1, 1, 12);
 const answer = (body: unknown) => Promise.resolve(Response.json(body));
 
 const services = () =>
-  vi.fn<typeof fetch>((input) => {
+  vi.fn<typeof fetch>(async (input) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.hostname === 'challenges.cloudflare.com') {
-      return answer({ success: true, hostname: HOST });
+      const cdata = await bindings.SITE_HOSTS.get(`host:${HOST}`);
+      return answer({ success: true, hostname: 'studio.test', action: 'visitor-check', cdata });
     }
     if (url.pathname === '/v3/customers') return answer({ id: 'cus_review' });
     return answer({ id: 'sub_review', status: 'ACTIVE' });
@@ -37,6 +38,7 @@ const plansEnv = (): PlansEnv => ({
   BUCKET: bindings.BUCKET,
   SITE_HOSTS: bindings.SITE_HOSTS,
   TURNSTILE_SECRET_KEY: 'turnstile-secret',
+  BETTER_AUTH_URL: 'https://studio.test',
   ASAAS_WEBHOOK_TOKEN: WEBHOOK_SECRET,
 });
 

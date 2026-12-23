@@ -1,0 +1,110 @@
+import { consumeDailyLimit, consumeLimit } from '@marea/db';
+import { createHttpClient, passesTurnstile, TURNSTILE_HOST } from '@marea/http';
+import { addressOf, CHECK_ACTION, hostKey, readHost, slugOfHost } from '@marea/schema';
+import type { z } from 'zod';
+import { readBody, refuse } from './public-response.server.ts';
+
+const HOUR_MS = 60 * 60 * 1000;
+
+export interface VisitorEnv {
+  DB: D1Database;
+  SITE_HOSTS: Pick<KVNamespace, 'get'>;
+  TURNSTILE_SECRET_KEY: string;
+  BETTER_AUTH_URL: string;
+}
+
+export interface VisitorDeps {
+  env: VisitorEnv;
+  now: () => number;
+  allowLocalhost: boolean;
+  fetcher?: typeof fetch;
+}
+
+export interface Visitor {
+  origin: string;
+  siteId: string;
+}
+
+interface VisitorRules<Input> {
+  scope: string;
+  schema: z.ZodType<Input>;
+  tokenOf: (input: Input) => string;
+  maxBodyBytes: number;
+  perIpPerHour: number;
+  perSitePerDay: number;
+}
+
+export async function siteOfOrigin(
+  header: string | null,
+  deps: Pick<VisitorDeps, 'allowLocalhost'> & { env: Pick<VisitorEnv, 'SITE_HOSTS'> },
+): Promise<Visitor | undefined> {
+  if (!header) return undefined;
+  const origin = URL.canParse(header) ? new URL(header) : undefined;
+  if (origin?.origin !== header) return undefined;
+  if (origin.protocol !== 'https:' && !deps.allowLocalhost) return undefined;
+  const slug = slugOfHost(origin.hostname, deps.allowLocalhost);
+  if (!slug) return undefined;
+  const value = await deps.env.SITE_HOSTS.get(hostKey(addressOf(slug)));
+  const target = value ? readHost(value) : undefined;
+  if (!target || target.redirectTo !== undefined) return undefined;
+  return { origin: header, siteId: target.siteId };
+}
+
+async function passesVisitorCheck(
+  deps: VisitorDeps,
+  check: { token: string; ip: string; siteId: string },
+): Promise<boolean> {
+  const { env, fetcher } = deps;
+  const http = createHttpClient([TURNSTILE_HOST], fetcher);
+  return passesTurnstile(http, {
+    secret: env.TURNSTILE_SECRET_KEY,
+    token: check.token,
+    ip: check.ip,
+    hostname: new URL(env.BETTER_AUTH_URL).hostname,
+    action: CHECK_ACTION,
+    cdata: check.siteId,
+  }).catch(() => false);
+}
+
+export async function admitVisitor<Input>(
+  request: Request,
+  visitor: Visitor,
+  deps: VisitorDeps,
+  rules: VisitorRules<Input>,
+) {
+  const body = await readBody(request, rules.maxBodyBytes);
+  if (body === 'too_large') return refuse(413, 'request.invalid');
+  const input = rules.schema.safeParse(body);
+  if (!input.success) return refuse(400, 'request.invalid');
+  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const check = { token: rules.tokenOf(input.data), ip, siteId: visitor.siteId };
+  if (!(await passesVisitorCheck(deps, check))) return refuse(400, 'captcha.failed');
+  const now = deps.now();
+  const perIp = {
+    key: `${rules.scope}:ip:${ip}`,
+    max: rules.perIpPerHour,
+    windowMs: HOUR_MS,
+    now,
+  };
+  if (!(await consumeLimit(deps.env.DB, perIp))) return refuse(429, 'request.rate_limited');
+  const perSite = {
+    key: `${rules.scope}:site:${visitor.siteId}`,
+    max: rules.perSitePerDay,
+    now,
+  };
+  if (!(await consumeDailyLimit(deps.env.DB, perSite))) return refuse(429, 'request.rate_limited');
+  return { input: input.data, now };
+}
+
+export async function answerVisitor(
+  request: Request,
+  deps: VisitorDeps,
+  handle: (visitor: Visitor) => Promise<Response>,
+): Promise<Response> {
+  const visitor = await siteOfOrigin(request.headers.get('origin'), deps);
+  if (!visitor) return refuse(403, 'request.forbidden');
+  const response = await handle(visitor);
+  response.headers.set('access-control-allow-origin', visitor.origin);
+  response.headers.set('vary', 'origin');
+  return response;
+}
