@@ -3,7 +3,13 @@ import declarations from './declarations.json';
 import type { Tool } from './define.ts';
 import { addItem, removeItem, updateItem } from './item-tools.ts';
 import { createCustomStyle, setAnimation, setBackground } from './look-tools.ts';
-import { addSection, moveSection, setSectionHidden, updateText } from './section-tools.ts';
+import {
+  addSection,
+  moveSection,
+  setSectionHidden,
+  setVariant,
+  updateText,
+} from './section-tools.ts';
 import { setMeta, setTheme } from './site-tools.ts';
 
 export const TOOLS: readonly Tool[] = [
@@ -13,6 +19,7 @@ export const TOOLS: readonly Tool[] = [
   addSection,
   moveSection,
   setSectionHidden,
+  setVariant,
   addItem,
   updateItem,
   removeItem,

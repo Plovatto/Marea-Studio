@@ -30,7 +30,7 @@ const hide = (hidden: boolean, sectionId = HERO) => ({
 });
 
 describe('the tool list', () => {
-  it('is a closed list of twelve names', () => {
+  it('is a closed list of thirteen names', () => {
     expect(TOOLS.map((tool) => tool.name)).toEqual([
       'set_theme',
       'set_meta',
@@ -38,6 +38,7 @@ describe('the tool list', () => {
       'add_section',
       'move_section',
       'set_section_hidden',
+      'set_variant',
       'add_item',
       'update_item',
       'remove_item',

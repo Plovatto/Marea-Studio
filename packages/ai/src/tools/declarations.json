@@ -393,7 +393,7 @@
   },
   {
     "name": "add_section",
-    "description": "Add a new section with its default content after another section, or at the end of the page.",
+    "description": "Add a new section after another section, or at the end of the page. Send its texts and items, written for this page, in the same call: what is left out keeps a sample text. texts takes the same fields as update_text; each item takes the same fields as add_item.",
     "parametersJsonSchema": {
       "type": "object",
       "properties": {
@@ -427,6 +427,267 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 40
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "centro",
+            "esquerda",
+            "split",
+            "cards",
+            "lista",
+            "limpo",
+            "linha",
+            "padrao"
+          ]
+        },
+        "texts": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "subtitle": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "eyebrow": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "cta": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "cta2": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "placeholder": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "button": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "reveal": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "before": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "after": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            },
+            "endText": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 600
+            }
+          },
+          "additionalProperties": false
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 600
+                  }
+                },
+                "required": [
+                  "title",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 600
+                  },
+                  "author": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "text",
+                  "author"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "answer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "question",
+                  "answer"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "prize": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16
+                  }
+                },
+                "required": [
+                  "prize"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 24
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "price": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "amount"
+                            ]
+                          },
+                          "amount_minor": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "BRL",
+                              "USD",
+                              "EUR",
+                              "GBP"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "amount_minor",
+                          "currency"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "on_request"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "period": {
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "year",
+                      "once"
+                    ]
+                  },
+                  "features": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "highlighted": {
+                    "type": "boolean"
+                  },
+                  "buttonText": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30
+                  }
+                },
+                "required": [
+                  "name",
+                  "buttonText"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
         }
       },
       "required": [
@@ -475,6 +736,37 @@
       "required": [
         "sectionId",
         "hidden"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_variant",
+    "description": "Change how one section is arranged, using one of the variants of its type. The texts and items stay.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "centro",
+            "esquerda",
+            "split",
+            "cards",
+            "lista",
+            "limpo",
+            "linha",
+            "padrao"
+          ]
+        }
+      },
+      "required": [
+        "sectionId",
+        "variant"
       ],
       "additionalProperties": false
     }

@@ -145,6 +145,25 @@ describe('start screen', () => {
     expect(await ledgerTotal()).toBe(0);
   });
 
+  it.each([
+    ['unclear', 'ai.description_unclear'],
+    ['unsupported', 'ai.request_unsupported'],
+  ])('refunds and says why when the description is %s', async (reason, error) => {
+    const { cookie, id } = await owner();
+    const before = await draftOf(id);
+    outside.geminiReply = toolAnswer({ name: 'stop_page', args: { reason } });
+
+    await withPlatformKey(async () => {
+      const response = await create(cookie, id);
+
+      expect(response.status).toBe(422);
+      expect(await response.json()).toEqual({ error, params: { refunded: 1 } });
+    });
+
+    expect(await draftOf(id)).toEqual(before);
+    expect(await creditsUsed()).toBe(0);
+  });
+
   it('refunds a failure when the models are down', async () => {
     const { cookie, id } = await owner();
     outside.gemini = 'down';

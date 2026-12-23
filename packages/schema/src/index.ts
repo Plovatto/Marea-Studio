@@ -141,6 +141,18 @@ export {
   type SectionAnimation,
 } from './animation.ts';
 export {
+  closestColor,
+  contrast,
+  gradientEnd,
+  gradientStops,
+  luminance,
+  mix,
+  readable,
+  TEXT_CONTRAST,
+  worstContrast,
+} from './contrast.ts';
+export { remember } from './remember.ts';
+export {
   chosenStyle,
   CUSTOM_STYLE_SLOTS,
   backgroundPreset as backgroundPresetSchema,

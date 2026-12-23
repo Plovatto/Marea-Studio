@@ -44,7 +44,14 @@ const page = (call: ModelCaller) =>
   });
 
 const ask = (call: ModelCaller, style?: 'buttons') =>
-  assist({ site: fixtureSite(), message: 'Mude o título', style, call, store: ownKeyStore });
+  assist({
+    site: fixtureSite(),
+    message: 'Mude o título',
+    locale: 'pt-BR',
+    style,
+    call,
+    store: ownKeyStore,
+  });
 
 describe('repair of a page', () => {
   it('asks the same model once more and names the problem without the text', async () => {

@@ -8,6 +8,9 @@
     "apps/sites": {
       "ignoreDependencies": ["@marea/ui"]
     },
+    "packages/ai": {
+      "entry": ["eval/*.eval.ts", "test/*.test.ts"]
+    },
     "packages/blocks": {
       "ignoreDependencies": ["@fontsource.*"]
     }

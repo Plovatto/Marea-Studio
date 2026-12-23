@@ -1,7 +1,7 @@
 import { idSchema, itemSchemas } from '@marea/schema';
 import { z } from 'zod';
 import { definedOnly, defineTool, hasAnyValue, insertionIndex, withSection } from './define.ts';
-import type { Section } from './types.ts';
+import type { Section, SectionType } from './types.ts';
 
 const { titledItem, quoteItem, wheelPrize, tag, plan, question } = itemSchemas;
 
@@ -14,7 +14,7 @@ const planFields = z.strictObject({
   buttonText: plan.shape.button.shape.text,
 });
 
-const newItem = z.union([
+export const newItem = z.union([
   titledItem.omit({ id: true }),
   quoteItem.omit({ id: true }),
   question.omit({ id: true }),
@@ -57,6 +57,12 @@ function itemValues(fields: object, previous: Record<string, unknown>) {
   return { ...values, button: { ...recordOf(previous.button), text: buttonText } };
 }
 
+export const createItem = (type: SectionType, item: object, id: string) => ({
+  ...(type === 'pricing' ? PLAN_DEFAULTS : {}),
+  ...itemValues(item, {}),
+  id,
+});
+
 export const addItem = defineTool({
   name: 'add_item',
   description:
@@ -71,8 +77,7 @@ export const addItem = defineTool({
       const items = itemsOf(section);
       const at = insertionIndex(items, afterItemId);
       if (at === undefined) return undefined;
-      const base = section.type === 'pricing' ? PLAN_DEFAULTS : {};
-      const created = { ...base, ...itemValues(item, {}), id: ctx.newId() };
+      const created = createItem(section.type, item, ctx.newId());
       return { ...section, items: items.toSpliced(at, 0, created) };
     }),
 });

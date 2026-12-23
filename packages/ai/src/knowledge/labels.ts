@@ -1,0 +1,26 @@
+import {
+  apps,
+  assistant,
+  cookieNotice,
+  createTranslator,
+  location,
+  studio,
+  templates,
+  translation,
+  whatsapp,
+} from '@marea/i18n';
+
+export const tStudio = createTranslator(studio);
+export const tAssistant = createTranslator(assistant);
+export const tApps = createTranslator(apps);
+export const tCookieNotice = createTranslator(cookieNotice);
+export const tLocation = createTranslator(location);
+export const tTranslation = createTranslator(translation);
+export const tWhatsapp = createTranslator(whatsapp);
+export const tTemplates = createTranslator(templates);
+
+export const quoted = (...labels: readonly string[]) =>
+  labels.map((label) => `"${label}"`).join(', ');
+
+export const path = (...labels: readonly string[]) =>
+  labels.map((label) => `"${label}"`).join(' > ');

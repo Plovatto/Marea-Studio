@@ -24,29 +24,10 @@ import {
   TITLE_SIZES,
   type FormField,
 } from '@marea/schema';
+import { SECTION_USES, VARIANT_LOOKS } from '../knowledge/index.ts';
 import { ITEM_FIELDS } from '../tools/item-tools.ts';
 import { TEXT_FIELDS } from '../tools/section-tools.ts';
-import type { SectionType } from '../tools/types.ts';
-
-const SECTION_USES: Record<SectionType, string> = {
-  hero: 'opening of the page, with the main promise and the main button',
-  benefits: 'reasons to choose the business',
-  how_it_works: 'steps from first contact to result, in order',
-  pricing: 'plans and prices',
-  faq: 'questions customers ask before buying',
-  testimonials: 'words of real customers',
-  map: 'title above an address, hours and phone card that the owner fills in the Address and hours app',
-  cta: 'final call to action, with a field and a button',
-  tilt_cards: 'cards that tilt, for services or products',
-  card_stack: 'pile of quotes to flip through',
-  card_fan: 'fan of a few highlight cards',
-  carousel: 'cards that slide sideways',
-  scratch_card: 'card to scratch that reveals a prize',
-  prize_wheel: 'wheel of prizes to spin',
-  gravity_tags: 'short words that fall and pile up',
-  before_after: 'two images compared with a slider',
-  countdown: 'time left until a date',
-};
+import type { Section, SectionType } from '../tools/types.ts';
 
 const BUTTON_LOOKS: Record<(typeof BUTTON_STYLES)[number], string> = {
   solido: 'solid',
@@ -103,7 +84,7 @@ const fieldTexts = (
     return known.has(name) ? [fieldText(name, field)] : [];
   });
 
-function sectionLine(type: SectionType, variants: readonly string[]) {
+function sectionLine(type: SectionType, variants: readonly Section['variant'][]) {
   const form = sectionForm(type);
   const texts = fieldTexts(form.content, TEXT_FIELD_NAMES, (path) => path.join('.'));
   const fields = fieldTexts(form.item, ITEM_FIELDS, itemFieldName);
@@ -111,7 +92,8 @@ function sectionLine(type: SectionType, variants: readonly string[]) {
     form.maxItems === 0
       ? 'no items'
       : `${String(form.minItems)} to ${String(form.maxItems)} items (${fields.join('; ')})`;
-  return `${type}: ${SECTION_USES[type]}. Texts: ${texts.join('; ')}. List: ${items}. Animated parts: ${list(ANIMATION_PARTS[type])}. Variants: ${list(variants)}.`;
+  const looks = variants.map((variant) => `${variant} (${VARIANT_LOOKS[variant]})`);
+  return `${type}: ${SECTION_USES[type]}. Texts: ${texts.join('; ')}. List: ${items}. Animated parts: ${list(ANIMATION_PARTS[type])}. Variants: ${list(looks)}.`;
 }
 
 export const SECTION_LINES = sectionSchema.options.map(({ shape }) =>

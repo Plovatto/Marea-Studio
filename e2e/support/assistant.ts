@@ -10,7 +10,7 @@ export async function fakeAssistant(page: Page, calls: readonly unknown[]) {
   await page.route('**/editar/*/assistente', async (route) => {
     asked.push(route.request().postDataJSON());
     await route.fulfill({
-      json: { calls, reply: null, limited: false, usage: { used: 1, quota: 30 } },
+      json: { calls, reply: null, limited: false, talk: null, usage: { used: 1, quota: 30 } },
     });
   });
   return asked;

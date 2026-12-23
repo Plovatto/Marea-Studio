@@ -1,4 +1,4 @@
-import type { ToolCall } from '@marea/ai/browser';
+import type { Clarified, Talk, ToolCall } from '@marea/ai/browser';
 import type { CustomStyleKind } from '@marea/schema';
 import { postJson } from '../../lib/post-json.ts';
 import type { AiUsage } from './ai-meter.tsx';
@@ -8,12 +8,14 @@ export interface AssistRequest {
   rev: number;
   message: string;
   style?: CustomStyleKind;
+  clarified?: Clarified;
 }
 
 export interface AssistReply {
   calls: ToolCall[];
   reply: string | null;
   limited: boolean;
+  talk: Talk | null;
   usage: AiUsage;
 }
 
