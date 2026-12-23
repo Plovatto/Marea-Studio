@@ -9,6 +9,12 @@ export {
   setTranslationText,
 } from './translation-ops.ts';
 export {
+  enableSiteWide,
+  setSiteWideConfig,
+  type SiteWideConfig,
+  type SiteWideTexts,
+} from './site-wide.ts';
+export {
   disableApp,
   enableApp,
   releaseAppSection,

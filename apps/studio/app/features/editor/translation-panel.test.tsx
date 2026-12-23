@@ -42,7 +42,7 @@ describe('Translation app card and switch', () => {
     await user.click(screen.getByRole('tab', { name: 'Apps' }));
 
     expect(screen.getByText('Tradução do site')).toBeTruthy();
-    expect(screen.getAllByText('Desligado')).toHaveLength(2);
+    expect(screen.getAllByText('Desligado')).toHaveLength(3);
 
     await user.click(screen.getByRole('button', { name: 'Abrir: Tradução do site' }));
 
@@ -344,6 +344,7 @@ describe('preview in a language', () => {
     expect(screen.getByRole('region', { name: 'Prévia em English, só para ler.' })).toBeTruthy();
     expect(within(screen.getByTestId('translation-preview')).getByText('Hello shop')).toBeTruthy();
     expect(screen.getByTestId('translation-preview').querySelector('[lang="en"]')).toBeTruthy();
+    expect(screen.getByTestId('translation-preview').className).toContain('overflow-clip');
 
     await user.click(screen.getByRole('button', { name: 'Voltar ao original' }));
 

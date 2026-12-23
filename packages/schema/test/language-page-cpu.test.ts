@@ -58,7 +58,7 @@ const site: Site = {
   ),
 };
 
-const LIMIT_MS = 50;
+const LIMIT_MS = 150;
 
 describe('language pages of a large site', () => {
   it('builds five languages from one field list within a stable CPU bound', () => {

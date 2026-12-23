@@ -78,11 +78,11 @@ function unfence(raw: string) {
 
 const answerSchema = z.record(z.string(), z.unknown());
 
-export const translationTextRule = (kind: SourceField['kind']) =>
-  kind === 'line' ? line(1, LIMITS.text) : paragraph(1, LIMITS.translationText);
+export const translationTextRule = (kind: SourceField['kind'], max?: number) =>
+  kind === 'line' ? line(1, max ?? LIMITS.text) : paragraph(1, max ?? LIMITS.translationText);
 
 function validText(field: SourceField, value: unknown, terms: readonly string[]) {
-  const parsed = translationTextRule(field.kind).safeParse(value);
+  const parsed = translationTextRule(field.kind, field.max).safeParse(value);
   if (!parsed.success) return undefined;
   const text = parsed.data;
   const kept = protectedTokens(field.text, terms).every((token) => text.includes(token));

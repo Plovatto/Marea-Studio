@@ -22,7 +22,7 @@ export {
   CHARGE_MOVES,
   CHARGE_STATUSES,
   HOSTED_APP_IDS,
-  isHostedApp,
+  isSiteWideApp,
   planFitsApp,
   plansConfig as plansConfigSchema,
   SUBSCRIBER_MOVES,
@@ -34,6 +34,7 @@ export {
   type ChargeStatus,
   type HostedAppId,
   type PlansConfig,
+  type SiteWideAppId,
   type SubscriberStatus,
   type SubscriptionCycle,
   yearlyAmountMinor,
@@ -72,6 +73,13 @@ export {
   languageSegment,
   type SwitcherView,
 } from './language-route.ts';
+export {
+  phoneDigits,
+  WHATSAPP_POSITIONS,
+  whatsappConfig as whatsappConfigSchema,
+  whatsappLink,
+  type WhatsappConfig,
+} from './whatsapp.ts';
 export { languagePage, translatedSite } from './translation-apply.ts';
 export {
   acceptAnswer,

@@ -42,6 +42,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 'seg',
       'countdown.left': 'Faltam {time}',
       'countdown.over': 'A contagem terminou',
+      'whatsapp.open': '{label} (WhatsApp, abre em uma nova aba)',
     },
     en: {
       'pricing.onRequest': 'On request',
@@ -82,6 +83,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 'sec',
       'countdown.left': '{time} to go',
       'countdown.over': 'The countdown is over',
+      'whatsapp.open': '{label} (WhatsApp, opens in a new tab)',
     },
     es: {
       'pricing.onRequest': 'A consultar',
@@ -122,6 +124,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 'seg',
       'countdown.left': 'Faltan {time}',
       'countdown.over': 'La cuenta atrás terminó',
+      'whatsapp.open': '{label} (WhatsApp, se abre en una pestaña nueva)',
     },
     fr: {
       'pricing.onRequest': 'Sur devis',
@@ -162,6 +165,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 's',
       'countdown.left': 'Encore {time}',
       'countdown.over': 'Le compte à rebours est terminé',
+      'whatsapp.open': '{label} (WhatsApp, s’ouvre dans un nouvel onglet)',
     },
     de: {
       'pricing.onRequest': 'Auf Anfrage',
@@ -202,6 +206,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 'Sek.',
       'countdown.left': 'Noch {time}',
       'countdown.over': 'Der Countdown ist vorbei',
+      'whatsapp.open': '{label} (WhatsApp, öffnet in einem neuen Tab)',
     },
     it: {
       'pricing.onRequest': 'Su richiesta',
@@ -242,6 +247,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 'sec',
       'countdown.left': 'Mancano {time}',
       'countdown.over': 'Il conto alla rovescia è finito',
+      'whatsapp.open': '{label} (WhatsApp, si apre in una nuova scheda)',
     },
     nl: {
       'pricing.onRequest': 'Op aanvraag',
@@ -282,6 +288,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 'sec',
       'countdown.left': 'Nog {time}',
       'countdown.over': 'Het aftellen is voorbij',
+      'whatsapp.open': '{label} (WhatsApp, opent in een nieuw tabblad)',
     },
     pl: {
       'pricing.onRequest': 'Na zapytanie',
@@ -322,6 +329,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 's',
       'countdown.left': 'Zostało {time}',
       'countdown.over': 'Odliczanie się skończyło',
+      'whatsapp.open': '{label} (WhatsApp, otwiera się w nowej karcie)',
     },
     tr: {
       'pricing.onRequest': 'Teklif alın',
@@ -362,6 +370,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': 'sn',
       'countdown.left': '{time} kaldı',
       'countdown.over': 'Geri sayım bitti',
+      'whatsapp.open': '{label} (WhatsApp, yeni sekmede açılır)',
     },
     ja: {
       'pricing.onRequest': 'お問い合わせ',
@@ -402,6 +411,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': '秒',
       'countdown.left': '残り {time}',
       'countdown.over': 'カウントダウンが終了しました',
+      'whatsapp.open': '{label}（WhatsApp、新しいタブで開きます）',
     },
     ko: {
       'pricing.onRequest': '별도 문의',
@@ -442,6 +452,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': '초',
       'countdown.left': '{time} 남음',
       'countdown.over': '카운트다운이 끝났습니다',
+      'whatsapp.open': '{label} (WhatsApp, 새 탭에서 열림)',
     },
     'zh-Hans': {
       'pricing.onRequest': '价格面议',
@@ -482,6 +493,7 @@ export const blocks = defineCatalog({
       'countdown.seconds': '秒',
       'countdown.left': '还剩 {time}',
       'countdown.over': '倒计时已结束',
+      'whatsapp.open': '{label}（WhatsApp，在新标签页中打开）',
     },
   },
 });

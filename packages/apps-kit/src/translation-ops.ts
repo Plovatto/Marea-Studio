@@ -92,7 +92,7 @@ export function setMainLanguage(site: Site, language: Language): Site {
 export function setTranslationText(site: Site, language: Language, id: string, text: string): Site {
   if (!isTarget(site, language)) return site;
   const field = fieldsOf(site).find((candidate) => candidate.id === id);
-  const parsed = translationTextRule(field?.kind ?? 'line').safeParse(text);
+  const parsed = translationTextRule(field?.kind ?? 'line', field?.max).safeParse(text);
   if (!field || !parsed.success) return site;
   const entries = site.translations?.[language] ?? {};
   const current = entries[id];
