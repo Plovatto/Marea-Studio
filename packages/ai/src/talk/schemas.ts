@@ -21,10 +21,17 @@ const answerHelp = z.strictObject({
   steps: z.array(phrase(240)).max(HELP_STEPS),
 });
 
+const question = phrase(200);
+const option = phrase(80);
+
+export const clarifiedSchema = z.strictObject({ question, option });
+
+export type Clarified = z.infer<typeof clarifiedSchema>;
+
 const askClarification = z.strictObject({
-  question: phrase(200),
+  question,
   options: z
-    .array(phrase(80))
+    .array(option)
     .min(OPTIONS.min)
     .max(OPTIONS.max)
     .refine((options) => new Set(options).size === options.length, 'repeats an option'),

@@ -1,6 +1,6 @@
 import {
   applyToolCall,
-  MESSAGE_MAX,
+  type Clarified,
   type Talk,
   type ToolCall,
   type ToolContext,
@@ -17,8 +17,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { PostFailure } from '../../lib/post-json.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
 import type { AiUsage } from './ai-meter.tsx';
-import type { Assist } from './assist.ts';
+import type { Assist, AssistRequest } from './assist.ts';
 import type { EditorStore } from './store.ts';
+import { talkText } from './talk-text.ts';
 
 const t = createTranslator(assistant);
 
@@ -46,12 +47,6 @@ const TALK_STATUS = {
   ask_clarification: 'asked',
   cannot_do: 'cannot',
 } as const satisfies Record<Talk['kind'], string>;
-
-const talkText = (talk: Talk | null) => {
-  if (talk === null) return '';
-  if (talk.kind === 'answer_help') return [talk.answer, ...talk.steps].join(' ');
-  return talk.kind === 'cannot_do' ? talk.explanation : talk.question;
-};
 
 const isKnown = (name: string): name is keyof typeof ACTION_KEYS =>
   Object.hasOwn(ACTION_KEYS, name);
@@ -85,6 +80,13 @@ const IDLE: AssistantView = {
 interface Run {
   cancelled: boolean;
   applied: number;
+  question: Talk | null;
+}
+
+interface Choice {
+  message: string;
+  clarified: Clarified;
+  question: Talk;
 }
 
 interface AssistantOptions {
@@ -99,6 +101,7 @@ interface AssistantOptions {
 
 interface DirectRequest {
   style?: CustomStyleKind;
+  choice?: Choice;
   message: string;
   sectionId?: string | undefined;
 }
@@ -140,6 +143,9 @@ type Ending = 'done' | 'stopped';
 const endedAs = (ending: Ending, talk: Talk | null, calls: readonly ToolCall[]) =>
   talk !== null && calls.length === 0 ? TALK_STATUS[talk.kind] : ending;
 
+const choiceFor = (choice: Choice | null, text: string) =>
+  choice?.message === text ? choice : undefined;
+
 const isAnswered = (ending: Ending, talk: Talk | null) =>
   ending === 'done' && talk?.kind !== 'ask_clarification';
 
@@ -158,11 +164,10 @@ export function useAssistant(options: AssistantOptions) {
   const [usage, setUsage] = useState(options.usage);
   const run = useRef<Run>(null);
   const unanswered = useRef<{
-    message: string;
-    style: CustomStyleKind | undefined;
-    rev: number;
+    key: string;
     requestId: string;
   }>(null);
+  const chosen = useRef<Choice>(null);
   const repeated = useRef(false);
 
   useEffect(
@@ -176,7 +181,7 @@ export function useAssistant(options: AssistantOptions) {
     run.current = null;
     setView((current) => ({ ...current, ...extra, busy: false, status }));
     announce(
-      [status, ...(extra.notes ?? []), talkText(extra.talk ?? null), extra.reply ?? '']
+      [status, ...(extra.notes ?? []), talkText(locale, extra.talk ?? null), extra.reply ?? '']
         .join(' ')
         .trim(),
     );
@@ -184,7 +189,7 @@ export function useAssistant(options: AssistantOptions) {
 
   const failed = (error: ErrorCode, refunded = false) => {
     const notes = refunded ? [t(locale, 'noCredit')] : [];
-    end(translateError(locale, error), { error, notes });
+    end(translateError(locale, error), { error, notes, talk: run.current?.question ?? null });
   };
 
   const rejected = (result: PostFailure) => {
@@ -265,6 +270,19 @@ export function useAssistant(options: AssistantOptions) {
     announce(repeated.current ? `${line}${NBSP}` : line);
   };
 
+  const requestIdFor = (asked: Omit<AssistRequest, 'requestId'>) => {
+    const key = JSON.stringify(asked);
+    const known = unanswered.current;
+    const requestId = known?.key === key ? known.requestId : crypto.randomUUID();
+    unanswered.current = { key, requestId };
+    return requestId;
+  };
+
+  const forget = (text: string) => {
+    chosen.current = null;
+    setMessage((typed) => (typed.trim() === text ? '' : typed));
+  };
+
   async function start(own?: DirectRequest) {
     if (run.current) {
       announceBusy();
@@ -273,7 +291,9 @@ export function useAssistant(options: AssistantOptions) {
     const text = (own?.message ?? message).trim();
     const style = own?.style;
     if (!text) return false;
-    const active: Run = { cancelled: false, applied: 0 };
+    const choice = own ? own.choice : choiceFor(chosen.current, text);
+    if (!style) chosen.current = choice ?? null;
+    const active: Run = { cancelled: false, applied: 0, question: choice?.question ?? null };
     run.current = active;
     const waiting = t(locale, 'waiting');
     setView({ ...IDLE, style: style ?? null, request: text, busy: true, status: waiting });
@@ -284,11 +304,9 @@ export function useAssistant(options: AssistantOptions) {
       failed('error.unexpected');
       return false;
     }
-    const known = unanswered.current;
-    const repeats = known?.message === text && known.style === style && known.rev === rev;
-    const requestId = repeats ? known.requestId : crypto.randomUUID();
-    unanswered.current = { message: text, style, rev, requestId };
-    const result = await send({ requestId, rev, message: text, ...(style && { style }) });
+    const clarified = choice?.clarified;
+    const asked = { rev, message: text, ...(style && { style }), ...(clarified && { clarified }) };
+    const result = await send({ requestId: requestIdFor(asked), ...asked });
     if (isCancelled(active)) return false;
     if (result.type !== 'ok') {
       rejected(result);
@@ -299,11 +317,11 @@ export function useAssistant(options: AssistantOptions) {
     const ending = await applyAll(active, calls, rev, own?.sectionId);
     if (!ending) return false;
     unanswered.current = null;
-    if (!style && isAnswered(ending, talk)) setMessage('');
+    if (!style && isAnswered(ending, talk)) forget(text);
     const saved = style !== undefined && active.applied > 0;
     const ended = endedAs(ending, talk, calls);
-    const key = endingKey(store.getState().site, own?.sectionId, saved, ended);
-    end(t(locale, key, { count: active.applied, max: LIMITS.mareSections }), {
+    const statusKey = endingKey(store.getState().site, own?.sectionId, saved, ended);
+    end(t(locale, statusKey, { count: active.applied, max: LIMITS.mareSections }), {
       reply,
       talk,
       notes: limited ? [translateError(locale, 'ai.tool_limit')] : [],
@@ -312,11 +330,10 @@ export function useAssistant(options: AssistantOptions) {
   }
 
   const pick = (option: string) => {
-    if (view.talk?.kind !== 'ask_clarification') return;
-    const answer = [view.talk.question, option].join(' ');
-    const room = MESSAGE_MAX - Array.from(answer).length - 1;
-    const request = Array.from(view.request).slice(0, room).join('').trim();
-    void start({ message: [request, answer].join(' ') });
+    const { talk: question, request } = view;
+    if (question?.kind !== 'ask_clarification') return;
+    const clarified = { question: question.question, option };
+    void start({ message: request, choice: { message: request, clarified, question } });
   };
 
   const cancel = () => {

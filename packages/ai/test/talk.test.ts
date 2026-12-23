@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assist,
   assistAnswerSchema,
+  clarifiedSchema,
   createPage,
   intentOf,
   type ModelAnswer,
@@ -138,6 +139,39 @@ describe('intent of an assistant answer', () => {
   });
 });
 
+describe('a request that was already clarified', () => {
+  const clarified = { question: 'O que tirar?', option: 'Só os valores' };
+  const answered = (call: ModelCaller, message = 'Tira os preços') =>
+    assist({ site, message, locale: 'pt-BR', clarified, call, store: ownKeyStore });
+
+  it('carries the whole request, the question and the answer to the model', async () => {
+    const model = answering(callTools(title));
+
+    await answered(model.call, 'a'.repeat(500));
+
+    expect(model.requests[0]?.contents[0]?.parts.at(-1)).toEqual({
+      text: `Request: ${'a'.repeat(500)}\nYou asked about it: O que tirar?\nThe answer of the owner: Só os valores`,
+    });
+  });
+
+  it('cannot be asked about a second time', async () => {
+    const model = answering(callTools(question));
+
+    expect(await answered(model.call)).toEqual({ ok: false, error: 'ai.tool_unknown' });
+    expect(model.requests[0]?.tools.map((tool) => tool.name)).not.toContain('ask_clarification');
+  });
+
+  it.each([
+    ['a long question', { ...clarified, question: 'x'.repeat(201) }],
+    ['a long option', { ...clarified, option: 'x'.repeat(81) }],
+    ['an empty option', { ...clarified, option: ' ' }],
+    ['markup', { ...clarified, option: '<b>x</b>' }],
+    ['an extra field', { ...clarified, role: 'system' }],
+  ])('refuses %s', (_name, value) => {
+    expect(clarifiedSchema.safeParse(value).success).toBe(false);
+  });
+});
+
 describe('intent of an own style answer', () => {
   it('explains what a style cannot have instead of making something else', async () => {
     const result = await ask(answering(callTools(no)).call, 'buttons');
@@ -203,6 +237,28 @@ describe('intent on the start screen', () => {
     const stop = { name: 'stop_page', args: { reason: 'unclear' } };
 
     expect((await build(answering(callTools(stop, heroTitle)).call)).ok).toBe(true);
+  });
+
+  it.each(['set_meta', 'set_theme'])('stops when only %s came with the stop', async (name) => {
+    const args = name === 'set_meta' ? { title: 'Site' } : { energy: 10 };
+    const stop = { name: 'stop_page', args: { reason: 'unclear' } };
+
+    expect(await build(answering(callTools(stop, { name, args })).call)).toEqual({
+      ok: false,
+      error: 'ai.description_unclear',
+    });
+  });
+
+  it('asks for the page when the plan came alone, and builds the repaired answer', async () => {
+    const call = { name: 'plan_page', args: plan };
+    const model = answering(callTools(call), callTools(call, heroTitle));
+
+    const result = await build(model.call);
+
+    expect(result).toMatchObject({ ok: true, brief: plan });
+    expect(model.requests).toHaveLength(2);
+    expect(model.requests[1]?.system).toContain('plan_page came alone: send the plan and every');
+    expect(model.requests[1]?.system).not.toContain('no tool was called');
   });
 
   it('does not take a plan alone, or a chat tool, for a page', async () => {

@@ -26,6 +26,9 @@ export function AssistantPanel({
 }: Readonly<AssistantPanelProps>) {
   const input = useRef<HTMLTextAreaElement>(null);
   const wasBusy = useRef(ai.busy);
+  const cost = keyConnected
+    ? t(locale, 'costOwnKey')
+    : t(locale, 'cost', { credits: creditsFor('adjust') });
   const canUndo = !ai.busy && ai.applied === site;
 
   useEffect(() => {
@@ -48,11 +51,7 @@ export function AssistantPanel({
         <TextArea
           ref={input}
           label={t(locale, 'messageLabel')}
-          hint={
-            keyConnected
-              ? t(locale, 'costOwnKey')
-              : t(locale, 'cost', { credits: creditsFor('adjust') })
-          }
+          hint={cost}
           rows={4}
           required
           minLength={MESSAGE_MIN}
@@ -89,6 +88,7 @@ export function AssistantPanel({
       <TalkMessage
         locale={locale}
         talk={ai.talk}
+        cost={cost}
         onPick={(option) => {
           ai.pick(option);
           input.current?.focus();

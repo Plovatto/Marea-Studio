@@ -11,8 +11,10 @@ import type { ExhaustionStore } from './store.ts';
 import { talkTools } from './talk/read.ts';
 import { TALK_TOOLS, type PageBrief, type TalkTool } from './talk/schemas.ts';
 import { callProblems, issueHints } from './tools/hints.ts';
+import { createCustomStyle } from './tools/look-tools.ts';
 import { findTool, toolDeclarations } from './tools/registry.ts';
 import { PAGE_TOOL_CALLS } from './tools/run.ts';
+import { setMeta, setTheme } from './tools/site-tools.ts';
 import type { ToolCall, ToolContext } from './tools/types.ts';
 
 export const DESCRIPTION_MIN = 10;
@@ -92,6 +94,15 @@ function checkWhole(candidate: unknown, siteId: string): Judgement<Site> {
     : { problems: ['page: the result is too large'] };
 }
 
+const PLAN_ALONE =
+  'plan_page came alone: send the plan and every call that builds the page in the same answer';
+
+const AROUND_THE_PAGE: ReadonlySet<string> = new Set([
+  setMeta.name,
+  setTheme.name,
+  createCustomStyle.name,
+]);
+
 type Verdict = { site: Site; brief: PageBrief | null } | { error: StopError };
 
 const argsOf = (calls: readonly ToolCall[], name: string) =>
@@ -105,8 +116,10 @@ function stopOf(asked: readonly ToolCall[]): StopError | undefined {
 function judgePage(options: PageOptions, parts: readonly Part[]): Judgement<Verdict> {
   const asked = toolCalls(parts);
   const calls = asked.filter((call) => !PAGE_TALK.some((name) => name === call.name));
-  const error = calls.length === 0 ? stopOf(asked) : undefined;
+  const builds = calls.some((call) => !AROUND_THE_PAGE.has(call.name));
+  const error = builds ? undefined : stopOf(asked);
   if (error !== undefined) return { value: { error }, problems: [] };
+  if (calls.length === 0 && asked.length > 0) return { problems: [PLAN_ALONE] };
   const { value: site, problems } = judgeCalls(options, calls);
   if (site === undefined) return { problems };
   const brief = TALK_TOOLS.plan_page.args.safeParse(argsOf(asked, 'plan_page')).data ?? null;

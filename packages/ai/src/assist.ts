@@ -13,7 +13,7 @@ import { ownStyleSystem } from './prompts/own-style.ts';
 import { askWithRepair, type Judgement } from './repair.ts';
 import type { ExhaustionStore } from './store.ts';
 import { splitTalk, talkTools } from './talk/read.ts';
-import { talkSchema, type TalkTool } from './talk/schemas.ts';
+import { talkSchema, type Clarified, type TalkTool } from './talk/schemas.ts';
 import { callProblems } from './tools/hints.ts';
 import { findTool, toolDeclarations } from './tools/registry.ts';
 import type { ToolCall } from './tools/types.ts';
@@ -22,6 +22,7 @@ import { MAX_TOOL_CALLS } from './tools/run.ts';
 export const REPLY_MAX = 600;
 
 const ASSIST_TALK: readonly TalkTool[] = ['answer_help', 'ask_clarification', 'cannot_do'];
+const CLARIFIED_TALK: readonly TalkTool[] = ['answer_help', 'cannot_do'];
 const STYLE_TALK: readonly TalkTool[] = ['cannot_do'];
 export const ANSWER_MAX_CHARS = 32_000;
 
@@ -45,6 +46,7 @@ export interface AssistOptions {
   message: string;
   locale: Locale;
   style?: CustomStyleKind | undefined;
+  clarified?: Clarified | undefined;
   call: ModelCaller;
   store: ExhaustionStore;
   signal?: AbortSignal | undefined;
@@ -58,15 +60,31 @@ function wantedCalls(calls: ToolCall[], style: CustomStyleKind | undefined) {
     .slice(0, 1);
 }
 
-function assistRequest({ site, style, locale }: AssistOptions, message: string): ModelRequest {
-  const request = modelText('Request', message);
+function offeredTalk({ style, clarified }: AssistOptions) {
+  if (style !== undefined) return STYLE_TALK;
+  return clarified === undefined ? ASSIST_TALK : CLARIFIED_TALK;
+}
+
+const withAnswer = (message: string, clarified: Clarified | undefined) =>
+  clarified === undefined
+    ? message
+    : [
+        message,
+        `You asked about it: ${clarified.question}`,
+        `The answer of the owner: ${clarified.option}`,
+      ].join('\n');
+
+function assistRequest(options: AssistOptions, message: string): ModelRequest {
+  const { site, style, locale, clarified } = options;
+  const request = modelText('Request', withAnswer(message, clarified));
+  const talk = talkTools(...offeredTalk(options));
   if (style !== undefined) {
     const look = modelText('Current look', lookForModel(site, style));
     return {
       task: 'own_style',
       system: ownStyleSystem(style),
       contents: [{ role: 'user', parts: [look, request] }],
-      tools: [...ownStyleTools(style), ...talkTools(...STYLE_TALK)],
+      tools: [...ownStyleTools(style), ...talk],
     };
   }
   const page = modelText('Current page', pageForModel(site));
@@ -74,7 +92,7 @@ function assistRequest({ site, style, locale }: AssistOptions, message: string):
     task: 'assist',
     system: assistSystem(site.i18n.main, locale),
     contents: [{ role: 'user', parts: [page, request] }],
-    tools: [...toolDeclarations(), ...talkTools(...ASSIST_TALK)],
+    tools: [...toolDeclarations(), ...talk],
   };
 }
 
@@ -93,9 +111,14 @@ const nothingUsable = (style: CustomStyleKind | undefined) =>
     ? 'no tool was called and nothing was said'
     : `${OWN_STYLE_TOOL} was not called with kind "${style}"`;
 
-function judgeAnswer({ site, style }: AssistOptions, parts: readonly Part[]): Judgement<Verdict> {
-  const offered = style === undefined ? ASSIST_TALK : STYLE_TALK;
-  const { calls: asked, mayChange, talk, problems } = splitTalk(toolCalls(parts), offered);
+function judgeAnswer(options: AssistOptions, parts: readonly Part[]): Judgement<Verdict> {
+  const { site, style } = options;
+  const {
+    calls: asked,
+    mayChange,
+    talk,
+    problems,
+  } = splitTalk(toolCalls(parts), offeredTalk(options));
   if (asked.some((call) => !findTool(call.name))) {
     return { value: { error: 'ai.tool_unknown' }, problems: [] };
   }

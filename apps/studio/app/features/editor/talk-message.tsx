@@ -1,23 +1,18 @@
 import type { Talk } from '@marea/ai/browser';
 import { assistant, createTranslator, type Locale } from '@marea/i18n';
 import { Button } from '@marea/ui';
+import { reasonText } from './talk-text.ts';
 
 const t = createTranslator(assistant);
-
-const REASONS = {
-  custom_code: 'reasonCustomCode',
-  not_available: 'reasonNotAvailable',
-  by_hand: 'reasonByHand',
-  whole_page: 'reasonWholePage',
-} as const satisfies Record<Extract<Talk, { kind: 'cannot_do' }>['reason'], string>;
 
 interface TalkMessageProps {
   locale: Locale;
   talk: Talk | null;
+  cost?: string;
   onPick: (option: string) => void;
 }
 
-export function TalkMessage({ locale, talk, onPick }: Readonly<TalkMessageProps>) {
+export function TalkMessage({ locale, talk, cost, onPick }: Readonly<TalkMessageProps>) {
   if (talk === null) return null;
   return (
     <div className="grid gap-2 rounded-lg bg-s3 p-2.5 wrap-anywhere text-ink">
@@ -35,7 +30,7 @@ export function TalkMessage({ locale, talk, onPick }: Readonly<TalkMessageProps>
       ) : null}
       {talk.kind === 'cannot_do' ? (
         <>
-          <p className="font-medium">{t(locale, REASONS[talk.reason])}</p>
+          <p className="font-medium">{reasonText(locale, talk)}</p>
           <p>{talk.explanation}</p>
         </>
       ) : null}
@@ -56,6 +51,7 @@ export function TalkMessage({ locale, talk, onPick }: Readonly<TalkMessageProps>
               </Button>
             ))}
           </div>
+          {cost ? <p className="text-xs text-muted">{cost}</p> : null}
         </>
       ) : null}
     </div>

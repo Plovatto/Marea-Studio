@@ -32,6 +32,8 @@ const PAGE_PROMPTS = [
   ['the assistant', assistSystem('pt-BR', 'pt-BR')],
 ] as const;
 
+const BUDGETS: Partial<Record<string, number>> = { 'the page': 14_000, 'the assistant': 20_000 };
+
 const EVERY_PROMPT = [
   ...PAGE_PROMPTS,
   ...CUSTOM_STYLE_KINDS.map((kind) => [`an own style of ${kind}`, ownStyleSystem(kind)] as const),
@@ -108,8 +110,7 @@ describe('rules in the prompts', () => {
   });
 
   it.each(EVERY_PROMPT)('%s stays inside its budget', (name, text) => {
-    const carriesTheHandbook = PAGE_PROMPTS.some(([page]) => page === name);
-    expect(text.length).toBeLessThan(carriesTheHandbook ? 20_000 : 12_000);
+    expect(text.length).toBeLessThan(BUDGETS[name] ?? 12_000);
   });
 
   it('lets only the Request of the owner give orders, and only to the editor', () => {

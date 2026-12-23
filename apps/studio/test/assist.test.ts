@@ -82,6 +82,21 @@ describe('editor assistant', () => {
     expect(await draftRev(id)).toBe(1);
   });
 
+  it('takes the answer to a question in its own field', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id, {
+        message: 'a'.repeat(500),
+        clarified: { question: 'x'.repeat(200), option: 'y'.repeat(80) },
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ calls: [CALL], usage: { used: 1 } });
+    });
+  });
+
   it('replays a repeated request without a second model call or charge', async () => {
     const { cookie, id } = await owner();
     outside.geminiReply = GOOD;
@@ -232,6 +247,11 @@ describe('editor assistant', () => {
     ['a short message', { message: 'a' }],
     ['an unknown field', { site: {} }],
     ['a bad request id', { requestId: 'x' }],
+    ['an answer without its question', { clarified: { option: 'A seção' } }],
+    [
+      'an answer to a style request',
+      { style: 'buttons', clarified: { question: 'Qual?', option: 'A' } },
+    ],
   ])('refuses %s', async (_name, overrides) => {
     const { cookie, id } = await owner();
 
