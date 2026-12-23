@@ -1,5 +1,5 @@
 import { admin, createTranslator, translateError } from '@marea/i18n';
-import { INVITE_ROLES } from '@marea/schema';
+import { adminPath, INVITE_ROLES } from '@marea/schema';
 import { Button, Field } from '@marea/ui';
 import {
   data,
@@ -136,7 +136,7 @@ export default function Team({ loaderData, actionData }: Route.ComponentProps) {
           </ul>
         </section>
       )}
-      <Link to={`/admin/${loaderData.siteId}`} className="underline">
+      <Link to={adminPath(loaderData.siteId)} className="underline">
         {t(locale, 'teamOpenPanel')}
       </Link>
     </Page>

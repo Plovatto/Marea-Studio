@@ -52,6 +52,6 @@ export {
   REISSUE_DAYS,
   type PanelAction,
 } from './panel.ts';
-export { visibleModules, type PanelModuleId } from './panel-modules.ts';
+export { PANEL_MODULE_IDS, visibleModules, type PanelModuleId } from './panel-modules.ts';
 export { asaasWebhookToken, readAsaasEvent, sameToken } from './asaas-webhook.ts';
 export { firstDueDate, listPlanChoices, quotePlan, subscribeSchema } from './subscribe.ts';

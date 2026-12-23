@@ -1,3 +1,4 @@
+import { adminPath } from '@marea/schema';
 import type { ActionFunctionArgs } from 'react-router';
 import { redirect } from 'react-router';
 import { runPanelAction } from '../admin/plans-panel.server.ts';
@@ -22,7 +23,7 @@ export const action = guarded(
     );
     const back = asked === 'cobrancas' ? 'cobrancas' : 'assinantes';
     const result = await runPanelAction(session.user.id, params.siteId, toInput(fields));
-    const target = `/admin/${ownedSiteId(params.siteId)}/${back}`;
+    const target = `${adminPath(ownedSiteId(params.siteId))}/${back}`;
     return redirect(result.ok ? `${target}?feito=1` : `${target}?erro=${result.error}`);
   },
 );

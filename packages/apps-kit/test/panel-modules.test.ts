@@ -13,6 +13,16 @@ describe('panel modules', () => {
     expect(visibleModules(published({}, undefined, false), 'owner')).toEqual([]);
   });
 
+  it('keeps a module that still holds live data, for the roles of the module only', () => {
+    expect(visibleModules(published({}, undefined, false), 'financeiro', ['plans'])).toEqual([
+      'plans',
+    ]);
+    expect(visibleModules(undefined, 'equipe', ['plans'])).toEqual(['plans']);
+    expect(visibleModules(published(), 'owner', ['plans'])).toEqual(['plans']);
+    expect(visibleModules(published({}, undefined, false), 'visitor', ['plans'])).toEqual([]);
+    expect(visibleModules(published({}, undefined, false), 'owner', [])).toEqual([]);
+  });
+
   it('shows nothing for a site with no app', () => {
     expect(visibleModules({ apps: {}, sections: [] }, 'owner')).toEqual([]);
   });

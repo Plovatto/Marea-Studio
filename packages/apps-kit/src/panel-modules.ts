@@ -14,18 +14,24 @@ const PANEL_MODULES = {
 
 export type PanelModuleId = keyof typeof PANEL_MODULES;
 
-const PANEL_MODULE_IDS = Object.keys(PANEL_MODULES) as PanelModuleId[];
+export const PANEL_MODULE_IDS = Object.keys(PANEL_MODULES) as PanelModuleId[];
 
 const enabledApps = z.object({
   apps: z.record(z.string(), z.object({ enabled: z.boolean() })),
 });
 
-export function visibleModules(published: unknown, role: string): PanelModuleId[] {
+export function visibleModules(
+  published: unknown,
+  role: string,
+  kept: readonly PanelModuleId[] = [],
+): PanelModuleId[] {
   const site = enabledApps.safeParse(published);
-  if (!site.success) return [];
-  const { apps } = site.data;
+  const apps: Readonly<Record<string, { enabled: boolean } | undefined>> = site.success
+    ? site.data.apps
+    : {};
   return PANEL_MODULE_IDS.filter((id) => {
     const module: PanelModule = PANEL_MODULES[id];
-    return apps[module.app]?.enabled === true && module.roles.some((allowed) => allowed === role);
+    const open = apps[module.app]?.enabled === true || kept.includes(id);
+    return open && module.roles.some((allowed) => allowed === role);
   });
 }

@@ -18,6 +18,17 @@ const linked = isNotNull(subscribers.asaasSubscriptionId);
 const monthlyShare = (cycle: SubscriptionCycle, amountMinor: number) =>
   cycle === 'year' ? Math.round(amountMinor / 12) : amountMinor;
 
+export async function hasLiveSubscribers(scope: SiteScope, siteId: string) {
+  const site = siteIdSchema.parse(siteId);
+  const row = await scope.db
+    .select({ id: subscribers.id })
+    .from(subscribers)
+    .where(and(eq(subscribers.siteId, site), linked, ne(subscribers.status, 'canceled')))
+    .limit(1)
+    .get();
+  return row !== undefined;
+}
+
 export async function readPanelHome(scope: SiteScope, siteId: string) {
   const site = siteIdSchema.parse(siteId);
   const rows = await scope.db

@@ -1,5 +1,6 @@
 import type { PanelModuleId } from '@marea/apps-kit';
 import { admin, createTranslator, ERROR_CODES, translateError, type Locale } from '@marea/i18n';
+import { adminPath } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -84,7 +85,7 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
       </h1>
       <nav aria-label={t(locale, 'adminTitle')} className="flex flex-wrap gap-4">
         {tabs.map((tab) => (
-          <Link key={tab.path} to={`/admin/${siteId}${tab.path}`} className="underline">
+          <Link key={tab.path} to={`${adminPath(siteId)}${tab.path}`} className="underline">
             {t(locale, tab.label)}
           </Link>
         ))}
@@ -115,7 +116,11 @@ interface ActionFormProps {
 export function ActionForm({ siteId, back, fields, submit, children }: Readonly<ActionFormProps>) {
   const locale = useLocale();
   return (
-    <form method="post" action={`/admin/${siteId}/acao`} className="flex flex-wrap items-end gap-2">
+    <form
+      method="post"
+      action={`${adminPath(siteId)}/acao`}
+      className="flex flex-wrap items-end gap-2"
+    >
       <input type="hidden" name="back" value={back} />
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
