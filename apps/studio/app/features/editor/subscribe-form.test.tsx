@@ -1,6 +1,6 @@
 import { renderSite, SubscribeFrame } from '@marea/blocks';
 import { siteSchema, type PlansConfig, type Site } from '@marea/schema';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { site } from './render-editor.tsx';
@@ -109,9 +109,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.unstubAllGlobals();
   document.documentElement.style.overflow = '';
+  localStorage.clear();
 });
 
 describe('plan button on a published page', () => {
@@ -188,7 +190,7 @@ describe('what the dialog asks and shows', () => {
     expect(email.autocomplete).toBe('email');
     expect(documentField.autocomplete).toBe('off');
     expect(documentField.inputMode).toBe('numeric');
-    expect(documentField.maxLength).toBe(14);
+    expect(documentField.maxLength).toBe(-1);
     expect(documentField.getAttribute('aria-describedby')).toBeTruthy();
     expect(within(dialog()).getByText('Só números. Usado para emitir a cobrança.')).toBeTruthy();
   });
@@ -281,6 +283,75 @@ describe('what the dialog asks and shows', () => {
   });
 });
 
+describe('with the coupon app on', () => {
+  const coupon = {
+    coupon: { enabled: true, config: { percent: 10, code: 'WELCOME10', trigger: 'delay' } },
+  } as const;
+
+  it('keeps the coupon for after the dialog and keeps the focus in the dialog', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    page(plans({}, coupon));
+    fireEvent.click(planButton());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000);
+    });
+
+    expect(screen.queryByRole('dialog', { name: /desconto/u })).toBeNull();
+    expect(Object.keys(localStorage).filter((key) => key.includes('coupon'))).toEqual([]);
+    expect(dialog().contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByRole('dialog', { name: 'Assinar Plano basic00001' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: /desconto/u })).toBeTruthy();
+    expect(Object.keys(localStorage).filter((key) => key.includes('coupon'))).toHaveLength(1);
+  });
+});
+
+describe('typing and pasting the document', () => {
+  it.each([
+    ['a formatted CNPJ', '11.222.333/0001-81', '11222333000181'],
+    ['a formatted CPF with a leading space', ' 529.982.247-25', CPF],
+    ['a CPF with letters and dashes', 'CPF 529-982-247-25', CPF],
+    ['more digits than a CNPJ', '112223330001819999', '11222333000181'],
+  ])('keeps only the digits of %s', async (_name, pasted, digits) => {
+    const user = await open();
+    await user.click(within(dialog()).getByLabelText('CPF ou CNPJ'));
+    await user.paste(pasted);
+
+    expect(within(dialog()).getByLabelText<HTMLInputElement>('CPF ou CNPJ').value).toBe(digits);
+  });
+});
+
+describe('keyboard inside the dialog', () => {
+  it('keeps Tab and Shift+Tab inside the dialog', async () => {
+    const user = await open();
+    giveToken();
+    const close = within(dialog()).getByRole('button', { name: 'Fechar' });
+    submit().focus();
+    await user.tab();
+
+    expect(document.activeElement).toBe(close);
+    await user.tab({ shift: true });
+
+    expect(document.activeElement).toBe(submit());
+    await user.tab({ shift: true });
+
+    expect(dialog().contains(document.activeElement)).toBe(true);
+  });
+
+  it('keeps Tab inside the dialog from the dialog itself', async () => {
+    const user = await open();
+    dialog().focus();
+    await user.tab({ shift: true });
+
+    expect(dialog().contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
+  });
+});
+
 describe('the security check in the dialog', () => {
   it('keeps the button off until the frame gives a token', async () => {
     await open();
@@ -323,10 +394,46 @@ describe('the security check in the dialog', () => {
       within(dialog()).getByText('Não foi possível fazer a verificação de segurança.'),
     ).toBeTruthy();
     expect(submit().disabled).toBe(true);
+    const before = document.querySelector('iframe');
     await user.click(within(dialog()).getByRole('button', { name: 'Tentar de novo' }));
+    const after = document.querySelector('iframe');
 
     expect(within(dialog()).queryByRole('button', { name: 'Tentar de novo' })).toBeNull();
     expect(within(dialog()).getByText('Fazendo a verificação de segurança…')).toBeTruthy();
+    expect(after).not.toBeNull();
+    expect(after).not.toBe(before);
+    expect(before?.isConnected).toBe(false);
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
+    giveToken('token-after-retry');
+
+    expect(submit().disabled).toBe(false);
+  });
+
+  it('gives up on a frame that never answers, and still takes a late token', () => {
+    vi.useFakeTimers();
+    page(plans());
+    fireEvent.click(planButton());
+
+    expect(within(dialog()).getByText('Fazendo a verificação de segurança…')).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(19_000);
+    });
+
+    expect(
+      within(dialog()).queryByText('Não foi possível fazer a verificação de segurança.'),
+    ).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(2_000);
+    });
+
+    expect(
+      within(dialog()).getByText('Não foi possível fazer a verificação de segurança.'),
+    ).toBeTruthy();
+    expect(within(dialog()).getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+    giveToken('late');
+
+    expect(submit().disabled).toBe(false);
+    vi.useRealTimers();
   });
 
   it('ignores a message from another origin', async () => {
@@ -411,6 +518,12 @@ describe('sending the subscription', () => {
     });
     expect(await screen.findByText(/A cobrança foi enviada para ana@example\.test/u)).toBeTruthy();
     expect(screen.getByRole('dialog', { name: 'Assinatura criada' })).toBeTruthy();
+    const heading = screen.getByRole('heading', { name: 'Assinatura criada' });
+
+    expect(heading.getAttribute('aria-describedby')).toBe(
+      screen.getByText(/A cobrança foi enviada/u).id,
+    );
+    expect(document.activeElement).toBe(heading);
   });
 
   it('tells a trial that the first charge comes when it ends', async () => {
@@ -471,6 +584,7 @@ describe('sending the subscription', () => {
     ['subscribe.duplicate', 409, 'Já existe uma assinatura ativa com este e-mail.'],
     ['subscribe.rejected', 400, 'O Asaas recusou os dados. Confira o CPF ou CNPJ e tente de novo.'],
     ['asaas.unavailable', 502, 'O Asaas não respondeu agora. Tente de novo em instantes.'],
+    ['error.unexpected', 500, 'Algo deu errado. Tente de novo.'],
   ])('answers %s with its own message and asks for a new token', async (code, status, text) => {
     fetcher.mockReturnValue(answer({ error: code }, status));
     const user = await open();
@@ -501,6 +615,46 @@ describe('sending the subscription', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Algo deu errado. Tente de novo.');
   });
 
+  it('sends a request that gives up after a while', async () => {
+    fetcher.mockReturnValue(answer({ ok: true, status: 'pending' }));
+    const user = await open();
+    giveToken();
+    await fill(user);
+    await user.click(submit());
+    const { signal } = sent().init ?? {};
+
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(signal?.aborted).toBe(false);
+  });
+
+  it('does not claim nothing was sent when the request times out', async () => {
+    fetcher.mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
+    const user = await open();
+    giveToken();
+    await fill(user);
+    await user.click(submit());
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'O serviço demorou demais para responder. A assinatura pode ter sido criada: confira seu e-mail antes de tentar de novo.',
+    );
+    expect(submit().disabled).toBe(true);
+    giveToken('token-2');
+
+    expect(submit().disabled).toBe(false);
+  });
+
+  it('moves the focus to the dialog while sending and to the message after an error', async () => {
+    fetcher.mockReturnValue(answer({ error: 'subscribe.duplicate' }, 409));
+    const user = await open();
+    giveToken();
+    await fill(user);
+    await user.click(submit());
+    const message = await screen.findByRole('alert');
+
+    expect(document.activeElement).toBe(message);
+    expect(dialog().contains(document.activeElement)).toBe(true);
+  });
+
   it('says there is no connection when the request fails and keeps what was typed', async () => {
     fetcher.mockRejectedValue(new TypeError('Failed to fetch'));
     const user = await open();
@@ -509,7 +663,7 @@ describe('sending the subscription', () => {
     await user.click(submit());
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Sem conexão. Confira a internet e tente de novo.',
+      'Não foi possível falar com o serviço. Tente de novo em instantes.',
     );
     expect(within(dialog()).getByLabelText<HTMLInputElement>('CPF ou CNPJ').value).toBe(CPF);
     await waitFor(() => {

@@ -23,11 +23,11 @@ describe('subscribe dialog messages', () => {
       );
     });
 
-    it('has a message for a network failure and for anything else', () => {
+    it('has a message for a network failure and for a timeout', () => {
       const own = messagesOf(subscribe, locale);
 
       expect(Reflect.get(own, 'network')).toBeTruthy();
-      expect(Reflect.get(own, 'unexpected')).toBeTruthy();
+      expect(Reflect.get(own, 'timeout')).toBeTruthy();
     });
   });
 });

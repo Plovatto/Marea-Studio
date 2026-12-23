@@ -54,9 +54,13 @@ export function loadTurnstile(document: Document): Promise<TurnstileApi> {
     script.addEventListener('load', () => {
       const api: unknown = Reflect.get(document.defaultView ?? {}, 'turnstile');
       if (api) resolve(api as TurnstileApi);
-      else reject(new Error('turnstile missing'));
+      else {
+        script.remove();
+        reject(new Error('turnstile missing'));
+      }
     });
     script.addEventListener('error', () => {
+      script.remove();
       reject(new Error('turnstile blocked'));
     });
     document.head.appendChild(script);
@@ -75,38 +79,48 @@ export async function startCheckFrame(
   const fail = (code: CheckError) => {
     post({ type: CHECK_MESSAGE.error, code });
   };
-  const api = await host.loadApi().catch(() => undefined);
-  if (!api) {
-    fail('script');
-    return () => undefined;
-  }
-  const again = () => {
-    api.reset(widget);
+  let loaded: { api: TurnstileApi; widget: string } | undefined;
+  let starting = false;
+  const begin = async () => {
+    if (starting) return;
+    starting = true;
+    const api = await host.loadApi().catch(() => undefined);
+    starting = false;
+    if (!api) {
+      fail('script');
+      return;
+    }
+    const widget = api.render(container, {
+      sitekey: settings.siteKey,
+      action: CHECK_ACTION,
+      cData: settings.siteId,
+      theme: settings.theme,
+      size: 'flexible',
+      appearance: 'interaction-only',
+      language: settings.language,
+      retry: 'auto',
+      'refresh-expired': 'never',
+      callback: (token) => {
+        post({ type: CHECK_MESSAGE.token, token, siteId: settings.siteId });
+      },
+      'expired-callback': () => {
+        post({ type: CHECK_MESSAGE.reset });
+        again();
+      },
+      'error-callback': () => {
+        fail('failed');
+      },
+      'timeout-callback': () => {
+        fail('timeout');
+      },
+    });
+    loaded = { api, widget };
   };
-  const widget = api.render(container, {
-    sitekey: settings.siteKey,
-    action: CHECK_ACTION,
-    cData: settings.siteId,
-    theme: settings.theme,
-    size: 'flexible',
-    appearance: 'interaction-only',
-    language: settings.language,
-    retry: 'auto',
-    'refresh-expired': 'never',
-    callback: (token) => {
-      post({ type: CHECK_MESSAGE.token, token, siteId: settings.siteId });
-    },
-    'expired-callback': () => {
-      post({ type: CHECK_MESSAGE.reset });
-      again();
-    },
-    'error-callback': () => {
-      fail('failed');
-    },
-    'timeout-callback': () => {
-      fail('timeout');
-    },
-  });
+  const again = () => {
+    if (loaded) loaded.api.reset(loaded.widget);
+    else void begin();
+  };
+  await begin();
   const listen = (event: MessageEvent) => {
     if (event.source === parent && event.origin === settings.origin && isRefresh(event.data)) {
       again();
@@ -115,6 +129,6 @@ export async function startCheckFrame(
   self.addEventListener('message', listen);
   return () => {
     self.removeEventListener('message', listen);
-    api.remove(widget);
+    if (loaded) loaded.api.remove(loaded.widget);
   };
 }

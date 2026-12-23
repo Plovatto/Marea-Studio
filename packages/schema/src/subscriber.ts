@@ -50,6 +50,7 @@ export const SUBSCRIBE_ERRORS = [
   'subscribe.duplicate',
   'subscribe.rejected',
   'asaas.unavailable',
+  'error.unexpected',
 ] as const;
 
 export type SubscribeError = (typeof SUBSCRIBE_ERRORS)[number];

@@ -2618,7 +2618,9 @@ button.mb-button[aria-disabled='true'] {
   overflow-wrap: anywhere;
 }
 
-.mb-subscribe h2:focus {
+.mb-subscribe:focus,
+.mb-subscribe h2:focus,
+.mb-subscribe-problem:focus {
   outline: none;
 }
 
@@ -2655,8 +2657,8 @@ button.mb-button[aria-disabled='true'] {
   cursor: pointer;
   color: #fff;
   background: #1f2328;
-  font-weight: 600;
   font: inherit;
+  font-weight: 600;
 }
 
 .mb-subscribe-close:disabled,

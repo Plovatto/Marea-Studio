@@ -12,12 +12,14 @@ import {
   useRef,
   useState,
   type InputHTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { translate } from './labels.ts';
 import { formatMinor } from './money.ts';
+import { FOCUSABLE } from './overlay-host.tsx';
 import {
   FIELDS,
   invalidFields,
@@ -70,6 +72,20 @@ const normalized = (values: Entry): Entry => ({
   email: values.email.trim(),
   document: documentDigits(values.document),
 });
+
+const TABBABLE = `${FOCUSABLE}, iframe`;
+
+function keepFocusInside(event: ReactKeyboardEvent<HTMLElement>) {
+  if (event.key !== 'Tab') return;
+  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE));
+  if (items.length === 0) return;
+  const index = items.findIndex((item) => item === document.activeElement);
+  const leavingStart = event.shiftKey && index <= 0;
+  const leavingEnd = !event.shiftKey && index === items.length - 1;
+  if (!leavingStart && !leavingEnd) return;
+  event.preventDefault();
+  items.at(leavingStart ? -1 : 0)?.focus();
+}
 
 function useModal(opener: HTMLElement, onEscape: () => void, first: RefObject<HTMLElement | null>) {
   const escape = useRef(onEscape);
@@ -210,6 +226,7 @@ interface DoneViewProps {
 
 function DoneView({ lang, titleId, status, email, onClose }: Readonly<DoneViewProps>) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const statusId = `${titleId}-status`;
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -217,10 +234,12 @@ function DoneView({ lang, titleId, status, email, onClose }: Readonly<DoneViewPr
 
   return (
     <div className="mb-subscribe-done">
-      <h2 id={titleId} ref={heading} tabIndex={-1}>
+      <h2 id={titleId} ref={heading} tabIndex={-1} aria-describedby={statusId}>
         {t(lang, 'doneTitle')}
       </h2>
-      <p role="status">{t(lang, status === 'trial' ? 'doneTrial' : 'donePending', { email })}</p>
+      <p id={statusId} role="status">
+        {t(lang, status === 'trial' ? 'doneTrial' : 'donePending', { email })}
+      </p>
       <button type="button" className="mb-subscribe-submit" onClick={onClose}>
         {t(lang, 'close')}
       </button>
@@ -286,7 +305,6 @@ const ATTRIBUTES: Record<Field, InputHTMLAttributes<HTMLInputElement>> = {
     type: 'text',
     autoComplete: 'off',
     inputMode: 'numeric',
-    maxLength: DOCUMENT_LENGTH,
     spellCheck: false,
   },
 };
@@ -309,7 +327,9 @@ export function SubscribeDialog({
   const [done, setDone] = useState<{ status: SubscribeStatus; email: string } | undefined>(
     undefined,
   );
-  const { slot, phase, token, renew } = useVisitorCheck(frame, lang);
+  const { slot, phase, token, renew, retry } = useVisitorCheck(frame, lang);
+  const dialog = useRef<HTMLDivElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
   const close = () => {
     if (!sending) onClose();
   };
@@ -328,6 +348,7 @@ export function SubscribeDialog({
       return;
     }
     setProblem(undefined);
+    dialog.current?.focus({ preventScroll: true });
     setSending(true);
     const outcome = await submitSubscription(frame, {
       planId: offer.planId,
@@ -344,6 +365,10 @@ export function SubscribeDialog({
     renew();
   };
 
+  useEffect(() => {
+    if (problem) alert.current?.focus({ preventScroll: true });
+  }, [problem]);
+
   return createPortal(
     <div
       className="mb-subscribe-backdrop"
@@ -357,6 +382,9 @@ export function SubscribeDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
+        ref={dialog}
+        onKeyDown={keepFocusInside}
         style={{ fontFamily: font }}
       >
         <button
@@ -403,15 +431,18 @@ export function SubscribeDialog({
                 onChange={(value) => {
                   setValues((before) => ({
                     ...before,
-                    [field]: field === 'document' ? documentDigits(value) : value,
+                    [field]:
+                      field === 'document'
+                        ? documentDigits(value).slice(0, DOCUMENT_LENGTH)
+                        : value,
                   }));
                 }}
               />
             ))}
             <Consent lang={lang} privacyUrl={offer.privacyUrl} />
-            <CheckArea lang={lang} slot={slot} phase={phase} sending={sending} onRetry={renew} />
+            <CheckArea lang={lang} slot={slot} phase={phase} sending={sending} onRetry={retry} />
             {problem ? (
-              <p className="mb-subscribe-problem" role="alert">
+              <p className="mb-subscribe-problem" role="alert" tabIndex={-1} ref={alert}>
                 {t(lang, problem)}
               </p>
             ) : null}

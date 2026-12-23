@@ -37,7 +37,7 @@ interface OverlayHostProps {
 
 const FIRST_FOCUS = '[role="dialog"][tabindex="-1"]';
 
-const FOCUSABLE = [
+export const FOCUSABLE = [
   'button:not([disabled])',
   'a[href]',
   'input:not([disabled])',
@@ -51,6 +51,7 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
   const [earlier] = useState(() => new Map<string, boolean>());
   const host = useRef<HTMLDivElement>(null);
+  const [covered, setCovered] = useState(false);
   const before = (key: string) => {
     const known = earlier.get(key);
     if (known !== undefined) return known;
@@ -67,7 +68,7 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
   const armRef = useRef(arm);
   const waiting =
     !preview && arm !== undefined && currentKey !== undefined && !shown.has(currentKey);
-  const visible = current !== undefined && !waiting;
+  const visible = current !== undefined && !waiting && (preview || !covered);
   const onShow = visible && current.oncePerVisitor === true;
   const isDialog = visible && current.dialog && !preview;
 
@@ -82,6 +83,20 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
   });
 
   useEffect(() => {
+    const site = host.current?.closest('.mb-site');
+    if (!site) return undefined;
+    const sync = () => {
+      setCovered(site.hasAttribute('inert'));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(site, { attributes: true, attributeFilter: ['inert'] });
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!waiting) return undefined;
     return armRef.current?.(() => {
       setShown((after) => (after.has(currentKey) ? after : new Set(after).add(currentKey)));
@@ -89,7 +104,8 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
   }, [waiting, currentKey]);
 
   useEffect(() => {
-    if (!preview && onShow && currentKey !== undefined) remember(currentKey);
+    const covering = host.current?.closest('.mb-site')?.hasAttribute('inert') === true;
+    if (!preview && onShow && !covering && currentKey !== undefined) remember(currentKey);
   }, [preview, onShow, currentKey]);
 
   useEffect(() => {
@@ -105,7 +121,7 @@ export function OverlayHost({ entries, preview }: Readonly<OverlayHostProps>) {
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      if (opener instanceof HTMLElement && opener.isConnected)
+      if (opener instanceof HTMLElement && opener.isConnected && opener.closest('[inert]') === null)
         opener.focus({ preventScroll: true });
     };
   }, [isDialog, currentKey, close]);

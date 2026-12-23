@@ -32,8 +32,10 @@ export const subscribe = defineCatalog({
       'subscribe.duplicate': 'Já existe uma assinatura ativa com este e-mail.',
       'subscribe.rejected': 'O Asaas recusou os dados. Confira o CPF ou CNPJ e tente de novo.',
       'asaas.unavailable': 'O Asaas não respondeu agora. Tente de novo em instantes.',
-      network: 'Sem conexão. Confira a internet e tente de novo.',
-      unexpected: 'Algo deu errado. Tente de novo.',
+      network: 'Não foi possível falar com o serviço. Tente de novo em instantes.',
+      timeout:
+        'O serviço demorou demais para responder. A assinatura pode ter sido criada: confira seu e-mail antes de tentar de novo.',
+      'error.unexpected': 'Algo deu errado. Tente de novo.',
       doneTitle: 'Assinatura criada',
       donePending: 'A cobrança foi enviada para {email}. Confira a caixa de entrada e o spam.',
       doneTrial:
@@ -68,8 +70,10 @@ export const subscribe = defineCatalog({
       'subscribe.duplicate': 'There is already an active subscription with this e-mail.',
       'subscribe.rejected': 'Asaas refused the details. Check the CPF or CNPJ and try again.',
       'asaas.unavailable': 'Asaas did not answer right now. Try again in a moment.',
-      network: 'No connection. Check your internet and try again.',
-      unexpected: 'Something went wrong. Try again.',
+      network: 'Could not reach the service. Try again in a moment.',
+      timeout:
+        'The service took too long to answer. The subscription may have been created: check your e-mail before trying again.',
+      'error.unexpected': 'Something went wrong. Try again.',
       doneTitle: 'Subscription created',
       donePending: 'The charge was sent to {email}. Check your inbox and spam folder.',
       doneTrial:
@@ -104,8 +108,10 @@ export const subscribe = defineCatalog({
       'subscribe.duplicate': 'Ya existe una suscripción activa con este correo.',
       'subscribe.rejected': 'Asaas rechazó los datos. Revisa el CPF o CNPJ e inténtalo de nuevo.',
       'asaas.unavailable': 'Asaas no respondió ahora. Inténtalo de nuevo en un momento.',
-      network: 'Sin conexión. Revisa tu internet e inténtalo de nuevo.',
-      unexpected: 'Algo salió mal. Inténtalo de nuevo.',
+      network: 'No se pudo contactar con el servicio. Inténtalo de nuevo en un momento.',
+      timeout:
+        'El servicio tardó demasiado en responder. Puede que la suscripción se haya creado: revisa tu correo antes de intentarlo de nuevo.',
+      'error.unexpected': 'Algo ha fallado. Inténtalo de nuevo.',
       doneTitle: 'Suscripción creada',
       donePending: 'El cobro se envió a {email}. Revisa tu bandeja de entrada y el spam.',
       doneTrial:
@@ -140,8 +146,10 @@ export const subscribe = defineCatalog({
       'subscribe.duplicate': 'Un abonnement actif existe déjà avec cet e-mail.',
       'subscribe.rejected': 'Asaas a refusé les données. Vérifiez le CPF ou le CNPJ et réessayez.',
       'asaas.unavailable': 'Asaas n’a pas répondu à l’instant. Réessayez dans un moment.',
-      network: 'Pas de connexion. Vérifiez votre internet et réessayez.',
-      unexpected: "Une erreur s'est produite. Réessayez.",
+      network: 'Impossible de joindre le service. Réessayez dans un instant.',
+      timeout:
+        "Le service a mis trop de temps à répondre. L'abonnement a peut-être été créé : vérifiez votre e-mail avant de réessayer.",
+      'error.unexpected': "Une erreur s'est produite. Réessayez.",
       doneTitle: 'Abonnement créé',
       donePending:
         'La facture a été envoyée à {email}. Vérifiez votre boîte de réception et vos spams.',
@@ -179,8 +187,10 @@ export const subscribe = defineCatalog({
       'subscribe.rejected':
         'Asaas hat die Angaben abgelehnt. Prüfe CPF oder CNPJ und versuche es erneut.',
       'asaas.unavailable': 'Asaas hat gerade nicht geantwortet. Versuche es gleich noch einmal.',
-      network: 'Keine Verbindung. Prüfen Sie Ihr Internet und versuchen Sie es erneut.',
-      unexpected: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
+      network: 'Der Dienst ist nicht erreichbar. Versuchen Sie es gleich noch einmal.',
+      timeout:
+        'Der Dienst hat zu lange nicht geantwortet. Das Abonnement wurde möglicherweise angelegt: Prüfen Sie Ihre E-Mails, bevor Sie es erneut versuchen.',
+      'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
       doneTitle: 'Abonnement erstellt',
       donePending:
         'Die Rechnung wurde an {email} gesendet. Prüfen Sie Ihren Posteingang und den Spam-Ordner.',
@@ -216,8 +226,10 @@ export const subscribe = defineCatalog({
       'subscribe.duplicate': 'Esiste già un abbonamento attivo con questa e-mail.',
       'subscribe.rejected': 'Asaas ha rifiutato i dati. Controlla il CPF o il CNPJ e riprova.',
       'asaas.unavailable': 'Asaas non ha risposto ora. Riprova tra poco.',
-      network: 'Nessuna connessione. Controlla internet e riprova.',
-      unexpected: 'Qualcosa è andato storto. Riprova.',
+      network: 'Impossibile raggiungere il servizio. Riprova tra un momento.',
+      timeout:
+        "Il servizio ha impiegato troppo a rispondere. L'abbonamento potrebbe essere stato creato: controlla la tua e-mail prima di riprovare.",
+      'error.unexpected': 'Qualcosa è andato storto. Riprova.',
       doneTitle: 'Abbonamento creato',
       donePending: "L'addebito è stato inviato a {email}. Controlla la posta in arrivo e lo spam.",
       doneTrial:
@@ -253,8 +265,10 @@ export const subscribe = defineCatalog({
       'subscribe.rejected':
         'Asaas weigerde de gegevens. Controleer het CPF of CNPJ en probeer het opnieuw.',
       'asaas.unavailable': 'Asaas antwoordde nu niet. Probeer het zo opnieuw.',
-      network: 'Geen verbinding. Controleer je internet en probeer het opnieuw.',
-      unexpected: 'Er ging iets mis. Probeer het opnieuw.',
+      network: 'De dienst is niet bereikbaar. Probeer het zo meteen opnieuw.',
+      timeout:
+        'De dienst deed er te lang over om te antwoorden. Het abonnement is mogelijk aangemaakt: controleer je e-mail voordat je het opnieuw probeert.',
+      'error.unexpected': 'Er ging iets mis. Probeer het opnieuw.',
       doneTitle: 'Abonnement aangemaakt',
       donePending: 'De afschrijving is naar {email} gestuurd. Kijk in je inbox en je spammap.',
       doneTrial:
@@ -289,8 +303,10 @@ export const subscribe = defineCatalog({
       'subscribe.duplicate': 'Istnieje już aktywna subskrypcja z tym adresem e-mail.',
       'subscribe.rejected': 'Asaas odrzucił dane. Sprawdź CPF lub CNPJ i spróbuj ponownie.',
       'asaas.unavailable': 'Asaas nie odpowiedział w tej chwili. Spróbuj ponownie za moment.',
-      network: 'Brak połączenia. Sprawdź internet i spróbuj ponownie.',
-      unexpected: 'Coś poszło nie tak. Spróbuj ponownie.',
+      network: 'Nie udało się połączyć z usługą. Spróbuj ponownie za chwilę.',
+      timeout:
+        'Usługa odpowiadała zbyt długo. Subskrypcja mogła zostać utworzona: sprawdź e-mail, zanim spróbujesz ponownie.',
+      'error.unexpected': 'Coś poszło nie tak. Spróbuj ponownie.',
       doneTitle: 'Subskrypcja utworzona',
       donePending: 'Opłata została wysłana na adres {email}. Sprawdź skrzynkę odbiorczą i spam.',
       doneTrial:
@@ -326,8 +342,10 @@ export const subscribe = defineCatalog({
       'subscribe.rejected':
         'Asaas bilgileri reddetti. CPF veya CNPJ numarasını kontrol edip tekrar dene.',
       'asaas.unavailable': 'Asaas şu anda yanıt vermedi. Birazdan tekrar dene.',
-      network: 'Bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.',
-      unexpected: 'Bir şeyler ters gitti. Tekrar deneyin.',
+      network: 'Hizmete ulaşılamadı. Biraz sonra tekrar deneyin.',
+      timeout:
+        'Hizmet yanıt vermekte çok gecikti. Abonelik oluşturulmuş olabilir: tekrar denemeden önce e-postanızı kontrol edin.',
+      'error.unexpected': 'Bir sorun oluştu. Tekrar deneyin.',
       doneTitle: 'Abonelik oluşturuldu',
       donePending:
         'Ödeme {email} adresine gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.',
@@ -365,8 +383,10 @@ export const subscribe = defineCatalog({
         'Asaasが情報を受け付けませんでした。CPFまたはCNPJを確認して、もう一度お試しください。',
       'asaas.unavailable':
         'Asaasがいま応答しませんでした。しばらくしてからもう一度お試しください。',
-      network: '接続できません。インターネットを確認して、もう一度お試しください。',
-      unexpected: '問題が発生しました。もう一度お試しください。',
+      network: 'サービスに接続できませんでした。しばらくしてからもう一度お試しください。',
+      timeout:
+        'サービスの応答に時間がかかりすぎました。契約が作成されている可能性があります。もう一度試す前にメールを確認してください。',
+      'error.unexpected': '問題が発生しました。もう一度お試しください。',
       doneTitle: '契約を作成しました',
       donePending: '請求を {email} に送信しました。受信トレイと迷惑メールを確認してください。',
       doneTrial:
@@ -402,8 +422,10 @@ export const subscribe = defineCatalog({
       'subscribe.rejected':
         'Asaas가 정보를 거부했습니다. CPF 또는 CNPJ를 확인하고 다시 시도하세요.',
       'asaas.unavailable': 'Asaas가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요.',
-      network: '연결되지 않았습니다. 인터넷을 확인한 뒤 다시 시도하세요.',
-      unexpected: '문제가 발생했습니다. 다시 시도하세요.',
+      network: '서비스에 연결하지 못했습니다. 잠시 후 다시 시도하세요.',
+      timeout:
+        '서비스 응답이 너무 오래 걸렸습니다. 구독이 이미 만들어졌을 수 있으니 다시 시도하기 전에 이메일을 확인하세요.',
+      'error.unexpected': '문제가 발생했습니다. 다시 시도하세요.',
       doneTitle: '구독이 만들어졌습니다',
       donePending: '청구서를 {email}(으)로 보냈습니다. 받은편지함과 스팸함을 확인하세요.',
       doneTrial: '무료 체험이 시작되었습니다. 첫 청구서는 체험이 끝날 때 {email}(으)로 발송됩니다.',
@@ -437,8 +459,9 @@ export const subscribe = defineCatalog({
       'subscribe.duplicate': '此邮箱已有一个有效订阅。',
       'subscribe.rejected': 'Asaas 拒绝了这些信息。请检查 CPF 或 CNPJ 后重试。',
       'asaas.unavailable': 'Asaas 暂时没有响应。请稍后再试。',
-      network: '没有网络连接。请检查网络后重试。',
-      unexpected: '出了点问题。请重试。',
+      network: '无法连接到服务。请稍后重试。',
+      timeout: '服务响应时间过长。订阅可能已经创建：请先查看你的电子邮箱，再重试。',
+      'error.unexpected': '出了点问题，请重试。',
       doneTitle: '订阅已创建',
       donePending: '账单已发送到 {email}。请查看收件箱和垃圾邮件。',
       doneTrial: '你的免费试用已开始。试用结束时，第一笔账单将发送到 {email}。',
