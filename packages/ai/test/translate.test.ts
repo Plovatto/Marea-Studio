@@ -174,7 +174,7 @@ describe('translating languages', () => {
       batches.map((batch, index) => batchRequestId('publishrequest0001', language, index, batch)),
     );
     expect(charges.map((charge) => charge.requestId).sort((a, b) => a.localeCompare(b))).toEqual(
-      expected.sort((a, b) => a.localeCompare(b)),
+      expected.toSorted((a, b) => a.localeCompare(b)),
     );
     expect(new Set(expected).size).toBe(4);
     expect(totalOf(charges)).toBe(2 * translationCredits(10_000));
@@ -237,11 +237,10 @@ describe('translating languages', () => {
   });
 
   it('counts every model attempt of the fallback chain against the calls', async () => {
-    const call: ModelCaller = () => Promise.resolve(fail('unavailable'));
     const calls: number[] = [];
-    const counting: ModelCaller = (model, request, signal) => {
+    const counting: ModelCaller = () => {
       calls.push(1);
-      return call(model, request, signal);
+      return Promise.resolve(fail('unavailable'));
     };
 
     const [result] = await translateLanguages([{ language: 'en', fields: [field('a', 'Oi')] }], {

@@ -1,3 +1,4 @@
+import { LANGUAGES } from './enums.ts';
 import { LIMITS } from './limits.ts';
 import { estimatedEntryBytes, fitsLimits, jsonBytes, translationBytes } from './size.ts';
 import type { Site } from './site.ts';
@@ -23,9 +24,11 @@ export const withTranslations = (site: Site, translations: Translations | undefi
 };
 
 const withLanguage = (translations: Translations, language: Language, entries: Entries) => {
-  const next: Translations = { ...translations };
-  if (Object.keys(entries).length > 0) next[language] = entries;
-  else delete next[language];
+  const next: Translations = {};
+  for (const key of LANGUAGES) {
+    const value = key === language ? entries : translations[key];
+    if (value !== undefined && Object.keys(value).length > 0) next[key] = value;
+  }
   return next;
 };
 

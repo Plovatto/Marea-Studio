@@ -66,22 +66,13 @@ export const misplacedTranslations = (site: Translated): (string | number)[][] =
   return [...mainPaths, ...strayPaths];
 };
 
-const LANGUAGE_STATES = ['public', 'offline', 'pending'] as const;
+export type LanguageState = 'public' | 'offline' | 'pending';
 
-export type LanguageState = (typeof LANGUAGE_STATES)[number];
+export interface LanguageStatus {
+  state: LanguageState;
+  reason?: string | undefined;
+  done: number;
+  total: number;
+}
 
-const languageStatus = z.strictObject({
-  state: z.enum(LANGUAGE_STATES),
-  reason: z
-    .string()
-    .regex(/^[a-z_]+\.[a-z_]+$/)
-    .optional(),
-  done: z.int().min(0),
-  total: z.int().min(0),
-});
-
-export type LanguageStatus = z.infer<typeof languageStatus>;
-
-const languageStatuses = z.partialRecord(z.enum(LANGUAGES), languageStatus);
-
-export type LanguageStatuses = z.infer<typeof languageStatuses>;
+export type LanguageStatuses = Partial<Record<(typeof LANGUAGES)[number], LanguageStatus>>;

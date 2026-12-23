@@ -131,6 +131,45 @@ const plannedCredits = (batches: readonly (readonly SourceField[])[]) => {
   });
 };
 
+interface BatchOutcome {
+  entries: Entries;
+  error?: TranslateError | undefined;
+  stop: boolean;
+}
+
+const halt = (error: TranslateError): BatchOutcome => ({ entries: {}, error, stop: true });
+
+interface BatchRun {
+  job: LanguageJob;
+  options: TranslateOptions;
+  budget: CallBudget;
+  call: ModelCaller;
+  batch: readonly SourceField[];
+  index: number;
+  credits: number;
+}
+
+async function translateBatch(run: BatchRun): Promise<BatchOutcome> {
+  const { job, options, budget, batch, credits } = run;
+  if (budget.used >= budget.max) return halt('translation.batch_limit');
+  if (!options.credits.afford(credits)) return halt('ai.quota_reached');
+  const answer = await runChain(
+    { kind: 'translate', call: run.call, store: options.store, signal: options.signal },
+    requestFor(batch, job.language, options),
+  );
+  if (!answer.ok) return halt(budget.used >= budget.max ? 'translation.batch_limit' : answer.error);
+  const verdict = acceptAnswer(batch, textOf(answer.parts), options.terms);
+  if (verdict === undefined || Object.keys(verdict.accepted).length === 0) {
+    return { entries: {}, error: 'translation.output_invalid', stop: false };
+  }
+  const requestId = batchRequestId(options.requestId, job.language, run.index, batch);
+  if (credits > 0 && !(await options.credits.charge(requestId, credits))) {
+    return halt('ai.quota_reached');
+  }
+  const error = verdict.rejected.length > 0 ? 'translation.output_invalid' : undefined;
+  return { entries: verdict.accepted, error, stop: false };
+}
+
 async function translateLanguage(
   job: LanguageJob,
   options: TranslateOptions,
@@ -144,34 +183,10 @@ async function translateLanguage(
   try {
     for (const [index, batch] of batches.entries()) {
       const credits = planned[index] ?? 0;
-      if (budget.used >= budget.max) {
-        error = 'translation.batch_limit';
-        break;
-      }
-      if (!options.credits.afford(credits)) {
-        error = 'ai.quota_reached';
-        break;
-      }
-      const answer = await runChain(
-        { kind: 'translate', call, store: options.store, signal: options.signal },
-        requestFor(batch, job.language, options),
-      );
-      if (!answer.ok) {
-        error = budget.used >= budget.max ? 'translation.batch_limit' : answer.error;
-        break;
-      }
-      const verdict = acceptAnswer(batch, textOf(answer.parts), options.terms);
-      if (verdict === undefined || Object.keys(verdict.accepted).length === 0) {
-        error = 'translation.output_invalid';
-        continue;
-      }
-      const requestId = batchRequestId(options.requestId, job.language, index, batch);
-      if (credits > 0 && !(await options.credits.charge(requestId, credits))) {
-        error = 'ai.quota_reached';
-        break;
-      }
-      Object.assign(accepted, verdict.accepted);
-      if (verdict.rejected.length > 0) error = 'translation.output_invalid';
+      const outcome = await translateBatch({ job, options, budget, call, batch, index, credits });
+      Object.assign(accepted, outcome.entries);
+      if (outcome.error) error = outcome.error;
+      if (outcome.stop) break;
     }
   } catch {
     error = 'error.unexpected';

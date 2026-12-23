@@ -509,22 +509,6 @@ describe('publish-time translation', () => {
   });
 });
 
-describe('shared key out of quota', () => {
-  it('keeps the general message and publishes the original', async () => {
-    const { cookie, id } = await prepare();
-    outside.gemini = 'spent';
-
-    const response = await publishing(id, cookie, 2);
-
-    expect(response.status).toBe(200);
-    expect((await publishedBody(response)).languages?.fr).toMatchObject({
-      state: 'pending',
-      reason: 'ai.exhausted',
-    });
-    expect(await creditsUsed()).toBe(0);
-  });
-});
-
 describe('translation size cap', () => {
   const entries = (count: number, length: number) =>
     Object.fromEntries(
@@ -578,7 +562,7 @@ describe('translation size cap', () => {
 
     const body = await publishedBody(await publishing(id, cookie, 2));
 
-    expect(body.languages?.fr?.state).toBe('public');
+    expect(body.languages?.fr).toMatchObject({ state: 'public', done: fields.length });
     expect(body.languages?.de).toMatchObject({
       state: 'pending',
       reason: 'draft.too_large',
@@ -588,5 +572,21 @@ describe('translation size cap', () => {
     const stored = (await draftOf(id)).site.translations;
     expect(Object.keys(stored ?? {})).toEqual(['fr']);
     expect(await creditsUsed()).toBe(translationCredits(charsOf(fields)));
+  });
+});
+
+describe('shared key out of quota', () => {
+  it('keeps the general message and publishes the original', async () => {
+    const { cookie, id } = await prepare();
+    outside.gemini = 'spent';
+
+    const response = await publishing(id, cookie, 2);
+
+    expect(response.status).toBe(200);
+    expect((await publishedBody(response)).languages?.fr).toMatchObject({
+      state: 'pending',
+      reason: 'ai.exhausted',
+    });
+    expect(await creditsUsed()).toBe(0);
   });
 });
