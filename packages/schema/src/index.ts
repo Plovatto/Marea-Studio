@@ -22,6 +22,7 @@ export {
   CHARGE_MOVES,
   CHARGE_STATUSES,
   HOSTED_APP_IDS,
+  isHostedApp,
   isSiteWideApp,
   planFitsApp,
   plansConfig as plansConfigSchema,
@@ -80,6 +81,13 @@ export {
   type LocationConfig,
 } from './location.ts';
 export {
+  COOKIE_NOTICE_POSITIONS,
+  cookieNoticeConfig as cookieNoticeConfigSchema,
+  isPrivacyUrl,
+  type CookieNoticeConfig,
+} from './cookie-notice.ts';
+export {
+  cleanTypedPhone,
   phoneDigits,
   WHATSAPP_POSITIONS,
   whatsappConfig as whatsappConfigSchema,

@@ -12,6 +12,7 @@ import { FormFields } from './form-fields.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { InspectorHeader } from './inspector-header.tsx';
 import { InspectorTabs } from './inspector-tabs.tsx';
+import { LocationHint } from './location-hint.tsx';
 import {
   addItem,
   moveItem,
@@ -49,6 +50,7 @@ interface InspectorProps {
   catalog: OwnCatalog;
   onDone: () => void;
   onClose: () => void;
+  onOpenLocation: (() => void) | undefined;
   announce: (message: string) => void;
   flash: (message: string) => void;
   upload: UploadImage;
@@ -77,6 +79,7 @@ export function Inspector({
   catalog,
   onDone,
   onClose,
+  onOpenLocation,
   announce,
   flash,
   upload,
@@ -233,6 +236,7 @@ export function Inspector({
               {...placing}
             />
           ) : null}
+          {onOpenLocation ? <LocationHint locale={locale} onOpen={onOpenLocation} /> : null}
           {fields(section.content, form.content)}
           <BlockFields
             locale={locale}

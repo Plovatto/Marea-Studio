@@ -19,7 +19,7 @@ describe('Apps tab', () => {
     await user.click(screen.getByRole('tab', { name: 'Apps' }));
 
     expect(screen.getByText('Planos e assinaturas')).toBeTruthy();
-    expect(screen.getAllByText('Desligado')).toHaveLength(4);
+    expect(screen.getAllByText('Desligado')).toHaveLength(5);
 
     await user.click(screen.getByRole('button', { name: 'Abrir: Planos e assinaturas' }));
 
@@ -77,7 +77,7 @@ describe('Apps tab', () => {
 
     expect(screen.getByText('Plans and subscriptions')).toBeTruthy();
     expect(screen.getByText('Site translation')).toBeTruthy();
-    expect(screen.getAllByText('Off')).toHaveLength(4);
+    expect(screen.getAllByText('Off')).toHaveLength(5);
   });
 
   it('warns while a plan has no monthly price and stays quiet without the app', async () => {

@@ -4,6 +4,8 @@ export const location = defineCatalog({
   locales: ['pt-BR', 'en', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'ko', 'zh-Hans'],
   messages: {
     'pt-BR': {
+      hint: 'Esta seção de mapa mostra só o título. O endereço e o horário vêm do app Endereço e horário e aparecem na seção que o app usa.',
+      hintOpen: 'Abrir o app Endereço e horário',
       name: 'Endereço e horário',
       summary:
         'Mostre onde você fica, o horário de atendimento e o telefone, com um botão para abrir o trajeto no Google Maps.',
@@ -27,6 +29,8 @@ export const location = defineCatalog({
       noAddress: 'Sem o endereço, o botão "Como chegar" não aparece.',
     },
     en: {
+      hint: 'This map section shows only its title. The address and hours come from the Address and hours app and appear in the section the app uses.',
+      hintOpen: 'Open the Address and hours app',
       name: 'Address and hours',
       summary:
         'Show where you are, your opening hours and your phone, with a button that opens directions in Google Maps.',
@@ -51,6 +55,8 @@ export const location = defineCatalog({
       noAddress: 'Without the address, the "Get directions" button does not show.',
     },
     es: {
+      hint: 'Esta sección de mapa muestra solo el título. La dirección y el horario vienen de la app Dirección y horario y aparecen en la sección que usa la app.',
+      hintOpen: 'Abrir la app Dirección y horario',
       name: 'Dirección y horario',
       summary:
         'Muestra dónde estás, tu horario de atención y tu teléfono, con un botón que abre la ruta en Google Maps.',
@@ -74,6 +80,8 @@ export const location = defineCatalog({
       noAddress: 'Sin la dirección, el botón "Cómo llegar" no aparece.',
     },
     fr: {
+      hint: 'Cette section de carte n’affiche que son titre. L’adresse et les horaires viennent de l’app Adresse et horaires et apparaissent dans la section qu’elle utilise.',
+      hintOpen: 'Ouvrir l’app Adresse et horaires',
       name: 'Adresse et horaires',
       summary:
         'Montrez où vous êtes, vos horaires et votre téléphone, avec un bouton qui ouvre l’itinéraire dans Google Maps.',
@@ -98,6 +106,8 @@ export const location = defineCatalog({
       noAddress: 'Sans l’adresse, le bouton « Itinéraire » n’apparaît pas.',
     },
     de: {
+      hint: 'Dieser Karten-Abschnitt zeigt nur seinen Titel. Adresse und Öffnungszeiten kommen aus der App Adresse und Öffnungszeiten und erscheinen im Abschnitt, den die App nutzt.',
+      hintOpen: 'App Adresse und Öffnungszeiten öffnen',
       name: 'Adresse und Öffnungszeiten',
       summary:
         'Zeigen Sie, wo Sie sind, Ihre Öffnungszeiten und Ihre Telefonnummer, mit einem Button, der die Route in Google Maps öffnet.',
@@ -122,6 +132,8 @@ export const location = defineCatalog({
       noAddress: 'Ohne die Adresse erscheint der Button „Route anzeigen“ nicht.',
     },
     it: {
+      hint: 'Questa sezione mappa mostra solo il titolo. Indirizzo e orari arrivano dall’app Indirizzo e orari e compaiono nella sezione che l’app usa.',
+      hintOpen: 'Apri l’app Indirizzo e orari',
       name: 'Indirizzo e orari',
       summary:
         'Mostra dove sei, i tuoi orari e il telefono, con un pulsante che apre le indicazioni su Google Maps.',
@@ -145,6 +157,8 @@ export const location = defineCatalog({
       noAddress: 'Senza l’indirizzo, il pulsante “Indicazioni stradali” non compare.',
     },
     nl: {
+      hint: 'Deze kaartsectie toont alleen de titel. Het adres en de openingstijden komen uit de app Adres en openingstijden en verschijnen in de sectie die de app gebruikt.',
+      hintOpen: 'App Adres en openingstijden openen',
       name: 'Adres en openingstijden',
       summary:
         'Laat zien waar je zit, je openingstijden en je telefoonnummer, met een knop die de route in Google Maps opent.',
@@ -169,6 +183,8 @@ export const location = defineCatalog({
       noAddress: 'Zonder het adres verschijnt de knop “Route” niet.',
     },
     pl: {
+      hint: 'Ta sekcja mapy pokazuje tylko tytuł. Adres i godziny pochodzą z aplikacji Adres i godziny i pojawiają się w sekcji, której aplikacja używa.',
+      hintOpen: 'Otwórz aplikację Adres i godziny',
       name: 'Adres i godziny',
       summary:
         'Pokaż, gdzie jesteś, godziny otwarcia i telefon, z przyciskiem otwierającym trasę w Mapach Google.',
@@ -192,6 +208,8 @@ export const location = defineCatalog({
       noAddress: 'Bez adresu przycisk „Wyznacz trasę” się nie pojawia.',
     },
     tr: {
+      hint: 'Bu harita bölümü yalnızca başlığını gösterir. Adres ve saatler Adres ve saatler uygulamasından gelir ve uygulamanın kullandığı bölümde görünür.',
+      hintOpen: 'Adres ve saatler uygulamasını aç',
       name: 'Adres ve saatler',
       summary:
         'Nerede olduğunuzu, çalışma saatlerinizi ve telefonunuzu, Google Haritalar’da yol tarifini açan bir düğmeyle gösterin.',
@@ -215,6 +233,8 @@ export const location = defineCatalog({
       noAddress: 'Adres olmadan “Yol tarifi al” düğmesi görünmez.',
     },
     ja: {
+      hint: 'この地図セクションにはタイトルだけが表示されます。住所と営業時間は「住所と営業時間」アプリから取得され、アプリが使うセクションに表示されます。',
+      hintOpen: '「住所と営業時間」アプリを開く',
       name: '住所と営業時間',
       summary: '所在地、営業時間、電話番号を表示し、Google マップで道順を開くボタンを付けます。',
       step1: 'アプリをオンにします。ページの住所セクションを使います。',
@@ -235,6 +255,8 @@ export const location = defineCatalog({
       noAddress: '住所がないと、「道順を見る」ボタンは表示されません。',
     },
     ko: {
+      hint: '이 지도 섹션에는 제목만 표시됩니다. 주소와 영업시간은 “주소와 영업시간” 앱에서 가져오며 앱이 사용하는 섹션에 나타납니다.',
+      hintOpen: '“주소와 영업시간” 앱 열기',
       name: '주소와 영업시간',
       summary:
         '위치, 영업시간, 전화번호를 보여 주고 Google 지도에서 길찾기를 여는 버튼을 제공합니다.',
@@ -256,6 +278,8 @@ export const location = defineCatalog({
       noAddress: '주소가 없으면 “길찾기” 버튼이 표시되지 않습니다.',
     },
     'zh-Hans': {
+      hint: '此地图版块只显示标题。地址和营业时间来自“地址和营业时间”应用，并显示在该应用所用的版块中。',
+      hintOpen: '打开“地址和营业时间”应用',
       name: '地址和营业时间',
       summary: '展示您的位置、营业时间和电话，并提供在谷歌地图中打开路线的按钮。',
       step1: '打开应用：它会使用页面中的地址区块。',

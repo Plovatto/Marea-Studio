@@ -1,10 +1,21 @@
+import { jsonBytes, LIMITS } from '@marea/schema';
 import example from '../../../packages/schema/examples/basic-site.json';
 
+const FAQ_COUNT = 9;
+const ANSWER_COUNT = 20;
+const HEADROOM_BYTES = 1024;
+
 export function largeSite() {
-  const answers = Array.from({ length: 20 }, (_, index) => ({
+  const room = LIMITS.siteBytes - HEADROOM_BYTES - jsonBytes(withAnswers(0));
+  const fit = Math.floor(room / (FAQ_COUNT * ANSWER_COUNT));
+  return withAnswers(Math.min(LIMITS.answer, fit));
+}
+
+function withAnswers(answerLength: number) {
+  const answers = Array.from({ length: ANSWER_COUNT }, (_, index) => ({
     id: `question${String(index).padStart(4, '0')}`,
     question: 'q'.repeat(160),
-    answer: 'a'.repeat(990),
+    answer: 'a'.repeat(answerLength),
   }));
   const faq = example.sections.find((section) => section.type === 'faq');
   const free = (section: number) =>
@@ -37,7 +48,7 @@ export function largeSite() {
       ...example.sections.map((section, index) =>
         index < 5 ? { ...section, free: free(index) } : section,
       ),
-      ...Array.from({ length: 9 }, (_, index) => ({
+      ...Array.from({ length: FAQ_COUNT }, (_, index) => ({
         ...faq,
         id: `largefaq${String(index).padStart(4, '0')}`,
         items: answers,

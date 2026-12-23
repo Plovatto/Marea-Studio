@@ -2,10 +2,16 @@ import { siteSchema, type Site } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import example from '../../schema/examples/basic-site.json';
 import { renderSite } from '../src/index.ts';
+import styles from '../src/styles.css?raw';
 
 type Section = Site['sections'][number];
 
 export const site = siteSchema.parse(example);
+
+export const rule = (selector: string) => {
+  const start = styles.indexOf(`${selector} {`);
+  return start === -1 ? '' : styles.slice(start, styles.indexOf('\n}\n', start));
+};
 
 function find<T extends Section['type']>(type: T) {
   const found = site.sections.find((entry) => entry.type === type);

@@ -1,14 +1,13 @@
 import { z } from 'zod';
 import { id, line, paragraph } from './fields.ts';
 import { LIMITS } from './limits.ts';
+import { phoneDigits } from './whatsapp.ts';
 
 const PHONE_TEXT = /^\+?[\d(][\d ().-]*\d$/u;
 
-const digitsOf = (text: string) => text.replaceAll(/\D/gu, '');
-
 const isPhone = (value: string) => {
   if (value === '') return true;
-  const count = digitsOf(value).length;
+  const count = phoneDigits(value).length;
   return (
     PHONE_TEXT.test(value) && count >= LIMITS.locationPhoneMin && count <= LIMITS.locationPhoneMax
   );
@@ -27,10 +26,11 @@ export type LocationConfig = z.infer<typeof locationConfig>;
 
 export function directionsLink(address: string): string | undefined {
   if (address === '') return undefined;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  const link = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  return link.length > LIMITS.directionsUrl ? undefined : link;
 }
 
 export function phoneLink(phone: string): string | undefined {
   if (phone === '' || !isPhone(phone)) return undefined;
-  return `tel:${phone.startsWith('+') ? '+' : ''}${digitsOf(phone)}`;
+  return `tel:${phone.startsWith('+') ? '+' : ''}${phoneDigits(phone)}`;
 }

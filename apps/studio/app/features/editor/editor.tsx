@@ -15,7 +15,15 @@ import {
   translateError,
   type Locale,
 } from '@marea/i18n';
-import { isSiteWideApp, roomForMare, type AnimationPart, type Site } from '@marea/schema';
+import {
+  APP_SECTION_TYPES,
+  isHostedApp,
+  isSiteWideApp,
+  roomForMare,
+  type AnimationPart,
+  type AppId,
+  type Site,
+} from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -103,6 +111,11 @@ interface SectionView {
   part?: AnimationPart | undefined;
 }
 
+const hostsLocation = (site: Site, sectionId: string) => {
+  const entry = site.apps.location;
+  return entry?.enabled === true && entry.config.sectionId === sectionId;
+};
+
 const keptTab = (current: SectionView, tab: string) =>
   current.tab === 'animation' ? 'animation' : tab;
 
@@ -167,6 +180,7 @@ export function Editor(props: Readonly<EditorProps>) {
   const translating = useTranslation({ store, site, change, adopt });
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
+  const [openApp, setOpenApp] = useState<AppId | null>(null);
   const ai = useAssistant({
     store,
     locale,
@@ -298,6 +312,12 @@ export function Editor(props: Readonly<EditorProps>) {
     },
   });
 
+  const openLocation = () => {
+    setTab('apps');
+    setOpenApp('location');
+    panel.setOpen(true);
+  };
+
   const onZoom = useCallback((value: number) => {
     setZoom(value);
   }, []);
@@ -359,6 +379,9 @@ export function Editor(props: Readonly<EditorProps>) {
           onClose={() => {
             select(null);
           }}
+          onOpenLocation={
+            selected.type === 'map' && !hostsLocation(site, selected.id) ? openLocation : undefined
+          }
           announce={setAnnouncement}
           flash={toast.flash}
           upload={upload}
@@ -479,7 +502,10 @@ export function Editor(props: Readonly<EditorProps>) {
             label={t(locale, 'panels')}
             closeLabel={t(locale, 'closePanel')}
             selected={tab}
-            onSelect={setTab}
+            onSelect={(id) => {
+              setOpenApp(null);
+              setTab(id);
+            }}
             open={panel.open}
             onOpenChange={panel.setOpen}
             style={sizes.left}
@@ -539,12 +565,14 @@ export function Editor(props: Readonly<EditorProps>) {
                 icon: APPS_ICON,
                 content: (
                   <AppsPanel
+                    open={openApp}
+                    onOpenChange={setOpenApp}
                     locale={locale}
                     site={site}
                     siteId={siteId}
                     onEnable={(app) => {
                       const section = createSection(
-                        app === 'location' ? 'map' : 'pricing',
+                        APP_SECTION_TYPES[isHostedApp(app) ? app : 'plans'],
                         newSectionId(),
                         site.i18n.main,
                       );
@@ -563,8 +591,8 @@ export function Editor(props: Readonly<EditorProps>) {
                     onLocationChange={(settings, editing) => {
                       change((current) => setLocationConfig(current, settings), editing);
                     }}
-                    onSiteWideChange={(config, editing) => {
-                      change((current) => setSiteWideConfig(current, 'whatsapp', config), editing);
+                    onSiteWideChange={(app, config, editing) => {
+                      change((current) => setSiteWideConfig(current, app, config), editing);
                     }}
                     onEditDone={endEdit}
                     translation={translating.state}
