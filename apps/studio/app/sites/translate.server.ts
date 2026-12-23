@@ -24,7 +24,7 @@ export interface TranslationStep {
   site: Site;
   rev: number;
   published: Site;
-  pages: Partial<Record<Language, string>>;
+  complete: readonly Language[];
   languages?: LanguageStatuses;
   conflict: boolean;
 }
@@ -109,10 +109,12 @@ async function statusesOf(
   };
 }
 
-const pagesOf = (site: Site, complete: readonly Language[]) =>
-  Object.fromEntries(
-    complete.map((language) => [language, JSON.stringify(languagePage(site, language))]),
+export function pagesOf(site: Site, complete: readonly Language[]) {
+  const fields = collectFields(site, site.apps.translation?.config.doNotTranslate ?? []);
+  return Object.fromEntries(
+    complete.map((language) => [language, JSON.stringify(languagePage(site, language, fields))]),
   );
+}
 
 async function translateJobs(
   context: Context,
@@ -145,7 +147,7 @@ export async function translateForPublish(
     const published = draft.site.translations
       ? withTranslations(draft.site, undefined)
       : draft.site;
-    return { ...draft, published, pages: {}, conflict: false };
+    return { ...draft, published, complete: [], conflict: false };
   }
   const { languages, doNotTranslate } = app.config;
   const fields = collectFields(draft.site, doNotTranslate);
@@ -181,7 +183,7 @@ export async function translateForPublish(
     site: saved.site,
     rev: saved.rev,
     published: withTranslations(saved.site, undefined),
-    pages: pagesOf(saved.site, status.complete),
+    complete: status.complete,
     languages: status.languages,
     conflict: saved.conflict,
   };

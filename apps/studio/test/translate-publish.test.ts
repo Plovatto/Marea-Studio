@@ -144,6 +144,14 @@ const rename = async (id: string, cookie: string) => {
   return stored.rev + 1;
 };
 
+const goOffline = async (id: string, cookie: string) => {
+  const next = await rename(id, cookie);
+  later();
+  outside.geminiAnswer = null;
+  outside.gemini = 'spent';
+  return next;
+};
+
 const firstBatchId = async (siteId: string, rev: number, fields: SourceField[]) =>
   batchRequestId(await translationRequestId(siteId, rev), 'fr', 0, splitBatches(fields)[0] ?? []);
 
@@ -274,10 +282,7 @@ describe('publish-time translation', () => {
     translating();
     await publishing(id, cookie, 2);
     expect(await languageObject(id, 'fr')).toBeDefined();
-    const next = await rename(id, cookie);
-    later();
-    outside.geminiAnswer = null;
-    outside.gemini = 'spent';
+    const next = await goOffline(id, cookie);
 
     const body = await publishedBody(await publishing(id, cookie, next));
 
@@ -420,10 +425,7 @@ describe('publish-time translation', () => {
     await connectKey(cookie);
     translating();
     await publishing(id, cookie, 2);
-    const next = await rename(id, cookie);
-    later();
-    outside.geminiAnswer = null;
-    outside.gemini = 'spent';
+    const next = await goOffline(id, cookie);
     const first = await publishedBody(await publishing(id, cookie, next));
     later();
 
@@ -555,6 +557,58 @@ describe('publish-time translation', () => {
     expect(await languageKeys(id)).toEqual([]);
     expect(await liveMetadata(id)).toEqual({});
     expect((await draftOf(id)).site.translations?.fr).toBeDefined();
+  });
+
+  it('keeps the language object while published.json cannot be written', async () => {
+    const { cookie, id } = await prepare();
+    await connectKey(cookie);
+    translating();
+    await publishing(id, cookie, 2);
+    const next = await goOffline(id, cookie);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const existing = await BUCKET.head(`sites/${id}/published.json`);
+    if (!existing) throw new Error('not published');
+    vi.spyOn(BUCKET, 'put').mockResolvedValueOnce(existing).mockRejectedValueOnce(new Error('r2'));
+
+    const response = await publishing(id, cookie, next);
+
+    expect(response.status).toBe(500);
+    expect(await languageObject(id, 'fr')).toBeDefined();
+    expect((await liveMetadata(id))?.public).toBe('fr');
+  });
+
+  it('writes the metadata and the language objects of a site published before they existed', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await publishing(id, cookie, 2);
+    const stored = await BUCKET.get(`sites/${id}/published.json`);
+    await BUCKET.put(`sites/${id}/published.json`, (await stored?.text()) ?? null, {
+      customMetadata: { public: 'fr', offline: '' },
+    });
+    await BUCKET.delete(`sites/${id}/published/fr.json`);
+    later();
+    asked.length = 0;
+
+    const response = await publishing(id, cookie, 3);
+
+    expect(response.status).toBe(200);
+    expect(asked).toEqual([]);
+    expect(await liveMetadata(id)).toMatchObject({ public: 'fr', switcher: 'top' });
+    expect((await liveMetadata(id))?.main).toBeDefined();
+    expect(await languageObject(id, 'fr')).toBeDefined();
+    expect(await versionCount()).toBe(1);
+  });
+
+  it('leaves the stored copy alone when nothing changed', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await publishing(id, cookie, 2);
+    later();
+    const put = vi.spyOn(BUCKET, 'put');
+
+    expect((await publishing(id, cookie, 3)).status).toBe(200);
+
+    expect(put).not.toHaveBeenCalled();
   });
 
   it('removes the language objects with the published copy when the site is unpublished', async () => {
