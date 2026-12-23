@@ -64,6 +64,16 @@ function sectionFields(site: Site): SourceField[] {
   });
 }
 
+function appFields(site: Site): SourceField[] {
+  const whatsapp = site.apps.whatsapp;
+  if (!whatsapp?.enabled) return [];
+  const { label, message } = whatsapp.config;
+  return [
+    ...fieldOf('apps.whatsapp.config.label', label, 'line'),
+    ...fieldOf('apps.whatsapp.config.message', message, 'paragraph'),
+  ];
+}
+
 function pageFields(site: Site): SourceField[] {
   const { nav, meta } = site;
   return [
@@ -74,6 +84,7 @@ function pageFields(site: Site): SourceField[] {
       fieldOf(`nav.links.${String(index)}.text`, link.text, 'line'),
     ),
     ...(nav.announcement.on ? fieldOf('nav.announcement.text', nav.announcement.text, 'line') : []),
+    ...appFields(site),
   ];
 }
 

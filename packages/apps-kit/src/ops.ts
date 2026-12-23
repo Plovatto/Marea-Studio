@@ -4,6 +4,7 @@ import {
   plansConfigSchema,
   type AppId,
   HOSTED_APP_IDS,
+  isSiteWideApp,
   type PlansConfig,
   type Site,
 } from '@marea/schema';
@@ -14,6 +15,7 @@ type Section = Site['sections'][number];
 
 export function enableApp(site: Site, app: AppId, section: Section): Site {
   if (app === 'translation') return enableTranslation(site);
+  if (isSiteWideApp(app)) return site;
   const current = site.apps[app];
   if (current?.enabled) return site;
   if (current) return { ...site, apps: { ...site.apps, [app]: { ...current, enabled: true } } };

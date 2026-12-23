@@ -1,13 +1,13 @@
-import { APPS, type PlansSettings } from '@marea/apps-kit';
+import { APPS, type PlansSettings, type SiteWideConfig } from '@marea/apps-kit';
 import {
   apps as appsCatalog,
   createTranslator,
   translation as translationCatalog,
+  whatsapp as whatsappCatalog,
   type Locale,
 } from '@marea/i18n';
 import {
   APP_IDS,
-  isHostedApp,
   LIMITS,
   planFitsApp,
   type AppId,
@@ -20,9 +20,11 @@ import { useState } from 'react';
 import { PlansSettingsForm } from './plans-settings.tsx';
 import type { Translated } from './publish.ts';
 import { TranslationPanel, type TranslationActions } from './translation-panel.tsx';
+import { WhatsappPanel } from './whatsapp-panel.tsx';
 
 const t = createTranslator(appsCatalog);
 const tTranslation = createTranslator(translationCatalog);
+const tWhatsapp = createTranslator(whatsappCatalog);
 
 export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
 
@@ -42,6 +44,8 @@ interface AppsPanelProps {
   onEnable: (app: AppId) => void;
   onDisable: (app: AppId) => void;
   onPlansChange: (settings: PlansSettings) => void;
+  onSiteWideChange: (config: SiteWideConfig, editing?: string) => void;
+  onEditDone: () => void;
   translation: TranslationState;
 }
 
@@ -112,10 +116,15 @@ function AppDetail({
   );
 }
 
-const cardOf = (locale: Locale, app: AppId) =>
-  isHostedApp(app)
-    ? { name: t(locale, `${app}Name`), summary: t(locale, `${app}Summary`) }
-    : { name: tTranslation(locale, 'name'), summary: tTranslation(locale, 'summary') };
+function cardOf(locale: Locale, app: AppId) {
+  if (app === 'translation') {
+    return { name: tTranslation(locale, 'name'), summary: tTranslation(locale, 'summary') };
+  }
+  if (app === 'whatsapp') {
+    return { name: tWhatsapp(locale, 'name'), summary: tWhatsapp(locale, 'summary') };
+  }
+  return { name: t(locale, `${app}Name`), summary: t(locale, `${app}Summary`) };
+}
 
 export function AppsPanel(props: Readonly<AppsPanelProps>) {
   const { locale, site, translation } = props;
@@ -137,6 +146,27 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
           onDisable: () => {
             props.onDisable('translation');
           },
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'whatsapp') {
+    return (
+      <WhatsappPanel
+        locale={locale}
+        entry={site.apps.whatsapp}
+        actions={{
+          onEnable: () => {
+            props.onEnable('whatsapp');
+          },
+          onDisable: () => {
+            props.onDisable('whatsapp');
+          },
+          onConfig: props.onSiteWideChange,
+          onDone: props.onEditDone,
         }}
         onBack={() => {
           setOpen(null);

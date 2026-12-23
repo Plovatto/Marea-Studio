@@ -3,17 +3,22 @@ import { id } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import type { sectionSchema } from './section.ts';
 import { translationConfig } from './translation.ts';
+import { whatsappConfig } from './whatsapp.ts';
 
 export const HOSTED_APP_IDS = ['plans'] as const;
 
 export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
 
-export const APP_IDS = [...HOSTED_APP_IDS, 'translation'] as const;
+const SITE_WIDE_APP_IDS = ['whatsapp'] as const;
+
+export type SiteWideAppId = (typeof SITE_WIDE_APP_IDS)[number];
+
+export const APP_IDS = [...HOSTED_APP_IDS, 'translation', ...SITE_WIDE_APP_IDS] as const;
 
 export type AppId = (typeof APP_IDS)[number];
 
-export const isHostedApp = (app: AppId): app is HostedAppId =>
-  HOSTED_APP_IDS.some((hosted) => hosted === app);
+export const isSiteWideApp = (app: AppId): app is SiteWideAppId =>
+  SITE_WIDE_APP_IDS.some((wide) => wide === app);
 
 export const APP_SECTION_TYPES = { plans: 'pricing' } as const satisfies Record<
   HostedAppId,
@@ -59,6 +64,7 @@ const entry = <C extends z.ZodType>(config: C) => z.strictObject({ enabled: z.bo
 export const apps = z.strictObject({
   plans: entry(plansConfig).optional(),
   translation: entry(translationConfig).optional(),
+  whatsapp: entry(whatsappConfig).optional(),
 });
 
 export type Apps = z.infer<typeof apps>;

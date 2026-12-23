@@ -4,6 +4,8 @@ type Link = Site['nav']['social'][number];
 
 const NAMES = { instagram: 'Instagram', whatsapp: 'WhatsApp', linkedin: 'LinkedIn' } as const;
 
+export const WHATSAPP_SHAPE = <path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8L4 20Z" />;
+
 const SHAPES = {
   instagram: (
     <>
@@ -12,7 +14,7 @@ const SHAPES = {
       <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
     </>
   ),
-  whatsapp: <path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8L4 20Z" />,
+  whatsapp: WHATSAPP_SHAPE,
   linkedin: (
     <>
       <rect x="3" y="3" width="18" height="18" rx="3" />

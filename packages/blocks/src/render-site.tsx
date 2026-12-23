@@ -13,6 +13,7 @@ import { Faq } from './faq.tsx';
 import { GravityTags } from './gravity-tags.tsx';
 import { Hero } from './hero.tsx';
 import { LanguageSwitcher } from './language-switcher.tsx';
+import { WhatsappButton } from './whatsapp-button.tsx';
 import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
 import { PrizeWheel } from './prize-wheel.tsx';
@@ -236,6 +237,9 @@ export function renderSite(
         );
       })}
       {switcher?.position === 'footer' && <LanguageSwitcher view={switcher} />}
+      {site.apps.whatsapp?.enabled === true && (
+        <WhatsappButton config={site.apps.whatsapp.config} lang={lang} />
+      )}
     </div>
   );
 }

@@ -1,4 +1,10 @@
-import { disableApp, enableApp, setPlansConfig } from '@marea/apps-kit';
+import {
+  disableApp,
+  enableApp,
+  enableSiteWide,
+  setPlansConfig,
+  setSiteWideConfig,
+} from '@marea/apps-kit';
 import { ImageRoot } from '@marea/blocks';
 import {
   apps,
@@ -8,7 +14,7 @@ import {
   translateError,
   type Locale,
 } from '@marea/i18n';
-import { roomForMare, type AnimationPart, type Site } from '@marea/schema';
+import { isSiteWideApp, roomForMare, type AnimationPart, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -62,6 +68,7 @@ import { Toast, useToast } from './toast.tsx';
 import { TranslationPreview } from './translation-preview.tsx';
 import { useAutosave } from './use-autosave.ts';
 import { useTranslation } from './use-translation.ts';
+import { whatsappTexts } from './whatsapp-panel.tsx';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
 import { useStableHandlers } from './use-latest.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
@@ -536,7 +543,11 @@ export function Editor(props: Readonly<EditorProps>) {
                     siteId={siteId}
                     onEnable={(app) => {
                       const section = createSection('pricing', newSectionId(), site.i18n.main);
-                      change((current) => enableApp(current, app, section));
+                      change((current) =>
+                        isSiteWideApp(app)
+                          ? enableSiteWide(current, app, whatsappTexts(current.i18n.main))
+                          : enableApp(current, app, section),
+                      );
                     }}
                     onDisable={(app) => {
                       change((current) => disableApp(current, app));
@@ -544,6 +555,10 @@ export function Editor(props: Readonly<EditorProps>) {
                     onPlansChange={(settings) => {
                       change((current) => setPlansConfig(current, settings));
                     }}
+                    onSiteWideChange={(config, editing) => {
+                      change((current) => setSiteWideConfig(current, 'whatsapp', config), editing);
+                    }}
+                    onEditDone={endEdit}
                     translation={translating.state}
                   />
                 ),
