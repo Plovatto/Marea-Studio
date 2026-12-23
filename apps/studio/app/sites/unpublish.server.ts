@@ -6,7 +6,7 @@ import {
   type DbErrorCode,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { publishedKey } from '@marea/schema';
+import { LANGUAGES, publishedKey, publishedLanguageKeys } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from './context.server.ts';
@@ -36,7 +36,10 @@ export async function unpublishFromRequest(
   try {
     const context = contextFor(userId);
     const seen = await assertCanUnpublish(context, siteId);
-    await appEnv().BUCKET.delete(publishedKey(siteId));
+    await appEnv().BUCKET.delete([
+      publishedKey(siteId),
+      ...publishedLanguageKeys(siteId, LANGUAGES),
+    ]);
     await unpublishSite(context, siteId, seen);
     return Response.json({ unpublished: true });
   } catch (error) {

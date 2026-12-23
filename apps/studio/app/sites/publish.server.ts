@@ -13,8 +13,11 @@ import { sha256Hex } from '@marea/worker-kit';
 import {
   fontsMissingGlyphs,
   hasVisibleSection,
+  LANGUAGES,
   ownsImageKeys,
   publishedKey,
+  publishedLanguageKey,
+  publishedLanguageKeys,
   type Site,
 } from '@marea/schema';
 import { z } from 'zod';
@@ -60,19 +63,34 @@ async function removeOldVersion(siteId: string, version: number) {
   }
 }
 
-const storeOptions = (languages: TranslationStep['languages']) => ({
+const storeOptions = ({ site, languages }: TranslationStep) => ({
   httpMetadata: { contentType: 'application/json' },
-  customMetadata: languageMetadata(languages),
+  customMetadata: languageMetadata(site, languages),
 });
 
-async function upload(
-  siteId: string,
-  version: number,
-  json: string,
-  languages: TranslationStep['languages'],
-) {
+const pageKeys = (siteId: string, pages: TranslationStep['pages']) =>
+  publishedLanguageKeys(siteId, Object.keys(pages));
+
+async function storeLanguages(siteId: string, pages: TranslationStep['pages']) {
   const { BUCKET } = appEnv();
-  const options = storeOptions(languages);
+  const options = { httpMetadata: { contentType: 'application/json' } };
+  await Promise.all(
+    Object.entries(pages).map(([language, page]) =>
+      BUCKET.put(publishedLanguageKey(siteId, language), page, options),
+    ),
+  );
+  const gone = LANGUAGES.filter((language) => pages[language] === undefined);
+  try {
+    await BUCKET.delete(publishedLanguageKeys(siteId, gone));
+  } catch {
+    console.error('language cleanup failed');
+  }
+}
+
+async function upload(siteId: string, version: number, json: string, step: TranslationStep) {
+  const { BUCKET } = appEnv();
+  const options = storeOptions(step);
+  await storeLanguages(siteId, step.pages);
   await BUCKET.put(versionKey(siteId, version), json, options);
   await BUCKET.put(publishedKey(siteId), json, options);
 }
@@ -97,13 +115,20 @@ async function publish(context: Context, siteId: string, rev: number) {
   if (live?.contentHash === hash) {
     const { BUCKET } = appEnv();
     if (!(await BUCKET.head(publishedKey(siteId)))) {
-      await BUCKET.put(publishedKey(siteId), json, storeOptions(step.languages));
-      await discardWhenGone([publishedKey(siteId)], () => stillLive(context, siteId));
+      await storeLanguages(siteId, step.pages);
+      await BUCKET.put(publishedKey(siteId), json, storeOptions(step));
+      await discardWhenGone([publishedKey(siteId), ...pageKeys(siteId, step.pages)], () =>
+        stillLive(context, siteId),
+      );
     }
   } else {
     const { version } = await reserveVersion(context, siteId, step.rev, hash);
-    await upload(siteId, version, json, step.languages);
-    const keys = [versionKey(siteId, version), publishedKey(siteId)];
+    await upload(siteId, version, json, step);
+    const keys = [
+      versionKey(siteId, version),
+      publishedKey(siteId),
+      ...pageKeys(siteId, step.pages),
+    ];
     await discardWhenGone(keys, () => markVersionLive(context, siteId, version));
     await removeOldVersion(siteId, version);
   }

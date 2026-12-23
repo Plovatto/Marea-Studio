@@ -60,6 +60,15 @@ const draftOf = async (id: string) => {
 const livePage = async (id: string) =>
   (await BUCKET.get(`sites/${id}/published.json`))?.json<Site>();
 
+const languageObject = async (id: string, language: string) =>
+  (await BUCKET.get(`sites/${id}/published/${language}.json`))?.json<Site>();
+
+const languageKeys = async (id: string) =>
+  (await BUCKET.list({ prefix: `sites/${id}/published/` })).objects.map((object) => object.key);
+
+const liveMetadata = async (id: string) =>
+  (await BUCKET.head(`sites/${id}/published.json`))?.customMetadata;
+
 const versionCount = async () =>
   (await DB.prepare('select count(*) as total from site_versions').first<{ total: number }>())
     ?.total;
@@ -194,7 +203,20 @@ describe('publish-time translation', () => {
     );
     const page = await livePage(id);
     expect(page?.meta.title).toBe(site.meta.title);
-    expect(page?.translations?.fr?.['meta.title']?.text).toBe(`${site.meta.title} (fr)`);
+    expect(page?.translations).toBeUndefined();
+    expect(page?.apps.translation?.enabled).toBe(true);
+    const french = await languageObject(id, 'fr');
+    expect(french?.meta.title).toBe(`${site.meta.title} (fr)`);
+    expect(french?.i18n).toMatchObject({ main: 'fr', enabled: ['fr'], overrides: {} });
+    expect(french?.translations).toBeUndefined();
+    expect(french?.apps.translation).toBeUndefined();
+    expect(siteSchema.safeParse(french).success).toBe(true);
+    expect(await languageKeys(id)).toEqual([`sites/${id}/published/fr.json`]);
+    expect(await liveMetadata(id)).toMatchObject({
+      public: 'fr',
+      main: site.i18n.main,
+      switcher: 'top',
+    });
     expect(await translateRows()).toEqual([
       {
         request_id: await firstBatchId(id, 2, fields),
@@ -221,7 +243,7 @@ describe('publish-time translation', () => {
 
     expect(asked).toHaveLength(2);
     expect(asked[1]).toEqual(['meta.title']);
-    expect((await livePage(id))?.translations?.fr?.['meta.title']?.text).toBe('Outra loja (fr)');
+    expect((await languageObject(id, 'fr'))?.meta.title).toBe('Outra loja (fr)');
     expect(await creditsUsed()).toBe((spent ?? 0) + 1);
   });
 
@@ -241,6 +263,7 @@ describe('publish-time translation', () => {
     });
     expect(body.rev).toBe(2);
     expect((await livePage(id))?.translations).toBeUndefined();
+    expect(await languageKeys(id)).toEqual([]);
     expect((await livePage(id))?.meta.title).toBe(site.meta.title);
     expect(await creditsUsed()).toBe(0);
   });
@@ -250,7 +273,7 @@ describe('publish-time translation', () => {
     await connectKey(cookie);
     translating();
     await publishing(id, cookie, 2);
-    expect((await livePage(id))?.translations?.fr).toBeDefined();
+    expect(await languageObject(id, 'fr')).toBeDefined();
     const next = await rename(id, cookie);
     later();
     outside.geminiAnswer = null;
@@ -262,6 +285,9 @@ describe('publish-time translation', () => {
     const page = await livePage(id);
     expect(page?.meta.title).toBe('Outra loja');
     expect(page?.translations).toBeUndefined();
+    expect(await languageKeys(id)).toEqual([]);
+    expect((await liveMetadata(id))?.offline).toBe('fr');
+    expect((await liveMetadata(id))?.public ?? '').toBe('');
   });
 
   it('asks nothing when the credits of the day are spent', async () => {
@@ -335,6 +361,7 @@ describe('publish-time translation', () => {
       reason: 'translation.language_incomplete',
     });
     expect((await livePage(id))?.translations).toBeUndefined();
+    expect(await languageKeys(id)).toEqual([]);
   });
 
   it('counts a reviewed text as done', async () => {
@@ -356,7 +383,7 @@ describe('publish-time translation', () => {
 
     expect(body.languages?.fr?.state).toBe('public');
     expect(asked.flat()).not.toContain('meta.title');
-    expect((await livePage(id))?.translations?.fr?.['meta.title']?.text).toBe('Ma boutique');
+    expect((await languageObject(id, 'fr'))?.meta.title).toBe('Ma boutique');
   });
 
   it('charges once when the same publish is repeated after the charge', async () => {
@@ -408,6 +435,7 @@ describe('publish-time translation', () => {
       reason: 'ai.own_key_exhausted',
     });
     expect((await livePage(id))?.translations).toBeUndefined();
+    expect(await languageKeys(id)).toEqual([]);
   });
 
   it('refuses a publish inside the cooldown before it asks the model or spends credits', async () => {
@@ -524,7 +552,39 @@ describe('publish-time translation', () => {
     expect(body).toEqual({ published: true });
     expect(asked).toEqual([]);
     expect((await livePage(id))?.translations).toBeUndefined();
+    expect(await languageKeys(id)).toEqual([]);
+    expect(await liveMetadata(id)).toEqual({});
     expect((await draftOf(id)).site.translations?.fr).toBeDefined();
+  });
+
+  it('removes the language objects with the published copy when the site is unpublished', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await publishing(id, cookie, 2);
+    expect(await languageKeys(id)).toHaveLength(1);
+    later();
+
+    const response = await send(`/editar/${id}/despublicar`, cookie, '{}');
+
+    expect(response.status).toBe(200);
+    expect(await livePage(id)).toBeUndefined();
+    expect(await languageKeys(id)).toEqual([]);
+  });
+
+  it('restores the language objects of a lost published copy and tolerates a failed cleanup', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await publishing(id, cookie, 2);
+    await BUCKET.delete([`sites/${id}/published.json`, `sites/${id}/published/fr.json`]);
+    later();
+    vi.spyOn(BUCKET, 'delete').mockRejectedValueOnce(new Error('r2'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await publishing(id, cookie, 3);
+
+    expect(response.status).toBe(200);
+    expect(await languageObject(id, 'fr')).toBeDefined();
+    expect((await liveMetadata(id))?.public).toBe('fr');
   });
 
   it('keeps the plain answer for a site without the app', async () => {
@@ -534,6 +594,11 @@ describe('publish-time translation', () => {
 
     expect(await response.json()).toEqual({ published: true });
     expect(await livePage(id)).toEqual(defaultSite('Loja', 'en'));
+    expect(await (await BUCKET.get(`sites/${id}/published.json`))?.text()).toBe(
+      JSON.stringify((await draftOf(id)).site),
+    );
+    expect(await liveMetadata(id)).toEqual({});
+    expect(await languageKeys(id)).toEqual([]);
   });
 });
 
