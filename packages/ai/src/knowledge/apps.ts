@@ -1,6 +1,14 @@
 import type { Locale } from '@marea/i18n';
 import { APP_IDS, type AppId } from '@marea/schema';
-import { quoted, tApps, tCookieNotice, tLocation, tTranslation, tWhatsapp } from './labels.ts';
+import {
+  quoted,
+  tApps,
+  tCookieNotice,
+  tCoupon,
+  tLocation,
+  tTranslation,
+  tWhatsapp,
+} from './labels.ts';
 
 interface AppText {
   name: string;
@@ -32,6 +40,7 @@ const APP_TEXTS: Record<AppId, (locale: Locale) => AppText> = {
   translation: cardOf(tTranslation),
   whatsapp: cardOf(tWhatsapp),
   cookie_notice: cardOf(tCookieNotice),
+  coupon: cardOf(tCoupon),
 };
 
 export const appLines = (locale: Locale) =>
