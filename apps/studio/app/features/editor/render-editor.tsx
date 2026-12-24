@@ -1,7 +1,7 @@
 import { MareLoader, type MareEngine } from '@marea/blocks';
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, vi } from 'vitest';
+import { afterEach, beforeEach, expect, vi, type MockInstance } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
 import type { EditorProps } from './editor.tsx';
 import { Editor } from './index.ts';
@@ -39,11 +39,13 @@ class FakeResizeObserver {
 class FakePointerEvent extends MouseEvent {
   readonly pointerId: number;
   readonly isPrimary: boolean;
+  readonly pointerType: string;
 
   constructor(type: string, init: PointerEventInit = {}) {
     super(type, init);
     this.pointerId = init.pointerId ?? 1;
     this.isPrimary = init.isPrimary ?? true;
+    this.pointerType = init.pointerType ?? 'mouse';
   }
 }
 
@@ -83,6 +85,22 @@ export const rect = (left: number, top: number, width: number, height: number): 
 export function mockRects(rectOf: (element: Element) => DOMRect) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     return rectOf(this);
+  });
+}
+
+export function mockEditorPage(rectOf: (element: Element) => DOMRect) {
+  let errors: MockInstance;
+
+  beforeEach(() => {
+    errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockRects(rectOf);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+    expect(errors).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 }
 
