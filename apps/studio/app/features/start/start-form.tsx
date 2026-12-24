@@ -1,6 +1,6 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
-import { Button, TextArea } from '@marea/ui';
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { TextArea } from '@marea/ui';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
 import { newRequestId, type Start } from './start.ts';
 
@@ -39,6 +39,7 @@ export function StartForm({
   const requestId = useRef('');
   const field = useRef<HTMLTextAreaElement>(null);
   const working = phase.type === 'working';
+  const blankHint = useId();
 
   useEffect(() => {
     if (field.current) setDescription(field.current.value);
@@ -66,57 +67,80 @@ export function StartForm({
   };
 
   return (
-    <form className="grid gap-3" aria-busy={working} onSubmit={(event) => void submit(event)}>
-      <TextArea
-        ref={field}
-        label={t(locale, 'startLabel')}
-        hint={t(locale, 'startHint', { min: descriptionMin, max: descriptionMax })}
-        name="description"
-        rows={6}
-        required
-        minLength={descriptionMin}
-        maxLength={descriptionMax}
-        readOnly={working}
-        value={description}
-        onChange={(event) => {
-          setDescription(event.target.value);
-        }}
-      />
-      {mustConfirm ? (
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="replace"
-            required
-            disabled={working}
-            checked={confirmed}
-            onChange={(event) => {
-              setConfirmed(event.target.checked);
-            }}
-          />
-          {t(locale, 'startConfirmReplace')}
-        </label>
-      ) : null}
-      <Button type="submit" disabled={working}>
-        {t(locale, working ? 'startWorking' : 'startSubmit')}
-      </Button>
-      {working ? <progress className="w-full" aria-label={t(locale, 'startWorking')} /> : null}
-      <p role="status" className="text-sm">
-        {working ? t(locale, 'startProgress') : ''}
-      </p>
-      {phase.type === 'failed' ? (
-        <p role="alert" data-error={phase.error} className="font-semibold">
-          {phase.message}
+    <form className="start-form" aria-busy={working} onSubmit={(event) => void submit(event)}>
+      <div className="start-panel">
+        <TextArea
+          ref={field}
+          label={t(locale, 'startLabel')}
+          hint={t(locale, 'startHint', { min: descriptionMin, max: descriptionMax })}
+          name="description"
+          rows={6}
+          required
+          minLength={descriptionMin}
+          maxLength={descriptionMax}
+          readOnly={working}
+          value={description}
+          onChange={(event) => {
+            setDescription(event.target.value);
+          }}
+        />
+        {mustConfirm ? (
+          <label className="start-confirm flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="replace"
+              required
+              disabled={working}
+              checked={confirmed}
+              onChange={(event) => {
+                setConfirmed(event.target.checked);
+              }}
+            />
+            {t(locale, 'startConfirmReplace')}
+          </label>
+        ) : null}
+        <div className="start-actions">
+          <button type="submit" className="start-submit" disabled={working}>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />
+            </svg>
+            {t(locale, working ? 'startWorking' : 'startSubmit')}
+          </button>
+        </div>
+      </div>
+      <div className="start-feedback">
+        {working ? <progress className="w-full" aria-label={t(locale, 'startWorking')} /> : null}
+        <p role="status" className="text-sm">
+          {working ? t(locale, 'startProgress') : ''}
         </p>
-      ) : null}
-      <KeyOffer
-        locale={locale}
-        error={phase.type === 'failed' ? phase.error : null}
-        usage={usage}
-      />
-      <a href={`/editar/${siteId}`} className="font-semibold underline">
-        {t(locale, 'startEditByHand')}
-      </a>
+        {phase.type === 'failed' ? (
+          <p role="alert" data-error={phase.error} className="font-semibold">
+            {phase.message}
+          </p>
+        ) : null}
+        <KeyOffer
+          locale={locale}
+          error={phase.type === 'failed' ? phase.error : null}
+          usage={usage}
+        />
+      </div>
+      <div className="start-options">
+        <div className="start-option">
+          <a href={`/editar/${siteId}`} aria-describedby={blankHint}>
+            {t(locale, 'startEditByHand')}
+          </a>
+          <span id={blankHint}>{t(locale, 'startBlankHint')}</span>
+        </div>
+      </div>
     </form>
   );
 }
