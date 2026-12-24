@@ -38,9 +38,11 @@ import {
   type PartRef,
   type SectionTab,
 } from './part-edit.ts';
+import { both } from './item-move.ts';
 import { PartLayer } from './part-layer.tsx';
 import type { CloseResult } from './part-overlay.tsx';
 import { readLook, usePartBox } from './use-part-box.ts';
+import { useItemMove } from './use-item-move.tsx';
 import { usePartMove } from './use-part-move.ts';
 
 const t = createTranslator(studio);
@@ -181,6 +183,21 @@ export function Canvas({
     endEdit,
   });
 
+  const items = useItemMove({
+    frame,
+    width: DEVICE_WIDTHS[device],
+    site,
+    selectedId,
+    layout,
+    typing: look !== null,
+    locale,
+    announce,
+    change,
+    endEdit,
+    cancelEdit,
+    onSelect,
+  });
+
   useEffect(() => {
     root.current
       ?.querySelector('header.mb-header')
@@ -232,6 +249,7 @@ export function Canvas({
 
   const choose = (ref: PartRef) => {
     free.pick(null);
+    items.pick(ref.itemId === undefined ? null : { sectionId: ref.sectionId, itemId: ref.itemId });
     setPicked(ref);
     onPick(ref.sectionId, partTab(ref), animationPartOf(ref));
     announce(t(locale, 'partSelected', { part: nameOf(ref) }));
@@ -312,6 +330,8 @@ export function Canvas({
       return;
     }
     event.preventDefault();
+    const under = items.at(target);
+    if (!under) items.pick(null);
     if (freeCanvas.click(target)) return;
     const sectionElement = target.closest('section.mb-section');
     const id = sectionElement?.id ?? (target.closest('header.mb-header') ? NAV_ID : null);
@@ -319,6 +339,12 @@ export function Canvas({
     const ref = element ? readPart(element) : undefined;
     if (ref) {
       pickPart(ref, id);
+      return;
+    }
+    if (under && !items.isActive(under)) {
+      if (id !== selectedId) onSelect(id);
+      setPicked(null);
+      items.pick(under, false);
       return;
     }
     if (part && id === selectedId) {
@@ -356,6 +382,12 @@ export function Canvas({
     pointer.current = false;
     if (freeCanvas.keyDown(event)) return;
     const target = event.target as Element;
+    if (event.key === 'Escape' && items.escape()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (event.key === 'Escape' && items.active) items.pick(null);
     if (event.key === 'F10' && event.altKey && part) {
       event.preventDefault();
       focusBar();
@@ -368,6 +400,7 @@ export function Canvas({
       return;
     }
     if (target.closest('[data-edit-ui]')) return;
+    if (items.keyDown(event, target)) return;
     const element = closestPart(target);
     const ref = element ? readPart(element) : undefined;
     if (!ref || moving.nudge.onKeyDown(event, ref)) return;
@@ -408,8 +441,18 @@ export function Canvas({
       onBlur={() => {
         moving.nudge.onBlur();
         freeCanvas.blur();
+        items.blur();
       }}
       {...freeCanvas.handlers}
+      onPointerDown={both(freeCanvas.handlers.onPointerDown, items.handlers.onPointerDown)}
+      onPointerMove={both(freeCanvas.handlers.onPointerMove, items.handlers.onPointerMove)}
+      onPointerUp={both(freeCanvas.handlers.onPointerUp, items.handlers.onPointerUp)}
+      onPointerCancel={both(freeCanvas.handlers.onPointerCancel, items.handlers.onPointerCancel)}
+      onLostPointerCapture={both(
+        freeCanvas.handlers.onLostPointerCapture,
+        items.handlers.onLostPointerCapture,
+      )}
+      onDragStart={both(freeCanvas.handlers.onDragStart, items.handlers.onDragStart)}
       onFocusCapture={onFocus}
       className={`relative flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_.mb-dock]:bottom-[calc(-130px/var(--frame-zoom,1))]! [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE}`}
     >
@@ -458,6 +501,7 @@ export function Canvas({
             onClose={finishEdit}
           />
         ) : null}
+        {items.overlay}
         {freeCanvas.overlay}
       </div>
     </div>

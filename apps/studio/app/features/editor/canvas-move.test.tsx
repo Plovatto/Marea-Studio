@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { found, mockRects, open, rect } from './render-editor.tsx';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { found, mockEditorPage, open, rect } from './render-editor.tsx';
 
 const SECTION = rect(0, 0, 1200, 600);
 const FRAME = rect(0, 0, 1200, 4000);
@@ -78,21 +78,10 @@ function drag(from: [number, number], to: [number, number], end = 'pointerUp') {
   return during;
 }
 
-let errors: MockInstance;
-
-beforeEach(() => {
-  errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  mockRects((element) => {
-    if (element.matches('section.mb-section')) return SECTION;
-    if (element.matches('[data-testid="frame"]')) return FRAME;
-    return animating(element) ? ANIMATED : PART;
-  });
-});
-
-afterEach(() => {
-  cleanup();
-  expect(errors).not.toHaveBeenCalled();
-  vi.restoreAllMocks();
+mockEditorPage((element) => {
+  if (element.matches('section.mb-section')) return SECTION;
+  if (element.matches('[data-testid="frame"]')) return FRAME;
+  return animating(element) ? ANIMATED : PART;
 });
 
 describe('the move control on the part bar', () => {

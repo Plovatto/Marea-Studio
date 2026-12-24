@@ -1,0 +1,161 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { centerOf, openEditor, placeOf, sidewaysScroll, TARGETS } from '../support/items.ts';
+import { ui } from '../support/studio.ts';
+
+test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
+
+const toolbar = (page: Page) => page.getByRole('toolbar', { name: /^Tools for item \d+$/ });
+const button = (page: Page, name: string) =>
+  toolbar(page).getByRole('button', { name, exact: true });
+const undo = (page: Page) => page.getByRole('button', { name: ui('undo'), exact: true });
+const live = (page: Page) => page.locator('p[aria-live="polite"]');
+
+async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await page.mouse.up();
+}
+
+const takesTheClick = (item: Locator) =>
+  item.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit !== null && node.contains(hit);
+  });
+
+async function itemBox(item: Locator) {
+  const { box } = await centerOf(item);
+  return box;
+}
+
+test('every movable item follows the mouse, the arrow keys and the layer buttons, and stays after a reload', async ({
+  page,
+}) => {
+  await openEditor(page, 'item-drag');
+  const reached: Record<string, { x: number; y: number }> = {};
+
+  for (const { name, selector } of TARGETS) {
+    const item = page.locator(selector).first();
+    const middle = await centerOf(item);
+
+    await drag(page, middle, { x: middle.x + 50, y: middle.y + 28 });
+    await expect(item, `${name} moved`).toHaveAttribute('data-moved', '');
+    const dragged = await placeOf(item);
+    expect(dragged.x, name).toBeGreaterThan(0);
+    expect(dragged.y, name).toBeGreaterThan(0);
+    await expect(toolbar(page), `${name} bar`).toBeVisible();
+    await expect(live(page)).toContainText('horizontal');
+    expect(await sidewaysScroll(page)).toBe(0);
+
+    await item.locator('[data-field]').first().click();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Shift+ArrowDown');
+    await expect
+      .poll(() => placeOf(item), `${name} nudged`)
+      .toEqual({
+        moved: true,
+        x: dragged.x + 3,
+        y: dragged.y + 10,
+        layer: 0,
+      });
+    await expect(live(page)).toContainText(`horizontal ${String(dragged.x + 3)} px`);
+    reached[name] = { x: dragged.x + 3, y: dragged.y + 10 };
+
+    await button(page, 'Bring to front').click();
+    await expect.poll(() => placeOf(item)).toMatchObject({ layer: 10 });
+    expect(await takesTheClick(item), `${name} takes the click on top`).toBe(true);
+    await button(page, 'Send to back').click();
+    await expect.poll(() => placeOf(item)).toMatchObject({ layer: -10 });
+    await button(page, 'Bring forward').click();
+    await expect.poll(() => placeOf(item)).toMatchObject({ layer: -9 });
+    await button(page, 'Send backward').click();
+    await expect.poll(() => placeOf(item)).toMatchObject({ layer: -10 });
+    await undo(page).click();
+    await expect.poll(() => placeOf(item)).toMatchObject({ layer: -9 });
+    await undo(page).click();
+    await undo(page).click();
+    await expect.poll(() => placeOf(item)).toMatchObject({ layer: 10 });
+    await undo(page).click();
+    await expect.poll(() => placeOf(item)).toMatchObject({ layer: 0, ...reached[name] });
+  }
+
+  const [first] = TARGETS;
+  const card = page.locator(first.selector).first();
+  await card.locator('[data-field]').first().click();
+  await button(page, 'Reset position').click();
+  await expect.poll(() => placeOf(card)).toEqual({ moved: false, x: 0, y: 0, layer: 0 });
+  await undo(page).click();
+  await expect.poll(() => placeOf(card)).toMatchObject({ moved: true, ...reached[first.name] });
+
+  await expect(page.getByText(ui('unsaved'), { exact: true })).toBeVisible();
+  await expect(page.getByText(ui('saved'), { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(page.getByTestId('frame')).toBeVisible();
+  for (const { name, selector } of TARGETS) {
+    const item = page.locator(selector).first();
+    await expect
+      .poll(() => placeOf(item), `${name} after a reload`)
+      .toMatchObject({
+        moved: true,
+        ...reached[name],
+      });
+  }
+});
+
+test('a dragged item stays inside its section and the page never grows sideways', async ({
+  page,
+}) => {
+  await openEditor(page, 'item-bounds');
+
+  for (const width of [1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const { name, selector } of TARGETS) {
+      const item = page.locator(selector).first();
+      const section = item.locator('xpath=ancestor::section[1]');
+      const middle = await centerOf(item);
+
+      await drag(page, middle, { x: middle.x + 1500, y: middle.y - 40 });
+      const inner = await itemBox(item);
+      const outer = await section.boundingBox();
+      if (!outer) throw new Error('not drawn');
+      expect(inner.x + inner.width, `${name} at ${String(width)}`).toBeLessThanOrEqual(
+        outer.x + outer.width + 1,
+      );
+      expect(await sidewaysScroll(page), `${name} at ${String(width)}`).toBe(0);
+      await undo(page).click();
+    }
+  }
+});
+
+test('Escape ends a drag in progress and the card goes back', async ({ page }) => {
+  await openEditor(page, 'item-escape');
+  const item = page.locator(TARGETS[0].selector).first();
+  const middle = await centerOf(item);
+
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x + 60, middle.y + 30, { steps: 6 });
+  await expect.poll(() => placeOf(item)).toMatchObject({ moved: true });
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+
+  await expect.poll(() => placeOf(item)).toEqual({ moved: false, x: 0, y: 0, layer: 0 });
+  await expect(live(page)).toContainText('Move cancelled');
+  await expect(undo(page)).toBeDisabled();
+});
+
+test('the bar buttons show a focus ring to the keyboard', async ({ page }) => {
+  await openEditor(page, 'item-focus');
+  const item = page.locator(TARGETS[0].selector).first();
+
+  await item.locator('[data-field]').first().click();
+  await expect(toolbar(page)).toBeVisible();
+  await page.keyboard.press('Alt+F10');
+  const focused = page.locator('[role="toolbar"] button:focus-visible');
+  await expect(focused).toHaveCount(1);
+  const outline = await focused.evaluate((node) => getComputedStyle(node).outlineStyle);
+  expect(outline).not.toBe('none');
+});
