@@ -331,7 +331,7 @@ describe('sending', () => {
 
     expect(screen.getByText('Enviando…')).toBeTruthy();
     expect(submit().disabled).toBe(true);
-    expect(nameInput().disabled).toBe(true);
+    expect(nameInput().matches(':disabled')).toBe(true);
     const form = document.querySelector('form.mb-contact-form');
     if (!form) throw new Error('no form');
     fireEvent.submit(form);

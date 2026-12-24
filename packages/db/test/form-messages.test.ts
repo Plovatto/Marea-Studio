@@ -1,17 +1,7 @@
 import { LIMITS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { DbError, openSiteScope, purgeFormMessages, storeFormMessage } from '../src/index.ts';
-import {
-  ana,
-  bia,
-  clock,
-  countingDatabase,
-  create,
-  DAY,
-  DB,
-  START,
-  useDatabase,
-} from './setup.ts';
+import { ana, bia, clock, countingDatabase, create, DAY, DB, START, useDatabase } from './setup.ts';
 
 useDatabase();
 
