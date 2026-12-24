@@ -4,10 +4,16 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { site } from './render-editor.tsx';
+import {
+  FRAME,
+  frameWindow,
+  fromFrame,
+  giveToken,
+  requestOf,
+  SITE_ID,
+  STUDIO,
+} from './visitor-frame.ts';
 
-const SITE_ID = '0189aaaa-0000-7000-8000-0000000000c1';
-const STUDIO = 'https://marea-studio.plovatto.dev';
-const FRAME = `${STUDIO}/verificar/${SITE_ID}`;
 const CPF = '52998224725';
 
 const plan = (id: string, price: unknown, period = 'month') => ({
@@ -58,24 +64,6 @@ const planButton = () => screen.getByRole('button', { name: 'Assinar basic00001'
 const dialog = () => screen.getByRole('dialog');
 const submit = () => within(dialog()).getByRole<HTMLButtonElement>('button', { name: 'Assinar' });
 
-const frameWindow = () => {
-  const found = document.querySelector('iframe');
-  if (!found?.contentWindow) throw new Error('no check frame');
-  return found.contentWindow;
-};
-
-const fromFrame = (data: unknown) => {
-  act(() => {
-    window.dispatchEvent(
-      new MessageEvent('message', { data, origin: STUDIO, source: frameWindow() }),
-    );
-  });
-};
-
-const giveToken = (token = 'token-1') => {
-  fromFrame({ type: 'marea.check', token, siteId: SITE_ID });
-};
-
 const answer = (body: unknown, status = 201) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 
@@ -94,14 +82,7 @@ async function open(target: Site = plans(), lang: Site['i18n']['main'] = 'pt-BR'
   return user;
 }
 
-const sent = () => {
-  const [url, init] = fetcher.mock.calls[0] ?? [];
-  return {
-    url: url instanceof URL ? url.href : '',
-    init,
-    body: JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<string, unknown>,
-  };
-};
+const sent = () => requestOf(fetcher);
 
 beforeEach(() => {
   fetcher.mockReset();

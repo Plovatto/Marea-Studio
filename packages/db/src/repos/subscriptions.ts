@@ -10,7 +10,7 @@ import {
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, type SiteScope } from '../context.ts';
-import { DbError } from '../errors.ts';
+import { DbError, isMissingSite } from '../errors.ts';
 import { siteIdSchema, uuidv7 } from '../ids.ts';
 import { charges, MAX_SUBSCRIPTION_MINOR, subscribers } from '../schema/index.ts';
 
@@ -55,10 +55,6 @@ const asaasLinkSchema = z.strictObject({
 const isUnique = (error: unknown): boolean =>
   error instanceof Error &&
   (error.message.includes('UNIQUE constraint failed: subscribers.') || isUnique(error.cause));
-
-const isMissingSite = (error: unknown): boolean =>
-  error instanceof Error &&
-  (error.message.includes('FOREIGN KEY constraint failed') || isMissingSite(error.cause));
 
 const oneOf = (values: readonly string[]) =>
   sql.join(

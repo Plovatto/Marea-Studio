@@ -51,4 +51,5 @@ export function checkFrameUrl(
   return url.toString();
 }
 
-export const siteNeedsVisitorCheck = (apps: Apps): boolean => apps.plans?.enabled === true;
+export const siteNeedsVisitorCheck = (apps: Apps): boolean =>
+  apps.plans?.enabled === true || apps.contact_form?.enabled === true;

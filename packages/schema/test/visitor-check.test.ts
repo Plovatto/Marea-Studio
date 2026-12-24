@@ -90,4 +90,13 @@ describe('sites that need the visitor check', () => {
   it('is true when the plans app is on', () => {
     expect(siteNeedsVisitorCheck(withPlans(true))).toBe(true);
   });
+
+  it('follows the contact form app the same way', () => {
+    const contact = (enabled: boolean): Apps => ({
+      contact_form: { enabled, config: { sectionId: 'contactsec1', notify: true } },
+    });
+
+    expect(siteNeedsVisitorCheck(contact(false))).toBe(false);
+    expect(siteNeedsVisitorCheck(contact(true))).toBe(true);
+  });
 });

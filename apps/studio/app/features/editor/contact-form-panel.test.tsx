@@ -36,7 +36,7 @@ async function openApp(options: Parameters<typeof open>[0] = {}) {
 }
 
 describe('contact form app card and switch', () => {
-  it('is listed as off, with three steps and the note that it does not send yet', async () => {
+  it('is listed as off, with three steps and the note that the message list is not in the panel yet', async () => {
     const user = await openApp();
 
     expect(screen.getByRole('heading', { name: 'Formulário de contato' })).toBeTruthy();
@@ -44,7 +44,9 @@ describe('contact form app card and switch', () => {
     expect(
       within(screen.getByRole('list', { name: 'Passos' })).getAllByRole('listitem'),
     ).toHaveLength(3);
-    expect(screen.getByRole('note').textContent).toMatch(/não aparece na página publicada/u);
+    expect(screen.getByRole('note').textContent).toMatch(
+      /já podem enviar mensagens pela página publicada/u,
+    );
     expect(screen.queryByRole('switch', { name: /Avisar por e-mail/u })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Voltar para os apps' }));

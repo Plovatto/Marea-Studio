@@ -13,7 +13,7 @@ import {
   readPanelSubscriber,
   startSubscriber,
 } from '../src/index.ts';
-import { ana, bia, clock, create, DB, useDatabase } from './setup.ts';
+import { ana, bia, clock, countingDatabase, create, DB, useDatabase } from './setup.ts';
 
 useDatabase();
 
@@ -119,15 +119,7 @@ describe('panel reads', () => {
     await subscriber(current, 'a@example.test', 'sub_a00001');
     await charge('sub_a00001', 'pay_1', 'overdue');
     const queries: string[] = [];
-    const counted = new Proxy(DB, {
-      get(target, key): unknown {
-        if (key !== 'prepare') return Reflect.get(target, key);
-        return (query: string) => {
-          queries.push(query);
-          return target.prepare(query);
-        };
-      },
-    });
+    const counted = countingDatabase(queries);
 
     const home = await readPanelHome(openSiteScope({ d1: counted, now: () => clock.now }), current);
 

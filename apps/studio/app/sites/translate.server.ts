@@ -8,6 +8,7 @@ import {
   languagePage,
   progressOf,
   publishedKey,
+  withoutDeadContact,
   withTranslations,
   type Accepted,
   type Language,
@@ -112,7 +113,10 @@ async function statusesOf(
 export function pagesOf(site: Site, complete: readonly Language[]) {
   const fields = collectFields(site, site.apps.translation?.config.doNotTranslate ?? []);
   return Object.fromEntries(
-    complete.map((language) => [language, JSON.stringify(languagePage(site, language, fields))]),
+    complete.map((language) => [
+      language,
+      JSON.stringify(withoutDeadContact(languagePage(site, language, fields))),
+    ]),
   );
 }
 

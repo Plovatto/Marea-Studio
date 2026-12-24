@@ -45,6 +45,9 @@ export const errors = defineCatalog({
         'Este convite não é válido, expirou ou foi feito para outro e-mail.',
       'subscribe.unavailable': 'Este site não está aceitando assinaturas agora.',
       'subscribe.duplicate': 'Já existe uma assinatura ativa com este e-mail.',
+      'contact.unavailable': 'Este site não está recebendo mensagens agora.',
+      'contact.stale': 'O formulário mudou. Recarregue a página e envie de novo.',
+      'contact.inbox_full': 'A caixa de mensagens deste site está cheia. Tente de novo mais tarde.',
       'translation.output_invalid': 'A tradução desse campo veio inválida e ficou pendente.',
       'translation.language_incomplete':
         'O idioma só fica público quando todos os campos estão traduzidos.',
@@ -137,6 +140,9 @@ export const errors = defineCatalog({
         'This invitation is not valid, has expired or was made for another e-mail.',
       'subscribe.unavailable': 'This site is not taking subscriptions right now.',
       'subscribe.duplicate': 'There is already an active subscription with this e-mail.',
+      'contact.unavailable': 'This site is not receiving messages right now.',
+      'contact.stale': 'The form has changed. Reload the page and send it again.',
+      'contact.inbox_full': 'This site’s inbox is full. Try again later.',
       'translation.output_invalid':
         'The translation of this field came back invalid and stays pending.',
       'translation.language_incomplete':
@@ -231,6 +237,9 @@ export const errors = defineCatalog({
       'team.invitation_invalid': 'Esta invitación no es válida, caducó o es para otro correo.',
       'subscribe.unavailable': 'Este sitio no acepta suscripciones ahora.',
       'subscribe.duplicate': 'Ya existe una suscripción activa con este correo.',
+      'contact.unavailable': 'Este sitio no recibe mensajes ahora.',
+      'contact.stale': 'El formulario cambió. Recarga la página y envíalo de nuevo.',
+      'contact.inbox_full': 'La bandeja de mensajes de este sitio está llena. Inténtalo más tarde.',
       'translation.output_invalid':
         'La traducción de este campo llegó no válida y queda pendiente.',
       'translation.language_incomplete':
@@ -327,6 +336,9 @@ export const errors = defineCatalog({
         "Cette invitation n'est pas valide, a expiré ou est destinée à un autre e-mail.",
       'subscribe.unavailable': 'Ce site n’accepte pas d’abonnements pour le moment.',
       'subscribe.duplicate': 'Un abonnement actif existe déjà avec cet e-mail.',
+      'contact.unavailable': 'Ce site ne reçoit pas de messages pour le moment.',
+      'contact.stale': 'Le formulaire a changé. Rechargez la page et renvoyez-le.',
+      'contact.inbox_full': 'La boîte de messages de ce site est pleine. Réessayez plus tard.',
       'translation.output_invalid': 'La traduction de ce champ est invalide et reste en attente.',
       'translation.language_incomplete':
         "Une langue n'est publique que lorsque tous les champs sont traduits.",
@@ -436,6 +448,9 @@ export const errors = defineCatalog({
         'Diese Einladung ist ungültig, abgelaufen oder für eine andere E-Mail-Adresse.',
       'subscribe.unavailable': 'Diese Seite nimmt gerade keine Abos an.',
       'subscribe.duplicate': 'Mit dieser E-Mail gibt es bereits ein aktives Abo.',
+      'contact.unavailable': 'Diese Seite nimmt gerade keine Nachrichten an.',
+      'contact.stale': 'Das Formular hat sich geändert. Lade die Seite neu und sende es erneut.',
+      'contact.inbox_full': 'Das Postfach dieser Seite ist voll. Versuche es später noch einmal.',
       'translation.output_invalid':
         'Die Übersetzung dieses Felds war ungültig und bleibt ausstehend.',
       'translation.language_incomplete':
@@ -544,6 +559,9 @@ export const errors = defineCatalog({
       'team.invitation_invalid': "Questo invito non è valido, è scaduto o è per un'altra e-mail.",
       'subscribe.unavailable': 'Questo sito non accetta abbonamenti in questo momento.',
       'subscribe.duplicate': 'Esiste già un abbonamento attivo con questa e-mail.',
+      'contact.unavailable': 'Questo sito non riceve messaggi in questo momento.',
+      'contact.stale': 'Il modulo è cambiato. Ricarica la pagina e invialo di nuovo.',
+      'contact.inbox_full': 'La casella dei messaggi di questo sito è piena. Riprova più tardi.',
       'translation.output_invalid':
         'La traduzione di questo campo non è valida e resta in sospeso.',
       'translation.language_incomplete':
@@ -652,6 +670,10 @@ export const errors = defineCatalog({
         'Deze uitnodiging is ongeldig, verlopen of bedoeld voor een ander e-mailadres.',
       'subscribe.unavailable': 'Deze site neemt nu geen abonnementen aan.',
       'subscribe.duplicate': 'Er is al een actief abonnement met dit e-mailadres.',
+      'contact.unavailable': 'Deze site ontvangt nu geen berichten.',
+      'contact.stale':
+        'Het formulier is gewijzigd. Laad de pagina opnieuw en verstuur het nog eens.',
+      'contact.inbox_full': 'De berichtenbox van deze site is vol. Probeer het later opnieuw.',
       'translation.output_invalid':
         'De vertaling van dit veld was ongeldig en blijft in behandeling.',
       'translation.language_incomplete':
@@ -755,6 +777,9 @@ export const errors = defineCatalog({
         'To zaproszenie jest nieprawidłowe, wygasło lub dotyczy innego adresu e-mail.',
       'subscribe.unavailable': 'Ta strona nie przyjmuje teraz subskrypcji.',
       'subscribe.duplicate': 'Istnieje już aktywna subskrypcja z tym adresem e-mail.',
+      'contact.unavailable': 'Ta strona nie przyjmuje teraz wiadomości.',
+      'contact.stale': 'Formularz się zmienił. Odśwież stronę i wyślij go ponownie.',
+      'contact.inbox_full': 'Skrzynka wiadomości tej strony jest pełna. Spróbuj ponownie później.',
       'translation.output_invalid':
         'Tłumaczenie tego pola jest nieprawidłowe i czeka na ponowienie.',
       'translation.language_incomplete':
@@ -851,6 +876,9 @@ export const errors = defineCatalog({
         'Bu davet geçersiz, süresi dolmuş veya başka bir e-posta için hazırlanmış.',
       'subscribe.unavailable': 'Bu site şu anda abonelik kabul etmiyor.',
       'subscribe.duplicate': 'Bu e-posta ile zaten etkin bir abonelik var.',
+      'contact.unavailable': 'Bu site şu anda mesaj kabul etmiyor.',
+      'contact.stale': 'Form değişti. Sayfayı yenileyip tekrar gönderin.',
+      'contact.inbox_full': 'Bu sitenin mesaj kutusu dolu. Daha sonra tekrar deneyin.',
       'translation.output_invalid': 'Bu alanın çevirisi geçersiz geldi ve beklemede kalıyor.',
       'translation.language_incomplete': 'Bir dil yalnızca tüm alanlar çevrildiğinde yayımlanır.',
       'translation.batch_limit':
@@ -950,6 +978,10 @@ export const errors = defineCatalog({
       'team.invitation_invalid': 'この招待は無効、期限切れ、または別のメールアドレス宛てです。',
       'subscribe.unavailable': 'このサイトは現在、定期購読を受け付けていません。',
       'subscribe.duplicate': 'このメールアドレスで有効な定期購読がすでにあります。',
+      'contact.unavailable': 'このサイトは現在、メッセージを受け付けていません。',
+      'contact.stale':
+        'フォームが変更されました。ページを再読み込みして、もう一度送信してください。',
+      'contact.inbox_full': 'このサイトの受信ボックスがいっぱいです。後でもう一度お試しください。',
       'translation.output_invalid': 'このフィールドの翻訳が無効だったため、保留のままです。',
       'translation.language_incomplete': 'すべてのフィールドが翻訳された言語だけが公開されます。',
       'translation.batch_limit':
@@ -1044,6 +1076,9 @@ export const errors = defineCatalog({
       'team.invitation_invalid': '이 초대는 유효하지 않거나 만료되었거나 다른 이메일용입니다.',
       'subscribe.unavailable': '이 사이트는 지금 구독을 받지 않습니다.',
       'subscribe.duplicate': '이 이메일로 이미 활성 구독이 있습니다.',
+      'contact.unavailable': '이 사이트는 지금 메시지를 받지 않습니다.',
+      'contact.stale': '양식이 변경되었습니다. 페이지를 새로 고친 뒤 다시 보내 주세요.',
+      'contact.inbox_full': '이 사이트의 메시지함이 가득 찼습니다. 나중에 다시 시도해 주세요.',
       'translation.output_invalid': '이 필드의 번역이 올바르지 않아 보류 상태로 남습니다.',
       'translation.language_incomplete': '모든 필드가 번역된 언어만 공개됩니다.',
       'translation.batch_limit':
@@ -1134,6 +1169,9 @@ export const errors = defineCatalog({
       'team.invitation_invalid': '此邀请无效、已过期，或是发给其他邮箱的。',
       'subscribe.unavailable': '此网站目前不接受订阅。',
       'subscribe.duplicate': '此邮箱已有一个有效订阅。',
+      'contact.unavailable': '此网站目前不接收消息。',
+      'contact.stale': '表单已更改。请刷新页面后重新发送。',
+      'contact.inbox_full': '此网站的收件箱已满。请稍后再试。',
       'translation.output_invalid': '此字段的翻译无效，仍处于待处理状态。',
       'translation.language_incomplete': '只有所有字段都已翻译，语言才会公开。',
       'translation.batch_limit': '一次发布中的翻译请求过多。请再次发布以继续。',

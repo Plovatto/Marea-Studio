@@ -98,6 +98,8 @@ export async function resetTables() {
   await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
   await DB.batch(
     [
+      'form_messages',
+      'site_notices',
       'charges',
       'subscribers',
       'ai_page_runs',
