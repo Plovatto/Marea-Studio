@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import {
   isRouteErrorResponse,
   Link,
+  useLocation,
   useParams,
   useRouteError,
   useSearchParams,
@@ -179,16 +180,23 @@ export function Confirm({
 export function AdminErrorBoundary() {
   const error = useRouteError();
   const { siteId } = useParams();
+  const { pathname } = useLocation();
   const locale = useLocale();
-  if (!isRouteErrorResponse(error) || error.status !== 404) throw error;
+  const missing = isRouteErrorResponse(error) && error.status === 404;
+  const panelPath =
+    missing && siteId !== undefined && pathname.replace(/\/$/u, '') !== adminPath(siteId)
+      ? adminPath(siteId)
+      : null;
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 py-12">
       <MareaLogo />
-      <h1 className="font-display text-2xl font-[560]">{t(locale, 'notFoundTitle')}</h1>
-      <p>{t(locale, 'notFoundText')}</p>
+      <h1 className="font-display text-2xl font-[560]">
+        {t(locale, missing ? 'notFoundTitle' : 'errorTitle')}
+      </h1>
+      <p>{t(locale, missing ? 'notFoundText' : 'errorText')}</p>
       <nav aria-label={t(locale, 'adminTitle')} className="flex flex-wrap gap-4">
-        {siteId ? (
-          <Link to={adminPath(siteId)} className="underline">
+        {panelPath ? (
+          <Link to={panelPath} className="underline">
             {t(locale, 'notFoundPanel')}
           </Link>
         ) : null}

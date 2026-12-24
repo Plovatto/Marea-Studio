@@ -124,7 +124,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
   };
 
   return (
-    <div className="flex items-center gap-3 text-sm whitespace-nowrap">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
       {failure ? (
         <p role="alert">
           {failure.type === 'refused'
