@@ -80,6 +80,7 @@ describe('stored open groups', () => {
       buttons: false,
       cards: false,
       corners: false,
+      purpose: false,
     });
   });
 

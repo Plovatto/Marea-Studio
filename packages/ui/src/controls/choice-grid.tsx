@@ -52,6 +52,11 @@ const LOOKS = {
     tile: 'flex-col-reverse items-start gap-1.5 px-[11px] py-[9px] text-left',
     label: 'text-[11px] font-semibold opacity-75',
   },
+  vibe: {
+    grid: 'grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2',
+    tile: 'flex-col items-start gap-[3px] px-[11px] py-2.5 text-left',
+    label: 'sr-only',
+  },
   pair: {
     grid: 'grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-1.5',
     tile: 'flex-col items-start gap-[3px] px-[11px] py-2.5 text-left',
@@ -90,7 +95,7 @@ export function ChoiceGrid<Value extends string>({
   const name = useId();
   const classes = LOOKS[look];
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className={showLabel ? 'mb-2.5 text-xs font-semibold text-text-2' : 'sr-only'}>
         {label}
       </legend>

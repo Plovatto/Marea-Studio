@@ -10,6 +10,7 @@ import {
 import { MAX_TOOL_CALLS } from '../tools/run.ts';
 import { block, cachedBy, prompt } from './build.ts';
 import { languageName } from './languages.ts';
+import { PURPOSE_RULE } from './purpose.ts';
 import { copyRules, REQUEST_RULE } from './rules.ts';
 import {
   BACKGROUND_LINES,
@@ -59,6 +60,7 @@ const RULES = prompt(
   block('output', [
     `Change the page only by calling the tools, all in this one answer, at most ${String(MAX_TOOL_CALLS)} calls, in the order the owner should see them.`,
     'Make only the changes the request asks for and keep everything else as it is.',
+    PURPOSE_RULE,
     'Use only the section and item ids of the page. Find the section by its type, its name or the text the owner quotes.',
     'Do not write text before or between the tool calls. Whatever you say to the owner is in the language of the request, plain text, short.',
     'Never say that something was done without calling the tool that does it.',

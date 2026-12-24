@@ -9,6 +9,7 @@ import { StartForm, StartScreen, startStyleUrl } from './index.ts';
 afterEach(cleanup);
 
 const DESCRIPTION = 'Padaria artesanal com pães naturais';
+const NO_PURPOSE = { goals: [] };
 
 function open(start: Start, needsConfirm = false, used = 0) {
   const user = userEvent.setup();
@@ -59,9 +60,9 @@ describe('start form', () => {
     const { user, onCreated } = open(start);
 
     await user.type(field(), DESCRIPTION);
-    await user.keyboard('{Tab}{Enter}');
+    await user.keyboard('{Tab>8/}{Enter}');
 
-    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION, false);
+    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION, false, NO_PURPOSE);
     expect(onCreated).toHaveBeenCalledOnce();
   });
 
@@ -182,7 +183,7 @@ describe('start form', () => {
     await user.click(confirm);
     await describeAndCreate(user);
 
-    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION, true);
+    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION, true, NO_PURPOSE);
   });
 
   it('shows the confirmation when the server asks for it', async () => {
@@ -195,7 +196,7 @@ describe('start form', () => {
     await describeAndCreate(user);
 
     expect(await screen.findByRole('checkbox')).toBeTruthy();
-    expect(start).toHaveBeenCalledWith('request-0001', DESCRIPTION, false);
+    expect(start).toHaveBeenCalledWith('request-0001', DESCRIPTION, false, NO_PURPOSE);
   });
 
   it.each<[string, StartResult, string]>([
@@ -266,6 +267,7 @@ describe('start form', () => {
           needsConfirm: false,
           aiUsage: { used: 1, quota: 30 },
           aiKeyConnected: false,
+          purpose: NO_PURPOSE,
         }}
         start={vi.fn<Start>()}
         onCreated={vi.fn()}

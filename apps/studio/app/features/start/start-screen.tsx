@@ -2,6 +2,7 @@ import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { addressOf } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
 import { AiMeter } from '../editor/index.ts';
+import type { Purpose } from '../../lib/purpose.ts';
 import { StartForm } from './start-form.tsx';
 import type { Start } from './start.ts';
 
@@ -16,6 +17,7 @@ export interface StartScreenData {
   needsConfirm: boolean;
   aiUsage: { used: number; quota: number };
   aiKeyConnected: boolean;
+  purpose: Purpose;
 }
 
 export function StartScreen({
@@ -24,8 +26,17 @@ export function StartScreen({
   start,
   onCreated,
 }: Readonly<{ locale: Locale; data: StartScreenData; start: Start; onCreated: () => void }>) {
-  const { id, name, slug, descriptionMin, descriptionMax, needsConfirm, aiUsage, aiKeyConnected } =
-    data;
+  const {
+    id,
+    name,
+    slug,
+    descriptionMin,
+    descriptionMax,
+    needsConfirm,
+    aiUsage,
+    aiKeyConnected,
+    purpose,
+  } = data;
   return (
     <div className="start-screen">
       <div className="start-bg" aria-hidden="true" />
@@ -58,6 +69,7 @@ export function StartScreen({
             descriptionMax={descriptionMax}
             needsConfirm={needsConfirm}
             usage={aiUsage}
+            initialPurpose={purpose}
             start={start}
             onCreated={onCreated}
           />

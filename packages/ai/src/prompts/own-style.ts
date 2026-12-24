@@ -1,6 +1,7 @@
 import type { CustomStyleKind } from '@marea/schema';
 import { NOT_IN_A_STYLE, STYLE_WORDS } from '../knowledge/index.ts';
 import { block, cachedBy, prompt } from './build.ts';
+import { PURPOSE_RULE } from './purpose.ts';
 import { PLAIN_TEXT_RULE, REQUEST_RULE } from './rules.ts';
 import { COLOR_LINE, OWN_BACKGROUND_LINES, OWN_LOOK_LINES } from './vocabulary.ts';
 
@@ -119,6 +120,7 @@ export const ownStyleSystem = cachedBy((kind: CustomStyleKind) =>
       'Give it a short, friendly name in the language of the request, different from the names in ownStyles. No brand names.',
       `${PLAIN_TEXT_RULE} Write nothing outside the calls.`,
       'If the description is vague, choose a tasteful result that goes with the colors of the theme.',
+      PURPOSE_RULE,
     ]),
     block('style', [COLOR_LINE, ...(kind === 'backgrounds' ? BACKGROUND_GUIDE : LOOK_GUIDE)]),
     block('words', [...STYLE_WORDS[kind], NOT_IN_A_STYLE]),

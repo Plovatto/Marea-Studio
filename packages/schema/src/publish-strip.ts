@@ -54,10 +54,18 @@ export function withoutDeadAppSections(site: Site): Site {
   };
 }
 
+function withoutPurpose(meta: Site['meta']): Site['meta'] {
+  const rest = { ...meta };
+  delete rest.goals;
+  delete rest.vibe;
+  return rest;
+}
+
 export const publishedSite = (site: Site): Site => {
   const live = withoutDeadAppSections(site);
   return {
     ...live,
+    meta: withoutPurpose(live.meta),
     sections: live.sections.map((section) =>
       withoutOrphanOffsets(section, SECTION_PARTS[section.type] ?? []),
     ),

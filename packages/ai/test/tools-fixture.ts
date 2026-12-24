@@ -129,7 +129,7 @@ export const buildSection = (type: SectionType, id: string): Section =>
 
 export const fixtureSite = (): Site =>
   siteSchema.parse({
-    schemaVersion: 2,
+    schemaVersion: 3,
     meta: { title: 'Shop', description: '' },
     theme: STARTER_THEME,
     nav: starterNav('Shop', { text: 'Plans', targetSectionId: PRICING }, [

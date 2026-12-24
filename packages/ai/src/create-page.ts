@@ -6,6 +6,7 @@ import { ATTEMPT_TIMEOUT_MS, MODEL_CHAINS } from './models.ts';
 import { GENERATION_PROFILES } from './profiles.ts';
 import { pageForModel } from './prompts/build.ts';
 import { pageSystem } from './prompts/page.ts';
+import { purposeParts } from './prompts/purpose.ts';
 import { askWithRepair, type Judgement } from './repair.ts';
 import type { ExhaustionStore } from './store.ts';
 import { talkTools } from './talk/read.ts';
@@ -61,6 +62,7 @@ function pageRequest(base: Site, description: string): ModelRequest {
         role: 'user',
         parts: [
           modelText('Starting page', pageForModel(base)),
+          ...purposeParts(base),
           modelText('Business description', description),
         ],
       },

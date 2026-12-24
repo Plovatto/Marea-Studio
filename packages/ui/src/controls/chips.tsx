@@ -1,3 +1,6 @@
+export const CHIP_CLASS =
+  'rounded-full border border-line bg-surface px-[11px] py-1.5 text-[12.5px] font-medium text-text-2 aria-pressed:border-[#0e6e78] aria-pressed:bg-acbg aria-pressed:font-semibold aria-pressed:text-actx focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
+
 interface ChipsProps {
   label: string;
   value: string | undefined;
@@ -34,7 +37,7 @@ export function Chips({
               onClick={() => {
                 onChange(on ? undefined : option.value);
               }}
-              className="flex-none rounded-full border border-line bg-surface px-[11px] py-1.5 text-[12.5px] font-medium whitespace-nowrap text-text-2 aria-pressed:border-[#0e6e78] aria-pressed:bg-acbg aria-pressed:font-semibold aria-pressed:text-actx focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className={`${CHIP_CLASS} flex-none whitespace-nowrap`}
             >
               {option.label}
               {clears ? <span aria-hidden="true">{'  ×'}</span> : null}
