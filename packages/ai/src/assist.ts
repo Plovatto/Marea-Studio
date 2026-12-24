@@ -10,6 +10,7 @@ import { GENERATION_PROFILES } from './profiles.ts';
 import { assistSystem } from './prompts/assist.ts';
 import { pageForModel } from './prompts/build.ts';
 import { ownStyleSystem } from './prompts/own-style.ts';
+import { purposeParts } from './prompts/purpose.ts';
 import { askWithRepair, type Judgement } from './repair.ts';
 import type { ExhaustionStore } from './store.ts';
 import { splitTalk, talkTools } from './talk/read.ts';
@@ -83,7 +84,7 @@ function assistRequest(options: AssistOptions, message: string): ModelRequest {
     return {
       task: 'own_style',
       system: ownStyleSystem(style),
-      contents: [{ role: 'user', parts: [look, request] }],
+      contents: [{ role: 'user', parts: [look, ...purposeParts(site), request] }],
       tools: [...ownStyleTools(style), ...talk],
     };
   }
@@ -91,7 +92,7 @@ function assistRequest(options: AssistOptions, message: string): ModelRequest {
   return {
     task: 'assist',
     system: assistSystem(site.i18n.main, locale),
-    contents: [{ role: 'user', parts: [page, request] }],
+    contents: [{ role: 'user', parts: [page, ...purposeParts(site), request] }],
     tools: [...toolDeclarations(), ...talk],
   };
 }

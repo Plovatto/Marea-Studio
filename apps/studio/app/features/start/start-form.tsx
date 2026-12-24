@@ -2,6 +2,8 @@ import { createTranslator, studio, translateError, type Locale } from '@marea/i1
 import { TextArea } from '@marea/ui';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
+import { GoalChips, VibePicker } from '../../components/purpose-fields.tsx';
+import type { Purpose } from '../../lib/purpose.ts';
 import { newRequestId, type Start } from './start.ts';
 
 const t = createTranslator(studio);
@@ -19,6 +21,7 @@ export interface StartFormProps {
   newId?: () => string;
   needsConfirm: boolean;
   usage: { used: number; quota: number };
+  initialPurpose?: Purpose;
 }
 
 export function StartForm({
@@ -31,8 +34,10 @@ export function StartForm({
   newId = newRequestId,
   needsConfirm,
   usage,
+  initialPurpose = { goals: [] },
 }: Readonly<StartFormProps>) {
   const [description, setDescription] = useState('');
+  const [purpose, setPurpose] = useState<Purpose>(initialPurpose);
   const [phase, setPhase] = useState<Phase>({ type: 'idle' });
   const [mustConfirm, setMustConfirm] = useState(needsConfirm);
   const [confirmed, setConfirmed] = useState(false);
@@ -45,12 +50,17 @@ export function StartForm({
     if (field.current) setDescription(field.current.value);
   }, []);
 
+  const changePurpose = (next: Purpose) => {
+    requestId.current = '';
+    setPurpose(next);
+  };
+
   const submit = async (event: SyntheticEvent) => {
     event.preventDefault();
     if (working) return;
     requestId.current ||= newId();
     setPhase({ type: 'working' });
-    const result = await start(requestId.current, description, mustConfirm && confirmed);
+    const result = await start(requestId.current, description, mustConfirm && confirmed, purpose);
     if (result.type === 'created') {
       onCreated();
       return;
@@ -81,6 +91,7 @@ export function StartForm({
           readOnly={working}
           value={description}
           onChange={(event) => {
+            requestId.current = '';
             setDescription(event.target.value);
           }}
         />
@@ -115,7 +126,18 @@ export function StartForm({
             </svg>
             {t(locale, working ? 'startWorking' : 'startSubmit')}
           </button>
+          <div className="start-goals">
+            <GoalChips
+              locale={locale}
+              purpose={purpose}
+              disabled={working}
+              onChange={changePurpose}
+            />
+          </div>
         </div>
+      </div>
+      <div className="start-vibes">
+        <VibePicker locale={locale} purpose={purpose} disabled={working} onChange={changePurpose} />
       </div>
       <div className="start-feedback">
         {working ? <progress className="w-full" aria-label={t(locale, 'startWorking')} /> : null}

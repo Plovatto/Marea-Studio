@@ -2,6 +2,7 @@ import type { Language } from '@marea/schema';
 import { TRADE_LINES } from '../knowledge/index.ts';
 import { PAGE_TOOL_CALLS } from '../tools/run.ts';
 import { block, cachedBy, prompt } from './build.ts';
+import { PURPOSE_RULE } from './purpose.ts';
 import { copyRules, DATA_RULE } from './rules.ts';
 import { BACKGROUND_LINES, PRICE_LINE, SECTION_LINES, THEME_LINES } from './vocabulary.ts';
 
@@ -32,6 +33,7 @@ export const pageSystem = cachedBy((language: Language) =>
       'Without real prices, plans use {"type":"on_request"}. Without real testimonials or quotes, hide that section with set_section_hidden.',
     ]),
     block('design', [
+      PURPOSE_RULE,
       'Pick colors, two fonts that go together and an energy that suit the trade. Text must stay easy to read on pageBg, and accent must stand out from it.',
       'Use set_variant to give the page rhythm, not the same arrangement in every section.',
       'Keep animations and backgrounds as they are unless the description asks for a mood they do not give.',

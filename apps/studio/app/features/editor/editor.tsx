@@ -34,6 +34,7 @@ import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { numberFormat } from '../../lib/number-format.ts';
+import { purposeOf, setPurpose } from '../../lib/purpose.ts';
 import { createSection, newSectionId, type Section } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AiMeter, type AiUsage } from './ai-meter.tsx';
@@ -73,6 +74,7 @@ import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
 import type { PartRef } from './part-edit.ts';
 import { placingOf } from './part-position.tsx';
+import { PurposePanel } from './purpose-panel.tsx';
 import { PublishControls } from './publish-controls.tsx';
 import type { DeleteSite, Publication, Publish, Unpublish } from './publish.ts';
 import { applyReadyStyle } from './ready-styles.ts';
@@ -563,25 +565,34 @@ export function Editor(props: Readonly<EditorProps>) {
                 hint: t(locale, 'tabAppearanceHint'),
                 icon: APPEARANCE_ICON,
                 content: (
-                  <AppearancePanel
-                    locale={locale}
-                    theme={site.theme}
-                    customStyles={site.customStyles}
-                    catalog={catalog}
-                    i18n={site.i18n}
-                    groups={groups.groups}
-                    onToggleGroup={groups.toggle}
-                    onChange={(key, value, editing) => {
-                      change((current) => setTheme(current, key, value), editing);
-                    }}
-                    onFonts={(heading, body, weight) => {
-                      change((current) => setFonts(current, heading, body, weight));
-                    }}
-                    onReadyStyle={(id) => {
-                      change((current) => applyReadyStyle(current, id));
-                    }}
-                    onDone={endEdit}
-                  />
+                  <div className="flex flex-col gap-2.5">
+                    <PurposePanel
+                      locale={locale}
+                      purpose={purposeOf(site)}
+                      onChange={(purpose) => {
+                        change((current) => setPurpose(current, purpose));
+                      }}
+                    />
+                    <AppearancePanel
+                      locale={locale}
+                      theme={site.theme}
+                      customStyles={site.customStyles}
+                      catalog={catalog}
+                      i18n={site.i18n}
+                      groups={groups.groups}
+                      onToggleGroup={groups.toggle}
+                      onChange={(key, value, editing) => {
+                        change((current) => setTheme(current, key, value), editing);
+                      }}
+                      onFonts={(heading, body, weight) => {
+                        change((current) => setFonts(current, heading, body, weight));
+                      }}
+                      onReadyStyle={(id) => {
+                        change((current) => applyReadyStyle(current, id));
+                      }}
+                      onDone={endEdit}
+                    />
+                  </div>
                 ),
               },
               {

@@ -218,6 +218,16 @@ export * from './enums.ts';
 export * from './font-glyphs.ts';
 export { LIMITS } from './limits.ts';
 export { MOVABLE_ITEM_TYPES, MOVABLE_PARTS, withoutOffsets, type Offset } from './offsets.ts';
+export {
+  goalsSchema,
+  GOALS,
+  MAX_GOALS,
+  toggleGoal,
+  VIBES,
+  vibeSchema,
+  type Goal,
+  type Vibe,
+} from './purpose.ts';
 export { background as backgroundSchema, itemSchemas, sectionSchema } from './section.ts';
 export {
   hasVisibleSection,

@@ -75,21 +75,24 @@ describe('publishing', () => {
     expect(await versions()).toHaveLength(1);
   });
 
-  it('treats a copy published before schema version 2 as unchanged', async () => {
-    const { cookie, id } = await owner();
-    await publish(id, cookie);
-    const legacy = await sha256Hex(JSON.stringify({ ...site, schemaVersion: 1 }));
-    await DB.prepare('update site_versions set content_hash = ? where version = 1')
-      .bind(legacy)
-      .run();
-    const put = vi.spyOn(BUCKET, 'put');
+  it.each([1, 2])(
+    'treats a copy published under schema version %s as unchanged',
+    async (version) => {
+      const { cookie, id } = await owner();
+      await publish(id, cookie);
+      const legacy = await sha256Hex(JSON.stringify({ ...site, schemaVersion: version }));
+      await DB.prepare('update site_versions set content_hash = ? where version = 1')
+        .bind(legacy)
+        .run();
+      const put = vi.spyOn(BUCKET, 'put');
 
-    const response = await publish(id, cookie);
+      const response = await publish(id, cookie);
 
-    expect(response.status).toBe(200);
-    expect(put).not.toHaveBeenCalled();
-    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
-  });
+      expect(response.status).toBe(200);
+      expect(put).not.toHaveBeenCalled();
+      expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+    },
+  );
 
   it('waits out the cooldown before the next version', async () => {
     const { cookie, id } = await owner();

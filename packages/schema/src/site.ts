@@ -7,6 +7,7 @@ import { i18n } from './i18n.ts';
 import { misplacedTranslations, translations } from './translation.ts';
 import { LIMITS } from './limits.ts';
 import { nav } from './nav.ts';
+import { goalsSchema, vibeSchema } from './purpose.ts';
 import { sectionSchema } from './section.ts';
 import { theme } from './theme.ts';
 
@@ -56,7 +57,7 @@ function missingTargets(site: Linked): (string | number)[][] {
   return missing;
 }
 
-export const SITE_VERSION = 2;
+export const SITE_VERSION = 3;
 
 export const siteSchema = z
   .strictObject({
@@ -66,6 +67,8 @@ export const siteSchema = z
       description: line(0, LIMITS.metaDescription),
       ogImage: imageKey.optional(),
       favicon: imageKey.optional(),
+      goals: goalsSchema.optional(),
+      vibe: vibeSchema.optional(),
     }),
     theme,
     nav,
