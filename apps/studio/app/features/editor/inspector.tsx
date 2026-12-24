@@ -7,13 +7,13 @@ import { newSectionId, type Section } from '../../lib/sections.ts';
 import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
 import type { OwnCatalog } from './style-catalog.tsx';
+import { AppHint, type AppHintView } from './app-hint.tsx';
 import { BlockFields } from './block-fields.tsx';
 import { ContactFieldControls } from './contact-fields.tsx';
 import { FormFields } from './form-fields.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { InspectorHeader } from './inspector-header.tsx';
 import { InspectorTabs } from './inspector-tabs.tsx';
-import { LocationHint } from './location-hint.tsx';
 import {
   addItem,
   isContactField,
@@ -54,7 +54,7 @@ interface InspectorProps {
   catalog: OwnCatalog;
   onDone: () => void;
   onClose: () => void;
-  onOpenLocation: (() => void) | undefined;
+  appHint: AppHintView | undefined;
   announce: (message: string) => void;
   flash: (message: string) => void;
   upload: UploadImage;
@@ -84,7 +84,7 @@ export function Inspector({
   catalog,
   onDone,
   onClose,
-  onOpenLocation,
+  appHint,
   announce,
   flash,
   upload,
@@ -181,6 +181,7 @@ export function Inspector({
                 locale={locale}
                 field={item}
                 fields={contactFields}
+                emailHintId={`${reason}-email`}
                 onSet={(path, value) => {
                   change((site) => setItem(site, section.id, item.id, path, value));
                 }}
@@ -219,6 +220,11 @@ export function Inspector({
           </li>
         ))}
       </ol>
+      {contactFields.some((field) => field.type === 'email') ? (
+        <p id={`${reason}-email`} className="text-sm">
+          {t(locale, 'contactOneEmail')}
+        </p>
+      ) : null}
       {atMinimum ? (
         <p id={`${reason}-min`} className="text-sm">
           {t(locale, 'itemMinimum', { min: form.minItems })}
@@ -257,7 +263,7 @@ export function Inspector({
               {...placing}
             />
           ) : null}
-          {onOpenLocation ? <LocationHint locale={locale} onOpen={onOpenLocation} /> : null}
+          {appHint ? <AppHint locale={locale} {...appHint} /> : null}
           {fields(section.content, form.content)}
           <BlockFields
             locale={locale}

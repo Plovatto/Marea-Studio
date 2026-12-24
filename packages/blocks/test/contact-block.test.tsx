@@ -231,6 +231,10 @@ describe('contact block styles', () => {
     expect(styles).toContain('.mb-contact-label {\n  overflow-wrap: anywhere;');
   });
 
+  it('lets a click on a disabled control reach the section so the canvas can select it', () => {
+    expect(styles).toContain('.mb-contact-input:disabled {\n  pointer-events: none;\n}');
+  });
+
   it('loads nothing from outside', () => {
     const own = styles.slice(styles.indexOf('.mb-contact {'), styles.indexOf('.mb-notice {'));
 

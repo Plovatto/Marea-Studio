@@ -6,7 +6,9 @@ import {
   collectFields,
   CONTACT_FIELD_TYPES,
   contactFormConfigSchema,
+  hasVisibleSection,
   hostsSection,
+  isPublishedSection,
   LIMITS,
   presetAnimation,
   sectionSchema,
@@ -239,5 +241,47 @@ describe('contact labels in the translation core', () => {
     expect(labelFields(siteSchema.parse(withApp({}, false)))).toEqual([]);
     const noApp = siteSchema.parse({ ...base, sections: [...base.sections, contactSection()] });
     expect(labelFields(noApp)).toEqual([]);
+  });
+});
+
+describe('what counts as a published section', () => {
+  const hiddenAll = siteSchema.parse({
+    ...base,
+    sections: base.sections.map((section) => ({ ...section, hidden: true })),
+  });
+  const only = (patch: object) =>
+    siteSchema.parse({ ...hiddenAll, sections: [...hiddenAll.sections, contactSection(patch)] });
+
+  it('never counts a contact section until messages can be received, app on or off', () => {
+    const on = siteSchema.parse({ ...only({}), apps: withApp().apps });
+    const section = on.sections.at(-1);
+
+    expect(section?.type).toBe('contact');
+    expect(section && isPublishedSection(on, section)).toBe(false);
+    expect(hasVisibleSection(only({}))).toBe(false);
+    expect(hasVisibleSection(on)).toBe(false);
+  });
+
+  it('counts an ordinary visible section and not a hidden one', () => {
+    const visible = base.sections.find((section) => section.type === 'faq');
+
+    expect(visible && isPublishedSection(base, visible)).toBe(true);
+    expect(visible && isPublishedSection(base, { ...visible, hidden: true })).toBe(false);
+    expect(hasVisibleSection(base)).toBe(true);
+    expect(hasVisibleSection(hiddenAll)).toBe(false);
+  });
+
+  it('keeps a page with a contact form and another visible section publishable', () => {
+    const site = siteSchema.parse({
+      ...hiddenAll,
+      sections: [
+        ...hiddenAll.sections.map((section) =>
+          section.type === 'faq' ? { ...section, hidden: false } : section,
+        ),
+        contactSection(),
+      ],
+    });
+
+    expect(hasVisibleSection(site)).toBe(true);
   });
 });

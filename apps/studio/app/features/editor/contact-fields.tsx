@@ -17,6 +17,7 @@ interface ContactFieldControlsProps {
   locale: Locale;
   field: ContactField;
   fields: readonly ContactField[];
+  emailHintId: string;
   onSet: (path: readonly string[], value: unknown) => void;
 }
 
@@ -24,6 +25,7 @@ export function ContactFieldControls({
   locale,
   field,
   fields,
+  emailHintId,
   onSet,
 }: Readonly<ContactFieldControlsProps>) {
   const taken = emailTaken(fields, field);
@@ -37,11 +39,11 @@ export function ContactFieldControls({
           value: type,
           label: t(locale, TYPE_KEYS[type]),
         }))}
+        describedBy={taken ? emailHintId : undefined}
         onChange={(type) => {
           onSet(['type'], type);
         }}
       />
-      {taken ? <p className="text-sm">{t(locale, 'contactOneEmail')}</p> : null}
       <label className="flex items-center gap-2">
         <input
           type="checkbox"

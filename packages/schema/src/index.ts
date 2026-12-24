@@ -193,6 +193,7 @@ export { MOVABLE_PARTS, type Offset } from './offsets.ts';
 export { background as backgroundSchema, itemSchemas, sectionSchema } from './section.ts';
 export {
   hasVisibleSection,
+  isPublishedSection,
   ownsImageKeys,
   roomForMare,
   siteRulesHold,

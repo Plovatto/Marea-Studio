@@ -131,6 +131,20 @@ describe('add_section', () => {
     expect(ids(next).slice(0, -1)).toEqual(ids(site));
   });
 
+  it('ignores the items sent for a contact section and keeps its default fields', () => {
+    const plain = applied(site, 'add_section', { type: 'contact' }).sections.at(-1);
+    const next = applied(site, 'add_section', {
+      type: 'contact',
+      texts: { title: 'Write to us', button: 'Send' },
+      items: [{ title: 'Name', text: 'Your name' }],
+    });
+    const added = next.sections.at(-1);
+
+    expect(added).toMatchObject({ type: 'contact', content: { title: 'Write to us' } });
+    expect(added?.items).toEqual(plain?.items);
+    expect(added?.items.length).toBeGreaterThan(0);
+  });
+
   it('inserts after the given section', () => {
     const next = applied(site, 'add_section', { type: 'faq', afterSectionId: HERO });
     expect(ids(next)).toEqual([HERO, 'new00000001', BENEFITS, PRICING, FAQ, CTA]);

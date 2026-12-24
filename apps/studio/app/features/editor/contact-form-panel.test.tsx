@@ -134,6 +134,31 @@ async function selectSection() {
   return user;
 }
 
+async function selectWith(site: typeof withForm) {
+  const user = open({ site });
+  const sections = within(found(document.querySelector('aside')));
+  await user.click(sections.getByRole('button', { name: 'Formulário de contato' }));
+  return user;
+}
+
+describe('hint on a contact section that the app does not use', () => {
+  it('explains that the app is off and opens the app panel from a button', async () => {
+    const user = await selectWith(withForm);
+
+    expect(screen.getByText(/mostra só o título/u)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Abrir o app Formulário de contato' }));
+
+    expect(switchOf().getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('is not shown while the app uses the section', async () => {
+    await selectWith(withApp);
+
+    expect(screen.queryByRole('button', { name: 'Abrir o app Formulário de contato' })).toBeNull();
+  });
+});
+
 describe('contact fields in the inspector', () => {
   it('lists each field with its label, type and required flag', async () => {
     await selectSection();
@@ -186,7 +211,13 @@ describe('contact fields in the inspector', () => {
 
     expect(optionsOf(0)).toEqual(['name', 'phone', 'text', 'long_text']);
     expect(optionsOf(1)).toEqual(['name', 'email', 'phone', 'text', 'long_text']);
-    expect(item(0).getByText('Só um campo pode ser do tipo e-mail.')).toBeTruthy();
+    expect(screen.getAllByText('Só um campo pode ser do tipo e-mail.')).toHaveLength(1);
+    expect(
+      item(0).getByRole('combobox', { name: 'Tipo de campo' }).getAttribute('aria-describedby'),
+    ).toBe(panel().getByText('Só um campo pode ser do tipo e-mail.').id);
+    expect(
+      item(1).getByRole('combobox', { name: 'Tipo de campo' }).getAttribute('aria-describedby'),
+    ).toBeNull();
 
     await user.selectOptions(item(1).getByRole('combobox', { name: 'Tipo de campo' }), 'text');
 

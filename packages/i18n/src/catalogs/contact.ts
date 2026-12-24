@@ -11,6 +11,8 @@ export const contact = defineCatalog({
       step2: 'Escolha os campos e o texto do botão na seção.',
       step3: 'Os visitantes enviam a mensagem e você a recebe no painel.',
       settings: 'Ajustes do formulário',
+      hint: 'Esta seção de contato mostra só o título. O formulário aparece quando o app Formulário de contato está ligado e usa esta seção.',
+      hintOpen: 'Abrir o app Formulário de contato',
       notifyLabel: 'Avisar por e-mail quando chegar uma mensagem',
       notifyHint:
         'No máximo um aviso por dia, com a quantidade de mensagens novas e um link para o painel.',
@@ -24,6 +26,8 @@ export const contact = defineCatalog({
       step2: 'Choose the fields and the button text in the section.',
       step3: 'Visitors send a message and you receive it in your panel.',
       settings: 'Form settings',
+      hint: 'This contact section shows only its title. The form appears when the Contact form app is on and uses this section.',
+      hintOpen: 'Open the Contact form app',
       notifyLabel: 'E-mail me when a message arrives',
       notifyHint:
         'At most one notice per day, with the number of new messages and a link to the panel.',
@@ -37,6 +41,8 @@ export const contact = defineCatalog({
       step2: 'Elige los campos y el texto del botón en la sección.',
       step3: 'Los visitantes envían un mensaje y lo recibes en tu panel.',
       settings: 'Ajustes del formulario',
+      hint: 'Esta sección de contacto muestra solo el título. El formulario aparece cuando la app Formulario de contacto está activada y usa esta sección.',
+      hintOpen: 'Abrir la app Formulario de contacto',
       notifyLabel: 'Avisarme por correo cuando llegue un mensaje',
       notifyHint:
         'Como máximo un aviso al día, con el número de mensajes nuevos y un enlace al panel.',
@@ -51,6 +57,8 @@ export const contact = defineCatalog({
       step2: 'Choisissez les champs et le texte du bouton dans la section.',
       step3: 'Les visiteurs envoient un message et vous le recevez dans votre panneau.',
       settings: 'Réglages du formulaire',
+      hint: "Cette section de contact n'affiche que son titre. Le formulaire apparaît quand l'app Formulaire de contact est activée et utilise cette section.",
+      hintOpen: "Ouvrir l'app Formulaire de contact",
       notifyLabel: 'Me prévenir par e-mail quand un message arrive',
       notifyHint:
         'Au plus un avis par jour, avec le nombre de nouveaux messages et un lien vers le panneau.',
@@ -64,6 +72,8 @@ export const contact = defineCatalog({
       step2: 'Wählen Sie im Bereich die Felder und den Text der Schaltfläche.',
       step3: 'Besucher senden eine Nachricht und Sie erhalten sie in Ihrem Panel.',
       settings: 'Formulareinstellungen',
+      hint: 'Dieser Kontaktbereich zeigt nur seinen Titel. Das Formular erscheint, wenn die App Kontaktformular eingeschaltet ist und diesen Bereich nutzt.',
+      hintOpen: 'App Kontaktformular öffnen',
       notifyLabel: 'Per E-Mail benachrichtigen, wenn eine Nachricht eintrifft',
       notifyHint:
         'Höchstens eine Benachrichtigung pro Tag, mit der Zahl neuer Nachrichten und einem Link zum Panel.',
@@ -77,6 +87,8 @@ export const contact = defineCatalog({
       step2: 'Scegli i campi e il testo del pulsante nella sezione.',
       step3: 'I visitatori inviano un messaggio e tu lo ricevi nel pannello.',
       settings: 'Impostazioni del modulo',
+      hint: "Questa sezione di contatto mostra solo il titolo. Il modulo compare quando l'app Modulo di contatto è attiva e usa questa sezione.",
+      hintOpen: "Apri l'app Modulo di contatto",
       notifyLabel: 'Avvisami per e-mail quando arriva un messaggio',
       notifyHint:
         'Al massimo un avviso al giorno, con il numero di nuovi messaggi e un link al pannello.',
@@ -90,6 +102,8 @@ export const contact = defineCatalog({
       step2: 'Kies de velden en de knoptekst in de sectie.',
       step3: 'Bezoekers sturen een bericht en jij ontvangt het in je paneel.',
       settings: 'Formulierinstellingen',
+      hint: 'Deze contactsectie toont alleen de titel. Het formulier verschijnt als de app Contactformulier aan staat en deze sectie gebruikt.',
+      hintOpen: 'App Contactformulier openen',
       notifyLabel: 'Mail me als er een bericht binnenkomt',
       notifyHint:
         'Hooguit één melding per dag, met het aantal nieuwe berichten en een link naar het paneel.',
@@ -103,6 +117,8 @@ export const contact = defineCatalog({
       step2: 'Wybierz pola i tekst przycisku w sekcji.',
       step3: 'Odwiedzający wysyłają wiadomość, a Ty odbierasz ją w panelu.',
       settings: 'Ustawienia formularza',
+      hint: 'Ta sekcja kontaktowa pokazuje tylko tytuł. Formularz pojawia się, gdy aplikacja Formularz kontaktowy jest włączona i używa tej sekcji.',
+      hintOpen: 'Otwórz aplikację Formularz kontaktowy',
       notifyLabel: 'Powiadom mnie e-mailem o nowej wiadomości',
       notifyHint:
         'Najwyżej jedno powiadomienie dziennie, z liczbą nowych wiadomości i linkiem do panelu.',
@@ -116,6 +132,8 @@ export const contact = defineCatalog({
       step2: 'Bölümde alanları ve düğme metnini seçin.',
       step3: 'Ziyaretçiler mesaj gönderir, siz de panelinizde alırsınız.',
       settings: 'Form ayarları',
+      hint: 'Bu iletişim bölümü yalnızca başlığını gösterir. Form, İletişim formu uygulaması açıkken ve bu bölümü kullanırken görünür.',
+      hintOpen: 'İletişim formu uygulamasını aç',
       notifyLabel: 'Mesaj geldiğinde bana e-posta gönder',
       notifyHint: 'Günde en fazla bir bildirim; yeni mesaj sayısını ve panele bir bağlantı içerir.',
       notSent:
@@ -128,6 +146,8 @@ export const contact = defineCatalog({
       step2: 'セクションで項目とボタンの文言を選びます。',
       step3: '訪問者がメッセージを送ると、パネルで受け取れます。',
       settings: 'フォームの設定',
+      hint: 'このお問い合わせセクションにはタイトルだけが表示されます。お問い合わせフォームのアプリをオンにしてこのセクションを使うと、フォームが表示されます。',
+      hintOpen: 'お問い合わせフォームのアプリを開く',
       notifyLabel: 'メッセージが届いたらメールで知らせる',
       notifyHint: '通知は1日に最大1回で、新着メッセージの数とパネルへのリンクが入ります。',
       notSent:
@@ -140,6 +160,8 @@ export const contact = defineCatalog({
       step2: '섹션에서 항목과 버튼 문구를 고르세요.',
       step3: '방문자가 메시지를 보내면 패널에서 받습니다.',
       settings: '양식 설정',
+      hint: '이 문의 섹션에는 제목만 표시됩니다. 문의 양식 앱을 켜고 이 섹션을 사용하면 양식이 나타납니다.',
+      hintOpen: '문의 양식 앱 열기',
       notifyLabel: '메시지가 오면 이메일로 알림',
       notifyHint: '하루 최대 한 번, 새 메시지 수와 패널 링크가 담깁니다.',
       notSent:
@@ -152,6 +174,8 @@ export const contact = defineCatalog({
       step2: '在区块中选择字段和按钮文字。',
       step3: '访客发送消息，你在面板中接收。',
       settings: '表单设置',
+      hint: '此联系区块只显示标题。开启“联系表单”应用并使用此区块后，才会显示表单。',
+      hintOpen: '打开“联系表单”应用',
       notifyLabel: '收到消息时通过邮件通知我',
       notifyHint: '每天最多一次通知，包含新消息数量和面板链接。',
       notSent: '目前表单只在编辑器中显示：不会出现在已发布的页面上，也不会发送任何内容。',

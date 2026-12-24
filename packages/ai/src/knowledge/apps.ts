@@ -38,7 +38,10 @@ const APP_TEXTS: Record<AppId, (locale: Locale) => AppText> = {
     ],
   }),
   location: cardOf(tLocation),
-  contact_form: cardOf(tContact),
+  contact_form: (locale) => {
+    const card = cardOf(tContact)(locale);
+    return { ...card, summary: `${card.summary} ${tContact(locale, 'notSent')}` };
+  },
   translation: cardOf(tTranslation),
   whatsapp: cardOf(tWhatsapp),
   cookie_notice: cardOf(tCookieNotice),

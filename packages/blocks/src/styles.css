@@ -2441,6 +2441,10 @@ button.mb-button[aria-disabled='true'] {
   font: inherit;
 }
 
+.mb-contact-input:disabled {
+  pointer-events: none;
+}
+
 textarea.mb-contact-input {
   min-height: 112px;
   resize: none;

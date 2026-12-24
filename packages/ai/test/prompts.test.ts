@@ -68,9 +68,15 @@ describe('closed vocabularies in the prompts', () => {
         [],
       );
       expect(line).toContain(`title max ${String(LIMITS.title)}`);
-      expect(line).toContain(
-        maxItems === 0 ? 'no items' : `${String(minItems)} to ${String(maxItems)} items (`,
-      );
+      expect(line).not.toContain('()');
+      if (type === 'contact') {
+        expect(line).toContain('never send items for this type');
+        expect(line).not.toContain('items (');
+      } else {
+        expect(line).toContain(
+          maxItems === 0 ? 'no items' : `${String(minItems)} to ${String(maxItems)} items (`,
+        );
+      }
     },
   );
 
