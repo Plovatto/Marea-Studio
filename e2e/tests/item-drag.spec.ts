@@ -152,6 +152,8 @@ test('the bar buttons show a focus ring to the keyboard', async ({ page }) => {
   const item = page.locator(TARGETS[0].selector).first();
 
   await item.locator('[data-field]').first().click();
+  await expect(toolbar(page)).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
   await expect(toolbar(page)).toBeVisible();
   await page.keyboard.press('Alt+F10');
   const focused = page.locator('[role="toolbar"] button:focus-visible');

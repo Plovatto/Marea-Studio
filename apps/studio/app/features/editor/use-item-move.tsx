@@ -115,6 +115,7 @@ export function useItemMove({
   onSelect,
 }: ItemMoveOptions) {
   const [picked, setPicked] = useState<ItemRef | null>(null);
+  const [engaged, setEngaged] = useState(false);
   const [guides, setGuides] = useState<Guides | null>(null);
   const session = useRef<Session | null>(null);
   const burst = useRef<{ timer: number; at: number; text: string } | null>(null);
@@ -169,9 +170,13 @@ export function useItemMove({
     );
   };
 
-  const pick = (ref: ItemRef | null, silent = true) => {
-    if (sameItem(ref, picked)) return;
+  const pick = (ref: ItemRef | null, silent = true, engage = false) => {
+    if (sameItem(ref, picked)) {
+      if (engage) setEngaged(true);
+      return;
+    }
     setPicked(ref);
+    setEngaged(engage);
     const found = ref ? findItem(site, ref) : undefined;
     if (!silent && found) announce(t(locale, 'selected', { position: found.index + 1 }));
   };
@@ -232,6 +237,7 @@ export function useItemMove({
       if (commit(item, current.current)) {
         if (selectedId !== item.sectionId) onSelect(item.sectionId);
         setPicked(current.ref);
+        setEngaged(true);
         announce(placedText(item, current.current));
         return;
       }
@@ -312,6 +318,7 @@ export function useItemMove({
     if (open && now - open.at > BURST_MS) closeBurst(false);
     else if (!open) endEdit();
     if (!commit(active, placed, `${active.sectionId}.offsets.${active.itemId}`)) return true;
+    setEngaged(true);
     const last = burst.current;
     if (last) window.clearTimeout(last.timer);
     const timer = window.setTimeout(() => {
@@ -363,17 +370,19 @@ export function useItemMove({
     frame.current?.querySelector<HTMLElement>('[role="toolbar"] button')?.focus();
   };
 
+  const moved = active ? Object.hasOwn(active.section.offsets, active.itemId) : false;
+
   const overlay = (
     <>
       {guides ? <ItemGuides guides={guides} /> : null}
-      {active && box && !guides && !typing ? (
+      {active && box && !guides && !typing && (engaged || moved) ? (
         <ItemBar
           key={activeKey}
           locale={locale}
           position={active.index + 1}
           box={box}
           frameWidth={width}
-          moved={Object.hasOwn(active.section.offsets, active.itemId)}
+          moved={moved}
           onGrab={grab}
           onLayer={layer}
           onReset={reset}
@@ -388,7 +397,6 @@ export function useItemMove({
     handlers,
     pick,
     at: (target: Element) => itemUnder(site, target),
-    isActive: (ref: ItemRef) => sameItem(active ?? null, ref),
     keyDown,
     escape,
     blur: () => {

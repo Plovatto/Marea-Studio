@@ -44,7 +44,7 @@ test('a selected item follows a finger without scrolling the canvas, and an unse
   await dragOn(page, item);
   expect((await placeOf(item)).moved).toBe(false);
 
-  await item.locator('[data-field]').first().tap();
+  await item.tap({ position: { x: 6, y: 6 } });
   await expect(toolbar(page)).toBeVisible();
   await expect(item).toHaveCSS('touch-action', 'none');
   await expect(page.locator(selector).nth(1)).toHaveCSS('touch-action', 'auto');
@@ -61,7 +61,7 @@ test('the handle on the bar drags the item with a finger', async ({ page }) => {
   await openEditor(page, 'item-handle');
   const item = page.locator(TARGETS[0].selector).first();
 
-  await item.locator('[data-field]').first().tap();
+  await item.tap({ position: { x: 6, y: 6 } });
   const grip = toolbar(page).locator('[data-grip]');
   await expect(grip).toBeVisible();
   const handle = await centerOf(grip);

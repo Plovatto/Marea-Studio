@@ -60,7 +60,7 @@ function drag(target: HTMLElement, from: [number, number], to: [number, number],
 
 async function selectCard() {
   const user = open();
-  await user.click(titleOf());
+  await user.click(card());
   expect(bar()).toBeTruthy();
   return user;
 }
@@ -210,7 +210,30 @@ describe('dragging a card with the pointer', () => {
 
     expect(place(card())).toEqual(AT_REST);
     expect(undoButton()).toHaveProperty('disabled', true);
-    expect(screen.getByRole('toolbar', { name: 'Ferramentas do item 1' })).toBeTruthy();
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  it('shows the bar once a card selected by its text is moved with the keys', async () => {
+    const user = open();
+    await user.click(titleOf());
+
+    fireEvent.keyDown(titleOf(), { key: 'ArrowRight' });
+
+    expect(place(card()).x).toBe('1');
+    expect(bar()).toBeTruthy();
+  });
+
+  it('keeps the click on an empty area of a card as it was: select the section, then unselect it', () => {
+    open();
+    const section = found(document.querySelector('[data-type="benefits"]'));
+
+    fireEvent.click(card());
+    expect(section.hasAttribute('data-selected')).toBe(true);
+    expect(bar()).toBeTruthy();
+    fireEvent.click(card());
+
+    expect(section.hasAttribute('data-selected')).toBe(false);
+    expect(bar()).toBeNull();
   });
 });
 

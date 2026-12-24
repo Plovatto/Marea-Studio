@@ -341,12 +341,7 @@ export function Canvas({
       pickPart(ref, id);
       return;
     }
-    if (under && !items.isActive(under)) {
-      if (id !== selectedId) onSelect(id);
-      setPicked(null);
-      items.pick(under, false);
-      return;
-    }
+    if (under) items.pick(under, false, true);
     if (part && id === selectedId) {
       setPicked(null);
       return;
