@@ -61,7 +61,7 @@ test('a selected item follows a finger, or its handle, without scrolling the can
   const handle = await centerOf(grip);
   const before = await scrolled(page);
   const at = await placeOf(item);
-  await fingerDrag(page, handle, { x: handle.x + 30, y: handle.y + 50 });
+  await fingerDrag(page, handle, { x: handle.x - 30, y: handle.y - 50 });
 
   await expect.poll(() => placeOf(item)).not.toEqual(at);
   expect(await scrolled(page)).toEqual(before);
