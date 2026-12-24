@@ -1,5 +1,6 @@
 import { useImageSrc } from './images.ts';
 import { gridColumns, ItemList } from './item-list.tsx';
+import { moved } from './offsets.ts';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
@@ -33,6 +34,7 @@ export function Testimonials({ section, site }: Readonly<BlockProps<'testimonial
           className="mb-card mb-testimonial"
           data-style={site.theme.card}
           data-variant={variant}
+          {...moved(section.offsets[item.id])}
         >
           <figure className="mb-testimonial-figure">
             <blockquote className="mb-testimonial-quote">

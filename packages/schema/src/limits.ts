@@ -91,6 +91,8 @@ export const LIMITS = {
   animationDelay: 1500,
   animationStagger: 400,
   offset: 2000,
+  layer: 10,
+  positioned: 60,
   freePerSection: 12,
   freePerSite: 60,
   freeX: 1000,

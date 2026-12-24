@@ -8,7 +8,7 @@ import {
   languagePage,
   progressOf,
   publishedKey,
-  withoutDeadAppSections,
+  publishedSite,
   withTranslations,
   type Accepted,
   type Language,
@@ -115,7 +115,7 @@ export function pagesOf(site: Site, complete: readonly Language[]) {
   return Object.fromEntries(
     complete.map((language) => [
       language,
-      JSON.stringify(withoutDeadAppSections(languagePage(site, language, fields))),
+      JSON.stringify(publishedSite(languagePage(site, language, fields))),
     ]),
   );
 }

@@ -1,4 +1,4 @@
-import { idSchema, itemSchemas } from '@marea/schema';
+import { idSchema, itemSchemas, withoutOffsets } from '@marea/schema';
 import { z } from 'zod';
 import { definedOnly, defineTool, hasAnyValue, insertionIndex, withSection } from './define.ts';
 import type { Section, SectionType } from './types.ts';
@@ -109,6 +109,9 @@ export const removeItem = defineTool({
     withSection(site, sectionId, (section) => {
       const items = itemsOf(section);
       if (!items.some((entry) => entry.id === itemId)) return undefined;
-      return { ...section, items: items.filter((entry) => entry.id !== itemId) };
+      return withoutOffsets(
+        { ...section, items: items.filter((entry) => entry.id !== itemId) },
+        (key) => key === itemId,
+      );
     }),
 });

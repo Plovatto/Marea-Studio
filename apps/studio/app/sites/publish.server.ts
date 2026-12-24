@@ -18,8 +18,8 @@ import {
   publishedKey,
   publishedLanguageKey,
   publishedLanguageKeys,
+  publishedSite,
   type Site,
-  withoutDeadAppSections,
 } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
@@ -132,7 +132,7 @@ async function publish(context: Context, siteId: string, rev: number) {
   }
   const step = await translateForPublish(context, siteId, draft);
   if (step.conflict) return refuse(409, 'draft.conflict');
-  const json = JSON.stringify(withoutDeadAppSections(step.published));
+  const json = JSON.stringify(publishedSite(step.published));
   const hash = await sha256Hex(JSON.stringify(step.site));
   const live = await findLiveVersion(context, siteId);
   if (live?.contentHash === hash) {

@@ -56,9 +56,11 @@ function missingTargets(site: Linked): (string | number)[][] {
   return missing;
 }
 
+export const SITE_VERSION = 2;
+
 export const siteSchema = z
   .strictObject({
-    schemaVersion: z.literal(1),
+    schemaVersion: z.literal(SITE_VERSION),
     meta: z.strictObject({
       title: line(1, LIMITS.metaTitle),
       description: line(0, LIMITS.metaDescription),

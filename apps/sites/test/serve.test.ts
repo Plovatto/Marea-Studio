@@ -264,7 +264,7 @@ describe('missing site', () => {
   it.each([
     ['broken', '{'],
     ['empty', '{"schemaVersion":1}'],
-    ['newer', JSON.stringify({ ...example, schemaVersion: 2 })],
+    ['newer', JSON.stringify({ ...example, schemaVersion: 3 })],
     ['older', JSON.stringify({ ...example, schemaVersion: 0 })],
   ])('answers 500 to the %s content', async (name, json) => {
     const slug = `quebrado${name}`;
@@ -274,6 +274,18 @@ describe('missing site', () => {
 
     expect(response.status).toBe(500);
     expect(await response.text()).toContain('The site could not be opened');
+  });
+});
+
+describe('site published before version 2', () => {
+  it('still opens, as a version 1 document moved to the current one', async () => {
+    await publish('antigo', JSON.stringify({ ...example, schemaVersion: 1 }));
+
+    const response = await visit('antigo', { 'accept-language': 'en' });
+
+    expect(response.status).toBe(200);
+    const data = JSON.parse(dataOf(await response.text())) as { schemaVersion: number };
+    expect(data.schemaVersion).toBe(example.schemaVersion);
   });
 });
 

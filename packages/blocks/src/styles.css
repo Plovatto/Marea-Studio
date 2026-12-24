@@ -9,6 +9,7 @@
   --mb-pad: calc(96px * var(--mb-pad-scale));
 
   position: relative;
+  isolation: isolate;
   overflow: hidden;
   padding: var(--mb-pad) 48px;
   color: var(--mb-fg);
@@ -1328,6 +1329,10 @@ h2.mb-title {
   position: relative;
   top: calc(var(--mb-dy, 0) * 1px);
   left: calc(var(--mb-dx, 0) * min(1px, 100cqw / 1200));
+}
+
+.mb-section [data-moved][data-layer] {
+  z-index: clamp(-10, var(--mb-layer, 0), 10);
 }
 
 .mb-free-layer {

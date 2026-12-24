@@ -2,6 +2,7 @@ import { createTranslator, templates, type Locale } from '@marea/i18n';
 import {
   LIMITS,
   presetAnimation,
+  SITE_VERSION,
   siteSchema,
   STARTER_THEME,
   starterNav,
@@ -16,7 +17,7 @@ const clip = (value: string, max: number) => Array.from(value).slice(0, max).joi
 export function defaultSite(name: string, locale: Locale): Site {
   const text = (key: Parameters<typeof t>[1]) => t(locale, key);
   return siteSchema.parse({
-    schemaVersion: 1,
+    schemaVersion: SITE_VERSION,
     meta: { title: name, description: '' },
     theme: STARTER_THEME,
     nav: starterNav(

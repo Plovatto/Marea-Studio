@@ -376,6 +376,25 @@ describe('remove_item', () => {
     expect(itemIds(next, BENEFITS)).toEqual(['item00000001', 'item00000003']);
   });
 
+  it('drops the position of the removed item and keeps the others', () => {
+    const placed: Site = {
+      ...site,
+      sections: site.sections.map((entry) =>
+        entry.id === BENEFITS
+          ? {
+              ...entry,
+              offsets: { item00000002: { x: 3, y: 3 }, item00000001: { x: 1, y: 1, layer: 2 } },
+            }
+          : entry,
+      ),
+    };
+    const next = applied(placed, 'remove_item', { sectionId: BENEFITS, itemId: 'item00000002' });
+    expect(itemIds(next, BENEFITS)).toEqual(['item00000001', 'item00000003']);
+    expect(next.sections.find((entry) => entry.id === BENEFITS)?.offsets).toEqual({
+      item00000001: { x: 1, y: 1, layer: 2 },
+    });
+  });
+
   it('refuses to empty a list below its minimum', () => {
     const one = applied(
       applied(site, 'remove_item', { sectionId: BENEFITS, itemId: 'item00000001' }),

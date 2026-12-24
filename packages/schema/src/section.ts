@@ -23,7 +23,7 @@ import {
 import { color, id, imageKey, line, minuteInstant, paragraph, uniqueIds } from './fields.ts';
 import { freeElements } from './free.ts';
 import { LIMITS } from './limits.ts';
-import { offsetSchema } from './offsets.ts';
+import { offsetMap, unknownOffsetKey } from './offsets.ts';
 
 function perPart<const Parts extends readonly string[], Value extends z.ZodType>(
   parts: Parts,
@@ -199,7 +199,7 @@ function section<
     content: z.strictObject(content),
     items,
     hide: perPart(parts, z.boolean()),
-    offsets: perPart(parts, offsetSchema),
+    offsets: offsetMap,
     partStyles: notYet,
     background,
     animation: animationOf(ANIMATION_PARTS[type], ITEM_MOTION[type]),
@@ -209,7 +209,7 @@ function section<
 
 const LIST_PARTS = ['titulo', 'texto', 'itens'] as const;
 
-export const sectionSchema = z.discriminatedUnion('type', [
+const sections = z.discriminatedUnion('type', [
   section(
     'hero',
     ['centro', 'esquerda', 'split'],
@@ -310,3 +310,17 @@ export const sectionSchema = z.discriminatedUnion('type', [
     LIST_PARTS,
   ),
 ]);
+
+export const SECTION_PARTS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  sections.options.map((option) => [option.shape.type.value, Object.keys(option.shape.hide.shape)]),
+);
+
+export const sectionSchema = sections.superRefine((value, context) => {
+  const unknown = unknownOffsetKey(value, SECTION_PARTS[value.type] ?? []);
+  if (unknown === undefined) return;
+  context.addIssue({
+    code: 'custom',
+    path: ['offsets', unknown],
+    message: 'positions something that is not in the section',
+  });
+});
