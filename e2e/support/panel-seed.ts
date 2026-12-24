@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,11 +14,7 @@ const LONG_EMAIL = `${'long.address.'.repeat(5)}x@example.com`;
 const BIG_AMOUNT_MINOR = 12_345_678;
 
 const PLAN_ID = 'basic00001';
-const SUBSCRIBERS = [
-  ['01890000-0000-7000-8000-0000000000a1', 'active', 'sub_1'],
-  ['01890000-0000-7000-8000-0000000000a2', 'past_due', 'sub_2'],
-  ['01890000-0000-7000-8000-0000000000a3', 'trial', 'sub_3'],
-] as const;
+const STATUSES = ['active', 'past_due', 'trial'] as const;
 
 const published = () =>
   JSON.stringify({
@@ -60,19 +57,23 @@ const published = () =>
     ],
   });
 
-const rowsSql = (siteId: string) =>
-  [
-    ...SUBSCRIBERS.map(([id, status, sub], index) => {
+const rowsSql = (siteId: string) => {
+  const tag = siteId.slice(-8);
+  const people = STATUSES.map((status, index) => ({ id: randomUUID(), status, index }));
+  const [first] = people;
+  return [
+    ...people.map(({ id, status, index }) => {
       const email = index === 0 ? LONG_EMAIL : `p${String(index)}@example.com`;
-      return `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email, status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at) values ('${id}', '${siteId}', '${PLAN_ID}', 'month', ${String(BIG_AMOUNT_MINOR)}, 'BRL', '${LONG_LABEL}', '${email}', '${status}', 0, 'cus_${String(index)}', '${sub}', 1, 1);`;
+      return `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email, status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at) values ('${id}', '${siteId}', '${PLAN_ID}', 'month', ${String(BIG_AMOUNT_MINOR)}, 'BRL', '${LONG_LABEL}', '${email}', '${status}', 0, 'cus_${tag}_${String(index)}', 'sub_${tag}_${String(index)}', 1, 1);`;
     }),
     ...(['overdue', 'paid', 'pending'] as const).map(
       (status, index) =>
-        `insert into charges (site_id, asaas_payment_id, subscriber_id, status, amount_minor, due_date, event_at, created_at, updated_at) values ('${siteId}', 'pay_${String(index)}', '${SUBSCRIBERS[0][0]}', '${status}', ${String(BIG_AMOUNT_MINOR)}, '2030-01-0${String(index + 1)}', 0, 1, 1);`,
+        `insert into charges (site_id, asaas_payment_id, subscriber_id, status, amount_minor, due_date, event_at, created_at, updated_at) values ('${siteId}', 'pay_${tag}_${String(index)}', '${first?.id ?? ''}', '${status}', ${String(BIG_AMOUNT_MINOR)}, '2030-01-0${String(index + 1)}', 0, 1, 1);`,
     ),
-    `insert into form_messages (id, site_id, request_id, status, answers, size, created_at, updated_at) values ('01890000-0000-7000-8000-0000000000b1', '${siteId}', 'request-00000001', 'new', '{"field000001":"${LONG_LABEL}","field000002":"${LONG_EMAIL}"}', 10, 1000000, 1000000);`,
-    `insert into mailing_contacts (id, site_id, request_id, email, consent_text, consent_version, consented_at) values ('01890000-0000-7000-8000-0000000000c1', '${siteId}', 'request-00000002', '${LONG_EMAIL}', 'I agree to receive e-mails.', '0123456789abcdef', 1000000);`,
+    `insert into form_messages (id, site_id, request_id, status, answers, size, created_at, updated_at) values ('${randomUUID()}', '${siteId}', 'request-00000001', 'new', '{"field000001":"${LONG_LABEL}","field000002":"${LONG_EMAIL}"}', 10, 1000000, 1000000);`,
+    `insert into mailing_contacts (id, site_id, request_id, email, consent_text, consent_version, consented_at) values ('${randomUUID()}', '${siteId}', 'request-00000002', '${LONG_EMAIL}', 'I agree to receive e-mails.', '0123456789abcdef', 1000000);`,
   ].join('\n');
+};
 
 const WRANGLER = join(STUDIO_DIR, 'node_modules/wrangler/bin/wrangler.js');
 
