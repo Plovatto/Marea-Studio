@@ -1,12 +1,15 @@
-import { sideRoom } from '@marea/blocks';
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { found, mockEditorPage, open, rect } from './render-editor.tsx';
 
 const SECTION = rect(0, 0, 1200, 600);
 const FRAME = rect(0, 0, 1200, 4000);
 const CARD = rect(400, 100, 400, 200);
-const ROOM = sideRoom(400, true, 1200);
+const ROOM = { min: -400, max: 400 };
+const TIGHT_SECTION = rect(0, 0, 390, 350);
+const TIGHT_CARD = rect(20, 100, 350, 200);
+
+let tight = false;
 
 const cards = () =>
   Array.from(document.querySelectorAll<HTMLElement>('[data-type="benefits"] .mb-grid > li'));
@@ -29,11 +32,13 @@ const guides = () => document.querySelectorAll('[data-edit-ui][aria-hidden="true
 interface Pointer {
   altKey?: boolean;
   pointerType?: string;
+  buttons?: number;
 }
 
 function press(target: Element, from: [number, number], init: Pointer = {}) {
   fireEvent.pointerDown(target, {
     button: 0,
+    buttons: 1,
     pointerId: 7,
     clientX: from[0],
     clientY: from[1],
@@ -42,7 +47,13 @@ function press(target: Element, from: [number, number], init: Pointer = {}) {
 }
 
 function slide(target: Element, to: [number, number], init: Pointer = {}) {
-  fireEvent.pointerMove(target, { pointerId: 7, clientX: to[0], clientY: to[1], ...init });
+  fireEvent.pointerMove(target, {
+    pointerId: 7,
+    buttons: 1,
+    clientX: to[0],
+    clientY: to[1],
+    ...init,
+  });
 }
 
 function release(target: Element) {
@@ -58,6 +69,28 @@ function drag(target: HTMLElement, from: [number, number], to: [number, number],
   return during;
 }
 
+const pause = () => {
+  act(() => {
+    vi.advanceTimersByTime(800);
+  });
+};
+
+const placed = (x: string, y: string) => ({ moved: true, x, y, layer: '' });
+
+function dragToBothCorners() {
+  const far = drag(card(), [500, 150], [2500, 1150]);
+  fireEvent.click(undoButton());
+  return [far, drag(card(), [500, 150], [-2500, -1150])];
+}
+
+async function nudgeTwiceAcrossAPause() {
+  await selectCard();
+  vi.useFakeTimers();
+  fireEvent.keyDown(titleOf(), { key: 'ArrowRight' });
+  pause();
+  fireEvent.keyDown(titleOf(), { key: 'ArrowRight' });
+}
+
 async function selectCard() {
   const user = open();
   await user.click(card());
@@ -65,13 +98,21 @@ async function selectCard() {
   return user;
 }
 
+const narrowClone = (element: Element) =>
+  tight && element.closest<HTMLElement>('.mb-site')?.style.width === '390px';
+
 mockEditorPage((element) => {
-  if (element.matches('section.mb-section')) return SECTION;
+  if (element.matches('section.mb-section')) return narrowClone(element) ? TIGHT_SECTION : SECTION;
   if (element.matches('[data-testid="frame"]')) return FRAME;
   if (!element.matches('.mb-grid > li')) return CARD;
+  const base = narrowClone(element) ? TIGHT_CARD : CARD;
   const shift = (name: string) =>
     Number((element as HTMLElement).style.getPropertyValue(name) || 0);
-  return rect(CARD.left + shift('--mb-dx'), CARD.top + shift('--mb-dy'), CARD.width, CARD.height);
+  return rect(base.left + shift('--mb-dx'), base.top + shift('--mb-dy'), base.width, base.height);
+});
+
+afterEach(() => {
+  tight = false;
 });
 
 describe('dragging a card with the pointer', () => {
@@ -106,22 +147,13 @@ describe('dragging a card with the pointer', () => {
     expect(undoButton()).toHaveProperty('disabled', true);
   });
 
-  it('keeps the card inside the section, with the same room as the other parts', () => {
+  it('keeps the card inside its section on every side', () => {
     open();
 
-    expect(drag(card(), [500, 150], [2500, 1150])).toEqual({
-      moved: true,
-      x: String(ROOM.max),
-      y: '300',
-      layer: '',
-    });
-    fireEvent.click(undoButton());
-    expect(drag(card(), [500, 150], [-2500, -1150])).toEqual({
-      moved: true,
-      x: String(ROOM.min),
-      y: '-100',
-      layer: '',
-    });
+    expect(dragToBothCorners()).toEqual([
+      placed(String(ROOM.max), '300'),
+      placed(String(ROOM.min), '-100'),
+    ]);
   });
 
   it('draws snap guides while dragging only, in the editor chrome', () => {
@@ -260,9 +292,7 @@ describe('moving a card with the keyboard', () => {
 
     expect(place(card())).toEqual({ moved: true, x: '12', y: '1', layer: '' });
     expect(announced()).not.toContain('horizontal');
-    act(() => {
-      vi.advanceTimersByTime(800);
-    });
+    pause();
     expect(announced()).toBe('Item 1: horizontal 12 px, vertical 1 px, camada 0.');
     fireEvent.click(undoButton());
     expect(place(card())).toEqual(AT_REST);
@@ -270,17 +300,8 @@ describe('moving a card with the keyboard', () => {
   });
 
   it('makes a new undo step after a pause', async () => {
-    await selectCard();
-    vi.useFakeTimers();
-
-    fireEvent.keyDown(titleOf(), { key: 'ArrowRight' });
-    act(() => {
-      vi.advanceTimersByTime(800);
-    });
-    fireEvent.keyDown(titleOf(), { key: 'ArrowRight' });
-    act(() => {
-      vi.advanceTimersByTime(800);
-    });
+    await nudgeTwiceAcrossAPause();
+    pause();
 
     expect(place(card()).x).toBe('2');
     fireEvent.click(undoButton());
@@ -296,9 +317,7 @@ describe('moving a card with the keyboard', () => {
     for (let press_ = 0; press_ < 12; press_ += 1) {
       fireEvent.keyDown(titleOf(), { key: 'ArrowUp', shiftKey: true });
     }
-    act(() => {
-      vi.advanceTimersByTime(800);
-    });
+    pause();
 
     expect(place(card()).y).toBe('-100');
     fireEvent.click(undoButton());
@@ -448,5 +467,227 @@ describe('dragging with a finger', () => {
 
     expect(place(card())).toEqual({ moved: true, x: '30', y: '20', layer: '' });
     expect(card().hasAttribute('data-dragged')).toBe(false);
+  });
+});
+
+describe('the room of a card across the page widths', () => {
+  it('uses the tightest section of every width, in both directions', () => {
+    tight = true;
+    open();
+
+    expect(dragToBothCorners()).toEqual([placed('61', '50'), placed('-61', '-100')]);
+  });
+
+  it('moves a card across its section, far past the side room of a part', () => {
+    open();
+
+    expect(drag(card(), [500, 150], [800, 150]).x).toBe('300');
+  });
+
+  it('uses the same room for the arrow keys', async () => {
+    tight = true;
+    await selectCard();
+    vi.useFakeTimers();
+
+    for (let press_ = 0; press_ < 8; press_ += 1) {
+      fireEvent.keyDown(titleOf(), { key: 'ArrowRight', shiftKey: true });
+    }
+
+    expect(place(card()).x).toBe('61');
+  });
+});
+
+describe('a drag that loses its pointer', () => {
+  it('ends and keeps the place when a move arrives with no button pressed', () => {
+    open();
+
+    press(card(), [500, 150]);
+    slide(card(), [540, 170]);
+    slide(card(), [560, 190], { buttons: 0 });
+    slide(card(), [700, 300]);
+
+    expect(place(card())).toEqual({ moved: true, x: '40', y: '20', layer: '' });
+    expect(guides()).toHaveLength(0);
+  });
+
+  it('ends when the button is released outside the canvas', () => {
+    open();
+
+    press(card(), [500, 150]);
+    slide(card(), [540, 170]);
+    fireEvent.pointerUp(window, { pointerId: 7 });
+    slide(card(), [700, 300]);
+
+    expect(place(card())).toEqual({ moved: true, x: '40', y: '20', layer: '' });
+  });
+
+  it('is cancelled when the window loses the focus', () => {
+    open();
+
+    press(card(), [500, 150]);
+    slide(card(), [540, 170]);
+    fireEvent.blur(window);
+
+    expect(place(card())).toEqual(AT_REST);
+    expect(undoButton()).toHaveProperty('disabled', true);
+  });
+
+  it('ends on Escape pressed anywhere on the page', () => {
+    open();
+
+    press(card(), [500, 150]);
+    slide(card(), [540, 170]);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+
+    expect(place(card())).toEqual(AT_REST);
+  });
+});
+
+describe('touch scrolling', () => {
+  it('stays free on a card selected by its text, which has no bar', async () => {
+    const user = open();
+
+    await user.click(titleOf());
+
+    expect(card().style.getPropertyValue('touch-action')).toBe('');
+    expect(drag(card(), [500, 150], [560, 190], { pointerType: 'touch' })).toEqual(AT_REST);
+  });
+});
+
+describe('opening the bar without a click on the card', () => {
+  it('opens it with Alt+F10 for a card that never moved, and puts the focus on it', async () => {
+    const user = open();
+    await user.click(titleOf());
+    expect(screen.queryByRole('toolbar')).toBeNull();
+
+    fireEvent.keyDown(titleOf(), { key: 'F10', altKey: true });
+
+    expect(bar()).toBeTruthy();
+    expect(document.activeElement?.closest('[data-bar="item"]')).toBeTruthy();
+  });
+
+  it('puts the focus on the card after a click on an empty area, so the keys work', async () => {
+    await selectCard();
+
+    expect(document.activeElement).toBe(card());
+    fireEvent.keyDown(card(), { key: 'ArrowRight' });
+    expect(place(card()).x).toBe('1');
+  });
+
+  it('does not say a card is selected when the click unselects the section', async () => {
+    const user = open();
+    await user.click(titleOf());
+
+    fireEvent.click(card());
+
+    expect(announced()).not.toContain('Item 1 selecionado');
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  it('says what the arrow keys do when the keyboard reaches a card text', () => {
+    open();
+
+    fireEvent.focus(titleOf());
+
+    expect(announced()).toBe(
+      'Item 1 selecionado. As setas movem 1 pixel, Shift move 10 e Esc cancela.',
+    );
+  });
+
+  it('shows the bar when the pointer enters a card of a selected section, and hides it after a pause', async () => {
+    const user = open();
+    await user.click(titleOf());
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    const other = card(1);
+
+    fireEvent.pointerOver(other, { pointerType: 'mouse' });
+
+    expect(screen.getByRole('toolbar', { name: 'Ferramentas do item 2' })).toBeTruthy();
+    vi.useFakeTimers();
+    fireEvent.pointerOver(found(document.querySelector('[data-type="hero"] h1')));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
+  it('keeps the bar while the pointer is on it, and acts on the card it belongs to', async () => {
+    const user = open();
+    await user.click(titleOf());
+
+    fireEvent.pointerOver(card(1), { pointerType: 'mouse' });
+    vi.useFakeTimers();
+    fireEvent.pointerOver(found(screen.getByRole('toolbar')));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    fireEvent.click(
+      within(screen.getByRole('toolbar')).getByRole('button', { name: 'Trazer para frente' }),
+    );
+
+    expect(place(card(1)).layer).toBe('1');
+    expect(place(card(0))).toEqual(AT_REST);
+  });
+});
+
+describe('one toolbar at a time', () => {
+  it('drops the bar of a picked heading when a card is dragged, and keeps one toolbar', async () => {
+    const user = open();
+    await user.click(found(document.querySelector<HTMLElement>('[data-type="hero"] h1')));
+    expect(screen.getAllByRole('toolbar')).toHaveLength(1);
+
+    drag(card(), [500, 150], [530, 170]);
+
+    const bars = screen.getAllByRole('toolbar');
+    expect(bars).toHaveLength(1);
+    expect(bars[0]?.getAttribute('aria-label')).toBe('Ferramentas do item 1');
+  });
+
+  it('sends the focus to the item bar after a reset', async () => {
+    await selectCard();
+    drag(card(), [500, 150], [530, 170]);
+
+    fireEvent.click(button('Redefinir posição'));
+
+    expect(document.activeElement?.closest('[data-bar="item"]')).toBeTruthy();
+  });
+});
+
+describe('undo during a gesture', () => {
+  it('ends a drag when its card is changed by an undo, and Escape then repaints nothing stale', async () => {
+    await selectCard();
+    drag(card(), [500, 150], [530, 170]);
+    press(card(), [500, 150]);
+    slide(card(), [560, 190]);
+
+    fireEvent.click(undoButton());
+    fireEvent.keyDown(card(), { key: 'Escape' });
+
+    expect(place(card())).toEqual(AT_REST);
+    expect(undoButton()).toHaveProperty('disabled', true);
+  });
+
+  it('closes a key burst when an undo changes the card, so Escape removes nothing more', async () => {
+    await nudgeTwiceAcrossAPause();
+
+    fireEvent.click(undoButton());
+    fireEvent.keyDown(titleOf(), { key: 'Escape' });
+
+    expect(place(card()).x).toBe('1');
+    expect(undoButton()).toHaveProperty('disabled', false);
+  });
+
+  it('makes a new undo step for the arrow key that follows an undo', async () => {
+    await selectCard();
+    vi.useFakeTimers();
+    fireEvent.keyDown(titleOf(), { key: 'ArrowRight' });
+    fireEvent.click(undoButton());
+
+    fireEvent.keyDown(titleOf(), { key: 'ArrowRight' });
+    pause();
+
+    expect(place(card()).x).toBe('1');
+    fireEvent.click(undoButton());
+    expect(place(card())).toEqual(AT_REST);
   });
 });

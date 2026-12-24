@@ -1,5 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { centerOf, openEditor, placeOf, sidewaysScroll, TARGETS } from '../support/items.ts';
+import {
+  centerOf,
+  expectInside,
+  openEditor,
+  placeOf,
+  sidewaysScroll,
+  TARGETS,
+} from '../support/items.ts';
 import { ui } from '../support/studio.ts';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
@@ -24,11 +31,6 @@ const takesTheClick = (item: Locator) =>
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     return hit !== null && node.contains(hit);
   });
-
-async function itemBox(item: Locator) {
-  const { box } = await centerOf(item);
-  return box;
-}
 
 test('every movable item follows the mouse, the arrow keys and the layer buttons, and stays after a reload', async ({
   page,
@@ -116,18 +118,19 @@ test('a dragged item stays inside its section, Escape cancels a drag and the bar
       await page.setViewportSize({ width, height: 900 });
       for (const { name, selector } of TARGETS) {
         const item = page.locator(selector).first();
-        const section = item.locator('xpath=ancestor::section[1]');
-        const middle = await centerOf(item);
 
-        await drag(page, middle, { x: middle.x + 1500, y: middle.y - 40 });
-        const inner = await itemBox(item);
-        const outer = await section.boundingBox();
-        if (!outer) throw new Error('not drawn');
-        expect(inner.x + inner.width, `${name} at ${String(width)}`).toBeLessThanOrEqual(
-          outer.x + outer.width + 1,
-        );
-        expect(await sidewaysScroll(page), `${name} at ${String(width)}`).toBe(0);
-        await undo(page).click();
+        const sweeps: [number, number][] = [
+          [1500, -40],
+          [-1500, 2500],
+        ];
+        for (const [dx, dy] of sweeps) {
+          const middle = await centerOf(item);
+          await drag(page, middle, { x: middle.x + dx, y: middle.y + dy });
+          await expectInside(item, `${name} at ${String(width)}`);
+          expect(await sidewaysScroll(page), `${name} at ${String(width)}`).toBe(0);
+          await undo(page).click();
+          await expect.poll(() => placeOf(item)).toMatchObject({ moved: false });
+        }
       }
     }
   });
@@ -161,4 +164,26 @@ test('a dragged item stays inside its section, Escape cancels a drag and the bar
     const outline = await focused.evaluate((node) => getComputedStyle(node).outlineStyle);
     expect(outline).not.toBe('none');
   });
+});
+
+test('an item dragged in the phone preview stays inside its section on the tablet and the desktop', async ({
+  page,
+}) => {
+  await openEditor(page, 'item-devices');
+  const device = (name: string) => page.locator('label').filter({ hasText: name }).first().click();
+
+  for (const { name, selector } of TARGETS) {
+    const item = page.locator(selector).first();
+    await device(ui('devicePhone'));
+    const middle = await centerOf(item);
+
+    await drag(page, middle, { x: middle.x + 1500, y: middle.y + 4000 });
+    await expect(item).toHaveAttribute('data-moved', '');
+    await expectInside(item, `${name} on the phone`);
+    for (const label of [ui('deviceTablet'), ui('deviceDesktop')]) {
+      await device(label);
+      await expectInside(item, `${name} on the ${label}`);
+    }
+    await undo(page).click();
+  }
 });

@@ -38,7 +38,7 @@ import {
   type PartRef,
   type SectionTab,
 } from './part-edit.ts';
-import { both } from './item-move.ts';
+import { both, type ItemRef } from './item-move.ts';
 import { PartLayer } from './part-layer.tsx';
 import type { CloseResult } from './part-overlay.tsx';
 import { readLook, usePartBox } from './use-part-box.ts';
@@ -183,6 +183,11 @@ export function Canvas({
     endEdit,
   });
 
+  const clearOthers = (ref: ItemRef) => {
+    free.pick(null);
+    if (part && !(part.sectionId === ref.sectionId && part.itemId === ref.itemId)) setPicked(null);
+  };
+
   const items = useItemMove({
     frame,
     width: DEVICE_WIDTHS[device],
@@ -196,6 +201,7 @@ export function Canvas({
     endEdit,
     cancelEdit,
     onSelect,
+    onAdopt: clearOthers,
   });
 
   useEffect(() => {
@@ -341,7 +347,7 @@ export function Canvas({
       pickPart(ref, id);
       return;
     }
-    if (under) items.pick(under, false, true);
+    if (under && id !== selectedId) items.pick(under, false, true);
     if (part && id === selectedId) {
       setPicked(null);
       return;
@@ -360,6 +366,17 @@ export function Canvas({
 
   const focusBar = () => {
     frame.current?.querySelector<HTMLElement>('[role="toolbar"] button[tabindex="0"]')?.focus();
+  };
+
+  const reachBar = (target: Element) => {
+    if (items.at(target)) {
+      items.openBar(target);
+      items.focusBar();
+      return true;
+    }
+    if (!part) return false;
+    focusBar();
+    return true;
   };
 
   const pressDelete = (ref: PartRef) => {
@@ -383,9 +400,8 @@ export function Canvas({
       return;
     }
     if (event.key === 'Escape' && items.active) items.pick(null);
-    if (event.key === 'F10' && event.altKey && part) {
+    if (event.key === 'F10' && event.altKey && reachBar(target)) {
       event.preventDefault();
-      focusBar();
       return;
     }
     if (event.key === 'Escape' && part) {
@@ -416,6 +432,7 @@ export function Canvas({
     if (!ref || samePart(ref, part)) return;
     if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
     choose(ref);
+    if (ref.itemId !== undefined) items.hint({ sectionId: ref.sectionId, itemId: ref.itemId });
   };
 
   return (
@@ -448,6 +465,8 @@ export function Canvas({
         items.handlers.onLostPointerCapture,
       )}
       onDragStart={both(freeCanvas.handlers.onDragStart, items.handlers.onDragStart)}
+      onPointerOver={items.handlers.onPointerOver}
+      onPointerLeave={items.handlers.onPointerLeave}
       onFocusCapture={onFocus}
       className={`relative flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_.mb-dock]:bottom-[calc(-130px/var(--frame-zoom,1))]! [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE}`}
     >

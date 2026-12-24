@@ -1,5 +1,5 @@
 import { createTranslator, itemMove, studio, type Locale } from '@marea/i18n';
-import type { PointerEvent, ReactNode } from 'react';
+import { useSyncExternalStore, type PointerEvent, type ReactNode } from 'react';
 import { BarButton, FloatingBar, useBarSlots } from './floating-bar.tsx';
 import type { LayerStep } from './item-move.ts';
 import type { Box } from './use-part-box.ts';
@@ -39,7 +39,33 @@ function Icon({ step }: Readonly<{ step: LayerStep }>) {
   );
 }
 
-export function ItemGuides({ guides }: Readonly<{ guides: Guides }>): ReactNode {
+export interface GuideStore {
+  get: () => Guides | null;
+  set: (next: Guides | null) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+
+export function createGuideStore(): GuideStore {
+  let value: Guides | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    set: (next) => {
+      value = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+export function ItemGuides({ store }: Readonly<{ store: GuideStore }>): ReactNode {
+  const guides = useSyncExternalStore(store.subscribe, store.get, () => null);
+  if (!guides) return null;
   return (
     <div data-edit-ui aria-hidden="true" className="pointer-events-none absolute inset-0 z-[13]">
       {[...guides.vertical, ...guides.horizontal].map((line) => (
@@ -82,6 +108,7 @@ export function ItemBar({
 
   return (
     <FloatingBar
+      marker="item"
       label={t(locale, 'bar', { position })}
       style={{
         left: center,

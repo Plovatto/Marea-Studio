@@ -1,4 +1,4 @@
-import { paintOffset } from '@marea/blocks';
+import { DRAGGED, paintOffset } from '@marea/blocks';
 import { createTranslator, itemMove, type Locale } from '@marea/i18n';
 import { LIMITS, type Offset, type Site } from '@marea/schema';
 import {
@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { setItemOffset } from './items.ts';
+import { fitRange, measureFits, type Fit } from './item-fit.ts';
 import {
   alignment,
   atLimit,
@@ -30,16 +31,17 @@ import {
   type ItemRef,
   type LayerStep,
 } from './item-move.ts';
-import { ItemBar, ItemGuides, type Guides } from './item-overlay.tsx';
+import { createGuideStore, ItemBar, ItemGuides, type Guides } from './item-overlay.tsx';
 import { clampOffset, isDrag, keyOffset, ORIGIN, sameOffset } from './part-move.ts';
 import { measureElement, type Change, type Measured } from './part-place.ts';
 import { usePartBox } from './use-part-box.ts';
 
 const t = createTranslator(itemMove);
 
-const DRAGGED_FLAG = 'data-dragged';
+const DRAGGED_FLAG = DRAGGED.slice(1, -1);
 const TOUCH_ACTION = 'touch-action';
 const USER_SELECT = 'user-select';
+const HOVER_GRACE_MS = 300;
 
 interface Origin {
   left: number;
@@ -61,6 +63,18 @@ interface Session {
   dragged: boolean;
 }
 
+interface Burst {
+  timer: number;
+  at: number;
+  text: string;
+  last: Offset;
+}
+
+interface Fits {
+  key: string;
+  fits: Fit[];
+}
+
 interface ItemMoveOptions {
   frame: RefObject<HTMLElement | null>;
   width: number;
@@ -74,6 +88,7 @@ interface ItemMoveOptions {
   endEdit: () => void;
   cancelEdit: () => void;
   onSelect: (id: string) => void;
+  onAdopt: (ref: ItemRef) => void;
 }
 
 const settle = (value: number) => Math.round(value * 100) / 100;
@@ -113,35 +128,101 @@ export function useItemMove({
   endEdit,
   cancelEdit,
   onSelect,
+  onAdopt,
 }: ItemMoveOptions) {
   const [picked, setPicked] = useState<ItemRef | null>(null);
   const [engaged, setEngaged] = useState(false);
-  const [guides, setGuides] = useState<Guides | null>(null);
+  const [hovered, setHovered] = useState<ItemRef | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [guideStore] = useState(createGuideStore);
   const session = useRef<Session | null>(null);
-  const burst = useRef<{ timer: number; at: number; text: string } | null>(null);
+  const burst = useRef<Burst | null>(null);
+  const listening = useRef<AbortController | null>(null);
+  const hoverTimer = useRef(0);
+  const focusNext = useRef(false);
+  const fitted = useRef<Fits | null>(null);
+  const latest = useRef<{
+    pointerEnded: (event: globalThis.PointerEvent) => void;
+    stop: () => void;
+  }>({ pointerEnded: () => undefined, stop: () => undefined });
+
   const active: ActiveItem | undefined =
     sectionOf(picked) === selectedId ? findItem(site, picked) : undefined;
-  const selector = active ? itemSelector(active) : null;
-  const box = usePartBox(frame, selector, width, layout);
+  const stored = active ? storedOffset(active.section, active.itemId) : null;
+  const moved = active ? Object.hasOwn(active.section.offsets, active.itemId) : false;
+  const hover = sectionOf(hovered) === selectedId && hovered ? findItem(site, hovered) : undefined;
+  const shown: ActiveItem | undefined = hover ?? (engaged || moved ? active : undefined);
+  const shownMoved = shown ? Object.hasOwn(shown.section.offsets, shown.itemId) : false;
+  const shownKey = shown ? `${shown.sectionId}.${shown.itemId}` : '';
   const activeKey = active ? `${active.sectionId}.${active.itemId}` : '';
+  const shownSelector = shown ? itemSelector(shown) : null;
+  const box = usePartBox(frame, shownSelector, width, layout);
+
+  const setGuides = (next: Guides | null) => {
+    guideStore.set(next);
+    setDragging(next !== null);
+  };
 
   useEffect(() => {
     setPicked((current) => (current && current.sectionId !== selectedId ? null : current));
+    setHovered((current) => (current && current.sectionId !== selectedId ? null : current));
+    if (selectedId === null) focusNext.current = false;
   }, [selectedId]);
 
   useEffect(() => {
-    const element = selector ? frame.current?.querySelector<HTMLElement>(selector) : null;
+    const element = shownSelector ? frame.current?.querySelector<HTMLElement>(shownSelector) : null;
     if (!element) return undefined;
     element.style.setProperty(TOUCH_ACTION, 'none');
     return () => {
       element.style.removeProperty(TOUCH_ACTION);
     };
-  }, [frame, selector, layout, activeKey]);
+  }, [frame, shownSelector, layout, shownKey]);
+
+  useEffect(() => {
+    if (!focusNext.current || !active) return;
+    focusNext.current = false;
+    const element = frame.current?.querySelector<HTMLElement>(itemSelector(active));
+    if (!element) return;
+    element.tabIndex = -1;
+    element.focus({ preventScroll: true });
+  }, [frame, active, activeKey]);
+
+  const stopListening = () => {
+    listening.current?.abort();
+    listening.current = null;
+  };
+
+  const dropBurst = () => {
+    fitted.current = null;
+    const open = burst.current;
+    if (!open) return;
+    burst.current = null;
+    window.clearTimeout(open.timer);
+  };
+
+  useEffect(() => {
+    const current = session.current;
+    if (current && active && sameItem(current.ref, active) && stored) {
+      if (!sameOffset(current.start, stored)) {
+        session.current = null;
+        stopListening();
+        setGuides(null);
+        current.element.style.removeProperty(USER_SELECT);
+        paintOffset(current.element, stored);
+      }
+    }
+    const open = burst.current;
+    if (open && (!stored || !sameOffset(open.last, stored))) {
+      dropBurst();
+      endEdit();
+    }
+  }, [stored?.x, stored?.y, stored?.layer, activeKey]);
 
   useEffect(
     () => () => {
-      const open = burst.current;
-      if (open) window.clearTimeout(open.timer);
+      dropBurst();
+      stopListening();
+      window.clearTimeout(hoverTimer.current);
       const current = session.current;
       session.current = null;
       if (current) paintOffset(current.element, current.start);
@@ -170,7 +251,14 @@ export function useItemMove({
     );
   };
 
+  const adopt = (ref: ItemRef) => {
+    setPicked(ref);
+    setEngaged(true);
+    onAdopt(ref);
+  };
+
   const pick = (ref: ItemRef | null, silent = true, engage = false) => {
+    if (engage && ref) focusNext.current = true;
     if (sameItem(ref, picked)) {
       if (engage) setEngaged(true);
       return;
@@ -181,11 +269,15 @@ export function useItemMove({
     if (!silent && found) announce(t(locale, 'selected', { position: found.index + 1 }));
   };
 
+  const hint = (ref: ItemRef) => {
+    const found = findItem(site, ref);
+    if (found) announce(t(locale, 'selected', { position: found.index + 1 }));
+  };
+
   const closeBurst = (cancel: boolean) => {
     const open = burst.current;
     if (!open) return false;
-    burst.current = null;
-    window.clearTimeout(open.timer);
+    dropBurst();
     if (cancel) {
       cancelEdit();
       return true;
@@ -193,6 +285,45 @@ export function useItemMove({
     endEdit();
     announce(open.text);
     return true;
+  };
+
+  const rangeFor = (item: ActiveItem, element: HTMLElement, start: Offset) => {
+    const key = `${activeKeyOf(item)}|${JSON.stringify({ ...item.section, offsets: null })}`;
+    const cached = fitted.current;
+    if (cached?.key === key) return fitRange(cached.fits, start);
+    const section = element.closest<HTMLElement>('section.mb-section');
+    const fits = section ? measureFits(section, item.index) : [];
+    fitted.current = { key, fits };
+    return fitRange(fits, start);
+  };
+
+  const listen = () => {
+    stopListening();
+    const control = new AbortController();
+    listening.current = control;
+    const { signal } = control;
+    const ended = (event: globalThis.PointerEvent) => {
+      latest.current.pointerEnded(event);
+    };
+    window.addEventListener('pointerup', ended, { capture: true, signal });
+    window.addEventListener('pointercancel', ended, { capture: true, signal });
+    window.addEventListener(
+      'blur',
+      () => {
+        latest.current.stop();
+      },
+      { signal },
+    );
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || !session.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+        latest.current.stop();
+      },
+      { capture: true, signal },
+    );
   };
 
   const begin = (event: PointerEvent<HTMLElement>, ref: ItemRef, capture: Element) => {
@@ -212,19 +343,22 @@ export function useItemMove({
       touch: event.pointerType === 'touch',
       start,
       current: start,
-      measured,
+      measured: { ...measured, range: rangeFor(found, element, start) },
       origin: { left: outer.left, top: outer.top },
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       dragged: false,
     };
+    listen();
   };
 
   const finish = (keep: boolean) => {
     const current = session.current;
     if (!current) return;
     session.current = null;
+    fitted.current = null;
+    stopListening();
     setGuides(null);
     current.element.style.removeProperty(USER_SELECT);
     if (!current.dragged) return;
@@ -235,8 +369,7 @@ export function useItemMove({
     if (keep && item && !sameOffset(current.current, current.start)) {
       if (commit(item, current.current)) {
         if (selectedId !== item.sectionId) onSelect(item.sectionId);
-        setPicked(current.ref);
-        setEngaged(true);
+        adopt(current.ref);
         announce(placedText(item, current.current));
         return;
       }
@@ -258,6 +391,28 @@ export function useItemMove({
     setGuides(guidesOf(current));
   };
 
+  const escape = () => {
+    const current = session.current;
+    if (current) {
+      finish(false);
+      return true;
+    }
+    if (!burst.current) return false;
+    const position = active ? active.index + 1 : 0;
+    closeBurst(true);
+    announce(t(locale, 'cancelled', { position }));
+    return true;
+  };
+
+  latest.current = {
+    pointerEnded: (event) => {
+      if (session.current?.pointer === event.pointerId) finish(event.type === 'pointerup');
+    },
+    stop: () => {
+      finish(false);
+    },
+  };
+
   const abort = (event: PointerEvent<HTMLElement>) => {
     if (session.current?.pointer === event.pointerId) finish(false);
   };
@@ -269,13 +424,17 @@ export function useItemMove({
       if (target.closest('[data-edit-ui]') || target.closest('[data-control]')) return;
       const ref = itemUnder(site, target);
       if (!ref) return;
-      if (event.pointerType === 'touch' && !sameItem(active ?? null, ref)) return;
+      if (event.pointerType === 'touch' && !sameItem(shown ?? null, ref)) return;
       closeBurst(false);
       begin(event, ref, target.closest('.mb-grid > li') ?? target);
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const current = session.current;
       if (current?.pointer !== event.pointerId) return;
+      if (!current.touch && event.buttons === 0) {
+        finish(current.dragged);
+        return;
+      }
       if (!current.dragged) {
         if (!isDrag(event.clientX - current.x, event.clientY - current.y)) return;
         current.dragged = true;
@@ -292,117 +451,120 @@ export function useItemMove({
     onDragStart: (event: DragEvent) => {
       if (session.current) event.preventDefault();
     },
+    onPointerOver: (event: PointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'touch' || typing || session.current) return;
+      const target = event.target as Element;
+      if (target.closest('[data-edit-ui]')) {
+        window.clearTimeout(hoverTimer.current);
+        return;
+      }
+      const ref = itemUnder(site, target);
+      window.clearTimeout(hoverTimer.current);
+      if (sectionOf(ref ?? null) === selectedId && ref) {
+        if (!sameItem(ref, hovered)) setHovered(ref);
+        return;
+      }
+      hoverTimer.current = window.setTimeout(() => {
+        setHovered(null);
+      }, HOVER_GRACE_MS);
+    },
+    onPointerLeave: () => {
+      window.clearTimeout(hoverTimer.current);
+      hoverTimer.current = window.setTimeout(() => {
+        setHovered(null);
+      }, HOVER_GRACE_MS);
+    },
   };
 
   const grab = (event: PointerEvent<HTMLElement>) => {
-    if (event.button !== 0 || !event.isPrimary || !active) return;
+    if (event.button !== 0 || !event.isPrimary || !shown) return;
     closeBurst(false);
-    begin(event, active, event.currentTarget);
+    adopt(shown);
+    begin(event, shown, event.currentTarget);
   };
 
   const keyDown = (event: KeyboardEvent, target: Element) => {
-    if (!active || typing || event.altKey || event.ctrlKey || event.metaKey) return false;
+    if (!active || !stored || typing || event.altKey || event.ctrlKey || event.metaKey) {
+      return false;
+    }
     if (!sameItem(itemUnder(site, target) ?? null, active)) return false;
-    const start = storedOffset(active.section, active.itemId);
-    const next = keyOffset(start, event.key, event.shiftKey, ITEM_STEPS);
+    const next = keyOffset(stored, event.key, event.shiftKey, ITEM_STEPS);
     if (!next) return false;
     event.preventDefault();
     const host = frame.current;
     const element = host?.querySelector<HTMLElement>(itemSelector(active));
-    const measured = host && element ? measureElement(host, width, element, start) : null;
-    if (!measured) return true;
-    const placed = clampOffset(next, measured.range);
-    if (sameOffset(placed, start)) return true;
+    if (!element) return true;
+    const placed = clampOffset(next, rangeFor(active, element, stored));
+    if (sameOffset(placed, stored)) return true;
     const now = Date.now();
     const open = burst.current;
     if (open && now - open.at > BURST_MS) closeBurst(false);
     else if (!open) endEdit();
     if (!commit(active, placed, `${active.sectionId}.offsets.${active.itemId}`)) return true;
-    setEngaged(true);
-    const last = burst.current;
-    if (last) window.clearTimeout(last.timer);
+    adopt(active);
+    dropBurst();
     const timer = window.setTimeout(() => {
       closeBurst(false);
     }, BURST_MS);
-    burst.current = { timer, at: now, text: placedText(active, placed) };
+    burst.current = { timer, at: now, text: placedText(active, placed), last: placed };
     return true;
   };
 
-  const escape = () => {
-    const current = session.current;
-    if (current) {
-      finish(false);
-      return true;
-    }
-    if (!burst.current) return false;
-    const position = active ? active.index + 1 : 0;
-    closeBurst(true);
-    announce(t(locale, 'cancelled', { position }));
+  const openBar = (target: Element) => {
+    const ref = itemUnder(site, target);
+    if (!ref) return false;
+    flushSync(() => {
+      adopt(ref);
+    });
     return true;
   };
-
-  const dragging = guides !== null;
-  const abortOnEscape = useRef<() => void>(() => undefined);
-  abortOnEscape.current = () => {
-    escape();
-  };
-
-  useEffect(() => {
-    if (!dragging) return undefined;
-    const stop = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      abortOnEscape.current();
-    };
-    window.addEventListener('keydown', stop, true);
-    return () => {
-      window.removeEventListener('keydown', stop, true);
-    };
-  }, [dragging]);
 
   const layer = (step: LayerStep) => {
-    if (!active) return;
+    if (!shown) return;
     closeBurst(false);
-    const current = storedOffset(active.section, active.itemId);
+    adopt(shown);
+    const current = storedOffset(shown.section, shown.itemId);
     const next = stepLayer(current.layer ?? 0, step);
     const params = {
-      position: active.index + 1,
+      position: shown.index + 1,
       layer: new Intl.NumberFormat(locale).format(next),
     };
     if (next === (current.layer ?? 0)) {
       announce(t(locale, 'layerEdge', params));
       return;
     }
-    if (commit(active, withLayer(current, next))) announce(t(locale, 'layerDone', params));
+    if (commit(shown, withLayer(current, next))) announce(t(locale, 'layerDone', params));
+  };
+
+  const focusBar = () => {
+    frame.current?.querySelector<HTMLElement>('[data-bar="item"] button[tabindex="0"]')?.focus();
   };
 
   const reset = () => {
-    if (!active) return;
+    if (!shown) return;
     closeBurst(false);
+    adopt(shown);
     const done = flushSync(() =>
       change((current) =>
-        setItemOffset(current, active.sectionId, active.itemId, { ...ORIGIN, layer: 0 }),
+        setItemOffset(current, shown.sectionId, shown.itemId, { ...ORIGIN, layer: 0 }),
       ),
     );
     if (!done) return;
-    announce(t(locale, 'resetDone', { position: active.index + 1 }));
-    frame.current?.querySelector<HTMLElement>('[role="toolbar"] button')?.focus();
+    announce(t(locale, 'resetDone', { position: shown.index + 1 }));
+    frame.current?.querySelector<HTMLElement>('[data-bar="item"] button')?.focus();
   };
-
-  const moved = active ? Object.hasOwn(active.section.offsets, active.itemId) : false;
 
   const overlay = (
     <>
-      {guides ? <ItemGuides guides={guides} /> : null}
-      {active && box && !typing && (engaged || moved) ? (
+      <ItemGuides store={guideStore} />
+      {shown && box && !typing ? (
         <ItemBar
-          key={activeKey}
+          key={shownKey}
           locale={locale}
-          position={active.index + 1}
+          position={shown.index + 1}
           box={box}
           frameWidth={width}
-          moved={moved}
+          moved={shownMoved}
           faded={dragging}
           onGrab={grab}
           onLayer={layer}
@@ -414,9 +576,13 @@ export function useItemMove({
 
   return {
     active,
+    barShown: shown !== undefined,
     overlay,
     handlers,
     pick,
+    hint,
+    openBar,
+    focusBar,
     at: (target: Element) => itemUnder(site, target),
     keyDown,
     escape,
@@ -425,3 +591,5 @@ export function useItemMove({
     },
   };
 }
+
+const activeKeyOf = (item: ActiveItem) => `${item.sectionId}.${item.itemId}`;

@@ -36,3 +36,25 @@ export const placeOf = (item: Locator) =>
 
 export const sidewaysScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+const insideItsSection = (item: Locator) =>
+  item.evaluate((node) => {
+    const section = node.closest('section');
+    if (!section) return null;
+    const around = section.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    return {
+      left: box.left - around.left,
+      right: around.right - box.right,
+      top: box.top - around.top,
+      bottom: around.bottom - box.bottom,
+    };
+  });
+
+export async function expectInside(item: Locator, label: string) {
+  const room = await insideItsSection(item);
+  if (!room) throw new Error('no section');
+  for (const [side, value] of Object.entries(room)) {
+    expect(value, `${label}: ${side}`).toBeGreaterThanOrEqual(-1);
+  }
+}
