@@ -6,6 +6,7 @@ import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { AiMeter } from '../features/editor/index.ts';
 import { sendStart, StartForm } from '../features/start/index.ts';
+import { pageTitle } from '../lib/page-title.ts';
 import type { Route } from './+types/start.ts';
 
 const t = createTranslator(studio);
@@ -13,6 +14,9 @@ const t = createTranslator(studio);
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   loadStart(session.user.id, params.siteId),
 );
+
+export const meta = ({ matches }: Route.MetaArgs) =>
+  pageTitle(matches, (locale) => t(locale, 'titleStart'));
 
 export default function StartPage({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();

@@ -4,6 +4,9 @@ export const admin = defineCatalog({
   locales: ['pt-BR', 'en', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'ko', 'zh-Hans'],
   messages: {
     'pt-BR': {
+      notFoundTitle: 'Página não encontrada',
+      notFoundText: 'Este módulo está desligado ou você não tem acesso a ele.',
+      notFoundPanel: 'Ir para o painel',
       adminTitle: 'Painel do cliente',
       adminYourRole: 'Seu papel: {role}',
       adminSoon: 'Os números e as ações deste painel chegam em breve.',
@@ -93,6 +96,9 @@ export const admin = defineCatalog({
       panelsTitle: 'Painéis de outros sites',
     },
     en: {
+      notFoundTitle: 'Page not found',
+      notFoundText: 'This module is off or you do not have access to it.',
+      notFoundPanel: 'Go to the panel',
       adminTitle: 'Customer panel',
       adminYourRole: 'Your role: {role}',
       adminSoon: 'The numbers and actions of this panel are coming soon.',
@@ -182,6 +188,9 @@ export const admin = defineCatalog({
       panelsTitle: 'Panels of other sites',
     },
     es: {
+      notFoundTitle: 'Página no encontrada',
+      notFoundText: 'Este módulo está desactivado o no tienes acceso a él.',
+      notFoundPanel: 'Ir al panel',
       adminTitle: 'Panel del cliente',
       adminYourRole: 'Tu rol: {role}',
       adminSoon: 'Los números y las acciones de este panel llegarán pronto.',
@@ -271,6 +280,9 @@ export const admin = defineCatalog({
       panelsTitle: 'Paneles de otros sitios',
     },
     fr: {
+      notFoundTitle: 'Page introuvable',
+      notFoundText: 'Ce module est désactivé ou vous n’y avez pas accès.',
+      notFoundPanel: 'Aller au panneau',
       adminTitle: 'Panneau client',
       adminYourRole: 'Votre rôle : {role}',
       adminSoon: 'Les chiffres et les actions de ce panneau arrivent bientôt.',
@@ -361,6 +373,9 @@ export const admin = defineCatalog({
       panelsTitle: "Panneaux d'autres sites",
     },
     de: {
+      notFoundTitle: 'Seite nicht gefunden',
+      notFoundText: 'Dieses Modul ist ausgeschaltet oder Sie haben keinen Zugriff darauf.',
+      notFoundPanel: 'Zum Bereich',
       adminTitle: 'Kundenbereich',
       adminYourRole: 'Ihre Rolle: {role}',
       adminSoon: 'Die Zahlen und Aktionen dieses Bereichs folgen bald.',
@@ -451,6 +466,9 @@ export const admin = defineCatalog({
       panelsTitle: 'Bereiche anderer Sites',
     },
     it: {
+      notFoundTitle: 'Pagina non trovata',
+      notFoundText: 'Questo modulo è disattivato o non hai accesso.',
+      notFoundPanel: 'Vai al pannello',
       adminTitle: 'Pannello del cliente',
       adminYourRole: 'Il tuo ruolo: {role}',
       adminSoon: 'I numeri e le azioni di questo pannello arriveranno presto.',
@@ -540,6 +558,9 @@ export const admin = defineCatalog({
       panelsTitle: 'Pannelli di altri siti',
     },
     nl: {
+      notFoundTitle: 'Pagina niet gevonden',
+      notFoundText: 'Deze module staat uit of je hebt er geen toegang toe.',
+      notFoundPanel: 'Naar het paneel',
       adminTitle: 'Klantpaneel',
       adminYourRole: 'Jouw rol: {role}',
       adminSoon: 'De cijfers en acties van dit paneel komen binnenkort.',
@@ -630,6 +651,9 @@ export const admin = defineCatalog({
       panelsTitle: 'Panelen van andere sites',
     },
     pl: {
+      notFoundTitle: 'Nie znaleziono strony',
+      notFoundText: 'Ten moduł jest wyłączony lub nie masz do niego dostępu.',
+      notFoundPanel: 'Przejdź do panelu',
       adminTitle: 'Panel klienta',
       adminYourRole: 'Twoja rola: {role}',
       adminSoon: 'Liczby i działania tego panelu pojawią się wkrótce.',
@@ -719,6 +743,9 @@ export const admin = defineCatalog({
       panelsTitle: 'Panele innych stron',
     },
     tr: {
+      notFoundTitle: 'Sayfa bulunamadı',
+      notFoundText: 'Bu modül kapalı veya erişiminiz yok.',
+      notFoundPanel: 'Panele git',
       adminTitle: 'Müşteri paneli',
       adminYourRole: 'Rolünüz: {role}',
       adminSoon: 'Bu panelin rakamları ve işlemleri yakında geliyor.',
@@ -808,6 +835,9 @@ export const admin = defineCatalog({
       panelsTitle: 'Diğer sitelerin panelleri',
     },
     ja: {
+      notFoundTitle: 'ページが見つかりません',
+      notFoundText: 'このモジュールはオフになっているか、アクセス権がありません。',
+      notFoundPanel: 'パネルへ',
       adminTitle: 'お客様パネル',
       adminYourRole: 'あなたの役割: {role}',
       adminSoon: 'このパネルの数値と操作は近日公開予定です。',
@@ -897,6 +927,9 @@ export const admin = defineCatalog({
       panelsTitle: '他のサイトのパネル',
     },
     ko: {
+      notFoundTitle: '페이지를 찾을 수 없습니다',
+      notFoundText: '이 모듈이 꺼져 있거나 접근 권한이 없습니다.',
+      notFoundPanel: '패널로 이동',
       adminTitle: '고객 패널',
       adminYourRole: '내 역할: {role}',
       adminSoon: '이 패널의 수치와 기능은 곧 제공됩니다.',
@@ -985,6 +1018,9 @@ export const admin = defineCatalog({
       panelsTitle: '다른 사이트의 패널',
     },
     'zh-Hans': {
+      notFoundTitle: '未找到页面',
+      notFoundText: '此模块已关闭，或您没有访问权限。',
+      notFoundPanel: '前往面板',
       adminTitle: '客户面板',
       adminYourRole: '您的角色：{role}',
       adminSoon: '此面板的数据和操作即将推出。',

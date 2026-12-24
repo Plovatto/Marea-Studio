@@ -124,7 +124,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
   };
 
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex items-center gap-3 text-sm whitespace-nowrap">
       {failure ? (
         <p role="alert">
           {failure.type === 'refused'
@@ -143,7 +143,12 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
         <p>{t(locale, STATE_KEYS[state])}</p>
       )}
       {live.ever ? (
-        <a href={`https://${address}`} target="_blank" rel="noreferrer" className="underline">
+        <a
+          href={`https://${address}`}
+          target="_blank"
+          rel="noreferrer"
+          className="max-w-56 truncate underline"
+        >
           {address}
         </a>
       ) : null}

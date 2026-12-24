@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- Layout bugs from the production audit (`apps/studio`, `packages/i18n`): the editor Animation tab no longer scrolls the page into an empty area (the inspector and the canvas are now the containing block of their screen-reader-only content); the editor top bar stays on one line while saving and the device switcher is never split; in the phone preview the floating contact button sits at the bottom edge of the preview instead of covering the hero button; the editor shows a translated loading message until it opens; the read-only note on `/admin` Settings shows only to roles that cannot act; the contact form app text no longer says the message list is missing; the stale "coming soon" label of the plans app is gone in the 12 languages; a module that is off or a missing panel page keeps its 404 status but now shows a translated page with links back; every studio page has a translated document title. No feature, setting or route access rule changed. No migration.
+
 ### Added
 
 - Contact messages in the panel and the e-mail notice (`packages/db`, `packages/apps-kit`, `packages/email`, `packages/i18n`, `packages/schema`, `apps/studio`): a new Contact form module in `/admin` (owner and `equipe`, never `financeiro`) with a home card (new and stored messages) and a Messages page that lists the messages of the site newest first, 20 at a time, with the field labels of the published form, the status `new`, `read` or `handled` (it only moves forward, a repeat changes nothing) and a delete that needs a confirmation. A message of another site, or a missing one, answers 404. The module stays open while the site still holds messages, even with the app off. The hourly job now sends the owner one e-mail a day per site with the number of new messages and a link, in the owner's language, only while "e-mail me" is on; it never carries the message, a failed send frees the slot, at most 30 notices a day and only while the day's e-mails are under 40, and the invitation limit now counts them too. No migration.

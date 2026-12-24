@@ -422,24 +422,24 @@ export function Editor(props: Readonly<EditorProps>) {
     <ImageRoot value={imageRoot}>
       <p className="p-8 lg:hidden">{t(locale, 'openOnComputer')}</p>
       <div className="hidden h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink lg:grid">
-        <header className="flex min-h-[61px] flex-wrap items-center gap-3.5 border-b border-line bg-surface px-3.5 py-[9px]">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <a href="/" className="underline">
+        <header className="flex min-h-[61px] flex-nowrap overflow-x-auto items-center gap-3.5 border-b border-line bg-surface px-3.5 py-[9px]">
+          <div className="flex min-w-0 flex-[1_1_0] items-center gap-2.5">
+            <a href="/" className="shrink-0 whitespace-nowrap underline">
               {t(locale, 'backToSites')}
             </a>
             <span aria-hidden="true" className="h-[22px] w-px bg-line" />
             <h1 className="min-w-0 truncate text-[13.5px] font-medium">{name}</h1>
-            <p role="status" className="text-sm">
+            <p role="status" className="shrink-0 text-sm whitespace-nowrap">
               {status === 'conflict' ? null : t(locale, STATUS_KEYS[status])}
             </p>
           </div>
-          <div className="flex flex-[1_1_240px] flex-wrap items-center justify-center gap-2.5">
+          <div className="flex shrink-0 flex-nowrap items-center justify-center gap-2.5">
             <DeviceSwitch locale={locale} device={device} onChange={setDevice} />
             <span className="text-xs text-muted tabular-nums">
               {numberFormat(locale, { style: 'percent' }).format(Math.round(zoom * 100) / 100)}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex shrink-0 flex-nowrap items-center gap-1.5">
             <Button
               size="sm"
               variant="secondary"
@@ -695,7 +695,7 @@ export function Editor(props: Readonly<EditorProps>) {
               <aside
                 data-inspector
                 style={sizes.right}
-                className="min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
+                className="relative min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
               >
                 {inspectorPanel()}
               </aside>

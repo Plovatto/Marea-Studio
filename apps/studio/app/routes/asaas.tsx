@@ -1,5 +1,5 @@
 import { ASAAS_ENVIRONMENTS } from '@marea/apps-kit';
-import { apps, createTranslator } from '@marea/i18n';
+import { apps, createTranslator, studio } from '@marea/i18n';
 import { data, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { asaasStatus, connectAsaas, disconnectAsaas } from '../apps/asaas.server.ts';
 import { guarded } from '../auth/guard.server.ts';
@@ -7,9 +7,11 @@ import { ownedSiteId } from '../sites/json.server.ts';
 import { KeyForm, KeySteps } from '../components/key-form.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
+import { pageTitle } from '../lib/page-title.ts';
 import type { Route } from './+types/asaas.ts';
 
 const t = createTranslator(apps);
+const tStudio = createTranslator(studio);
 
 const STEPS = ['asaasStep1', 'asaasStep2', 'asaasStep3', 'asaasStep4'] as const;
 
@@ -37,6 +39,9 @@ export const action = guarded(
     return data({ error: result.error }, { status });
   },
 );
+
+export const meta = ({ matches }: Route.MetaArgs) =>
+  pageTitle(matches, (locale) => tStudio(locale, 'titleAsaas'));
 
 export default function Asaas({ loaderData, actionData }: Route.ComponentProps) {
   const locale = useLocale();

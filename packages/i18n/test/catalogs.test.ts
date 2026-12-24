@@ -30,3 +30,15 @@ it.each(ALL)('translates every error code in %s', (locale) => {
 it('translates an error code in the asked locale', () => {
   expect(translateError('en', 'code.invalid')).toBe('Wrong code.');
 });
+
+it('no longer carries the stale coming-soon label or the missing message list note', () => {
+  const apps: Partial<Record<string, Record<string, string>>> = catalogs.apps.messages;
+  const contact: Partial<Record<string, Record<string, string>>> = catalogs.contact.messages;
+
+  for (const locale of ALL) {
+    expect(apps[locale]).not.toHaveProperty('soon');
+    expect(contact[locale]?.notSent).toBeTruthy();
+  }
+  expect(contact.en?.notSent).not.toMatch(/not available/);
+  expect(contact['pt-BR']?.notSent).not.toMatch(/não está disponível/);
+});

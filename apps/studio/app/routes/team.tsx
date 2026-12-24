@@ -1,4 +1,4 @@
-import { admin, createTranslator, translateError } from '@marea/i18n';
+import { admin, createTranslator, studio, translateError } from '@marea/i18n';
 import { adminPath, INVITE_ROLES } from '@marea/schema';
 import { Button, Field } from '@marea/ui';
 import {
@@ -19,9 +19,11 @@ import { guarded } from '../auth/guard.server.ts';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { ownedSiteId } from '../sites/json.server.ts';
+import { pageTitle } from '../lib/page-title.ts';
 import type { Route } from './+types/team.ts';
 
 const t = createTranslator(admin);
+const tStudio = createTranslator(studio);
 
 const ROLE_LABELS = {
   owner: 'roleOwner',
@@ -59,6 +61,9 @@ export const action = guarded(
     );
   },
 );
+
+export const meta = ({ matches }: Route.MetaArgs) =>
+  pageTitle(matches, (locale) => tStudio(locale, 'titleTeam'));
 
 export default function Team({ loaderData, actionData }: Route.ComponentProps) {
   const locale = useLocale();

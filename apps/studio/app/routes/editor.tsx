@@ -1,8 +1,10 @@
 import { mareEngineFrom, MareLoader } from '@marea/blocks';
 import { blocksStylesUrl } from '@marea/blocks/assets';
+import { createTranslator, studio } from '@marea/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, type LoaderFunctionArgs } from 'react-router';
 import { guarded } from '../auth/guard.server.ts';
+import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { useUiThemeChoice } from '../components/use-ui-theme.ts';
 import {
@@ -15,8 +17,14 @@ import {
   sendUnpublish,
   uploadWith,
 } from '../features/editor/index.ts';
+import { pageTitle } from '../lib/page-title.ts';
 import { loadEditor } from '../sites/draft.server.ts';
 import type { Route } from './+types/editor.ts';
+
+const t = createTranslator(studio);
+
+export const meta = ({ matches }: Route.MetaArgs) =>
+  pageTitle(matches, (locale) => t(locale, 'titleEditor'));
 
 export const links = () => [
   { rel: 'stylesheet', href: blocksStylesUrl },
@@ -41,7 +49,13 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
     () => uploadWith(sendImage(`/editar/${loaderData.id}/imagens`)),
     [loaderData.id],
   );
-  if (!mounted) return null;
+  if (!mounted) {
+    return (
+      <Page>
+        <p role="status">{t(locale, 'editorLoading')}</p>
+      </Page>
+    );
+  }
   const { id, name, site, rev, address, publication, aiUsage, aiKeyConnected } = loaderData;
   return (
     <MareLoader value={loadMare}>
