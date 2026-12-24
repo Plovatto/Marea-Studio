@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createSection, newContactField } from '../../lib/sections.ts';
 import { addItem } from './items.ts';
 import { addSection } from './ops.ts';
-import { found, open, site } from './render-editor.tsx';
+import { expectTurnOnUndone, found, open, site } from './render-editor.tsx';
 
 afterEach(cleanup);
 
@@ -68,11 +68,8 @@ describe('contact form app card and switch', () => {
 
   it('undoes turning the app on in one step, taking the new section away too', async () => {
     const user = await openApp();
-    await user.click(switchOf());
-    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
 
-    expect(switchOf().getAttribute('aria-checked')).toBe('false');
-    expect(form()).toBeNull();
+    await expectTurnOnUndone(user, switchOf, form);
   });
 
   it('links the contact section the page already has, without adding another', async () => {

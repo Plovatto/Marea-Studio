@@ -1,8 +1,15 @@
 import { consumeDailyLimit, consumeLimit } from '@marea/db';
 import { createHttpClient, passesTurnstile, TURNSTILE_HOST } from '@marea/http';
-import { addressOf, CHECK_ACTION, hostKey, readHost, slugOfHost } from '@marea/schema';
+import {
+  addressOf,
+  CHECK_ACTION,
+  hostKey,
+  publishedKey,
+  readHost,
+  slugOfHost,
+} from '@marea/schema';
 import type { z } from 'zod';
-import { readBody, refuse } from './public-response.server.ts';
+import { parseJson, readBody, refuse } from './public-response.server.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -18,6 +25,21 @@ export interface VisitorDeps {
   now: () => number;
   allowLocalhost: boolean;
   fetcher?: typeof fetch;
+}
+
+export const FORM_LIMITS = { perIpPerHour: 10, perSitePerDay: 100 } as const;
+
+interface PublishedEnv extends VisitorEnv {
+  BUCKET: Pick<R2Bucket, 'get'>;
+}
+
+export interface PublishedDeps extends VisitorDeps {
+  env: PublishedEnv;
+}
+
+export async function readPublishedJson(deps: PublishedDeps, siteId: string): Promise<unknown> {
+  const text = await (await deps.env.BUCKET.get(publishedKey(siteId)))?.text();
+  return text === undefined ? undefined : parseJson(text);
 }
 
 export interface Visitor {

@@ -1,4 +1,3 @@
-import { renderSite, SubscribeFrame } from '@marea/blocks';
 import { contactSend } from '@marea/i18n';
 import {
   CONTACT_ERRORS,
@@ -8,12 +7,23 @@ import {
   siteSchema,
   type Site,
 } from '@marea/schema';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSection } from '../../lib/sections.ts';
 import { site } from './render-editor.tsx';
-import { FRAME, fromFrame, giveToken, requestOf, STUDIO } from './visitor-frame.ts';
+import {
+  answerWith,
+  expectAlert,
+  expectNoLiveForm,
+  FRAME,
+  fromFrame,
+  giveToken,
+  renderOnPage,
+  requestOf,
+  STUDIO,
+  stubFetch,
+} from './visitor-frame.ts';
 
 const SECTION = 'contactsec1';
 const EMAIL = 'ana.private@example.test';
@@ -34,12 +44,7 @@ const page = (
   target: Site = withApp(),
   lang: Site['i18n']['main'] = 'pt-BR',
   frame: string | null = FRAME,
-) =>
-  render(
-    <SubscribeFrame value={frame ?? undefined}>
-      {renderSite(target, lang, undefined, undefined, false)}
-    </SubscribeFrame>,
-  );
+) => renderOnPage(target, lang, frame);
 
 const nameInput = () => screen.getByLabelText<HTMLInputElement>(/^Nome/u);
 const emailInput = () => screen.getByLabelText<HTMLInputElement>(/^E-mail/u);
@@ -55,10 +60,9 @@ const engage = () => {
   });
 };
 
-const answer = (body: unknown, status = 201) =>
-  Promise.resolve(new Response(JSON.stringify(body), { status }));
+const answer = answerWith;
 
-const fetcher = vi.fn<typeof fetch>();
+const fetcher = stubFetch();
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -88,17 +92,8 @@ async function resendAfterFailure(user: User, edit?: (user: User) => Promise<voi
   await screen.findByText(SENT.sentTitle);
 }
 
-beforeEach(() => {
-  fetcher.mockReset();
-  fetcher.mockImplementation(() => answer({ ok: true }));
-  vi.stubGlobal('fetch', fetcher);
-});
-
 afterEach(() => {
   vi.useRealTimers();
-  cleanup();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -124,8 +119,7 @@ describe('contact form on a published page', () => {
   ])('draws no live form when %s', (_name, draw) => {
     draw();
 
-    expect(document.querySelector('form.mb-contact-form')).toBeNull();
-    expect(document.querySelector('iframe')).toBeNull();
+    expectNoLiveForm();
   });
 
   it('keeps the disabled drawing when there is no check frame', () => {
@@ -423,9 +417,7 @@ describe('when the send fails', () => {
 
       await user.click(submit());
 
-      const alert = await screen.findByRole('alert');
-      expect(alert.textContent).toBe(SENT[code]);
-      expect(document.activeElement).toBe(alert);
+      await expectAlert(SENT[code]);
       expect(nameInput().value).toBe('  Ana Souza ');
       expect(messageInput().value).toBe(MESSAGE);
       expect(submit().disabled).toBe(true);

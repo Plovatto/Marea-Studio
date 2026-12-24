@@ -1,3 +1,4 @@
+import freeButton from '../../../packages/schema/examples/free-button.json' with { type: 'json' };
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import { createSection } from '../app/lib/sections.ts';
@@ -450,16 +451,9 @@ describe('contact form at publish', () => {
               ...entry,
               free: [
                 {
+                  ...freeButton,
                   id: 'freebutton1',
-                  kind: 'botao',
-                  x: 10,
-                  y: 10,
-                  w: 200,
-                  rot: 0,
-                  z: 1,
-                  opacity: 100,
                   text: 'Write',
-                  size: 'm',
                   targetSectionId: target,
                 },
               ],

@@ -52,4 +52,6 @@ export function checkFrameUrl(
 }
 
 export const siteNeedsVisitorCheck = (apps: Apps): boolean =>
-  apps.plans?.enabled === true || apps.contact_form?.enabled === true;
+  apps.plans?.enabled === true ||
+  apps.contact_form?.enabled === true ||
+  apps.mailing_list?.enabled === true;

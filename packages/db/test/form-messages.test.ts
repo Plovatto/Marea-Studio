@@ -1,13 +1,23 @@
 import { LIMITS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { DbError, openSiteScope, purgeFormMessages, storeFormMessage } from '../src/index.ts';
-import { ana, bia, clock, countingDatabase, create, DAY, DB, START, useDatabase } from './setup.ts';
+import {
+  ana,
+  bia,
+  clock,
+  countingDatabase,
+  create,
+  DAY,
+  DB,
+  request,
+  rowId,
+  scope,
+  seedRows,
+  START,
+  useDatabase,
+} from './setup.ts';
 
 useDatabase();
-
-const scope = () => openSiteScope({ d1: DB, now: () => clock.now });
-
-const request = (index: number) => `request-${String(index).padStart(8, '0')}`;
 
 const answers = (text = 'Hello') => JSON.stringify({ field000001: text });
 
@@ -21,17 +31,11 @@ const total = async (siteId?: string) =>
   )?.total;
 
 const seed = (siteId: string, count: number, from = 0) =>
-  DB.batch(
-    Array.from({ length: count }, (_, index) =>
-      DB.prepare(
-        `insert into form_messages (id, site_id, request_id, status, answers, size, created_at, updated_at)
-         values (?, ?, ?, 'new', '{}', 2, 0, 0)`,
-      ).bind(
-        `01890000-0000-7000-8000-${String(from + index).padStart(12, '0')}`,
-        siteId,
-        request(from + index),
-      ),
-    ),
+  seedRows(count, from, (index) =>
+    DB.prepare(
+      `insert into form_messages (id, site_id, request_id, status, answers, size, created_at, updated_at)
+       values (?, ?, ?, 'new', '{}', 2, 0, 0)`,
+    ).bind(rowId(index), siteId, request(index)),
   );
 
 describe('form messages', () => {

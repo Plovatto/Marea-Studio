@@ -14,6 +14,7 @@ import {
   contact as contactCatalog,
   createTranslator,
   location as locationCatalog,
+  newsletter as newsletterCatalog,
   studio,
   translateError,
   type Locale,
@@ -119,7 +120,11 @@ interface SectionView {
 const HINTED_APPS = {
   map: { app: 'location', texts: createTranslator(locationCatalog) },
   contact: { app: 'contact_form', texts: createTranslator(contactCatalog) },
+  newsletter: { app: 'mailing_list', texts: createTranslator(newsletterCatalog) },
 } as const;
+
+const hintedOf = (type: Section['type']) =>
+  type === 'map' || type === 'contact' || type === 'newsletter' ? HINTED_APPS[type] : undefined;
 
 const keptTab = (current: SectionView, tab: string) =>
   current.tab === 'animation' ? 'animation' : tab;
@@ -318,8 +323,9 @@ export function Editor(props: Readonly<EditorProps>) {
   });
 
   const appHintOf = (section: Section): AppHintView | undefined => {
-    if (section.type !== 'map' && section.type !== 'contact') return undefined;
-    const { app, texts } = HINTED_APPS[section.type];
+    const hinted = hintedOf(section.type);
+    if (!hinted) return undefined;
+    const { app, texts } = hinted;
     if (hostsSection(site.apps, app, section.id)) return undefined;
     return {
       texts,

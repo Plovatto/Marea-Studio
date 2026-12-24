@@ -2,7 +2,7 @@ import {
   contactSignature,
   LIMITS,
   siteSchema,
-  withoutDeadContact,
+  withoutDeadAppSections,
   type ContactField,
 } from '@marea/schema';
 import {
@@ -11,22 +11,21 @@ import {
   waitOnExecutionContext,
 } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sendContact, type ContactDeps } from '../app/apps/contact.server.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { sendContact } from '../app/apps/contact.server.ts';
 import { PURGE_BATCH, PURGE_BATCHES_PER_RUN } from '../app/apps/contact-retention.server.ts';
 import { createSection } from '../app/lib/sections.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import worker from '../workers/app.ts';
-import { resetTables } from './setup.ts';
+import { visitorSuite } from './visitor-suite.ts';
 import {
   addressOf,
-  countingDb,
-  failingDb,
-  seedHostedSites,
-  STUDIO,
+  countRows,
+  errorOf,
+  expectAnswer,
+  publishPage,
   turnstileOnly,
   visitorTest as test,
-  type TurnstileVerdict,
 } from './visitor-kit.ts';
 
 const SITE = '01890000-0000-7000-8000-000000000001';
@@ -87,39 +86,6 @@ const body = (patch: object = {}, fields: readonly ContactField[] = FIELDS) => (
   ...patch,
 });
 
-const request = (
-  payload: unknown = body(),
-  headers: Record<string, string> = {},
-  method = 'POST',
-) =>
-  new Request(`${STUDIO}/api/contato/enviar`, {
-    method,
-    headers: {
-      origin: ORIGIN,
-      'content-type': 'text/plain;charset=UTF-8',
-      'cf-connecting-ip': '203.0.113.9',
-      ...headers,
-    },
-    body: method === 'POST' ? JSON.stringify(payload) : null,
-  });
-
-const deps = (verdict: TurnstileVerdict = {}, patch: Partial<ContactDeps['env']> = {}) => ({
-  env: {
-    DB: test.DB,
-    BUCKET: test.BUCKET,
-    SITE_HOSTS: test.SITE_HOSTS,
-    TURNSTILE_SECRET_KEY: 'turnstile-secret',
-    BETTER_AUTH_URL: STUDIO,
-    ...patch,
-  },
-  now: () => NOW,
-  allowLocalhost: false,
-  fetcher: turnstileOnly(SITE, verdict),
-});
-
-const send = (payload: unknown = body(), headers: Record<string, string> = {}) =>
-  sendContact(request(payload, headers), deps());
-
 const messages = async () =>
   (
     await test.DB.prepare(
@@ -134,17 +100,12 @@ const messages = async () =>
     }>()
   ).results;
 
-const total = async (table = 'form_messages') =>
-  (await test.DB.prepare(`select count(*) as total from ${table}`).first<{ total: number }>())
-    ?.total;
-
-const errorOf = async (response: Response) => (await response.json<{ error: string }>()).error;
+const total = (table = 'form_messages') => countRows(table);
 
 const answersOf = (row: { answers: string } | undefined) =>
   JSON.parse(row?.answers ?? '{}') as Record<string, string>;
 
-const publish = (siteId: string, json: string) =>
-  test.BUCKET.put(`sites/${siteId}/published.json`, json);
+const publish = publishPage;
 
 const fill = (siteId: string, count: number, at = NOW) => {
   const time = at.toString(16).padStart(12, '0');
@@ -158,16 +119,30 @@ const fill = (siteId: string, count: number, at = NOW) => {
     .run();
 };
 
-beforeEach(async () => {
-  await resetTables();
-  await seedHostedSites([SITE, OTHER]);
-  await publish(SITE, pageJson());
-  await publish(OTHER, pageJson());
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
+const { request, deps, send } = visitorSuite({
+  scope: 'contact',
+  table: 'form_messages',
+  secret: EMAIL,
+  site: SITE,
+  other: OTHER,
+  origin: ORIGIN,
+  now: NOW,
+  body: (patch) => body(patch),
+  invalid: () => body({ answers: { ...ANSWERS, field000002: 'broken' } }),
+  path: '/api/contato/enviar',
+  page: pageJson,
+  call: sendContact,
+  turnOff: () => publish(SITE, pageJson({ enabled: false })),
+  badPatches: [['an answer that is not text', { answers: { ...ANSWERS, field000001: 5 } }]],
+  pages: [
+    ['the app being off', pageJson({ enabled: false })],
+    ['the app hosting another section', pageJson({ hosted: 'faq0000001' })],
+    ['the section being hidden', pageJson({ section: { hidden: true } })],
+    ['the items part hidden', pageJson({ section: { hide: { itens: true } } })],
+    ['no contact section on the page', JSON.stringify({ apps: {}, sections: [] })],
+    ['a section with no fields', pageJson({ items: [] })],
+  ],
+  unavailable: 'contact.unavailable',
 });
 
 describe('receiving a contact message', () => {
@@ -175,9 +150,6 @@ describe('receiving a contact message', () => {
     const response = await send();
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ ok: true });
-    expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
     const [row, ...rest] = await messages();
     expect(rest).toEqual([]);
     expect(row).toMatchObject({ site_id: SITE, status: 'new', created_at: NOW });
@@ -208,8 +180,7 @@ describe('receiving a contact message', () => {
   ])('refuses %s', async (_label, field, value) => {
     const response = await send(body({ answers: { ...ANSWERS, [field]: value } }));
 
-    expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe('request.invalid');
+    await expectAnswer(response, 400, 'request.invalid');
     expect(await total()).toBe(0);
   });
 
@@ -245,29 +216,14 @@ describe('receiving a contact message', () => {
   ])('refuses %s while the form is the one that was published', async (_label, change) => {
     const response = await send(body({ answers: change(ANSWERS) }));
 
-    expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe('request.invalid');
-    expect(await total()).toBe(0);
-  });
-
-  it.each([
-    ['an unknown key', { extra: 1 }],
-    ['an answer that is not text', { answers: { ...ANSWERS, field000001: 5 } }],
-    ['a short request id', { requestId: 'short' }],
-    ['a token that is empty', { turnstile: '' }],
-  ])('refuses a request with %s', async (_label, patch) => {
-    const response = await send(body(patch));
-
-    expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe('request.invalid');
+    await expectAnswer(response, 400, 'request.invalid');
     expect(await total()).toBe(0);
   });
 
   it('refuses a body above the size cap before reading it as a form', async () => {
     const response = await send(body({ answers: { ...ANSWERS, field000005: 'x'.repeat(12_000) } }));
 
-    expect(response.status).toBe(413);
-    expect(await errorOf(response)).toBe('request.invalid');
+    await expectAnswer(response, 413, 'request.invalid');
     expect(await total()).toBe(0);
   });
 });
@@ -282,7 +238,7 @@ describe('a page published by the real publish step', () => {
       sections: [...draft.sections, section],
       apps: { contact_form: { enabled: hosting, config: { sectionId: SECTION, notify: true } } },
     });
-    return { json: JSON.stringify(withoutDeadContact(site)), fields: section.items };
+    return { json: JSON.stringify(withoutDeadAppSections(site)), fields: section.items };
   };
 
   it('takes a message from a default contact section next to sections that have no items part', async () => {
@@ -330,8 +286,7 @@ describe('the 8 KB cap of a message', () => {
   it('refuses a message of one byte more, counted in bytes and not in characters', async () => {
     const response = await tryWith(`${exact}c`);
 
-    expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe('request.invalid');
+    await expectAnswer(response, 400, 'request.invalid');
     expect(await total()).toBe(0);
   });
 
@@ -347,8 +302,7 @@ describe('the 8 KB cap of a message', () => {
 
     const response = await send(body({ answers }, three as ContactField[]));
 
-    expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe('request.invalid');
+    await expectAnswer(response, 400, 'request.invalid');
     expect(await total()).toBe(0);
   });
 });
@@ -374,8 +328,7 @@ describe('a form changed after the page was opened', () => {
 
     const response = await send();
 
-    expect(response.status).toBe(409);
-    expect(await errorOf(response)).toBe('contact.stale');
+    await expectAnswer(response, 409, 'contact.stale');
     expect(await total()).toBe(0);
   });
 
@@ -455,251 +408,14 @@ describe('the inbox of a site', () => {
   });
 });
 
-describe('limits', () => {
-  it('allows 10 messages an hour per IP and then answers 429, another IP still passes', async () => {
-    for (let attempt = 0; attempt < 10; attempt += 1) expect((await send()).status).toBe(201);
-
-    const over = await send();
-    const elsewhere = await send(body(), { 'cf-connecting-ip': '198.51.100.7' });
-
-    expect(over.status).toBe(429);
-    expect(await errorOf(over)).toBe('request.rate_limited');
-    expect(elsewhere.status).toBe(201);
-    expect(await total()).toBe(11);
-  });
-
-  it('allows 100 messages a day per site and then answers 429 to any IP', async () => {
-    const day = new Date(NOW).toISOString().slice(0, 10);
-    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
-      .bind(`contact:site:${SITE}:${day}`, 99, NOW + DAY)
-      .run();
-
-    const last = await send(body(), { 'cf-connecting-ip': '198.51.100.1' });
-    const over = await send(body(), { 'cf-connecting-ip': '198.51.100.2' });
-
-    expect(last.status).toBe(201);
-    expect(over.status).toBe(429);
-    expect(await errorOf(over)).toBe('request.rate_limited');
-    expect(await total()).toBe(1);
-  });
-
-  it('keeps the limits of the contact form apart from the subscribe form', async () => {
-    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
-      .bind('subscribe:ip:203.0.113.9', 10, NOW + DAY)
-      .run();
-
-    expect((await send()).status).toBe(201);
-  });
-
-  it('writes a message with six statements at most: three batches, about ten D1 rows', async () => {
-    const queries: string[] = [];
-    const counted = countingDb(queries);
-
-    const response = await sendContact(request(), deps({}, { DB: counted }));
-
-    expect(response.status).toBe(201);
-    expect(queries).toHaveLength(6);
-    expect(queries.filter((query) => query.includes('form_messages'))).toHaveLength(2);
-  });
-});
-
 describe('the app and the page', () => {
-  it.each([
-    ['the app is off', pageJson({ enabled: false })],
-    ['the app hosts another section', pageJson({ hosted: 'faq0000001' })],
-    ['the section is hidden', pageJson({ section: { hidden: true } })],
-    ['the items part of the section is hidden', pageJson({ section: { hide: { itens: true } } })],
-    ['the contact section is gone from the page', JSON.stringify({ apps: {}, sections: [] })],
-    ['the published copy is not a site', '{"broken":'],
-    ['the section lists no fields', pageJson({ items: [] })],
-    ['the site is not published', undefined],
-  ])('answers unavailable when %s', async (_label, json) => {
-    if (json === undefined) await test.BUCKET.delete(`sites/${SITE}/published.json`);
-    else await publish(SITE, json);
-
-    const response = await send();
-
-    expect(response.status).toBe(409);
-    expect(await errorOf(response)).toBe('contact.unavailable');
-    expect(await total()).toBe(0);
-  });
-
-  it('answers unavailable while a site that is not published again has no copy, then works', async () => {
+  it('works again after the page is published again', async () => {
     await test.BUCKET.delete(`sites/${SITE}/published.json`);
     await send();
     await publish(SITE, pageJson());
 
     expect((await send()).status).toBe(201);
     expect(await total()).toBe(1);
-  });
-});
-
-describe('the visitor check', () => {
-  it.each([
-    ['a failed check', { human: false }],
-    ['a pass for another action', { action: 'sign-in' }],
-    ['a pass for another site', { cdata: OTHER }],
-    ['a pass served on the site hostname', { servedOn: addressOf(0) }],
-  ])('refuses %s without spending the limits or storing anything', async (_label, verdict) => {
-    const response = await sendContact(request(), deps(verdict));
-
-    expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe('captcha.failed');
-    expect(await total()).toBe(0);
-    expect(await total('auth_limits')).toBe(0);
-  });
-
-  it('fails closed when the check cannot be reached', async () => {
-    const response = await sendContact(request(), {
-      ...deps(),
-      fetcher: vi.fn<typeof fetch>(() => Promise.reject(new Error('offline'))),
-    });
-
-    expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe('captcha.failed');
-    expect(await total()).toBe(0);
-  });
-});
-
-describe('who is asking', () => {
-  it.each([
-    ['an unknown site', 'https://nobody.plovatto.dev'],
-    ['a page without TLS', ORIGIN.replace('https:', 'http:')],
-    ['the studio itself', STUDIO],
-    ['an address with a port', `${ORIGIN}:8443`],
-  ])('refuses %s and sends no CORS grant', async (_label, origin) => {
-    const response = await send(body(), { origin });
-
-    expect(response.status).toBe(403);
-    expect(await errorOf(response)).toBe('request.forbidden');
-    expect(response.headers.get('access-control-allow-origin')).toBeNull();
-    expect(await total()).toBe(0);
-  });
-
-  it('refuses a request with no origin', async () => {
-    const withoutOrigin = new Request(`${STUDIO}/api/contato/enviar`, {
-      method: 'POST',
-      body: JSON.stringify(body()),
-    });
-
-    expect((await sendContact(withoutOrigin, deps())).status).toBe(403);
-  });
-
-  it('takes the site from the origin and never from the body', async () => {
-    const response = await sendContact(
-      request(body({ siteId: SITE }), { origin: `https://${addressOf(1)}` }),
-      { ...deps(), fetcher: turnstileOnly(OTHER) },
-    );
-
-    expect(response.status).toBe(400);
-    expect(await errorOf(response)).toBe('request.invalid');
-  });
-
-  it('files the message under the site that asked, never under another one', async () => {
-    const response = await sendContact(request(body(), { origin: `https://${addressOf(1)}` }), {
-      ...deps(),
-      fetcher: turnstileOnly(OTHER),
-    });
-
-    expect(response.status).toBe(201);
-    expect((await messages()).map((row) => row.site_id)).toEqual([OTHER]);
-  });
-
-  it('judges the form of the site that asked: the other site form is stale or unavailable', async () => {
-    const small = FIELDS.slice(0, 2);
-    await publish(OTHER, pageJson({ items: small }));
-
-    const stale = await sendContact(request(body(), { origin: `https://${addressOf(1)}` }), {
-      ...deps(),
-      fetcher: turnstileOnly(OTHER),
-    });
-    await test.BUCKET.delete(`sites/${OTHER}/published.json`);
-    const gone = await sendContact(
-      request(body({}, small), { origin: `https://${addressOf(1)}` }),
-      { ...deps(), fetcher: turnstileOnly(OTHER) },
-    );
-
-    expect(await errorOf(stale)).toBe('contact.stale');
-    expect(await errorOf(gone)).toBe('contact.unavailable');
-    expect(await total()).toBe(0);
-  });
-
-  it('answers a preflight only for a published site and sends no body', async () => {
-    const granted = await sendContact(request(null, {}, 'OPTIONS'), deps());
-    const refused = await sendContact(
-      request(null, { origin: 'https://evil.test' }, 'OPTIONS'),
-      deps(),
-    );
-
-    expect(granted.status).toBe(204);
-    expect(granted.headers.get('access-control-allow-origin')).toBe(ORIGIN);
-    expect(granted.headers.get('access-control-allow-headers')).toBe('content-type');
-    expect(refused.status).toBe(403);
-    expect(await total()).toBe(0);
-  });
-});
-
-describe('what the service keeps private', () => {
-  const spies = () =>
-    (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
-      vi.spyOn(console, method).mockImplementation(() => undefined),
-    );
-
-  const printed = (logs: ReturnType<typeof spies>) =>
-    JSON.stringify(logs.flatMap((spy) => spy.mock.calls));
-
-  it('logs nothing about a message that was stored or refused', async () => {
-    const logs = spies();
-
-    await send();
-    await send(body({ answers: { ...ANSWERS, field000002: 'broken' } }));
-    await send(body({ form: 'old' }));
-    await publish(SITE, pageJson({ enabled: false }));
-    await send();
-
-    const text = printed(logs);
-    expect(text).not.toContain(EMAIL);
-    expect(text).not.toContain(SECRET_TEXT);
-    expect(text).not.toContain('Ana Souza');
-  });
-
-  it('logs only the error name and the site id when the handler fails', async () => {
-    const logs = spies();
-    const broken = failingDb(`boom ${EMAIL} ${SECRET_TEXT}`);
-
-    const response = await sendContact(request(), deps({}, { DB: broken }));
-
-    expect(response.status).toBe(500);
-    expect(await errorOf(response)).toBe('error.unexpected');
-    const text = printed(logs);
-    expect(text).not.toContain(EMAIL);
-    expect(text).not.toContain(SECRET_TEXT);
-    expect(text).toContain(SITE);
-  });
-
-  it('never echoes what was sent, in a success or in any refusal', async () => {
-    const answers = [
-      await send(),
-      await send(body({ answers: { ...ANSWERS, field000002: `${EMAIL} broken` } })),
-      await send(body({ form: 'old' })),
-      await send(body({ turnstile: '' })),
-    ];
-
-    for (const response of answers) {
-      const text = await response.text();
-      expect(text).not.toContain(EMAIL);
-      expect(text).not.toContain(SECRET_TEXT);
-      expect(Object.keys(JSON.parse(text) as object)).toHaveLength(1);
-    }
-  });
-
-  it('puts no part of the message in a URL or a header of the answer', async () => {
-    const response = await send();
-
-    const headers = JSON.stringify([...response.headers.entries()]);
-    expect(headers).not.toContain(EMAIL);
-    expect(headers).not.toContain('Ana');
-    expect(response.url).not.toContain(EMAIL);
   });
 });
 

@@ -1,4 +1,4 @@
-import { hostsSection } from './apps.ts';
+import { isAppOnlyApp, isDeadAppSection } from './apps.ts';
 import type { Site } from './site.ts';
 
 interface Targeted {
@@ -15,22 +15,18 @@ function clearTarget<T extends Targeted>(button: T, gone: ReadonlySet<string>): 
   ) as T;
 }
 
-const withoutContactApp = (apps: Site['apps']) =>
-  Object.fromEntries(
-    Object.entries(apps).filter(([app]) => app !== 'contact_form'),
-  ) as Site['apps'];
+const idleApp = ([app, entry]: [string, { enabled: boolean } | undefined]) =>
+  isAppOnlyApp(app) && entry !== undefined && !entry.enabled;
 
-export function withoutDeadContact(site: Site): Site {
+export function withoutDeadAppSections(site: Site): Site {
   const { apps } = site;
-  const dead = site.sections.filter(
-    (section) => section.type === 'contact' && !hostsSection(apps, 'contact_form', section.id),
-  );
-  const idle = apps.contact_form !== undefined && !apps.contact_form.enabled;
+  const dead = site.sections.filter((section) => isDeadAppSection(apps, section));
+  const idle = Object.entries(apps).some(idleApp);
   if (dead.length === 0 && !idle) return site;
   const gone = new Set(dead.map((section) => section.id));
   return {
     ...site,
-    apps: idle ? withoutContactApp(apps) : apps,
+    apps: Object.fromEntries(Object.entries(apps).filter((entry) => !idleApp(entry))),
     nav: {
       ...site.nav,
       button: clearTarget(site.nav.button, gone),

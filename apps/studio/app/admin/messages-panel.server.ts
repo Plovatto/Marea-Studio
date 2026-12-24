@@ -11,11 +11,9 @@ import {
   readDraftForPanel,
   setFormMessageStatus,
 } from '@marea/db';
-import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
-import { openPanel, scopeOf } from './panel.server.ts';
-
-const refused = (error: ErrorCode) => ({ ok: false, error }) as const;
+import { refused } from './module-action.server.ts';
+import { moduleStaysOpen, openPanel, scopeOf } from './panel.server.ts';
 
 const notFound = () => new Response(null, { status: 404 });
 
@@ -84,15 +82,5 @@ export async function runMessageAction(
     );
     if (outcome === 'missing') throw notFound();
   }
-  return { ok: true, open: await moduleStaysOpen(userId, rawSiteId) } as const;
-}
-
-async function moduleStaysOpen(userId: string, rawSiteId: string | undefined) {
-  try {
-    await openPanel(userId, rawSiteId, 'contact');
-    return true;
-  } catch (error) {
-    if (error instanceof Response && error.status === 404) return false;
-    throw error;
-  }
+  return { ok: true, open: await moduleStaysOpen(userId, rawSiteId, 'contact') } as const;
 }

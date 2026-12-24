@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { imagePrefix } from './address.ts';
-import { apps, hostsSection, missingAppSections } from './apps.ts';
+import { apps, isDeadAppSection, missingAppSections } from './apps.ts';
 import { customStyles, missingStyles } from './custom-style.ts';
 import { imageKey, line, uniqueIds } from './fields.ts';
 import { i18n } from './i18n.ts';
@@ -106,8 +106,7 @@ export const siteRulesHold = (site: Site) =>
   misplacedTranslations(site).length === 0;
 
 export const isPublishedSection = (site: Pick<Site, 'apps'>, section: Site['sections'][number]) =>
-  !section.hidden &&
-  (section.type !== 'contact' || hostsSection(site.apps, 'contact_form', section.id));
+  !section.hidden && !isDeadAppSection(site.apps, section);
 
 export const hasVisibleSection = (site: Site) =>
   site.sections.some((section) => isPublishedSection(site, section));

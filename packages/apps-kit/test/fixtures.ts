@@ -13,6 +13,7 @@ export const faq = find('faq');
 export const pricing = find('pricing');
 export const place = find('map');
 export const contact = find('contact');
+export const newsletter = find('newsletter');
 
 export const fullPage = (): Site => ({
   ...base,

@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
+import type { PublishedDeps } from '../app/apps/public-visitor.server.ts';
 
 export const visitorTest = env as unknown as {
   DB: D1Database;
@@ -7,7 +8,7 @@ export const visitorTest = env as unknown as {
   SITE_HOSTS: KVNamespace;
 };
 
-export const STUDIO = 'https://studio.test';
+const STUDIO = 'https://studio.test';
 
 export interface TurnstileVerdict {
   human?: boolean;
@@ -74,4 +75,67 @@ export function failingDb(reason: string): D1Database {
       return () => Promise.reject(new Error(reason));
     },
   });
+}
+
+export const visitorRequest = (
+  path: string,
+  origin: string,
+  payload: unknown,
+  headers: Record<string, string> = {},
+  method = 'POST',
+) =>
+  new Request(`${STUDIO}${path}`, {
+    method,
+    headers: {
+      origin,
+      'content-type': 'text/plain;charset=UTF-8',
+      'cf-connecting-ip': '203.0.113.9',
+      ...headers,
+    },
+    body: method === 'POST' ? JSON.stringify(payload) : null,
+  });
+
+export const visitorDeps = (
+  siteId: string,
+  now: number,
+  verdict: TurnstileVerdict = {},
+  patch: Partial<PublishedDeps['env']> = {},
+) => ({
+  env: {
+    DB: visitorTest.DB,
+    BUCKET: visitorTest.BUCKET,
+    SITE_HOSTS: visitorTest.SITE_HOSTS,
+    TURNSTILE_SECRET_KEY: 'turnstile-secret',
+    BETTER_AUTH_URL: STUDIO,
+    ...patch,
+  },
+  now: () => now,
+  allowLocalhost: false,
+  fetcher: turnstileOnly(siteId, verdict),
+});
+
+export const errorOf = async (response: Response) =>
+  (await response.json<{ error: string }>()).error;
+
+export const countRows = async (table: string) =>
+  (
+    await visitorTest.DB.prepare(`select count(*) as total from ${table}`).first<{
+      total: number;
+    }>()
+  )?.total;
+
+export const publishPage = (siteId: string, json: string) =>
+  visitorTest.BUCKET.put(`sites/${siteId}/published.json`, json);
+
+export const consoleSpies = () =>
+  (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+    vi.spyOn(console, method).mockImplementation(() => undefined),
+  );
+
+export const printed = (logs: ReturnType<typeof consoleSpies>) =>
+  JSON.stringify(logs.flatMap((spy) => spy.mock.calls));
+
+export async function expectAnswer(response: Response, status: number, code: string) {
+  expect(response.status).toBe(status);
+  expect(await errorOf(response)).toBe(code);
 }

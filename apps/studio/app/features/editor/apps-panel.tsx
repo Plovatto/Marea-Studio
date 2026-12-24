@@ -12,6 +12,7 @@ import {
   coupon as couponCatalog,
   createTranslator,
   location as locationCatalog,
+  newsletter as newsletterCatalog,
   translation as translationCatalog,
   whatsapp as whatsappCatalog,
   type Locale,
@@ -30,6 +31,7 @@ import { ContactFormPanel } from './contact-form-panel.tsx';
 import { CookieNoticePanel } from './cookie-notice-panel.tsx';
 import { CouponPanel } from './coupon-panel.tsx';
 import { LocationPanel } from './location-panel.tsx';
+import { MailingListPanel } from './mailing-list-panel.tsx';
 import { PlansSettingsForm } from './plans-settings.tsx';
 import type { Translated } from './publish.ts';
 import { TranslationPanel, type TranslationActions } from './translation-panel.tsx';
@@ -40,6 +42,7 @@ const tTranslation = createTranslator(translationCatalog);
 const tWhatsapp = createTranslator(whatsappCatalog);
 const tLocation = createTranslator(locationCatalog);
 const tContact = createTranslator(contactCatalog);
+const tNewsletter = createTranslator(newsletterCatalog);
 const tCookieNotice = createTranslator(cookieNoticeCatalog);
 const tCoupon = createTranslator(couponCatalog);
 
@@ -148,6 +151,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   whatsapp: tWhatsapp,
   location: tLocation,
   contact_form: tContact,
+  mailing_list: tNewsletter,
   cookie_notice: tCookieNotice,
   coupon: tCoupon,
 };
@@ -287,6 +291,25 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
             props.onDisable('contact_form');
           },
           onConfig: props.onContactFormChange,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'mailing_list') {
+    return (
+      <MailingListPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('mailing_list');
+          },
+          onDisable: () => {
+            props.onDisable('mailing_list');
+          },
         }}
         onBack={() => {
           setOpen(null);

@@ -1,5 +1,6 @@
 import { LIMITS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
+import { setupPanel } from './panel-kit.ts';
 import {
   messageId,
   messageStatuses,
@@ -9,15 +10,7 @@ import {
   publishedContact,
   seedMessage,
 } from './contact-kit.ts';
-import {
-  addMember,
-  createOtherSiteMember,
-  createOwnedSite,
-  DB,
-  get,
-  post,
-  useApp,
-} from './setup.ts';
+import { createOtherSiteMember, createOwnedSite, DB, get, post, useApp } from './setup.ts';
 
 useApp();
 
@@ -26,14 +19,7 @@ const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
 const LIST = (id: string) => `/admin/${id}/mensagens`;
 const ACT = (id: string) => `${LIST(id)}/acao`;
 
-async function setup(published: string | null = publishedContact()) {
-  const owner = await createOwnedSite();
-  await get(`/editar/${owner.id}/equipe`, owner.cookie);
-  if (published !== null) await publish(owner.id, published);
-  const team = await addMember(owner.id, owner.cookie, 'equipe', 'eq@example.com');
-  const finance = await addMember(owner.id, owner.cookie, 'financeiro', 'fin@example.com');
-  return { ...owner, team, finance };
-}
+const setup = (json: string | null = publishedContact()) => setupPanel(json);
 
 const where = (response: Response) => response.headers.get('location') ?? '';
 

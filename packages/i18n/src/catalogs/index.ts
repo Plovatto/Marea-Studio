@@ -9,6 +9,8 @@ export { coupon } from './coupon.ts';
 export { emails } from './emails.ts';
 export { errors } from './errors.ts';
 export { location } from './location.ts';
+export { newsletter } from './newsletter.ts';
+export { newsletterSend } from './newsletter-send.ts';
 export { sites } from './sites.ts';
 export { studio } from './studio.ts';
 export { subscribe } from './subscribe.ts';

@@ -99,6 +99,7 @@ export async function resetTables() {
   await DB.batch(
     [
       'form_messages',
+      'mailing_contacts',
       'site_notices',
       'charges',
       'subscribers',

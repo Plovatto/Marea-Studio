@@ -75,7 +75,7 @@ export const addSection = defineTool({
       id: ctx.newId(),
       content: { ...defaults.content, ...definedOnly(texts ?? {}) },
       items:
-        type === 'contact'
+        type === 'contact' || type === 'newsletter'
           ? defaults.items
           : (items?.map((item) => createItem(type, item, ctx.newId())) ?? defaults.items),
     };

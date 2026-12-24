@@ -6,6 +6,7 @@ import {
   coupon,
   createTranslator,
   location,
+  newsletter,
   studio,
   templates,
   translation,
@@ -19,6 +20,7 @@ export const tCookieNotice = createTranslator(cookieNotice);
 export const tCoupon = createTranslator(coupon);
 export const tContact = createTranslator(contact);
 export const tLocation = createTranslator(location);
+export const tNewsletter = createTranslator(newsletter);
 export const tTranslation = createTranslator(translation);
 export const tWhatsapp = createTranslator(whatsapp);
 export const tTemplates = createTranslator(templates);

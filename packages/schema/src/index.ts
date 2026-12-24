@@ -26,6 +26,7 @@ export {
   CHARGE_STATUSES,
   HOSTED_APP_IDS,
   hostsSection,
+  isDeadAppSection,
   isHostedApp,
   isSiteWideApp,
   planAmountMinor,
@@ -102,7 +103,18 @@ export {
   type ContactError,
   type ContactField,
 } from './contact-message.ts';
-export { withoutDeadContact } from './publish-strip.ts';
+export { withoutDeadAppSections } from './publish-strip.ts';
+export {
+  consentVersion,
+  mailingListConfig as mailingListConfigSchema,
+  NEWSLETTER_ERRORS,
+  NEWSLETTER_PATH,
+  newsletterAnswer as newsletterAnswerSchema,
+  newsletterEmail as newsletterEmailSchema,
+  newsletterRequest as newsletterRequestSchema,
+  type MailingListConfig,
+  type NewsletterError,
+} from './newsletter.ts';
 export {
   contactFormConfig as contactFormConfigSchema,
   type ContactFormConfig,

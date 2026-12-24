@@ -2504,6 +2504,27 @@ textarea.mb-contact-input {
   font-weight: 600;
 }
 
+.mb-newsletter-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.mb-newsletter-consent input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--mb-accent, currentColor);
+}
+
+.mb-newsletter-consent input[aria-invalid='true'] {
+  outline: 2px solid color-mix(in srgb, #b42318 60%, var(--mb-fg));
+  outline-offset: 2px;
+}
+
 .mb-contact .mb-button:disabled {
   cursor: not-allowed;
   opacity: 0.6;

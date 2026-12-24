@@ -71,6 +71,11 @@ const FILLERS = {
     content: { button: 'Send' },
     items: [{ id: 'field00001', label: 'Name', type: 'name', required: true }],
   },
+  newsletter: {
+    variant: 'padrao',
+    content: { button: 'Sign me up', consent: 'I agree to receive e-mails.' },
+    items: [],
+  },
   cta: { variant: 'padrao', content: { button: 'Go' }, items: [] },
   tilt_cards: { variant: 'padrao', content: {}, items: [1, 2].map(titled) },
   card_stack: {
