@@ -2,8 +2,9 @@ import { ownsImageKeys, type Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { inOwnedSite, type Context } from '../context.ts';
+import { inOwnedSite, type Context, type SiteScope } from '../context.ts';
 import { DbError } from '../errors.ts';
+import { siteIdSchema } from '../ids.ts';
 import { siteDrafts } from '../schema/index.ts';
 
 export const revSchema = z.int().min(1);
@@ -20,6 +21,15 @@ export async function findDraft(context: Context, siteId: string) {
 export async function readDraft(context: Context, siteId: string) {
   const draft = await findDraft(context, siteId);
   return { site: migrate(JSON.parse(draft.json)), rev: draft.rev, updatedAt: draft.updatedAt };
+}
+
+export async function readDraftForPanel(scope: SiteScope, siteId: string): Promise<unknown> {
+  const row = await scope.db
+    .select({ json: siteDrafts.json })
+    .from(siteDrafts)
+    .where(eq(siteDrafts.siteId, siteIdSchema.parse(siteId)))
+    .get();
+  return row ? (JSON.parse(row.json) as unknown) : undefined;
 }
 
 export function draftJson(site: Site, siteId: string) {

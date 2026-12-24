@@ -4,7 +4,7 @@ import { z } from 'zod';
 const publishedContact = z.object({
   apps: z.object({
     contact_form: z.object({
-      enabled: z.literal(true),
+      enabled: z.boolean(),
       config: z.object({ sectionId: z.string() }),
     }),
   }),
@@ -27,10 +27,11 @@ const field = z.object({
 
 const labeled = field.extend({ label: z.string() });
 
-function publishedContactItems(published: unknown): unknown {
-  const site = publishedContact.safeParse(published);
+function contactItems(source: unknown, requireEnabled: boolean): unknown {
+  const site = publishedContact.safeParse(source);
   if (!site.success) return undefined;
   const { apps, sections } = site.data;
+  if (requireEnabled && !apps.contact_form.enabled) return undefined;
   const section = sections.find((entry) => entry.id === apps.contact_form.config.sectionId);
   if (section?.type !== 'contact' || section.hidden || section.hide.itens === true)
     return undefined;
@@ -38,16 +39,23 @@ function publishedContactItems(published: unknown): unknown {
 }
 
 export function publishedContactFields(published: unknown): ContactField[] | undefined {
-  const items = z.array(field).min(1).safeParse(publishedContactItems(published));
+  const items = z.array(field).min(1).safeParse(contactItems(published, true));
   return items.success ? items.data : undefined;
 }
 
-export function publishedContactLabels(published: unknown): Readonly<Record<string, string>> {
-  const items = z.array(labeled).safeParse(publishedContactItems(published));
+const labelsOf = (source: unknown, requireEnabled: boolean): Readonly<Record<string, string>> => {
+  const items = z.array(labeled).safeParse(contactItems(source, requireEnabled));
   return items.success ? Object.fromEntries(items.data.map((item) => [item.id, item.label])) : {};
-}
+};
 
-export const messageIdSchema = z.uuid().transform((value) => value.toLowerCase());
+export const publishedContactLabels = (published: unknown) => labelsOf(published, true);
+
+export const draftContactLabels = (draft: unknown) => labelsOf(draft, false);
+
+export const messageIdSchema = z
+  .string()
+  .transform((value) => value.toLowerCase())
+  .pipe(z.uuidv7());
 
 export const contactMessageAction = z.discriminatedUnion('action', [
   z.strictObject({

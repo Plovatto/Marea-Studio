@@ -22,6 +22,7 @@ import {
 useApp();
 
 const EMPTY = 'No module is on';
+const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
 const LIST = (id: string) => `/admin/${id}/mensagens`;
 const ACT = (id: string) => `${LIST(id)}/acao`;
 
@@ -105,6 +106,25 @@ describe('messages module', () => {
     expect(html).toContain('Ana');
   });
 
+  it('takes the labels from the draft when the published copy no longer has the form', async () => {
+    const { cookie, id } = await setup(publishedContact(false));
+    const draft = JSON.parse(publishedContact()) as {
+      apps: { contact_form: object };
+      sections: object;
+    };
+    await DB.prepare(
+      "update site_drafts set json = json_set(json, '$.apps.contact_form', json(?), '$.sections', json(?)) where site_id = ?",
+    )
+      .bind(JSON.stringify(draft.apps.contact_form), JSON.stringify(draft.sections), id)
+      .run();
+    await seedMessage(id, 1);
+
+    const html = await (await get(LIST(id), cookie)).text();
+
+    expect(html).toContain('Your name');
+    expect(html).not.toContain('Removed field');
+  });
+
   it('shows the empty list', async () => {
     const { cookie, id } = await setup();
 
@@ -163,6 +183,23 @@ describe('messages module', () => {
     }
   });
 
+  it('sends an emptied older page back to the first page', async () => {
+    const { cookie, id } = await setup();
+    await seedMessage(id, 1);
+
+    const response = await get(`${LIST(id)}?antes=${messageId(1)}`, cookie);
+
+    expect(response.status).toBe(302);
+    expect(where(response)).toBe(LIST(id));
+  });
+
+  it.each([V4, 'not-an-id'])('ignores the cursor %s that is not a message id', async (cursor) => {
+    const { cookie, id } = await setup();
+    await seedMessage(id, 1);
+
+    expect((await get(`${LIST(id)}?antes=${cursor}`, cookie)).status).toBe(200);
+  });
+
   it('answers 404 to a member of another site and never shows its messages', async () => {
     const { id } = await setup();
     const { intruder } = await createOtherSiteMember();
@@ -206,6 +243,37 @@ describe('message actions', () => {
     expect(where(await mark(team, id, 1, 'read'))).toContain('feito=1');
     expect(where(await remove(team, id, 1))).toContain('feito=1');
     expect(await messageStatuses()).toEqual([]);
+  });
+
+  it('goes home when deleting the last message closes the module', async () => {
+    const { cookie, id } = await setup(publishedContact(false));
+    await seedMessage(id, 1);
+
+    const response = await remove(cookie, id, 1);
+    const home = await get(where(response).replace(/\?.*/, ''), cookie);
+
+    expect(where(response)).toBe(`/admin/${id}?feito=1`);
+    expect(home.status).toBe(200);
+    expect(await home.text()).toContain(EMPTY);
+    expect((await get(LIST(id), cookie)).status).toBe(404);
+  });
+
+  it('stays on the list while the module is still open', async () => {
+    const { cookie, id } = await setup();
+    await seedMessage(id, 1);
+
+    expect(where(await remove(cookie, id, 1))).toContain(`${LIST(id)}?feito=1`);
+  });
+
+  it('refuses a message id that is not a version 7 id without failing', async () => {
+    const { cookie, id } = await setup();
+    await seedMessage(id, 1);
+
+    const marked = await act(cookie, id, { action: 'mark', messageId: V4, status: 'read' });
+    const deleted = await act(cookie, id, { action: 'delete', messageId: V4, confirm: 'yes' });
+
+    expect(where(marked)).toContain('erro=request.invalid');
+    expect(where(deleted)).toContain('erro=request.invalid');
   });
 
   it('deletes only with the confirmation', async () => {

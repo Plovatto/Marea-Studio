@@ -26,7 +26,7 @@ export async function reserveEmail(
       sql`select ${id}, ${input.kind}, ${input.now} where (
         select count(*) from email_log where sent_at >= ${since}
       ) + (
-        select count(*) from site_notices where day = ${utcDay(input.now)}
+        select count(*) from site_notices where day = ${utcDay(input.now)} and coalesce(sent_at, 1) > 0
       ) < ${input.max}`,
     )
     .returning({ id: emailLog.id });

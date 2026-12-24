@@ -5,7 +5,7 @@ import {
   confirmNotice,
   findNoticeCandidates,
   recordEmail,
-  releaseNotice,
+  failNotice,
   reserveEmail,
   sweepNotices,
 } from '../src/index.ts';
@@ -66,14 +66,52 @@ describe('notice candidates', () => {
     ]);
   });
 
-  it.each([
-    ['notify is off', { enabled: true, notify: false }],
-    ['the app is off', { enabled: false, notify: true }],
-  ])('skips a site when %s', async (_name, config) => {
+  it('skips a site whose notify setting is off', async () => {
     const id = await siteWithMessage();
-    await contactApp(id, config);
+    await contactApp(id, { enabled: true, notify: false });
 
     expect(await candidates()).toEqual([]);
+  });
+
+  it('still finds a site whose app was turned off in the draft, because the stored messages came from a live form', async () => {
+    const id = await siteWithMessage();
+    await contactApp(id, { enabled: false, notify: true });
+
+    expect(await candidates()).toHaveLength(1);
+  });
+
+  it('plans a search on the id window, never a scan of the whole table', async () => {
+    await siteWithMessage();
+    const explain = new Proxy(DB, {
+      get(target, key): unknown {
+        const value: unknown = Reflect.get(target, key);
+        if (key === 'prepare') {
+          return (query: string) => target.prepare(`explain query plan ${query}`);
+        }
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+
+    const plan = (await findNoticeCandidates(explain, { now: NOON, limit: 5 })) as unknown as {
+      detail: string;
+    }[];
+    const onMessages = plan.map((row) => row.detail).filter((detail) => detail.includes(' m '));
+
+    expect(onMessages.length).toBeGreaterThan(0);
+    expect(onMessages.some((detail) => detail.startsWith('SEARCH'))).toBe(true);
+    expect(onMessages.some((detail) => detail.startsWith('SCAN'))).toBe(false);
+  });
+
+  it('serves the next site once the first one failed, instead of returning the failing one again', async () => {
+    const first = await siteWithMessage('ana-one', ana(), NOON - 2000);
+    const second = await siteWithMessage('ana-two', ana(), NOON - 1000);
+
+    expect((await candidates(NOON, 1)).map((row) => row.siteId)).toEqual([first]);
+    await claimNotice(DB, { siteId: first, now: NOON });
+    await failNotice(DB, { siteId: first, now: NOON });
+
+    expect((await candidates(NOON, 1)).map((row) => row.siteId)).toEqual([second]);
+    expect((await candidates(NOON + DAY, 2)).map((row) => row.siteId)).toEqual([first, second]);
   });
 
   it('skips a site with no contact app, read messages and old messages', async () => {
@@ -118,17 +156,24 @@ describe('notice slots', () => {
     expect(await claimNotice(DB, { siteId: id, now: NOON + DAY })).toBe(true);
   });
 
-  it('frees a failed slot and keeps a confirmed one', async () => {
+  it('keeps a failed site closed for the day without using a product slot, and leaves a confirmed one alone', async () => {
     const id = await siteWithMessage();
     await claimNotice(DB, { siteId: id, now: NOON });
-    await releaseNotice(DB, { siteId: id, now: NOON });
+    await failNotice(DB, { siteId: id, now: NOON });
 
-    expect(await noticeRows()).toEqual([]);
-    await claimNotice(DB, { siteId: id, now: NOON });
-    await confirmNotice(DB, { siteId: id, now: NOON + 5 });
-    await releaseNotice(DB, { siteId: id, now: NOON });
+    expect(await noticeRows()).toEqual([{ site_id: id, day: '2026-01-01', sent_at: 0 }]);
+    expect(await claimNotice(DB, { siteId: id, now: NOON + 1000 })).toBe(false);
+    expect(await reserveEmail(DB, { kind: 'invitation', max: 1, now: NOON + 1000 })).toEqual(
+      expect.any(String),
+    );
+    expect(await claimNotice(DB, { siteId: id, now: NOON + DAY })).toBe(true);
+    await confirmNotice(DB, { siteId: id, now: NOON + DAY + 5 });
+    await failNotice(DB, { siteId: id, now: NOON + DAY });
 
-    expect(await noticeRows()).toEqual([{ site_id: id, day: '2026-01-01', sent_at: NOON + 5 }]);
+    expect(await noticeRows()).toEqual([
+      { site_id: id, day: '2026-01-01', sent_at: 0 },
+      { site_id: id, day: '2026-01-02', sent_at: NOON + DAY + 5 },
+    ]);
   });
 
   it(`stops at ${String(LIMITS.noticesPerDay)} a day for the whole product`, async () => {
@@ -180,16 +225,13 @@ describe('notice slots', () => {
 });
 
 describe('sweeping notices', () => {
-  it('drops notices older than a week and stale claims, and keeps the rest', async () => {
+  it('drops notices older than a week and keeps the recent ones, finished or not', async () => {
     const id = await siteWithMessage();
     const old = await create(bia(), 'bia-site');
     await DB.batch([
       DB.prepare(
         "insert into site_notices (site_id, day, sent_at, created_at) values (?, '2025-12-01', 1, 1)",
       ).bind(old.id),
-      DB.prepare(
-        "insert into site_notices (site_id, day, sent_at, created_at) values (?, '2026-01-01', null, ?)",
-      ).bind(old.id, NOON - 2 * 60 * 60 * 1000),
       DB.prepare(
         "insert into site_notices (site_id, day, sent_at, created_at) values (?, '2026-01-01', null, ?)",
       ).bind(id, NOON - 1000),

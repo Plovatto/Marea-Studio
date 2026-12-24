@@ -1,8 +1,8 @@
 import {
   claimNotice,
   confirmNotice,
+  failNotice,
   findNoticeCandidates,
-  releaseNotice,
   sweepNotices,
 } from '@marea/db';
 import { contactNoticeEmail } from '@marea/email';
@@ -33,11 +33,16 @@ export async function sendContactNotices(now: number): Promise<number> {
           url: new URL(`${adminPath(candidate.siteId)}/mensagens`, BETTER_AUTH_URL).href,
         }),
       });
-      await confirmNotice(DB, slot);
-      sent += 1;
     } catch {
       console.error('contact notice was not sent', candidate.siteId);
-      await releaseNotice(DB, slot);
+      await failNotice(DB, slot);
+      continue;
+    }
+    sent += 1;
+    try {
+      await confirmNotice(DB, slot);
+    } catch {
+      console.error('contact notice was not confirmed', candidate.siteId);
     }
   }
   return sent;

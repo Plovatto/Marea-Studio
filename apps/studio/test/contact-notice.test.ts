@@ -99,12 +99,9 @@ describe('e-mail notice of new contact messages', () => {
     expect(outbox).toHaveLength(2);
   });
 
-  it.each([
-    ['notify is off', true, false],
-    ['the app is off', false, true],
-  ])('sends nothing when %s', async (_name, enabled, notify) => {
+  it('sends nothing when notify is off', async () => {
     const { id } = await site();
-    await setApp(id, enabled, notify);
+    await setApp(id, true, false);
     await seedMessage(id, 1, { time: NOW - 1000 });
     outbox.length = 0;
 
@@ -112,6 +109,17 @@ describe('e-mail notice of new contact messages', () => {
 
     expect(outbox).toEqual([]);
     expect(await notices()).toEqual([]);
+  });
+
+  it('still tells the owner after the app was turned off without publishing, because the live form took the message', async () => {
+    const { id } = await site();
+    await setApp(id, false, true);
+    await seedMessage(id, 1, { time: NOW - 1000 });
+    outbox.length = 0;
+
+    await runCron();
+
+    expect(outbox).toHaveLength(1);
   });
 
   it('sends nothing for read messages, old messages or a site with no messages', async () => {
@@ -145,7 +153,7 @@ describe('e-mail notice of new contact messages', () => {
     expect(byOwner['bob@example.com']).toContain(`/admin/${two.id}/mensagens`);
   });
 
-  it('gives the slot back when the e-mail fails and tries again in the next run, without leaking the content', async () => {
+  it('keeps a failed site closed for the day, tries it again the next day, and never leaks the content', async () => {
     const { id } = await site();
     await seedMessage(id, 1, { time: NOW - 1000, answers: secretAnswers });
     outbox.length = 0;
@@ -154,16 +162,22 @@ describe('e-mail notice of new contact messages', () => {
 
     await runCron();
 
-    expect(await notices()).toEqual([]);
-    expect(outbox).toEqual([]);
+    expect(await notices()).toEqual([{ site_id: id, day: '2026-06-10', sent_at: 0 }]);
     expect(JSON.stringify(error.mock.calls)).not.toContain(SECRET);
     expect(JSON.stringify(error.mock.calls)).not.toContain('ana@example.com');
 
     outside.mailStatus = 200;
     await runCron(NOW + 3600_000);
 
+    expect(outbox).toEqual([]);
+
+    await runCron(NOW + DAY);
+
     expect(outbox).toHaveLength(1);
-    expect(await notices()).toHaveLength(1);
+    expect(await notices()).toEqual([
+      { site_id: id, day: '2026-06-10', sent_at: 0 },
+      { site_id: id, day: '2026-06-11', sent_at: NOW + DAY },
+    ]);
   });
 
   it('stays quiet when the day already holds the e-mail limit, and the panel list is not affected', async () => {
@@ -188,7 +202,7 @@ describe('e-mail notice of new contact messages', () => {
     ).toBe(1);
   });
 
-  it('frees a claim that nobody finished after an hour', async () => {
+  it('does not send again a notice that went out but was never confirmed', async () => {
     const { id } = await site();
     await seedMessage(id, 1, { time: NOW - 1000 });
     await DB.prepare(
@@ -200,7 +214,7 @@ describe('e-mail notice of new contact messages', () => {
 
     await runCron();
 
-    expect(outbox).toHaveLength(1);
+    expect(outbox).toEqual([]);
   });
 });
 

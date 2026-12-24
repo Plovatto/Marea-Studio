@@ -1,14 +1,24 @@
 import { adminPath } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
-import { Link, useSearchParams } from 'react-router';
+import { Link, redirect, useSearchParams } from 'react-router';
 import { panelMessages } from '../admin/messages-panel.server.ts';
 import { ActionForm, Confirm, label, MESSAGE_LABELS, PanelShell, t } from '../admin/panel-ui.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin-messages.ts';
 
-export const loader = guarded('authenticated', ({ params, request }: LoaderFunctionArgs, session) =>
-  panelMessages(session.user.id, params.siteId, new URL(request.url).searchParams.get('antes')),
+export const loader = guarded(
+  'authenticated',
+  async ({ params, request }: LoaderFunctionArgs, session) => {
+    const page = await panelMessages(
+      session.user.id,
+      params.siteId,
+      new URL(request.url).searchParams.get('antes'),
+    );
+    if (page.paged && page.messages.length === 0)
+      throw redirect(`${adminPath(page.siteId)}/mensagens`);
+    return page;
+  },
 );
 
 export default function AdminMessages({ loaderData }: Route.ComponentProps) {

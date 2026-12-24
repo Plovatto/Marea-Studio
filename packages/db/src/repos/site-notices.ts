@@ -9,7 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const KEPT_DAYS = 7;
 
-const STALE_CLAIM_MS = 60 * 60 * 1000;
+const COUNTED = sql`coalesce(sent_at, 1) > 0`;
 
 const timeSchema = z.int().min(0);
 
@@ -40,13 +40,12 @@ export async function findNoticeCandidates(
       join user u on u.id = s.owner_user_id
       join site_drafts d on d.site_id = m.site_id
       where m.id >= ${since} and m.status = 'new'
-        and json_extract(d.json, '$.apps.contact_form.enabled') = 1
         and json_extract(d.json, '$.apps.contact_form.config.notify') = 1
         and m.created_at > coalesce(
           (select max(n.sent_at) from site_notices n where n.site_id = m.site_id), 0)
         and not exists (
           select 1 from site_notices n where n.site_id = m.site_id and n.day = ${utcDay(now)})
-      group by m.site_id
+      group by +m.site_id
       order by min(m.id)
       limit ${limit}`,
   ]);
@@ -64,8 +63,8 @@ export async function claimNotice(
   const [result] = await batch({ d1 }, [
     sql`insert into site_notices (site_id, day, sent_at, created_at)
       select ${siteId}, ${day}, null, ${now}
-      where (select count(*) from site_notices where day = ${day}) < ${LIMITS.noticesPerDay}
-        and (select count(*) from site_notices where day = ${day})
+      where (select count(*) from site_notices where day = ${day} and ${COUNTED}) < ${LIMITS.noticesPerDay}
+        and (select count(*) from site_notices where day = ${day} and ${COUNTED})
           + (select count(*) from email_log where sent_at >= ${startOfUtcDay(now)})
           < ${LIMITS.emailsBeforeNotices}
       on conflict (site_id, day) do nothing`,
@@ -83,13 +82,13 @@ export async function confirmNotice(
   ]);
 }
 
-export async function releaseNotice(
+export async function failNotice(
   d1: D1Database,
   input: z.input<typeof claimSchema>,
 ): Promise<void> {
   const { siteId, now } = claimSchema.parse(input);
   await batch({ d1 }, [
-    sql`delete from site_notices where site_id = ${siteId} and day = ${utcDay(now)} and sent_at is null`,
+    sql`update site_notices set sent_at = 0 where site_id = ${siteId} and day = ${utcDay(now)} and sent_at is null`,
   ]);
 }
 
@@ -97,6 +96,5 @@ export async function sweepNotices(d1: D1Database, now: number): Promise<void> {
   const time = timeSchema.parse(now);
   await batch({ d1 }, [
     sql`delete from site_notices where day < ${utcDay(time - KEPT_DAYS * DAY_MS)}`,
-    sql`delete from site_notices where sent_at is null and created_at < ${time - STALE_CLAIM_MS}`,
   ]);
 }

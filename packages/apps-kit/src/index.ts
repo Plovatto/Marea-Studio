@@ -58,6 +58,7 @@ export { PANEL_MODULE_IDS, visibleModules, type PanelModuleId } from './panel-mo
 export {
   contactMessageAction,
   contactMessageFields,
+  draftContactLabels,
   messageIdSchema,
   publishedContactFields,
   publishedContactLabels,

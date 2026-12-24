@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   contactMessageAction,
   contactMessageFields,
+  draftContactLabels,
   publishedContactLabels,
   visibleModules,
 } from '../src/index.ts';
 
 const ID = '01890000-0000-7000-8000-000000000001';
+const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
 
 const page = (items: unknown, enabled = true) => ({
   apps: { contact_form: { enabled, config: { sectionId: 'contactsec1', notify: true } } },
@@ -47,6 +49,14 @@ describe('contact field labels', () => {
   );
 });
 
+describe('draft contact labels', () => {
+  it('reads the labels even when the app is off, unlike the published ones', () => {
+    expect(draftContactLabels(page([FIELD], false))).toEqual({ field000001: 'Your name' });
+    expect(publishedContactLabels(page([FIELD], false))).toEqual({});
+    expect(draftContactLabels(null)).toEqual({});
+  });
+});
+
 describe('contact message action', () => {
   it('accepts marking as read or handled and deleting with confirmation', () => {
     expect(contactMessageAction.parse({ action: 'mark', messageId: ID, status: 'read' })).toEqual({
@@ -76,6 +86,8 @@ describe('contact message action', () => {
     { action: 'mark', messageId: ID, status: 'new' },
     { action: 'mark', messageId: ID },
     { action: 'mark', messageId: 'x', status: 'read' },
+    { action: 'mark', messageId: V4, status: 'read' },
+    { action: 'delete', messageId: V4, confirm: true },
     { action: 'delete', messageId: ID },
     { action: 'delete', messageId: ID, confirm: false },
     { action: 'delete', messageId: ID, confirm: true, extra: 1 },

@@ -17,8 +17,10 @@ export const action = guarded(
       ...(confirm === 'yes' ? { confirm: true } : {}),
     });
     const cursor = messageIdSchema.safeParse(antes).data;
+    const home = adminPath(ownedSiteId(params.siteId));
+    if (result.ok && !result.open) return redirect(`${home}?feito=1`);
     const query = new URLSearchParams(result.ok ? { feito: '1' } : { erro: result.error });
     if (cursor) query.set('antes', cursor);
-    return redirect(`${adminPath(ownedSiteId(params.siteId))}/mensagens?${query.toString()}`);
+    return redirect(`${home}/mensagens?${query.toString()}`);
   },
 );
