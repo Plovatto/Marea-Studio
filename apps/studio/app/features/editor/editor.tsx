@@ -86,7 +86,8 @@ import { useTranslation } from './use-translation.ts';
 import { whatsappTexts } from './whatsapp-panel.tsx';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
 import { useStableHandlers } from './use-latest.ts';
-import { useOpenGroups, usePanelOpen, usePanelWidth, useUiTheme } from './use-layout.ts';
+import { useUiTheme } from '../../components/use-ui-theme.ts';
+import { useOpenGroups, usePanelOpen, usePanelWidth } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
 import {
   ADD_ICON,

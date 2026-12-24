@@ -1,13 +1,10 @@
+import { adminPath } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
+import { Link } from 'react-router';
 import { panelHome } from '../admin/plans-panel.server.ts';
-import {
-  AdminErrorBoundary,
-  adminMeta,
-  formatMoney,
-  MODULE_NAMES,
-  PanelShell,
-  t,
-} from '../admin/panel-ui.tsx';
+import { AdminErrorBoundary, adminMeta, formatMoney, MODULE_NAMES, t } from '../admin/panel-ui.tsx';
+import { Card, Stat, StatGrid } from '../admin/panel-kit.tsx';
+import { PanelShell } from '../admin/panel-shell.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin.ts';
@@ -25,58 +22,46 @@ const COUNT_LABELS = {
 
 const COUNTED = ['active', 'trial', 'past_due', 'pending'] as const;
 
-type PlansHome = NonNullable<Route.ComponentProps['loaderData']['cards']['plans']>;
+type Cards = Route.ComponentProps['loaderData']['cards'];
+
+type PlansHome = NonNullable<Cards['plans']>;
 
 function PlansCard({ home }: Readonly<{ home: PlansHome }>) {
   const locale = useLocale();
   return (
     <section aria-labelledby="card-plans" className="grid gap-3">
-      <h2 id="card-plans" className="font-display text-xl font-[560]">
+      <h2 id="card-plans" className="text-lg font-bold">
         {t(locale, MODULE_NAMES.plans)}
       </h2>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <dt>{t(locale, 'homeMonthly')}</dt>
-          <dd className="font-display text-xl">{formatMoney(locale, home.monthlyMinor)}</dd>
-        </div>
+      <StatGrid>
+        <Stat term={t(locale, 'homeMonthly')} value={formatMoney(locale, home.monthlyMinor)} />
         {COUNTED.map((status) => (
-          <div key={status}>
-            <dt>{t(locale, COUNT_LABELS[status])}</dt>
-            <dd className="font-display text-xl">{home.byStatus[status] ?? 0}</dd>
-          </div>
+          <Stat
+            key={status}
+            term={t(locale, COUNT_LABELS[status])}
+            value={home.byStatus[status] ?? 0}
+          />
         ))}
-        <div>
-          <dt>{t(locale, 'homeOverdueCharges')}</dt>
-          <dd className="font-display text-xl">{home.overdueCharges}</dd>
-        </div>
-        <div>
-          <dt>{t(locale, 'homePendingCharges')}</dt>
-          <dd className="font-display text-xl">{home.pendingCharges}</dd>
-        </div>
-      </dl>
+        <Stat term={t(locale, 'homeOverdueCharges')} value={home.overdueCharges} />
+        <Stat term={t(locale, 'homePendingCharges')} value={home.pendingCharges} />
+      </StatGrid>
     </section>
   );
 }
 
-type ContactHome = NonNullable<Route.ComponentProps['loaderData']['cards']['contact']>;
+type ContactHome = NonNullable<Cards['contact']>;
 
 function ContactCard({ home }: Readonly<{ home: ContactHome }>) {
   const locale = useLocale();
   return (
     <section aria-labelledby="card-contact" className="grid gap-3">
-      <h2 id="card-contact" className="font-display text-xl font-[560]">
+      <h2 id="card-contact" className="text-lg font-bold">
         {t(locale, MODULE_NAMES.contact)}
       </h2>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <dt>{t(locale, 'homeMessagesNew')}</dt>
-          <dd className="font-display text-xl">{home.unread}</dd>
-        </div>
-        <div>
-          <dt>{t(locale, 'homeMessagesTotal')}</dt>
-          <dd className="font-display text-xl">{home.total}</dd>
-        </div>
-      </dl>
+      <StatGrid>
+        <Stat term={t(locale, 'homeMessagesNew')} value={home.unread} />
+        <Stat term={t(locale, 'homeMessagesTotal')} value={home.total} />
+      </StatGrid>
     </section>
   );
 }
@@ -85,14 +70,51 @@ function MailingCard({ total }: Readonly<{ total: number }>) {
   const locale = useLocale();
   return (
     <section aria-labelledby="card-mailing" className="grid gap-3">
-      <h2 id="card-mailing" className="font-display text-xl font-[560]">
+      <h2 id="card-mailing" className="text-lg font-bold">
         {t(locale, MODULE_NAMES.mailing)}
       </h2>
-      <dl>
-        <dt>{t(locale, 'homeMailingTotal')}</dt>
-        <dd className="font-display text-xl">{total}</dd>
-      </dl>
+      <StatGrid>
+        <Stat term={t(locale, 'homeMailingTotal')} value={total} />
+      </StatGrid>
     </section>
+  );
+}
+
+function attentionItems(cards: Cards) {
+  return [
+    {
+      path: '/assinantes',
+      label: 'homePastDue',
+      count: cards.plans?.byStatus.past_due ?? 0,
+    },
+    { path: '/cobrancas', label: 'homeOverdueCharges', count: cards.plans?.overdueCharges ?? 0 },
+    { path: '/mensagens', label: 'homeMessagesNew', count: cards.contact?.unread ?? 0 },
+  ] as const;
+}
+
+function AttentionCard({ siteId, cards }: Readonly<{ siteId: string; cards: Cards }>) {
+  const locale = useLocale();
+  const items = attentionItems(cards).filter((item) => item.count > 0);
+  return (
+    <Card titleId="card-attention" title={t(locale, 'homeAttentionTitle')}>
+      {items.length === 0 ? (
+        <p className="font-semibold text-actx">{t(locale, 'homeAttentionNone')}</p>
+      ) : (
+        <ul className="grid gap-2">
+          {items.map((item) => (
+            <li key={item.path}>
+              <Link
+                to={`${adminPath(siteId)}${item.path}`}
+                className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3 py-2 hover:bg-s2"
+              >
+                <span className="min-w-0 font-semibold wrap-anywhere">{t(locale, item.label)}</span>
+                <span className="font-bold tabular-nums">{item.count}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -101,16 +123,16 @@ export const ErrorBoundary = AdminErrorBoundary;
 
 export default function Admin({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
-  const { cards, modules } = loaderData;
+  const { cards, modules, siteId } = loaderData;
 
   return (
-    <PanelShell siteId={loaderData.siteId} name={loaderData.name} modules={modules}>
+    <PanelShell siteId={siteId} name={loaderData.name} modules={modules}>
       {modules.length === 0 ? (
-        <section className="grid gap-2">
-          <h2 className="font-display text-xl font-[560]">{t(locale, 'homeEmptyTitle')}</h2>
+        <Card title={t(locale, 'homeEmptyTitle')} titleId="card-empty">
           <p>{t(locale, 'homeEmptyBody')}</p>
-        </section>
+        </Card>
       ) : null}
+      {cards.plans || cards.contact ? <AttentionCard siteId={siteId} cards={cards} /> : null}
       {cards.plans ? <PlansCard home={cards.plans} /> : null}
       {cards.contact ? <ContactCard home={cards.contact} /> : null}
       {cards.mailing === undefined ? null : <MailingCard total={cards.mailing} />}

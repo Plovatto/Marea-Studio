@@ -1,5 +1,5 @@
 import type { PanelModuleId } from '@marea/apps-kit';
-import { admin, createTranslator, ERROR_CODES, translateError, type Locale } from '@marea/i18n';
+import { admin, createTranslator, type Locale } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
 import type { ReactNode } from 'react';
@@ -13,23 +13,12 @@ import {
 } from 'react-router';
 import { useLocale } from '../components/use-locale.ts';
 import { pageTitle } from '../lib/page-title.ts';
+import { SECONDARY_BUTTON } from './panel-kit.tsx';
 
 export const t = createTranslator(admin);
 
 export const adminMeta = ({ matches }: Readonly<{ matches: Parameters<typeof pageTitle>[0] }>) =>
   pageTitle(matches, (locale) => t(locale, 'adminTitle'));
-
-const HOME_TAB = { path: '', label: 'panelNavHome' } as const;
-
-const MODULE_TABS = {
-  plans: [
-    { path: '/assinantes', label: 'panelNavSubscribers' },
-    { path: '/cobrancas', label: 'panelNavCharges' },
-    { path: '/ajustes', label: 'panelNavSettings' },
-  ],
-  contact: [{ path: '/mensagens', label: 'panelNavMessages' }],
-  mailing: [{ path: '/lista', label: 'panelNavMailing' }],
-} as const satisfies Record<PanelModuleId, readonly { path: string; label: string }[]>;
 
 export const MODULE_NAMES = {
   plans: 'modulePlans',
@@ -81,55 +70,6 @@ export function label<M extends Readonly<Record<string, string>>>(map: M, key: s
   return map[key as keyof M] as M[keyof M];
 }
 
-function Outcome() {
-  const locale = useLocale();
-  const [params] = useSearchParams();
-  const error = ERROR_CODES.find((code) => code === params.get('erro'));
-  if (error) {
-    return (
-      <p role="alert" data-error={error} className="font-semibold">
-        {translateError(locale, error)}
-      </p>
-    );
-  }
-  return params.get('feito') ? <p role="status">{t(locale, 'actDone')}</p> : null;
-}
-
-interface ShellProps {
-  siteId: string;
-  name: string;
-  modules: readonly PanelModuleId[];
-  children: ReactNode;
-}
-
-export function PanelShell({ siteId, name, modules, children }: Readonly<ShellProps>) {
-  const locale = useLocale();
-  const tabs: readonly (typeof HOME_TAB | (typeof MODULE_TABS)[PanelModuleId][number])[] = [
-    HOME_TAB,
-    ...modules.flatMap((id) => [...MODULE_TABS[id]]),
-  ];
-  return (
-    <main className="mx-auto grid max-w-3xl gap-6 px-4 py-12">
-      <MareaLogo />
-      <h1 className="font-display text-2xl font-[560] wrap-anywhere">
-        {t(locale, 'adminTitle')}: {name}
-      </h1>
-      <nav aria-label={t(locale, 'adminTitle')} className="flex flex-wrap gap-4">
-        {tabs.map((tab) => (
-          <Link key={tab.path} to={`${adminPath(siteId)}${tab.path}`} className="underline">
-            {t(locale, tab.label)}
-          </Link>
-        ))}
-      </nav>
-      <Outcome />
-      {children}
-      <Link to="/" className="underline">
-        {t(locale, 'adminBack')}
-      </Link>
-    </main>
-  );
-}
-
 interface ActionFormProps {
   siteId: string;
   back?: string;
@@ -162,14 +102,14 @@ export function ActionForm({
     <form
       method="post"
       action={`${adminPath(siteId)}${to}`}
-      className="flex flex-wrap items-end gap-2"
+      className="flex flex-wrap items-end gap-2 [&_input[type=number]]:w-24"
     >
       {back ? <input type="hidden" name="back" value={back} /> : null}
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       {children}
-      <button type="submit" className="rounded border border-line px-3 py-1">
+      <button type="submit" className={SECONDARY_BUTTON}>
         {t(locale, submit)}
       </button>
     </form>
@@ -181,8 +121,8 @@ export function Confirm({
 }: Readonly<{ text: 'actConfirmCancel' | 'actConfirmRefund' | 'actConfirmDelete' }>) {
   const locale = useLocale();
   return (
-    <label className="flex items-center gap-1">
-      <input type="checkbox" name="confirm" value="yes" required />
+    <label className="flex min-h-11 items-center gap-2 text-sm">
+      <input type="checkbox" name="confirm" value="yes" required className="size-5" />
       {t(locale, text)}
     </label>
   );
@@ -207,11 +147,14 @@ export function AdminErrorBoundary() {
       <p>{t(locale, missing ? 'notFoundText' : 'errorText')}</p>
       <nav aria-label={t(locale, 'adminTitle')} className="flex flex-wrap gap-4">
         {panelPath ? (
-          <Link to={panelPath} className="underline">
+          <Link
+            to={panelPath}
+            className="inline-flex min-h-11 items-center font-semibold underline"
+          >
             {t(locale, 'notFoundPanel')}
           </Link>
         ) : null}
-        <Link to="/" className="underline">
+        <Link to="/" className="inline-flex min-h-11 items-center font-semibold underline">
           {t(locale, 'adminBack')}
         </Link>
       </nav>

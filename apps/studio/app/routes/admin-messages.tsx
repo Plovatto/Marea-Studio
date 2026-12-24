@@ -9,11 +9,12 @@ import {
   Confirm,
   label,
   MESSAGE_LABELS,
-  PanelShell,
   t,
   usePageCursor,
   utcStamp,
 } from '../admin/panel-ui.tsx';
+import { Item, ItemList, NOTE_CLASS, Pill, type PillTone } from '../admin/panel-kit.tsx';
+import { PanelShell } from '../admin/panel-shell.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin-messages.ts';
@@ -32,6 +33,12 @@ export const loader = guarded(
   },
 );
 
+const STATUS_TONES = {
+  new: 'ok',
+  read: 'neutral',
+  handled: 'neutral',
+} as const satisfies Record<keyof typeof MESSAGE_LABELS, PillTone>;
+
 export const meta = adminMeta;
 export const ErrorBoundary = AdminErrorBoundary;
 
@@ -44,16 +51,18 @@ export default function AdminMessages({ loaderData }: Route.ComponentProps) {
 
   return (
     <PanelShell siteId={siteId} name={name} modules={modules}>
-      <p>{t(locale, 'messagesRetention', { days: retentionDays })}</p>
-      {messages.length === 0 ? <p>{t(locale, 'messagesEmpty')}</p> : null}
-      <ul className="grid gap-4">
+      <p className={NOTE_CLASS}>{t(locale, 'messagesRetention', { days: retentionDays })}</p>
+      {messages.length === 0 ? <p className={NOTE_CLASS}>{t(locale, 'messagesEmpty')}</p> : null}
+      <ItemList>
         {messages.map((message) => {
           const keep = { messageId: message.id, ...(cursor ? { antes: cursor } : {}) };
           return (
-            <li key={message.id} className="grid gap-2 rounded border border-line p-3">
-              <p className="font-semibold">
-                {t(locale, label(MESSAGE_LABELS, message.status))} · {t(locale, 'messageReceived')}{' '}
-                {stamp.format(message.createdAt)}
+            <Item key={message.id}>
+              <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                <Pill tone={label(STATUS_TONES, message.status)}>
+                  {t(locale, label(MESSAGE_LABELS, message.status))}
+                </Pill>{' '}
+                · {t(locale, 'messageReceived')} {stamp.format(message.createdAt)}
               </p>
               <dl className="grid gap-1">
                 {message.entries.map((entry) => (
@@ -82,12 +91,15 @@ export default function AdminMessages({ loaderData }: Route.ComponentProps) {
                   <Confirm text="actConfirmDelete" />
                 </ActionForm>
               </div>
-            </li>
+            </Item>
           );
         })}
-      </ul>
+      </ItemList>
       {next ? (
-        <Link to={`${adminPath(siteId)}/mensagens?antes=${next}`} className="underline">
+        <Link
+          to={`${adminPath(siteId)}/mensagens?antes=${next}`}
+          className="inline-flex min-h-11 items-center font-semibold underline"
+        >
           {t(locale, 'msgOlder')}
         </Link>
       ) : null}
