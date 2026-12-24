@@ -49,6 +49,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- A published page opened for the first time on a cold local server no longer stays blank (`apps/sites`): Vite now scans the browser entry (`client/`) at start, so `zod` is prepared before the first visit instead of being found halfway through the load.
 - "New drawing" in the animated background now always changes the drawing: it could draw the current one again and do nothing.
 - The editor no longer scrolls sideways: the page grid stays as wide as the window instead of growing to the preview frame; the side panels keep their chosen width while the canvas has room for the whole preview frame and a scrollbar, and otherwise give way (the left panel keeps its width first, down to their minimums) so the canvas keeps at least 426 px; the panel width separators report, step and drag from the drawn width; the preview frame stays reachable from its left edge when it is wider than the canvas; the settings tab strip has the mockup's thin scrollbar; and option groups in the Appearance tab no longer cut off their chip rows or long font pair names.
 - Long site names, section names and e-mail addresses wrap instead of widening the site list and the section list.
