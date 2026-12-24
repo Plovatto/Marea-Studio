@@ -1,0 +1,87 @@
+import { adminPath } from '@marea/schema';
+import type { LoaderFunctionArgs } from 'react-router';
+import { Link, redirect, useSearchParams } from 'react-router';
+import { panelMessages } from '../admin/messages-panel.server.ts';
+import { ActionForm, Confirm, label, MESSAGE_LABELS, PanelShell, t } from '../admin/panel-ui.tsx';
+import { guarded } from '../auth/guard.server.ts';
+import { useLocale } from '../components/use-locale.ts';
+import type { Route } from './+types/admin-messages.ts';
+
+export const loader = guarded(
+  'authenticated',
+  async ({ params, request }: LoaderFunctionArgs, session) => {
+    const page = await panelMessages(
+      session.user.id,
+      params.siteId,
+      new URL(request.url).searchParams.get('antes'),
+    );
+    if (page.paged && page.messages.length === 0)
+      throw redirect(`${adminPath(page.siteId)}/mensagens`);
+    return page;
+  },
+);
+
+export default function AdminMessages({ loaderData }: Route.ComponentProps) {
+  const locale = useLocale();
+  const { siteId, name, modules, messages, next, retentionDays } = loaderData;
+  const stamp = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'long',
+    timeZone: 'UTC',
+  });
+  const [params] = useSearchParams();
+  const cursor = params.get('antes');
+  const act = { siteId, to: '/mensagens/acao' } as const;
+
+  return (
+    <PanelShell siteId={siteId} name={name} modules={modules}>
+      <p>{t(locale, 'messagesRetention', { days: retentionDays })}</p>
+      {messages.length === 0 ? <p>{t(locale, 'messagesEmpty')}</p> : null}
+      <ul className="grid gap-4">
+        {messages.map((message) => {
+          const keep = { messageId: message.id, ...(cursor ? { antes: cursor } : {}) };
+          return (
+            <li key={message.id} className="grid gap-2 rounded border border-line p-3">
+              <p className="font-semibold">
+                {t(locale, label(MESSAGE_LABELS, message.status))} · {t(locale, 'messageReceived')}{' '}
+                {stamp.format(message.createdAt)}
+              </p>
+              <dl className="grid gap-1">
+                {message.entries.map((entry) => (
+                  <div key={entry.id}>
+                    <dt className="font-semibold">{entry.label ?? t(locale, 'msgFieldGone')}</dt>
+                    <dd className="whitespace-pre-wrap wrap-anywhere">{entry.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="grid gap-2">
+                {message.status === 'new' ? (
+                  <ActionForm
+                    {...act}
+                    fields={{ ...keep, action: 'mark', status: 'read' }}
+                    submit="msgMarkRead"
+                  />
+                ) : null}
+                {message.status === 'handled' ? null : (
+                  <ActionForm
+                    {...act}
+                    fields={{ ...keep, action: 'mark', status: 'handled' }}
+                    submit="msgMarkHandled"
+                  />
+                )}
+                <ActionForm {...act} fields={{ ...keep, action: 'delete' }} submit="msgDelete">
+                  <Confirm text="actConfirmDelete" />
+                </ActionForm>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {next ? (
+        <Link to={`${adminPath(siteId)}/mensagens?antes=${next}`} className="underline">
+          {t(locale, 'msgOlder')}
+        </Link>
+      ) : null}
+    </PanelShell>
+  );
+}

@@ -12,6 +12,8 @@ export default [
   route('admin/:siteId/cobrancas', 'routes/admin-charges.tsx'),
   route('admin/:siteId/ajustes', 'routes/admin-settings.tsx'),
   route('admin/:siteId/acao', 'routes/admin-act.ts'),
+  route('admin/:siteId/mensagens', 'routes/admin-messages.tsx'),
+  route('admin/:siteId/mensagens/acao', 'routes/admin-messages-act.ts'),
   route('ia/chave', 'routes/ai-key.tsx'),
   route('ia/convite', 'routes/ai-key-invite.ts'),
   route('renomear/:siteId', 'routes/rename.ts'),

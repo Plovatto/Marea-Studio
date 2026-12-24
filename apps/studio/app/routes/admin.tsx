@@ -51,6 +51,29 @@ function PlansCard({ home }: Readonly<{ home: PlansHome }>) {
   );
 }
 
+type ContactHome = NonNullable<Route.ComponentProps['loaderData']['cards']['contact']>;
+
+function ContactCard({ home }: Readonly<{ home: ContactHome }>) {
+  const locale = useLocale();
+  return (
+    <section aria-labelledby="card-contact" className="grid gap-3">
+      <h2 id="card-contact" className="font-display text-xl font-[560]">
+        {t(locale, MODULE_NAMES.contact)}
+      </h2>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt>{t(locale, 'homeMessagesNew')}</dt>
+          <dd className="font-display text-xl">{home.unread}</dd>
+        </div>
+        <div>
+          <dt>{t(locale, 'homeMessagesTotal')}</dt>
+          <dd className="font-display text-xl">{home.total}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 export default function Admin({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
   const { cards, modules } = loaderData;
@@ -64,6 +87,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
         </section>
       ) : null}
       {cards.plans ? <PlansCard home={cards.plans} /> : null}
+      {cards.contact ? <ContactCard home={cards.contact} /> : null}
     </PanelShell>
   );
 }

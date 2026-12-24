@@ -19,7 +19,22 @@ export {
   readPanelSubscriber,
 } from './repos/panel.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
-export { purgeFormMessages, storeFormMessage } from './repos/form-messages.ts';
+export {
+  deleteFormMessage,
+  hasFormMessages,
+  listFormMessages,
+  purgeFormMessages,
+  readFormMessageCounts,
+  setFormMessageStatus,
+  storeFormMessage,
+} from './repos/form-messages.ts';
+export {
+  claimNotice,
+  confirmNotice,
+  failNotice,
+  findNoticeCandidates,
+  sweepNotices,
+} from './repos/site-notices.ts';
 export {
   ensureSiteOrganization,
   listMemberships,
@@ -67,7 +82,7 @@ export {
   SECRET_ENVIRONMENTS,
 } from './repos/app-secrets.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
-export { findDraft, readDraft, revSchema, saveDraft } from './repos/drafts.ts';
+export { findDraft, readDraft, readDraftForPanel, revSchema, saveDraft } from './repos/drafts.ts';
 export {
   changeSlug,
   createSite,

@@ -1,6 +1,11 @@
 import type { HttpClient } from '@marea/http';
 import { describe, expect, it, vi } from 'vitest';
-import { createDevSender, createResendSender, loginCodeEmail } from '../src/index.ts';
+import {
+  contactNoticeEmail,
+  createDevSender,
+  createResendSender,
+  loginCodeEmail,
+} from '../src/index.ts';
 
 const message = { to: 'ana@example.com', subject: 'Code', text: '123456' };
 
@@ -56,5 +61,32 @@ describe('dev sender', () => {
     await createDevSender(log)(message);
 
     expect(log).toHaveBeenCalledWith('[dev e-mail] 123456');
+  });
+});
+
+describe('contact notice e-mail', () => {
+  it.each([
+    'pt-BR',
+    'en',
+    'es',
+    'fr',
+    'de',
+    'it',
+    'nl',
+    'pl',
+    'tr',
+    'ja',
+    'ko',
+    'zh-Hans',
+  ] as const)('carries the site, the count and the link in %s, and no message', (locale) => {
+    const email = contactNoticeEmail(locale, {
+      site: 'Loja da Ana',
+      count: 3,
+      url: 'https://studio.test/admin/x/mensagens',
+    });
+
+    expect(email.subject).toContain('Loja da Ana');
+    expect(email.text).toContain('3');
+    expect(email.text).toContain('https://studio.test/admin/x/mensagens');
   });
 });
