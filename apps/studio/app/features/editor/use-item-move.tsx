@@ -205,7 +205,6 @@ export function useItemMove({
     if (!measured) return;
     const outer = host.getBoundingClientRect();
     element.removeAttribute(DRAGGED_FLAG);
-    capture.setPointerCapture(event.pointerId);
     session.current = {
       ref,
       element,
@@ -280,6 +279,7 @@ export function useItemMove({
       if (!current.dragged) {
         if (!isDrag(event.clientX - current.x, event.clientY - current.y)) return;
         current.dragged = true;
+        current.capture.setPointerCapture(event.pointerId);
         current.element.style.setProperty(USER_SELECT, 'none');
       }
       drag(current, event);

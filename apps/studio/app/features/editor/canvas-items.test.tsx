@@ -203,6 +203,17 @@ describe('dragging a card with the pointer', () => {
     expect(button('Redefinir posição')).toBeTruthy();
   });
 
+  it('lets a click on the text of a dragged card select the text and keep the keys working', async () => {
+    const user = open();
+    drag(card(), [500, 150], [530, 170]);
+
+    await user.click(titleOf());
+    fireEvent.keyDown(titleOf(), { key: 'ArrowRight' });
+
+    expect(place(card()).x).toBe('31');
+    expect(bar()).toBeTruthy();
+  });
+
   it('keeps the click on the text of a card as it was', async () => {
     const user = open();
 

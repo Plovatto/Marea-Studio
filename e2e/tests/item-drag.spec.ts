@@ -105,59 +105,59 @@ test('every movable item follows the mouse, the arrow keys and the layer buttons
   }
 });
 
-test('a dragged item stays inside its section and the page never grows sideways', async ({
+test('a dragged item stays inside its section, Escape cancels a drag and the bar is reachable by keyboard', async ({
   page,
 }) => {
-  await openEditor(page, 'item-bounds');
+  await openEditor(page, 'item-small');
 
-  for (const width of [1024, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const { name, selector } of TARGETS) {
-      const item = page.locator(selector).first();
-      const section = item.locator('xpath=ancestor::section[1]');
-      const middle = await centerOf(item);
+  await test.step('stays inside its section at 1024 and 1280', async () => {
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const { name, selector } of TARGETS) {
+        const item = page.locator(selector).first();
+        const section = item.locator('xpath=ancestor::section[1]');
+        const middle = await centerOf(item);
 
-      await drag(page, middle, { x: middle.x + 1500, y: middle.y - 40 });
-      const inner = await itemBox(item);
-      const outer = await section.boundingBox();
-      if (!outer) throw new Error('not drawn');
-      expect(inner.x + inner.width, `${name} at ${String(width)}`).toBeLessThanOrEqual(
-        outer.x + outer.width + 1,
-      );
-      expect(await sidewaysScroll(page), `${name} at ${String(width)}`).toBe(0);
-      await undo(page).click();
+        await drag(page, middle, { x: middle.x + 1500, y: middle.y - 40 });
+        const inner = await itemBox(item);
+        const outer = await section.boundingBox();
+        if (!outer) throw new Error('not drawn');
+        expect(inner.x + inner.width, `${name} at ${String(width)}`).toBeLessThanOrEqual(
+          outer.x + outer.width + 1,
+        );
+        expect(await sidewaysScroll(page), `${name} at ${String(width)}`).toBe(0);
+        await undo(page).click();
+      }
     }
-  }
-});
+  });
 
-test('Escape ends a drag in progress and the card goes back', async ({ page }) => {
-  await openEditor(page, 'item-escape');
-  const item = page.locator(TARGETS[0].selector).first();
-  const middle = await centerOf(item);
+  await test.step('Escape ends a drag in progress', async () => {
+    const item = page.locator(TARGETS[0].selector).first();
+    const middle = await centerOf(item);
 
-  await page.mouse.move(middle.x, middle.y);
-  await page.mouse.down();
-  await page.mouse.move(middle.x + 60, middle.y + 30, { steps: 6 });
-  await expect.poll(() => placeOf(item)).toMatchObject({ moved: true });
-  await page.keyboard.press('Escape');
-  await page.mouse.up();
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.down();
+    await page.mouse.move(middle.x + 60, middle.y + 30, { steps: 6 });
+    await expect.poll(() => placeOf(item)).toMatchObject({ moved: true });
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
 
-  await expect.poll(() => placeOf(item)).toEqual({ moved: false, x: 0, y: 0, layer: 0 });
-  await expect(live(page)).toContainText('Move cancelled');
-  await expect(undo(page)).toBeDisabled();
-});
+    await expect.poll(() => placeOf(item)).toEqual({ moved: false, x: 0, y: 0, layer: 0 });
+    await expect(live(page)).toContainText('Move cancelled');
+    await expect(undo(page)).toBeDisabled();
+  });
 
-test('the bar buttons show a focus ring to the keyboard', async ({ page }) => {
-  await openEditor(page, 'item-focus');
-  const item = page.locator(TARGETS[0].selector).first();
+  await test.step('the bar buttons show a focus ring to the keyboard', async () => {
+    const item = page.locator(TARGETS[0].selector).first();
 
-  await item.locator('[data-field]').first().click();
-  await expect(toolbar(page)).toHaveCount(0);
-  await page.keyboard.press('ArrowRight');
-  await expect(toolbar(page)).toBeVisible();
-  await page.keyboard.press('Alt+F10');
-  const focused = page.locator('[role="toolbar"] button:focus-visible');
-  await expect(focused).toHaveCount(1);
-  const outline = await focused.evaluate((node) => getComputedStyle(node).outlineStyle);
-  expect(outline).not.toBe('none');
+    await item.locator('[data-field]').first().click();
+    await expect(toolbar(page)).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(toolbar(page)).toBeVisible();
+    await page.keyboard.press('Alt+F10');
+    const focused = page.locator('[role="toolbar"] button:focus-visible');
+    await expect(focused).toHaveCount(1);
+    const outline = await focused.evaluate((node) => getComputedStyle(node).outlineStyle);
+    expect(outline).not.toBe('none');
+  });
 });

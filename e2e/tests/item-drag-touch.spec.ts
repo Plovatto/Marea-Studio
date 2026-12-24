@@ -34,7 +34,7 @@ async function dragOn(page: Page, item: Locator) {
   return { before, after: await scrolled(page) };
 }
 
-test('a selected item follows a finger without scrolling the canvas, and an unselected one does not move', async ({
+test('a selected item follows a finger, or its handle, without scrolling the canvas, and an unselected one does not move', async ({
   page,
 }) => {
   await openEditor(page, 'item-touch');
@@ -55,19 +55,14 @@ test('a selected item follows a finger without scrolling the canvas, and an unse
   expect(placed.x).toBeGreaterThan(0);
   expect(placed.y).toBeGreaterThan(0);
   expect(second.after).toEqual(second.before);
-});
 
-test('the handle on the bar drags the item with a finger', async ({ page }) => {
-  await openEditor(page, 'item-handle');
-  const item = page.locator(TARGETS[0].selector).first();
-
-  await item.tap({ position: { x: 6, y: 6 } });
   const grip = toolbar(page).locator('[data-grip]');
   await expect(grip).toBeVisible();
   const handle = await centerOf(grip);
   const before = await scrolled(page);
+  const at = await placeOf(item);
   await fingerDrag(page, handle, { x: handle.x + 30, y: handle.y + 50 });
 
-  await expect.poll(() => placeOf(item)).toMatchObject({ moved: true });
+  await expect.poll(() => placeOf(item)).not.toEqual(at);
   expect(await scrolled(page)).toEqual(before);
 });
