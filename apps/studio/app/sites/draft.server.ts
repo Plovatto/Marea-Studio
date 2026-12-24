@@ -1,7 +1,7 @@
 import { DbError, getSite, readDraft, revSchema, saveDraft, type Context } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { fitsLimits, LIMITS, siteSchema, type Site } from '@marea/schema';
-import { SiteError } from '@marea/schema/migrations';
+import { fitsLimits, LIMITS, type Site } from '@marea/schema';
+import { migrate, SiteError, type SiteErrorCode } from '@marea/schema/migrations';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { aiStatus } from '../ai/credits.server.ts';
@@ -18,7 +18,23 @@ import { publicationOf } from './publish.server.ts';
 
 export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
 
-const body = z.strictObject({ rev: revSchema, site: siteSchema });
+const body = z.strictObject({ rev: revSchema, site: z.unknown() });
+
+const REFUSALS: Record<SiteErrorCode, [number, ErrorCode]> = {
+  TOO_LARGE: [413, 'draft.too_large'],
+  NEWER_VERSION: [409, 'site.update_required'],
+  UNSUPPORTED_VERSION: [400, 'request.invalid'],
+  INVALID: [400, 'request.invalid'],
+};
+
+function upgraded(input: unknown) {
+  try {
+    return { site: migrate(input) };
+  } catch (error) {
+    if (error instanceof SiteError) return { refusal: refuse(...REFUSALS[error.code]) };
+    throw error;
+  }
+}
 
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 
@@ -76,7 +92,8 @@ export async function saveFromRequest(
   if (bytes(text) > MAX_BODY_BYTES) return refuse(413, 'draft.too_large');
   const parsed = body.safeParse(parseJson(text));
   if (!parsed.success) return refuse(400, 'request.invalid');
-  const { site, rev } = parsed.data;
+  const { site, refusal } = upgraded(parsed.data.site);
+  if (refusal) return refusal;
   if (!fitsLimits(site)) return refuse(413, 'draft.too_large');
-  return save(userId, siteId, site, rev);
+  return save(userId, siteId, site, parsed.data.rev);
 }

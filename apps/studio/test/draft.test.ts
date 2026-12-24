@@ -91,6 +91,38 @@ describe('draft saving', () => {
     expect(await storedRev()).toBe(1);
   });
 
+  it('saves a version 1 body as version 2 and bumps the rev', async () => {
+    const { cookie, id } = await owner();
+
+    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 1 }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ rev: 2 });
+    const stored = await DB.prepare('select json from site_drafts').first<{ json: string }>();
+    expect(JSON.parse(stored?.json ?? '{}')).toEqual(changed);
+  });
+
+  it('still refuses a stale rev on a version 1 body', async () => {
+    const { cookie, id } = await owner();
+    await save(id, cookie, payload(changed));
+
+    const response = await save(id, cookie, payload({ ...site, schemaVersion: 1 }));
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toBe('draft.conflict');
+    expect(await storedRev()).toBe(2);
+  });
+
+  it('refuses a body written by a newer version and keeps the draft', async () => {
+    const { cookie, id } = await owner();
+
+    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 3 }));
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toBe('site.update_required');
+    expect(await storedRev()).toBe(1);
+  });
+
   it('refuses a body over the limit', async () => {
     const { cookie, id } = await owner();
 
