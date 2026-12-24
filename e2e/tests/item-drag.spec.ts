@@ -20,12 +20,6 @@ test.beforeAll(async ({ browser }) => {
     viewport: { width: 1440, height: 900 },
   });
   page = await context.newPage();
-  page.on('pageerror', (error) => {
-    console.log(`page error: ${error.message}`);
-  });
-  page.on('console', (message) => {
-    if (message.type() === 'error') console.log(`console error: ${message.text()}`);
-  });
   await openEditor(page, 'item-drag');
 });
 
@@ -67,8 +61,7 @@ test('a dragged item stays inside its section, Escape cancels a drag and the bar
         ];
         for (const [dx, dy] of sweeps) {
           const middle = await centerOf(item);
-          await drag(page, middle, { x: middle.x + dx, y: middle.y + dy });
-          console.log(`${name} at ${String(width)}: ${JSON.stringify(await placeOf(item))}`);
+          await drag(page, middle, { x: Math.max(4, middle.x + dx), y: middle.y + dy });
           await expect(undo(page), `${name} at ${String(width)} stored a place`).toBeEnabled({
             timeout: 5000,
           });
