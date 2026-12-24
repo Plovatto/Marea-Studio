@@ -23,6 +23,24 @@ export async function signIn(page: Page, email: string) {
   await expect(page.getByRole('heading', { name: ui('mySites') })).toBeVisible();
 }
 
+const SITES_PORT = 5174;
+
+export async function openEditor(page: Page, email: string, name: string, slug: string) {
+  await signIn(page, email);
+  await createSite(page, name, slug);
+  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await expect(page.getByTestId('frame')).toBeVisible();
+  const siteId = /\/editar\/([^/?#]+)/.exec(page.url())?.[1] ?? '';
+  expect(siteId).not.toBe('');
+  return siteId;
+}
+
+export async function publishSite(page: Page, slug: string) {
+  await page.getByRole('button', { name: ui('publish'), exact: true }).click();
+  await expect(page.getByText(ui('publishedStatus'), { exact: true })).toBeVisible();
+  return `http://${slug}.localhost:${String(SITES_PORT)}/`;
+}
+
 export async function createSite(page: Page, name: string, slug: string) {
   await page.getByLabel(ui('siteName')).fill(name);
   await page.getByLabel(ui('siteAddress')).fill(slug);

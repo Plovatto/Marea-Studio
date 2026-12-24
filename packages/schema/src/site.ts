@@ -9,6 +9,7 @@ import { LIMITS } from './limits.ts';
 import { nav } from './nav.ts';
 import { goalsSchema, vibeSchema } from './purpose.ts';
 import { sectionSchema } from './section.ts';
+import { glassTotal, styleBytesTotal } from './style.ts';
 import { theme } from './theme.ts';
 
 type Sections = z.infer<typeof sectionSchema>[];
@@ -27,6 +28,8 @@ const SECTION_RULES: readonly (readonly [(sections: Sections) => boolean, string
       sections.reduce((total, section) => total + section.free.length, 0) <= LIMITS.freePerSite,
     'has too many free elements',
   ],
+  [(sections) => glassTotal(sections) <= LIMITS.glassElements, 'has too many glass elements'],
+  [(sections) => styleBytesTotal(sections) <= LIMITS.styleBytes, 'has too much element style'],
 ];
 
 interface Linked {
@@ -57,7 +60,7 @@ function missingTargets(site: Linked): (string | number)[][] {
   return missing;
 }
 
-export const SITE_VERSION = 3;
+export const SITE_VERSION = 4;
 
 export const siteSchema = z
   .strictObject({

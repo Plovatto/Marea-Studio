@@ -33,6 +33,7 @@ import { PrizeWheel } from './prize-wheel.tsx';
 import { announcementOn, firstOn } from './nav-palette.ts';
 import { ScratchCard } from './scratch-card.tsx';
 import { SectionFrame } from './section-frame.tsx';
+import { compileSiteStyles } from './style-css.ts';
 import { SiteNav } from './site-nav.tsx';
 import { Steps } from './steps.tsx';
 import { Testimonials } from './testimonials.tsx';
@@ -117,6 +118,7 @@ interface SectionViewProps {
   hintId: string | undefined;
   free: FreeView | undefined;
   freePicked: PickedFree | null;
+  styleCss: string;
 }
 
 const backdropOf = (section: Section | undefined) =>
@@ -142,7 +144,8 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.picked === after.picked &&
   before.hintId === after.hintId &&
   before.free === after.free &&
-  before.freePicked === after.freePicked;
+  before.freePicked === after.freePicked &&
+  before.styleCss === after.styleCss;
 
 const SectionView = memo(function SectionView({
   section,
@@ -156,6 +159,7 @@ const SectionView = memo(function SectionView({
   hintId,
   free,
   freePicked,
+  styleCss,
 }: Readonly<SectionViewProps>) {
   const marks = useMemo(
     () => (editor ? { tabbable: selected, picked, hintId, free, freePicked } : null),
@@ -169,6 +173,7 @@ const SectionView = memo(function SectionView({
       align={alignment(section)}
       lead={lead}
       selected={selected}
+      styleCss={styleCss}
     >
       {content(section, site, lang)}
     </SectionFrame>
@@ -278,6 +283,7 @@ export function renderSite(
   const links = site.sections.map(linkKey).join('|');
   const lead = { pc: firstOn(site, 'pc'), cel: firstOn(site, 'cel') };
   const custom = customLooks(site);
+  const styles = compileSiteStyles(sections, theme);
   return (
     <div
       className="mb-site"
@@ -316,6 +322,7 @@ export function renderSite(
             hintId={editor?.hintId}
             free={editor?.free}
             freePicked={selected ? (editor.freePicked ?? null) : null}
+            styleCss={styles.get(section.id) ?? ''}
           />
         );
       })}

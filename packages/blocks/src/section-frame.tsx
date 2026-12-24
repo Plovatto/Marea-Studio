@@ -4,6 +4,7 @@ import { FreeLayer } from './free-layer.tsx';
 import { MareLayer } from './mare-layer.tsx';
 import { sectionMotion } from './motion.ts';
 import { PhotoLayer } from './photo-layer.tsx';
+import { useStyleRules } from './style-sheet.ts';
 import { paletteVariables } from './theme.ts';
 import type { BlockSite, Section } from './types.ts';
 import { usePointerFollow, useReveal } from './use-motion.ts';
@@ -20,6 +21,7 @@ interface SectionFrameProps {
   align: Section['align'];
   lead: { pc: boolean; cel: boolean };
   selected?: boolean;
+  styleCss?: string;
   children: ReactNode;
 }
 
@@ -30,6 +32,7 @@ export function SectionFrame({
   align,
   lead,
   selected = false,
+  styleCss = '',
   children,
 }: Readonly<SectionFrameProps>) {
   const { theme } = site;
@@ -39,6 +42,7 @@ export function SectionFrame({
   const motion = sectionMotion(section, theme.energy);
   const follow = usePointerFollow(motion.hovers);
   useReveal(frame, motion.moving);
+  useStyleRules(frame, styleCss);
   return (
     <section
       ref={frame}

@@ -75,7 +75,7 @@ describe('publishing', () => {
     expect(await versions()).toHaveLength(1);
   });
 
-  it.each([1, 2])(
+  it.each([1, 2, 3])(
     'treats a copy published under schema version %s as unchanged',
     async (version) => {
       const { cookie, id } = await owner();

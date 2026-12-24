@@ -228,6 +228,28 @@ export {
   type Goal,
   type Vibe,
 } from './purpose.ts';
+export {
+  elementStyle as elementStyleSchema,
+  glassElements,
+  glassWeight,
+  isContinuous,
+  sectionStyle as sectionStyleSchema,
+  STYLE_ANIMATION_IDS,
+  STYLE_ANIMATIONS,
+  STYLE_BLEND_MODES,
+  STYLE_BORDER_STYLES,
+  STYLE_MAX_CONTINUOUS,
+  STYLE_RADIAL_SHAPES,
+  STYLE_RANGES,
+  STYLE_TARGETS,
+  styleColor,
+  type AnimationPreset,
+  type ElementStyle,
+  type SectionStyle,
+  type StyleFill,
+  type StyleGlass,
+  type StyleTarget,
+} from './style.ts';
 export { background as backgroundSchema, itemSchemas, sectionSchema } from './section.ts';
 export {
   hasVisibleSection,

@@ -1,0 +1,518 @@
+import { describe, expect, it } from 'vitest';
+import example from '../examples/basic-site.json' with { type: 'json' };
+import { isKnownVersion, migrate, SiteError } from '../migrations/index.ts';
+import {
+  glassElements,
+  LIMITS,
+  publishedSite,
+  SITE_VERSION,
+  siteSchema,
+  STYLE_ANIMATION_IDS,
+  STYLE_BLEND_MODES,
+  STYLE_BORDER_STYLES,
+  STYLE_RANGES,
+  STYLE_TARGETS,
+} from '../src/index.ts';
+
+const HERO = 0;
+const BENEFITS = 1;
+const PRICING = 3;
+
+const stops = [
+  { color: '#FF6EC7', position: 0 },
+  { color: '#8B5CF6', position: 100 },
+];
+
+const rich = {
+  background: [
+    { type: 'linear', angle: 135, stops },
+    { type: 'radial', shape: 'circle', x: 50, y: 50, stops },
+    { type: 'conic', angle: 0, x: 50, y: 50, stops },
+  ],
+  glass: { blur: 12, saturation: 140, tint: '#FFFFFF', opacity: 30, highlight: true },
+  shadows: [
+    { x: 0, y: 8, blur: 24, spread: 0, color: 'rgba(0, 0, 0, 0.25)', inset: false },
+    { x: 0, y: 1, blur: 0, spread: 0, color: '#FFFFFF', inset: true },
+  ],
+  border: { width: 1, style: 'solid', color: 'rgba(255, 255, 255, 0.4)' },
+  radius: { topLeft: 24, topRight: 'pill', bottomRight: 0, bottomLeft: 64 },
+  opacity: 90,
+  filter: { blur: 1, brightness: 110, contrast: 100, saturate: 120, grayscale: 0 },
+  transform: { rotate: -2, scale: 102, translateX: 4, translateY: -4 },
+  blend: 'soft-light',
+  animation: { preset: 'float', duration: 6000 },
+};
+
+function withStyle(index: number, style: unknown): unknown {
+  const site: { sections: Record<string, unknown>[] } = structuredClone(example);
+  const target = site.sections[index];
+  if (!target) throw new Error('fixture');
+  target.style = style;
+  return site;
+}
+
+const accepts = (style: unknown, index = BENEFITS) =>
+  siteSchema.safeParse(withStyle(index, style)).success;
+
+const onCard = (element: unknown) => ({ card: element });
+
+const parsedStyle = (style: unknown, index = BENEFITS) => {
+  const section = siteSchema.parse(withStyle(index, style)).sections[index];
+  return section?.style;
+};
+
+describe('element style contract', () => {
+  it('accepts a rich style on every target and keeps it as written', () => {
+    const style = Object.fromEntries(STYLE_TARGETS.map((target) => [target, { opacity: 80 }]));
+    expect(parsedStyle(style)).toEqual(style);
+    expect(parsedStyle(onCard(rich))).toEqual(onCard(rich));
+  });
+
+  it('accepts a section without style and an empty style', () => {
+    expect(siteSchema.safeParse(structuredClone(example)).success).toBe(true);
+    expect(accepts({})).toBe(true);
+    expect(accepts({ card: {} })).toBe(true);
+  });
+
+  it('refuses an unknown target and an unknown property at every level', () => {
+    expect(accepts({ footer: {} })).toBe(false);
+    expect(accepts(onCard({ cursor: 'pointer' }))).toBe(false);
+    expect(accepts(onCard({ glass: { ...rich.glass, extra: 1 } }))).toBe(false);
+    expect(accepts(onCard({ shadows: [{ ...rich.shadows[0], extra: 1 }] }))).toBe(false);
+    expect(accepts(onCard({ radius: { topLeft: 1, extra: 1 } }))).toBe(false);
+    expect(accepts(onCard({ background: [{ type: 'solid', color: '#000000', extra: 1 }] }))).toBe(
+      false,
+    );
+  });
+
+  it.each(['position', 'zIndex', 'z-index', 'content', 'display', 'transition', 'perspective'])(
+    'refuses the forbidden property %s',
+    (property) => {
+      expect(accepts(onCard({ [property]: 'fixed' }))).toBe(false);
+      expect(accepts(onCard({ [property]: 1 }))).toBe(false);
+      expect(accepts({ [property]: {} })).toBe(false);
+    },
+  );
+
+  it.each(['fixed', 'sticky', 'url(https://x.test/a.png)', 'url("a")', '1; position: fixed'])(
+    'refuses %s in every free value',
+    (value) => {
+      expect(accepts(onCard({ blend: value }))).toBe(false);
+      expect(accepts(onCard({ border: { ...rich.border, style: value } }))).toBe(false);
+      expect(accepts(onCard({ border: { ...rich.border, color: value } }))).toBe(false);
+      expect(accepts(onCard({ glass: { ...rich.glass, tint: value } }))).toBe(false);
+      expect(accepts(onCard({ animation: { preset: value, duration: 3000 } }))).toBe(false);
+      expect(accepts(onCard({ background: [{ type: 'solid', color: value }] }))).toBe(false);
+      expect(accepts(onCard({ radius: { topLeft: value } }))).toBe(false);
+    },
+  );
+});
+
+describe('colors', () => {
+  it.each([
+    '#000000',
+    '#abcdef',
+    '#ABCDEF',
+    'rgba(0, 0, 0, 0)',
+    'rgba(255,255,255,1)',
+    'rgba(1, 2, 3, .5)',
+  ])('accepts %s', (value) => {
+    expect(accepts(onCard({ border: { width: 1, style: 'solid', color: value } }))).toBe(true);
+  });
+
+  it('writes a hex color in upper case and an rgba color in one canonical form', () => {
+    const style = parsedStyle(
+      onCard({
+        shadows: [
+          { x: 0, y: 0, blur: 0, spread: 0, color: '#abcdef', inset: false },
+          { x: 0, y: 0, blur: 0, spread: 0, color: 'rgba(1,2,3,.50)', inset: false },
+        ],
+      }),
+    );
+    expect(style?.card?.shadows?.map((shadow) => shadow.color)).toEqual([
+      '#ABCDEF',
+      'rgba(1, 2, 3, 0.5)',
+    ]);
+    const again = parsedStyle(style);
+    expect(again).toEqual(style);
+  });
+
+  it.each([
+    'red',
+    'transparent',
+    'currentColor',
+    '#FFF',
+    '#FFFFFFFF',
+    '#GGGGGG',
+    '#FFFFFF;',
+    'rgb(1, 2, 3)',
+    'rgba(256, 0, 0, 1)',
+    'rgba(0, 0, 0, 1.5)',
+    'rgba(0, 0, 0, 2)',
+    'rgba(0, 0, 0, -0.1)',
+    'rgba(-1, 0, 0, 1)',
+    'rgba(0, 0, 0, 0.5);}',
+    'rgba(0, 0, 0, 0.5) url(x)',
+    'rgba(0, 0, 0, 0.5)\n',
+    'var(--x)',
+    'color-mix(in srgb, red, blue)',
+    '',
+    7,
+    null,
+  ])('refuses the color %j', (value) => {
+    expect(accepts(onCard({ border: { width: 1, style: 'solid', color: value } }))).toBe(false);
+    expect(accepts(onCard({ background: [{ type: 'solid', color: value }] }))).toBe(false);
+  });
+});
+
+type Case = readonly [string, (value: unknown) => unknown, number, number];
+
+const cases: readonly Case[] = [
+  ['glass blur', (blur) => onCard({ glass: { ...rich.glass, blur } }), 0, 24],
+  [
+    'glass saturation',
+    (saturation) => onCard({ glass: { ...rich.glass, saturation } }),
+    STYLE_RANGES.glassSaturation.min,
+    STYLE_RANGES.glassSaturation.max,
+  ],
+  [
+    'glass opacity',
+    (opacity) => onCard({ glass: { ...rich.glass, opacity } }),
+    STYLE_RANGES.glassOpacity.min,
+    STYLE_RANGES.glassOpacity.max,
+  ],
+  ['shadow x', (x) => onCard({ shadows: [{ ...rich.shadows[0], x }] }), -100, 100],
+  ['shadow y', (y) => onCard({ shadows: [{ ...rich.shadows[0], y }] }), -100, 100],
+  ['shadow blur', (blur) => onCard({ shadows: [{ ...rich.shadows[0], blur }] }), 0, 200],
+  ['shadow spread', (spread) => onCard({ shadows: [{ ...rich.shadows[0], spread }] }), -50, 50],
+  ['border width', (width) => onCard({ border: { ...rich.border, width } }), 0, 8],
+  ['corner radius', (topLeft) => onCard({ radius: { topLeft } }), 0, 64],
+  ['opacity', (opacity) => onCard({ opacity }), STYLE_RANGES.opacity.min, 100],
+  ['filter blur', (blur) => onCard({ filter: { blur } }), 0, 20],
+  ['filter brightness', (brightness) => onCard({ filter: { brightness } }), 50, 150],
+  ['filter contrast', (contrast) => onCard({ filter: { contrast } }), 50, 150],
+  ['filter saturate', (saturate) => onCard({ filter: { saturate } }), 0, 200],
+  ['filter grayscale', (grayscale) => onCard({ filter: { grayscale } }), 0, 100],
+  ['rotate', (rotate) => onCard({ transform: { rotate } }), -15, 15],
+  ['scale', (scale) => onCard({ transform: { scale } }), 80, 120],
+  ['translate x', (translateX) => onCard({ transform: { translateX } }), -100, 100],
+  ['translate y', (translateY) => onCard({ transform: { translateY } }), -100, 100],
+  ['linear angle', (angle) => onCard({ background: [{ type: 'linear', angle, stops }] }), 0, 360],
+  [
+    'conic angle',
+    (angle) => onCard({ background: [{ type: 'conic', angle, x: 0, y: 0, stops }] }),
+    0,
+    360,
+  ],
+  [
+    'radial x',
+    (x) => onCard({ background: [{ type: 'radial', shape: 'circle', x, y: 0, stops }] }),
+    0,
+    100,
+  ],
+  [
+    'radial y',
+    (y) => onCard({ background: [{ type: 'radial', shape: 'circle', x: 0, y, stops }] }),
+    0,
+    100,
+  ],
+  [
+    'stop position',
+    (position) =>
+      onCard({
+        background: [
+          {
+            type: 'linear',
+            angle: 0,
+            stops: [
+              { color: '#000000', position: 0 },
+              { color: '#FFFFFF', position },
+            ],
+          },
+        ],
+      }),
+    0,
+    100,
+  ],
+  [
+    'continuous duration',
+    (duration) => onCard({ animation: { preset: 'float', duration } }),
+    2000,
+    30_000,
+  ],
+  [
+    'one-shot duration',
+    (duration) => onCard({ animation: { preset: 'fade_in', duration } }),
+    200,
+    2000,
+  ],
+];
+
+describe.each(cases)('range of %s', (_name, make, min, max) => {
+  it('accepts the lowest and the highest value', () => {
+    expect(accepts(make(min))).toBe(true);
+    expect(accepts(make(max))).toBe(true);
+  });
+
+  it('refuses one below and one above', () => {
+    expect(accepts(make(min - 1))).toBe(false);
+    expect(accepts(make(max + 1))).toBe(false);
+  });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 1.5, '5', null, true])(
+    'refuses %j',
+    (value) => {
+      expect(accepts(make(value))).toBe(false);
+    },
+  );
+});
+
+describe('shape limits', () => {
+  const layer = { type: 'solid', color: '#000000' };
+  const stop = (position: number) => ({ color: '#000000', position });
+  const linear = (list: unknown[]) =>
+    onCard({ background: [{ type: 'linear', angle: 0, stops: list }] });
+
+  it('takes 1 to 3 background layers', () => {
+    expect(accepts(onCard({ background: [] }))).toBe(false);
+    expect(accepts(onCard({ background: [layer] }))).toBe(true);
+    expect(accepts(onCard({ background: [layer, layer, layer] }))).toBe(true);
+    expect(accepts(onCard({ background: [layer, layer, layer, layer] }))).toBe(false);
+  });
+
+  it('takes 2 to 6 stops in order', () => {
+    expect(accepts(linear([stop(0)]))).toBe(false);
+    expect(accepts(linear([stop(0), stop(100)]))).toBe(true);
+    expect(accepts(linear([0, 10, 20, 30, 40, 50].map(stop)))).toBe(true);
+    expect(accepts(linear([0, 10, 20, 30, 40, 50, 60].map(stop)))).toBe(false);
+    expect(accepts(linear([stop(50), stop(50)]))).toBe(true);
+    expect(accepts(linear([stop(60), stop(40)]))).toBe(false);
+  });
+
+  it('takes up to 4 shadows', () => {
+    const one = rich.shadows[0];
+    expect(accepts(onCard({ shadows: [] }))).toBe(true);
+    expect(accepts(onCard({ shadows: [one, one, one, one] }))).toBe(true);
+    expect(accepts(onCard({ shadows: [one, one, one, one, one] }))).toBe(false);
+  });
+
+  it('takes the closed lists only', () => {
+    for (const style of STYLE_BORDER_STYLES) {
+      expect(accepts(onCard({ border: { ...rich.border, style } }))).toBe(true);
+    }
+    for (const blend of STYLE_BLEND_MODES) expect(accepts(onCard({ blend }))).toBe(true);
+    for (const blend of ['difference', 'exclusion', 'hue', 'normal', 'plus-lighter']) {
+      expect(accepts(onCard({ blend }))).toBe(false);
+    }
+    for (const preset of STYLE_ANIMATION_IDS) {
+      const duration = preset === 'fade_in' || preset === 'rise' || preset === 'pop' ? 500 : 4000;
+      expect(accepts(onCard({ animation: { preset, duration } }))).toBe(true);
+    }
+    expect(accepts(onCard({ animation: { preset: 'spin', duration: 4000 } }))).toBe(false);
+    expect(accepts(onCard({ radius: { topLeft: 'round' } }))).toBe(false);
+    expect(
+      accepts(onCard({ background: [{ type: 'radial', shape: 'square', x: 0, y: 0, stops }] })),
+    ).toBe(false);
+  });
+
+  it('refuses a duration of the other kind of preset', () => {
+    expect(accepts(onCard({ animation: { preset: 'float', duration: 1999 } }))).toBe(false);
+    expect(accepts(onCard({ animation: { preset: 'fade_in', duration: 2001 } }))).toBe(false);
+    expect(accepts(onCard({ animation: { preset: 'float' } }))).toBe(false);
+  });
+});
+
+describe('animation budget', () => {
+  const loop = (preset: string) => ({ animation: { preset, duration: 4000 } });
+
+  it('takes one continuous animation per section and refuses the second', () => {
+    expect(accepts({ card: loop('float') })).toBe(true);
+    expect(accepts({ card: loop('float'), title: loop('pulse') })).toBe(false);
+    expect(accepts({ card: loop('float'), image: loop('gradient_shift') })).toBe(false);
+  });
+
+  it('lets a one-shot animation sit next to the continuous one', () => {
+    const once = { animation: { preset: 'rise', duration: 600 } };
+    expect(accepts({ card: loop('float'), title: once, button: once })).toBe(true);
+  });
+
+  it('counts per section, so two sections may each have one', () => {
+    const site: { sections: Record<string, unknown>[] } = structuredClone(example);
+    for (const section of site.sections.slice(0, 3)) section.style = { card: loop('sway') };
+    expect(siteSchema.safeParse(site).success).toBe(true);
+  });
+});
+
+describe('glass budget', () => {
+  const glass = { glass: rich.glass };
+
+  it('weights a card by the number of cards and a button by the buttons drawn', () => {
+    const [hero, benefits, , pricing] = siteSchema.parse(example).sections;
+    if (!hero || !benefits || !pricing) throw new Error('fixture');
+    expect(glassElements({ ...benefits, style: { title: glass } })).toBe(1);
+    expect(glassElements({ ...benefits, style: { card: glass } })).toBe(benefits.items.length);
+    expect(glassElements({ ...hero, style: { button: glass } })).toBe(2);
+    expect(glassElements({ ...pricing, style: { button: glass } })).toBe(pricing.items.length);
+    expect(glassElements({ ...hero, style: { card: glass } })).toBe(1);
+    expect(glassElements(hero)).toBe(0);
+  });
+
+  function glassOn(count: number) {
+    const site: { sections: Record<string, unknown>[] } = structuredClone(example);
+    site.sections.slice(0, count).forEach((section) => {
+      section.style = { title: glass };
+    });
+    return site;
+  }
+
+  it('takes 6 glass elements in the page and refuses the 7th', () => {
+    expect(LIMITS.glassElements).toBe(6);
+    expect(siteSchema.safeParse(glassOn(6)).success).toBe(true);
+    expect(siteSchema.safeParse(glassOn(7)).success).toBe(false);
+  });
+
+  it('counts the cards of a section, not only the section', () => {
+    const site = glassOn(3);
+    site.sections[BENEFITS] = {
+      ...site.sections[BENEFITS],
+      style: { card: glass, title: glass },
+    };
+    expect(siteSchema.safeParse(site).success).toBe(true);
+    site.sections[PRICING] = { ...site.sections[PRICING], style: { button: glass } };
+    expect(siteSchema.safeParse(site).success).toBe(true);
+    site.sections[8] = { ...site.sections[8], style: { card: glass } };
+    expect(siteSchema.safeParse(site).success).toBe(false);
+  });
+});
+
+describe('size budget', () => {
+  const heavy = (copies: number) => ({
+    background: [
+      {
+        type: 'linear',
+        angle: 359,
+        stops: Array.from({ length: 6 }, (_, index) => ({
+          color: 'rgba(255, 255, 255, 0.999)',
+          position: index * 20,
+        })),
+      },
+      {
+        type: 'radial',
+        shape: 'ellipse',
+        x: 100,
+        y: 100,
+        stops: Array.from({ length: 6 }, (_, index) => ({
+          color: 'rgba(255, 255, 255, 0.999)',
+          position: index * 20,
+        })),
+      },
+    ],
+    shadows: Array.from({ length: copies }, () => ({
+      x: -100,
+      y: -100,
+      blur: 200,
+      spread: -50,
+      color: 'rgba(255, 255, 255, 0.999)',
+      inset: false,
+    })),
+  });
+
+  it('refuses one element that is larger than its cap and accepts a normal rich one', () => {
+    expect(JSON.stringify(rich).length).toBeLessThan(LIMITS.styleElementBytes);
+    expect(accepts(onCard(rich))).toBe(true);
+    const huge = {
+      ...heavy(4),
+      border: { width: 8, style: 'dashed', color: 'rgba(255, 255, 255, 0.999)' },
+      radius: { topLeft: 'pill', topRight: 'pill', bottomRight: 'pill', bottomLeft: 'pill' },
+      filter: { blur: 20, brightness: 150, contrast: 150, saturate: 200, grayscale: 100 },
+      transform: { rotate: -15, scale: 120, translateX: -100, translateY: -100 },
+      glass: { blur: 24, saturation: 200, tint: '#FFFFFF', opacity: 90, highlight: true },
+      animation: { preset: 'gradient_shift', duration: 30_000 },
+      blend: 'color-dodge',
+      opacity: 100,
+    };
+    expect(JSON.stringify(huge).length).toBeGreaterThan(LIMITS.styleElementBytes);
+    expect(accepts(onCard(huge))).toBe(false);
+    const trimmed = {
+      ...huge,
+      shadows: huge.shadows.slice(0, 1),
+      border: undefined,
+      radius: undefined,
+    };
+    expect(JSON.stringify(trimmed).length).toBeLessThan(LIMITS.styleElementBytes);
+    expect(accepts(onCard(trimmed))).toBe(true);
+  });
+
+  it('refuses a site whose element styles together pass the site cap', () => {
+    const site: { sections: Record<string, unknown>[] } = structuredClone(example);
+    const element = { ...heavy(3), opacity: 90 };
+    expect(JSON.stringify(element).length).toBeLessThan(LIMITS.styleElementBytes);
+    const perSection = { section: element, background: element, title: element, button: element };
+    const copies = Math.ceil(LIMITS.styleBytes / JSON.stringify(perSection).length) + 1;
+    expect(copies).toBeLessThanOrEqual(site.sections.length);
+    site.sections.slice(0, copies).forEach((section) => {
+      section.style = perSection;
+    });
+    expect(siteSchema.safeParse(site).success).toBe(false);
+    site.sections.slice(0, 1).forEach((section) => {
+      section.style = perSection;
+    });
+    site.sections.slice(1).forEach((section) => {
+      delete section.style;
+    });
+    expect(siteSchema.safeParse(site).success).toBe(true);
+  });
+
+  it('keeps the whole site under its own byte limit with a full style budget', () => {
+    expect(LIMITS.styleBytes).toBeLessThan(LIMITS.siteBytes / 4);
+  });
+});
+
+describe('old sites and the version step', () => {
+  it('parse unchanged and carry no style', () => {
+    const site = siteSchema.parse(structuredClone(example));
+    expect(site).toEqual(example);
+    expect(site.sections.every((section) => section.style === undefined)).toBe(true);
+  });
+
+  it.each([1, 2, 3])('moves a version %s site to the current version untouched', (version) => {
+    const old = { ...structuredClone(example), schemaVersion: version };
+    const migrated = migrate(old);
+    expect(migrated.schemaVersion).toBe(SITE_VERSION);
+    expect(migrated).toEqual({ ...old, schemaVersion: SITE_VERSION });
+  });
+
+  it('keeps a style written at the current version through a round trip', () => {
+    const written = withStyle(HERO, { title: { glass: rich.glass, opacity: 95 } });
+    const migrated = migrate(written);
+    expect(migrated.sections[HERO]?.style).toEqual({ title: { glass: rich.glass, opacity: 95 } });
+    expect(migrate(JSON.parse(JSON.stringify(migrated)))).toEqual(migrated);
+  });
+
+  it('refuses a style inside a version the code does not know', () => {
+    const newer = { ...(withStyle(HERO, { title: { opacity: 50 } }) as object), schemaVersion: 5 };
+    expect(() => migrate(newer)).toThrow(new SiteError('NEWER_VERSION'));
+    expect(isKnownVersion(SITE_VERSION)).toBe(true);
+    expect(isKnownVersion(5)).toBe(false);
+  });
+
+  it('refuses an invalid style as an invalid site', () => {
+    expect(() => migrate(withStyle(HERO, { title: { opacity: 500 } }))).toThrow(
+      new SiteError('INVALID'),
+    );
+  });
+
+  it('keeps the style in the published JSON', () => {
+    const style = { title: { opacity: 50 } };
+    const site = siteSchema.parse(withStyle(HERO, style));
+    expect(publishedSite(site).sections[HERO]?.style).toEqual(style);
+  });
+
+  it('keeps part styles empty so the style is the only richer layer', () => {
+    const site: { sections: Record<string, unknown>[] } = structuredClone(example);
+    const first = site.sections[0];
+    if (!first) throw new Error('fixture');
+    first.partStyles = { title: { opacity: 50 } };
+    expect(siteSchema.safeParse(site).success).toBe(false);
+  });
+});

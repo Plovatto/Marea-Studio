@@ -1,8 +1,6 @@
 import { createTranslator, templates } from '@marea/i18n';
 import { expect, test } from '@playwright/test';
-import { createSite, signIn, ui } from '../support/studio.ts';
-
-const SITES_PORT = 5174;
+import { createSite, publishSite, signIn, ui } from '../support/studio.ts';
 
 const templateText = createTranslator(templates);
 
@@ -33,10 +31,7 @@ test('create, edit, undo, publish and open the site', async ({ page }) => {
   await page.getByRole('button', { name: ui('undo'), exact: true }).click();
   await expect(accent).toHaveValue(ORIGINAL_ACCENT.toLowerCase());
 
-  await page.getByRole('button', { name: ui('publish'), exact: true }).click();
-  await expect(page.getByText(ui('publishedStatus'), { exact: true })).toBeVisible();
-
-  const address = `http://${slug}.localhost:${String(SITES_PORT)}/`;
+  const address = await publishSite(page, slug);
   const response = await page.goto(address);
   expect(response?.status()).toBe(200);
   const html = (await response?.text()) ?? '';
