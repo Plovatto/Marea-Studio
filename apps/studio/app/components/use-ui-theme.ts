@@ -11,6 +11,7 @@ const systemTheme = (): UiTheme =>
 
 export function useUiTheme(initial: UiTheme | null) {
   const [theme, setThemeState] = useState<UiTheme>(initial ?? 'light');
+  const [followsSystem, setFollowsSystem] = useState(initial === null);
 
   useEffect(() => {
     if (initial === null) setThemeState(systemTheme());
@@ -18,11 +19,13 @@ export function useUiTheme(initial: UiTheme | null) {
 
   return {
     theme,
+    followsSystem,
     toggle: () => {
       const next: UiTheme = theme === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.theme = next;
       document.cookie = uiThemeCookie(next);
       setThemeState(next);
+      setFollowsSystem(false);
     },
   };
 }

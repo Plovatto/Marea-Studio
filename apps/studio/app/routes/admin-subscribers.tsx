@@ -69,7 +69,7 @@ export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
                   : ''}
               </p>
               {canManage && person.status !== 'canceled' ? (
-                <div className="grid gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                   <ActionForm
                     {...act}
                     fields={{ action: 'extra_days', subscriberId: person.id, from }}
@@ -99,9 +99,9 @@ export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
                       fields={{ action: 'change_plan', subscriberId: person.id }}
                       submit="actChangePlan"
                     >
-                      <label className="grid gap-1">
+                      <label className="grid max-w-full min-w-0 gap-1">
                         {t(locale, 'actPlanLabel')}
-                        <select name="choice" className={FIELD_CLASS}>
+                        <select name="choice" className={`${FIELD_CLASS} w-full min-w-0`}>
                           {choices.map((choice) => (
                             <option
                               key={`${choice.planId}|${choice.cycle}`}

@@ -33,6 +33,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Mudar para o tema escuro',
       homeAttentionTitle: 'Precisa da sua atenção',
       homeAttentionNone: 'Tudo em dia.',
+      homeAttentionPastDue: 'Assinantes em atraso',
       modulePlans: 'Planos e assinaturas',
       homeEmptyTitle: 'Nenhum módulo ativo',
       homeEmptyBody:
@@ -141,6 +142,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Switch to the dark theme',
       homeAttentionTitle: 'Needs your attention',
       homeAttentionNone: 'All caught up.',
+      homeAttentionPastDue: 'Subscribers past due',
       modulePlans: 'Plans and subscriptions',
       homeEmptyTitle: 'No module is on',
       homeEmptyBody:
@@ -249,6 +251,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Cambiar al tema oscuro',
       homeAttentionTitle: 'Necesita tu atención',
       homeAttentionNone: 'Todo al día.',
+      homeAttentionPastDue: 'Suscriptores con pago atrasado',
       modulePlans: 'Planes y suscripciones',
       homeEmptyTitle: 'Ningún módulo activo',
       homeEmptyBody:
@@ -357,6 +360,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Passer au thème sombre',
       homeAttentionTitle: 'À traiter',
       homeAttentionNone: 'Tout est à jour.',
+      homeAttentionPastDue: 'Abonnés en retard',
       modulePlans: 'Offres et abonnements',
       homeEmptyTitle: 'Aucun module actif',
       homeEmptyBody:
@@ -467,6 +471,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Zum dunklen Design wechseln',
       homeAttentionTitle: 'Braucht Ihre Aufmerksamkeit',
       homeAttentionNone: 'Alles erledigt.',
+      homeAttentionPastDue: 'Abonnenten im Rückstand',
       modulePlans: 'Tarife und Abos',
       homeEmptyTitle: 'Kein Modul aktiv',
       homeEmptyBody:
@@ -575,6 +580,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Passa al tema scuro',
       homeAttentionTitle: 'Richiede la tua attenzione',
       homeAttentionNone: 'Tutto in ordine.',
+      homeAttentionPastDue: 'Abbonati in ritardo',
       modulePlans: 'Piani e abbonamenti',
       homeEmptyTitle: 'Nessun modulo attivo',
       homeEmptyBody:
@@ -683,6 +689,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Naar het donkere thema',
       homeAttentionTitle: 'Heeft je aandacht nodig',
       homeAttentionNone: 'Alles bijgewerkt.',
+      homeAttentionPastDue: 'Abonnees met achterstand',
       modulePlans: 'Pakketten en abonnementen',
       homeEmptyTitle: 'Geen module actief',
       homeEmptyBody:
@@ -792,6 +799,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Przełącz na ciemny motyw',
       homeAttentionTitle: 'Wymaga Twojej uwagi',
       homeAttentionNone: 'Wszystko na bieżąco.',
+      homeAttentionPastDue: 'Subskrybenci z zaległością',
       modulePlans: 'Plany i subskrypcje',
       homeEmptyTitle: 'Brak aktywnych modułów',
       homeEmptyBody:
@@ -900,6 +908,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Koyu temaya geç',
       homeAttentionTitle: 'Dikkatinizi bekleyenler',
       homeAttentionNone: 'Her şey güncel.',
+      homeAttentionPastDue: 'Gecikmiş aboneler',
       modulePlans: 'Planlar ve abonelikler',
       homeEmptyTitle: 'Etkin modül yok',
       homeEmptyBody:
@@ -1008,6 +1017,7 @@ export const admin = defineCatalog({
       panelThemeToDark: 'ダークテーマに切り替え',
       homeAttentionTitle: 'ご確認ください',
       homeAttentionNone: 'すべて対応済みです。',
+      homeAttentionPastDue: '支払いが遅れている購読者',
       modulePlans: 'プランと定期購入',
       homeEmptyTitle: '有効なモジュールはありません',
       homeEmptyBody:
@@ -1116,6 +1126,7 @@ export const admin = defineCatalog({
       panelThemeToDark: '다크 테마로 전환',
       homeAttentionTitle: '확인이 필요해요',
       homeAttentionNone: '모두 처리했어요.',
+      homeAttentionPastDue: '연체된 구독자',
       modulePlans: '요금제와 구독',
       homeEmptyTitle: '켜진 모듈이 없습니다',
       homeEmptyBody: '사이트 소유자가 편집기에서 앱을 켜고 게시하면 해당 모듈이 여기에 표시됩니다.',
@@ -1223,6 +1234,7 @@ export const admin = defineCatalog({
       panelThemeToDark: '切换到深色主题',
       homeAttentionTitle: '需要你处理',
       homeAttentionNone: '一切都已处理。',
+      homeAttentionPastDue: '逾期的订阅者',
       modulePlans: '套餐与订阅',
       homeEmptyTitle: '没有已开启的模块',
       homeEmptyBody: '站点所有者在编辑器中开启应用并发布后，对应的模块会显示在这里。',

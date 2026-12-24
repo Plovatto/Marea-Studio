@@ -102,7 +102,7 @@ export function ActionForm({
     <form
       method="post"
       action={`${adminPath(siteId)}${to}`}
-      className="flex flex-wrap items-end gap-2 [&_input[type=number]]:w-24"
+      className="flex min-w-0 max-w-full flex-wrap items-end gap-2 [&_input[type=number]]:w-24"
     >
       {back ? <input type="hidden" name="back" value={back} /> : null}
       {Object.entries(fields).map(([name, value]) => (

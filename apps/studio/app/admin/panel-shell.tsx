@@ -68,11 +68,11 @@ const MODULE_TABS = {
 } as const satisfies Record<PanelModuleId, readonly Tab[]>;
 
 const LINK_BASE =
-  'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-center text-[10px] leading-tight font-semibold wrap-anywhere motion-reduce:transition-none lg:min-h-11 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-start lg:text-sm';
+  'flex min-h-14 min-w-[4.75rem] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-[11px] leading-tight font-semibold motion-reduce:transition-none lg:min-h-11 lg:min-w-0 lg:flex-none lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-start lg:text-sm';
 
 function ThemeButton() {
   const locale = useLocale();
-  const { theme, toggle } = useUiTheme(useUiThemeChoice());
+  const { theme, toggle, followsSystem } = useUiTheme(useUiThemeChoice());
   const text = t(locale, theme === 'dark' ? 'panelThemeToLight' : 'panelThemeToDark');
   return (
     <button
@@ -93,14 +93,18 @@ function ThemeButton() {
         strokeLinejoin="round"
         aria-hidden="true"
       >
-        {theme === 'dark' ? (
-          <>
+        {followsSystem || theme === 'dark' ? (
+          <g className={followsSystem ? 'hidden dark:inline' : undefined}>
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-          </>
-        ) : (
-          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
-        )}
+          </g>
+        ) : null}
+        {followsSystem || theme === 'light' ? (
+          <path
+            className={followsSystem ? 'dark:hidden' : undefined}
+            d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"
+          />
+        ) : null}
       </svg>
     </button>
   );
@@ -144,10 +148,10 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
   const title = t(locale, (current ?? HOME_TAB).label);
 
   return (
-    <div className="min-h-dvh bg-canvas text-ink lg:flex">
+    <div data-panel-shell="" className="min-h-dvh bg-canvas text-ink lg:flex">
       <nav
         aria-label={t(locale, 'adminTitle')}
-        className="fixed inset-x-0 bottom-0 z-20 flex gap-0.5 border-t border-line bg-surface p-1.5 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:justify-start lg:border-t-0 lg:border-r lg:p-3"
+        className="fixed inset-x-0 bottom-0 z-20 flex gap-0.5 overflow-x-auto border-t border-line bg-surface p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] [scrollbar-width:thin] lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:justify-start lg:overflow-x-visible lg:overflow-y-auto lg:border-t-0 lg:border-r lg:p-3"
       >
         <div className="hidden px-2 pt-1 pb-4 lg:block">
           <MareaLogo />
@@ -162,13 +166,16 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
             }
           >
             <NavIcon id={tab.icon} />
-            <span>{t(locale, tab.label)}</span>
+            <span className="max-w-full truncate">{t(locale, tab.label)}</span>
           </NavLink>
         ))}
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur sm:px-7">
           <div className="min-w-0 flex-1">
+            <div className="pb-1 lg:hidden">
+              <MareaLogo />
+            </div>
             <p className="text-xs text-muted wrap-anywhere">
               {t(locale, 'adminTitle')}: {name}
             </p>

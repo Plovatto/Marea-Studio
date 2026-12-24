@@ -21,7 +21,7 @@ export function MareaLogo() {
           cy="25"
           r="17"
           fill="none"
-          className="stroke-[#0D1F2B] dark:stroke-[#F2F6F6]"
+          className="stroke-ink"
           strokeWidth="4.5"
           mask={`url(#${mask})`}
         />

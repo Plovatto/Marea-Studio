@@ -84,7 +84,7 @@ function attentionItems(cards: Cards) {
   return [
     {
       path: '/assinantes',
-      label: 'homePastDue',
+      label: 'homeAttentionPastDue',
       count: cards.plans?.byStatus.past_due ?? 0,
     },
     { path: '/cobrancas', label: 'homeOverdueCharges', count: cards.plans?.overdueCharges ?? 0 },

@@ -138,6 +138,16 @@
     cursor: pointer;
   }
 
+  html:has([data-panel-shell]) {
+    scroll-padding-block: 8rem 5rem;
+  }
+
+  @media (min-width: 1024px) {
+    html:has([data-panel-shell]) {
+      scroll-padding-block: 5rem 0;
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--marea-ink);
     outline-offset: 2px;

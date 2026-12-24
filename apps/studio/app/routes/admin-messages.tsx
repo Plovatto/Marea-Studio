@@ -67,7 +67,9 @@ export default function AdminMessages({ loaderData }: Route.ComponentProps) {
               <dl className="grid gap-1">
                 {message.entries.map((entry) => (
                   <div key={entry.id}>
-                    <dt className="font-semibold">{entry.label ?? t(locale, 'msgFieldGone')}</dt>
+                    <dt className="font-semibold wrap-anywhere">
+                      {entry.label ?? t(locale, 'msgFieldGone')}
+                    </dt>
                     <dd className="whitespace-pre-wrap wrap-anywhere">{entry.value}</dd>
                   </div>
                 ))}

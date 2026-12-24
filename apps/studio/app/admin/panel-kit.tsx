@@ -52,11 +52,15 @@ export function StatGrid({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-export function Stat({ term, value }: Readonly<{ term: string; value: ReactNode }>) {
+export function Stat({ term, value }: Readonly<{ term: string; value: string | number }>) {
   return (
     <div className="grid min-w-0 gap-1.5 rounded-2xl border border-line bg-surface p-4 shadow-sm">
       <dt className="text-[12.5px] font-medium text-muted wrap-anywhere">{term}</dt>
-      <dd className="text-[28px] leading-tight font-bold tabular-nums wrap-anywhere">{value}</dd>
+      <dd
+        className={`${String(value).length > 10 ? 'text-2xl' : 'text-[28px]'} leading-tight font-bold tabular-nums`}
+      >
+        {value}
+      </dd>
     </div>
   );
 }

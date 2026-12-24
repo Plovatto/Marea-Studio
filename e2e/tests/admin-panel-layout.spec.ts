@@ -1,5 +1,6 @@
 import { admin, createTranslator } from '@marea/i18n';
 import { expect, test, type Page } from '@playwright/test';
+import { seedPanel } from '../support/panel-seed.ts';
 import { createSite, signIn, ui } from '../support/studio.ts';
 
 const adminText = createTranslator(admin);
@@ -63,3 +64,68 @@ test('the client panel fits every width and keeps its controls reachable', async
     await expect.poll(() => sideways(page)).toBe(0);
   }
 });
+
+const PAGES = ['', '/assinantes', '/cobrancas', '/ajustes', '/mensagens', '/lista'] as const;
+const FOCUSABLE = 'main a, main button, main input, main select, main summary';
+const LIGHT_INK = 'rgb(13, 31, 36)';
+
+async function expectFocusClear(page: Page, width: number) {
+  const header = page.locator('header').first();
+  const nav = page.getByRole('navigation').first();
+  const controls = page.locator(FOCUSABLE);
+  const total = await controls.count();
+  for (let index = 0; index < total; index += 1) {
+    const control = controls.nth(index);
+    await control.focus();
+    const [box, top, bar] = await Promise.all([
+      control.boundingBox(),
+      header.boundingBox(),
+      nav.boundingBox(),
+    ]);
+    expect(box?.y ?? 0).toBeGreaterThanOrEqual((top?.y ?? 0) + (top?.height ?? 0) - 1);
+    if (width < 1024)
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + 1);
+  }
+}
+
+for (const locale of ['en-US', 'de-DE'] as const) {
+  test.describe(`populated client panel in ${locale}`, () => {
+    test.use({ locale });
+
+    test('every page fits, focus stays clear of the bars and the logo follows the app theme', async ({
+      page,
+    }) => {
+      const run = `${locale.slice(0, 2)}${Date.now().toString(36)}`;
+      const siteId = await openPanel(page, run);
+      seedPanel(siteId);
+
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const path of PAGES) {
+          await page.goto(`http://localhost:5173/admin/${siteId}${path}`);
+          await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+          await expect.poll(() => sideways(page)).toBe(0);
+          const links = page.getByRole('navigation').first().getByRole('link');
+          await expect(links).toHaveCount(6);
+          for (const link of await links.all()) {
+            const box = await link.boundingBox();
+            expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+          }
+          await expectFocusClear(page, width);
+        }
+      }
+
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto(`http://localhost:5173/admin/${siteId}`);
+      await page
+        .getByRole('button', {
+          name: adminText(locale.startsWith('de') ? 'de' : 'en', 'panelThemeToLight'),
+        })
+        .click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      const ring = page.locator('header svg circle[stroke-width="4.5"]').first();
+      await expect(ring).toHaveCSS('stroke', LIGHT_INK);
+    });
+  });
+}
