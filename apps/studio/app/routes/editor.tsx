@@ -1,8 +1,14 @@
 import { mareEngineFrom, MareLoader } from '@marea/blocks';
 import { blocksStylesUrl } from '@marea/blocks/assets';
-import { createTranslator, studio } from '@marea/i18n';
+import { createTranslator, studio, translateError } from '@marea/i18n';
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, type LoaderFunctionArgs } from 'react-router';
+import {
+  isRouteErrorResponse,
+  Link,
+  useNavigate,
+  useRouteError,
+  type LoaderFunctionArgs,
+} from 'react-router';
 import { guarded } from '../auth/guard.server.ts';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
@@ -36,6 +42,22 @@ const loadMare = () => import('@marea/blocks/mare-library').then(mareEngineFrom)
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   loadEditor(session.user.id, params.siteId),
 );
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  const locale = useLocale();
+  const outdated = isRouteErrorResponse(error) && error.status === 409;
+  return (
+    <Page>
+      <p role="alert">
+        {translateError(locale, outdated ? 'site.update_required' : 'error.unexpected')}
+      </p>
+      <Link to="/" className="underline">
+        {t(locale, 'mySites')}
+      </Link>
+    </Page>
+  );
+}
 
 export default function EditSite({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();

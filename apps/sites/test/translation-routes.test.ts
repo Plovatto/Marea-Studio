@@ -220,6 +220,44 @@ describe('translated page', () => {
   });
 });
 
+describe('translated page of another schema version', () => {
+  it('still serves a page published as version 1', async () => {
+    await publish('antigo');
+    await BUCKET.put(
+      'sites/id-antigo/published/es.json',
+      JSON.stringify({ ...pageOf('es'), schemaVersion: 1 }),
+    );
+
+    const response = await at('antigo', '/es/');
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('<html lang="es">');
+  });
+
+  it('answers unavailable for a page published by a newer version', async () => {
+    await publish('futuro');
+    await BUCKET.put(
+      'sites/id-futuro/published/es.json',
+      JSON.stringify({ ...pageOf('es'), schemaVersion: 3 }),
+    );
+
+    const response = await at('futuro', '/es/', { 'accept-language': 'en' });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('300');
+  });
+
+  it('keeps an unreadable version as an error', async () => {
+    await publish('quebrado');
+    await BUCKET.put(
+      'sites/id-quebrado/published/es.json',
+      JSON.stringify({ ...pageOf('es'), schemaVersion: 0 }),
+    );
+
+    expect((await at('quebrado', '/es/')).status).toBe(500);
+  });
+});
+
 describe('language that is not public', () => {
   it.each([
     ['offline', { public: 'en', offline: 'es' }, '/es/'],

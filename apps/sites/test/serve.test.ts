@@ -264,7 +264,6 @@ describe('missing site', () => {
   it.each([
     ['broken', '{'],
     ['empty', '{"schemaVersion":1}'],
-    ['newer', JSON.stringify({ ...example, schemaVersion: 3 })],
     ['older', JSON.stringify({ ...example, schemaVersion: 0 })],
   ])('answers 500 to the %s content', async (name, json) => {
     const slug = `quebrado${name}`;
@@ -274,6 +273,28 @@ describe('missing site', () => {
 
     expect(response.status).toBe(500);
     expect(await response.text()).toContain('The site could not be opened');
+  });
+});
+
+describe('site published by a newer version', () => {
+  it('answers unavailable, not an error, and asks to try again later', async () => {
+    await publish('futuro', JSON.stringify({ ...example, schemaVersion: 3 }));
+
+    const response = await visit('futuro', { 'accept-language': 'en' });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('retry-after')).toBe('300');
+    expect(await response.text()).toContain('This site is being updated.');
+  });
+
+  it('says it in the language of the visitor', async () => {
+    await publish('futuro-es', JSON.stringify({ ...example, schemaVersion: 3 }));
+
+    const response = await visit('futuro-es', { 'accept-language': 'es' });
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toContain('Este sitio se está actualizando.');
   });
 });
 

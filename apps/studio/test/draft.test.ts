@@ -126,4 +126,28 @@ describe('draft saving', () => {
     expect((await get(`/editar/${id}`, cookie)).status).toBe(200);
     expect(await (await get('/', cookie)).text()).toContain(`/editar/${id}`);
   });
+
+  const store = (id: string, value: unknown) =>
+    DB.prepare('update site_drafts set json = ? where site_id = ?')
+      .bind(JSON.stringify(value), id)
+      .run();
+
+  it('opens a draft stored as schema version 1', async () => {
+    const { cookie, id } = await owner();
+    await store(id, { ...site, schemaVersion: 1 });
+
+    expect((await get(`/editar/${id}`, cookie, 'en')).status).toBe(200);
+  });
+
+  it('tells the owner to update, in the page language, when the draft is newer than this editor', async () => {
+    const { cookie, id } = await owner();
+    await store(id, { ...site, schemaVersion: 3 });
+
+    const response = await get(`/editar/${id}`, cookie, 'en');
+
+    expect(response.status).toBe(409);
+    expect(await response.text()).toContain(
+      'This site uses a newer format than this version of the editor can open.',
+    );
+  });
 });

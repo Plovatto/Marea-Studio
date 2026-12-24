@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
-import { isKnownVersion, migrate, SiteError } from '../migrations/index.ts';
+import { isKnownVersion, isNewer, migrate, SiteError } from '../migrations/index.ts';
 import {
   LIMITS,
   MOVABLE_ITEM_TYPES,
@@ -198,10 +198,17 @@ describe('schema version step', () => {
     expect(migrate(site).sections[1]?.offsets).toEqual(offsets);
   });
 
-  it.each([0, 3, 99, 1.5, '1', null])('refuses version %s', (version) => {
+  it.each([0, 1.5, '1', null])('refuses version %s', (version) => {
     expect(() => migrate({ ...structuredClone(example), schemaVersion: version })).toThrow(
       new SiteError('UNSUPPORTED_VERSION'),
     );
+  });
+
+  it.each([3, 99])('names version %s as newer than this code', (version) => {
+    expect(() => migrate({ ...structuredClone(example), schemaVersion: version })).toThrow(
+      new SiteError('NEWER_VERSION'),
+    );
+    expect(isNewer(version)).toBe(true);
   });
 
   it('refuses a version 1 site that is invalid', () => {

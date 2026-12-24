@@ -14,6 +14,7 @@ export const ERROR_CODES = [
   'slug.taken',
   'site.limit_reached',
   'site.not_found',
+  'site.update_required',
   'draft.conflict',
   'draft.too_large',
   'publish.no_visible_section',

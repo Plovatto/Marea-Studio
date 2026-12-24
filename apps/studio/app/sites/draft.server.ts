@@ -1,6 +1,7 @@
-import { DbError, getSite, readDraft, revSchema, saveDraft } from '@marea/db';
+import { DbError, getSite, readDraft, revSchema, saveDraft, type Context } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { fitsLimits, LIMITS, siteSchema, type Site } from '@marea/schema';
+import { SiteError } from '@marea/schema/migrations';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { aiStatus } from '../ai/credits.server.ts';
@@ -21,12 +22,23 @@ const body = z.strictObject({ rev: revSchema, site: siteSchema });
 
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 
+async function readOpenableDraft(context: Context, siteId: string) {
+  try {
+    return await readDraft(context, siteId);
+  } catch (error) {
+    if (error instanceof SiteError && error.code === 'NEWER_VERSION') {
+      throw Response.json({ error: 'site.update_required' }, { status: 409 });
+    }
+    throw error;
+  }
+}
+
 export function loadEditor(userId: string, rawSiteId: string | undefined) {
   const siteId = ownedSiteId(rawSiteId);
   const context = contextFor(userId);
   return orNotFound(async () => {
     const { id, name, slug } = await getSite(context, siteId);
-    const { site, rev } = await readDraft(context, siteId);
+    const { site, rev } = await readOpenableDraft(context, siteId);
     const publication = await publicationOf(context, id, site);
     const ai = await aiStatus(userId);
     return { id, name, site, rev, address: addressOf(slug), publication, ...ai };

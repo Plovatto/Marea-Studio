@@ -330,6 +330,17 @@ describe('layers and item positions kept by edits', () => {
     expect(stored(setOffset(layered, hero, 'titulo', { x: 0, y: 0, layer: 0 }), hero)).toEqual({});
   });
 
+  it('writes the same keys in the same order after moving a part away and back', () => {
+    const both = setOffset(setOffset(site, hero, 'titulo', { x: 1, y: 1 }), hero, 'selo', {
+      x: 2,
+      y: 2,
+    });
+    const away = setOffset(both, hero, 'titulo', { x: 0, y: 0 });
+    const back = setOffset(away, hero, 'titulo', { x: 1, y: 1 });
+    expect(Object.keys(stored(both, hero))).toEqual(['selo', 'titulo']);
+    expect(JSON.stringify(back)).toBe(JSON.stringify(both));
+  });
+
   it('drops the position of an item with the item, so the removal is not refused', () => {
     const placed = withOffsets(site, benefits, { [card]: { x: 5, y: 5 }, titulo: { x: 1, y: 1 } });
     const removed = removeItem(placed, benefits, card);

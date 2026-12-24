@@ -61,7 +61,10 @@ export const setOffset = (site: Site, id: string, part: string, offset: Offset) 
     const placed: Offset = layer === 0 ? { x, y } : { x, y, layer };
     const entries: [string, Offset | undefined][] =
       x === 0 && y === 0 && layer === 0 ? kept : [...kept, [part, placed]];
-    return { ...section, offsets: Object.fromEntries(entries) };
+    return {
+      ...section,
+      offsets: Object.fromEntries(entries.toSorted(([a], [b]) => Number(a > b) - Number(a < b))),
+    };
   });
 
 const editItems = (site: Site, id: string, update: (items: readonly Item[]) => readonly object[]) =>

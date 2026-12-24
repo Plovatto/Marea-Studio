@@ -1335,6 +1335,14 @@ h2.mb-title {
   z-index: clamp(-10, var(--mb-layer, 0), 10);
 }
 
+.mb-section .mb-inner :is(.mb-hero, .mb-stack, .mb-grid) {
+  pointer-events: none;
+}
+
+.mb-section .mb-inner :is(.mb-hero, .mb-stack, .mb-grid) > :not(.mb-hero, .mb-stack, .mb-grid) {
+  pointer-events: auto;
+}
+
 .mb-free-layer {
   position: absolute;
   inset: 0;

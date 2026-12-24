@@ -178,6 +178,17 @@ describe('moved items', () => {
     expect(page.match(/data-moved/g)).toHaveLength(1);
   });
 
+  it.each(['constructor'])('does not read an inherited value for an item called %s', (name) => {
+    const section = sectionOf('benefits');
+    const renamed = sectionSchema.parse({
+      ...section,
+      items: section.items.map((item, index) => (index === 0 ? { ...item, id: name } : item)),
+    });
+    expect(html([renamed])).not.toContain('data-moved');
+    const placed = sectionSchema.parse({ ...renamed, offsets: { [name]: { x: 6, y: 0 } } });
+    expect(tagWith(html([placed]), 'data-moved')).toContain('style="--mb-dx:6;--mb-dy:0"');
+  });
+
   it('never moves the cards of the interactive blocks', () => {
     const blocks = [cardStack, cardFan, carousel, prizeWheel, gravityTags];
     const page = html(

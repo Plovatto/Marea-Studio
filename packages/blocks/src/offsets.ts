@@ -43,6 +43,9 @@ export function sideRoom(part: number, centered: boolean, edited: number): Span 
   return { min, max };
 }
 
+export const offsetAt = (offsets: Readonly<Record<string, Offset>>, key: string) =>
+  Object.hasOwn(offsets, key) ? offsets[key] : undefined;
+
 const layerOf = (offset: Offset) => offset.layer ?? 0;
 
 const isMoved = (offset: Offset | undefined): offset is Offset =>

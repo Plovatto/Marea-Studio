@@ -3,7 +3,7 @@ import { gridColumns, ItemList } from './item-list.tsx';
 import { privacyLinkOf, yearlyAmountMinor } from '@marea/schema';
 import { translate } from './labels.ts';
 import { formatMinor, mostPopular, priceLabel } from './money.ts';
-import { moved } from './offsets.ts';
+import { moved, offsetAt } from './offsets.ts';
 import { PlanAction } from './plan-action.tsx';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
@@ -45,7 +45,7 @@ export function Pricing({
             className="mb-card"
             data-style={theme.card}
             data-highlighted={plan.highlighted || undefined}
-            {...moved(section.offsets[plan.id])}
+            {...moved(offsetAt(section.offsets, plan.id))}
           >
             {plan.highlighted ? <span className="mb-badge">{mostPopular(lang)}</span> : null}
             <Text

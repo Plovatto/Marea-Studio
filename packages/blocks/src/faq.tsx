@@ -1,5 +1,5 @@
 import { ItemList } from './item-list.tsx';
-import { moved } from './offsets.ts';
+import { moved, offsetAt } from './offsets.ts';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
@@ -7,7 +7,7 @@ export function Faq({ section }: Readonly<BlockProps<'faq'>>) {
   return (
     <ItemList section={section} as="ul" columns={1}>
       {section.items.map((item) => (
-        <li key={item.id} {...moved(section.offsets[item.id])}>
+        <li key={item.id} {...moved(offsetAt(section.offsets, item.id))}>
           <details className="mb-question">
             <summary>
               <Text

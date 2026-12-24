@@ -2,7 +2,7 @@ import { createTranslator, studio } from '@marea/i18n';
 import { expect, type Page } from '@playwright/test';
 import { loginCodeAfter, studioLogLength } from './dev-log.ts';
 
-const STUDIO = 'http://localhost:5173';
+export const STUDIO = 'http://localhost:5173';
 
 const studioText = createTranslator(studio);
 type Messages = (typeof studio)['messages']['pt-BR'];

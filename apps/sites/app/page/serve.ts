@@ -14,6 +14,7 @@ import {
   slugOfHost,
   type Language,
 } from '@marea/schema';
+import { SiteError } from '@marea/schema/migrations';
 import { sha256Hex } from '@marea/worker-kit';
 import { parseEnv } from '../../workers/env.ts';
 import {
@@ -33,12 +34,18 @@ const LANGUAGES_HEADER = 'x-mb-languages';
 const VARY = 'Accept-Language, Cookie';
 const shortCache = `public, max-age=${String(TTL_SECONDS)}`;
 
-function message(request: Request, status: 404 | 500) {
+const MESSAGES = { 404: 'notFound', 500: 'error', 503: 'unavailable' } as const;
+
+function message(request: Request, status: keyof typeof MESSAGES) {
   const locale = localeFromHeader(request.headers.get('accept-language'));
-  const body = messagePage(locale, status === 404 ? 'notFound' : 'error');
+  const body = messagePage(locale, MESSAGES[status]);
   return new Response(body, {
     status,
-    headers: { 'content-type': HTML, 'cache-control': 'no-store' },
+    headers: {
+      'content-type': HTML,
+      'cache-control': 'no-store',
+      ...(status === 503 ? { 'retry-after': '300' } : {}),
+    },
   });
 }
 
@@ -209,7 +216,11 @@ export async function servePage(request: Request) {
     const decided =
       route.kind === 'root' ? await withDetection(request, address, page, url.search) : page;
     return answer(request, decided);
-  } catch {
+  } catch (error) {
+    if (error instanceof SiteError && error.code === 'NEWER_VERSION') {
+      console.error('page needs a newer worker');
+      return message(request, 503);
+    }
     console.error('page rendering failed');
     return message(request, 500);
   }

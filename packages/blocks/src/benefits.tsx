@@ -1,6 +1,6 @@
 import { CardBody } from './interactive.tsx';
 import { gridColumns, ItemList } from './item-list.tsx';
-import { moved } from './offsets.ts';
+import { moved, offsetAt } from './offsets.ts';
 import type { BlockProps } from './types.ts';
 
 export function Benefits({ section, site }: Readonly<BlockProps<'benefits' | 'tilt_cards'>>) {
@@ -17,7 +17,7 @@ export function Benefits({ section, site }: Readonly<BlockProps<'benefits' | 'ti
           key={item.id}
           className="mb-card"
           data-style={look}
-          {...moved(section.offsets[item.id])}
+          {...moved(offsetAt(section.offsets, item.id))}
         >
           <CardBody item={item} index={index} />
           {section.type === 'tilt_cards' ? <span className="mb-glare" aria-hidden="true" /> : null}
