@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -220,5 +222,34 @@ describe('start form', () => {
     expect(screen.getByText(/De 10 a 1000 caracteres/)).toBeTruthy();
     expect(field().maxLength).toBe(1000);
     expect(field().minLength).toBe(10);
+  });
+
+  it('keeps the blank page path as a described card and uses no inline style', () => {
+    const { container } = render(
+      <StartForm
+        locale="pt-BR"
+        siteId="site-1"
+        descriptionMin={10}
+        descriptionMax={1000}
+        start={vi.fn<Start>()}
+        needsConfirm={false}
+        usage={{ used: 0, quota: 30 }}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: 'Editar à mão' });
+    expect(link.getAttribute('href')).toBe('/editar/site-1');
+    expect(link.closest('.start-option')?.textContent).toContain('Para quem quer montar do zero');
+    expect(container.querySelector('[style]')).toBeNull();
+  });
+
+  it('turns the background and the entrance off for reduced motion and transparency', () => {
+    const css = readFileSync(resolve(process.cwd(), 'app/features/start/start.css'), 'utf8');
+    const motion = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+
+    expect(motion).toContain('animation: none');
+    expect(css).toContain('@media (prefers-reduced-transparency: reduce)');
+    expect(css).toContain('backdrop-filter: none');
   });
 });
