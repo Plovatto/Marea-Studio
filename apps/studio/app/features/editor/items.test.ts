@@ -11,6 +11,7 @@ import {
   setHidden,
   setHighlighted,
   setItem,
+  setItemOffset,
   setOffset,
   type Plan,
 } from './items.ts';
@@ -346,5 +347,71 @@ describe('layers and item positions kept by edits', () => {
     const removed = removeItem(placed, benefits, card);
     expect(section(removed, 'benefits').items.some((item) => item.id === card)).toBe(false);
     expect(stored(removed, benefits)).toEqual({ titulo: { x: 1, y: 1 } });
+  });
+});
+
+describe('setItemOffset', () => {
+  const steps = 'steps00001';
+  const cards = section(site, 'benefits').items.map((item) => item.id);
+  const first = cards[0] ?? '';
+  const stored = (value: Site, id: string) =>
+    section(value, 'benefits').id === id ? section(value, 'benefits').offsets : {};
+
+  it('stores a card position and layer, and drops both when the card is back', () => {
+    const placed = setItemOffset(site, benefits, first, { x: 12, y: -3, layer: 2 });
+    expect(stored(placed, benefits)).toEqual({ [first]: { x: 12, y: -3, layer: 2 } });
+    const home = setItemOffset(placed, benefits, first, { x: 0, y: 0, layer: 0 });
+    expect(stored(home, benefits)).toEqual({});
+    expect(JSON.stringify(home)).toBe(JSON.stringify(site));
+  });
+
+  it('keeps the layer when only the position changes and the position when only the layer does', () => {
+    const layered = setItemOffset(site, benefits, first, { x: 5, y: 5, layer: 4 });
+    expect(stored(setItemOffset(layered, benefits, first, { x: 9, y: 0 }), benefits)).toEqual({
+      [first]: { x: 9, y: 0, layer: 4 },
+    });
+    expect(
+      stored(setItemOffset(layered, benefits, first, { x: 5, y: 5, layer: -10 }), benefits),
+    ).toEqual({ [first]: { x: 5, y: 5, layer: -10 } });
+  });
+
+  it('keeps part positions and other cards when one card moves', () => {
+    const base = setOffset(site, benefits, 'titulo', { x: 4, y: 4 });
+    const both = setItemOffset(
+      setItemOffset(base, benefits, first, { x: 1, y: 1 }),
+      benefits,
+      cards[1] ?? '',
+      { x: 2, y: 2 },
+    );
+    const byName = (a: string, b: string) => a.localeCompare(b);
+    expect(Object.keys(stored(both, benefits)).toSorted(byName)).toEqual(
+      ['titulo', first, cards[1] ?? ''].toSorted(byName),
+    );
+  });
+
+  it.each([
+    ['a value past the limit', { x: LIMITS.offset + 1, y: 0 }],
+    ['a fraction', { x: 1.5, y: 0 }],
+    ['a layer past the limit', { x: 0, y: 0, layer: LIMITS.layer + 1 }],
+    ['a fractional layer', { x: 0, y: 0, layer: 0.5 }],
+  ])('refuses %s', (_, offset) => {
+    expect(setItemOffset(site, benefits, first, offset)).toBe(site);
+  });
+
+  it('accepts both ends of the position and layer range', () => {
+    const edge = { x: -LIMITS.offset, y: LIMITS.offset, layer: -LIMITS.layer };
+    expect(stored(setItemOffset(site, benefits, first, edge), benefits)).toEqual({ [first]: edge });
+  });
+
+  it('ignores an unknown item, a section type that does not move items and an unknown section', () => {
+    expect(setItemOffset(site, benefits, 'nope', { x: 4, y: 4 })).toBe(site);
+    expect(setItemOffset(site, benefits, 'titulo', { x: 4, y: 4 })).toBe(site);
+    expect(setItemOffset(site, hero, 'titulo', { x: 4, y: 4 })).toBe(site);
+    expect(setItemOffset(site, 'nope', first, { x: 4, y: 4 })).toBe(site);
+    expect(setItemOffset(site, steps, first, { x: 4, y: 4 })).toBe(site);
+  });
+
+  it('returns the same object when nothing changes', () => {
+    expect(setItemOffset(site, benefits, first, { x: 0, y: 0 })).toBe(site);
   });
 });
