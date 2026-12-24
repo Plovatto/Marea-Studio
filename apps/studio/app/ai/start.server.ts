@@ -32,12 +32,13 @@ export function loadStart(userId: string, rawSiteId: string | undefined) {
   const siteId = ownedSiteId(rawSiteId);
   return orNotFound(async () => {
     const context = contextFor(userId);
-    const { id, name } = await getSite(context, siteId);
+    const { id, name, slug } = await getSite(context, siteId);
     const { site } = await readDraft(context, siteId);
     const ai = await aiStatus(userId);
     return {
       id,
       name,
+      slug,
       descriptionMin: DESCRIPTION_MIN,
       descriptionMax: DESCRIPTION_MAX,
       needsConfirm: !isStarterPage(name, site),
