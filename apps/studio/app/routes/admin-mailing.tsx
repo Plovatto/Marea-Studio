@@ -7,11 +7,12 @@ import {
   AdminErrorBoundary,
   adminMeta,
   Confirm,
-  PanelShell,
   t,
   usePageCursor,
   utcStamp,
 } from '../admin/panel-ui.tsx';
+import { Item, ItemList, NOTE_CLASS } from '../admin/panel-kit.tsx';
+import { PanelShell } from '../admin/panel-shell.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin-mailing.ts';
@@ -41,20 +42,23 @@ export default function AdminMailing({ loaderData }: Route.ComponentProps) {
 
   return (
     <PanelShell siteId={siteId} name={name} modules={modules}>
-      <p>{t(locale, 'mailingNote')}</p>
+      <p className={NOTE_CLASS}>{t(locale, 'mailingNote')}</p>
       <p className="font-semibold">
         {t(locale, 'homeMailingTotal')}: {total} / {limit}
       </p>
       {total === 0 ? (
-        <p>{t(locale, 'mailingEmpty')}</p>
+        <p className={NOTE_CLASS}>{t(locale, 'mailingEmpty')}</p>
       ) : (
-        <a href={`${adminPath(siteId)}/lista/baixar`} className="underline">
+        <a
+          href={`${adminPath(siteId)}/lista/baixar`}
+          className="inline-flex min-h-11 items-center font-semibold underline"
+        >
           {t(locale, 'mailingDownload')}
         </a>
       )}
-      <ul className="grid gap-4">
+      <ItemList>
         {contacts.map((contact) => (
-          <li key={contact.id} className="grid gap-2 rounded border border-line p-3">
+          <Item key={contact.id}>
             <p className="font-semibold wrap-anywhere">{contact.email}</p>
             <p>
               {t(locale, 'mailingJoined')}: {stamp.format(contact.consentedAt)}
@@ -70,11 +74,14 @@ export default function AdminMailing({ loaderData }: Route.ComponentProps) {
             >
               <Confirm text="actConfirmDelete" />
             </ActionForm>
-          </li>
+          </Item>
         ))}
-      </ul>
+      </ItemList>
       {next ? (
-        <Link to={`${adminPath(siteId)}/lista?antes=${next}`} className="underline">
+        <Link
+          to={`${adminPath(siteId)}/lista?antes=${next}`}
+          className="inline-flex min-h-11 items-center font-semibold underline"
+        >
           {t(locale, 'mailingOlder')}
         </Link>
       ) : null}
