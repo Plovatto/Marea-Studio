@@ -89,7 +89,10 @@ test('goals and vibe travel from the start screen as ids and stay editable in th
 
   await page.reload();
   await page.getByRole('tab', { name: ui('tabAppearance') }).click();
-  await page.getByRole('button', { name: say('panelTitle') }).click();
+  await expect(page.getByRole('button', { name: say('panelTitle') })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
   await expect(page.getByRole('button', { name: say('goalEvent'), exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
