@@ -9,10 +9,18 @@ import {
   formatDay,
   formatMoney,
   label,
-  PanelShell,
   SUBSCRIBER_LABELS,
   t,
 } from '../admin/panel-ui.tsx';
+import {
+  FIELD_CLASS,
+  Item,
+  ItemList,
+  NOTE_CLASS,
+  Pill,
+  type PillTone,
+} from '../admin/panel-kit.tsx';
+import { PanelShell } from '../admin/panel-shell.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin-subscribers.ts';
@@ -20,6 +28,14 @@ import type { Route } from './+types/admin-subscribers.ts';
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   panelSubscribers(session.user.id, params.siteId),
 );
+
+const STATUS_TONES = {
+  pending: 'neutral',
+  trial: 'ok',
+  active: 'ok',
+  past_due: 'alert',
+  canceled: 'neutral',
+} as const satisfies Record<keyof typeof SUBSCRIBER_LABELS, PillTone>;
 
 export const meta = adminMeta;
 export const ErrorBoundary = AdminErrorBoundary;
@@ -31,26 +47,29 @@ export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
 
   return (
     <PanelShell siteId={siteId} name={name} modules={modules}>
-      {canManage ? null : <p>{t(locale, 'readOnlyNote')}</p>}
-      {subscribers.length === 0 ? <p>{t(locale, 'emptyList')}</p> : null}
-      <ul className="grid gap-4">
+      {canManage ? null : <p className={NOTE_CLASS}>{t(locale, 'readOnlyNote')}</p>}
+      {subscribers.length === 0 ? <p className={NOTE_CLASS}>{t(locale, 'emptyList')}</p> : null}
+      <ItemList>
         {subscribers.map((person) => {
           const from = person.openDueDate ?? today;
           return (
-            <li key={person.id} className="grid gap-2 rounded border border-line p-3">
+            <Item key={person.id}>
               <p className="font-semibold wrap-anywhere">
                 {person.name} · {person.email}
               </p>
-              <p>
-                {t(locale, 'colStatus')}: {t(locale, label(SUBSCRIBER_LABELS, person.status))} ·{' '}
-                {formatMoney(locale, person.amountMinor)} (
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                {t(locale, 'colStatus')}:{' '}
+                <Pill tone={label(STATUS_TONES, person.status)}>
+                  {t(locale, label(SUBSCRIBER_LABELS, person.status))}
+                </Pill>{' '}
+                · {formatMoney(locale, person.amountMinor)} (
                 {t(locale, label(CYCLE_LABELS, person.cycle))})
                 {person.openDueDate
                   ? ` · ${t(locale, 'colDue')}: ${formatDay(locale, person.openDueDate)}`
                   : ''}
               </p>
               {canManage && person.status !== 'canceled' ? (
-                <div className="grid gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
                   <ActionForm
                     {...act}
                     fields={{ action: 'extra_days', subscriberId: person.id, from }}
@@ -65,7 +84,7 @@ export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
                         max={60}
                         defaultValue={7}
                         required
-                        className="w-20 rounded border border-line p-1"
+                        className={FIELD_CLASS}
                       />
                     </label>
                   </ActionForm>
@@ -80,9 +99,9 @@ export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
                       fields={{ action: 'change_plan', subscriberId: person.id }}
                       submit="actChangePlan"
                     >
-                      <label className="grid gap-1">
+                      <label className="grid max-w-full min-w-0 gap-1">
                         {t(locale, 'actPlanLabel')}
-                        <select name="choice" className="rounded border border-line p-1">
+                        <select name="choice" className={`${FIELD_CLASS} w-full min-w-0`}>
                           {choices.map((choice) => (
                             <option
                               key={`${choice.planId}|${choice.cycle}`}
@@ -104,10 +123,10 @@ export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
                   </ActionForm>
                 </div>
               ) : null}
-            </li>
+            </Item>
           );
         })}
-      </ul>
+      </ItemList>
     </PanelShell>
   );
 }
