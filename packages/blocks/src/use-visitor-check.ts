@@ -12,7 +12,7 @@ function nextPhase(previous: CheckPhase, ready: boolean, failed: boolean): Check
   return previous === 'ready' || previous === 'expired' ? 'expired' : 'loading';
 }
 
-export function useVisitorCheck(frame: string, lang: Language) {
+export function useVisitorCheck(frame: string, lang: Language, active = true) {
   const slot = useRef<HTMLDivElement>(null);
   const check = useRef<VisitorCheck | undefined>(undefined);
   const [phase, setPhase] = useState<CheckPhase>('loading');
@@ -20,7 +20,7 @@ export function useVisitorCheck(frame: string, lang: Language) {
 
   useEffect(() => {
     const container = slot.current;
-    if (container === null) return undefined;
+    if (!active || container === null) return undefined;
     const mounted = mountVisitorCheck({
       container,
       frame,
@@ -36,17 +36,17 @@ export function useVisitorCheck(frame: string, lang: Language) {
       mounted.destroy();
       check.current = undefined;
     };
-  }, [frame, lang, attempt]);
+  }, [frame, lang, attempt, active]);
 
   useEffect(() => {
-    if (phase !== 'loading') return undefined;
+    if (!active || phase !== 'loading') return undefined;
     const timer = setTimeout(() => {
       setPhase((previous) => (previous === 'loading' ? 'failed' : previous));
     }, SILENCE_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [phase, attempt]);
+  }, [phase, attempt, active]);
 
   const token = useCallback(() => check.current?.getToken(), []);
   const renew = useCallback(() => {

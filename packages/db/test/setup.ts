@@ -74,6 +74,8 @@ export function useDatabase() {
         'member',
         'organization',
         'email_log',
+        'form_messages',
+        'site_notices',
         'charges',
         'subscribers',
         'site_slugs',
@@ -88,5 +90,20 @@ export function useDatabase() {
         ).bind(id, id, `${id}@example.test`),
       ),
     );
+  });
+}
+
+export function countingDatabase(queries: string[]): D1Database {
+  return new Proxy(DB, {
+    get(target, key): unknown {
+      const value: unknown = Reflect.get(target, key);
+      if (key === 'prepare') {
+        return (query: string) => {
+          queries.push(query);
+          return target.prepare(query);
+        };
+      }
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
   });
 }

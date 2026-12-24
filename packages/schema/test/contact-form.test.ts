@@ -252,14 +252,37 @@ describe('what counts as a published section', () => {
   const only = (patch: object) =>
     siteSchema.parse({ ...hiddenAll, sections: [...hiddenAll.sections, contactSection(patch)] });
 
-  it('never counts a contact section until messages can be received, app on or off', () => {
+  it('counts a contact section only while the app is on and hosts it', () => {
     const on = siteSchema.parse({ ...only({}), apps: withApp().apps });
+    const off = siteSchema.parse({ ...only({}), apps: withApp({}, false).apps });
     const section = on.sections.at(-1);
 
     expect(section?.type).toBe('contact');
-    expect(section && isPublishedSection(on, section)).toBe(false);
+    expect(section && isPublishedSection(on, section)).toBe(true);
+    expect(section && isPublishedSection(off, section)).toBe(false);
+    expect(hasVisibleSection(on)).toBe(true);
+    expect(hasVisibleSection(off)).toBe(false);
     expect(hasVisibleSection(only({}))).toBe(false);
-    expect(hasVisibleSection(on)).toBe(false);
+  });
+
+  it('does not count a contact section the app does not host or one that is hidden', () => {
+    const other = { ...only({}).sections.at(-1), id: 'contactsec2' };
+    const hosted = siteSchema.parse({
+      ...hiddenAll,
+      sections: [...hiddenAll.sections, contactSection(), other],
+      apps: withApp().apps,
+    });
+    const [mine, theirs] = hosted.sections.slice(-2);
+    const hidden = siteSchema.parse({
+      ...hosted,
+      sections: hosted.sections.map((section) =>
+        section.id === HOST ? { ...section, hidden: true } : section,
+      ),
+    });
+
+    expect(mine && isPublishedSection(hosted, mine)).toBe(true);
+    expect(theirs && isPublishedSection(hosted, theirs)).toBe(false);
+    expect(hasVisibleSection(hidden)).toBe(false);
   });
 
   it('counts an ordinary visible section and not a hidden one', () => {

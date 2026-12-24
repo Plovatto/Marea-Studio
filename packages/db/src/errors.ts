@@ -36,3 +36,7 @@ export function isTakenSlug(error: unknown): boolean {
     isTakenSlug(error.cause)
   );
 }
+
+export const isMissingSite = (error: unknown): boolean =>
+  error instanceof Error &&
+  (error.message.includes('FOREIGN KEY constraint failed') || isMissingSite(error.cause));

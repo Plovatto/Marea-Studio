@@ -59,6 +59,24 @@ describe('visitor check on published pages', () => {
     expect(response.headers.get('x-mb-check')).toBeNull();
   });
 
+  it.each([
+    ['on', true],
+    ['off', false],
+  ])('opens the frame for the contact form app only while it is %s', async (_label, enabled) => {
+    const slug = enabled ? 'comcontato' : 'semcontato';
+    const contact = { enabled, config: { sectionId: 'contactsec01', notify: true } };
+    await publish(slug, JSON.stringify({ ...example, apps: { contact_form: contact } }));
+
+    const response = await visit(slug);
+    const html = await response.text();
+
+    expect(html.includes('marea-check')).toBe(enabled);
+    expect(directive(response, 'frame-src')).toBe(enabled ? `frame-src ${STUDIO}` : undefined);
+    expect(directive(response, 'connect-src')).toBe(
+      enabled ? `connect-src 'self' ${STUDIO}` : "connect-src 'self'",
+    );
+  });
+
   it('ignores internal headers sent by the visitor', async () => {
     await publish('semplanos2', JSON.stringify(example));
     const response = await visit('semplanos2', 'GET', {

@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import { createSection } from '../app/lib/sections.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
+import { pagesOf } from '../app/sites/translate.server.ts';
 import {
   createOwnedSite as owner,
   DB,
@@ -113,7 +114,7 @@ describe('publishing', () => {
 
   it.each([
     ['every section hidden', hidden],
-    ['a contact form as the only visible section, which is not published yet', onlyContact],
+    ['a contact form as the only visible section while the app is off', onlyContact],
   ])('refuses a site with %s', async (_name, draft) => {
     const { cookie, id } = await owner();
     await save(id, cookie, draft, 1);
@@ -424,5 +425,153 @@ describe('site address', () => {
 
     expect(response.status).toBe(409);
     expect(await response.text()).toContain('data-error="address.daily_limit"');
+  });
+});
+
+describe('contact form at publish', () => {
+  const CONTACT = 'contactsec1';
+  const SECOND = 'contactsec2';
+  const hosting = (sectionId = CONTACT, enabled = true) => ({
+    contact_form: { enabled, config: { sectionId, notify: true } },
+  });
+  const pointing = (target: string) => ({ text: 'Write to us', targetSectionId: target });
+
+  const withContact = (apps: object, target = CONTACT, only = false) => ({
+    ...(only ? hidden : site),
+    nav: {
+      ...site.nav,
+      button: { ...site.nav.button, targetSectionId: target },
+      links: [...site.nav.links, pointing(target)],
+    },
+    sections: [
+      ...(only ? hidden : site).sections.map((entry, index) =>
+        index === 0
+          ? {
+              ...entry,
+              free: [
+                {
+                  id: 'freebutton1',
+                  kind: 'botao',
+                  x: 10,
+                  y: 10,
+                  w: 200,
+                  rot: 0,
+                  z: 1,
+                  opacity: 100,
+                  text: 'Write',
+                  size: 'm',
+                  targetSectionId: target,
+                },
+              ],
+            }
+          : entry,
+      ),
+      createSection('contact', CONTACT, 'en'),
+      createSection('contact', SECOND, 'en'),
+    ],
+    apps,
+  });
+
+  const live = async (id: string) =>
+    (await BUCKET.get(`sites/${id}/published.json`))?.json<{
+      sections: { id: string; free: { id: string }[] }[];
+      apps: Record<string, unknown>;
+      nav: { button: Record<string, unknown>; links: { targetSectionId?: string }[] };
+    }>();
+
+  const publishDraft = async (draft: unknown) => {
+    const { cookie, id } = await owner();
+    expect((await save(id, cookie, draft, 1)).status).toBe(200);
+    const response = await publish(id, cookie, '{"rev":2}');
+    return { id, cookie, response };
+  };
+
+  const sectionIds = (page: Awaited<ReturnType<typeof live>>) =>
+    page?.sections.map((entry) => entry.id);
+
+  const expectHostedOnly = async (id: string) => {
+    const page = await live(id);
+    expect(sectionIds(page)).toContain(CONTACT);
+    expect(sectionIds(page)).not.toContain(SECOND);
+    expect(page?.apps).toHaveProperty('contact_form');
+    return page;
+  };
+
+  it('publishes the section, the app and every target while the app hosts the section', async () => {
+    const { id, response } = await publishDraft(withContact(hosting()));
+
+    expect(response.status).toBe(200);
+    const page = await expectHostedOnly(id);
+    expect(page?.nav.button.targetSectionId).toBe(CONTACT);
+    expect(page?.sections[0]?.free).toHaveLength(1);
+  });
+
+  it('strips the section, its targets and the app settings while the app is off', async () => {
+    const { id, response } = await publishDraft(withContact(hosting(CONTACT, false)));
+
+    expect(response.status).toBe(200);
+    const page = await live(id);
+    expect(sectionIds(page)).not.toContain(CONTACT);
+    expect(sectionIds(page)).not.toContain(SECOND);
+    expect(page?.apps).not.toHaveProperty('contact_form');
+    expect(page?.nav.button).not.toHaveProperty('targetSectionId');
+    expect(page?.nav.links.map((link) => link.targetSectionId)).not.toContain(CONTACT);
+    expect(page?.sections[0]?.free).toEqual([]);
+  });
+
+  it('strips a contact section the app does not host and its targets, keeps the hosted one', async () => {
+    const { id, response } = await publishDraft(withContact(hosting(CONTACT), SECOND));
+
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(await expectHostedOnly(id))).not.toContain(SECOND);
+  });
+
+  it('strips the section when the app was never turned on', async () => {
+    const { id, response } = await publishDraft(withContact({}));
+
+    expect(response.status).toBe(200);
+    expect(JSON.stringify(await live(id))).not.toContain(CONTACT);
+  });
+
+  it('keeps the section and the app in the draft after publishing without them', async () => {
+    const { id } = await publishDraft(withContact(hosting(CONTACT, false)));
+
+    const draft = await DB.prepare('select json from site_drafts where site_id = ?')
+      .bind(id)
+      .first<{ json: string }>();
+    expect(draft?.json).toContain(CONTACT);
+    expect(draft?.json).toContain('contact_form');
+  });
+
+  it('publishes a page whose only visible section is a contact form the app hosts', async () => {
+    const { id, response } = await publishDraft(withContact(hosting(), CONTACT, true));
+
+    expect(response.status).toBe(200);
+    expect(sectionIds(await live(id))).toContain(CONTACT);
+  });
+
+  it('publishes a new version when the app is turned off, since the draft changed', async () => {
+    const { cookie, id } = await publishDraft(withContact(hosting()));
+
+    expect((await save(id, cookie, withContact(hosting(CONTACT, false)), 2)).status).toBe(200);
+    later();
+    const again = await publish(id, cookie, '{"rev":3}');
+
+    expect(again.status).toBe(200);
+    expect(JSON.stringify(await live(id))).not.toContain(CONTACT);
+    expect(await versions()).toHaveLength(2);
+  });
+
+  it('strips the contact section from the language pages too', () => {
+    const draft = withContact(hosting(CONTACT, false)) as unknown as Parameters<typeof pagesOf>[0];
+    const kept = withContact(hosting()) as unknown as Parameters<typeof pagesOf>[0];
+
+    const stripped = pagesOf(draft, ['en']);
+    const hostedPages = pagesOf(kept, ['en']);
+
+    expect(stripped.en).not.toContain(CONTACT);
+    expect(stripped.en).not.toContain('contact_form');
+    expect(hostedPages.en).toContain(CONTACT);
+    expect(hostedPages.en).not.toContain(SECOND);
   });
 });

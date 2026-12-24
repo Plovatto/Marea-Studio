@@ -88,6 +88,21 @@ export {
 } from './location.ts';
 export { parseUrl } from './parse-url.ts';
 export {
+  cleanAnswers,
+  CONTACT_ERRORS,
+  CONTACT_MESSAGE_STATUSES,
+  CONTACT_PATH,
+  contactAnswer as contactAnswerSchema,
+  contactMessageBytes,
+  contactRequest as contactRequestSchema,
+  contactSignature,
+  invalidAnswers,
+  type ContactAnswers,
+  type ContactError,
+  type ContactField,
+} from './contact-message.ts';
+export { withoutDeadContact } from './publish-strip.ts';
+export {
   contactFormConfig as contactFormConfigSchema,
   type ContactFormConfig,
 } from './contact-form.ts';

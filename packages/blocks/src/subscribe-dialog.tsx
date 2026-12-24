@@ -17,6 +17,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { CheckArea } from './check-area.tsx';
 import { translate } from './labels.ts';
 import { formatMinor } from './money.ts';
 import { FOCUSABLE } from './overlay-host.tsx';
@@ -28,7 +29,7 @@ import {
   type Field,
   type Problem,
 } from './subscribe-submit.ts';
-import { useVisitorCheck, type CheckPhase } from './use-visitor-check.ts';
+import { useVisitorCheck } from './use-visitor-check.ts';
 
 const t = createTranslator(subscribe);
 
@@ -59,13 +60,6 @@ const INVALID_TEXT = {
   email: 'invalidEmail',
   document: 'invalidDocument',
 } as const satisfies Record<Field, string>;
-
-const CHECK_TEXT = {
-  loading: 'checking',
-  expired: 'expired',
-  failed: 'checkFailed',
-  ready: undefined,
-} as const satisfies Record<CheckPhase, string | undefined>;
 
 const normalized = (values: Entry): Entry => ({
   name: values.name.trim(),
@@ -260,32 +254,6 @@ function Consent({ lang, privacyUrl }: Readonly<{ lang: Locale; privacyUrl: stri
         </>
       ) : null}
     </p>
-  );
-}
-
-interface CheckAreaProps {
-  lang: Locale;
-  slot: RefObject<HTMLDivElement | null>;
-  phase: CheckPhase;
-  sending: boolean;
-  onRetry: () => void;
-}
-
-function CheckArea({ lang, slot, phase, sending, onRetry }: Readonly<CheckAreaProps>) {
-  const checkText = CHECK_TEXT[phase];
-  const status = sending ? t(lang, 'sending') : checkText && t(lang, checkText);
-  return (
-    <>
-      <div ref={slot} className="mb-subscribe-check" />
-      <p className="mb-subscribe-status" role="status">
-        {status}
-      </p>
-      {phase === 'failed' ? (
-        <button type="button" className="mb-subscribe-retry" onClick={onRetry}>
-          {t(lang, 'retry')}
-        </button>
-      ) : null}
-    </>
   );
 }
 

@@ -113,7 +113,9 @@ describe('contact block in the editor with the app on', () => {
 
     expect(notes.every((note) => note !== undefined && note !== '')).toBe(true);
     expect(new Set(notes).size).toBe(LANGUAGES.length);
-    expect(inEditor(withForm(), 'en')).toContain('Preview: the form does not send messages yet.');
+    expect(inEditor(withForm(), 'en')).toContain(
+      'Preview: the form only sends messages on the published page.',
+    );
   });
 
   it('writes the labels and the button as text, never as markup', () => {
@@ -180,36 +182,67 @@ describe('contact block without a working app', () => {
 });
 
 describe('contact section on the published page', () => {
-  it('is not drawn at all, with the app on or off, until messages can be received', () => {
-    expect(sectionOf(published(withForm()))).toBe('');
+  const other = sectionSchema.parse({ ...form, id: 'contactsec2' });
+
+  it('is drawn while the app is on and hosts it, and not otherwise', () => {
+    const drawn = sectionOf(published(withForm()));
+
+    expect(drawn).toContain('Talk to us');
+    expect(drawn).toContain('mb-contact');
     expect(sectionOf(published(withForm(form, false)))).toBe('');
-    expect(published(withForm())).not.toContain('Talk to us');
-    expect(published(withForm())).not.toContain('mb-contact');
+    expect(published(withForm(form, false))).not.toContain('Talk to us');
+    expect(published(withForm(form, false))).not.toContain('mb-contact');
   });
 
-  it('leaves the other sections as they were', () => {
+  it('draws only the section the app hosts when there are two', () => {
+    const target = siteSchema.parse({
+      ...site,
+      sections: [...site.sections, form, other],
+      apps: { contact_form: { enabled: true, config: config({ sectionId: 'contactsec2' }) } },
+    });
+    const page = published(target);
+
+    expect(page).toContain('<section id="contactsec2"');
+    expect(page).not.toContain('<section id="contactsec1"');
+  });
+
+  it('keeps a hidden section hidden even when the app hosts it', () => {
+    const hidden = sectionSchema.parse({ ...form, hidden: true });
+
+    expect(sectionOf(published(withForm(hidden)))).toBe('');
+  });
+
+  it('leaves the other sections as they were while the app is off', () => {
     const before = published(site);
-    const after = published(withForm());
+    const after = published(withForm(form, false));
 
     expect(after).toBe(before);
   });
 
-  it('is not drawn in the translation preview either', () => {
+  it('is drawn in the translation preview with the app on', () => {
     const preview = renderToStaticMarkup(renderSite(withForm(), 'en', undefined, undefined, true));
 
-    expect(preview).not.toContain('mb-contact');
+    expect(preview).toContain('mb-contact');
   });
 
-  it('is not a target for the navigation', () => {
-    const target = siteSchema.parse({
-      ...withForm(),
-      nav: {
-        ...site.nav,
-        links: [{ text: 'Contact', targetSectionId: form.id }],
-      },
-    });
+  it('is a target for the navigation only while the app hosts it', () => {
+    const linked = (enabled: boolean) =>
+      siteSchema.parse({
+        ...withForm(form, enabled),
+        nav: { ...site.nav, links: [{ text: 'Contact', targetSectionId: form.id }] },
+      });
 
-    expect(published(target)).not.toContain(`href="#${form.id}"`);
+    expect(published(linked(true))).toContain(`href="#${form.id}"`);
+    expect(published(linked(false))).not.toContain(`href="#${form.id}"`);
+  });
+
+  it('draws only the title when the items part is hidden', () => {
+    const drawn = sectionOf(
+      published(withForm(sectionSchema.parse({ ...form, hide: { itens: true } }))),
+    );
+
+    expect(drawn).toContain('Talk to us');
+    expect(drawn).not.toContain('mb-contact');
   });
 });
 

@@ -58,6 +58,8 @@ interface ActionLinkProps {
   mark?: Mark;
   still?: boolean;
   onPress?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
+  submit?: boolean;
+  disabled?: boolean;
 }
 
 function tagOf(still: boolean, pressable: boolean) {
@@ -75,15 +77,19 @@ export function ActionLink({
   mark,
   still = false,
   onPress,
+  submit = false,
+  disabled = false,
 }: Readonly<ActionLinkProps>) {
   const marks = useMarks(mark);
-  if (!text || (!target && !still && !onPress)) return null;
-  const Tag = tagOf(still, onPress !== undefined);
+  const pressable = onPress !== undefined || submit;
+  if (!text || (!target && !still && !pressable)) return null;
+  const Tag = tagOf(still, pressable);
+  const type = submit ? 'submit' : 'button';
   return (
     <Tag
       className="mb-button"
-      href={still || onPress ? undefined : `#${target ?? ''}`}
-      type={onPress ? 'button' : undefined}
+      href={still || pressable ? undefined : `#${target ?? ''}`}
+      {...(pressable ? { type, disabled } : {})}
       onClick={onPress}
       data-style={look}
       data-size={size}

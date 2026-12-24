@@ -1,3 +1,4 @@
+import { siteSchema } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite, type EditorView } from '../src/index.ts';
@@ -24,7 +25,10 @@ const BLOCK_TAB_STOPS =
 
 const BLOCK_BUTTONS = /<button type="button" class="(?:mb-button|mb-scratch-key)"[^>]*>/g;
 
-const shown = { ...site, sections: site.sections.filter((section) => section.type !== 'contact') };
+const shown = siteSchema.parse({
+  ...site,
+  apps: { contact_form: { enabled: true, config: { sectionId: 'contactsec01', notify: true } } },
+});
 
 const published = () => renderToStaticMarkup(renderSite(shown, 'pt-BR'));
 

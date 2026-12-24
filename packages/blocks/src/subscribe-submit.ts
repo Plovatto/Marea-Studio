@@ -8,8 +8,7 @@ import {
   type SubscribeStatus,
   type SubscriptionCycle,
 } from '@marea/schema';
-
-const REQUEST_TIMEOUT_MS = 45_000;
+import { postVisitor } from './visitor-post.ts';
 
 export const FIELDS = ['name', 'email', 'document'] as const;
 
@@ -39,21 +38,15 @@ export const invalidFields = (entry: Entry): Field[] =>
 
 export async function submitSubscription(frame: string, order: Order): Promise<Outcome> {
   const { planId, cycle, entry, token } = order;
-  try {
-    const response = await fetch(new URL(SUBSCRIBE_PATH, frame), {
-      method: 'POST',
-      headers: { 'content-type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify({ planId, cycle, ...entry, turnstile: token }),
-      credentials: 'omit',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    const answer = subscribeAnswerSchema.safeParse(await response.json().catch(() => null));
-    if (!answer.success) return { problem: 'error.unexpected' };
-    if ('error' in answer.data) return { problem: answer.data.error };
-    return response.ok ? { status: answer.data.status } : { problem: 'error.unexpected' };
-  } catch (error) {
-    const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
-    return { problem: timedOut ? 'timeout' : 'network' };
-  }
+  const posted = await postVisitor(frame, SUBSCRIBE_PATH, {
+    planId,
+    cycle,
+    ...entry,
+    turnstile: token,
+  });
+  if ('problem' in posted) return posted;
+  const answer = subscribeAnswerSchema.safeParse(posted.body);
+  if (!answer.success) return { problem: 'error.unexpected' };
+  if ('error' in answer.data) return { problem: answer.data.error };
+  return posted.ok ? { status: answer.data.status } : { problem: 'error.unexpected' };
 }

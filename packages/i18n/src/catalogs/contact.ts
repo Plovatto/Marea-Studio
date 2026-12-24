@@ -17,7 +17,7 @@ export const contact = defineCatalog({
       notifyHint:
         'No máximo um aviso por dia, com a quantidade de mensagens novas e um link para o painel.',
       notSent:
-        'Por enquanto o formulário só aparece desenhado no editor: ele não aparece na página publicada e não envia nada.',
+        'Os visitantes já podem enviar mensagens pela página publicada. A lista das mensagens no painel ainda não está disponível.',
     },
     en: {
       name: 'Contact form',
@@ -32,7 +32,7 @@ export const contact = defineCatalog({
       notifyHint:
         'At most one notice per day, with the number of new messages and a link to the panel.',
       notSent:
-        'For now the form is only drawn in the editor: it is not shown on the published page and sends nothing.',
+        'Visitors can already send messages from the published page. The message list in the panel is not available yet.',
     },
     es: {
       name: 'Formulario de contacto',
@@ -47,7 +47,7 @@ export const contact = defineCatalog({
       notifyHint:
         'Como máximo un aviso al día, con el número de mensajes nuevos y un enlace al panel.',
       notSent:
-        'Por ahora el formulario solo se dibuja en el editor: no aparece en la página publicada y no envía nada.',
+        'Los visitantes ya pueden enviar mensajes desde la página publicada. La lista de mensajes en el panel aún no está disponible.',
     },
     fr: {
       name: 'Formulaire de contact',
@@ -63,7 +63,7 @@ export const contact = defineCatalog({
       notifyHint:
         'Au plus un avis par jour, avec le nombre de nouveaux messages et un lien vers le panneau.',
       notSent:
-        "Pour l'instant, le formulaire n'est dessiné que dans l'éditeur : il n'apparaît pas sur la page publiée et n'envoie rien.",
+        'Les visiteurs peuvent déjà envoyer des messages depuis la page publiée. La liste des messages dans le panneau n’est pas encore disponible.',
     },
     de: {
       name: 'Kontaktformular',
@@ -78,7 +78,7 @@ export const contact = defineCatalog({
       notifyHint:
         'Höchstens eine Benachrichtigung pro Tag, mit der Zahl neuer Nachrichten und einem Link zum Panel.',
       notSent:
-        'Vorerst wird das Formular nur im Editor gezeichnet: Es erscheint nicht auf der veröffentlichten Seite und sendet nichts.',
+        'Besucher können über die veröffentlichte Seite bereits Nachrichten senden. Die Nachrichtenliste im Bereich ist noch nicht verfügbar.',
     },
     it: {
       name: 'Modulo di contatto',
@@ -93,7 +93,7 @@ export const contact = defineCatalog({
       notifyHint:
         'Al massimo un avviso al giorno, con il numero di nuovi messaggi e un link al pannello.',
       notSent:
-        "Per ora il modulo è disegnato solo nell'editor: non compare nella pagina pubblicata e non invia nulla.",
+        'I visitatori possono già inviare messaggi dalla pagina pubblicata. L’elenco dei messaggi nel pannello non è ancora disponibile.',
     },
     nl: {
       name: 'Contactformulier',
@@ -108,7 +108,7 @@ export const contact = defineCatalog({
       notifyHint:
         'Hooguit één melding per dag, met het aantal nieuwe berichten en een link naar het paneel.',
       notSent:
-        'Voorlopig wordt het formulier alleen in de editor getekend: het verschijnt niet op de gepubliceerde pagina en verstuurt niets.',
+        'Bezoekers kunnen al berichten sturen via de gepubliceerde pagina. De berichtenlijst in het paneel is nog niet beschikbaar.',
     },
     pl: {
       name: 'Formularz kontaktowy',
@@ -123,7 +123,7 @@ export const contact = defineCatalog({
       notifyHint:
         'Najwyżej jedno powiadomienie dziennie, z liczbą nowych wiadomości i linkiem do panelu.',
       notSent:
-        'Na razie formularz jest tylko narysowany w edytorze: nie pojawia się na opublikowanej stronie i niczego nie wysyła.',
+        'Odwiedzający mogą już wysyłać wiadomości z opublikowanej strony. Lista wiadomości w panelu nie jest jeszcze dostępna.',
     },
     tr: {
       name: 'İletişim formu',
@@ -137,7 +137,7 @@ export const contact = defineCatalog({
       notifyLabel: 'Mesaj geldiğinde bana e-posta gönder',
       notifyHint: 'Günde en fazla bir bildirim; yeni mesaj sayısını ve panele bir bağlantı içerir.',
       notSent:
-        'Şimdilik form yalnızca düzenleyicide çizilir: yayınlanan sayfada görünmez ve hiçbir şey göndermez.',
+        'Ziyaretçiler yayınlanan sayfadan şimdiden mesaj gönderebilir. Panelde mesaj listesi henüz kullanılamıyor.',
     },
     ja: {
       name: 'お問い合わせフォーム',
@@ -151,7 +151,7 @@ export const contact = defineCatalog({
       notifyLabel: 'メッセージが届いたらメールで知らせる',
       notifyHint: '通知は1日に最大1回で、新着メッセージの数とパネルへのリンクが入ります。',
       notSent:
-        '今のところフォームはエディタ上にだけ表示されます。公開ページには表示されず、何も送信しません。',
+        '訪問者は公開済みのページからすでにメッセージを送れます。パネルのメッセージ一覧はまだ利用できません。',
     },
     ko: {
       name: '문의 양식',
@@ -165,7 +165,7 @@ export const contact = defineCatalog({
       notifyLabel: '메시지가 오면 이메일로 알림',
       notifyHint: '하루 최대 한 번, 새 메시지 수와 패널 링크가 담깁니다.',
       notSent:
-        '지금은 양식이 편집기에서만 그려집니다. 게시된 페이지에는 보이지 않고 아무것도 보내지 않습니다.',
+        '방문자는 이미 게시된 페이지에서 메시지를 보낼 수 있습니다. 패널의 메시지 목록은 아직 사용할 수 없습니다.',
     },
     'zh-Hans': {
       name: '联系表单',
@@ -178,7 +178,7 @@ export const contact = defineCatalog({
       hintOpen: '打开“联系表单”应用',
       notifyLabel: '收到消息时通过邮件通知我',
       notifyHint: '每天最多一次通知，包含新消息数量和面板链接。',
-      notSent: '目前表单只在编辑器中显示：不会出现在已发布的页面上，也不会发送任何内容。',
+      notSent: '访客现在已可以在已发布的页面上发送消息。面板中的消息列表暂时还不可用。',
     },
   },
 });
