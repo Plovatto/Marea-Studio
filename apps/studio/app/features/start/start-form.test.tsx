@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Start, StartResult } from './start.ts';
-import { StartForm } from './index.ts';
+import { StartForm, StartScreen, startStyleUrl } from './index.ts';
 
 afterEach(cleanup);
 
@@ -240,7 +240,7 @@ describe('start form', () => {
 
     const link = screen.getByRole('link', { name: 'Editar à mão' });
     expect(link.getAttribute('href')).toBe('/editar/site-1');
-    expect(link.closest('.start-option')?.textContent).toContain('Para quem quer montar do zero');
+    expect(link.closest('.start-option')?.textContent).toContain('Abra o editor e monte à mão');
     expect(container.querySelector('[style]')).toBeNull();
   });
 
@@ -251,5 +251,46 @@ describe('start form', () => {
     expect(motion).toContain('animation: none');
     expect(css).toContain('@media (prefers-reduced-transparency: reduce)');
     expect(css).toContain('backdrop-filter: none');
+  });
+
+  it('draws the mockup screen: title, site name, skip link and the free address', () => {
+    render(
+      <StartScreen
+        locale="pt-BR"
+        data={{
+          id: 'site-1',
+          name: 'Padaria Sol',
+          slug: 'padaria-sol',
+          descriptionMin: 10,
+          descriptionMax: 1000,
+          needsConfirm: false,
+          aiUsage: { used: 1, quota: 30 },
+          aiKeyConnected: false,
+        }}
+        start={vi.fn<Start>()}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Descreva seu negócio.A página aparece.',
+    );
+    expect(screen.getByText('Padaria Sol')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Pular e abrir o editor' }).getAttribute('href')).toBe(
+      '/editar/site-1',
+    );
+    expect(screen.getByRole('contentinfo').textContent).toContain('padaria-sol.');
+    expect(screen.getByRole('link', { name: 'Editar à mão' })).toBeTruthy();
+    expect(typeof startStyleUrl).toBe('string');
+  });
+
+  it('keeps touch targets, the vertical resize and the light logo ring in the stylesheet', () => {
+    const css = readFileSync(resolve(process.cwd(), 'app/features/start/start.css'), 'utf8');
+
+    expect(css).toMatch(/\.start-skip \{[^}]*min-height: 44px/);
+    expect(css).toMatch(/\.start-confirm \{[^}]*min-height: 44px/);
+    expect(css).toContain('resize: vertical');
+    expect(css).toContain('.start-header circle[mask]');
+    expect(css).toContain('@media (max-width: 720px), (pointer: coarse)');
   });
 });
