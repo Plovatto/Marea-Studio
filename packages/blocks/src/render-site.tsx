@@ -1,10 +1,4 @@
-import {
-  couponConfigSchema,
-  isPublishedSection,
-  whatsappLink,
-  type Site,
-  type SwitcherView,
-} from '@marea/schema';
+import { couponConfigSchema, whatsappLink, type Site, type SwitcherView } from '@marea/schema';
 import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
@@ -247,18 +241,15 @@ function floating(site: Site, lang: Site['i18n']['main'], preview: boolean) {
   );
 }
 
-function asPublished(site: Site): Site {
-  const unpublished = site.sections.filter(
-    (section) => !section.hidden && !isPublishedSection(site, section),
-  );
-  if (unpublished.length === 0) return site;
-  return {
-    ...site,
-    sections: site.sections.map((section) =>
-      unpublished.includes(section) ? { ...section, hidden: true } : section,
-    ),
-  };
-}
+const withoutContactForms = (site: Site): Site =>
+  site.sections.some((section) => section.type === 'contact' && !section.hidden)
+    ? {
+        ...site,
+        sections: site.sections.map((section) =>
+          section.type === 'contact' ? { ...section, hidden: true } : section,
+        ),
+      }
+    : site;
 
 export function renderSite(
   source: Site,
@@ -267,7 +258,7 @@ export function renderSite(
   switcher?: SwitcherView,
   preview = editor !== undefined,
 ) {
-  const site = editor === undefined ? asPublished(source) : source;
+  const site = editor === undefined ? withoutContactForms(source) : source;
   const { theme } = site;
   const sections = site.sections.filter((section) => !section.hidden);
   const blockSite: BlockSite = { theme, sections: site.sections, apps: site.apps };
