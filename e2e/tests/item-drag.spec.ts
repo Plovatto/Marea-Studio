@@ -62,6 +62,9 @@ test('a dragged item stays inside its section, Escape cancels a drag and the bar
         for (const [dx, dy] of sweeps) {
           const middle = await centerOf(item);
           await drag(page, middle, { x: middle.x + dx, y: middle.y + dy });
+          await expect(undo(page), `${name} at ${String(width)} stored a place`).toBeEnabled({
+            timeout: 5000,
+          });
           await expectInside(item, `${name} at ${String(width)}`);
           expect(await sidewaysScroll(page), `${name} at ${String(width)}`).toBe(0);
           await undo(page).click();

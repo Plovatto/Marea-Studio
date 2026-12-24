@@ -58,6 +58,7 @@ interface Session {
   measured: Measured;
   origin: Origin;
   pointer: number;
+  reports: boolean;
   x: number;
   y: number;
   dragged: boolean;
@@ -346,6 +347,7 @@ export function useItemMove({
       measured: { ...measured, range: rangeFor(found, element, start) },
       origin: { left: outer.left, top: outer.top },
       pointer: event.pointerId,
+      reports: false,
       x: event.clientX,
       y: event.clientY,
       dragged: false,
@@ -431,7 +433,8 @@ export function useItemMove({
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const current = session.current;
       if (current?.pointer !== event.pointerId) return;
-      if (!current.touch && event.buttons === 0) {
+      if (event.buttons !== 0) current.reports = true;
+      if (current.reports && !current.touch && event.buttons === 0) {
         finish(current.dragged);
         return;
       }
