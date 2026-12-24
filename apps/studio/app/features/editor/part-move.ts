@@ -32,7 +32,8 @@ export function movablePart(section: Section, ref: PartRef): string | undefined 
 export const offsetOf = (section: Section, part: string): Offset =>
   (section.offsets as Partial<Record<string, Offset>>)[part] ?? ORIGIN;
 
-export const sameOffset = (a: Offset, b: Offset) => a.x === b.x && a.y === b.y;
+export const sameOffset = (a: Offset, b: Offset) =>
+  a.x === b.x && a.y === b.y && (a.layer ?? 0) === (b.layer ?? 0);
 
 const STORED: Span = { min: -LIMITS.offset, max: LIMITS.offset };
 
@@ -77,6 +78,7 @@ export const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value)) || 0;
 
 export const clampOffset = (offset: Offset, range: MoveRange): Offset => ({
+  ...offset,
   x: clamp(offset.x, range.min.x, range.max.x),
   y: clamp(offset.y, range.min.y, range.max.y),
 });
@@ -95,7 +97,7 @@ export function dragOffset(
   zoom: number,
   scale: number,
 ): Offset {
-  return { x: snap(start.x + dx / zoom / scale), y: snap(start.y + dy / zoom) };
+  return { ...start, x: snap(start.x + dx / zoom / scale), y: snap(start.y + dy / zoom) };
 }
 
 const DIRECTIONS: Partial<Record<string, Offset>> = {
@@ -109,5 +111,5 @@ export function keyOffset(current: Offset, key: string, far: boolean): Offset | 
   const direction = DIRECTIONS[key];
   if (!direction) return undefined;
   const step = far ? BIG_STEP : STEP;
-  return { x: current.x + direction.x * step, y: current.y + direction.y * step };
+  return { ...current, x: current.x + direction.x * step, y: current.y + direction.y * step };
 }

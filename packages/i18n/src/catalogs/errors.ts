@@ -91,6 +91,8 @@ export const errors = defineCatalog({
       'slug.taken': 'Este endereço já está em uso. Escolha outro.',
       'site.limit_reached': 'Você já tem {max} sites, o limite do seu plano.',
       'site.not_found': 'Este site não existe.',
+      'site.update_required':
+        'Este site usa um formato mais novo do que esta versão do editor consegue abrir. Recarregue a página em alguns minutos.',
       'draft.conflict': 'Este site foi salvo em outra aba. Recarregue para continuar.',
       'draft.too_large': 'O site ficou grande demais para salvar.',
       'publish.no_visible_section': 'Deixe pelo menos uma seção visível para publicar.',
@@ -191,6 +193,8 @@ export const errors = defineCatalog({
       'slug.taken': 'This address is already in use. Choose another one.',
       'site.limit_reached': 'You already have {max} sites, the limit of your plan.',
       'site.not_found': 'This site does not exist.',
+      'site.update_required':
+        'This site uses a newer format than this version of the editor can open. Reload the page in a few minutes.',
       'draft.conflict': 'This site was saved in another tab. Reload to continue.',
       'draft.too_large': 'The site is too large to save.',
       'publish.no_visible_section': 'Keep at least one section visible to publish.',
@@ -290,6 +294,8 @@ export const errors = defineCatalog({
       'slug.taken': 'Esta dirección ya está en uso. Elige otra.',
       'site.limit_reached': 'Ya tienes {max} sitios, el límite de tu plan.',
       'site.not_found': 'Este sitio no existe.',
+      'site.update_required':
+        'Este sitio usa un formato más nuevo del que esta versión del editor puede abrir. Recarga la página en unos minutos.',
       'draft.conflict': 'Este sitio se guardó en otra pestaña. Recarga para continuar.',
       'draft.too_large': 'El sitio es demasiado grande para guardarlo.',
       'publish.no_visible_section': 'Deja al menos una sección visible para publicar.',
@@ -398,6 +404,8 @@ export const errors = defineCatalog({
       'slug.taken': 'Cette adresse est déjà utilisée. Choisissez-en une autre.',
       'site.limit_reached': 'Vous avez déjà {max} sites, la limite de votre offre.',
       'site.not_found': "Ce site n'existe pas.",
+      'site.update_required':
+        'Ce site utilise un format plus récent que cette version de l’éditeur ne peut ouvrir. Rechargez la page dans quelques minutes.',
       'draft.conflict': 'Ce site a été enregistré dans un autre onglet. Rechargez pour continuer.',
       'draft.too_large': 'Le site est trop volumineux pour être enregistré.',
       'publish.no_visible_section': 'Gardez au moins une section visible pour publier.',
@@ -518,6 +526,8 @@ export const errors = defineCatalog({
       'slug.taken': 'Diese Adresse ist bereits vergeben. Wählen Sie eine andere.',
       'site.limit_reached': 'Sie haben bereits {max} Websites, das Limit Ihres Tarifs.',
       'site.not_found': 'Diese Website existiert nicht.',
+      'site.update_required':
+        'Diese Website nutzt ein neueres Format, als diese Version des Editors öffnen kann. Lade die Seite in ein paar Minuten neu.',
       'draft.conflict':
         'Diese Website wurde in einem anderen Tab gespeichert. Lade neu, um fortzufahren.',
       'draft.too_large': 'Die Website ist zu groß zum Speichern.',
@@ -630,6 +640,8 @@ export const errors = defineCatalog({
       'slug.taken': 'Questo indirizzo è già in uso. Scegline un altro.',
       'site.limit_reached': 'Hai già {max} siti, il limite del tuo piano.',
       'site.not_found': 'Questo sito non esiste.',
+      'site.update_required':
+        'Questo sito usa un formato più recente di quello che questa versione dell’editor può aprire. Ricarica la pagina tra qualche minuto.',
       'draft.conflict': "Questo sito è stato salvato in un'altra scheda. Ricarica per continuare.",
       'draft.too_large': 'Il sito è troppo grande per essere salvato.',
       'publish.no_visible_section': 'Lascia almeno una sezione visibile per pubblicare.',
@@ -745,6 +757,8 @@ export const errors = defineCatalog({
       'slug.taken': 'Dit adres is al in gebruik. Kies een ander.',
       'site.limit_reached': 'U hebt al {max} sites, de limiet van uw abonnement.',
       'site.not_found': 'Deze site bestaat niet.',
+      'site.update_required':
+        'Deze site gebruikt een nieuwer formaat dan deze versie van de editor kan openen. Laad de pagina over een paar minuten opnieuw.',
       'draft.conflict':
         'Deze site is in een ander tabblad opgeslagen. Laad opnieuw om door te gaan.',
       'draft.too_large': 'De site is te groot om op te slaan.',
@@ -849,6 +863,8 @@ export const errors = defineCatalog({
       'slug.taken': 'Ten adres jest już zajęty. Wybierz inny.',
       'site.limit_reached': 'Masz już {max} strony, to limit Twojego planu.',
       'site.not_found': 'Ta strona nie istnieje.',
+      'site.update_required':
+        'Ta strona używa nowszego formatu, niż ta wersja edytora potrafi otworzyć. Odśwież stronę za kilka minut.',
       'draft.conflict': 'Ta strona została zapisana w innej karcie. Odśwież, aby kontynuować.',
       'draft.too_large': 'Strona jest zbyt duża, aby ją zapisać.',
       'publish.no_visible_section': 'Aby opublikować, pozostaw widoczną co najmniej jedną sekcję.',
@@ -952,6 +968,8 @@ export const errors = defineCatalog({
       'slug.taken': 'Bu adres kullanımda. Başka bir adres seçin.',
       'site.limit_reached': 'Planınızın sınırı olan {max} siteye ulaştınız.',
       'site.not_found': 'Bu site mevcut değil.',
+      'site.update_required':
+        'Bu site, editörün bu sürümünün açabileceğinden daha yeni bir biçim kullanıyor. Sayfayı birkaç dakika sonra yeniden yükleyin.',
       'draft.conflict': 'Bu site başka bir sekmede kaydedildi. Devam etmek için yeniden yükleyin.',
       'draft.too_large': 'Site kaydedilemeyecek kadar büyük.',
       'publish.no_visible_section': 'Yayınlamak için en az bir bölümü görünür bırakın.',
@@ -1058,6 +1076,8 @@ export const errors = defineCatalog({
       'slug.taken': 'このアドレスは使われています。別のものを選んでください。',
       'site.limit_reached': 'プランの上限である{max}件のサイトがすでにあります。',
       'site.not_found': 'このサイトは存在しません。',
+      'site.update_required':
+        'このサイトは、このバージョンのエディターで開ける形式より新しい形式です。数分後にページを再読み込みしてください。',
       'draft.conflict': 'このサイトは別のタブで保存されました。再読み込みして続けてください。',
       'draft.too_large': 'サイトが大きすぎて保存できません。',
       'publish.no_visible_section': '公開するには、少なくとも1つのセクションを表示してください。',
@@ -1158,6 +1178,8 @@ export const errors = defineCatalog({
       'slug.taken': '이미 사용 중인 주소입니다. 다른 주소를 선택해 주세요.',
       'site.limit_reached': '이미 요금제 한도인 {max}개의 사이트가 있습니다.',
       'site.not_found': '존재하지 않는 사이트입니다.',
+      'site.update_required':
+        '이 사이트는 이 버전의 편집기가 열 수 있는 형식보다 새로운 형식입니다. 몇 분 후에 페이지를 새로고침해 주세요.',
       'draft.conflict': '이 사이트는 다른 탭에서 저장되었습니다. 새로고침 후 계속하세요.',
       'draft.too_large': '사이트가 너무 커서 저장할 수 없습니다.',
       'publish.no_visible_section': '게시하려면 섹션을 하나 이상 표시해 두세요.',
@@ -1243,6 +1265,8 @@ export const errors = defineCatalog({
       'slug.taken': '该地址已被使用，请换一个。',
       'site.limit_reached': '您已有 {max} 个网站，达到套餐上限。',
       'site.not_found': '该网站不存在。',
+      'site.update_required':
+        '该网站使用的格式比此版本编辑器能打开的更新。请几分钟后重新加载页面。',
       'draft.conflict': '该网站已在另一个标签页中保存。请重新加载后继续。',
       'draft.too_large': '网站过大，无法保存。',
       'publish.no_visible_section': '至少保留一个可见版块才能发布。',

@@ -414,8 +414,12 @@ describe('languages', () => {
 });
 
 describe('migrate', () => {
-  it.each([0, 2, '1', null])('rejects schema version %s', (version) => {
+  it.each([0, 1.5, '2', null])('rejects schema version %s', (version) => {
     expect(errorCode(siteWith(['schemaVersion', version]))).toBe('UNSUPPORTED_VERSION');
+  });
+
+  it.each([3, 99])('tells a newer schema version %s apart from a broken one', (version) => {
+    expect(errorCode(siteWith(['schemaVersion', version]))).toBe('NEWER_VERSION');
   });
 
   it.each([null, 'site', 1, []])('rejects the document %s', (input) => {

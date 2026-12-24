@@ -296,3 +296,55 @@ describe('moved parts', () => {
     expect(setOffset(site, 'nope', 'titulo', { x: 4, y: 4 })).toBe(site);
   });
 });
+
+describe('layers and item positions kept by edits', () => {
+  const withOffsets = (
+    value: Site,
+    id: string,
+    offsets: Record<string, { x: number; y: number; layer?: number }>,
+  ): Site => ({
+    ...value,
+    sections: value.sections.map((entry) => (entry.id === id ? { ...entry, offsets } : entry)),
+  });
+  const stored = (value: Site, id: string) =>
+    value.sections.find((entry) => entry.id === id)?.offsets as Record<string, object | undefined>;
+  const card = section(site, 'benefits').items[0]?.id ?? '';
+
+  it('keeps the layer of a part when it moves', () => {
+    const layered = withOffsets(site, hero, { titulo: { x: 4, y: 4, layer: 3 } });
+    expect(stored(setOffset(layered, hero, 'titulo', { x: 9, y: 0 }), hero)).toEqual({
+      titulo: { x: 9, y: 0, layer: 3 },
+    });
+  });
+
+  it('keeps a part that only has a layer when its position goes back to zero', () => {
+    const layered = withOffsets(site, hero, { titulo: { x: 4, y: 4, layer: 3 } });
+    expect(stored(setOffset(layered, hero, 'titulo', { x: 0, y: 0 }), hero)).toEqual({
+      titulo: { x: 0, y: 0, layer: 3 },
+    });
+  });
+
+  it('takes a new layer and drops the entry when position and layer are both zero', () => {
+    const layered = setOffset(site, hero, 'titulo', { x: 0, y: 0, layer: -2 });
+    expect(stored(layered, hero)).toEqual({ titulo: { x: 0, y: 0, layer: -2 } });
+    expect(stored(setOffset(layered, hero, 'titulo', { x: 0, y: 0, layer: 0 }), hero)).toEqual({});
+  });
+
+  it('writes the same keys in the same order after moving a part away and back', () => {
+    const both = setOffset(setOffset(site, hero, 'titulo', { x: 1, y: 1 }), hero, 'selo', {
+      x: 2,
+      y: 2,
+    });
+    const away = setOffset(both, hero, 'titulo', { x: 0, y: 0 });
+    const back = setOffset(away, hero, 'titulo', { x: 1, y: 1 });
+    expect(Object.keys(stored(both, hero))).toEqual(['selo', 'titulo']);
+    expect(JSON.stringify(back)).toBe(JSON.stringify(both));
+  });
+
+  it('drops the position of an item with the item, so the removal is not refused', () => {
+    const placed = withOffsets(site, benefits, { [card]: { x: 5, y: 5 }, titulo: { x: 1, y: 1 } });
+    const removed = removeItem(placed, benefits, card);
+    expect(section(removed, 'benefits').items.some((item) => item.id === card)).toBe(false);
+    expect(stored(removed, benefits)).toEqual({ titulo: { x: 1, y: 1 } });
+  });
+});

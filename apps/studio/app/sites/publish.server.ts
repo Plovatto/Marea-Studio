@@ -18,8 +18,8 @@ import {
   publishedKey,
   publishedLanguageKey,
   publishedLanguageKeys,
+  publishedSite,
   type Site,
-  withoutDeadAppSections,
 } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
@@ -50,6 +50,13 @@ const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<stri
 const versionKey = (siteId: string, version: number) =>
   `sites/${siteId}/v${String(version)}/site.json`;
 
+const hashOf = (site: unknown) => sha256Hex(JSON.stringify(site));
+
+async function isLiveContent(contentHash: string, site: Site) {
+  if (contentHash === (await hashOf(site))) return true;
+  return contentHash === (await hashOf({ ...site, schemaVersion: 1 }));
+}
+
 export async function publicationOf(
   context: Context,
   siteId: string,
@@ -57,7 +64,7 @@ export async function publicationOf(
 ): Promise<Publication> {
   const live = await findLiveVersion(context, siteId);
   if (!live) return 'never';
-  return live.contentHash === (await sha256Hex(JSON.stringify(site))) ? 'published' : 'changed';
+  return (await isLiveContent(live.contentHash, site)) ? 'published' : 'changed';
 }
 
 async function removeOldVersion(siteId: string, version: number) {
@@ -132,10 +139,10 @@ async function publish(context: Context, siteId: string, rev: number) {
   }
   const step = await translateForPublish(context, siteId, draft);
   if (step.conflict) return refuse(409, 'draft.conflict');
-  const json = JSON.stringify(withoutDeadAppSections(step.published));
-  const hash = await sha256Hex(JSON.stringify(step.site));
+  const json = JSON.stringify(publishedSite(step.published));
+  const hash = await hashOf(step.site);
   const live = await findLiveVersion(context, siteId);
-  if (live?.contentHash === hash) {
+  if (live && (await isLiveContent(live.contentHash, step.site))) {
     if (await needsRestore(siteId, step)) {
       await storePages(siteId, step);
       await appEnv().BUCKET.put(publishedKey(siteId), json, storeOptions(step));

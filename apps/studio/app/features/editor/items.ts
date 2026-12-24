@@ -5,6 +5,7 @@ import {
   sectionSchema,
   type Offset,
   type Site,
+  withoutOffsets,
 } from '@marea/schema';
 import { createSection, newContactField, type Section } from '../../lib/sections.ts';
 import { replaceSection } from './ops.ts';
@@ -56,9 +57,14 @@ export const setOffset = (site: Site, id: string, part: string, offset: Offset) 
     const kept = Object.entries(current).filter(([key]) => key !== part);
     const x = offset.x || 0;
     const y = offset.y || 0;
+    const layer = offset.layer ?? current[part]?.layer ?? 0;
+    const placed: Offset = layer === 0 ? { x, y } : { x, y, layer };
     const entries: [string, Offset | undefined][] =
-      x === 0 && y === 0 ? kept : [...kept, [part, { x, y }]];
-    return { ...section, offsets: Object.fromEntries(entries) };
+      x === 0 && y === 0 && layer === 0 ? kept : [...kept, [part, placed]];
+    return {
+      ...section,
+      offsets: Object.fromEntries(entries.toSorted(([a], [b]) => Number(a > b) - Number(a < b))),
+    };
   });
 
 const editItems = (site: Site, id: string, update: (items: readonly Item[]) => readonly object[]) =>
@@ -100,7 +106,12 @@ export const addItem = (site: Site, id: string, itemId: string) =>
   });
 
 export const removeItem = (site: Site, id: string, itemId: string) =>
-  editItems(site, id, (items) => items.filter((item) => item.id !== itemId));
+  editSection(site, id, (section) =>
+    withoutOffsets(
+      { ...section, items: section.items.filter((item) => item.id !== itemId) },
+      (key) => key === itemId,
+    ),
+  );
 
 export const moveItem = (site: Site, id: string, itemId: string, to: number) =>
   editItems(site, id, (items) => {

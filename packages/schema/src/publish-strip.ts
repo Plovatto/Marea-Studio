@@ -1,4 +1,6 @@
 import { isAppOnlyApp, isDeadAppSection } from './apps.ts';
+import { withoutOrphanOffsets } from './offsets.ts';
+import { SECTION_PARTS } from './section.ts';
 import type { Site } from './site.ts';
 
 interface Targeted {
@@ -51,3 +53,13 @@ export function withoutDeadAppSections(site: Site): Site {
       }),
   };
 }
+
+export const publishedSite = (site: Site): Site => {
+  const live = withoutDeadAppSections(site);
+  return {
+    ...live,
+    sections: live.sections.map((section) =>
+      withoutOrphanOffsets(section, SECTION_PARTS[section.type] ?? []),
+    ),
+  };
+};

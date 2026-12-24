@@ -3,6 +3,8 @@ import type { Variables } from './theme.ts';
 
 const OFFSET_WIDTH = 1200;
 const MOVED = 'data-moved';
+const LAYERED = 'data-layer';
+const LAYER = '--mb-layer';
 const X = '--mb-dx';
 const Y = '--mb-dy';
 
@@ -41,16 +43,30 @@ export function sideRoom(part: number, centered: boolean, edited: number): Span 
   return { min, max };
 }
 
+export const offsetAt = (offsets: Readonly<Record<string, Offset>>, key: string) =>
+  Object.hasOwn(offsets, key) ? offsets[key] : undefined;
+
+const layerOf = (offset: Offset) => offset.layer ?? 0;
+
 const isMoved = (offset: Offset | undefined): offset is Offset =>
-  offset !== undefined && (offset.x !== 0 || offset.y !== 0);
+  offset !== undefined && (offset.x !== 0 || offset.y !== 0 || layerOf(offset) !== 0);
 
 export function moved(offset: Offset | undefined) {
   if (!isMoved(offset)) return undefined;
   const style: Variables = { [X]: String(offset.x), [Y]: String(offset.y) };
-  return { [MOVED]: '', style };
+  if (layerOf(offset) === 0) return { [MOVED]: '', style };
+  return { [MOVED]: '', [LAYERED]: '', style: { ...style, [LAYER]: String(layerOf(offset)) } };
 }
 
-export function paintOffset(element: HTMLElement, offset: Offset) {
+interface Paintable {
+  setAttribute: HTMLElement['setAttribute'];
+  removeAttribute: HTMLElement['removeAttribute'];
+  style: Pick<CSSStyleDeclaration, 'setProperty' | 'removeProperty'>;
+}
+
+export function paintOffset(element: Paintable, offset: Offset) {
+  element.removeAttribute(LAYERED);
+  element.style.removeProperty(LAYER);
   if (!isMoved(offset)) {
     element.removeAttribute(MOVED);
     element.style.removeProperty(X);
@@ -60,4 +76,7 @@ export function paintOffset(element: HTMLElement, offset: Offset) {
   element.setAttribute(MOVED, '');
   element.style.setProperty(X, String(offset.x));
   element.style.setProperty(Y, String(offset.y));
+  if (layerOf(offset) === 0) return;
+  element.setAttribute(LAYERED, '');
+  element.style.setProperty(LAYER, String(layerOf(offset)));
 }

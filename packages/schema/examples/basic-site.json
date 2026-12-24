@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "meta": { "title": "Ateliê Maré", "description": "Cerâmica feita à mão." },
   "theme": {
     "pageBg": "#FFFFFF",

@@ -8,7 +8,7 @@ import {
   type Site,
   type SwitcherView,
 } from '@marea/schema';
-import { migrate } from '@marea/schema/migrations';
+import { isKnownVersion, isNewer, migrate, SiteError } from '@marea/schema/migrations';
 import stylesUrl from '../../client/site.css?url';
 import mareUrl from '../../client/mare.ts?worker&url';
 import clientUrl from '../../client/site.tsx?worker&url';
@@ -125,11 +125,12 @@ export function translatedPage(
   frame?: string,
 ) {
   const value = JSON.parse(json) as Partial<Site> | null;
-  if (value?.schemaVersion !== 1) throw new Error('invalid language page');
+  if (isNewer(value?.schemaVersion)) throw new SiteError('NEWER_VERSION');
+  if (!isKnownVersion(value?.schemaVersion)) throw new Error('invalid language page');
   return page(value as Site, address, languages, frame);
 }
 
-export function messagePage(locale: Locale, kind: 'notFound' | 'error') {
+export function messagePage(locale: Locale, kind: 'notFound' | 'error' | 'unavailable') {
   const title = t(locale, `${kind}.title`);
   const body = escapeHtml(t(locale, `${kind}.body`));
   return htmlDocument({

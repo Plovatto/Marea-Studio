@@ -91,6 +91,38 @@ describe('draft saving', () => {
     expect(await storedRev()).toBe(1);
   });
 
+  it('saves a version 1 body as version 2 and bumps the rev', async () => {
+    const { cookie, id } = await owner();
+
+    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 1 }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ rev: 2 });
+    const stored = await DB.prepare('select json from site_drafts').first<{ json: string }>();
+    expect(JSON.parse(stored?.json ?? '{}')).toEqual(changed);
+  });
+
+  it('still refuses a stale rev on a version 1 body', async () => {
+    const { cookie, id } = await owner();
+    await save(id, cookie, payload(changed));
+
+    const response = await save(id, cookie, payload({ ...site, schemaVersion: 1 }));
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toBe('draft.conflict');
+    expect(await storedRev()).toBe(2);
+  });
+
+  it('refuses a body written by a newer version and keeps the draft', async () => {
+    const { cookie, id } = await owner();
+
+    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 3 }));
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toBe('site.update_required');
+    expect(await storedRev()).toBe(1);
+  });
+
   it('refuses a body over the limit', async () => {
     const { cookie, id } = await owner();
 
@@ -125,5 +157,29 @@ describe('draft saving', () => {
 
     expect((await get(`/editar/${id}`, cookie)).status).toBe(200);
     expect(await (await get('/', cookie)).text()).toContain(`/editar/${id}`);
+  });
+
+  const store = (id: string, value: unknown) =>
+    DB.prepare('update site_drafts set json = ? where site_id = ?')
+      .bind(JSON.stringify(value), id)
+      .run();
+
+  it('opens a draft stored as schema version 1', async () => {
+    const { cookie, id } = await owner();
+    await store(id, { ...site, schemaVersion: 1 });
+
+    expect((await get(`/editar/${id}`, cookie, 'en')).status).toBe(200);
+  });
+
+  it('tells the owner to update, in the page language, when the draft is newer than this editor', async () => {
+    const { cookie, id } = await owner();
+    await store(id, { ...site, schemaVersion: 3 });
+
+    const response = await get(`/editar/${id}`, cookie, 'en');
+
+    expect(response.status).toBe(409);
+    expect(await response.text()).toContain(
+      'This site uses a newer format than this version of the editor can open.',
+    );
   });
 });

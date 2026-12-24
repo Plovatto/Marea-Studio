@@ -10,6 +10,7 @@ import {
   moveRange,
   offsetOf,
   ORIGIN,
+  sameOffset,
 } from './part-move.ts';
 
 const site = defaultSite('Loja', 'pt-BR');
@@ -143,5 +144,22 @@ describe('keyboard steps', () => {
   it('ignores every other key', () => {
     expect(keyOffset(ORIGIN, 'Enter', false)).toBeUndefined();
     expect(keyOffset(ORIGIN, 'a', true)).toBeUndefined();
+  });
+});
+
+describe('layers while moving', () => {
+  const range = { min: { x: -100, y: -100 }, max: { x: 100, y: 100 } };
+  const layered = { x: 4, y: 4, layer: 3 };
+
+  it('keeps the layer through clamping, dragging and keyboard steps', () => {
+    expect(clampOffset({ x: 500, y: 0, layer: -2 }, range)).toEqual({ x: 100, y: 0, layer: -2 });
+    expect(dragOffset(layered, 8, 0, 1, 1).layer).toBe(3);
+    expect(keyOffset(layered, 'ArrowRight', false)?.layer).toBe(3);
+  });
+
+  it('counts a different layer as a different place', () => {
+    expect(sameOffset(layered, { ...layered })).toBe(true);
+    expect(sameOffset(layered, { x: 4, y: 4 })).toBe(false);
+    expect(sameOffset({ x: 4, y: 4, layer: 0 }, { x: 4, y: 4 })).toBe(true);
   });
 });
