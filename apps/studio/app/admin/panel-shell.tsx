@@ -2,10 +2,12 @@ import type { PanelModuleId } from '@marea/apps-kit';
 import { ERROR_CODES, translateError } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router';
 import { useLocale } from '../components/use-locale.ts';
 import { useUiTheme, useUiThemeChoice } from '../components/use-ui-theme.ts';
+import { AssistantPanel, AssistantToggle } from './assistant-panel.tsx';
+import { useAssistantState } from './assistant-store.ts';
 import { t } from './panel-ui.tsx';
 
 type IconId = 'home' | 'subscribers' | 'charges' | 'settings' | 'messages' | 'mailing';
@@ -110,6 +112,23 @@ function ThemeButton() {
   );
 }
 
+const DRAWER_QUERY = '(max-width: 1023px)';
+
+const watchDrawer = (notify: () => void) => {
+  const query = window.matchMedia(DRAWER_QUERY);
+  query.addEventListener('change', notify);
+  return () => {
+    query.removeEventListener('change', notify);
+  };
+};
+
+const useDrawerLayout = () =>
+  useSyncExternalStore(
+    watchDrawer,
+    () => window.matchMedia(DRAWER_QUERY).matches,
+    () => false,
+  );
+
 function Outcome() {
   const locale = useLocale();
   const [params] = useSearchParams();
@@ -146,11 +165,21 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
   const tabs: readonly Tab[] = [HOME_TAB, ...modules.flatMap((id) => [...MODULE_TABS[id]])];
   const current = tabs.find((tab) => tab.path !== '' && pathname.startsWith(`${base}${tab.path}`));
   const title = t(locale, (current ?? HOME_TAB).label);
+  const { open } = useAssistantState(siteId);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  const covered = useDrawerLayout() && open && modules.length > 0;
+
+  useEffect(() => {
+    if (wasOpen.current && !open) toggle.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   return (
     <div data-panel-shell="" className="min-h-dvh bg-canvas text-ink lg:flex">
       <nav
         aria-label={t(locale, 'adminTitle')}
+        inert={covered}
         className="fixed inset-x-0 bottom-0 z-20 flex gap-0.5 overflow-x-auto border-t border-line bg-surface p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] [scrollbar-width:thin] lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:justify-start lg:overflow-x-visible lg:overflow-y-auto lg:border-t-0 lg:border-r lg:p-3"
       >
         <div className="hidden px-2 pt-1 pb-4 lg:block">
@@ -170,7 +199,7 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
           </NavLink>
         ))}
       </nav>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div inert={covered} className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur sm:px-7">
           <div className="min-w-0 flex-1">
             <div className="pb-1 lg:hidden">
@@ -181,6 +210,7 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
             </p>
             <h1 className="text-xl font-bold wrap-anywhere">{title}</h1>
           </div>
+          {modules.length > 0 ? <AssistantToggle siteId={siteId} toggleRef={toggle} /> : null}
           <ThemeButton />
         </header>
         <main className="grid min-w-0 content-start gap-4 p-4 pb-28 sm:p-7 sm:pb-28 lg:pb-7">
@@ -191,6 +221,7 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
           </Link>
         </main>
       </div>
+      {open && modules.length > 0 ? <AssistantPanel siteId={siteId} modules={modules} /> : null}
     </div>
   );
 }

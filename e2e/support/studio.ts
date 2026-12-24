@@ -28,3 +28,25 @@ export async function createSite(page: Page, name: string, slug: string) {
   await page.getByLabel(ui('siteAddress')).fill(slug);
   await page.getByRole('button', { name: ui('createSite'), exact: true }).click();
 }
+
+export const sideways = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+export async function openClientPanel(page: Page, run: string) {
+  await signIn(page, `e2e-panel-${run}@example.com`);
+  await createSite(page, 'Panel layout', `e2e-panel-${run}`);
+  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await expect(page.getByTestId('frame')).toBeVisible();
+  const siteId = new URL(page.url()).pathname.split('/').pop() ?? '';
+  await page.goto(`${STUDIO}/admin/${siteId}`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  return siteId;
+}
+
+export async function setLanguage(page: Page, locale: string) {
+  const saved = await page.request.post(`${STUDIO}/idioma`, {
+    form: { locale },
+    headers: { origin: STUDIO },
+  });
+  expect(saved.ok()).toBe(true);
+}

@@ -51,6 +51,9 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
   'ai.description_unclear': 422,
   'ai.request_unsupported': 422,
   'ai.tool_unknown': 422,
+  'assistant.notice_required': 403,
+  'assistant.daily_limit': 429,
+  'assistant.not_understood': 422,
 };
 
 const NOT_STARTED: Record<Exclude<PageRunStart['kind'], 'started' | 'repeat'>, ErrorCode> = {
@@ -73,13 +76,13 @@ export interface AiRun {
   fail(error: ErrorCode): Promise<Response>;
 }
 
-export interface AiTask {
+export interface AiTask<Held = OwnedDraft> {
   action: CreditAction;
   requestId: string;
   siteId: string;
   done(run: PageRun): Response | Promise<Response>;
-  refusal(draft: OwnedDraft): ErrorCode | undefined;
-  execute(run: AiRun, draft: OwnedDraft, key: GeminiKey): Promise<Response>;
+  refusal(held: Held): ErrorCode | undefined | Promise<ErrorCode | undefined>;
+  execute(run: AiRun, held: Held, key: GeminiKey): Promise<Response>;
 }
 
 export interface GeminiKey {
@@ -95,7 +98,7 @@ export const modelAccess = (key: GeminiKey) => ({
 const answer = (error: ErrorCode, refunded = false) =>
   refuse(STATUS[error] ?? 500, error, refunded ? { refunded: 1 } : undefined);
 
-function outcome(task: AiTask, earlier: PageRun) {
+function outcome(task: AiTask<never>, earlier: PageRun) {
   if (earlier.status === 'created') return task.done(earlier);
   if (earlier.status === 'failed') {
     const error = errorCodeSchema.catch('error.unexpected').parse(earlier.error);
@@ -104,7 +107,7 @@ function outcome(task: AiTask, earlier: PageRun) {
   return answer('ai.busy');
 }
 
-function aiRun(context: Context, task: AiTask): AiRun {
+function aiRun(context: Context, task: AiTask<never>): AiRun {
   const { requestId } = task;
   const replay = async () => {
     const earlier = await readPageRun(context, requestId);
@@ -126,7 +129,7 @@ const onOwnKey = (run: AiRun): AiRun => ({
   fail: (error) => run.fail(error === 'ai.exhausted' ? 'ai.own_key_exhausted' : error),
 });
 
-function repeat(run: AiRun, task: AiTask, earlier: PageRun, liveSince: number) {
+function repeat(run: AiRun, task: AiTask<never>, earlier: PageRun, liveSince: number) {
   if (earlier.siteId !== task.siteId || earlier.action !== task.action) {
     return answer('ai.request_conflict');
   }
@@ -147,7 +150,13 @@ async function readOwned(context: Context, siteId: string): Promise<OwnedDraft |
   }
 }
 
-export async function runAiTask(userId: string, task: AiTask): Promise<Response> {
+export const runAiTask = (userId: string, task: AiTask) => runAiTaskOn(userId, task, readOwned);
+
+export async function runAiTaskOn<Held>(
+  userId: string,
+  task: AiTask<Held>,
+  read: (context: Context, siteId: string) => Promise<Held | undefined>,
+): Promise<Response> {
   const context = contextFor(userId);
   const run = aiRun(context, task);
   const { requestId, siteId, action } = task;
@@ -155,9 +164,9 @@ export async function runAiTask(userId: string, task: AiTask): Promise<Response>
   const liveSince = now - PAGE_RUN_LEASE_MS;
   const earlier = await readPageRun(context, requestId);
   if (earlier) return repeat(run, task, earlier, liveSince);
-  const draft = await readOwned(context, siteId);
-  if (!draft) return answer('site.not_found');
-  const refused = task.refusal(draft);
+  const held = await read(context, siteId);
+  if (!held) return answer('site.not_found');
+  const refused = await task.refusal(held);
   if (refused) return answer(refused);
   const key = await resolveGeminiKey(userId);
   if (!key) return answer('ai.unavailable');
@@ -176,5 +185,5 @@ export async function runAiTask(userId: string, task: AiTask): Promise<Response>
   });
   if (start.kind === 'repeat') return repeat(run, task, start.run, liveSince);
   if (start.kind !== 'started') return answer(NOT_STARTED[start.kind]);
-  return task.execute(own ? onOwnKey(run) : run, draft, { apiKey: key.apiKey, own });
+  return task.execute(own ? onOwnKey(run) : run, held, { apiKey: key.apiKey, own });
 }

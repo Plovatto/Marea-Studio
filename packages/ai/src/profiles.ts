@@ -8,7 +8,8 @@ export interface GenerationProfile {
   seed?: number;
 }
 
-export type ModelTask = 'create_page' | 'assist' | 'own_style' | 'translate' | 'key_check';
+export type ModelTask =
+  'create_page' | 'assist' | 'own_style' | 'translate' | 'key_check' | 'panel_intent';
 
 export const GENERATION_PROFILES: Record<ModelTask, GenerationProfile> = {
   create_page: { chain: 'heavy', thinking: 'MEDIUM', maxOutputTokens: 16_384, toolMode: 'AUTO' },
@@ -16,4 +17,5 @@ export const GENERATION_PROFILES: Record<ModelTask, GenerationProfile> = {
   own_style: { chain: 'light', thinking: 'LOW', maxOutputTokens: 4096, toolMode: 'ANY' },
   translate: { chain: 'translate', thinking: 'MINIMAL', maxOutputTokens: 16_384, seed: 1 },
   key_check: { chain: 'light', thinking: 'MINIMAL', maxOutputTokens: 1024 },
+  panel_intent: { chain: 'light', thinking: 'MINIMAL', maxOutputTokens: 512, toolMode: 'ANY' },
 };

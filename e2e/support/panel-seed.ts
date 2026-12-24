@@ -4,6 +4,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Page } from '@playwright/test';
+import { openClientPanel, setLanguage } from './studio.ts';
 
 const STUDIO_DIR = fileURLToPath(new URL('../../apps/studio/', import.meta.url));
 const STATE = '../../.wrangler/state';
@@ -83,7 +85,7 @@ const wrangler = (args: readonly string[]) =>
     stdio: 'pipe',
   });
 
-export function seedPanel(siteId: string) {
+function seedPanel(siteId: string) {
   const dir = mkdtempSync(join(tmpdir(), 'marea-panel-'));
   const sql = join(dir, 'rows.sql');
   const json = join(dir, 'published.json');
@@ -100,4 +102,11 @@ export function seedPanel(siteId: string) {
     '--content-type',
     'application/json',
   ]);
+}
+
+export async function openSeededPanel(page: Page, lang: string) {
+  const siteId = await openClientPanel(page, `${lang}${Date.now().toString(36)}`);
+  seedPanel(siteId);
+  await setLanguage(page, lang);
+  return siteId;
 }

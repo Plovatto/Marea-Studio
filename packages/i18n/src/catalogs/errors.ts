@@ -103,6 +103,11 @@ export const errors = defineCatalog({
       'publish.daily_limit': 'Você já publicou {max} vezes hoje. Tente de novo amanhã.',
       'address.daily_limit':
         'Hoje não dá mais para criar ou trocar endereços. Tente de novo amanhã.',
+      'assistant.notice_required': 'Leia e aceite o aviso antes de usar o assistente.',
+      'assistant.daily_limit':
+        'Sua equipe chegou ao limite do assistente por hoje. Tente de novo amanhã.',
+      'assistant.not_understood':
+        'Não consegui entender. Tente perguntar sobre assinantes, cobranças, mensagens ou a lista de contatos.',
     },
     en: {
       'email.invalid': 'Enter a valid e-mail.',
@@ -205,6 +210,11 @@ export const errors = defineCatalog({
       'publish.daily_limit': 'You already published {max} times today. Try again tomorrow.',
       'address.daily_limit':
         'No more addresses can be created or changed today. Try again tomorrow.',
+      'assistant.notice_required': 'Read and accept the notice before using the assistant.',
+      'assistant.daily_limit':
+        'Your team reached the assistant limit for today. Try again tomorrow.',
+      'assistant.not_understood':
+        'I could not understand that. Try asking about subscribers, charges, messages or the mailing list.',
     },
     es: {
       'email.invalid': 'Escribe un correo válido.',
@@ -306,6 +316,11 @@ export const errors = defineCatalog({
       'unpublish.daily_limit': 'Ya despublicaste {max} veces hoy. Inténtalo mañana.',
       'publish.daily_limit': 'Ya publicaste {max} veces hoy. Inténtalo mañana.',
       'address.daily_limit': 'Hoy ya no se pueden crear ni cambiar direcciones. Inténtalo mañana.',
+      'assistant.notice_required': 'Lee y acepta el aviso antes de usar el asistente.',
+      'assistant.daily_limit':
+        'Tu equipo alcanzó el límite del asistente por hoy. Inténtalo de nuevo mañana.',
+      'assistant.not_understood':
+        'No pude entenderlo. Prueba a preguntar por suscriptores, cobros, mensajes o la lista de contactos.',
     },
     fr: {
       'email.invalid': 'Saisissez un e-mail valide.',
@@ -417,6 +432,11 @@ export const errors = defineCatalog({
       'publish.daily_limit': "Vous avez déjà publié {max} fois aujourd'hui. Réessayez demain.",
       'address.daily_limit':
         "Impossible de créer ou de modifier des adresses aujourd'hui. Réessayez demain.",
+      'assistant.notice_required': "Lisez et acceptez l'avis avant d'utiliser l'assistant.",
+      'assistant.daily_limit':
+        "Votre équipe a atteint la limite de l'assistant pour aujourd'hui. Réessayez demain.",
+      'assistant.not_understood':
+        "Je n'ai pas compris. Essayez de poser une question sur les abonnés, les paiements, les messages ou la liste de contacts.",
     },
     de: {
       'email.invalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
@@ -544,6 +564,12 @@ export const errors = defineCatalog({
         'Du hast heute schon {max}-mal veröffentlicht. Versuche es morgen erneut.',
       'address.daily_limit':
         'Heute können keine Adressen mehr erstellt oder geändert werden. Versuche es morgen erneut.',
+      'assistant.notice_required':
+        'Lesen und akzeptieren Sie den Hinweis, bevor Sie den Assistenten nutzen.',
+      'assistant.daily_limit':
+        'Ihr Team hat das Limit des Assistenten für heute erreicht. Versuchen Sie es morgen erneut.',
+      'assistant.not_understood':
+        'Das habe ich nicht verstanden. Fragen Sie nach Abonnenten, Zahlungen, Nachrichten oder der Kontaktliste.',
     },
     it: {
       'email.invalid': 'Inserisci una e-mail valida.',
@@ -653,6 +679,11 @@ export const errors = defineCatalog({
       'publish.daily_limit': 'Hai già pubblicato {max} volte oggi. Riprova domani.',
       'address.daily_limit':
         'Per oggi non si possono più creare o cambiare indirizzi. Riprova domani.',
+      'assistant.notice_required': "Leggi e accetta l'avviso prima di usare l'assistente.",
+      'assistant.daily_limit':
+        "Il tuo team ha raggiunto il limite dell'assistente per oggi. Riprova domani.",
+      'assistant.not_understood':
+        'Non ho capito. Prova a chiedere di abbonati, addebiti, messaggi o elenco contatti.',
     },
     nl: {
       'email.invalid': 'Vul een geldig e-mailadres in.',
@@ -773,6 +804,11 @@ export const errors = defineCatalog({
         'Je hebt vandaag al {max} keer gepubliceerd. Probeer het morgen opnieuw.',
       'address.daily_limit':
         'Vandaag kunnen er geen adressen meer worden gemaakt of gewijzigd. Probeer het morgen opnieuw.',
+      'assistant.notice_required': 'Lees en accepteer de melding voordat je de assistent gebruikt.',
+      'assistant.daily_limit':
+        'Je team heeft de limiet van de assistent voor vandaag bereikt. Probeer het morgen opnieuw.',
+      'assistant.not_understood':
+        'Ik begreep dat niet. Vraag naar abonnees, betalingen, berichten of de contactlijst.',
     },
     pl: {
       'email.invalid': 'Podaj poprawny adres e-mail.',
@@ -876,6 +912,11 @@ export const errors = defineCatalog({
       'publish.daily_limit': 'Dzisiaj publikowano już {max} razy. Spróbuj ponownie jutro.',
       'address.daily_limit':
         'Dzisiaj nie można już tworzyć ani zmieniać adresów. Spróbuj ponownie jutro.',
+      'assistant.notice_required': 'Przeczytaj i zaakceptuj informację przed użyciem asystenta.',
+      'assistant.daily_limit':
+        'Twój zespół osiągnął dzisiejszy limit asystenta. Spróbuj ponownie jutro.',
+      'assistant.not_understood':
+        'Nie zrozumiałem. Zapytaj o subskrybentów, płatności, wiadomości lub listę kontaktów.',
     },
     tr: {
       'email.invalid': 'Geçerli bir e-posta girin.',
@@ -980,6 +1021,10 @@ export const errors = defineCatalog({
       'publish.daily_limit': 'Bugün zaten {max} kez yayınladınız. Yarın tekrar deneyin.',
       'address.daily_limit':
         'Bugün artık adres oluşturulamıyor veya değiştirilemiyor. Yarın tekrar deneyin.',
+      'assistant.notice_required': 'Asistanı kullanmadan önce bildirimi okuyup kabul edin.',
+      'assistant.daily_limit': 'Ekibiniz bugünkü asistan sınırına ulaştı. Yarın tekrar deneyin.',
+      'assistant.not_understood':
+        'Bunu anlayamadım. Aboneler, tahsilatlar, mesajlar veya kişi listesi hakkında sormayı deneyin.',
     },
     ja: {
       'email.invalid': '有効なメールアドレスを入力してください。',
@@ -1090,6 +1135,11 @@ export const errors = defineCatalog({
       'publish.daily_limit': '今日はすでに{max}回公開しました。明日もう一度お試しください。',
       'address.daily_limit':
         '今日はこれ以上アドレスの作成や変更ができません。明日もう一度お試しください。',
+      'assistant.notice_required': 'アシスタントを使う前に、案内を読んで同意してください。',
+      'assistant.daily_limit':
+        'チームの本日のアシスタント利用上限に達しました。明日もう一度お試しください。',
+      'assistant.not_understood':
+        '理解できませんでした。購読者、請求、メッセージ、連絡先リストについて聞いてみてください。',
     },
     ko: {
       'email.invalid': '올바른 이메일을 입력하세요.',
@@ -1190,6 +1240,11 @@ export const errors = defineCatalog({
       'publish.daily_limit': '오늘 이미 {max}번 게시했습니다. 내일 다시 시도하세요.',
       'address.daily_limit':
         '오늘은 더 이상 주소를 만들거나 바꿀 수 없습니다. 내일 다시 시도하세요.',
+      'assistant.notice_required': '어시스턴트를 사용하기 전에 안내를 읽고 동의해 주세요.',
+      'assistant.daily_limit':
+        '팀의 오늘 어시스턴트 사용 한도에 도달했습니다. 내일 다시 시도해 주세요.',
+      'assistant.not_understood':
+        '이해하지 못했습니다. 구독자, 청구, 메시지, 연락처 목록에 대해 물어보세요.',
     },
     'zh-Hans': {
       'email.invalid': '请输入有效的邮箱地址。',
@@ -1276,6 +1331,9 @@ export const errors = defineCatalog({
       'unpublish.daily_limit': '你今天已取消发布 {max} 次。请明天再试。',
       'publish.daily_limit': '你今天已发布 {max} 次。请明天再试。',
       'address.daily_limit': '今天无法再创建或更改网址。请明天再试。',
+      'assistant.notice_required': '使用助手前，请先阅读并接受提示。',
+      'assistant.daily_limit': '您的团队今天已达到助手的使用上限。请明天再试。',
+      'assistant.not_understood': '我没能理解。请试着询问订阅者、扣款、消息或联系人名单。',
     },
   },
 });

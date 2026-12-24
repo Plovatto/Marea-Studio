@@ -18,6 +18,11 @@ export {
   readPanelHome,
   readPanelSubscriber,
 } from './repos/panel.ts';
+export {
+  acceptAssistantNotice,
+  hasAcceptedAssistantNotice,
+  readSiteOwnerId,
+} from './repos/panel-assistant.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
 export {
   deleteFormMessage,
