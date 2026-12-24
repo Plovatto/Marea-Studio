@@ -2,6 +2,8 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { panelCharges } from '../admin/plans-panel.server.ts';
 import {
   ActionForm,
+  AdminErrorBoundary,
+  adminMeta,
   CHARGE_LABELS,
   Confirm,
   formatDay,
@@ -17,6 +19,9 @@ import type { Route } from './+types/admin-charges.ts';
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   panelCharges(session.user.id, params.siteId),
 );
+
+export const meta = adminMeta;
+export const ErrorBoundary = AdminErrorBoundary;
 
 export default function AdminCharges({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();

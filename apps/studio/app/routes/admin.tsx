@@ -1,6 +1,13 @@
 import type { LoaderFunctionArgs } from 'react-router';
 import { panelHome } from '../admin/plans-panel.server.ts';
-import { formatMoney, MODULE_NAMES, PanelShell, t } from '../admin/panel-ui.tsx';
+import {
+  AdminErrorBoundary,
+  adminMeta,
+  formatMoney,
+  MODULE_NAMES,
+  PanelShell,
+  t,
+} from '../admin/panel-ui.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin.ts';
@@ -73,6 +80,9 @@ function ContactCard({ home }: Readonly<{ home: ContactHome }>) {
     </section>
   );
 }
+
+export const meta = adminMeta;
+export const ErrorBoundary = AdminErrorBoundary;
 
 export default function Admin({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();

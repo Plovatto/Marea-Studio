@@ -58,6 +58,8 @@ const FRAME_CLASSES = {
 const OFFSCREEN_SKIP =
   '[&_.mb-section]:[content-visibility:auto] [&_.mb-section]:[contain-intrinsic-size:auto_720px] [&_[data-skipped]_*]:[animation-play-state:paused]';
 
+const ZOOM_VAR = (zoom: number) => ({ '--frame-zoom': zoom }) as CSSProperties;
+
 const SKIP_EVENT = 'contentvisibilityautostatechange';
 
 const markSkipped = (event: Event) => {
@@ -409,7 +411,7 @@ export function Canvas({
       }}
       {...freeCanvas.handlers}
       onFocusCapture={onFocus}
-      className={`flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE}`}
+      className={`relative flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_.mb-dock]:bottom-[calc(-130px/var(--frame-zoom,1))]! [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE}`}
     >
       <span id={hintId} className="sr-only">
         {t(locale, 'partHint')}
@@ -421,7 +423,7 @@ export function Canvas({
         ref={frame}
         data-testid="frame"
         className={`relative mx-auto flex-none self-start overflow-clip bg-surface ${OFFSCREEN_SKIP} ${FRAME_CLASSES[device]}`}
-        style={{ width: DEVICE_WIDTHS[device], zoom }}
+        style={{ width: DEVICE_WIDTHS[device], zoom, ...ZOOM_VAR(zoom) }}
       >
         {page}
         {part ? (

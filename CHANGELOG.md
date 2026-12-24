@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- Layout bugs from the production audit (`apps/studio`, `packages/i18n`): the editor Animation tab no longer scrolls the page into an empty area (the inspector and the canvas are now the containing block of their screen-reader-only content); the editor top bar stays on one line while saving and the device switcher is never split; in the phone preview the floating contact button sits at the bottom edge of the preview instead of covering the hero button; the editor shows a translated loading message until it opens; the read-only note on `/admin` Settings shows only to roles that cannot act; the contact form app text no longer says the message list is missing; the stale "coming soon" label of the plans app is gone in the 12 languages; a module that is off or a missing panel page keeps its 404 status but now shows a translated page with links back; every studio page has a translated document title. No feature, setting or route access rule changed. No migration.
+
 ### Added
 
 - Start screen as in the mockup (`apps/studio`, `packages/i18n`, F4-35): the "Começar" screen is now a dark page with a CSS-only drifting background (no script, off with reduced motion, solid panels with reduced transparency), a fluid 44 to 84 px title, a glass panel with the description field and the create button, and a 860 px column that fits 320 to 1440 px. The AI create, the credit meter, the replace notice and confirmation, the progress, the error and key offer messages and the edit-by-hand path (now the blank page card) work and validate as before. It also gets the mockup header link to skip to the editor and the free-address footer (the site slug now comes from the start loader); on small or touch screens the blur and the animation are dropped. New texts in the 12 languages. Goals, vibes, template choice and site import of the mockup are not drawn because nothing backs them yet. The CSS background replaces the mockup Mare canvas on purpose (no script, cheap on phones). No migration.

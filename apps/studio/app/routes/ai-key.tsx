@@ -5,6 +5,7 @@ import { guarded } from '../auth/guard.server.ts';
 import { KeyForm, KeySteps } from '../components/key-form.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
+import { pageTitle } from '../lib/page-title.ts';
 import type { Route } from './+types/ai-key.ts';
 
 const t = createTranslator(studio);
@@ -26,6 +27,9 @@ export const action = guarded('recent', async ({ request }: ActionFunctionArgs, 
   const status = result.error === 'request.rate_limited' ? 429 : 400;
   return data({ error: result.error }, { status });
 });
+
+export const meta = ({ matches }: Route.MetaArgs) =>
+  pageTitle(matches, (locale) => t(locale, 'titleAiKey'));
 
 export default function AiKey({ loaderData, actionData }: Route.ComponentProps) {
   const locale = useLocale();

@@ -8,6 +8,7 @@ import { guarded, readSession } from '../auth/guard.server.ts';
 import { appEnv } from '../auth/services.server.ts';
 import { signIn, type SignInState } from '../auth/sign-in.server.ts';
 import { Turnstile } from '../features/sign-in/index.ts';
+import { pageTitle } from '../lib/page-title.ts';
 import type { Route } from './+types/sign-in.ts';
 
 const t = createTranslator(studio);
@@ -22,6 +23,9 @@ export const loader = guarded('public', async (args: LoaderFunctionArgs) => {
 });
 
 export const action = guarded('public', ({ request }: ActionFunctionArgs) => signIn(request));
+
+export const meta = ({ matches }: Route.MetaArgs) =>
+  pageTitle(matches, (locale) => t(locale, 'titleSignIn'));
 
 export default function SignIn({ loaderData, actionData }: Route.ComponentProps) {
   const locale = useLocale();

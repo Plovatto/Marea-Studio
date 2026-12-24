@@ -3,10 +3,21 @@ import { admin, createTranslator, ERROR_CODES, translateError, type Locale } fro
 import { adminPath } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
 import type { ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import {
+  isRouteErrorResponse,
+  Link,
+  useLocation,
+  useParams,
+  useRouteError,
+  useSearchParams,
+} from 'react-router';
 import { useLocale } from '../components/use-locale.ts';
+import { pageTitle } from '../lib/page-title.ts';
 
 export const t = createTranslator(admin);
+
+export const adminMeta = ({ matches }: Readonly<{ matches: Parameters<typeof pageTitle>[0] }>) =>
+  pageTitle(matches, (locale) => t(locale, 'adminTitle'));
 
 const HOME_TAB = { path: '', label: 'panelNavHome' } as const;
 
@@ -163,5 +174,36 @@ export function Confirm({
       <input type="checkbox" name="confirm" value="yes" required />
       {t(locale, text)}
     </label>
+  );
+}
+
+export function AdminErrorBoundary() {
+  const error = useRouteError();
+  const { siteId } = useParams();
+  const { pathname } = useLocation();
+  const locale = useLocale();
+  const missing = isRouteErrorResponse(error) && error.status === 404;
+  const panelPath =
+    missing && siteId !== undefined && pathname.replace(/\/$/u, '') !== adminPath(siteId)
+      ? adminPath(siteId)
+      : null;
+  return (
+    <main className="mx-auto grid max-w-3xl gap-6 px-4 py-12">
+      <MareaLogo />
+      <h1 className="font-display text-2xl font-[560]">
+        {t(locale, missing ? 'notFoundTitle' : 'errorTitle')}
+      </h1>
+      <p>{t(locale, missing ? 'notFoundText' : 'errorText')}</p>
+      <nav aria-label={t(locale, 'adminTitle')} className="flex flex-wrap gap-4">
+        {panelPath ? (
+          <Link to={panelPath} className="underline">
+            {t(locale, 'notFoundPanel')}
+          </Link>
+        ) : null}
+        <Link to="/" className="underline">
+          {t(locale, 'adminBack')}
+        </Link>
+      </nav>
+    </main>
   );
 }

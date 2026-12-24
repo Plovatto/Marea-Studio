@@ -19,6 +19,7 @@ import { guarded } from '../auth/guard.server.ts';
 import { forgetNext, readNext } from '../auth/next.server.ts';
 import { panelsOf } from '../admin/panel.server.ts';
 import { createFromForm, sitesOf } from '../sites/sites.server.ts';
+import { pageTitle } from '../lib/page-title.ts';
 import type { Route } from './+types/home.ts';
 
 const t = createTranslator(studio);
@@ -40,6 +41,9 @@ export const loader = guarded('authenticated', async ({ request }: LoaderFunctio
 export const action = guarded('authenticated', ({ request }: ActionFunctionArgs, session) =>
   createFromForm(request, session.user.id),
 );
+
+export const meta = ({ matches }: Route.MetaArgs) =>
+  pageTitle(matches, (locale) => t(locale, 'titleHome'));
 
 export default function Home({ loaderData, actionData }: Route.ComponentProps) {
   const locale = useLocale();
