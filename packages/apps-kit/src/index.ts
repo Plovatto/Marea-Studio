@@ -19,8 +19,10 @@ export {
   disableApp,
   enableApp,
   releaseAppSection,
+  setContactFormConfig,
   setLocationConfig,
   setPlansConfig,
+  type ContactFormSettings,
   type LocationSettings,
   type PlansSettings,
 } from './ops.ts';

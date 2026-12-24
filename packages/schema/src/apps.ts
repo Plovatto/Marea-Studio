@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { contactFormConfig } from './contact-form.ts';
 import { cookieNoticeConfig } from './cookie-notice.ts';
 import { couponConfig } from './coupon.ts';
 import { id } from './fields.ts';
@@ -8,7 +9,7 @@ import type { sectionSchema } from './section.ts';
 import { translationConfig } from './translation.ts';
 import { whatsappConfig } from './whatsapp.ts';
 
-export const HOSTED_APP_IDS = ['plans', 'location'] as const;
+export const HOSTED_APP_IDS = ['plans', 'location', 'contact_form'] as const;
 
 export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
 
@@ -26,10 +27,11 @@ export const isHostedApp = (app: AppId): app is HostedAppId =>
 export const isSiteWideApp = (app: AppId): app is SiteWideAppId =>
   SITE_WIDE_APP_IDS.some((wide) => wide === app);
 
-export const APP_SECTION_TYPES = { plans: 'pricing', location: 'map' } as const satisfies Record<
-  HostedAppId,
-  string
->;
+export const APP_SECTION_TYPES = {
+  plans: 'pricing',
+  location: 'map',
+  contact_form: 'contact',
+} as const satisfies Record<HostedAppId, string>;
 
 export const BILLING_CYCLES = ['mensal', 'anual', 'ambos'] as const;
 
@@ -70,6 +72,7 @@ const entry = <C extends z.ZodType>(config: C) => z.strictObject({ enabled: z.bo
 export const apps = z.strictObject({
   plans: entry(plansConfig).optional(),
   location: entry(locationConfig).optional(),
+  contact_form: entry(contactFormConfig).optional(),
   translation: entry(translationConfig).optional(),
   whatsapp: entry(whatsappConfig).optional(),
   cookie_notice: entry(cookieNoticeConfig).optional(),
@@ -90,6 +93,11 @@ export const missingAppSections = (site: Hosted): (string | number)[][] =>
     const section = site.sections.find((candidate) => candidate.id === config.sectionId);
     return section?.type === APP_SECTION_TYPES[app] ? [] : [['apps', app, 'config', 'sectionId']];
   });
+
+export const hostsSection = (apps: Apps, app: HostedAppId, sectionId: string): boolean => {
+  const entry = apps[app];
+  return entry?.enabled === true && entry.config.sectionId === sectionId;
+};
 
 export const planFitsApp = (plan: { price: { type: string }; period: string }): boolean =>
   plan.price.type === 'amount' && plan.period === 'month';

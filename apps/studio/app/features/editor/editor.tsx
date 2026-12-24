@@ -2,6 +2,7 @@ import {
   disableApp,
   enableApp,
   enableSiteWide,
+  setContactFormConfig,
   setLocationConfig,
   setPlansConfig,
   setSiteWideConfig,
@@ -10,13 +11,16 @@ import { ImageRoot } from '@marea/blocks';
 import {
   apps,
   assistant,
+  contact as contactCatalog,
   createTranslator,
+  location as locationCatalog,
   studio,
   translateError,
   type Locale,
 } from '@marea/i18n';
 import {
   APP_SECTION_TYPES,
+  hostsSection,
   isHostedApp,
   isSiteWideApp,
   roomForMare,
@@ -29,7 +33,7 @@ import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { numberFormat } from '../../lib/number-format.ts';
-import { createSection, newSectionId } from '../../lib/sections.ts';
+import { createSection, newSectionId, type Section } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AiMeter, type AiUsage } from './ai-meter.tsx';
 import type { Assist } from './assist.ts';
@@ -63,6 +67,7 @@ import {
   RIGHT_PANEL,
   type Device,
 } from './layout-prefs.ts';
+import type { AppHintView } from './app-hint.tsx';
 import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
 import type { PartRef } from './part-edit.ts';
@@ -111,10 +116,10 @@ interface SectionView {
   part?: AnimationPart | undefined;
 }
 
-const hostsLocation = (site: Site, sectionId: string) => {
-  const entry = site.apps.location;
-  return entry?.enabled === true && entry.config.sectionId === sectionId;
-};
+const HINTED_APPS = {
+  map: { app: 'location', texts: createTranslator(locationCatalog) },
+  contact: { app: 'contact_form', texts: createTranslator(contactCatalog) },
+} as const;
 
 const keptTab = (current: SectionView, tab: string) =>
   current.tab === 'animation' ? 'animation' : tab;
@@ -312,10 +317,18 @@ export function Editor(props: Readonly<EditorProps>) {
     },
   });
 
-  const openLocation = () => {
-    setTab('apps');
-    setOpenApp('location');
-    panel.setOpen(true);
+  const appHintOf = (section: Section): AppHintView | undefined => {
+    if (section.type !== 'map' && section.type !== 'contact') return undefined;
+    const { app, texts } = HINTED_APPS[section.type];
+    if (hostsSection(site.apps, app, section.id)) return undefined;
+    return {
+      texts,
+      onOpen: () => {
+        setTab('apps');
+        setOpenApp(app);
+        panel.setOpen(true);
+      },
+    };
   };
 
   const onZoom = useCallback((value: number) => {
@@ -379,9 +392,7 @@ export function Editor(props: Readonly<EditorProps>) {
           onClose={() => {
             select(null);
           }}
-          onOpenLocation={
-            selected.type === 'map' && !hostsLocation(site, selected.id) ? openLocation : undefined
-          }
+          appHint={appHintOf(selected)}
           announce={setAnnouncement}
           flash={toast.flash}
           upload={upload}
@@ -587,6 +598,9 @@ export function Editor(props: Readonly<EditorProps>) {
                     }}
                     onPlansChange={(settings) => {
                       change((current) => setPlansConfig(current, settings));
+                    }}
+                    onContactFormChange={(settings) => {
+                      change((current) => setContactFormConfig(current, settings));
                     }}
                     onLocationChange={(settings, editing) => {
                       change((current) => setLocationConfig(current, settings), editing);

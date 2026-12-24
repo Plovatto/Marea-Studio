@@ -23,6 +23,7 @@ import {
   TITLE_CASES,
   TITLE_SIZES,
   type FormField,
+  type SectionForm,
 } from '@marea/schema';
 import { SECTION_USES, VARIANT_LOOKS } from '../knowledge/index.ts';
 import { ITEM_FIELDS } from '../tools/item-tools.ts';
@@ -84,14 +85,19 @@ const fieldTexts = (
     return known.has(name) ? [fieldText(name, field)] : [];
   });
 
+function itemsText(form: SectionForm, fields: readonly string[]) {
+  if (form.maxItems === 0) return 'no items';
+  if (fields.length === 0) {
+    return 'fields are created by default and set by the owner, never send items for this type';
+  }
+  return `${String(form.minItems)} to ${String(form.maxItems)} items (${fields.join('; ')})`;
+}
+
 function sectionLine(type: SectionType, variants: readonly Section['variant'][]) {
   const form = sectionForm(type);
   const texts = fieldTexts(form.content, TEXT_FIELD_NAMES, (path) => path.join('.'));
   const fields = fieldTexts(form.item, ITEM_FIELDS, itemFieldName);
-  const items =
-    form.maxItems === 0
-      ? 'no items'
-      : `${String(form.minItems)} to ${String(form.maxItems)} items (${fields.join('; ')})`;
+  const items = itemsText(form, fields);
   const looks = variants.map((variant) => `${variant} (${VARIANT_LOOKS[variant]})`);
   return `${type}: ${SECTION_USES[type]}. Texts: ${texts.join('; ')}. List: ${items}. Animated parts: ${list(ANIMATION_PARTS[type])}. Variants: ${list(looks)}.`;
 }

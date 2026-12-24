@@ -74,7 +74,10 @@ export const addSection = defineTool({
       ...definedOnly({ name, variant }),
       id: ctx.newId(),
       content: { ...defaults.content, ...definedOnly(texts ?? {}) },
-      items: items?.map((item) => createItem(type, item, ctx.newId())) ?? defaults.items,
+      items:
+        type === 'contact'
+          ? defaults.items
+          : (items?.map((item) => createItem(type, item, ctx.newId())) ?? defaults.items),
     };
     const sections: readonly unknown[] = site.sections;
     return { candidate: { ...site, sections: sections.toSpliced(at, 0, section) } };

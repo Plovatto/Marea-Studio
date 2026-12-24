@@ -6,11 +6,12 @@ import {
   type Offset,
   type Site,
 } from '@marea/schema';
-import { createSection, type Section } from '../../lib/sections.ts';
+import { createSection, newContactField, type Section } from '../../lib/sections.ts';
 import { replaceSection } from './ops.ts';
 
 export type Item = Section['items'][number];
 export type Plan = Extract<Section, { type: 'pricing' }>['items'][number];
+export type ContactField = Extract<Section, { type: 'contact' }>['items'][number];
 type Currency = Extract<Plan['price'], { type: 'amount' }>['currency'];
 
 const AMOUNT = /^(\d{1,9})(?:[.,](\d{0,2}))?$/;
@@ -77,11 +78,25 @@ export const setItem = (
 export const testimonialOf = (section: Section, item: Item) =>
   section.type === 'testimonials' ? section.items.find((entry) => entry.id === item.id) : undefined;
 
+export const isContactField = (item: Item): item is ContactField => 'required' in item;
+
+export const emailTaken = (fields: readonly ContactField[], field: ContactField) =>
+  fields.some((other) => other.id !== field.id && other.type === 'email');
+
+export const lastRequired = (fields: readonly ContactField[], field: ContactField) =>
+  field.required && fields.every((other) => other.id === field.id || !other.required);
+
+export const requiredHintId = (field: ContactField) => `${field.id}-required`;
+
 export const addItem = (site: Site, id: string, itemId: string) =>
   editSection(site, id, (section) => {
     if (section.items.length >= sectionForm(section.type).maxItems) return section;
-    const [template] = createSection(section.type, section.id, site.i18n.main).items;
-    return { ...section, items: [...section.items, { ...template, id: itemId }] };
+    const [first] = createSection(section.type, section.id, site.i18n.main).items;
+    const template =
+      section.type === 'contact'
+        ? newContactField(itemId, site.i18n.main)
+        : { ...first, id: itemId };
+    return { ...section, items: [...section.items, template] };
   });
 
 export const removeItem = (site: Site, id: string, itemId: string) =>

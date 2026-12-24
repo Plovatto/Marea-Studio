@@ -1,5 +1,6 @@
 import {
   APP_SECTION_TYPES,
+  type ContactFormConfig,
   type HostedAppId,
   type LocationConfig,
   type PlansConfig,
@@ -28,4 +29,10 @@ const location: AppDefinition<'location', LocationConfig> = {
   defaultConfig: (sectionId) => ({ sectionId, address: '', hours: '', phone: '' }),
 };
 
-export const APPS = { plans, location } as const;
+const contactForm: AppDefinition<'contact_form', ContactFormConfig> = {
+  id: 'contact_form',
+  sectionType: APP_SECTION_TYPES.contact_form,
+  defaultConfig: (sectionId) => ({ sectionId, notify: true }),
+};
+
+export const APPS = { plans, location, contact_form: contactForm } as const;

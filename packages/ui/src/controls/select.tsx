@@ -3,6 +3,7 @@ import { inputStyle, Labeled } from './labeled.tsx';
 
 type SelectProps<Value extends string> = {
   label: string;
+  describedBy?: string | undefined;
   options: readonly {
     readonly value: Value;
     readonly label: string;
@@ -29,7 +30,14 @@ export function Select<Value extends string>(props: Readonly<SelectProps<Value>>
   return (
     <Labeled label={label}>
       {(control) => (
-        <select {...control} {...state} className={inputStyle}>
+        <select
+          {...control}
+          {...state}
+          aria-describedby={
+            [control['aria-describedby'], props.describedBy].filter(Boolean).join(' ') || undefined
+          }
+          className={inputStyle}
+        >
           {options.map((option) => (
             <option key={option.value} value={option.value} lang={option.lang}>
               {option.label}

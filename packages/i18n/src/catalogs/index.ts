@@ -2,6 +2,7 @@ export { admin } from './admin.ts';
 export { apps } from './apps.ts';
 export { assistant } from './assistant.ts';
 export { blocks } from './blocks.ts';
+export { contact } from './contact.ts';
 export { cookieNotice } from './cookie-notice.ts';
 export { coupon } from './coupon.ts';
 export { emails } from './emails.ts';

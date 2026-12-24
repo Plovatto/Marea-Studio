@@ -25,6 +25,7 @@ export {
   CHARGE_MOVES,
   CHARGE_STATUSES,
   HOSTED_APP_IDS,
+  hostsSection,
   isHostedApp,
   isSiteWideApp,
   planAmountMinor,
@@ -86,6 +87,10 @@ export {
   type LocationConfig,
 } from './location.ts';
 export { parseUrl } from './parse-url.ts';
+export {
+  contactFormConfig as contactFormConfigSchema,
+  type ContactFormConfig,
+} from './contact-form.ts';
 export {
   COOKIE_NOTICE_POSITIONS,
   cookieNoticeConfig as cookieNoticeConfigSchema,
@@ -188,6 +193,7 @@ export { MOVABLE_PARTS, type Offset } from './offsets.ts';
 export { background as backgroundSchema, itemSchemas, sectionSchema } from './section.ts';
 export {
   hasVisibleSection,
+  isPublishedSection,
   ownsImageKeys,
   roomForMare,
   siteRulesHold,

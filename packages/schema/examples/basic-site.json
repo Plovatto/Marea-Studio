@@ -432,6 +432,29 @@
       "background": { "type": "tema" },
       "animation": {},
       "free": []
+    },
+    {
+      "id": "contactsec01",
+      "type": "contact",
+      "name": "Contato",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "Fale com a gente", "button": "Enviar mensagem" },
+      "items": [
+        { "id": "contactfld1", "label": "Nome", "type": "name", "required": true },
+        { "id": "contactfld2", "label": "E-mail", "type": "email", "required": true },
+        { "id": "contactfld3", "label": "Mensagem", "type": "long_text", "required": false }
+      ],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
     }
   ],
   "apps": {},

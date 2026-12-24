@@ -11,6 +11,7 @@ export const SECTION_NAME_KEYS = {
   faq: 'faqName',
   testimonials: 'testimonialsName',
   map: 'mapName',
+  contact: 'contactName',
   cta: 'ctaName',
   tilt_cards: 'tiltName',
   card_stack: 'stackName',

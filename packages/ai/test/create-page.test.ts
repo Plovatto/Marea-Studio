@@ -78,6 +78,22 @@ describe('create page', () => {
     expect(fake.calls).toEqual([STRONG]);
   });
 
+  it('accepts a contact section that carries items and keeps its default fields', async () => {
+    const fake = scripted([
+      callTools({
+        name: 'add_section',
+        args: { type: 'contact', items: [{ title: 'Name', text: 'Your name' }] },
+      }),
+    ]);
+
+    const page = await buildWith(fake.call).result;
+
+    expect(page.ok).toBe(true);
+    if (!page.ok) return;
+    const added = page.site.sections.find((section) => section.type === 'contact');
+    expect(added?.items.every((item) => 'label' in item)).toBe(true);
+  });
+
   it('uses only the heavy chain and fails over to its next model', async () => {
     const fake = createFakeCaller({
       [STRONG]: [fail('unavailable')],

@@ -1,11 +1,13 @@
 import {
   APPS,
+  type ContactFormSettings,
   type LocationSettings,
   type PlansSettings,
   type SiteWideConfigs,
 } from '@marea/apps-kit';
 import {
   apps as appsCatalog,
+  contact as contactCatalog,
   cookieNotice as cookieNoticeCatalog,
   coupon as couponCatalog,
   createTranslator,
@@ -24,6 +26,7 @@ import {
   type SiteWideAppId,
 } from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
+import { ContactFormPanel } from './contact-form-panel.tsx';
 import { CookieNoticePanel } from './cookie-notice-panel.tsx';
 import { CouponPanel } from './coupon-panel.tsx';
 import { LocationPanel } from './location-panel.tsx';
@@ -36,6 +39,7 @@ const t = createTranslator(appsCatalog);
 const tTranslation = createTranslator(translationCatalog);
 const tWhatsapp = createTranslator(whatsappCatalog);
 const tLocation = createTranslator(locationCatalog);
+const tContact = createTranslator(contactCatalog);
 const tCookieNotice = createTranslator(cookieNoticeCatalog);
 const tCoupon = createTranslator(couponCatalog);
 
@@ -60,6 +64,7 @@ interface AppsPanelProps {
   onDisable: (app: AppId) => void;
   onPlansChange: (settings: PlansSettings) => void;
   onLocationChange: (settings: LocationSettings, editing?: string) => void;
+  onContactFormChange: (settings: ContactFormSettings) => void;
   onSiteWideChange: <App extends SiteWideAppId>(
     app: App,
     config: SiteWideConfigs[App],
@@ -142,6 +147,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   translation: tTranslation,
   whatsapp: tWhatsapp,
   location: tLocation,
+  contact_form: tContact,
   cookie_notice: tCookieNotice,
   coupon: tCoupon,
 };
@@ -261,6 +267,26 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
           },
           onConfig: props.onLocationChange,
           onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'contact_form') {
+    return (
+      <ContactFormPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('contact_form');
+          },
+          onDisable: () => {
+            props.onDisable('contact_form');
+          },
+          onConfig: props.onContactFormChange,
         }}
         onBack={() => {
           setOpen(null);

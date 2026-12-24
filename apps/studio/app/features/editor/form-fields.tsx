@@ -12,6 +12,7 @@ export const LABELS = {
   title: 'fieldTitle',
   subtitle: 'fieldSubtitle',
   eyebrow: 'fieldEyebrow',
+  label: 'fieldLabel',
   cta: 'fieldMainButton',
   cta2: 'fieldSecondButton',
   button: 'fieldButton',

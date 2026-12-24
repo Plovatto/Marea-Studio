@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
+import { createSection } from '../app/lib/sections.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import {
   createOwnedSite as owner,
@@ -20,6 +21,10 @@ const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS:
 
 const site = defaultSite('Loja', 'en');
 const hidden = { ...site, sections: site.sections.map((entry) => ({ ...entry, hidden: true })) };
+const onlyContact = {
+  ...hidden,
+  sections: [...hidden.sections, createSection('contact', 'contactsec1', 'en')],
+};
 const renamed = { ...site, meta: { ...site.meta, title: 'Outra loja' } };
 
 const publish = (id: string, cookie: string, body = '{"rev":1}', origin = ORIGIN) =>
@@ -106,9 +111,12 @@ describe('publishing', () => {
     expect(await versions()).toEqual([]);
   });
 
-  it('refuses a site with every section hidden', async () => {
+  it.each([
+    ['every section hidden', hidden],
+    ['a contact form as the only visible section, which is not published yet', onlyContact],
+  ])('refuses a site with %s', async (_name, draft) => {
     const { cookie, id } = await owner();
-    await save(id, cookie, hidden, 1);
+    await save(id, cookie, draft, 1);
 
     const response = await publish(id, cookie, '{"rev":2}');
 

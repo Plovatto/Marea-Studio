@@ -181,13 +181,14 @@
           }
         },
         "apps": {
-          "maxItems": 6,
+          "maxItems": 7,
           "type": "array",
           "items": {
             "type": "string",
             "enum": [
               "plans",
               "location",
+              "contact_form",
               "translation",
               "whatsapp",
               "cookie_notice",
@@ -208,6 +209,7 @@
               "faq",
               "testimonials",
               "map",
+              "contact",
               "cta",
               "tilt_cards",
               "card_stack",
