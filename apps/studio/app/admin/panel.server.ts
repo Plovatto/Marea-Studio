@@ -4,6 +4,7 @@ import {
   hasFormMessages,
   hasLiveSubscribers,
   hasMailingContacts,
+  hasTestimonials,
   listMemberships,
   openSiteScope,
   readMembership,
@@ -19,6 +20,7 @@ const HOLDS_LIVE_DATA = {
   plans: (siteId) => hasLiveSubscribers(scopeOf(), siteId),
   contact: (siteId) => hasFormMessages(scopeOf(), siteId),
   mailing: (siteId) => hasMailingContacts(scopeOf(), siteId),
+  testimonials: (siteId) => hasTestimonials(scopeOf(), siteId),
 } as const satisfies Record<PanelModuleId, (siteId: string) => Promise<boolean>>;
 
 export async function panelsOf(userId: string) {

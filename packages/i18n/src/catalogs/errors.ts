@@ -80,6 +80,10 @@ export const errors = defineCatalog({
         'A descrição não pede uma página sobre um negócio ou projeto. Descreva o site que você quer e tente de novo.',
       'ai.answer_invalid':
         'A resposta da IA não pôde ser usada e nada foi alterado. Tente de novo ou edite à mão.',
+      'testimonial.unavailable': 'Este site não está recebendo depoimentos agora.',
+      'testimonial.stale': 'O formulário mudou. Recarregue a página e tente de novo.',
+      'testimonial.full':
+        'Há muitos depoimentos aguardando revisão neste site. Tente de novo mais tarde.',
       'newsletter.unavailable': 'Este site não está aceitando inscrições agora.',
       'newsletter.stale': 'O formulário de inscrição mudou. Recarregue a página e tente de novo.',
       'newsletter.full': 'A lista deste site está cheia. Tente de novo mais tarde.',
@@ -182,6 +186,9 @@ export const errors = defineCatalog({
         'The description does not ask for a page about a business or project. Describe the site you want and try again.',
       'ai.answer_invalid':
         'The AI answer could not be used and nothing was changed. Try again or edit by hand.',
+      'testimonial.unavailable': 'This site is not accepting testimonials right now.',
+      'testimonial.stale': 'The form has changed. Reload the page and try again.',
+      'testimonial.full': 'This site has many testimonials waiting for review. Try again later.',
       'newsletter.unavailable': 'This site is not accepting sign-ups right now.',
       'newsletter.stale': 'The sign-up form has changed. Reload the page and try again.',
       'newsletter.full': 'This site’s list is full. Try again later.',
@@ -282,6 +289,10 @@ export const errors = defineCatalog({
         'La descripción no pide una página sobre un negocio o proyecto. Describe el sitio que quieres e inténtalo de nuevo.',
       'ai.answer_invalid':
         'No se pudo usar la respuesta de la IA y no se cambió nada. Inténtalo de nuevo o edita a mano.',
+      'testimonial.unavailable': 'Este sitio no recibe testimonios ahora.',
+      'testimonial.stale': 'El formulario cambió. Recarga la página e inténtalo de nuevo.',
+      'testimonial.full':
+        'Este sitio tiene muchos testimonios en espera de revisión. Inténtalo más tarde.',
       'newsletter.unavailable': 'Este sitio no acepta suscripciones ahora.',
       'newsletter.stale':
         'El formulario de suscripción cambió. Recarga la página e inténtalo de nuevo.',
@@ -393,6 +404,10 @@ export const errors = defineCatalog({
         'La description ne demande pas une page sur une activité ou un projet. Décrivez le site que vous voulez, puis réessayez.',
       'ai.answer_invalid':
         'La réponse de l’IA n’a pas pu être utilisée et rien n’a été modifié. Réessayez ou modifiez à la main.',
+      'testimonial.unavailable': 'Ce site n’accepte pas de témoignages pour le moment.',
+      'testimonial.stale': 'Le formulaire a changé. Rechargez la page et réessayez.',
+      'testimonial.full':
+        'Ce site a beaucoup de témoignages en attente de relecture. Réessayez plus tard.',
       'newsletter.unavailable': 'Ce site n’accepte pas d’inscriptions pour le moment.',
       'newsletter.stale': 'Le formulaire d’inscription a changé. Rechargez la page et réessayez.',
       'newsletter.full': 'La liste de ce site est pleine. Réessayez plus tard.',
@@ -514,6 +529,11 @@ export const errors = defineCatalog({
         'Die Beschreibung verlangt keine Seite über ein Geschäft oder Projekt. Beschreiben Sie die gewünschte Website und versuchen Sie es erneut.',
       'ai.answer_invalid':
         'Die Antwort der KI konnte nicht verwendet werden, es wurde nichts geändert. Versuchen Sie es erneut oder bearbeiten Sie von Hand.',
+      'testimonial.unavailable': 'Diese Seite nimmt gerade keine Testimonials an.',
+      'testimonial.stale':
+        'Das Formular hat sich geändert. Lade die Seite neu und versuche es erneut.',
+      'testimonial.full':
+        'Auf dieser Seite warten viele Testimonials auf Prüfung. Versuche es später noch einmal.',
       'newsletter.unavailable': 'Diese Seite nimmt gerade keine Anmeldungen an.',
       'newsletter.stale':
         'Das Anmeldeformular hat sich geändert. Lade die Seite neu und versuche es erneut.',
@@ -629,6 +649,10 @@ export const errors = defineCatalog({
         'La descrizione non chiede una pagina su un’attività o un progetto. Descrivi il sito che vuoi, poi riprova.',
       'ai.answer_invalid':
         'La risposta dell’IA non è utilizzabile e non è stato modificato nulla. Riprova o modifica a mano.',
+      'testimonial.unavailable': 'Questo sito non accetta testimonianze in questo momento.',
+      'testimonial.stale': 'Il modulo è cambiato. Ricarica la pagina e riprova.',
+      'testimonial.full':
+        'Questo sito ha molte testimonianze in attesa di revisione. Riprova più tardi.',
       'newsletter.unavailable': 'Questo sito non accetta iscrizioni in questo momento.',
       'newsletter.stale': 'Il modulo di iscrizione è cambiato. Ricarica la pagina e riprova.',
       'newsletter.full': 'La lista di questo sito è piena. Riprova più tardi.',
@@ -745,6 +769,11 @@ export const errors = defineCatalog({
         'De beschrijving vraagt niet om een pagina over een bedrijf of project. Beschrijf de site die je wilt en probeer het opnieuw.',
       'ai.answer_invalid':
         'Het antwoord van de AI kon niet worden gebruikt en er is niets gewijzigd. Probeer het opnieuw of bewerk met de hand.',
+      'testimonial.unavailable': 'Deze site accepteert nu geen getuigenissen.',
+      'testimonial.stale':
+        'Het formulier is veranderd. Laad de pagina opnieuw en probeer het nog eens.',
+      'testimonial.full':
+        'Deze site heeft veel getuigenissen die op controle wachten. Probeer het later opnieuw.',
       'newsletter.unavailable': 'Deze site accepteert nu geen aanmeldingen.',
       'newsletter.stale':
         'Het aanmeldformulier is veranderd. Laad de pagina opnieuw en probeer het nog eens.',
@@ -852,6 +881,10 @@ export const errors = defineCatalog({
         'Opis nie dotyczy strony o firmie lub projekcie. Opisz stronę, której potrzebujesz, i spróbuj ponownie.',
       'ai.answer_invalid':
         'Odpowiedzi AI nie dało się użyć i nic nie zostało zmienione. Spróbuj ponownie lub edytuj ręcznie.',
+      'testimonial.unavailable': 'Ta strona nie przyjmuje teraz opinii.',
+      'testimonial.stale': 'Formularz się zmienił. Odśwież stronę i spróbuj ponownie.',
+      'testimonial.full':
+        'Na tej stronie czeka wiele opinii na sprawdzenie. Spróbuj ponownie później.',
       'newsletter.unavailable': 'Ta strona nie przyjmuje teraz zapisów.',
       'newsletter.stale': 'Formularz zapisu się zmienił. Odśwież stronę i spróbuj ponownie.',
       'newsletter.full': 'Lista tej strony jest pełna. Spróbuj ponownie później.',
@@ -957,6 +990,10 @@ export const errors = defineCatalog({
         'Açıklama bir işletme veya proje sayfası istemiyor. İstediğiniz siteyi anlatıp tekrar deneyin.',
       'ai.answer_invalid':
         'Yapay zekâ yanıtı kullanılamadı ve hiçbir şey değişmedi. Tekrar deneyin veya elle düzenleyin.',
+      'testimonial.unavailable': 'Bu site şu anda yorum kabul etmiyor.',
+      'testimonial.stale': 'Form değişti. Sayfayı yenileyip tekrar deneyin.',
+      'testimonial.full':
+        'Bu sitede incelenmeyi bekleyen çok yorum var. Daha sonra tekrar deneyin.',
       'newsletter.unavailable': 'Bu site şu anda kayıt kabul etmiyor.',
       'newsletter.stale': 'Kayıt formu değişti. Sayfayı yenileyip tekrar deneyin.',
       'newsletter.full': 'Bu sitenin listesi dolu. Daha sonra tekrar deneyin.',
@@ -1064,6 +1101,11 @@ export const errors = defineCatalog({
         '説明が、お店やプロジェクトのページを求める内容ではありません。作りたいサイトを説明して、もう一度お試しください。',
       'ai.answer_invalid':
         'AIの回答を使えなかったため、何も変更されていません。もう一度試すか、手動で編集してください。',
+      'testimonial.unavailable': 'このサイトは現在、お客様の声を受け付けていません。',
+      'testimonial.stale':
+        'フォームが変更されました。ページを再読み込みして、もう一度お試しください。',
+      'testimonial.full':
+        'このサイトでは確認待ちの投稿が多くなっています。しばらくしてからもう一度お試しください。',
       'newsletter.unavailable': 'このサイトは現在、登録を受け付けていません。',
       'newsletter.stale':
         '登録フォームが変更されました。ページを再読み込みして、もう一度お試しください。',
@@ -1167,6 +1209,9 @@ export const errors = defineCatalog({
         '설명이 사업이나 프로젝트 페이지를 요청하는 내용이 아닙니다. 원하는 사이트를 설명하고 다시 시도하세요.',
       'ai.answer_invalid':
         'AI 답변을 사용할 수 없어 아무것도 바뀌지 않았습니다. 다시 시도하거나 직접 편집하세요.',
+      'testimonial.unavailable': '이 사이트는 지금 후기를 받지 않습니다.',
+      'testimonial.stale': '양식이 변경되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
+      'testimonial.full': '이 사이트에는 검토 대기 중인 후기가 많습니다. 나중에 다시 시도하세요.',
       'newsletter.unavailable': '이 사이트는 지금 가입을 받지 않습니다.',
       'newsletter.stale': '가입 양식이 변경되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
       'newsletter.full': '이 사이트의 목록이 가득 찼습니다. 나중에 다시 시도하세요.',
@@ -1254,6 +1299,9 @@ export const errors = defineCatalog({
       'ai.request_unsupported':
         '该描述不是在请求创建业务或项目页面。请描述您想要的网站，然后重试。',
       'ai.answer_invalid': '无法使用 AI 的回答，未做任何更改。请重试或手动编辑。',
+      'testimonial.unavailable': '该网站目前不接受评价。',
+      'testimonial.stale': '表单已更改。请刷新页面后重试。',
+      'testimonial.full': '该网站有许多评价正在等待审核。请稍后再试。',
       'newsletter.unavailable': '该网站目前不接受订阅。',
       'newsletter.stale': '订阅表单已更改。请刷新页面后重试。',
       'newsletter.full': '该网站的订阅名单已满。请稍后再试。',
