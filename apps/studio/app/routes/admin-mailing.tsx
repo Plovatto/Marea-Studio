@@ -36,7 +36,7 @@ export default function AdminMailing({ loaderData }: Route.ComponentProps) {
       {total === 0 ? (
         <p>{t(locale, 'mailingEmpty')}</p>
       ) : (
-        <a href={`${adminPath(siteId)}/lista/baixar`} download className="underline">
+        <a href={`${adminPath(siteId)}/lista/baixar`} className="underline">
           {t(locale, 'mailingDownload')}
         </a>
       )}

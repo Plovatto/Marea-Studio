@@ -116,16 +116,35 @@ describe('storing a contact', () => {
     expect(await storeMailingContact(scope(), id, signUp('ana@example.test', 2))).toBe('stored');
   });
 
-  it('stops at 2,000 contacts, and a repeated e-mail still gets repeated when full', async () => {
+  it('stops at 2,000 contacts and answers full to a listed and an unlisted e-mail alike', async () => {
     const { id } = await create(ana(), 'ana-site');
     await seed(id, LIMITS.newsletterContacts - 1);
 
     const last = await storeMailingContact(scope(), id, signUp('last@example.test', 9000));
     const over = await storeMailingContact(scope(), id, signUp('over@example.test', 9001));
     const known = await storeMailingContact(scope(), id, signUp('seed5@example.test', 9002));
+    const retried = await storeMailingContact(scope(), id, signUp('last@example.test', 9000));
 
-    expect([last, over, known]).toEqual(['stored', 'full', 'repeated']);
+    expect([last, over, known, retried]).toEqual(['stored', 'full', 'full', 'repeated']);
     expect(await total()).toBe(LIMITS.newsletterContacts);
+  });
+
+  it('looks the e-mail, the request id and the count up through indexes of the site', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const queries: string[] = [];
+    const counted = openSiteScope({ d1: countingDatabase(queries), now: () => clock.now });
+
+    await storeMailingContact(counted, id, signUp('plan@example.test', 1));
+
+    expect(queries).toHaveLength(2);
+    for (const query of queries) {
+      const marks = query.split('?').length - 1;
+      const plan = await DB.prepare(`explain query plan ${query}`)
+        .bind(...Array.from({ length: marks }, () => id))
+        .all<{ detail: string }>();
+      const details = plan.results.map((row) => row.detail).join(' ');
+      expect(details).not.toMatch(/SCAN mailing_contacts/);
+    }
   });
 
   it('does not count the contacts of another site', async () => {

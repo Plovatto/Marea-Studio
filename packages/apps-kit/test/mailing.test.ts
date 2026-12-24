@@ -7,6 +7,7 @@ import {
   mailingAction,
   mailingCsv,
   publishedConsent,
+  publishedMainLanguage,
   releaseAppSection,
   visibleModules,
 } from '../src/index.ts';
@@ -151,6 +152,7 @@ describe('csvCell', () => {
 
   it('quotes a cell with a comma, a quote or a line break and doubles the quotes', () => {
     expect(csvCell('a,b')).toBe('"a,b"');
+    expect(csvCell('a;b')).toBe('"a;b"');
     expect(csvCell('say "hi"')).toBe('"say ""hi"""');
     expect(csvCell('one\ntwo')).toBe('"one\ntwo"');
   });
@@ -195,4 +197,17 @@ describe('mailingCsv', () => {
     expect(csv).toContain("'-x@example.test,");
     expect(csv).toContain(",'=cmd|x\r\n");
   });
+});
+
+describe('the main language of a published page', () => {
+  it('reads it from the page', () => {
+    expect(publishedMainLanguage({ i18n: { main: 'pt-BR', enabled: ['pt-BR'] } })).toBe('pt-BR');
+  });
+
+  it.each([null, 'text', {}, { i18n: {} }, { i18n: { main: 3 } }])(
+    'is undefined for %j',
+    (page) => {
+      expect(publishedMainLanguage(page)).toBeUndefined();
+    },
+  );
 });

@@ -1,6 +1,7 @@
 const NEXT_COOKIE = '__Host-marea.next';
 const NEXT_SECONDS = 15 * 60;
-const NEXT_PATH = /^\/admin\/convite\/[A-Za-z0-9_-]{1,64}$/;
+const NEXT_PATH =
+  /^\/admin\/(?:convite\/[A-Za-z0-9_-]{1,64}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/lista\/baixar)$/;
 
 export const safeNext = (path: string | null | undefined) =>
   path && NEXT_PATH.test(path) ? path : null;

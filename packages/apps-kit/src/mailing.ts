@@ -4,6 +4,13 @@ import { publishedHost } from './published-host.ts';
 
 const consentOf = z.object({ content: z.object({ consent: z.string().min(1) }) });
 
+const mainOf = z.object({ i18n: z.object({ main: z.string() }) });
+
+export function publishedMainLanguage(published: unknown): string | undefined {
+  const parsed = mainOf.safeParse(published);
+  return parsed.success ? parsed.data.i18n.main : undefined;
+}
+
 export function publishedConsent(published: unknown): string | undefined {
   const section = consentOf.safeParse(publishedHost(published, 'mailing_list', 'newsletter', true));
   return section.success ? section.data.content.consent : undefined;
@@ -17,7 +24,7 @@ export const mailingAction = z.strictObject({
 
 const FORMULA_STARTS = ['=', '+', '-', '@', '\t', '\r'] as const;
 
-const QUOTED_CHARS = ['"', ',', '\r', '\n'] as const;
+const QUOTED_CHARS = ['"', ',', ';', '\r', '\n'] as const;
 
 const BYTE_ORDER_MARK = '\uFEFF';
 

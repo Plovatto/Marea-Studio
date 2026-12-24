@@ -5,6 +5,7 @@ import {
   CHECK_ACTION,
   hostKey,
   publishedKey,
+  publishedLanguageKey,
   readHost,
   slugOfHost,
 } from '@marea/schema';
@@ -37,8 +38,14 @@ export interface PublishedDeps extends VisitorDeps {
   env: PublishedEnv;
 }
 
-export async function readPublishedJson(deps: PublishedDeps, siteId: string): Promise<unknown> {
-  const text = await (await deps.env.BUCKET.get(publishedKey(siteId)))?.text();
+export async function readPublishedJson(
+  deps: PublishedDeps,
+  siteId: string,
+  language?: string,
+): Promise<unknown> {
+  const key =
+    language === undefined ? publishedKey(siteId) : publishedLanguageKey(siteId, language);
+  const text = await (await deps.env.BUCKET.get(key))?.text();
   return text === undefined ? undefined : parseJson(text);
 }
 

@@ -134,6 +134,7 @@ describe('signing up', () => {
     expect(body).toEqual({
       requestId: expect.stringMatching(/^[0-9a-f-]{36}$/u) as string,
       form: consentVersion(CONSENT),
+      lang: 'en',
       email: EMAIL,
       consent: true,
       turnstile: 'token-1',

@@ -47,7 +47,13 @@ export function NewsletterLive({ section, lang, frame, theme }: Readonly<Newslet
       return;
     }
     await form.deliver(JSON.stringify({ email, agreed }), (requestId) =>
-      submitNewsletter(frame, { email, consent: content.consent, requestId, token: secret }),
+      submitNewsletter(frame, {
+        email,
+        consent: content.consent,
+        requestId,
+        token: secret,
+        lang,
+      }),
     );
   };
 

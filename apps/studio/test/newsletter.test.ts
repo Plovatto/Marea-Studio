@@ -1,8 +1,16 @@
-import { consentVersion, LIMITS, siteSchema, withoutDeadAppSections } from '@marea/schema';
+import {
+  consentVersion,
+  LIMITS,
+  publishedLanguageKey,
+  siteSchema,
+  sourceHashOf,
+  withoutDeadAppSections,
+} from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { joinMailingList } from '../app/apps/newsletter.server.ts';
 import { createSection } from '../app/lib/sections.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
+import { pagesOf } from '../app/sites/translate.server.ts';
 import { visitorSuite } from './visitor-suite.ts';
 import {
   addressOf,
@@ -28,6 +36,7 @@ interface PageOptions {
   hidden?: boolean;
   hideList?: boolean;
   stripped?: boolean;
+  translated?: string;
 }
 
 function pageJson({
@@ -37,6 +46,7 @@ function pageJson({
   hidden = false,
   hideList = false,
   stripped = false,
+  translated,
 }: PageOptions = {}) {
   const section = createSection('newsletter', SECTION, 'en');
   if (section.type !== 'newsletter') throw new Error('fixture');
@@ -52,7 +62,29 @@ function pageJson({
         content: { ...section.content, consent },
       },
     ],
-    apps: { mailing_list: { enabled, config: { sectionId: hosted } } },
+    apps: {
+      mailing_list: { enabled, config: { sectionId: hosted } },
+      ...(translated === undefined
+        ? {}
+        : {
+            translation: {
+              enabled: true,
+              config: { languages: ['pt-BR'], switcher: 'footer', doNotTranslate: [] },
+            },
+          }),
+    },
+    translations:
+      translated === undefined
+        ? undefined
+        : {
+            'pt-BR': {
+              [`s.${SECTION}.c.consent`]: {
+                text: translated,
+                sourceHash: sourceHashOf(consent),
+                status: 'manual',
+              },
+            },
+          },
   });
   return JSON.stringify(stripped ? withoutDeadAppSections(site) : site);
 }
@@ -64,6 +96,7 @@ const nextRequestId = () => `request-${String(++serial).padStart(10, '0')}`;
 const body = (patch: object = {}, consent = CONSENT) => ({
   requestId: nextRequestId(),
   form: consentVersion(consent),
+  lang: 'en',
   email: EMAIL,
   consent: true,
   turnstile: 'token',
@@ -120,6 +153,7 @@ const { request, deps, send } = visitorSuite({
     ['consent false', { consent: false }],
     ['consent as text', { consent: 'true' }],
     ['a version with the wrong shape', { form: 'ZZZ' }],
+    ['no language', { lang: undefined }],
     ['an e-mail that is not text', { email: 12 }],
   ],
   pages: [
@@ -272,6 +306,63 @@ describe('the consent text', () => {
   });
 });
 
+const TRANSLATED = 'Concordo em receber as novidades, com acentuação: ação.';
+
+async function publishWithLanguage(options: PageOptions = {}) {
+  const json = pageJson({ translated: TRANSLATED, ...options });
+  await publish(SITE, json);
+  const pages = pagesOf(siteSchema.parse(JSON.parse(json)), ['pt-BR']);
+  await test.BUCKET.put(publishedLanguageKey(SITE, 'pt-BR'), pages['pt-BR'] ?? '');
+}
+
+describe('a page in another language', () => {
+  it('stores the text of the translated page that the visitor accepted', async () => {
+    await publishWithLanguage();
+
+    const translated = await send(body({ lang: 'pt-BR' }, TRANSLATED));
+    const main = await send(body({ email: 'bob@example.test' }));
+
+    expect([translated.status, main.status]).toEqual([201, 201]);
+    expect((await contacts()).map((row) => [row.consent_text, row.consent_version])).toEqual(
+      expect.arrayContaining([
+        [TRANSLATED, consentVersion(TRANSLATED)],
+        [CONSENT, consentVersion(CONSENT)],
+      ]),
+    );
+    expect(await total()).toBe(2);
+  });
+
+  it('answers stale for the text of another language and for an old translation', async () => {
+    await publishWithLanguage();
+    const other = await send(body({ lang: 'pt-BR' }));
+    await publishWithLanguage({ translated: 'Outro texto.' });
+    const old = await send(body({ lang: 'pt-BR' }, TRANSLATED));
+
+    expect(await errorOf(other)).toBe('newsletter.stale');
+    expect(await errorOf(old)).toBe('newsletter.stale');
+    expect(await total()).toBe(0);
+  });
+
+  it.each([
+    ['a language with no published page', 'es'],
+    ['a language of the translation app that is not published yet', 'pt-BR'],
+  ])('answers unavailable for %s', async (_label, lang) => {
+    await publish(SITE, pageJson({ translated: TRANSLATED }));
+    await test.BUCKET.delete(publishedLanguageKey(SITE, 'pt-BR'));
+
+    const response = await send(body({ lang }, TRANSLATED));
+
+    await expectAnswer(response, 409, 'newsletter.unavailable');
+    expect(await total()).toBe(0);
+  });
+
+  it('refuses a language outside the closed list', async () => {
+    await publishWithLanguage();
+
+    await expectAnswer(await send(body({ lang: 'xx' })), 400, 'request.invalid');
+  });
+});
+
 describe('a page published by the real publish step', () => {
   it('takes a sign-up from a default newsletter section', async () => {
     await publish(SITE, pageJson({ stripped: true }));
@@ -311,13 +402,25 @@ describe('the list of a site', () => {
     expect(await total()).toBe(LIMITS.newsletterContacts);
   });
 
-  it('answers a repeated e-mail with success even when the list is full', async () => {
+  it('answers a listed and an unlisted e-mail alike when the list is full', async () => {
     await send();
     await fill(SITE, LIMITS.newsletterContacts - 1);
 
-    const again = await send(body());
+    const listed = await send(body());
+    const unlisted = await send(body({ email: 'next@example.test' }));
 
-    expect(again.status).toBe(201);
+    expect(listed.status).toBe(unlisted.status);
+    expect(await errorOf(listed)).toBe('newsletter.full');
+    expect(await errorOf(unlisted)).toBe('newsletter.full');
+    expect(await total()).toBe(LIMITS.newsletterContacts);
+  });
+
+  it('answers success to the retry of the request that filled the list', async () => {
+    await fill(SITE, LIMITS.newsletterContacts - 1);
+    const payload = body();
+    await send(payload);
+
+    expect((await send(payload)).status).toBe(201);
     expect(await total()).toBe(LIMITS.newsletterContacts);
   });
 

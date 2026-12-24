@@ -23,14 +23,15 @@ export async function storeMailingContact(
   const contact = newContactSchema.parse(input);
   const { requestId, email, consentText, consentVersion } = contact;
   const now = scope.now();
-  const taken = sql`exists (select 1 from mailing_contacts where site_id = ${site} and email = ${email})
-    or exists (select 1 from mailing_contacts where site_id = ${site} and request_id = ${requestId})`;
+  const sameEmail = sql`exists (select 1 from mailing_contacts where site_id = ${site} and email = ${email})`;
+  const sameRequest = sql`exists (select 1 from mailing_contacts where site_id = ${site} and request_id = ${requestId})`;
+  const room = sql`(select count(*) from mailing_contacts where site_id = ${site}) < ${LIMITS.newsletterContacts}`;
+  const taken = sql`${sameEmail} or ${sameRequest}`;
   const insert = sql`insert into mailing_contacts
       (id, site_id, request_id, email, consent_text, consent_version, consented_at)
     select ${uuidv7(now)}, ${site}, ${requestId}, ${email}, ${consentText}, ${consentVersion}, ${now}
-    where not (${taken})
-      and (select count(*) from mailing_contacts where site_id = ${site}) < ${LIMITS.newsletterContacts}`;
-  const present = sql`select 1 as present where ${taken}`;
+    where not (${taken}) and ${room}`;
+  const present = sql`select 1 as present where ${sameRequest} or (${sameEmail} and ${room})`;
   return insertOnce(scope, insert, present);
 }
 

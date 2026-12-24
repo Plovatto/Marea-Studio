@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { contactRequest } from './contact-message.ts';
+import { LANGUAGES } from './enums.ts';
 import { id } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import { subscriberEmail } from './subscriber.ts';
@@ -54,6 +55,7 @@ export const newsletterEmail = z
 export const newsletterRequest = z.strictObject({
   requestId: contactRequest.shape.requestId,
   form: z.string().regex(VERSION_PATTERN),
+  lang: z.enum(LANGUAGES),
   email: z.string().max(LIMITS.newsletterEmailInput),
   consent: z.literal(true),
   turnstile: contactRequest.shape.turnstile,

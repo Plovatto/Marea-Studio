@@ -71,6 +71,7 @@ describe('mailing list module', () => {
       expect(html).toContain('ana@example.test');
       expect(html).toContain('Jan 2, 2026');
       expect(html).toContain(CSV(id));
+      expect(html).not.toMatch(/<a[^>]*download/u);
       expect(html).toContain('Marea does not send e-mails to this list');
       expect(html).toContain(String(LIMITS.newsletterContacts));
     }
@@ -350,6 +351,7 @@ describe('downloading the list as CSV', () => {
 
     expect(response.status).toBe(302);
     expect(where(response)).toBe('/entrar?reauth=1');
+    expect(response.headers.get('set-cookie')).toContain(`__Host-marea.next=${CSV(id)}`);
     expect(await response.text()).not.toContain('person1@example.test');
   });
 

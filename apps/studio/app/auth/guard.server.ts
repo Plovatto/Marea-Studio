@@ -36,17 +36,15 @@ export function guarded<A extends Args, R, L extends Access>(
     if (access !== 'external') assertSameOrigin(args.request);
     const anonymous = access === 'public' || access === 'external';
     const session = anonymous ? null : await readSession(args);
-    if (!anonymous && !session) {
-      const next = safeNext(new URL(args.request.url).pathname);
-      const init = next ? { headers: { 'set-cookie': rememberNext(next) } } : {};
-      throw redirectDocument(SIGN_IN_PATH, init);
-    }
+    const next = safeNext(new URL(args.request.url).pathname);
+    const init = next ? { headers: { 'set-cookie': rememberNext(next) } } : {};
+    if (!anonymous && !session) throw redirectDocument(SIGN_IN_PATH, init);
     if (
       access === 'recent' &&
       session &&
       Date.now() - session.session.createdAt.getTime() > RECENT_SECONDS * 1000
     ) {
-      throw redirectDocument(`${SIGN_IN_PATH}?reauth=1`);
+      throw redirectDocument(`${SIGN_IN_PATH}?reauth=1`, init);
     }
     return await handler(args, session as L extends 'public' | 'external' ? null : Session);
   };

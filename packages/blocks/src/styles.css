@@ -2508,6 +2508,8 @@ textarea.mb-contact-input {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  min-height: 44px;
+  padding-block: 12px;
   font-size: 14px;
   overflow-wrap: anywhere;
 }

@@ -212,6 +212,7 @@ describe('the sign-up request', () => {
   const request = (patch: object = {}) => ({
     requestId: 'request-0000000001',
     form: consentVersion('text'),
+    lang: 'pt-BR',
     email: 'ana@example.test',
     consent: true,
     turnstile: 'token',
@@ -226,6 +227,8 @@ describe('the sign-up request', () => {
     ['consent false', { consent: false }],
     ['no consent', { consent: undefined }],
     ['an unknown field', { siteId: 'x' }],
+    ['no language', { lang: undefined }],
+    ['a language outside the list', { lang: 'xx' }],
     ['an empty token', { turnstile: '' }],
     ['a short request id', { requestId: 'short' }],
     ['a request id with a space', { requestId: 'request 0000000001' }],

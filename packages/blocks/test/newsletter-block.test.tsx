@@ -114,4 +114,10 @@ describe('styles of the consent box', () => {
     expect(styles).toContain('.mb-newsletter-consent {');
     expect(styles).toContain(".mb-newsletter-consent input[aria-invalid='true']");
   });
+
+  it('keeps a touch target of 44 pixels', () => {
+    const rule = styles.slice(styles.indexOf('.mb-newsletter-consent {'));
+
+    expect(rule.slice(0, rule.indexOf('}'))).toContain('min-height: 44px');
+  });
 });

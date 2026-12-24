@@ -13,13 +13,15 @@ interface NewsletterOrder {
   consent: string;
   requestId: string;
   token: string;
+  lang: string;
 }
 
 export async function submitNewsletter(frame: string, order: NewsletterOrder) {
-  const { email, consent, requestId, token } = order;
+  const { email, consent, requestId, token, lang } = order;
   const posted = await postVisitor(frame, NEWSLETTER_PATH, {
     requestId,
     form: consentVersion(consent),
+    lang,
     email,
     consent: true,
     turnstile: token,
