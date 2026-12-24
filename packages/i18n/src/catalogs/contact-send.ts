@@ -8,6 +8,7 @@ export const contactSend = defineCatalog({
       sent: 'Recebemos sua mensagem. Obrigado!',
       another: 'Enviar outra mensagem',
       invalidField: 'Confira este campo.',
+      tooLong: 'A mensagem é grande demais. Encurte os textos e tente de novo.',
       network: 'Não foi possível falar com o serviço. Tente de novo em instantes.',
       timeout:
         'O serviço demorou demais para responder. Tente de novo: a mensagem não será enviada duas vezes.',
@@ -25,6 +26,7 @@ export const contactSend = defineCatalog({
       sent: 'We got your message. Thank you!',
       another: 'Send another message',
       invalidField: 'Check this field.',
+      tooLong: 'The message is too long. Shorten the texts and try again.',
       network: 'Could not reach the service. Try again in a moment.',
       timeout:
         'The service took too long to answer. Try again: the message will not be sent twice.',
@@ -42,6 +44,7 @@ export const contactSend = defineCatalog({
       sent: 'Recibimos tu mensaje. ¡Gracias!',
       another: 'Enviar otro mensaje',
       invalidField: 'Revisa este campo.',
+      tooLong: 'El mensaje es demasiado largo. Acorta los textos e inténtalo de nuevo.',
       network: 'No se pudo contactar con el servicio. Inténtalo de nuevo en un momento.',
       timeout:
         'El servicio tardó demasiado en responder. Inténtalo de nuevo: el mensaje no se enviará dos veces.',
@@ -59,6 +62,7 @@ export const contactSend = defineCatalog({
       sent: 'Nous avons reçu votre message. Merci !',
       another: 'Envoyer un autre message',
       invalidField: 'Vérifiez ce champ.',
+      tooLong: 'Le message est trop long. Raccourcissez les textes et réessayez.',
       network: 'Impossible de joindre le service. Réessayez dans un instant.',
       timeout:
         'Le service a mis trop de temps à répondre. Réessayez : le message ne sera pas envoyé deux fois.',
@@ -76,6 +80,7 @@ export const contactSend = defineCatalog({
       sent: 'Wir haben deine Nachricht erhalten. Danke!',
       another: 'Weitere Nachricht senden',
       invalidField: 'Prüfe dieses Feld.',
+      tooLong: 'Die Nachricht ist zu lang. Kürze die Texte und versuche es erneut.',
       network: 'Der Dienst ist nicht erreichbar. Versuchen Sie es gleich noch einmal.',
       timeout:
         'Der Dienst hat zu lange gebraucht. Versuche es erneut: Die Nachricht wird nicht doppelt gesendet.',
@@ -94,6 +99,7 @@ export const contactSend = defineCatalog({
       sent: 'Abbiamo ricevuto il tuo messaggio. Grazie!',
       another: 'Invia un altro messaggio',
       invalidField: 'Controlla questo campo.',
+      tooLong: 'Il messaggio è troppo lungo. Accorcia i testi e riprova.',
       network: 'Impossibile raggiungere il servizio. Riprova tra un momento.',
       timeout:
         'Il servizio ha impiegato troppo a rispondere. Riprova: il messaggio non sarà inviato due volte.',
@@ -111,6 +117,7 @@ export const contactSend = defineCatalog({
       sent: 'We hebben je bericht ontvangen. Bedankt!',
       another: 'Nog een bericht sturen',
       invalidField: 'Controleer dit veld.',
+      tooLong: 'Het bericht is te lang. Maak de teksten korter en probeer het opnieuw.',
       network: 'De dienst is niet bereikbaar. Probeer het zo meteen opnieuw.',
       timeout:
         'De dienst deed er te lang over om te antwoorden. Probeer het opnieuw: het bericht wordt niet twee keer verstuurd.',
@@ -129,6 +136,7 @@ export const contactSend = defineCatalog({
       sent: 'Otrzymaliśmy twoją wiadomość. Dziękujemy!',
       another: 'Wyślij kolejną wiadomość',
       invalidField: 'Sprawdź to pole.',
+      tooLong: 'Wiadomość jest za długa. Skróć teksty i spróbuj ponownie.',
       network: 'Nie udało się połączyć z usługą. Spróbuj ponownie za chwilę.',
       timeout:
         'Usługa odpowiadała zbyt długo. Spróbuj ponownie: wiadomość nie zostanie wysłana dwa razy.',
@@ -146,6 +154,7 @@ export const contactSend = defineCatalog({
       sent: 'Mesajınız bize ulaştı. Teşekkürler!',
       another: 'Başka bir mesaj gönder',
       invalidField: 'Bu alanı kontrol edin.',
+      tooLong: 'Mesaj çok uzun. Metinleri kısaltıp tekrar deneyin.',
       network: 'Hizmete ulaşılamadı. Biraz sonra tekrar deneyin.',
       timeout: 'Hizmet yanıt vermekte çok gecikti. Tekrar deneyin: mesaj iki kez gönderilmez.',
       'request.invalid': 'Geçersiz istek. Sayfayı yenileyip tekrar deneyin.',
@@ -162,6 +171,7 @@ export const contactSend = defineCatalog({
       sent: 'メッセージを受け取りました。ありがとうございます。',
       another: '別のメッセージを送る',
       invalidField: 'この項目を確認してください。',
+      tooLong: 'メッセージが長すぎます。文章を短くして、もう一度お試しください。',
       network: 'サービスに接続できませんでした。しばらくしてからもう一度お試しください。',
       timeout:
         'サービスの応答に時間がかかりすぎました。もう一度お試しください。メッセージが二重に送られることはありません。',
@@ -180,6 +190,7 @@ export const contactSend = defineCatalog({
       sent: '메시지를 받았습니다. 감사합니다!',
       another: '다른 메시지 보내기',
       invalidField: '이 항목을 확인해 주세요.',
+      tooLong: '메시지가 너무 깁니다. 내용을 줄인 뒤 다시 시도해 주세요.',
       network: '서비스에 연결하지 못했습니다. 잠시 후 다시 시도하세요.',
       timeout:
         '서비스 응답이 너무 오래 걸렸습니다. 다시 시도해 주세요. 메시지는 두 번 전송되지 않습니다.',
@@ -197,6 +208,7 @@ export const contactSend = defineCatalog({
       sent: '我们已收到你的消息。谢谢！',
       another: '再发一条消息',
       invalidField: '请检查此项。',
+      tooLong: '消息太长。请缩短文字后重试。',
       network: '无法连接到服务。请稍后重试。',
       timeout: '服务响应时间过长。请重试：消息不会被重复发送。',
       'request.invalid': '请求无效，请刷新页面后重试。',

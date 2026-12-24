@@ -89,6 +89,7 @@ export {
 export { parseUrl } from './parse-url.ts';
 export {
   cleanAnswers,
+  contactAnswersFit,
   CONTACT_ERRORS,
   CONTACT_MESSAGE_STATUSES,
   CONTACT_PATH,

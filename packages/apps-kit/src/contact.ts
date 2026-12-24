@@ -13,7 +13,7 @@ const publishedContact = z.object({
       id: z.string(),
       type: z.string(),
       hidden: z.boolean(),
-      hide: z.object({ itens: z.boolean() }),
+      hide: z.object({ itens: z.boolean().optional() }),
       items: z.unknown(),
     }),
   ),
@@ -30,7 +30,8 @@ export function publishedContactFields(published: unknown): ContactField[] | und
   if (!site.success) return undefined;
   const { apps, sections } = site.data;
   const section = sections.find((entry) => entry.id === apps.contact_form.config.sectionId);
-  if (section?.type !== 'contact' || section.hidden || section.hide.itens) return undefined;
+  if (section?.type !== 'contact' || section.hidden || section.hide.itens === true)
+    return undefined;
   const items = z.array(field).min(1).safeParse(section.items);
   return items.success ? items.data : undefined;
 }

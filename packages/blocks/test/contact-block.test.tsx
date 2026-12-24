@@ -268,6 +268,14 @@ describe('contact block styles', () => {
     expect(styles).toContain('.mb-contact-input:disabled {\n  pointer-events: none;\n}');
   });
 
+  it('draws the error line and the wrong border in a color that follows the palette', () => {
+    const own = styles.slice(styles.indexOf('.mb-contact {'), styles.indexOf('.mb-notice {'));
+
+    expect(own).toContain('color: color-mix(in srgb, #b42318 60%, var(--mb-fg));');
+    expect(own).toContain('border-color: color-mix(in srgb, #b42318 60%, var(--mb-fg));');
+    expect(own).not.toMatch(/color: #b42318/u);
+  });
+
   it('loads nothing from outside', () => {
     const own = styles.slice(styles.indexOf('.mb-contact {'), styles.indexOf('.mb-notice {'));
 

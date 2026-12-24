@@ -79,9 +79,10 @@ async function ready(target: Site = withApp()) {
 
 const sent = (call = 0) => requestOf(fetcher, call);
 
-async function resendAfterFailure(user: User) {
+async function resendAfterFailure(user: User, edit?: (user: User) => Promise<void>) {
   await user.click(submit());
   await screen.findByRole('alert');
+  await edit?.(user);
   giveToken('token-2');
   await user.click(submit());
   await screen.findByText(SENT.sentTitle);
@@ -267,6 +268,24 @@ describe('sending', () => {
     );
   });
 
+  it('refuses a message above 8 KB before sending, in bytes, and keeps the text and the token', async () => {
+    const user = await ready();
+    const cjk = '日'.repeat(2900);
+    fireEvent.change(messageInput(), { target: { value: cjk } });
+
+    await user.click(submit());
+
+    expect(fetcher).not.toHaveBeenCalled();
+    expect((await screen.findByRole('alert')).textContent).toBe(SENT.tooLong);
+    expect(messageInput().value).toBe(cjk);
+    expect(submit().disabled).toBe(false);
+    fireEvent.change(messageInput(), { target: { value: '日'.repeat(1000) } });
+    await user.click(submit());
+    await screen.findByText(SENT.sentTitle);
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it('checks the fields first: names the wrong ones, focuses the first and sends nothing', async () => {
     const user = userEvent.setup();
     page();
@@ -366,6 +385,7 @@ describe('after a message was sent', () => {
     expect(document.querySelector<HTMLFormElement>('form.mb-contact-form')?.hidden).toBe(false);
     expect(nameInput().value).toBe('');
     expect(messageInput().value).toBe('');
+    expect(document.activeElement).toBe(nameInput());
     expect(submit().disabled).toBe(true);
     giveToken('token-2');
     await fill(user, { message: 'second' });
@@ -421,6 +441,29 @@ describe('when the send fails', () => {
     expect(sent(1).body.requestId).toBe(sent(0).body.requestId);
     expect(sent(1).body.turnstile).toBe('token-2');
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sends a new request id when an answer was edited after a failure', async () => {
+    fetcher.mockImplementationOnce(() => answer({ error: 'error.unexpected' }, 500));
+
+    await resendAfterFailure(await ready(), async (user) => {
+      await user.type(messageInput(), ' corrected');
+    });
+
+    expect(sent(1).body.requestId).not.toBe(sent(0).body.requestId);
+    expect((sent(1).body.answers as Record<string, string>)[messageId ?? '']).toBe(
+      `${MESSAGE} corrected`,
+    );
+  });
+
+  it('keeps the request id when the edit was undone before the retry', async () => {
+    fetcher.mockImplementationOnce(() => answer({ error: 'error.unexpected' }, 500));
+
+    await resendAfterFailure(await ready(), async (user) => {
+      await user.type(messageInput(), 'x{Backspace}');
+    });
+
+    expect(sent(1).body.requestId).toBe(sent(0).body.requestId);
   });
 
   it('says the form changed when the page is out of date', async () => {

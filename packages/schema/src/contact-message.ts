@@ -69,8 +69,11 @@ export const contactRequest = z.strictObject({
 
 const LINE_BREAKS = /\r\n?/gu;
 
+const TAB = '\t';
+
 function cleanValue(field: ContactField, raw: string): string | undefined {
-  const value = (field.type === 'long_text' ? raw.replaceAll(LINE_BREAKS, '\n') : raw).trim();
+  const breaks = field.type === 'long_text' ? raw.replaceAll(LINE_BREAKS, '\n') : raw;
+  const value = breaks.replaceAll(TAB, ' ').trim();
   if (value === '' && !field.required) return '';
   const parsed = VALUE_RULES[field.type].safeParse(value);
   return parsed.success ? parsed.data : undefined;
@@ -103,3 +106,6 @@ export function cleanAnswers(
 }
 
 export const contactMessageBytes = (text: string): number => new TextEncoder().encode(text).length;
+
+export const contactAnswersFit = (answers: Readonly<ContactAnswers>): boolean =>
+  contactMessageBytes(JSON.stringify(answers)) <= LIMITS.contactMessageBytes;

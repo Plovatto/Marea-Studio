@@ -2,7 +2,7 @@ import { publishedContactFields } from '@marea/apps-kit';
 import { openSiteScope, storeFormMessage } from '@marea/db';
 import {
   cleanAnswers,
-  contactMessageBytes,
+  contactAnswersFit,
   contactRequestSchema,
   contactSignature,
   LIMITS,
@@ -49,14 +49,11 @@ async function receive(request: Request, visitor: Visitor, deps: ContactDeps): P
   if (!fields) return refuse(409, 'contact.unavailable');
   if (input.form !== contactSignature(fields)) return refuse(409, 'contact.stale');
   const answers = cleanAnswers(fields, input.answers);
-  const stored = answers && JSON.stringify(answers);
-  if (!stored || contactMessageBytes(stored) > LIMITS.contactMessageBytes) {
-    return refuse(400, 'request.invalid');
-  }
+  if (!answers || !contactAnswersFit(answers)) return refuse(400, 'request.invalid');
   const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
   const outcome = await storeFormMessage(scope, siteId, {
     requestId: input.requestId,
-    answers: stored,
+    answers: JSON.stringify(answers),
   });
   if (outcome === 'full') return refuse(409, 'contact.inbox_full');
   return Response.json({ ok: true }, { status: 201, headers: { 'cache-control': 'no-store' } });

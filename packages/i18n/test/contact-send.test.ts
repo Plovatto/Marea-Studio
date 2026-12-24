@@ -26,7 +26,15 @@ describe('contact form messages', () => {
     it('has a message for each state of the page', () => {
       const own = messagesOf(contactSend, locale);
 
-      for (const key of ['sentTitle', 'sent', 'another', 'invalidField', 'network', 'timeout']) {
+      for (const key of [
+        'sentTitle',
+        'sent',
+        'another',
+        'invalidField',
+        'tooLong',
+        'network',
+        'timeout',
+      ]) {
         expect(Reflect.get(own, key)).toBeTruthy();
       }
     });

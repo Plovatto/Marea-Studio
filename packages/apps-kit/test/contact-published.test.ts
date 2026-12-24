@@ -11,7 +11,7 @@ const section = (patch: object = {}) => ({
   id: 'contactsec1',
   type: 'contact',
   hidden: false,
-  hide: { itens: false },
+  hide: {},
   items: FIELDS,
   ...patch,
 });
@@ -28,7 +28,7 @@ const published = (patch: { app?: object; sections?: unknown[] } = {}) => ({
     patch.sections ??
     [{ id: 'faq0000001', type: 'faq' }, section()].map((entry) => ({
       hidden: false,
-      hide: { itens: false },
+      hide: {},
       items: [],
       ...entry,
     })),
@@ -42,6 +42,15 @@ describe('contact fields of the published site', () => {
       { id: 'field000003', type: 'long_text', required: false },
     ]);
   });
+
+  it.each([{}, { itens: false }, { titulo: true }, { titulo: true, texto: true }])(
+    'reads the fields when the hidden parts are %j',
+    (hide) => {
+      const fields = publishedContactFields(published({ sections: [section({ hide })] }));
+
+      expect(fields).toHaveLength(3);
+    },
+  );
 
   it('finds nothing while the app is off', () => {
     expect(publishedContactFields(published({ app: { enabled: false } }))).toBeUndefined();

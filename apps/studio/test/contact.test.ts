@@ -1,4 +1,10 @@
-import { contactSignature, LIMITS, type ContactField } from '@marea/schema';
+import {
+  contactSignature,
+  LIMITS,
+  siteSchema,
+  withoutDeadContact,
+  type ContactField,
+} from '@marea/schema';
 import {
   createExecutionContext,
   createScheduledController,
@@ -8,6 +14,8 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendContact, type ContactDeps } from '../app/apps/contact.server.ts';
 import { PURGE_BATCH, PURGE_BATCHES_PER_RUN } from '../app/apps/contact-retention.server.ts';
+import { createSection } from '../app/lib/sections.ts';
+import { defaultSite } from '../app/sites/default-site.ts';
 import worker from '../workers/app.ts';
 import { resetTables } from './setup.ts';
 import {
@@ -54,8 +62,8 @@ const pageJson = ({
   JSON.stringify({
     apps: { contact_form: { enabled, config: { sectionId: hosted, notify: true } } },
     sections: [
-      { id: 'faq0000001', type: 'faq', hidden: false, hide: { itens: false }, items: [] },
-      { id: SECTION, type: 'contact', hidden: false, hide: { itens: false }, items, ...section },
+      { id: 'faq0000001', type: 'faq', hidden: false, hide: {}, items: [] },
+      { id: SECTION, type: 'contact', hidden: false, hide: {}, items, ...section },
     ],
   });
 
@@ -261,6 +269,41 @@ describe('receiving a contact message', () => {
     expect(response.status).toBe(413);
     expect(await errorOf(response)).toBe('request.invalid');
     expect(await total()).toBe(0);
+  });
+});
+
+describe('a page published by the real publish step', () => {
+  const published = (hosting = true) => {
+    const section = createSection('contact', SECTION, 'en');
+    if (section.type !== 'contact') throw new Error('fixture');
+    const draft = defaultSite('Loja', 'en');
+    const site = siteSchema.parse({
+      ...draft,
+      sections: [...draft.sections, section],
+      apps: { contact_form: { enabled: hosting, config: { sectionId: SECTION, notify: true } } },
+    });
+    return { json: JSON.stringify(withoutDeadContact(site)), fields: section.items };
+  };
+
+  it('takes a message from a default contact section next to sections that have no items part', async () => {
+    const { json, fields } = published();
+    await publish(SITE, json);
+    const answers = Object.fromEntries(
+      fields.map((field) => [field.id, field.type === 'email' ? 'ana@example.test' : 'Ana']),
+    );
+
+    const response = await send(body({ answers }, fields));
+
+    expect(response.status).toBe(201);
+    expect(await total()).toBe(1);
+  });
+
+  it('answers unavailable once the publish step stripped the section', async () => {
+    await publish(SITE, published(false).json);
+
+    const response = await send();
+
+    expect(await errorOf(response)).toBe('contact.unavailable');
   });
 });
 

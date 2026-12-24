@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   cleanAnswers,
+  contactAnswersFit,
   CONTACT_ERRORS,
   CONTACT_FIELD_TYPES,
   contactAnswerSchema,
@@ -38,7 +39,7 @@ describe('answer to each field type', () => {
 
   it('refuses control characters and line breaks in a one-line field', () => {
     expect(valid('name', 'Ana\nSouza')).toBe(false);
-    expect(valid('text', 'one\ttwo')).toBe(false);
+    expect(valid('text', 'a\u0007b')).toBe(false);
     expect(valid('text', 'a\u0000b')).toBe(false);
     expect(valid('name', 'a\u2028b')).toBe(false);
   });
@@ -81,6 +82,12 @@ describe('answer to each field type', () => {
     for (const type of CONTACT_FIELD_TYPES) {
       expect(valid(type, type === 'email' ? 'a@b.co' : '12345')).toBe(true);
     }
+  });
+
+  it('turns a tab into a space like the other plain text fields', () => {
+    expect(clean('text', 'one\ttwo')).toEqual({ field000001: 'one two' });
+    expect(clean('name', '\tAna\t')).toEqual({ field000001: 'Ana' });
+    expect(clean('long_text', 'a\tb\nc')).toEqual({ field000001: 'a b\nc' });
   });
 
   it('trims, normalizes accents and keeps the text otherwise', () => {
@@ -129,6 +136,15 @@ describe('the set of answers', () => {
     expect(invalidAnswers(fields, { ...given, field000001: ' ' })).toEqual(['field000001']);
     expect(invalidAnswers(fields, given)).toEqual([]);
     expect(invalidAnswers(fields, {})).toEqual(['field000001', 'field000002']);
+  });
+
+  it('says whether the stored answers fit in 8 KB, counting bytes', () => {
+    const fits = { field000001: '😀'.repeat(2043) + 'ab' };
+    const over = { field000001: `${fits.field000001}c` };
+
+    expect(contactAnswersFit(fits)).toBe(true);
+    expect(contactAnswersFit(over)).toBe(false);
+    expect(contactAnswersFit({ field000001: '日'.repeat(2731) })).toBe(false);
   });
 
   it('measures the message in bytes', () => {
