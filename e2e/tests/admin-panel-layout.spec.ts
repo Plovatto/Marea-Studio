@@ -66,7 +66,7 @@ test('the client panel fits every width and keeps its controls reachable', async
 });
 
 const PAGES = ['', '/assinantes', '/cobrancas', '/ajustes', '/mensagens', '/lista'] as const;
-const FOCUSABLE = 'main a, main button, main input, main select, main summary';
+const FOCUSABLE = 'main a, main button, main input:not([type="hidden"]), main select, main summary';
 const LIGHT_INK = 'rgb(13, 31, 36)';
 
 async function expectFocusClear(page: Page, width: number) {
@@ -88,16 +88,19 @@ async function expectFocusClear(page: Page, width: number) {
   }
 }
 
-for (const locale of ['en-US', 'de-DE'] as const) {
-  test.describe(`populated client panel in ${locale}`, () => {
-    test.use({ locale });
-
+for (const lang of ['en', 'de'] as const) {
+  test.describe(`populated client panel in ${lang}`, () => {
     test('every page fits, focus stays clear of the bars and the logo follows the app theme', async ({
       page,
     }) => {
-      const run = `${locale.slice(0, 2)}${Date.now().toString(36)}`;
+      const run = `${lang}${Date.now().toString(36)}`;
       const siteId = await openPanel(page, run);
       seedPanel(siteId);
+      const saved = await page.request.post('http://localhost:5173/idioma', {
+        form: { locale: lang },
+        headers: { origin: 'http://localhost:5173' },
+      });
+      expect(saved.ok()).toBe(true);
 
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 800 });
@@ -107,6 +110,7 @@ for (const locale of ['en-US', 'de-DE'] as const) {
           await expect.poll(() => sideways(page)).toBe(0);
           const links = page.getByRole('navigation').first().getByRole('link');
           await expect(links).toHaveCount(6);
+          await expect(links.first()).toHaveText(adminText(lang, 'panelNavHome'));
           for (const link of await links.all()) {
             const box = await link.boundingBox();
             expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -120,7 +124,7 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await page.goto(`http://localhost:5173/admin/${siteId}`);
       await page
         .getByRole('button', {
-          name: adminText(locale.startsWith('de') ? 'de' : 'en', 'panelThemeToLight'),
+          name: adminText(lang, 'panelThemeToLight'),
         })
         .click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
