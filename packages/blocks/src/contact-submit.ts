@@ -6,11 +6,9 @@ import {
   type ContactError,
   type ContactField,
 } from '@marea/schema';
-import { postVisitor, type TransportProblem } from './visitor-post.ts';
+import { postVisitor, settle, type TransportProblem } from './visitor-post.ts';
 
 export type ContactProblem = ContactError | TransportProblem;
-
-type Outcome = { sent: true } | { problem: ContactProblem };
 
 interface ContactOrder {
   fields: readonly ContactField[];
@@ -19,7 +17,7 @@ interface ContactOrder {
   token: string;
 }
 
-export async function submitContact(frame: string, order: ContactOrder): Promise<Outcome> {
+export async function submitContact(frame: string, order: ContactOrder) {
   const { fields, answers, requestId, token } = order;
   const posted = await postVisitor(frame, CONTACT_PATH, {
     requestId,
@@ -27,9 +25,5 @@ export async function submitContact(frame: string, order: ContactOrder): Promise
     answers,
     turnstile: token,
   });
-  if ('problem' in posted) return posted;
-  const answer = contactAnswerSchema.safeParse(posted.body);
-  if (!answer.success) return { problem: 'error.unexpected' };
-  if ('error' in answer.data) return { problem: answer.data.error };
-  return posted.ok ? { sent: true } : { problem: 'error.unexpected' };
+  return settle(posted, contactAnswerSchema);
 }

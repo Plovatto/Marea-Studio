@@ -4,12 +4,15 @@ import {
   hasVisibleSection,
   siteNeedsVisitorCheck,
   siteSchema,
-  withoutDeadContact,
+  withoutDeadAppSections,
   type ContactFormConfig,
   type Site,
 } from '../src/index.ts';
 
-const base = siteSchema.parse(example);
+const base = siteSchema.parse({
+  ...example,
+  sections: example.sections.filter((section) => section.type !== 'newsletter'),
+});
 
 const CONTACT = 'contactsec01';
 const SECOND = 'contactsec02';
@@ -100,7 +103,7 @@ describe('contact section at publish', () => {
       CONTACT,
     );
 
-    expect(withoutDeadContact(site)).toBe(site);
+    expect(withoutDeadAppSections(site)).toBe(site);
   });
 
   it('returns the same object when there is no contact section and no app', () => {
@@ -109,13 +112,13 @@ describe('contact section at publish', () => {
       sections: base.sections.filter((section) => section.type !== 'contact'),
     });
 
-    expect(withoutDeadContact(site)).toBe(site);
+    expect(withoutDeadAppSections(site)).toBe(site);
   });
 
   it('removes the section and the app settings when the app is off', () => {
     const site = draft({ contact_form: { enabled: false, config: config() } });
 
-    const published = withoutDeadContact(site);
+    const published = withoutDeadAppSections(site);
 
     expect(ids(published)).not.toContain(CONTACT);
     expect(published.apps.contact_form).toBeUndefined();
@@ -124,7 +127,7 @@ describe('contact section at publish', () => {
   });
 
   it('removes the section when the app was never turned on', () => {
-    const published = withoutDeadContact(draft({}));
+    const published = withoutDeadAppSections(draft({}));
 
     expect(ids(published)).not.toContain(CONTACT);
     expect(siteSchema.safeParse(published).success).toBe(true);
@@ -133,7 +136,7 @@ describe('contact section at publish', () => {
   it('removes every target that points at the removed section', () => {
     const site = withFreeTarget(draft({}), CONTACT);
 
-    const published = withoutDeadContact(site);
+    const published = withoutDeadAppSections(site);
 
     expect(published.nav.links.map((link) => link.text)).toEqual(['Home']);
     expect(published.nav.button).toEqual({ text: 'Talk' });
@@ -144,7 +147,7 @@ describe('contact section at publish', () => {
   });
 
   it('keeps targets that point at other sections', () => {
-    const published = withoutDeadContact(draft({}));
+    const published = withoutDeadAppSections(draft({}));
 
     expect(published.sections[0]?.free.map((element) => element.id)).toContain('freebutton2');
     expect(published.nav.links.map((link) => link.targetSectionId)).toEqual([base.sections[0]?.id]);
@@ -153,7 +156,7 @@ describe('contact section at publish', () => {
   it('removes only the contact sections the app does not host', () => {
     const site = draft({ contact_form: { enabled: true, config: config() } }, SECOND, [second]);
 
-    const published = withoutDeadContact(site);
+    const published = withoutDeadAppSections(site);
 
     expect(ids(published)).toContain(CONTACT);
     expect(ids(published)).not.toContain(SECOND);
@@ -167,7 +170,7 @@ describe('contact section at publish', () => {
       second,
     ]);
 
-    const published = withoutDeadContact(site);
+    const published = withoutDeadAppSections(site);
 
     expect(ids(published)).toContain(SECOND);
     expect(ids(published)).not.toContain(CONTACT);
@@ -177,7 +180,7 @@ describe('contact section at publish', () => {
     const site = draft({});
     const before = JSON.stringify(site);
 
-    withoutDeadContact(site);
+    withoutDeadAppSections(site);
 
     expect(JSON.stringify(site)).toBe(before);
   });
@@ -198,16 +201,16 @@ describe('contact section at publish', () => {
     const off = only({ contact_form: { enabled: false, config: config() } });
 
     expect(hasVisibleSection(hosted)).toBe(true);
-    expect(hasVisibleSection(withoutDeadContact(hosted))).toBe(true);
+    expect(hasVisibleSection(withoutDeadAppSections(hosted))).toBe(true);
     expect(hasVisibleSection(off)).toBe(false);
-    expect(hasVisibleSection(withoutDeadContact(off))).toBe(false);
+    expect(hasVisibleSection(withoutDeadAppSections(off))).toBe(false);
   });
 
   it('needs no visitor check on a page where the app is gone', () => {
     const off = draft({ contact_form: { enabled: false, config: config() } });
     const on = draft({ contact_form: { enabled: true, config: config() } });
 
-    expect(siteNeedsVisitorCheck(withoutDeadContact(off).apps)).toBe(false);
-    expect(siteNeedsVisitorCheck(withoutDeadContact(on).apps)).toBe(true);
+    expect(siteNeedsVisitorCheck(withoutDeadAppSections(off).apps)).toBe(false);
+    expect(siteNeedsVisitorCheck(withoutDeadAppSections(on).apps)).toBe(true);
   });
 });

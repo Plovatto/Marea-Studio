@@ -23,6 +23,7 @@ import {
   applyCancelEvent,
   applyChargeEvent,
   changeSubscriberPlan,
+  countMailingContacts,
   listPanelCharges,
   listPanelSubscribers,
   moveOpenChargeDueDates,
@@ -51,6 +52,9 @@ export async function panelHome(userId: string, rawSiteId: string | undefined) {
       : undefined,
     contact: panel.modules.includes('contact')
       ? await readFormMessageCounts(scopeOf(), panel.siteId)
+      : undefined,
+    mailing: panel.modules.includes('mailing')
+      ? await countMailingContacts(scopeOf(), panel.siteId)
       : undefined,
   } satisfies Record<PanelModuleId, unknown>;
   return { ...panel, cards };

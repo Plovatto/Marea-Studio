@@ -16,6 +16,7 @@ export const LABELS = {
   cta: 'fieldMainButton',
   cta2: 'fieldSecondButton',
   button: 'fieldButton',
+  consent: 'fieldConsent',
   'button.text': 'fieldButton',
   name: 'fieldPlanName',
   text: 'fieldText',

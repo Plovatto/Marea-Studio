@@ -29,6 +29,14 @@ export {
   storeFormMessage,
 } from './repos/form-messages.ts';
 export {
+  countMailingContacts,
+  deleteMailingContact,
+  hasMailingContacts,
+  listAllMailingContacts,
+  listMailingContacts,
+  storeMailingContact,
+} from './repos/mailing-contacts.ts';
+export {
   claimNotice,
   confirmNotice,
   failNotice,

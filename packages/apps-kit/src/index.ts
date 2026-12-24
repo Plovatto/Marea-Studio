@@ -63,5 +63,6 @@ export {
   publishedContactFields,
   publishedContactLabels,
 } from './contact.ts';
+export { mailingAction, mailingCsv, publishedConsent, publishedMainLanguage } from './mailing.ts';
 export { asaasWebhookToken, readAsaasEvent, sameToken } from './asaas-webhook.ts';
 export { firstDueDate, listPlanChoices, quotePlan, subscribeSchema } from './subscribe.ts';

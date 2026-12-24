@@ -15,6 +15,7 @@ export const SECTION_TYPES = [
   'testimonials',
   'map',
   'contact',
+  'newsletter',
   'cta',
   'tilt_cards',
   'card_stack',
@@ -137,6 +138,15 @@ export function createSection(
         contactField('2', 'contactFieldEmail', 'email', true),
         contactField('3', 'contactFieldMessage', 'long_text', false),
       ],
+    },
+    newsletter: {
+      variant: 'padrao',
+      content: {
+        title: text('newsletterTitle'),
+        button: text('newsletterButton'),
+        consent: text('newsletterConsent'),
+      },
+      items: [],
     },
     cta: {
       variant: 'padrao',

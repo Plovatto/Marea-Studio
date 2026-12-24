@@ -1,23 +1,6 @@
 import { CONTACT_FIELD_TYPES, type ContactField } from '@marea/schema';
 import { z } from 'zod';
-
-const publishedContact = z.object({
-  apps: z.object({
-    contact_form: z.object({
-      enabled: z.boolean(),
-      config: z.object({ sectionId: z.string() }),
-    }),
-  }),
-  sections: z.array(
-    z.object({
-      id: z.string(),
-      type: z.string(),
-      hidden: z.boolean(),
-      hide: z.object({ itens: z.boolean().optional() }),
-      items: z.unknown(),
-    }),
-  ),
-});
+import { publishedHost } from './published-host.ts';
 
 const field = z.object({
   id: z.string(),
@@ -27,16 +10,8 @@ const field = z.object({
 
 const labeled = field.extend({ label: z.string() });
 
-function contactItems(source: unknown, requireEnabled: boolean): unknown {
-  const site = publishedContact.safeParse(source);
-  if (!site.success) return undefined;
-  const { apps, sections } = site.data;
-  if (requireEnabled && !apps.contact_form.enabled) return undefined;
-  const section = sections.find((entry) => entry.id === apps.contact_form.config.sectionId);
-  if (section?.type !== 'contact' || section.hidden || section.hide.itens === true)
-    return undefined;
-  return section.items;
-}
+const contactItems = (source: unknown, requireEnabled: boolean): unknown =>
+  publishedHost(source, 'contact_form', 'contact', requireEnabled)?.items;
 
 export function publishedContactFields(published: unknown): ContactField[] | undefined {
   const items = z.array(field).min(1).safeParse(contactItems(published, true));

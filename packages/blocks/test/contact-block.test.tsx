@@ -8,9 +8,9 @@ import {
 } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { renderSite, type EditorView } from '../src/index.ts';
+import { renderSite } from '../src/index.ts';
 import styles from '../src/styles.css?raw';
-import { faq, site } from './fixtures.ts';
+import { expectInertForm, faq, inEditor, sectionMarkup, site } from './fixtures.ts';
 
 const HOSTILE = '<script>alert(1)</script><img src=x onerror=alert(1)>';
 
@@ -52,18 +52,10 @@ const withForm = (section = form, enabled = true, patch: Partial<ContactFormConf
     apps: { contact_form: { enabled, config: config(patch) } },
   });
 
-const EDITOR: EditorView = { selectedId: null, picked: null };
-
-const inEditor = (target: Site, lang: Site['i18n']['main'] = 'pt-BR') =>
-  renderToStaticMarkup(renderSite(target, lang, EDITOR));
-
 const published = (target: Site, lang: Site['i18n']['main'] = 'pt-BR') =>
   renderToStaticMarkup(renderSite(target, lang));
 
-const sectionOf = (markup: string) => {
-  const start = markup.indexOf('<section id="contactsec1"');
-  return start === -1 ? '' : markup.slice(start, markup.indexOf('</section>', start));
-};
+const sectionOf = (markup: string) => sectionMarkup(markup, 'contactsec1');
 
 describe('contact block in the editor with the app on', () => {
   const markup = sectionOf(inEditor(withForm()));
@@ -97,10 +89,7 @@ describe('contact block in the editor with the app on', () => {
   });
 
   it('disables every control and draws a button that does nothing', () => {
-    expect(markup).toContain('<fieldset class="mb-contact-fields" disabled="">');
-    expect(markup).not.toContain('<form');
-    expect(markup).not.toContain('type="submit"');
-    expect(markup).not.toContain('action=');
+    expectInertForm(markup);
     expect(markup).toContain('Send message');
     expect(markup).not.toContain('<a class="mb-button"');
   });

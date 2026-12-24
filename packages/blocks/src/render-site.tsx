@@ -13,6 +13,7 @@ import { CardFan } from './card-fan.tsx';
 import { Carousel } from './carousel.tsx';
 import { pagePalette } from './colors.ts';
 import { ContactBlock } from './contact-form.tsx';
+import { NewsletterBlock } from './newsletter-form.tsx';
 import { Countdown } from './countdown.tsx';
 import { customLooks } from './custom-style.ts';
 import { CookieNotice } from './cookie-notice.tsx';
@@ -75,6 +76,8 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
       return <MapBlock section={section} site={site} lang={lang} />;
     case 'contact':
       return <ContactBlock section={section} site={site} lang={lang} />;
+    case 'newsletter':
+      return <NewsletterBlock section={section} site={site} lang={lang} />;
     case 'card_stack':
       return <CardDeck section={section} site={site} lang={lang} />;
     case 'card_fan':
@@ -129,6 +132,7 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.site.apps?.plans === after.site.apps?.plans &&
   before.site.apps?.location === after.site.apps?.location &&
   before.site.apps?.contact_form === after.site.apps?.contact_form &&
+  before.site.apps?.mailing_list === after.site.apps?.mailing_list &&
   before.links === after.links &&
   before.lang === after.lang &&
   before.lead.pc === after.lead.pc &&

@@ -1,7 +1,8 @@
 import { siteSchema, type Site } from '@marea/schema';
+import { expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import example from '../../schema/examples/basic-site.json';
-import { renderSite } from '../src/index.ts';
+import { renderSite, type EditorView } from '../src/index.ts';
 import styles from '../src/styles.css?raw';
 
 type Section = Site['sections'][number];
@@ -58,3 +59,20 @@ export const withNav = (
       'pt-BR',
     ),
   );
+
+const EDITOR: EditorView = { selectedId: null, picked: null };
+
+export const inEditor = (target: Site, lang: Site['i18n']['main'] = 'pt-BR') =>
+  renderToStaticMarkup(renderSite(target, lang, EDITOR));
+
+export const sectionMarkup = (markup: string, id: string) => {
+  const start = markup.indexOf(`<section id="${id}"`);
+  return start === -1 ? '' : markup.slice(start, markup.indexOf('</section>', start));
+};
+
+export function expectInertForm(markup: string) {
+  expect(markup).toContain('<fieldset class="mb-contact-fields" disabled="">');
+  expect(markup).not.toContain('<form');
+  expect(markup).not.toContain('type="submit"');
+  expect(markup).not.toContain('action=');
+}

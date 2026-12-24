@@ -248,6 +248,17 @@ export const sectionSchema = z.discriminatedUnion('type', [
     contactFields,
     LIST_PARTS,
   ),
+  section(
+    'newsletter',
+    ['padrao'],
+    {
+      ...heading,
+      button: line(1, LIMITS.buttonText),
+      consent: line(1, LIMITS.newsletterConsent),
+    },
+    noItems,
+    LIST_PARTS,
+  ),
   section('cta', ['padrao'], { ...heading, placeholder: title, button: buttonText }, noItems, [
     'titulo',
     'texto',

@@ -27,7 +27,10 @@ const BLOCK_BUTTONS = /<button type="button" class="(?:mb-button|mb-scratch-key)
 
 const shown = siteSchema.parse({
   ...site,
-  apps: { contact_form: { enabled: true, config: { sectionId: 'contactsec01', notify: true } } },
+  apps: {
+    contact_form: { enabled: true, config: { sectionId: 'contactsec01', notify: true } },
+    mailing_list: { enabled: true, config: { sectionId: 'newslettr01' } },
+  },
 });
 
 const published = () => renderToStaticMarkup(renderSite(shown, 'pt-BR'));

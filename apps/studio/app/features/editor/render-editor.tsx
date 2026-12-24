@@ -217,3 +217,14 @@ export function expectConflictNotice() {
   expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
   vi.useRealTimers();
 }
+
+export async function expectTurnOnUndone(
+  user: ReturnType<typeof userEvent.setup>,
+  toggle: () => HTMLElement,
+  section: () => unknown,
+) {
+  await user.click(toggle());
+  await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+  expect(toggle().getAttribute('aria-checked')).toBe('false');
+  expect(section()).toBeNull();
+}

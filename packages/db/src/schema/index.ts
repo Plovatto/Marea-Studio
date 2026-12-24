@@ -14,3 +14,4 @@ export * from './site-versions.ts';
 export * from './sites.ts';
 export * from './users.ts';
 export * from './subscriptions.ts';
+export * from './mailing-contacts.ts';

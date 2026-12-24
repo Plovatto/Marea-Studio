@@ -1,4 +1,8 @@
-import { act } from '@testing-library/react';
+import { renderSite, SubscribeFrame } from '@marea/blocks';
+import type { Site } from '@marea/schema';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 
 export const SITE_ID = '0189aaaa-0000-7000-8000-0000000000c1';
 export const STUDIO = 'https://marea-studio.plovatto.dev';
@@ -30,3 +34,45 @@ export const requestOf = (fetcher: { mock: { calls: Parameters<typeof fetch>[] }
     body: JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<string, unknown>,
   };
 };
+
+export const renderOnPage = (
+  target: Site,
+  lang: Site['i18n']['main'],
+  frame: string | null = FRAME,
+) =>
+  render(
+    createElement(
+      SubscribeFrame,
+      { value: frame ?? undefined },
+      renderSite(target, lang, undefined, undefined, false),
+    ),
+  );
+
+export const answerWith = (body: unknown, status = 201) =>
+  Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+export function expectNoLiveForm() {
+  expect(document.querySelector('form.mb-contact-form')).toBeNull();
+  expect(document.querySelector('iframe')).toBeNull();
+}
+
+export async function expectAlert(text: string | undefined) {
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toBe(text);
+  expect(document.activeElement).toBe(alert);
+}
+
+export function stubFetch() {
+  const fetcher = vi.fn<typeof fetch>();
+  beforeEach(() => {
+    fetcher.mockReset();
+    fetcher.mockImplementation(() => answerWith({ ok: true }));
+    vi.stubGlobal('fetch', fetcher);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  return fetcher;
+}

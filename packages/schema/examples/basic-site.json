@@ -455,6 +455,29 @@
       "background": { "type": "tema" },
       "animation": {},
       "free": []
+    },
+    {
+      "id": "newslettr01",
+      "type": "newsletter",
+      "name": "Lista de e-mails",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": {
+        "title": "Receba as novidades",
+        "button": "Inscrever-me",
+        "consent": "Concordo em receber e-mails deste site."
+      },
+      "items": [],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
     }
   ],
   "apps": {},

@@ -1,4 +1,4 @@
-import { hostsSection } from './apps.ts';
+import { isDeadAppSection } from './apps.ts';
 import { isRecord } from './fields.ts';
 import { freeForm, sectionForm, type FormField } from './form.ts';
 import { LIMITS } from './limits.ts';
@@ -55,12 +55,9 @@ function fieldsOf(base: string, root: unknown, rules: readonly FormField[]): Sou
   });
 }
 
-const unused = (site: Site, section: Site['sections'][number]) =>
-  section.type === 'contact' && !hostsSection(site.apps, 'contact_form', section.id);
-
 function sectionFields(site: Site): SourceField[] {
   return site.sections.flatMap((section) => {
-    if (unused(site, section)) return [];
+    if (isDeadAppSection(site.apps, section)) return [];
     const form = sectionForm(section.type);
     const items: readonly { id: string }[] = section.items;
     return [

@@ -3,6 +3,7 @@ import {
   type ContactFormConfig,
   type HostedAppId,
   type LocationConfig,
+  type MailingListConfig,
   type PlansConfig,
 } from '@marea/schema';
 
@@ -35,4 +36,15 @@ const contactForm: AppDefinition<'contact_form', ContactFormConfig> = {
   defaultConfig: (sectionId) => ({ sectionId, notify: true }),
 };
 
-export const APPS = { plans, location, contact_form: contactForm } as const;
+const mailingList: AppDefinition<'mailing_list', MailingListConfig> = {
+  id: 'mailing_list',
+  sectionType: APP_SECTION_TYPES.mailing_list,
+  defaultConfig: (sectionId) => ({ sectionId }),
+};
+
+export const APPS = {
+  plans,
+  location,
+  contact_form: contactForm,
+  mailing_list: mailingList,
+} as const;

@@ -3,7 +3,7 @@ import { applyD1Migrations } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { beforeEach } from 'vitest';
 import example from '../../schema/examples/basic-site.json';
-import { changeSlug, createSite, openContext, type Context } from '../src/index.ts';
+import { changeSlug, createSite, openContext, openSiteScope, type Context } from '../src/index.ts';
 
 interface TestEnv {
   DB: D1Database;
@@ -75,6 +75,7 @@ export function useDatabase() {
         'organization',
         'email_log',
         'form_messages',
+        'mailing_contacts',
         'site_notices',
         'charges',
         'subscribers',
@@ -107,3 +108,16 @@ export function countingDatabase(queries: string[]): D1Database {
     },
   });
 }
+
+export const scope = () => openSiteScope({ d1: DB, now: () => clock.now });
+
+export const request = (index: number) => `request-${String(index).padStart(8, '0')}`;
+
+export const rowId = (index: number) =>
+  `01890000-0000-7000-8000-${String(index).padStart(12, '0')}`;
+
+export const seedRows = (
+  count: number,
+  from: number,
+  prepare: (index: number) => D1PreparedStatement,
+) => DB.batch(Array.from({ length: count }, (_, index) => prepare(from + index)));

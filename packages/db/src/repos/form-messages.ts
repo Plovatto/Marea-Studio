@@ -2,9 +2,10 @@ import { contactMessageBytes, contactRequestSchema, LIMITS } from '@marea/schema
 import { and, count, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, type SiteScope } from '../context.ts';
-import { DbError, isMissingSite } from '../errors.ts';
 import { siteIdSchema, uuidv7, uuidv7Floor } from '../ids.ts';
 import { formMessages } from '../schema/index.ts';
+import { insertOnce, type InsertOutcome } from './insert-outcome.ts';
+import { pageOf, pageQuery } from './paging.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -18,13 +19,11 @@ const newMessageSchema = z.strictObject({
     .refine((text) => contactMessageBytes(text) <= LIMITS.contactMessageBytes),
 });
 
-type StoreOutcome = 'stored' | 'repeated' | 'full';
-
 export async function storeFormMessage(
   scope: SiteScope,
   siteId: string,
   input: z.input<typeof newMessageSchema>,
-): Promise<StoreOutcome> {
+): Promise<InsertOutcome> {
   const site = siteIdSchema.parse(siteId);
   const { requestId, answers } = newMessageSchema.parse(input);
   const now = scope.now();
@@ -36,14 +35,7 @@ export async function storeFormMessage(
     ) and (select count(*) from form_messages where site_id = ${site}) < ${LIMITS.contactInbox}`;
   const present = sql`select 1 as present from form_messages
     where site_id = ${site} and request_id = ${requestId}`;
-  try {
-    const [inserted, found] = await batch(scope, [insert, present]);
-    if ((inserted?.meta.changes ?? 0) > 0) return 'stored';
-    return (found?.results.length ?? 0) > 0 ? 'repeated' : 'full';
-  } catch (error) {
-    if (isMissingSite(error)) throw new DbError('NOT_FOUND');
-    throw error;
-  }
+  return insertOnce(scope, insert, present);
 }
 
 export async function purgeFormMessages(
@@ -60,8 +52,6 @@ export async function purgeFormMessages(
   return result?.meta.changes ?? 0;
 }
 
-const MAX_PAGE = 100;
-
 const SETTABLE_FROM = {
   read: ['new'],
   handled: ['new', 'read'],
@@ -69,18 +59,13 @@ const SETTABLE_FROM = {
 
 const targetSchema = z.enum(['read', 'handled']);
 
-const listSchema = z.strictObject({
-  before: siteIdSchema.optional(),
-  size: z.int().min(1).max(MAX_PAGE),
-});
-
 export async function listFormMessages(
   scope: SiteScope,
   siteId: string,
-  input: z.input<typeof listSchema>,
+  input: z.input<typeof pageQuery>,
 ) {
   const site = siteIdSchema.parse(siteId);
-  const { before, size } = listSchema.parse(input);
+  const { before, size } = pageQuery.parse(input);
   const rows = await scope.db
     .select({
       id: formMessages.id,
@@ -92,8 +77,8 @@ export async function listFormMessages(
     .where(and(eq(formMessages.siteId, site), before ? lt(formMessages.id, before) : undefined))
     .orderBy(desc(formMessages.id))
     .limit(size + 1);
-  const page = rows.slice(0, size);
-  return { messages: page, next: rows.length > size ? (page.at(-1)?.id ?? null) : null };
+  const { page, next } = pageOf(rows, size);
+  return { messages: page, next };
 }
 
 export async function readFormMessageCounts(scope: SiteScope, siteId: string) {

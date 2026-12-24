@@ -28,11 +28,13 @@ const MODULE_TABS = {
     { path: '/ajustes', label: 'panelNavSettings' },
   ],
   contact: [{ path: '/mensagens', label: 'panelNavMessages' }],
+  mailing: [{ path: '/lista', label: 'panelNavMailing' }],
 } as const satisfies Record<PanelModuleId, readonly { path: string; label: string }[]>;
 
 export const MODULE_NAMES = {
   plans: 'modulePlans',
   contact: 'moduleContact',
+  mailing: 'moduleMailing',
 } as const satisfies Record<PanelModuleId, string>;
 
 export const SUBSCRIBER_LABELS = {
@@ -61,6 +63,14 @@ export const CYCLE_LABELS = { month: 'cycleMonth', year: 'cycleYear' } as const;
 
 export const formatMoney = (locale: Locale, amountMinor: number) =>
   new Intl.NumberFormat(locale, { style: 'currency', currency: 'BRL' }).format(amountMinor / 100);
+
+export const utcStamp = (locale: Locale) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long', timeZone: 'UTC' });
+
+export function usePageCursor() {
+  const [params] = useSearchParams();
+  return params.get('antes');
+}
 
 export const formatDay = (locale: Locale, isoDate: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
@@ -134,7 +144,8 @@ interface ActionFormProps {
     | 'actRefund'
     | 'msgMarkRead'
     | 'msgMarkHandled'
-    | 'msgDelete';
+    | 'msgDelete'
+    | 'mailingRemove';
   children?: ReactNode;
 }
 

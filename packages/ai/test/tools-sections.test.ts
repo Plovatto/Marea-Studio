@@ -131,6 +131,35 @@ describe('add_section', () => {
     expect(ids(next).slice(0, -1)).toEqual(ids(site));
   });
 
+  it('keeps the default consent text and no items of a newsletter section, and takes its other texts', () => {
+    const plain = applied(site, 'add_section', { type: 'newsletter' }).sections.at(-1);
+    const next = applied(site, 'add_section', {
+      type: 'newsletter',
+      texts: { title: 'Join us' },
+      items: [{ title: 'Name', text: 'Your name' }],
+    }).sections.at(-1);
+
+    expect(next).toMatchObject({ type: 'newsletter', content: { title: 'Join us' }, items: [] });
+    expect(next?.type === 'newsletter' && next.content.consent).toBe(
+      plain?.type === 'newsletter' ? plain.content.consent : '',
+    );
+  });
+
+  it('never lets the assistant write the consent text of a newsletter section', () => {
+    expectRefused(
+      site,
+      'add_section',
+      { type: 'newsletter', texts: { consent: 'Invented consent' } },
+      'ai.tool_args_invalid',
+    );
+    expectRefused(
+      site,
+      'update_text',
+      { sectionId: site.sections[0]?.id, field: 'consent', value: 'Invented consent' },
+      'ai.tool_args_invalid',
+    );
+  });
+
   it('ignores the items sent for a contact section and keeps its default fields', () => {
     const plain = applied(site, 'add_section', { type: 'contact' }).sections.at(-1);
     const next = applied(site, 'add_section', {

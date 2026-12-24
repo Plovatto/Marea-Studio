@@ -10,6 +10,8 @@ export const SECTION_USES: Record<SectionType, string> = {
   map: 'title above an address, hours and phone card that the owner fills in the Address and hours app',
   contact:
     'form with a few fields that visitors fill in to write to the owner, set up in the Contact form app',
+  newsletter:
+    'sign-up form with an e-mail field and a consent text, set up in the Mailing list app; the consent text is written by the owner and is never invented',
   cta: 'final call to action, with a field and a button',
   tilt_cards: 'cards that tilt, for services or products',
   card_stack: 'pile of quotes to flip through',

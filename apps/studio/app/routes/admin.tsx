@@ -81,6 +81,21 @@ function ContactCard({ home }: Readonly<{ home: ContactHome }>) {
   );
 }
 
+function MailingCard({ total }: Readonly<{ total: number }>) {
+  const locale = useLocale();
+  return (
+    <section aria-labelledby="card-mailing" className="grid gap-3">
+      <h2 id="card-mailing" className="font-display text-xl font-[560]">
+        {t(locale, MODULE_NAMES.mailing)}
+      </h2>
+      <dl>
+        <dt>{t(locale, 'homeMailingTotal')}</dt>
+        <dd className="font-display text-xl">{total}</dd>
+      </dl>
+    </section>
+  );
+}
+
 export const meta = adminMeta;
 export const ErrorBoundary = AdminErrorBoundary;
 
@@ -98,6 +113,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
       ) : null}
       {cards.plans ? <PlansCard home={cards.plans} /> : null}
       {cards.contact ? <ContactCard home={cards.contact} /> : null}
+      {cards.mailing === undefined ? null : <MailingCard total={cards.mailing} />}
     </PanelShell>
   );
 }

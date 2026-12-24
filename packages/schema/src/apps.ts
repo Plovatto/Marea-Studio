@@ -5,11 +5,12 @@ import { couponConfig } from './coupon.ts';
 import { id } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import { locationConfig } from './location.ts';
+import { mailingListConfig } from './newsletter.ts';
 import type { sectionSchema } from './section.ts';
 import { translationConfig } from './translation.ts';
 import { whatsappConfig } from './whatsapp.ts';
 
-export const HOSTED_APP_IDS = ['plans', 'location', 'contact_form'] as const;
+export const HOSTED_APP_IDS = ['plans', 'location', 'contact_form', 'mailing_list'] as const;
 
 export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
 
@@ -31,7 +32,19 @@ export const APP_SECTION_TYPES = {
   plans: 'pricing',
   location: 'map',
   contact_form: 'contact',
+  mailing_list: 'newsletter',
 } as const satisfies Record<HostedAppId, string>;
+
+const APP_ONLY_SECTIONS = {
+  contact: 'contact_form',
+  newsletter: 'mailing_list',
+} as const satisfies Partial<Record<string, HostedAppId>>;
+
+const appOfSection = (type: string): HostedAppId | undefined =>
+  Object.entries(APP_ONLY_SECTIONS).find(([only]) => only === type)?.[1];
+
+export const isAppOnlyApp = (app: string): boolean =>
+  Object.values<string>(APP_ONLY_SECTIONS).includes(app);
 
 export const BILLING_CYCLES = ['mensal', 'anual', 'ambos'] as const;
 
@@ -73,6 +86,7 @@ export const apps = z.strictObject({
   plans: entry(plansConfig).optional(),
   location: entry(locationConfig).optional(),
   contact_form: entry(contactFormConfig).optional(),
+  mailing_list: entry(mailingListConfig).optional(),
   translation: entry(translationConfig).optional(),
   whatsapp: entry(whatsappConfig).optional(),
   cookie_notice: entry(cookieNoticeConfig).optional(),
@@ -97,6 +111,11 @@ export const missingAppSections = (site: Hosted): (string | number)[][] =>
 export const hostsSection = (apps: Apps, app: HostedAppId, sectionId: string): boolean => {
   const entry = apps[app];
   return entry?.enabled === true && entry.config.sectionId === sectionId;
+};
+
+export const isDeadAppSection = (apps: Apps, section: { id: string; type: string }): boolean => {
+  const app = appOfSection(section.type);
+  return app !== undefined && !hostsSection(apps, app, section.id);
 };
 
 export const planFitsApp = (plan: { price: { type: string }; period: string }): boolean =>

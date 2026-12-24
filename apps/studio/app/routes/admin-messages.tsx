@@ -1,6 +1,6 @@
 import { adminPath } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
-import { Link, redirect, useSearchParams } from 'react-router';
+import { Link, redirect } from 'react-router';
 import { panelMessages } from '../admin/messages-panel.server.ts';
 import {
   ActionForm,
@@ -11,6 +11,8 @@ import {
   MESSAGE_LABELS,
   PanelShell,
   t,
+  usePageCursor,
+  utcStamp,
 } from '../admin/panel-ui.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
@@ -36,13 +38,8 @@ export const ErrorBoundary = AdminErrorBoundary;
 export default function AdminMessages({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
   const { siteId, name, modules, messages, next, retentionDays } = loaderData;
-  const stamp = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'medium',
-    timeStyle: 'long',
-    timeZone: 'UTC',
-  });
-  const [params] = useSearchParams();
-  const cursor = params.get('antes');
+  const stamp = utcStamp(locale);
+  const cursor = usePageCursor();
   const act = { siteId, to: '/mensagens/acao' } as const;
 
   return (

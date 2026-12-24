@@ -3,6 +3,7 @@ import {
   ensureSiteOrganization,
   hasFormMessages,
   hasLiveSubscribers,
+  hasMailingContacts,
   listMemberships,
   openSiteScope,
   readMembership,
@@ -17,6 +18,7 @@ export const scopeOf = () => openSiteScope({ d1: appEnv().DB, now: Date.now });
 const HOLDS_LIVE_DATA = {
   plans: (siteId) => hasLiveSubscribers(scopeOf(), siteId),
   contact: (siteId) => hasFormMessages(scopeOf(), siteId),
+  mailing: (siteId) => hasMailingContacts(scopeOf(), siteId),
 } as const satisfies Record<PanelModuleId, (siteId: string) => Promise<boolean>>;
 
 export async function panelsOf(userId: string) {
@@ -60,4 +62,18 @@ export async function openPanel(
   const modules = await modulesWithLiveData(siteId, membership.role, published);
   if (required && !modules.includes(required)) throw new Response(null, { status: 404 });
   return { panel: { siteId, name: membership.name, role: membership.role, modules }, published };
+}
+
+export async function moduleStaysOpen(
+  userId: string,
+  rawSiteId: string | undefined,
+  module: PanelModuleId,
+) {
+  try {
+    await openPanel(userId, rawSiteId, module);
+    return true;
+  } catch (error) {
+    if (error instanceof Response && error.status === 404) return false;
+    throw error;
+  }
 }
