@@ -1,5 +1,6 @@
 import {
   LIMITS,
+  MOVABLE_ITEM_TYPES,
   MOVABLE_PARTS,
   sectionForm,
   sectionSchema,
@@ -50,22 +51,35 @@ export const setHidden = (site: Site, id: string, part: string, hidden: boolean)
     return { ...section, hide: Object.fromEntries(hidden ? [...kept, [part, true]] : kept) };
   });
 
+const withOffset = (section: Section, key: string, offset: Offset) => {
+  const current = section.offsets as Partial<Record<string, Offset>>;
+  const kept = Object.entries(current).filter(([name]) => name !== key);
+  const x = offset.x || 0;
+  const y = offset.y || 0;
+  const layer = offset.layer ?? current[key]?.layer ?? 0;
+  const placed: Offset = layer === 0 ? { x, y } : { x, y, layer };
+  const entries: [string, Offset | undefined][] =
+    x === 0 && y === 0 && layer === 0 ? kept : [...kept, [key, placed]];
+  return {
+    ...section,
+    offsets: Object.fromEntries(entries.toSorted(([a], [b]) => Number(a > b) - Number(a < b))),
+  };
+};
+
 export const setOffset = (site: Site, id: string, part: string, offset: Offset) =>
-  editSection(site, id, (section) => {
-    if (!(MOVABLE_PARTS[section.type] as readonly string[]).includes(part)) return section;
-    const current = section.offsets as Partial<Record<string, Offset>>;
-    const kept = Object.entries(current).filter(([key]) => key !== part);
-    const x = offset.x || 0;
-    const y = offset.y || 0;
-    const layer = offset.layer ?? current[part]?.layer ?? 0;
-    const placed: Offset = layer === 0 ? { x, y } : { x, y, layer };
-    const entries: [string, Offset | undefined][] =
-      x === 0 && y === 0 && layer === 0 ? kept : [...kept, [part, placed]];
-    return {
-      ...section,
-      offsets: Object.fromEntries(entries.toSorted(([a], [b]) => Number(a > b) - Number(a < b))),
-    };
-  });
+  editSection(site, id, (section) =>
+    (MOVABLE_PARTS[section.type] as readonly string[]).includes(part)
+      ? withOffset(section, part, offset)
+      : section,
+  );
+
+export const setItemOffset = (site: Site, id: string, itemId: string, offset: Offset) =>
+  editSection(site, id, (section) =>
+    (MOVABLE_ITEM_TYPES as readonly string[]).includes(section.type) &&
+    section.items.some((item) => item.id === itemId)
+      ? withOffset(section, itemId, offset)
+      : section,
+  );
 
 const editItems = (site: Site, id: string, update: (items: readonly Item[]) => readonly object[]) =>
   editSection(site, id, (section) => ({ ...section, items: update(section.items) }));

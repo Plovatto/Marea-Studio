@@ -54,10 +54,11 @@ export function useBarSlots(slots: readonly string[]) {
 interface FloatingBarProps {
   label: string;
   style: CSSProperties;
+  marker?: string;
   children: ReactNode;
 }
 
-export function FloatingBar({ label, style, children }: Readonly<FloatingBarProps>) {
+export function FloatingBar({ label, style, marker, children }: Readonly<FloatingBarProps>) {
   const bar = useRef<HTMLDivElement>(null);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -82,6 +83,7 @@ export function FloatingBar({ label, style, children }: Readonly<FloatingBarProp
       role="toolbar"
       aria-label={label}
       data-edit-ui
+      data-bar={marker}
       onKeyDown={onKeyDown}
       style={style}
       className="absolute z-[14] flex gap-0.5 rounded-[11px] bg-[#1b1a1f] p-1 font-[Figtree,sans-serif] whitespace-nowrap shadow-[0_10px_24px_rgba(0,0,0,0.3)]"

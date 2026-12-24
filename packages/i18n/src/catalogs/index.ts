@@ -7,6 +7,7 @@ export { contactSend } from './contact-send.ts';
 export { cookieNotice } from './cookie-notice.ts';
 export { coupon } from './coupon.ts';
 export { emails } from './emails.ts';
+export { itemMove } from './item-move.ts';
 export { errors } from './errors.ts';
 export { location } from './location.ts';
 export { newsletter } from './newsletter.ts';
