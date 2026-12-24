@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Start, StartResult } from './start.ts';
-import { StartForm } from './index.ts';
+import { StartForm, StartScreen, startStyleUrl } from './index.ts';
 
 afterEach(cleanup);
 
@@ -220,5 +222,75 @@ describe('start form', () => {
     expect(screen.getByText(/De 10 a 1000 caracteres/)).toBeTruthy();
     expect(field().maxLength).toBe(1000);
     expect(field().minLength).toBe(10);
+  });
+
+  it('keeps the blank page path as a described card and uses no inline style', () => {
+    const { container } = render(
+      <StartForm
+        locale="pt-BR"
+        siteId="site-1"
+        descriptionMin={10}
+        descriptionMax={1000}
+        start={vi.fn<Start>()}
+        needsConfirm={false}
+        usage={{ used: 0, quota: 30 }}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: 'Editar à mão' });
+    expect(link.getAttribute('href')).toBe('/editar/site-1');
+    expect(link.closest('.start-option')?.textContent).toContain('Abra o editor e monte à mão');
+    expect(container.querySelector('[style]')).toBeNull();
+  });
+
+  it('turns the background and the entrance off for reduced motion and transparency', () => {
+    const css = readFileSync(resolve(process.cwd(), 'app/features/start/start.css'), 'utf8');
+    const motion = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+
+    expect(motion).toContain('animation: none');
+    expect(css).toContain('@media (prefers-reduced-transparency: reduce)');
+    expect(css).toContain('backdrop-filter: none');
+  });
+
+  it('draws the mockup screen: title, site name, skip link and the free address', () => {
+    render(
+      <StartScreen
+        locale="pt-BR"
+        data={{
+          id: 'site-1',
+          name: 'Padaria Sol',
+          slug: 'padaria-sol',
+          descriptionMin: 10,
+          descriptionMax: 1000,
+          needsConfirm: false,
+          aiUsage: { used: 1, quota: 30 },
+          aiKeyConnected: false,
+        }}
+        start={vi.fn<Start>()}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Descreva seu negócio.A página aparece.',
+    );
+    expect(screen.getByText('Padaria Sol')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Pular e abrir o editor' }).getAttribute('href')).toBe(
+      '/editar/site-1',
+    );
+    expect(screen.getByRole('contentinfo').textContent).toContain('padaria-sol.');
+    expect(screen.getByRole('link', { name: 'Editar à mão' })).toBeTruthy();
+    expect(typeof startStyleUrl).toBe('string');
+  });
+
+  it('keeps touch targets, the vertical resize and the light logo ring in the stylesheet', () => {
+    const css = readFileSync(resolve(process.cwd(), 'app/features/start/start.css'), 'utf8');
+
+    expect(css).toMatch(/\.start-skip \{[^}]*min-height: 44px/);
+    expect(css).toMatch(/\.start-confirm \{[^}]*min-height: 44px/);
+    expect(css).toContain('resize: vertical');
+    expect(css).toContain('.start-header circle[mask]');
+    expect(css).toContain('@media (max-width: 720px), (pointer: coarse)');
   });
 });

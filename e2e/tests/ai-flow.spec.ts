@@ -1,6 +1,7 @@
 import { assistant, createTranslator, studio } from '@marea/i18n';
 import { expect, test } from '@playwright/test';
 import { fakeAssistant, PINK_BUTTON_CALL } from '../support/assistant.ts';
+import { readSitesLog } from '../support/dev-log.ts';
 import { createSite, signIn, ui } from '../support/studio.ts';
 
 const SITES_PORT = 5174;
@@ -78,4 +79,7 @@ test('start, assistant and own style catalog end in a published page', async ({ 
   expect(response?.status()).toBe(200);
   expect(await response?.text()).toContain(ACCENT);
   await expect(page.locator('.mb-site')).toHaveAttribute('data-custom-button', 'parado');
+  expect(await readSitesLog()).not.toMatch(
+    /new dependencies optimized|optimized dependencies changed/,
+  );
 });
