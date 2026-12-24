@@ -59,6 +59,7 @@ interface ItemBarProps {
   box: Box;
   frameWidth: number;
   moved: boolean;
+  faded: boolean;
   onGrab: (event: PointerEvent<HTMLElement>) => void;
   onLayer: (step: LayerStep) => void;
   onReset: () => void;
@@ -70,6 +71,7 @@ export function ItemBar({
   box,
   frameWidth,
   moved,
+  faded,
   onGrab,
   onLayer,
   onReset,
@@ -84,6 +86,7 @@ export function ItemBar({
       style={{
         left: center,
         top: below ? box.top + box.height : box.top,
+        opacity: faded ? 0 : 1,
         transform: below ? 'translate(-50%, 8px)' : 'translate(-50%, calc(-100% - 8px))',
       }}
     >

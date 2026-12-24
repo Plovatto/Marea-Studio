@@ -19,6 +19,7 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
 
 const takesTheClick = (item: Locator) =>
   item.evaluate((node) => {
+    node.scrollIntoView({ block: 'center' });
     const box = node.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     return hit !== null && node.contains(hit);

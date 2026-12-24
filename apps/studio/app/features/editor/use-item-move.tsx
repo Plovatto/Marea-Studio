@@ -395,7 +395,7 @@ export function useItemMove({
   const overlay = (
     <>
       {guides ? <ItemGuides guides={guides} /> : null}
-      {active && box && !guides && !typing && (engaged || moved) ? (
+      {active && box && !typing && (engaged || moved) ? (
         <ItemBar
           key={activeKey}
           locale={locale}
@@ -403,6 +403,7 @@ export function useItemMove({
           box={box}
           frameWidth={width}
           moved={moved}
+          faded={dragging}
           onGrab={grab}
           onLayer={layer}
           onReset={reset}
