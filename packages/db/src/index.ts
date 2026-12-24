@@ -19,7 +19,22 @@ export {
   readPanelSubscriber,
 } from './repos/panel.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
-export { purgeFormMessages, storeFormMessage } from './repos/form-messages.ts';
+export {
+  deleteFormMessage,
+  hasFormMessages,
+  listFormMessages,
+  purgeFormMessages,
+  readFormMessageCounts,
+  setFormMessageStatus,
+  storeFormMessage,
+} from './repos/form-messages.ts';
+export {
+  claimNotice,
+  confirmNotice,
+  findNoticeCandidates,
+  releaseNotice,
+  sweepNotices,
+} from './repos/site-notices.ts';
 export {
   ensureSiteOrganization,
   listMemberships,

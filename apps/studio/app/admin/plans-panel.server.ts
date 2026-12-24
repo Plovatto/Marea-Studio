@@ -26,6 +26,7 @@ import {
   listPanelCharges,
   listPanelSubscribers,
   moveOpenChargeDueDates,
+  readFormMessageCounts,
   readPanelCharge,
   readPanelHome,
   readPanelSubscriber,
@@ -47,6 +48,9 @@ export async function panelHome(userId: string, rawSiteId: string | undefined) {
   const cards = {
     plans: panel.modules.includes('plans')
       ? await readPanelHome(scopeOf(), panel.siteId)
+      : undefined,
+    contact: panel.modules.includes('contact')
+      ? await readFormMessageCounts(scopeOf(), panel.siteId)
       : undefined,
   } satisfies Record<PanelModuleId, unknown>;
   return { ...panel, cards };

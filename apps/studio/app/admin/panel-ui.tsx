@@ -16,12 +16,13 @@ const MODULE_TABS = {
     { path: '/cobrancas', label: 'panelNavCharges' },
     { path: '/ajustes', label: 'panelNavSettings' },
   ],
+  contact: [{ path: '/mensagens', label: 'panelNavMessages' }],
 } as const satisfies Record<PanelModuleId, readonly { path: string; label: string }[]>;
 
-export const MODULE_NAMES = { plans: 'modulePlans' } as const satisfies Record<
-  PanelModuleId,
-  string
->;
+export const MODULE_NAMES = {
+  plans: 'modulePlans',
+  contact: 'moduleContact',
+} as const satisfies Record<PanelModuleId, string>;
 
 export const SUBSCRIBER_LABELS = {
   pending: 'statusPending',
@@ -37,6 +38,12 @@ export const CHARGE_LABELS = {
   overdue: 'chargeOverdue',
   refunded: 'chargeRefunded',
   canceled: 'chargeCanceled',
+} as const;
+
+export const MESSAGE_LABELS = {
+  new: 'msgStatusNew',
+  read: 'msgStatusRead',
+  handled: 'msgStatusHandled',
 } as const;
 
 export const CYCLE_LABELS = { month: 'cycleMonth', year: 'cycleYear' } as const;
@@ -76,7 +83,10 @@ interface ShellProps {
 
 export function PanelShell({ siteId, name, modules, children }: Readonly<ShellProps>) {
   const locale = useLocale();
-  const tabs = [HOME_TAB, ...modules.flatMap((id) => MODULE_TABS[id])];
+  const tabs: readonly (typeof HOME_TAB | (typeof MODULE_TABS)[PanelModuleId][number])[] = [
+    HOME_TAB,
+    ...modules.flatMap((id) => [...MODULE_TABS[id]]),
+  ];
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 py-12">
       <MareaLogo />
@@ -101,7 +111,8 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
 
 interface ActionFormProps {
   siteId: string;
-  back: 'assinantes' | 'cobrancas';
+  back?: string;
+  to?: string;
   fields: Readonly<Record<string, string>>;
   submit:
     | 'actExtraDays'
@@ -109,19 +120,29 @@ interface ActionFormProps {
     | 'actChangePlan'
     | 'actCancel'
     | 'actChargeAgain'
-    | 'actRefund';
+    | 'actRefund'
+    | 'msgMarkRead'
+    | 'msgMarkHandled'
+    | 'msgDelete';
   children?: ReactNode;
 }
 
-export function ActionForm({ siteId, back, fields, submit, children }: Readonly<ActionFormProps>) {
+export function ActionForm({
+  siteId,
+  back,
+  to = '/acao',
+  fields,
+  submit,
+  children,
+}: Readonly<ActionFormProps>) {
   const locale = useLocale();
   return (
     <form
       method="post"
-      action={`${adminPath(siteId)}/acao`}
+      action={`${adminPath(siteId)}${to}`}
       className="flex flex-wrap items-end gap-2"
     >
-      <input type="hidden" name="back" value={back} />
+      {back ? <input type="hidden" name="back" value={back} /> : null}
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -133,7 +154,9 @@ export function ActionForm({ siteId, back, fields, submit, children }: Readonly<
   );
 }
 
-export function Confirm({ text }: Readonly<{ text: 'actConfirmCancel' | 'actConfirmRefund' }>) {
+export function Confirm({
+  text,
+}: Readonly<{ text: 'actConfirmCancel' | 'actConfirmRefund' | 'actConfirmDelete' }>) {
   const locale = useLocale();
   return (
     <label className="flex items-center gap-1">

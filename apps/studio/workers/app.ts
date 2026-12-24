@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { createWorker, requireEnv, type SecurityOptions } from '@marea/worker-kit';
+import { sendContactNotices } from '../app/apps/contact-notice.server.ts';
 import { purgeOldMessages } from '../app/apps/contact-retention.server.ts';
 import { FRAME_ANCESTOR_HEADER } from '../app/apps/check-frame.server.tsx';
 import { refreshDailyQuota } from '../app/ai/credits.server.ts';
@@ -38,5 +39,6 @@ export default {
     context.waitUntil(syncHeldHosts(now));
     context.waitUntil(refreshDailyQuota(now));
     context.waitUntil(purgeOldMessages(now));
+    context.waitUntil(sendContactNotices(now));
   },
 };

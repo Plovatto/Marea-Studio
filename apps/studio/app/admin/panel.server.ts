@@ -1,6 +1,7 @@
 import { PANEL_MODULE_IDS, visibleModules, type PanelModuleId } from '@marea/apps-kit';
 import {
   ensureSiteOrganization,
+  hasFormMessages,
   hasLiveSubscribers,
   listMemberships,
   openSiteScope,
@@ -15,6 +16,7 @@ export const scopeOf = () => openSiteScope({ d1: appEnv().DB, now: Date.now });
 
 const HOLDS_LIVE_DATA = {
   plans: (siteId) => hasLiveSubscribers(scopeOf(), siteId),
+  contact: (siteId) => hasFormMessages(scopeOf(), siteId),
 } as const satisfies Record<PanelModuleId, (siteId: string) => Promise<boolean>>;
 
 export async function panelsOf(userId: string) {

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
-import { startOfUtcDay } from '../day.ts';
+import { startOfUtcDay, utcDay } from '../day.ts';
 import { uuidv7 } from '../ids.ts';
 import { emailLog, type EMAIL_KINDS } from '../schema/index.ts';
 
@@ -25,6 +25,8 @@ export async function reserveEmail(
     .select(
       sql`select ${id}, ${input.kind}, ${input.now} where (
         select count(*) from email_log where sent_at >= ${since}
+      ) + (
+        select count(*) from site_notices where day = ${utcDay(input.now)}
       ) < ${input.max}`,
     )
     .returning({ id: emailLog.id });

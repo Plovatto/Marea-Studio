@@ -12,6 +12,9 @@ export const emails = defineCatalog({
         '{inviter} convidou você para o painel de {site}, como {role}. Abra {url} e entre com este e-mail. O convite vale por 7 dias. Se você não esperava, ignore este e-mail.',
       roleEquipe: 'equipe',
       roleFinanceiro: 'financeiro',
+      noticeSubject: 'Novas mensagens em {site}',
+      noticeText:
+        'Mensagens novas no formulário de contato de {site}: {count}. Abra {url} para ler. Você recebe no máximo um aviso por dia.',
     },
     en: {
       loginCodeSubject: 'Your Marea Studio sign-in code',
@@ -22,6 +25,9 @@ export const emails = defineCatalog({
         '{inviter} invited you to the {site} panel as {role}. Open {url} and sign in with this e-mail. The invitation is valid for 7 days. If you did not expect it, ignore this e-mail.',
       roleEquipe: 'team',
       roleFinanceiro: 'finance',
+      noticeSubject: 'New messages on {site}',
+      noticeText:
+        'New contact form messages on {site}: {count}. Open {url} to read them. You get at most one notice a day.',
     },
     es: {
       loginCodeSubject: 'Tu código de acceso a Marea Studio',
@@ -32,6 +38,9 @@ export const emails = defineCatalog({
         '{inviter} te invitó al panel de {site} como {role}. Abre {url} e inicia sesión con este correo. La invitación vale por 7 días. Si no la esperabas, ignora este correo.',
       roleEquipe: 'equipo',
       roleFinanceiro: 'finanzas',
+      noticeSubject: 'Mensajes nuevos en {site}',
+      noticeText:
+        'Mensajes nuevos en el formulario de contacto de {site}: {count}. Abre {url} para leerlos. Recibes como máximo un aviso al día.',
     },
     fr: {
       loginCodeSubject: 'Votre code de connexion Marea Studio',
@@ -42,6 +51,9 @@ export const emails = defineCatalog({
         "{inviter} vous invite au panneau de {site} avec le rôle {role}. Ouvrez {url} et connectez-vous avec cet e-mail. L'invitation est valable 7 jours. Si vous ne l'attendiez pas, ignorez cet e-mail.",
       roleEquipe: 'équipe',
       roleFinanceiro: 'finance',
+      noticeSubject: 'Nouveaux messages sur {site}',
+      noticeText:
+        'Nouveaux messages du formulaire de contact de {site} : {count}. Ouvrez {url} pour les lire. Vous recevez au plus un avis par jour.',
     },
     de: {
       loginCodeSubject: 'Ihr Anmeldecode für Marea Studio',
@@ -52,6 +64,9 @@ export const emails = defineCatalog({
         '{inviter} hat Sie als {role} zum Bereich von {site} eingeladen. Öffnen Sie {url} und melden Sie sich mit dieser E-Mail an. Die Einladung ist 7 Tage gültig. Falls Sie sie nicht erwartet haben, ignorieren Sie diese E-Mail.',
       roleEquipe: 'Team',
       roleFinanceiro: 'Finanzen',
+      noticeSubject: 'Neue Nachrichten auf {site}',
+      noticeText:
+        'Neue Nachrichten im Kontaktformular von {site}: {count}. Öffnen Sie {url}, um sie zu lesen. Sie erhalten höchstens einen Hinweis pro Tag.',
     },
     it: {
       loginCodeSubject: 'Il tuo codice di accesso a Marea Studio',
@@ -62,6 +77,9 @@ export const emails = defineCatalog({
         "{inviter} ti ha invitato al pannello di {site} come {role}. Apri {url} e accedi con questa e-mail. L'invito vale 7 giorni. Se non te lo aspettavi, ignora questa e-mail.",
       roleEquipe: 'team',
       roleFinanceiro: 'finanza',
+      noticeSubject: 'Nuovi messaggi su {site}',
+      noticeText:
+        'Nuovi messaggi nel modulo di contatto di {site}: {count}. Apri {url} per leggerli. Ricevi al massimo un avviso al giorno.',
     },
     nl: {
       loginCodeSubject: 'Je inlogcode voor Marea Studio',
@@ -72,6 +90,9 @@ export const emails = defineCatalog({
         '{inviter} heeft je uitgenodigd voor het paneel van {site} als {role}. Open {url} en log in met dit e-mailadres. De uitnodiging is 7 dagen geldig. Verwachtte je dit niet, negeer dan deze e-mail.',
       roleEquipe: 'team',
       roleFinanceiro: 'financiën',
+      noticeSubject: 'Nieuwe berichten op {site}',
+      noticeText:
+        'Nieuwe berichten via het contactformulier van {site}: {count}. Open {url} om ze te lezen. Je krijgt hooguit één melding per dag.',
     },
     pl: {
       loginCodeSubject: 'Twój kod logowania do Marea Studio',
@@ -82,6 +103,9 @@ export const emails = defineCatalog({
         '{inviter} zaprasza Cię do panelu {site} jako {role}. Otwórz {url} i zaloguj się tym adresem e-mail. Zaproszenie jest ważne 7 dni. Jeśli go nie oczekiwano, zignoruj tę wiadomość.',
       roleEquipe: 'zespół',
       roleFinanceiro: 'finanse',
+      noticeSubject: 'Nowe wiadomości na {site}',
+      noticeText:
+        'Nowe wiadomości z formularza kontaktowego {site}: {count}. Otwórz {url}, aby je przeczytać. Dostajesz najwyżej jedno powiadomienie dziennie.',
     },
     tr: {
       loginCodeSubject: 'Marea Studio giriş kodunuz',
@@ -92,6 +116,9 @@ export const emails = defineCatalog({
         '{inviter} sizi {site} paneline {role} olarak davet etti. {url} adresini açın ve bu e-postayla giriş yapın. Davet 7 gün geçerlidir. Beklemiyorsanız bu e-postayı yok sayın.',
       roleEquipe: 'ekip',
       roleFinanceiro: 'finans',
+      noticeSubject: '{site} sitesinde yeni mesajlar',
+      noticeText:
+        '{site} iletişim formunda yeni mesajlar: {count}. Okumak için {url} adresini açın. Günde en fazla bir bildirim alırsınız.',
     },
     ja: {
       loginCodeSubject: 'Marea Studio のログインコード',
@@ -102,6 +129,9 @@ export const emails = defineCatalog({
         '{inviter} さんが {site} のパネルに {role} として招待しました。{url} を開き、このメールアドレスでログインしてください。招待は7日間有効です。心当たりがない場合は、このメールを無視してください。',
       roleEquipe: 'チーム',
       roleFinanceiro: '経理',
+      noticeSubject: '{site} に新しいメッセージがあります',
+      noticeText:
+        '{site} のお問い合わせフォームに新しいメッセージが届いています: {count}件。{url} を開いてご確認ください。通知は1日に1回までです。',
     },
     ko: {
       loginCodeSubject: 'Marea Studio 로그인 코드',
@@ -112,6 +142,9 @@ export const emails = defineCatalog({
         '{inviter} 님이 {site} 패널에 {role} 역할로 초대했습니다. {url} 을 열고 이 이메일로 로그인하세요. 초대는 7일 동안 유효합니다. 예상하지 못했다면 이 이메일을 무시하세요.',
       roleEquipe: '팀',
       roleFinanceiro: '재무',
+      noticeSubject: '{site}에 새 메시지가 있습니다',
+      noticeText:
+        '{site}의 문의 양식에 새 메시지가 도착했습니다: {count}건. {url} 에서 확인하세요. 알림은 하루에 최대 한 번 받습니다.',
     },
     'zh-Hans': {
       loginCodeSubject: '你的 Marea Studio 登录验证码',
@@ -121,6 +154,9 @@ export const emails = defineCatalog({
         '{inviter} 邀请您以{role}身份加入 {site} 的管理面板。请打开 {url}，并使用此邮箱登录。邀请 7 天内有效。如果您没有预料到，请忽略此邮件。',
       roleEquipe: '团队',
       roleFinanceiro: '财务',
+      noticeSubject: '{site} 有新留言',
+      noticeText:
+        '{site} 的联系表单收到新留言：{count} 条。请打开 {url} 查看。每天最多收到一次通知。',
     },
   },
 });
