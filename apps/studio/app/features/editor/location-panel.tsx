@@ -1,22 +1,17 @@
 import type { LocationSettings } from '@marea/apps-kit';
+import { createTranslator, location as locationCatalog, type Locale } from '@marea/i18n';
 import {
-  apps as appsCatalog,
-  createTranslator,
-  location as locationCatalog,
-  type Locale,
-} from '@marea/i18n';
-import {
+  APP_SECTION_TYPES,
   cleanTypedPhone,
   LIMITS,
   locationConfigSchema,
   type LocationConfig,
   type Site,
 } from '@marea/schema';
-import { AppFrame } from './app-frame.tsx';
+import { AppSettings, HostedAppFrame } from './app-frame.tsx';
 import { DraftText } from './draft-text.tsx';
 
 const t = createTranslator(locationCatalog);
-const tApps = createTranslator(appsCatalog);
 
 interface LocationActions {
   onEnable: () => void;
@@ -43,11 +38,7 @@ function LocationSettingsForm({ locale, config, hostName, actions }: Readonly<Se
   const current = settingsOf(config);
   const phoneLimits = { min: LIMITS.locationPhoneMin, max: LIMITS.locationPhoneMax };
   return (
-    <div className="grid gap-3">
-      <h4 className="font-semibold">{t(locale, 'settings')}</h4>
-      {hostName === undefined ? null : (
-        <p className="text-muted">{tApps(locale, 'host', { name: hostName })}</p>
-      )}
+    <AppSettings locale={locale} title={t(locale, 'settings')} hostName={hostName}>
       <DraftText
         rule={locationConfigSchema.shape.address}
         multiline={false}
@@ -101,7 +92,7 @@ function LocationSettingsForm({ locale, config, hostName, actions }: Readonly<Se
           {t(locale, 'empty')}
         </p>
       ) : null}
-    </div>
+    </AppSettings>
   );
 }
 
@@ -113,26 +104,24 @@ interface PanelProps {
 }
 
 export function LocationPanel({ locale, site, actions, onBack }: Readonly<PanelProps>) {
-  const entry = site.apps.location;
-  const hasHost = site.sections.some((section) => section.type === 'map');
-  const blocked = !entry && !hasHost && site.sections.length >= LIMITS.sections;
   return (
-    <AppFrame
+    <HostedAppFrame
       locale={locale}
       texts={t}
-      entry={entry}
+      site={site}
+      entry={site.apps.location}
+      sectionType={APP_SECTION_TYPES.location}
       actions={actions}
       onBack={onBack}
-      blocked={blocked ? tApps(locale, 'full') : undefined}
     >
-      {(config) => (
+      {(config, hostName) => (
         <LocationSettingsForm
           locale={locale}
           config={config}
-          hostName={site.sections.find((section) => section.id === config.sectionId)?.name}
+          hostName={hostName}
           actions={actions}
         />
       )}
-    </AppFrame>
+    </HostedAppFrame>
   );
 }

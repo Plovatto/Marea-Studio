@@ -207,6 +207,7 @@ export const FREE_TEXT_WEIGHTS = ['normal', 'forte'] as const;
 export const FREE_SHAPES = ['circulo', 'quadrado', 'bolha', 'anel', 'estrela'] as const;
 export const FREE_HOVERS = ['nenhum', 'crescer', 'brilho'] as const;
 export const PERIODS = ['month', 'year', 'once'] as const;
+export const CONTACT_FIELD_TYPES = ['name', 'email', 'phone', 'text', 'long_text'] as const;
 export const COUNTDOWN_ENDS = ['zeros', 'message'] as const;
 export const CUSTOM_LOOK_KINDS = ['buttons', 'cards'] as const;
 export const CUSTOM_STYLE_KINDS = [...CUSTOM_LOOK_KINDS, 'backgrounds'] as const;

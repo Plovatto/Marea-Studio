@@ -6,6 +6,7 @@ import { CardDeck } from './card-deck.tsx';
 import { CardFan } from './card-fan.tsx';
 import { Carousel } from './carousel.tsx';
 import { pagePalette } from './colors.ts';
+import { ContactBlock } from './contact-form.tsx';
 import { Countdown } from './countdown.tsx';
 import { customLooks } from './custom-style.ts';
 import { CookieNotice } from './cookie-notice.tsx';
@@ -66,6 +67,8 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
       return <Testimonials section={section} site={site} />;
     case 'map':
       return <MapBlock section={section} site={site} lang={lang} />;
+    case 'contact':
+      return <ContactBlock section={section} site={site} lang={lang} />;
     case 'card_stack':
       return <CardDeck section={section} site={site} lang={lang} />;
     case 'card_fan':
@@ -119,6 +122,7 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.site.theme === after.site.theme &&
   before.site.apps?.plans === after.site.apps?.plans &&
   before.site.apps?.location === after.site.apps?.location &&
+  before.site.apps?.contact_form === after.site.apps?.contact_form &&
   before.links === after.links &&
   before.lang === after.lang &&
   before.lead.pc === after.lead.pc &&
@@ -237,13 +241,24 @@ function floating(site: Site, lang: Site['i18n']['main'], preview: boolean) {
   );
 }
 
+const withoutContactForms = (site: Site): Site =>
+  site.sections.some((section) => section.type === 'contact' && !section.hidden)
+    ? {
+        ...site,
+        sections: site.sections.map((section) =>
+          section.type === 'contact' ? { ...section, hidden: true } : section,
+        ),
+      }
+    : site;
+
 export function renderSite(
-  site: Site,
+  source: Site,
   lang: Site['i18n']['main'],
   editor?: EditorView,
   switcher?: SwitcherView,
   preview = editor !== undefined,
 ) {
+  const site = editor === undefined ? withoutContactForms(source) : source;
   const { theme } = site;
   const sections = site.sections.filter((section) => !section.hidden);
   const blockSite: BlockSite = { theme, sections: site.sections, apps: site.apps };

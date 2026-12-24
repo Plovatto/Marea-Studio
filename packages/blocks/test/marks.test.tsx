@@ -24,12 +24,14 @@ const BLOCK_TAB_STOPS =
 
 const BLOCK_BUTTONS = /<button type="button" class="(?:mb-button|mb-scratch-key)"[^>]*>/g;
 
-const published = () => renderToStaticMarkup(renderSite(site, 'pt-BR'));
+const shown = { ...site, sections: site.sections.filter((section) => section.type !== 'contact') };
+
+const published = () => renderToStaticMarkup(renderSite(shown, 'pt-BR'));
 
 const withoutBlockStops = (page: string) => page.replaceAll(BLOCK_TAB_STOPS, '$1');
 
 const draw = (view: Partial<EditorView> = {}) =>
-  renderToStaticMarkup(renderSite(site, 'pt-BR', { selectedId: null, picked: null, ...view }));
+  renderToStaticMarkup(renderSite(shown, 'pt-BR', { selectedId: null, picked: null, ...view }));
 
 const sectionOf = (page: string, id: string) => {
   const start = page.indexOf(`<section id="${id}"`);

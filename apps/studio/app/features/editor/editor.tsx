@@ -2,6 +2,7 @@ import {
   disableApp,
   enableApp,
   enableSiteWide,
+  setContactFormConfig,
   setLocationConfig,
   setPlansConfig,
   setSiteWideConfig,
@@ -587,6 +588,9 @@ export function Editor(props: Readonly<EditorProps>) {
                     }}
                     onPlansChange={(settings) => {
                       change((current) => setPlansConfig(current, settings));
+                    }}
+                    onContactFormChange={(settings) => {
+                      change((current) => setContactFormConfig(current, settings));
                     }}
                     onLocationChange={(settings, editing) => {
                       change((current) => setLocationConfig(current, settings), editing);

@@ -1,15 +1,19 @@
 import {
   appSectionIds,
+  contactFormConfigSchema,
   LIMITS,
   plansConfigSchema,
   type AppId,
   HOSTED_APP_IDS,
+  type HostedAppId,
   isSiteWideApp,
   locationConfigSchema,
+  type ContactFormConfig,
   type LocationConfig,
   type PlansConfig,
   type Site,
 } from '@marea/schema';
+import type { z } from 'zod';
 import { APPS } from './registry.ts';
 import { enableTranslation } from './translation-ops.ts';
 
@@ -55,22 +59,32 @@ export function releaseAppSection(site: Site, sectionId: string): Site {
   return { ...site, apps };
 }
 
-export type PlansSettings = Omit<PlansConfig, 'sectionId'>;
+type HostedSettings<Config extends { sectionId: string }> = Omit<Config, 'sectionId'>;
 
-export function setPlansConfig(site: Site, settings: PlansSettings): Site {
-  const current = site.apps.plans;
+function setHostedConfig<Config extends { sectionId: string }>(
+  site: Site,
+  app: HostedAppId,
+  schema: z.ZodType<Config>,
+  settings: HostedSettings<Config>,
+): Site {
+  const current = site.apps[app];
   if (!current?.enabled) return site;
-  const next = plansConfigSchema.safeParse({ ...settings, sectionId: current.config.sectionId });
+  const next = schema.safeParse({ ...settings, sectionId: current.config.sectionId });
   if (!next.success || JSON.stringify(next.data) === JSON.stringify(current.config)) return site;
-  return { ...site, apps: { ...site.apps, plans: { ...current, config: next.data } } };
+  return { ...site, apps: { ...site.apps, [app]: { ...current, config: next.data } } };
 }
 
-export type LocationSettings = Omit<LocationConfig, 'sectionId'>;
+export type PlansSettings = HostedSettings<PlansConfig>;
 
-export function setLocationConfig(site: Site, settings: LocationSettings): Site {
-  const current = site.apps.location;
-  if (!current?.enabled) return site;
-  const next = locationConfigSchema.safeParse({ ...settings, sectionId: current.config.sectionId });
-  if (!next.success || JSON.stringify(next.data) === JSON.stringify(current.config)) return site;
-  return { ...site, apps: { ...site.apps, location: { ...current, config: next.data } } };
-}
+export const setPlansConfig = (site: Site, settings: PlansSettings): Site =>
+  setHostedConfig(site, 'plans', plansConfigSchema, settings);
+
+export type LocationSettings = HostedSettings<LocationConfig>;
+
+export const setLocationConfig = (site: Site, settings: LocationSettings): Site =>
+  setHostedConfig(site, 'location', locationConfigSchema, settings);
+
+export type ContactFormSettings = HostedSettings<ContactFormConfig>;
+
+export const setContactFormConfig = (site: Site, settings: ContactFormSettings): Site =>
+  setHostedConfig(site, 'contact_form', contactFormConfigSchema, settings);

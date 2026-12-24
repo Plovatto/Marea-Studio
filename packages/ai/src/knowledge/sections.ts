@@ -8,6 +8,8 @@ export const SECTION_USES: Record<SectionType, string> = {
   faq: 'questions customers ask before buying',
   testimonials: 'words of real customers',
   map: 'title above an address, hours and phone card that the owner fills in the Address and hours app',
+  contact:
+    'form with a few fields that visitors fill in to write to the owner, set up in the Contact form app',
   cta: 'final call to action, with a field and a button',
   tilt_cards: 'cards that tilt, for services or products',
   card_stack: 'pile of quotes to flip through',

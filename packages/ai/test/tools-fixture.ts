@@ -66,6 +66,11 @@ const FILLERS = {
     items: [{ id: 'testi00001', text: 'Great', author: 'Ana' }],
   },
   map: { variant: 'padrao', content: {}, items: [] },
+  contact: {
+    variant: 'padrao',
+    content: { button: 'Send' },
+    items: [{ id: 'field00001', label: 'Name', type: 'name', required: true }],
+  },
   cta: { variant: 'padrao', content: { button: 'Go' }, items: [] },
   tilt_cards: { variant: 'padrao', content: {}, items: [1, 2].map(titled) },
   card_stack: {

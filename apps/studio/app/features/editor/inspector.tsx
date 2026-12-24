@@ -8,6 +8,7 @@ import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
 import type { OwnCatalog } from './style-catalog.tsx';
 import { BlockFields } from './block-fields.tsx';
+import { ContactFieldControls } from './contact-fields.tsx';
 import { FormFields } from './form-fields.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { InspectorHeader } from './inspector-header.tsx';
@@ -15,8 +16,11 @@ import { InspectorTabs } from './inspector-tabs.tsx';
 import { LocationHint } from './location-hint.tsx';
 import {
   addItem,
+  isContactField,
+  lastRequired,
   moveItem,
   removeItem,
+  requiredHintId,
   setContent,
   setCurrency,
   setHighlighted,
@@ -58,6 +62,7 @@ interface InspectorProps {
 }
 
 const itemName = (item: Item) => {
+  if ('label' in item) return item.label;
   if ('question' in item) return item.question;
   if ('name' in item) return item.name;
   if ('title' in item) return item.title;
@@ -87,8 +92,14 @@ export function Inspector({
 }: Readonly<InspectorProps>) {
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
+  const contactFields = items.filter(isContactField);
   const reason = useId();
   const atMinimum = items.length <= form.minItems;
+  const soleRequired = (item: Item) => isContactField(item) && lastRequired(contactFields, item);
+  const removeReason = (item: Item) => {
+    if (isContactField(item) && soleRequired(item)) return requiredHintId(item);
+    return atMinimum ? `${reason}-min` : undefined;
+  };
   const atMaximum = items.length >= form.maxItems;
 
   const move = (item: Item, to: number) => {
@@ -165,6 +176,16 @@ export function Inspector({
               announce={announce}
               upload={upload}
             />
+            {isContactField(item) ? (
+              <ContactFieldControls
+                locale={locale}
+                field={item}
+                fields={contactFields}
+                onSet={(path, value) => {
+                  change((site) => setItem(site, section.id, item.id, path, value));
+                }}
+              />
+            ) : null}
             {'price' in item ? (
               <PlanFields
                 locale={locale}
@@ -186,8 +207,8 @@ export function Inspector({
               <Button
                 size="sm"
                 variant="secondary"
-                disabled={atMinimum}
-                aria-describedby={atMinimum ? `${reason}-min` : undefined}
+                disabled={atMinimum || soleRequired(item)}
+                aria-describedby={removeReason(item)}
                 onClick={() => {
                   change((site) => removeItem(site, section.id, item.id));
                 }}

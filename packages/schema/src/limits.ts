@@ -66,6 +66,8 @@ export const LIMITS = {
   locationPhoneMin: 8,
   locationPhoneMax: 15,
   directionsUrl: 2048,
+  contactFields: 8,
+  contactLabel: 80,
   energy: 100,
   mareSections: 3,
   animationDuration: 2000,

@@ -2401,6 +2401,58 @@ button.mb-button[aria-disabled='true'] {
   fill: var(--mb-surface);
 }
 
+.mb-contact {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 560px;
+  padding: 28px;
+}
+
+.mb-contact-fields {
+  display: grid;
+  min-inline-size: 0;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mb-contact-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.mb-contact-label {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mb-contact-input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--mb-fg) 25%, transparent);
+  border-radius: var(--mb-radius);
+  background: var(--mb-surface);
+  color: inherit;
+  font: inherit;
+}
+
+textarea.mb-contact-input {
+  min-height: 112px;
+  resize: none;
+}
+
+.mb-contact-note {
+  margin: 0;
+  color: var(--mb-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
 .mb-notice {
   display: flex;
   flex-wrap: wrap;

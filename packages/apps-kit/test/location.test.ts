@@ -1,13 +1,7 @@
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import example from '../../schema/examples/basic-site.json' with { type: 'json' };
 import { APPS, disableApp, enableApp, releaseAppSection, setLocationConfig } from '../src/index.ts';
-
-const base = siteSchema.parse(example);
-const faq = base.sections.find((section) => section.type === 'faq');
-const pricing = base.sections.find((section) => section.type === 'pricing');
-const place = base.sections.find((section) => section.type === 'map');
-if (!faq || !pricing || !place) throw new Error('fixture');
+import { base, faq, fullPage, place, pricing } from './fixtures.ts';
 
 const spare = { ...place, id: 'mapsection2' };
 const withoutPlace: Site = {
@@ -38,13 +32,7 @@ describe('enableApp for the location app', () => {
 
   it('refuses a section of another type and a full page', () => {
     expect(enableApp(withoutPlace, 'location', pricing)).toBe(withoutPlace);
-    const full = {
-      ...withoutPlace,
-      sections: Array.from({ length: LIMITS.sections }, (_, index) => ({
-        ...faq,
-        id: `faqfiller${String(index).padStart(3, '0')}`,
-      })),
-    };
+    const full = fullPage();
 
     expect(enableApp(full, 'location', spare)).toBe(full);
   });

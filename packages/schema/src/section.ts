@@ -4,6 +4,7 @@ import { button } from './button.ts';
 import {
   ALIGNS,
   BACKGROUND_PATTERNS,
+  CONTACT_FIELD_TYPES,
   COUNTDOWN_ENDS,
   CURRENCIES,
   DIVIDERS,
@@ -155,6 +156,21 @@ const plans = itemList(plan, LIMITS.plans)
   )
   .meta({ minItems: 1, maxItems: LIMITS.plans });
 
+const contactField = z.strictObject({
+  id,
+  label: line(1, LIMITS.contactLabel),
+  type: z.enum(CONTACT_FIELD_TYPES),
+  required: z.boolean(),
+});
+
+const contactFields = itemList(contactField, LIMITS.contactFields)
+  .refine(
+    (list) => list.filter((entry) => entry.type === 'email').length <= 1,
+    'repeats the e-mail field',
+  )
+  .refine((list) => list.some((entry) => entry.required), 'has no required field')
+  .meta({ minItems: 1, maxItems: LIMITS.contactFields });
+
 const question = z.strictObject({
   id,
   question: line(1, LIMITS.question),
@@ -225,6 +241,13 @@ export const sectionSchema = z.discriminatedUnion('type', [
     LIST_PARTS,
   ),
   section('map', ['padrao'], heading, noItems, LIST_PARTS),
+  section(
+    'contact',
+    ['padrao'],
+    { ...heading, button: line(1, LIMITS.buttonText) },
+    contactFields,
+    LIST_PARTS,
+  ),
   section('cta', ['padrao'], { ...heading, placeholder: title, button: buttonText }, noItems, [
     'titulo',
     'texto',

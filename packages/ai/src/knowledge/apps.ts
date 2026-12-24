@@ -3,6 +3,7 @@ import { APP_IDS, type AppId } from '@marea/schema';
 import {
   quoted,
   tApps,
+  tContact,
   tCookieNotice,
   tCoupon,
   tLocation,
@@ -37,6 +38,7 @@ const APP_TEXTS: Record<AppId, (locale: Locale) => AppText> = {
     ],
   }),
   location: cardOf(tLocation),
+  contact_form: cardOf(tContact),
   translation: cardOf(tTranslation),
   whatsapp: cardOf(tWhatsapp),
   cookie_notice: cardOf(tCookieNotice),

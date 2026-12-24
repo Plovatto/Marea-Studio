@@ -14,6 +14,7 @@ export const SECTION_TYPES = [
   'faq',
   'testimonials',
   'map',
+  'contact',
   'cta',
   'tilt_cards',
   'card_stack',
@@ -36,6 +37,13 @@ const COUNTDOWN_DAYS = 7;
 export const countdownTarget = (now: number) =>
   new Date(Math.ceil(now / HOUR) * HOUR + COUNTDOWN_DAYS * 24 * HOUR).toISOString();
 
+export const newContactField = (id: string, locale: Locale) => ({
+  id,
+  label: t(locale, 'contactFieldNew'),
+  type: 'text',
+  required: false,
+});
+
 export function createSection(
   type: SectionType,
   id: string,
@@ -54,6 +62,12 @@ export function createSection(
     title: text(title),
     text: text(body),
   });
+  const contactField = (
+    index: string,
+    label: TemplateKey,
+    type: 'name' | 'email' | 'long_text',
+    required: boolean,
+  ) => ({ id: `field00000${index}`, label: text(label), type, required });
   const plan = (index: '1' | '2') => ({
     id: `plan00000${index}`,
     name: text(`plan${index}Name`),
@@ -114,6 +128,15 @@ export function createSection(
       variant: 'padrao',
       content: { title: text('locationTitle') },
       items: [],
+    },
+    contact: {
+      variant: 'padrao',
+      content: { title: text('contactTitle'), button: text('contactButton') },
+      items: [
+        contactField('1', 'contactFieldName', 'name', true),
+        contactField('2', 'contactFieldEmail', 'email', true),
+        contactField('3', 'contactFieldMessage', 'long_text', false),
+      ],
     },
     cta: {
       variant: 'padrao',
