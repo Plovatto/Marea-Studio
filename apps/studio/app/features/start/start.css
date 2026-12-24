@@ -7,6 +7,7 @@
   --marea-line-strong: #5d7f90;
   --marea-text-2: #dcebec;
   --marea-actx: #8fd3d9;
+  --marea-acbg: #0f3b44;
   --marea-action: #1a9ca6;
   --marea-on-action: #0d1f2b;
   --marea-er: #ff9b95;
@@ -174,6 +175,15 @@
   padding: 0 6px 4px;
 }
 
+.start-goals {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.start-vibes {
+  min-width: 0;
+}
+
 .start-submit {
   display: inline-flex;
   min-height: 46px;
@@ -311,6 +321,41 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.start-screen:has(.start-vibes input[value='warm']:checked) .start-bg::before {
+  background:
+    radial-gradient(40% 35% at 25% 30%, rgb(181 61 122 / 55%), transparent 70%),
+    radial-gradient(35% 40% at 75% 25%, rgb(240 122 88 / 45%), transparent 70%),
+    radial-gradient(45% 40% at 60% 80%, rgb(79 42 128 / 45%), transparent 70%);
+}
+
+.start-screen:has(.start-vibes input[value='trustworthy']:checked) .start-bg::before {
+  background:
+    radial-gradient(40% 35% at 25% 30%, rgb(10 61 145 / 60%), transparent 70%),
+    radial-gradient(35% 40% at 75% 25%, rgb(30 127 214 / 40%), transparent 70%),
+    radial-gradient(45% 40% at 60% 80%, rgb(76 199 221 / 30%), transparent 70%);
+}
+
+.start-screen:has(.start-vibes input[value='creative']:checked) .start-bg::before {
+  background:
+    radial-gradient(40% 35% at 25% 30%, rgb(0 230 160 / 40%), transparent 70%),
+    radial-gradient(35% 40% at 75% 25%, rgb(122 92 255 / 50%), transparent 70%),
+    radial-gradient(45% 40% at 60% 80%, rgb(255 95 210 / 40%), transparent 70%);
+}
+
+.start-screen:has(.start-vibes input[value='premium']:checked) .start-bg::before {
+  background:
+    radial-gradient(40% 35% at 25% 30%, rgb(58 70 96 / 65%), transparent 70%),
+    radial-gradient(35% 40% at 75% 25%, rgb(154 168 196 / 35%), transparent 70%),
+    radial-gradient(45% 40% at 60% 80%, rgb(125 143 181 / 30%), transparent 70%);
+}
+
+.start-screen:has(.start-vibes input[value='natural']:checked) .start-bg::before {
+  background:
+    radial-gradient(40% 35% at 25% 30%, rgb(18 122 122 / 55%), transparent 70%),
+    radial-gradient(35% 40% at 75% 25%, rgb(95 196 176 / 40%), transparent 70%),
+    radial-gradient(45% 40% at 60% 80%, rgb(11 59 74 / 60%), transparent 70%);
 }
 
 @media (max-width: 720px), (pointer: coarse) {

@@ -32,6 +32,7 @@ export const APPEARANCE_GROUPS = [
   'buttons',
   'cards',
   'corners',
+  'purpose',
 ] as const;
 export type AppearanceGroup = (typeof APPEARANCE_GROUPS)[number];
 
@@ -44,6 +45,7 @@ export const DEFAULT_GROUPS: OpenGroups = {
   buttons: false,
   cards: false,
   corners: false,
+  purpose: false,
 };
 
 export function parseGroups(raw: string | null): OpenGroups {
@@ -67,6 +69,7 @@ export function parseGroups(raw: string | null): OpenGroups {
     buttons: pick('buttons'),
     cards: pick('cards'),
     corners: pick('corners'),
+    purpose: pick('purpose'),
   };
 }
 

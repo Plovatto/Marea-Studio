@@ -1,7 +1,8 @@
 import { createPage, descriptionSchema, DESCRIPTION_MAX, DESCRIPTION_MIN } from '@marea/ai';
 import { DbError, getSite, readDraft, requestIdSchema, savePageRun } from '@marea/db';
-import type { Site } from '@marea/schema';
+import { goalsSchema, vibeSchema, type Site } from '@marea/schema';
 import { z } from 'zod';
+import { purposeOf, setPurpose, withoutPurpose } from '../lib/purpose.ts';
 import { createSection, newSectionId } from '../lib/sections.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { defaultSite } from '../sites/default-site.ts';
@@ -20,13 +21,15 @@ const MAX_BODY_BYTES = 8 * 1024;
 const startSchema = z.strictObject({
   requestId: requestIdSchema,
   description: descriptionSchema,
+  goals: goalsSchema.optional(),
+  vibe: vibeSchema.optional(),
   replace: z.literal(true).optional(),
 });
 
 const created = (siteId: string) => Response.json({ siteId });
 
 const isStarterPage = (name: string, site: Site) =>
-  JSON.stringify(site) === JSON.stringify(defaultSite(name, site.i18n.main));
+  JSON.stringify(withoutPurpose(site)) === JSON.stringify(defaultSite(name, site.i18n.main));
 
 export function loadStart(userId: string, rawSiteId: string | undefined) {
   const siteId = ownedSiteId(rawSiteId);
@@ -42,16 +45,26 @@ export function loadStart(userId: string, rawSiteId: string | undefined) {
       descriptionMin: DESCRIPTION_MIN,
       descriptionMax: DESCRIPTION_MAX,
       needsConfirm: !isStarterPage(name, site),
+      purpose: purposeOf(site),
       ...ai,
     };
   });
 }
 
-async function build(siteId: string, draft: OwnedDraft, description: string, key: GeminiKey) {
+async function build(
+  siteId: string,
+  draft: OwnedDraft,
+  {
+    description,
+    goals = [],
+    vibe,
+  }: Pick<z.infer<typeof startSchema>, 'description' | 'goals' | 'vibe'>,
+  key: GeminiKey,
+) {
   const locale = draft.site.i18n.main;
   try {
     return await createPage({
-      base: defaultSite(draft.name, locale),
+      base: setPurpose(defaultSite(draft.name, locale), { goals, vibe }),
       description,
       ...modelAccess(key),
       ctx: {
@@ -94,7 +107,7 @@ export async function startFromRequest(
     refusal: (draft) =>
       data.replace || isStarterPage(draft.name, draft.site) ? undefined : 'ai.replace_confirm',
     execute: async (run, draft, key) => {
-      const page = await build(siteId, draft, data.description, key);
+      const page = await build(siteId, draft, data, key);
       if (!page.ok) return run.fail(page.error);
       return save(run, siteId, page.site, draft.rev);
     },

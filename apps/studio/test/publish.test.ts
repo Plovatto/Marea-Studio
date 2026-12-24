@@ -75,19 +75,38 @@ describe('publishing', () => {
     expect(await versions()).toHaveLength(1);
   });
 
-  it('treats a copy published before schema version 2 as unchanged', async () => {
+  it.each([1, 2])(
+    'treats a copy published under schema version %s as unchanged',
+    async (version) => {
+      const { cookie, id } = await owner();
+      await publish(id, cookie);
+      const legacy = await sha256Hex(JSON.stringify({ ...site, schemaVersion: version }));
+      await DB.prepare('update site_versions set content_hash = ? where version = 1')
+        .bind(legacy)
+        .run();
+      const put = vi.spyOn(BUCKET, 'put');
+
+      const response = await publish(id, cookie);
+
+      expect(response.status).toBe(200);
+      expect(put).not.toHaveBeenCalled();
+      expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+    },
+  );
+
+  it('keeps goals and vibe out of the public JSON and in the draft', async () => {
     const { cookie, id } = await owner();
-    await publish(id, cookie);
-    const legacy = await sha256Hex(JSON.stringify({ ...site, schemaVersion: 1 }));
-    await DB.prepare('update site_versions set content_hash = ? where version = 1')
-      .bind(legacy)
-      .run();
-    const put = vi.spyOn(BUCKET, 'put');
+    const chosen = { ...site, meta: { ...site.meta, goals: ['sell'], vibe: 'warm' } };
+    expect((await save(id, cookie, chosen, 1)).status).toBe(200);
 
-    const response = await publish(id, cookie);
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
 
-    expect(response.status).toBe(200);
-    expect(put).not.toHaveBeenCalled();
+    expect((await published(id))?.meta).toEqual(site.meta);
+    const draft = await DB.prepare('select json from site_drafts').first<{ json: string }>();
+    expect(JSON.parse(draft?.json ?? '{}')).toMatchObject({
+      meta: { goals: ['sell'], vibe: 'warm' },
+    });
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
     expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
   });
 
