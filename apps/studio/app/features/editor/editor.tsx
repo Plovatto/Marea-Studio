@@ -569,6 +569,10 @@ export function Editor(props: Readonly<EditorProps>) {
                     <PurposePanel
                       locale={locale}
                       purpose={purposeOf(site)}
+                      open={groups.groups.purpose}
+                      onToggle={() => {
+                        groups.toggle('purpose');
+                      }}
                       onChange={(purpose) => {
                         change((current) => setPurpose(current, purpose));
                       }}

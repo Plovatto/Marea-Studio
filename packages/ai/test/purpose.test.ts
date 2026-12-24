@@ -75,6 +75,25 @@ describe('page purpose in the prompt', () => {
     expect(lines.join('\n').length).toBeLessThan(2400);
   });
 
+  it('lets an explicit request win and never widens a change', () => {
+    expect(PURPOSE_RULE).toContain('An explicit request always wins for what it names');
+    expect(PURPOSE_RULE).toContain('never widens a change: do only what the request asks');
+    expect(assistSystem('en', 'en')).toContain(
+      'Make only the changes the request asks for and keep everything else as it is.',
+    );
+  });
+
+  it('lets the vibe ask for a mood the page does not give', () => {
+    expect(pageSystem('en')).toContain(
+      'Keep animations and backgrounds as they are unless the description or the vibe asks',
+    );
+  });
+
+  it('tells the assistant where the owner changes them', () => {
+    expect(assistSystem('en', 'en')).toContain('Goal and vibe: group "Goal and vibe".');
+    expect(assistSystem('pt-BR', 'pt-BR')).toContain('Goal and vibe: group "Objetivo e vibe".');
+  });
+
   it.each([
     ['the page', pageSystem('en')],
     ['the assistant', assistSystem('en', 'en')],

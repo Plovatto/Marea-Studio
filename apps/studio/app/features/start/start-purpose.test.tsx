@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Purpose } from '../../lib/purpose.ts';
 import { sendStart, StartForm } from './index.ts';
@@ -10,28 +12,30 @@ import type { Start } from './start.ts';
 afterEach(cleanup);
 
 const DESCRIPTION = 'Padaria artesanal com pães naturais';
+const css = () => readFileSync(resolve(process.cwd(), 'app/features/start/start.css'), 'utf8');
 
-function open(start: Start, initialPurpose?: Purpose, locale: 'pt-BR' | 'de' = 'pt-BR') {
-  const user = userEvent.setup();
+function formProps(start: Start, locale: 'pt-BR' | 'de' = 'pt-BR', initialPurpose?: Purpose) {
   let counter = 0;
-  const newId = () => {
-    counter += 1;
-    return `request-${String(counter).padStart(4, '0')}`;
+  return {
+    locale,
+    siteId: 'site-1',
+    descriptionMin: 10,
+    descriptionMax: 1000,
+    start,
+    needsConfirm: false,
+    usage: { used: 0, quota: 30 },
+    onCreated: vi.fn(),
+    newId: () => {
+      counter += 1;
+      return `request-${String(counter).padStart(4, '0')}`;
+    },
+    ...(initialPurpose && { initialPurpose }),
   };
-  const { container } = render(
-    <StartForm
-      locale={locale}
-      siteId="site-1"
-      descriptionMin={10}
-      descriptionMax={1000}
-      start={start}
-      needsConfirm={false}
-      usage={{ used: 0, quota: 30 }}
-      onCreated={vi.fn()}
-      newId={newId}
-      {...(initialPurpose && { initialPurpose })}
-    />,
-  );
+}
+
+function open(...args: Parameters<typeof formProps>) {
+  const user = userEvent.setup();
+  const { container } = render(<StartForm {...formProps(...args)} />);
   return { user, container };
 }
 
@@ -44,15 +48,57 @@ const submit = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('keyboard order', () => {
-  it('still reaches the create button right after the description, then the choices', async () => {
+  it('reaches the choices in reading order, then the create button', async () => {
     const { user } = open(vi.fn<Start>());
 
     await user.type(screen.getByRole('textbox', { name: 'Descreva o seu negócio' }), DESCRIPTION);
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Criar página' }));
-
-    await user.tab();
     expect(document.activeElement).toBe(goal('Vender'));
+
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByRole('textbox'));
+
+    await user.keyboard('{Tab>8/}');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Criar página' }));
+    await user.tab();
+    expect(document.activeElement).toBe(vibe(/^Calorosa/));
+  });
+
+  it('places the goals before the create button in the page order', () => {
+    const { container } = open(vi.fn<Start>());
+
+    const goals = container.querySelector('.start-goals');
+    const submit = container.querySelector('.start-submit');
+    expect(goals?.compareDocumentPosition(submit as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(css()).not.toContain('\n  order:');
+  });
+});
+
+describe('before the page is hydrated', () => {
+  it('keeps a vibe picked early, sends it and does not need a second click', async () => {
+    const start = vi.fn<Start>(() => Promise.resolve({ type: 'created' }));
+    const user = userEvent.setup();
+    const markup = renderToString(<StartForm {...formProps(start)} />);
+    const container = document.createElement('div');
+    container.innerHTML = markup;
+    document.body.appendChild(container);
+    const radio = container.querySelector<HTMLInputElement>('input[value="premium"]');
+    if (radio) radio.checked = true;
+
+    await act(async () => {
+      hydrateRoot(container, <StartForm {...formProps(start)} />);
+      await Promise.resolve();
+    });
+
+    expect(radio?.checked).toBe(true);
+    const page = within(container);
+    await user.type(page.getByRole('textbox', { name: 'Descreva o seu negócio' }), DESCRIPTION);
+    await user.click(page.getByRole('button', { name: 'Criar página' }));
+    expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION, false, {
+      goals: [],
+      vibe: 'premium',
+    });
+    container.remove();
   });
 });
 
@@ -95,7 +141,7 @@ describe('goals on the start screen', () => {
   });
 
   it('shows the goals saved on the site', () => {
-    open(vi.fn<Start>(), { goals: ['event'], vibe: 'creative' });
+    open(vi.fn<Start>(), 'pt-BR', { goals: ['event'], vibe: 'creative' });
 
     expect(goal('Divulgar evento').getAttribute('aria-pressed')).toBe('true');
     expect(vibe(/^Criativa/).checked).toBe(true);
@@ -125,6 +171,15 @@ describe('vibes on the start screen', () => {
 
     expect(vibe(/^Calorosa, Pôr do sol, acolhedora$/)).toBeTruthy();
     expect(vibe(/^Natural, Verde calmo em fluxo$/)).toBeTruthy();
+  });
+
+  it('moves the focus to the first vibe when the choice is cleared', async () => {
+    const { user } = open(vi.fn<Start>());
+
+    await user.click(vibe(/^Premium/));
+    await user.click(screen.getByRole('button', { name: 'Sem preferência' }));
+
+    expect(document.activeElement).toBe(vibe(/^Calorosa/));
   });
 
   it('chooses one at a time and clears the choice', async () => {
@@ -216,10 +271,8 @@ describe('sending the choices', () => {
 });
 
 describe('look of the choices', () => {
-  const css = () => readFileSync(resolve(process.cwd(), 'app/features/start/start.css'), 'utf8');
-
   it('uses no inline style and keeps long German labels inside the page', () => {
-    const { container } = open(vi.fn<Start>(), undefined, 'de');
+    const { container } = open(vi.fn<Start>(), 'de');
 
     expect(container.querySelector('[style]')).toBeNull();
     expect(screen.getByRole('radio', { name: /^Vertrauenswürdig/ })).toBeTruthy();

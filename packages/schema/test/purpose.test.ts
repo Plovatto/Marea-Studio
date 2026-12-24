@@ -3,6 +3,7 @@ import example from '../examples/basic-site.json' with { type: 'json' };
 import { isKnownVersion, migrate } from '../migrations/index.ts';
 import {
   GOALS,
+  publishedSite,
   MAX_GOALS,
   SITE_VERSION,
   siteSchema,
@@ -119,5 +120,26 @@ describe('schema version 3', () => {
     expect(isKnownVersion(2)).toBe(true);
     expect(isKnownVersion(SITE_VERSION)).toBe(true);
     expect(isKnownVersion(SITE_VERSION + 1)).toBe(false);
+  });
+});
+
+describe('public JSON', () => {
+  const chosen = siteSchema.parse({
+    ...structuredClone(example),
+    meta: { ...example.meta, goals: ['sell', 'book'], vibe: 'premium' },
+  });
+
+  it('leaves goals and vibe out and keeps the rest of the page', () => {
+    const published = publishedSite(chosen);
+
+    expect(published.meta).toEqual(example.meta);
+    expect(published.theme).toEqual(chosen.theme);
+    expect(siteSchema.safeParse(published).success).toBe(true);
+  });
+
+  it('does not touch the draft it was made from', () => {
+    publishedSite(chosen);
+
+    expect(chosen.meta).toMatchObject({ goals: ['sell', 'book'], vibe: 'premium' });
   });
 });

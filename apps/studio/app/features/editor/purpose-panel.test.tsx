@@ -1,8 +1,12 @@
 import { cleanup, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { purposeOf, setPurpose } from '../../lib/purpose.ts';
 import type { Publish } from './publish.ts';
 import { open, site } from './render-editor.tsx';
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
 
 afterEach(cleanup);
 

@@ -178,7 +178,6 @@
 .start-goals {
   min-width: 0;
   flex: 1 1 320px;
-  order: -1;
 }
 
 .start-vibes {

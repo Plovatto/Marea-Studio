@@ -1,4 +1,5 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
+import { vibeSchema } from '@marea/schema';
 import { TextArea } from '@marea/ui';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
@@ -43,11 +44,17 @@ export function StartForm({
   const [confirmed, setConfirmed] = useState(false);
   const requestId = useRef('');
   const field = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const working = phase.type === 'working';
   const blankHint = useId();
 
   useEffect(() => {
     if (field.current) setDescription(field.current.value);
+    const picked = vibeSchema.safeParse(
+      form.current?.querySelector<HTMLInputElement>('.start-vibes input[type="radio"]:checked')
+        ?.value,
+    );
+    if (picked.success) setPurpose((current) => ({ ...current, vibe: picked.data }));
   }, []);
 
   const changePurpose = (next: Purpose) => {
@@ -77,7 +84,12 @@ export function StartForm({
   };
 
   return (
-    <form className="start-form" aria-busy={working} onSubmit={(event) => void submit(event)}>
+    <form
+      ref={form}
+      className="start-form"
+      aria-busy={working}
+      onSubmit={(event) => void submit(event)}
+    >
       <div className="start-panel">
         <TextArea
           ref={field}
@@ -111,6 +123,14 @@ export function StartForm({
           </label>
         ) : null}
         <div className="start-actions">
+          <div className="start-goals">
+            <GoalChips
+              locale={locale}
+              purpose={purpose}
+              disabled={working}
+              onChange={changePurpose}
+            />
+          </div>
           <button type="submit" className="start-submit" disabled={working}>
             <svg
               width="16"
@@ -126,14 +146,6 @@ export function StartForm({
             </svg>
             {t(locale, working ? 'startWorking' : 'startSubmit')}
           </button>
-          <div className="start-goals">
-            <GoalChips
-              locale={locale}
-              purpose={purpose}
-              disabled={working}
-              onChange={changePurpose}
-            />
-          </div>
         </div>
       </div>
       <div className="start-vibes">

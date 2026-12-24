@@ -36,7 +36,7 @@ export const pageSystem = cachedBy((language: Language) =>
       PURPOSE_RULE,
       'Pick colors, two fonts that go together and an energy that suit the trade. Text must stay easy to read on pageBg, and accent must stand out from it.',
       'Use set_variant to give the page rhythm, not the same arrangement in every section.',
-      'Keep animations and backgrounds as they are unless the description asks for a mood they do not give.',
+      'Keep animations and backgrounds as they are unless the description or the vibe asks for a mood they do not give.',
     ]),
     block('sections', [...SECTION_LINES, PRICE_LINE]),
     block('theme', THEME_LINES),

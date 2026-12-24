@@ -61,6 +61,7 @@ test('goals and vibe travel from the start screen as ids and stay editable in th
   for (const width of WIDTHS) await expectChoicesInside(page, width);
   await page.setViewportSize({ width: 390, height: 900 });
   await expectTouchTargets(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByRole('button', { name: say('goalSell'), exact: true }).click();
   await page.getByRole('button', { name: say('goalBook'), exact: true }).click();

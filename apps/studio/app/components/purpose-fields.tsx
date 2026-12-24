@@ -1,6 +1,7 @@
 import { createTranslator, purpose as catalog, type Locale } from '@marea/i18n';
 import { GOALS, MAX_GOALS, toggleGoal, VIBES, type Goal, type Vibe } from '@marea/schema';
 import { ChoiceGrid, ToggleChips } from '@marea/ui';
+import { useRef } from 'react';
 import type { Purpose } from '../lib/purpose.ts';
 
 const t = createTranslator(catalog);
@@ -80,8 +81,9 @@ export function VibePicker({
   disabled = false,
   onChange,
 }: Readonly<PurposeFieldProps>) {
+  const box = useRef<HTMLDivElement>(null);
   return (
-    <div className="grid min-w-0 gap-2">
+    <div ref={box} className="grid min-w-0 gap-2">
       <ChoiceGrid<Vibe | ''>
         label={t(locale, 'vibeLabel')}
         look="vibe"
@@ -116,6 +118,7 @@ export function VibePicker({
           disabled={disabled}
           onClick={() => {
             onChange({ ...purpose, vibe: undefined });
+            box.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
           }}
           className="min-h-11 justify-self-start rounded-lg px-2 text-xs font-semibold text-text-2 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >

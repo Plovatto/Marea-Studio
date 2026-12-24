@@ -94,6 +94,22 @@ describe('publishing', () => {
     },
   );
 
+  it('keeps goals and vibe out of the public JSON and in the draft', async () => {
+    const { cookie, id } = await owner();
+    const chosen = { ...site, meta: { ...site.meta, goals: ['sell'], vibe: 'warm' } };
+    expect((await save(id, cookie, chosen, 1)).status).toBe(200);
+
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
+
+    expect((await published(id))?.meta).toEqual(site.meta);
+    const draft = await DB.prepare('select json from site_drafts').first<{ json: string }>();
+    expect(JSON.parse(draft?.json ?? '{}')).toMatchObject({
+      meta: { goals: ['sell'], vibe: 'warm' },
+    });
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+  });
+
   it('waits out the cooldown before the next version', async () => {
     const { cookie, id } = await owner();
     await publish(id, cookie);

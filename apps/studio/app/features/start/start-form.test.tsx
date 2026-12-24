@@ -60,7 +60,7 @@ describe('start form', () => {
     const { user, onCreated } = open(start);
 
     await user.type(field(), DESCRIPTION);
-    await user.keyboard('{Tab}{Enter}');
+    await user.keyboard('{Tab>8/}{Enter}');
 
     expect(start).toHaveBeenCalledExactlyOnceWith('request-0001', DESCRIPTION, false, NO_PURPOSE);
     expect(onCreated).toHaveBeenCalledOnce();
