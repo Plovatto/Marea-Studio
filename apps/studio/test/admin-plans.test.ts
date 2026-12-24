@@ -75,6 +75,19 @@ describe('plans admin panel', () => {
     expect(outside.asaasCalls).toEqual([]);
   });
 
+  it('shows the read-only note on the settings page only to roles that cannot act', async () => {
+    const { cookie, id } = await setup();
+    const finance = await addMember(id, cookie, 'financeiro', 'fin@example.com');
+    const team = await addMember(id, cookie, 'equipe', 'eq@example.com');
+    const note = 'only the owner and finance can take actions';
+
+    const page = async (who: string) => (await get(`/admin/${id}/ajustes`, who)).text();
+
+    expect(await page(cookie)).not.toContain(note);
+    expect(await page(finance)).not.toContain(note);
+    expect(await page(team)).toContain(note);
+  });
+
   it('gives the forms and the action to finance members', async () => {
     const { cookie, id } = await setup();
     await seed(id);

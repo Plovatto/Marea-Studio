@@ -86,6 +86,7 @@ export async function panelSettings(userId: string, rawSiteId: string | undefine
   const environment = asaasEnvironmentSchema.safeParse(stored?.environment);
   return {
     ...panel,
+    canManage: mayManagePlans(panel.role),
     asaas:
       stored && environment.success ? { last4: stored.last4, environment: environment.data } : null,
   };

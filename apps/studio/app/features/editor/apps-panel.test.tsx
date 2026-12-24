@@ -27,7 +27,7 @@ describe('Apps tab', () => {
     const steps = within(screen.getByRole('list', { name: 'Passos' }));
 
     expect(steps.getAllByRole('listitem')).toHaveLength(3);
-    expect(screen.getAllByText(/Em breve/)).toHaveLength(1);
+    expect(screen.queryByText(/Em breve/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Conectar conta Asaas' })).toBeNull();
   });
 

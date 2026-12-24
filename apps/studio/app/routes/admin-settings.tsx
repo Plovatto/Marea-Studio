@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from 'react-router';
 import { panelSettings } from '../admin/plans-panel.server.ts';
-import { PanelShell, t } from '../admin/panel-ui.tsx';
+import { AdminErrorBoundary, adminMeta, PanelShell, t } from '../admin/panel-ui.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin-settings.ts';
@@ -9,9 +9,12 @@ export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, 
   panelSettings(session.user.id, params.siteId),
 );
 
+export const meta = adminMeta;
+export const ErrorBoundary = AdminErrorBoundary;
+
 export default function AdminSettings({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
-  const { asaas } = loaderData;
+  const { asaas, canManage } = loaderData;
 
   return (
     <PanelShell siteId={loaderData.siteId} name={loaderData.name} modules={loaderData.modules}>
@@ -28,7 +31,7 @@ export default function AdminSettings({ loaderData }: Route.ComponentProps) {
               })
             : t(locale, 'setAsaasNone')}
         </p>
-        <p>{t(locale, 'readOnlyNote')}</p>
+        {canManage ? null : <p>{t(locale, 'readOnlyNote')}</p>}
       </section>
     </PanelShell>
   );

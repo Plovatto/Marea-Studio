@@ -2,6 +2,8 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { panelSubscribers } from '../admin/plans-panel.server.ts';
 import {
   ActionForm,
+  AdminErrorBoundary,
+  adminMeta,
   Confirm,
   CYCLE_LABELS,
   formatDay,
@@ -18,6 +20,9 @@ import type { Route } from './+types/admin-subscribers.ts';
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   panelSubscribers(session.user.id, params.siteId),
 );
+
+export const meta = adminMeta;
+export const ErrorBoundary = AdminErrorBoundary;
 
 export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();

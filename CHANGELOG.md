@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- Layout bugs from the production audit (`apps/studio`, `packages/i18n`): the editor Animation tab no longer scrolls the page into an empty area (the inspector and the canvas are now the containing block of their screen-reader-only content); the editor top bar stays on one line while saving and the device switcher is never split; in the phone preview the floating contact button sits at the bottom edge of the preview instead of covering the hero button; the editor shows a translated loading message until it opens; the read-only note on `/admin` Settings shows only to roles that cannot act; the contact form app text no longer says the message list is missing; the stale "coming soon" label of the plans app is gone in the 12 languages; a module that is off or a missing panel page keeps its 404 status but now shows a translated page with links back; every studio page has a translated document title. No feature, setting or route access rule changed. No migration.
+
 ### Added
 
 - Mailing list app and section (`packages/schema`, `packages/db`, `packages/apps-kit`, `packages/blocks`, `packages/i18n`, `packages/ai`, `apps/studio`): new hosted app `mailing_list` and section `newsletter` (e-mail field plus a consent text the visitor must tick), a public sign-up endpoint with the same visitor check and limits as the contact form (10 per hour per IP, 100 per day per site, 2,000 contacts per site), migration `0014_mailing_contacts` (e-mail unique per site, consent text, its version and the moment stored), a Mailing list module in `/admin` for owner and team (list, remove one person, download CSV with spreadsheet formula protection), and publish-time removal of a newsletter section nobody hosts. Marea sends nothing to the list. Shared code of the contact form was extracted for both.
@@ -50,6 +54,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- A published page opened for the first time on a cold local server no longer stays blank (`apps/sites`): Vite now scans the browser entry (`client/`) at start, so `zod` is prepared before the first visit instead of being found halfway through the load.
 - "New drawing" in the animated background now always changes the drawing: it could draw the current one again and do nothing.
 - The editor no longer scrolls sideways: the page grid stays as wide as the window instead of growing to the preview frame; the side panels keep their chosen width while the canvas has room for the whole preview frame and a scrollbar, and otherwise give way (the left panel keeps its width first, down to their minimums) so the canvas keeps at least 426 px; the panel width separators report, step and drag from the drawn width; the preview frame stays reachable from its left edge when it is wider than the canvas; the settings tab strip has the mockup's thin scrollbar; and option groups in the Appearance tab no longer cut off their chip rows or long font pair names.
 - Long site names, section names and e-mail addresses wrap instead of widening the site list and the section list.

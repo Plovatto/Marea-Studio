@@ -422,30 +422,38 @@ export function Editor(props: Readonly<EditorProps>) {
     );
   };
 
+  const statusText = status === 'conflict' ? null : t(locale, STATUS_KEYS[status]);
+
   const showAlerts = status === 'conflict' || status === 'failed' || status === 'signedOut' || full;
 
   return (
     <ImageRoot value={imageRoot}>
       <p className="p-8 lg:hidden">{t(locale, 'openOnComputer')}</p>
       <div className="hidden h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink lg:grid">
-        <header className="flex min-h-[61px] flex-wrap items-center gap-3.5 border-b border-line bg-surface px-3.5 py-[9px]">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <a href="/" className="underline">
+        <header className="flex min-h-[61px] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line bg-surface px-3.5 py-[9px]">
+          <div className="flex min-w-[14rem] flex-[1_1_16rem] items-center gap-2.5">
+            <a href="/" className="shrink-0 whitespace-nowrap underline">
               {t(locale, 'backToSites')}
             </a>
             <span aria-hidden="true" className="h-[22px] w-px bg-line" />
-            <h1 className="min-w-0 truncate text-[13.5px] font-medium">{name}</h1>
-            <p role="status" className="text-sm">
-              {status === 'conflict' ? null : t(locale, STATUS_KEYS[status])}
+            <h1 title={name} className="min-w-12 flex-1 truncate text-[13.5px] font-medium">
+              {name}
+            </h1>
+            <p
+              role="status"
+              title={statusText ?? undefined}
+              className="w-28 shrink-0 truncate text-sm"
+            >
+              {statusText}
             </p>
           </div>
-          <div className="flex flex-[1_1_240px] flex-wrap items-center justify-center gap-2.5">
+          <div className="flex shrink-0 flex-nowrap items-center justify-center gap-2.5 whitespace-nowrap">
             <DeviceSwitch locale={locale} device={device} onChange={setDevice} />
             <span className="text-xs text-muted tabular-nums">
               {numberFormat(locale, { style: 'percent' }).format(Math.round(zoom * 100) / 100)}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex min-w-0 flex-[0_1_auto] flex-wrap items-center justify-end gap-1.5">
             <Button
               size="sm"
               variant="secondary"
@@ -701,7 +709,7 @@ export function Editor(props: Readonly<EditorProps>) {
               <aside
                 data-inspector
                 style={sizes.right}
-                className="min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
+                className="relative min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
               >
                 {inspectorPanel()}
               </aside>

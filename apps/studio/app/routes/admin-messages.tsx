@@ -4,6 +4,8 @@ import { Link, redirect } from 'react-router';
 import { panelMessages } from '../admin/messages-panel.server.ts';
 import {
   ActionForm,
+  AdminErrorBoundary,
+  adminMeta,
   Confirm,
   label,
   MESSAGE_LABELS,
@@ -29,6 +31,9 @@ export const loader = guarded(
     return page;
   },
 );
+
+export const meta = adminMeta;
+export const ErrorBoundary = AdminErrorBoundary;
 
 export default function AdminMessages({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();

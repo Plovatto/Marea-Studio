@@ -95,6 +95,22 @@ describe('panel modules', () => {
     }
   });
 
+  it('answers a module that is off with a translated page that links back, and keeps the 404', async () => {
+    const { cookie, id } = await setup(NO_APP);
+
+    for (const page of MODULE_PAGES) {
+      const response = await get(`/admin/${id}${page}`, cookie);
+      const html = await response.text();
+
+      expect(response.status).toBe(404);
+      expect(html).toContain('Page not found');
+      expect(html).toContain('This module is off or you do not have access to it.');
+      expect(html).toContain(`href="/admin/${id}"`);
+      expect(html).toContain('href="/"');
+      expect(html).toContain('<title>Customer panel · Marea Studio</title>');
+    }
+  });
+
   it('hides the module of an app that is off when only canceled subscribers are left, and keeps the data', async () => {
     const { cookie, id } = await setup(OFF);
     await seedSubscriber(id, 'canceled');

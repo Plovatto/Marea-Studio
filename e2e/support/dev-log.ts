@@ -14,6 +14,8 @@ export function prepareLogs() {
 
 const readStudioLog = () => readFile(STUDIO_LOG, 'utf8');
 
+export const readSitesLog = () => readFile(SITES_LOG, 'utf8');
+
 export async function studioLogLength() {
   return (await readStudioLog()).length;
 }

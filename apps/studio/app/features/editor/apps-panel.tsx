@@ -126,10 +126,7 @@ function AppDetail({
       ) : null}
       <ol aria-label={t(locale, 'stepsLabel')} className="grid list-decimal gap-2 pl-5">
         {STEPS.map((step) => (
-          <li key={step}>
-            {t(locale, `${app}Step${step}`)}
-            {step === '2' ? <span className="text-muted"> ({t(locale, 'soon')})</span> : null}
-          </li>
+          <li key={step}>{t(locale, `${app}Step${step}`)}</li>
         ))}
       </ol>
       {entry?.enabled ? (

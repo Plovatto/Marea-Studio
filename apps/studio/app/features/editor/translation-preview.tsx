@@ -38,7 +38,7 @@ export function TranslationPreview({
           {t(locale, 'previewBack')}
         </Button>
       </div>
-      <div className="flex min-h-0 flex-1 overflow-auto bg-cv px-6 pt-[26px] pb-[130px]">
+      <div className="flex min-h-0 flex-1 overflow-auto bg-cv px-6 pt-[26px] pb-[130px] [&_.mb-dock]:-bottom-[130px]!">
         <div
           data-testid="translation-preview"
           className="relative mx-auto flex-none self-start overflow-clip rounded-2xl bg-surface"

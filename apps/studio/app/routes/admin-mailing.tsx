@@ -2,7 +2,16 @@ import { adminPath } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link, redirect } from 'react-router';
 import { panelMailing } from '../admin/mailing-panel.server.ts';
-import { ActionForm, Confirm, PanelShell, t, usePageCursor, utcStamp } from '../admin/panel-ui.tsx';
+import {
+  ActionForm,
+  AdminErrorBoundary,
+  adminMeta,
+  Confirm,
+  PanelShell,
+  t,
+  usePageCursor,
+  utcStamp,
+} from '../admin/panel-ui.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin-mailing.ts';
@@ -19,6 +28,9 @@ export const loader = guarded(
     return page;
   },
 );
+
+export const meta = adminMeta;
+export const ErrorBoundary = AdminErrorBoundary;
 
 export default function AdminMailing({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
