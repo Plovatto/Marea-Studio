@@ -279,7 +279,7 @@ export function useItemMove({
       if (!current.dragged) {
         if (!isDrag(event.clientX - current.x, event.clientY - current.y)) return;
         current.dragged = true;
-        current.capture.setPointerCapture(event.pointerId);
+        if (!current.touch) current.capture.setPointerCapture(event.pointerId);
         current.element.style.setProperty(USER_SELECT, 'none');
       }
       drag(current, event);
@@ -340,6 +340,26 @@ export function useItemMove({
     announce(t(locale, 'cancelled', { position }));
     return true;
   };
+
+  const dragging = guides !== null;
+  const abortOnEscape = useRef<() => void>(() => undefined);
+  abortOnEscape.current = () => {
+    escape();
+  };
+
+  useEffect(() => {
+    if (!dragging) return undefined;
+    const stop = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      abortOnEscape.current();
+    };
+    window.addEventListener('keydown', stop, true);
+    return () => {
+      window.removeEventListener('keydown', stop, true);
+    };
+  }, [dragging]);
 
   const layer = (step: LayerStep) => {
     if (!active) return;

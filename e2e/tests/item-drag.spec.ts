@@ -49,20 +49,20 @@ test('every movable item follows the mouse, the arrow keys and the layer buttons
     expect(await sidewaysScroll(page)).toBe(0);
 
     await item.locator('[data-field]').first().click();
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Shift+ArrowDown');
     await expect
       .poll(() => placeOf(item), `${name} nudged`)
       .toEqual({
         moved: true,
-        x: dragged.x + 3,
+        x: dragged.x - 3,
         y: dragged.y + 10,
         layer: 0,
       });
-    await expect(live(page)).toContainText(`horizontal ${String(dragged.x + 3)} px`);
-    reached[name] = { x: dragged.x + 3, y: dragged.y + 10 };
+    await expect(live(page)).toContainText(`horizontal ${String(dragged.x - 3)} px`);
+    reached[name] = { x: dragged.x - 3, y: dragged.y + 10 };
 
     await button(page, 'Bring to front').click();
     await expect.poll(() => placeOf(item)).toMatchObject({ layer: 10 });
