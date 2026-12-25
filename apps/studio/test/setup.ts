@@ -18,7 +18,7 @@ export const { DB } = tables;
 export const outbox: { to: string; subject: string; text: string }[] = [];
 export const outside = {
   human: true,
-  captcha: { hostname: 'studio.test', action: 'sign-in' },
+  captcha: { hostname: 'studio.test', action: 'sign-in' } as Record<string, string>,
   mailStatus: 200,
   google: { sub: 'google-1', email: 'ana@example.com', email_verified: true },
   gemini: 'ok' as 'ok' | 'invalid' | 'down' | 'spent',

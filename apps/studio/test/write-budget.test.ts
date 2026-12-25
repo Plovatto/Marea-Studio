@@ -1,0 +1,222 @@
+import { LIMITS } from '@marea/schema';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { FORM_LIMITS } from '../app/apps/public-visitor.server.ts';
+import { allAppsSite, saveAndPublish, visitorsOf } from './all-apps.ts';
+import { at, runCron } from './cron-kit.ts';
+import { metered } from './d1-meter.ts';
+import { KEY, paid, subscribeAs, webhook } from './plans-kit.ts';
+import { siteJson } from './plans-site.ts';
+import { askCode, createOwnedSite, DB, get, lastCode, post, useApp, useCode } from './setup.ts';
+import { publishPage } from './visitor-kit.ts';
+
+useApp();
+
+const NOW = Date.UTC(2026, 5, 10, 15);
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const BUTTONS = 60;
+const DAILY_WRITES = 100_000;
+const DAILY_READS = 5_000_000;
+const FORMS = FORM_LIMITS.perSitePerDay;
+
+const ROWS_WRITTEN = {
+  contactFirst: 10,
+  contact: 6,
+  newsletterFirst: 10,
+  newsletter: 6,
+  testimonialFirst: 10,
+  testimonial: 6,
+  bookingFirst: 31,
+  booking: 25,
+  bookingTaken: 2,
+  busy: 0,
+  visitFirst: 5,
+  visit: 2,
+  markRead: 1,
+  confirmBooking: 1,
+  approve: 2,
+  subscribe: 12,
+  payment: 5,
+  saveAndPublish: 6,
+  signIn: 34,
+  idleCron: 0,
+  noticeCron: 6,
+  purgeCron: 25,
+};
+
+const ROWS_READ = {
+  contact: 506,
+  newsletter: 2005,
+  testimonial: 1205,
+  booking: 16,
+  busy: 16,
+  visit: 130,
+  panelHome: 4072,
+  cron: 1225,
+};
+
+type Cost = Awaited<ReturnType<typeof metered>>;
+
+const overBudget = <Name extends string>(
+  costs: Readonly<Record<Name, Cost>>,
+  limits: Readonly<Record<Name, number>>,
+  kind: keyof Cost,
+) =>
+  (Object.keys(limits) as Name[])
+    .filter((name) => costs[name][kind] > limits[name])
+    .map((name) => [name, costs[name][kind]]);
+
+beforeEach(() => {
+  at(NOW);
+});
+
+async function openSite() {
+  const owner = await createOwnedSite();
+  const rev = await saveAndPublish(owner.id, owner.cookie, allAppsSite(120), 1);
+  return { ...owner, rev, visitors: await visitorsOf(owner.id, 'loja', NOW) };
+}
+
+type Opened = Awaited<ReturnType<typeof openSite>>;
+
+const succeeds = (send: () => Promise<Response>) =>
+  metered(async () => {
+    expect((await send()).ok).toBe(true);
+  });
+
+const idIn = async (table: string) =>
+  (await DB.prepare(`select id from ${table} order by id`).first<{ id: string }>())?.id ?? '';
+
+async function costOfVisitors({ visitors }: Opened) {
+  return {
+    contactFirst: await succeeds(() => visitors.contact()),
+    contact: await succeeds(() => visitors.contact()),
+    newsletterFirst: await succeeds(() => visitors.newsletter()),
+    newsletter: await succeeds(() => visitors.newsletter('second@example.test')),
+    testimonialFirst: await succeeds(() => visitors.testimonial()),
+    testimonial: await succeeds(() => visitors.testimonial()),
+    bookingFirst: await succeeds(() => visitors.book()),
+    booking: await succeeds(() => visitors.book(visitors.starts[4])),
+    bookingTaken: await metered(() => visitors.book()),
+    busy: await succeeds(() => visitors.busy()),
+    visitFirst: await succeeds(() => visitors.open()),
+    visit: await succeeds(() => visitors.open()),
+  };
+}
+
+async function costOfPanel({ id, cookie }: Opened) {
+  const act = (page: string, fields: Record<string, string>) =>
+    metered(async () => {
+      const response = await post(`/admin/${id}/${page}/acao`, fields, { cookie });
+      expect(response.headers.get('location')).toContain('feito=1');
+    });
+  const messageId = await idIn('form_messages');
+  const bookingId = await idIn('bookings');
+  const testimonialId = await idIn('testimonial_submissions');
+  await get(`/admin/${id}`, cookie);
+  return {
+    markRead: await act('mensagens', { action: 'mark', messageId, status: 'read' }),
+    confirmBooking: await act('agenda', { action: 'approve', bookingId }),
+    approve: await act('depoimentos', { action: 'approve', testimonialId }),
+  };
+}
+
+async function costOfPlans({ id, cookie }: Opened) {
+  await post(`/editar/${id}/asaas`, { apiKey: KEY, environment: 'sandbox' }, { cookie });
+  await publishPage(id, siteJson());
+  return {
+    subscribe: await succeeds(() => subscribeAs('ana@example.test', '203.0.113.9')),
+    payment: await succeeds(() => webhook(id, paid('pay_1'))),
+  };
+}
+
+async function costOfOwner({ id, cookie, rev }: Opened) {
+  const publishing = await metered(() => saveAndPublish(id, cookie, allAppsSite(60), rev));
+  const signIn = await metered(async () => {
+    await askCode('second@example.com', '198.51.100.9');
+    await useCode(lastCode(), 'second@example.com');
+  });
+  return { saveAndPublish: publishing, signIn };
+}
+
+describe('rows written to the database', () => {
+  it('stay under the known cost of each action, and one site at every cap takes a small part of the day', async () => {
+    const opened = await openSite();
+    const visitors = await costOfVisitors(opened);
+    const noticeCron = await metered(() => runCron(NOW + 1000));
+    const panel = await costOfPanel(opened);
+    const plans = await costOfPlans(opened);
+    at(NOW + HOUR);
+    const owner = await costOfOwner(opened);
+    const purgeCron = await metered(() => runCron(NOW + 200 * DAY));
+    const idleCron = await metered(() => runCron(NOW + 200 * DAY + HOUR));
+    const costs = { ...visitors, ...panel, ...plans, ...owner, noticeCron, purgeCron, idleCron };
+
+    expect(overBudget(costs, ROWS_WRITTEN, 'written')).toEqual([]);
+
+    const rows = ROWS_WRITTEN;
+    const siteDay =
+      FORMS * (rows.contact + rows.newsletter + rows.testimonial) +
+      FORMS * (rows.subscribe + rows.payment) +
+      FORMS * (2 * rows.markRead + rows.approve) +
+      LIMITS.bookingPerSitePerDay * (rows.booking + rows.confirmBooking) +
+      (FORMS - LIMITS.bookingPerSitePerDay) * rows.bookingTaken +
+      LIMITS.statisticsPerSitePerDay * rows.visit;
+    expect(siteDay).toBeLessThan(DAILY_WRITES / 5);
+    expect(LIMITS.statisticsPerDay * rows.visit).toBeLessThanOrEqual(DAILY_WRITES / 5);
+    expect(24 * rows.idleCron).toBeLessThan(DAILY_WRITES / 100);
+  });
+});
+
+const numbers = (rows: number) =>
+  `with recursive n(i) as (select 1 union all select i + 1 from n where i < ${String(rows)})`;
+
+const ROW_ID = "printf('01890000-0000-7000-8000-%012d', i)";
+
+const REQUEST = "printf('seeded-%010d', i)";
+
+async function fillToTheCaps(siteId: string) {
+  const time = String(NOW - HOUR);
+  const fills = [
+    `${numbers(LIMITS.contactInbox - 1)} insert into form_messages
+      (id, site_id, request_id, status, answers, size, created_at, updated_at)
+      select ${ROW_ID}, ?, ${REQUEST}, 'new', '{}', 2, ${time}, ${time} from n`,
+    `${numbers(LIMITS.newsletterContacts - 1)} insert into mailing_contacts
+      (id, site_id, request_id, email, consent_text, consent_version, consented_at)
+      select ${ROW_ID}, ?, ${REQUEST}, 'p' || i || '@example.test', 'Yes', '0123456789abcdef', ${time} from n`,
+    `${numbers(LIMITS.testimonialStored - 1)} insert into testimonial_submissions
+      (id, site_id, request_id, status, author, role, text, show_name, lang, consent_version,
+        consent_text, created_at, updated_at)
+      select ${ROW_ID}, ?, ${REQUEST},
+        case when i < ${String(LIMITS.testimonialPending)} then 'pending' else 'approved' end,
+        'Ana', '', 'Good', 1, 'en', '0123456789abcdef', 'Yes', ${time}, ${time} from n`,
+    `${numbers(BUTTONS)} insert into site_stats_daily (site_id, day, kind, target, count)
+      select ?, '2026-06-10', 'click', 'b' || i, 1 from n`,
+  ];
+  await DB.batch(fills.map((fill) => DB.prepare(fill).bind(siteId)));
+}
+
+describe('rows read from the database', () => {
+  it('stay under the known cost of each action on a site with full lists', async () => {
+    const { id, cookie, visitors } = await openSite();
+    await fillToTheCaps(id);
+    const costs = {
+      contact: await succeeds(() => visitors.contact()),
+      newsletter: await succeeds(() => visitors.newsletter()),
+      testimonial: await succeeds(() => visitors.testimonial()),
+      booking: await succeeds(() => visitors.book()),
+      busy: await succeeds(() => visitors.busy()),
+      visit: await succeeds(() => visitors.open()),
+      panelHome: await succeeds(() => get(`/admin/${id}`, cookie)),
+      cron: await metered(() => runCron(NOW + HOUR)),
+    };
+
+    expect(overBudget(costs, ROWS_READ, 'read')).toEqual([]);
+
+    const rows = ROWS_READ;
+    const siteDay =
+      FORMS * (rows.contact + rows.newsletter + rows.testimonial + rows.booking) +
+      LIMITS.statisticsPerSitePerDay * rows.visit;
+    expect(siteDay).toBeLessThan(DAILY_READS / 5);
+    expect(LIMITS.statisticsPerDay * rows.visit).toBeLessThan((DAILY_READS * 3) / 10);
+  });
+});

@@ -1,13 +1,7 @@
 import { LIMITS } from '@marea/schema';
-import {
-  createExecutionContext,
-  createScheduledController,
-  waitOnExecutionContext,
-} from 'cloudflare:test';
-import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
-import worker from '../workers/app.ts';
 import { NAME_FIELD, NOTE_FIELD, seedMessage } from './contact-kit.ts';
+import { runCron as cronAt } from './cron-kit.ts';
 import { createOtherSiteMember, createOwnedSite, DB, outbox, outside, useApp } from './setup.ts';
 
 useApp();
@@ -16,17 +10,7 @@ const NOW = Date.UTC(2026, 5, 10, 12);
 const DAY = 24 * 60 * 60 * 1000;
 const SECRET = 'a private sentence nobody else should read';
 
-const at = (time: number) => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(time);
-};
-
-const runCron = async (time = NOW) => {
-  at(time);
-  const context = createExecutionContext();
-  worker.scheduled(createScheduledController(), env, context);
-  await waitOnExecutionContext(context);
-};
+const runCron = (time = NOW) => cronAt(time);
 
 const setApp = (siteId: string, enabled: boolean, notify: boolean) =>
   DB.prepare(
