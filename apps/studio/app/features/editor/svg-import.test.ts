@@ -323,6 +323,22 @@ describe('what cannot be imported', () => {
     expect(reasonOf(wrap('<path d="M0 0 L1; alert(1)"/>'))).toBe('invalid');
   });
 
+  it('refuses entity declarations and never throws on a hostile depth', () => {
+    const bomb = `<!DOCTYPE svg [<!ENTITY a "aaaa">]><svg ${NS} viewBox="0 0 1 1"><text>&a;</text></svg>`;
+    expect(reasonOf(bomb)).toBe('invalid');
+    expect(reasonOf(bomb.replace('ENTITY', 'entity'))).toBe('invalid');
+    const deep = wrap(`${'<g>'.repeat(800)}<circle r="1"/>${'</g>'.repeat(800)}`);
+    expect(() => importSvg(deep, INKS)).not.toThrow();
+    expect(reasonOf(deep)).not.toBe('ok');
+  });
+
+  it('stops reading at the depth limit without walking the rest', () => {
+    const levels = LIMITS.decorationDepth - 2;
+    const nested = `${'<g>'.repeat(levels)}<circle r="1"/>${'</g>'.repeat(levels)}`;
+    expect(reasonOf(wrap(nested))).toBe('ok');
+    expect(reasonOf(wrap(`<g>${nested}</g>`))).toBe('invalid');
+  });
+
   it('does not execute or load anything from the text', () => {
     const marker = '__imported__';
     Object.assign(globalThis, { [marker]: false });

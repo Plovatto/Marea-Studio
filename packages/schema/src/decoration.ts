@@ -40,8 +40,8 @@ export type DecorationTag = (typeof DECORATION_TAGS)[number];
 type Check = (value: unknown) => boolean;
 
 const NUMBER = String.raw`[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?`;
-const TOKEN = new RegExp(String.raw`[\s,]*(${NUMBER}|[A-Za-z])`, 'y');
-const TRAILING = /^[\s,]*$/;
+const TOKEN = new RegExp(String.raw`[ \t\n\r\f,]*(${NUMBER}|[A-Za-z])`, 'y');
+const TRAILING = /^[ \t\n\r\f,]*$/;
 const LETTER = /^[A-Za-z]$/;
 const REFERENCE = /^url\(#([a-z][a-z0-9-]{0,23})\)$/;
 const ATTRIBUTE_NAME = /^[A-Za-z][A-Za-z0-9-]{0,31}$/;
@@ -78,14 +78,13 @@ const VIEW_BOX_NUMBERS = 4;
 
 function tokens(text: string): string[] | undefined {
   const found: string[] = [];
-  const pattern = new RegExp(TOKEN);
   let at = 0;
   while (at < text.length) {
-    pattern.lastIndex = at;
-    const match = pattern.exec(text);
+    TOKEN.lastIndex = at;
+    const match = TOKEN.exec(text);
     if (!match) return TRAILING.test(text.slice(at)) ? found : undefined;
     found.push(match[1] ?? '');
-    at = pattern.lastIndex;
+    at = TOKEN.lastIndex;
   }
   return found;
 }
@@ -154,6 +153,12 @@ function pointsHold(value: unknown) {
   );
 }
 
+function aspectHolds(width: number, height: number) {
+  if (width <= 0 || height <= 0) return false;
+  const ratio = width / height;
+  return ratio >= 1 / LIMITS.decorationAspect && ratio <= LIMITS.decorationAspect;
+}
+
 function viewBoxHolds(value: unknown) {
   const text = textOf(value, MAX_TRANSFORM_LENGTH);
   const list = text === undefined ? undefined : tokens(text);
@@ -161,8 +166,7 @@ function viewBoxHolds(value: unknown) {
     list?.length === VIEW_BOX_NUMBERS &&
     !list.some((token) => LETTER.test(token)) &&
     numeric(list) &&
-    Number(list[2]) > 0 &&
-    Number(list[3]) > 0
+    aspectHolds(Number(list[2]), Number(list[3]))
   );
 }
 
@@ -313,44 +317,6 @@ export interface DecorationNode {
   children?: DecorationNode[] | undefined;
 }
 
-const attributes = z.record(
-  z.string().regex(ATTRIBUTE_NAME),
-  z.union([z.string().max(LIMITS.decorationPath), z.number()]),
-);
-
-function checkNode(node: DecorationNode, context: z.RefinementCtx) {
-  const { attrs: allowed, required, children } = RULES[node.tag];
-  const refuse = (path: (string | number)[], message: string) => {
-    context.addIssue({ code: 'custom', path, message });
-  };
-  for (const [name, value] of Object.entries(node.attrs)) {
-    const check = allowed.get(name);
-    if (!check) refuse(['attrs', name], 'is not an allowed attribute');
-    else if (!check(value)) refuse(['attrs', name], 'has an invalid value');
-  }
-  for (const name of required) {
-    if (!Object.hasOwn(node.attrs, name)) refuse(['attrs', name], 'is required');
-  }
-  node.children?.forEach((child, index) => {
-    if (!children.includes(child.tag)) refuse(['children', index, 'tag'], 'is not allowed here');
-  });
-}
-
-function level(depth: number): z.ZodType<DecorationNode> {
-  const shape = { tag: z.enum(DECORATION_TAGS), attrs: attributes };
-  const schema =
-    depth < LIMITS.decorationDepth - 1
-      ? z.strictObject({
-          ...shape,
-          children: z
-            .array(level(depth + 1))
-            .max(LIMITS.decorationNodes)
-            .optional(),
-        })
-      : z.strictObject(shape);
-  return schema.superRefine(checkNode);
-}
-
 const PAINT_ATTRIBUTES = ['fill', 'stroke'] as const;
 
 interface Walked {
@@ -358,9 +324,82 @@ interface Walked {
   clipped: boolean;
 }
 
-function walk(node: DecorationNode, clipped: boolean, into: Walked[]) {
-  into.push({ node, clipped });
-  for (const child of node.children ?? []) walk(child, clipped || node.tag === 'clipPath', into);
+type Path = (string | number)[];
+type Report = (path: Path, message: string) => void;
+
+const NODE_KEYS = ['tag', 'attrs', 'children'];
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function attributesHold(tag: DecorationTag, attrs: Record<string, unknown>, report: Report) {
+  const { attrs: allowed, required } = RULES[tag];
+  for (const [name, value] of Object.entries(attrs)) {
+    const check = ATTRIBUTE_NAME.test(name) ? allowed.get(name) : undefined;
+    if (!check) report(['attrs', name], 'is not an allowed attribute');
+    else if (!check(value)) report(['attrs', name], 'has an invalid value');
+  }
+  for (const name of required) {
+    if (!Object.hasOwn(attrs, name)) report(['attrs', name], 'is required');
+  }
+}
+
+interface Place {
+  path: Path;
+  depth: number;
+  parent: DecorationTag | undefined;
+  clipped: boolean;
+}
+
+function collect(value: unknown, place: Place, into: Walked[], report: Report) {
+  const { path, depth, parent, clipped } = place;
+  if (depth >= LIMITS.decorationDepth) {
+    report(path, 'is nested too deep');
+    return;
+  }
+  if (!isObject(value)) {
+    report(path, 'must be an object');
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (!NODE_KEYS.includes(key)) report([...path, key], 'is not allowed');
+  }
+  const { tag, attrs, children } = value;
+  if (typeof tag !== 'string' || !isDecorationTag(tag)) {
+    report([...path, 'tag'], 'is not an allowed element');
+    return;
+  }
+  if (parent !== undefined && !decorationCanContain(parent, tag)) {
+    report([...path, 'tag'], 'is not allowed here');
+  }
+  if (isObject(attrs))
+    attributesHold(tag, attrs, (inner, message) => {
+      report([...path, ...inner], message);
+    });
+  else report([...path, 'attrs'], 'must be an object');
+  if (children !== undefined && !Array.isArray(children)) {
+    report([...path, 'children'], 'must be a list');
+    return;
+  }
+  into.push({ node: value as unknown as DecorationNode, clipped });
+  const list: unknown[] = children ?? [];
+  if (list.length > LIMITS.decorationNodes) {
+    report([...path, 'children'], 'has too many elements');
+    return;
+  }
+  list.forEach((child, index) => {
+    collect(
+      child,
+      {
+        path: [...path, 'children', index],
+        depth: depth + 1,
+        parent: tag,
+        clipped: clipped || tag === 'clipPath',
+      },
+      into,
+      report,
+    );
+  });
 }
 
 const referenceOf = (value: unknown) =>
@@ -400,18 +439,40 @@ function checkReferences(
   }
 }
 
-function checkTree(root: DecorationNode, context: z.RefinementCtx) {
-  const refuse: Refuse = (message) => {
-    context.addIssue({ code: 'custom', message });
-  };
-  if (root.tag !== 'svg') refuse('must start with svg');
-  const nodes: Walked[] = [];
-  walk(root, false, nodes);
+function checkTree(nodes: readonly Walked[], refuse: Refuse) {
+  if (nodes[0]?.node.tag !== 'svg') refuse('must start with svg');
   if (nodes.length > LIMITS.decorationNodes) refuse('has too many elements');
   checkReferences(nodes, idOwners(nodes, refuse), refuse);
 }
 
-export const decorationArt = level(0).superRefine(checkTree);
+function checkArt(value: unknown, context: z.RefinementCtx) {
+  const state = { broken: false };
+  const report: Report = (path, message) => {
+    state.broken = true;
+    context.addIssue({ code: 'custom', path, message });
+  };
+  const nodes: Walked[] = [];
+  collect(value, { path: [], depth: 0, parent: undefined, clipped: false }, nodes, report);
+  if (!state.broken)
+    checkTree(nodes, (message) => {
+      report([], message);
+    });
+}
+
+export const decorationArt = z
+  .unknown()
+  .superRefine(checkArt)
+  .transform((value) => value as DecorationNode);
+
+const sizes = new WeakMap<object, number>();
+
+function bytesOf(entry: object) {
+  const known = sizes.get(entry);
+  if (known !== undefined) return known;
+  const size = jsonBytes(entry);
+  sizes.set(entry, size);
+  return size;
+}
 
 export const decoration = z
   .strictObject({
@@ -422,7 +483,7 @@ export const decoration = z
     opacity: z.int().min(LIMITS.decorationOpacityMin).max(100),
     art: decorationArt,
   })
-  .refine((entry) => jsonBytes(entry) <= LIMITS.decorationBytes, 'is too large')
+  .refine((entry) => bytesOf(entry) <= LIMITS.decorationBytes, 'is too large')
   .refine(
     (entry) => entry.anchor !== 'behind-title' || entry.opacity <= LIMITS.decorationTitleOpacity,
     'is too opaque behind the title',
@@ -447,7 +508,24 @@ const decorationsOf = (sections: readonly Decorated[]) =>
 export const decorationCount = (sections: readonly Decorated[]) => decorationsOf(sections).length;
 
 export const decorationBytesTotal = (sections: readonly Decorated[]) =>
-  decorationsOf(sections).reduce((total, entry) => total + jsonBytes(entry), 0);
+  decorationsOf(sections).reduce((total, entry) => total + bytesOf(entry), 0);
 
 export const decorationIdsHold = (sections: readonly Decorated[]) =>
   uniqueIds(decorationsOf(sections));
+
+const DATA_ATTRIBUTES = ['d', 'points'];
+
+const dataChars = (node: DecorationNode): number =>
+  DATA_ATTRIBUTES.reduce((sum, name) => {
+    const value = node.attrs[name];
+    return typeof value === 'string' ? sum + value.length : sum;
+  }, 0) + (node.children ?? []).reduce((sum, child) => sum + dataChars(child), 0);
+
+export const decorationDataTotal = (sections: readonly Decorated[]) =>
+  decorationsOf(sections).reduce((total, entry) => total + dataChars(entry.art), 0);
+
+const nodeCount = (node: DecorationNode): number =>
+  1 + (node.children ?? []).reduce((sum, child) => sum + nodeCount(child), 0);
+
+export const decorationNodeTotal = (sections: readonly Decorated[]) =>
+  decorationsOf(sections).reduce((total, entry) => total + nodeCount(entry.art), 0);

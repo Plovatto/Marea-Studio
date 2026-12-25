@@ -1,4 +1,8 @@
+import { LIMITS } from '@marea/schema';
+import { migrate } from '@marea/schema/migrations';
+import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it } from 'vitest';
+import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { MAX_BODY_BYTES } from '../app/sites/draft.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import {
@@ -181,5 +185,18 @@ describe('draft saving', () => {
     expect(await response.text()).toContain(
       'This site uses a newer format than this version of the editor can open.',
     );
+  });
+
+  it('saves the most decoration art within the CPU budget', async () => {
+    const { cookie, id } = await owner();
+    const body = payload(withMostArt(site));
+    const art = artOf(withMostArt(site)).length;
+
+    expect(art).toBeGreaterThan(60 * 1024);
+    expect(art).toBeLessThanOrEqual(LIMITS.decorationBytesTotal);
+    expect((await save(id, cookie, body)).status).toBe(200);
+    await expect(
+      assertCpuBudget(() => migrate((JSON.parse(body) as { site: unknown }).site)),
+    ).resolves.toBeUndefined();
   });
 });

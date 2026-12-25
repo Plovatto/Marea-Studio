@@ -85,6 +85,8 @@ interface Context {
   inks: DecorationInks;
   ids: Map<string, string>;
   dropped: DroppedPart[];
+  visited: number;
+  overflow: boolean;
 }
 
 function choices(name: string, raw: string, context: Context): Value[] {
@@ -133,6 +135,7 @@ function convert(
   element: Element,
   parent: DecorationTag | undefined,
   context: Context,
+  depth: number,
 ): DecorationNode | undefined {
   const tag = element.localName;
   const allowed =
@@ -143,10 +146,15 @@ function convert(
     context.dropped.push({ kind: 'element', name: tag });
     return undefined;
   }
+  context.visited += 1;
+  if (depth >= LIMITS.decorationDepth || context.visited > LIMITS.decorationNodes) {
+    context.overflow = true;
+    return undefined;
+  }
   const found = attributesOf(element, tag, context);
   const attrs = parent === undefined ? withViewBox(element, found) : found;
   const children = Array.from(element.children)
-    .map((child) => convert(child, tag, context))
+    .map((child) => convert(child, tag, context, depth + 1))
     .filter((child) => child !== undefined);
   return children.length > 0 ? { tag, attrs, children } : { tag, attrs };
 }
@@ -160,17 +168,35 @@ function renamedIds(root: Element) {
   return ids;
 }
 
-export function importSvg(text: string, inks: DecorationInks): SvgImport {
-  if (text.length > LIMITS.decorationBytes * SOURCE_FACTOR) return { ok: false, reason: 'invalid' };
+const ENTITY = /<!ENTITY/i;
+
+const refused = (reason: 'parse' | 'not-svg' | 'invalid'): SvgImport => ({ ok: false, reason });
+
+function read(text: string, inks: DecorationInks): SvgImport {
   const parsed = new DOMParser().parseFromString(text, 'image/svg+xml');
   const root = parsed.documentElement;
-  if (parsed.getElementsByTagName('parsererror').length > 0) return { ok: false, reason: 'parse' };
-  if (root.localName !== 'svg' || root.namespaceURI !== SVG_NAMESPACE) {
-    return { ok: false, reason: 'not-svg' };
-  }
-  const context: Context = { inks, ids: renamedIds(root), dropped: [] };
-  const art = convert(root, undefined, context);
+  if (parsed.getElementsByTagName('parsererror').length > 0) return refused('parse');
+  if (root.localName !== 'svg' || root.namespaceURI !== SVG_NAMESPACE) return refused('not-svg');
+  const context: Context = {
+    inks,
+    ids: renamedIds(root),
+    dropped: [],
+    visited: 0,
+    overflow: false,
+  };
+  const art = convert(root, undefined, context, 0);
   const checked = art === undefined ? undefined : decorationArtSchema.safeParse(art);
-  if (!checked?.success) return { ok: false, reason: 'invalid' };
+  if (context.overflow || !checked?.success) return refused('invalid');
   return { ok: true, art: checked.data, dropped: context.dropped };
+}
+
+export function importSvg(text: string, inks: DecorationInks): SvgImport {
+  if (text.length > LIMITS.decorationBytes * SOURCE_FACTOR || ENTITY.test(text)) {
+    return refused('invalid');
+  }
+  try {
+    return read(text, inks);
+  } catch {
+    return refused('invalid');
+  }
 }

@@ -403,6 +403,10 @@ describe('forbidden values', () => {
     '0 0 0 10',
     '0 0 10 0',
     '0 0 -5 10',
+    '0 0 1 100000',
+    '0 0 100000 1',
+    '0 0 1 21',
+    '0 0 21 1',
     'a b c d',
     '0 0 NaN 10',
     '0 0 1e999 10',
@@ -412,7 +416,7 @@ describe('forbidden values', () => {
     expect(artHolds({ tag: 'svg', attrs: { viewBox }, children: [circle] })).toBe(false);
   });
 
-  it.each(['0 0 10 10', '-5,-5,10,10', '0 0 100000 100000'])(
+  it.each(['0 0 10 10', '-5,-5,10,10', '0 0 100000 100000', '0 0 20 1', '0 0 1 20'])(
     'accepts the viewBox %s',
     (viewBox) => {
       expect(artHolds({ tag: 'svg', attrs: { viewBox }, children: [circle] })).toBe(true);
@@ -555,6 +559,12 @@ describe('path and points', () => {
     expect(exact).toHaveLength(LIMITS.decorationPath);
     expect(pathHolds(exact)).toBe(true);
     expect(pathHolds(`${exact} `)).toBe(false);
+  });
+
+  it('reads only svg whitespace between numbers', () => {
+    const gap = (code: number) => `M0 0${String.fromCharCode(code)}L1 1`;
+    for (const code of [32, 9, 10, 13, 12]) expect(pathHolds(gap(code))).toBe(true);
+    for (const code of [160, 11, 0x2028, 0x3000, 0xfeff]) expect(pathHolds(gap(code))).toBe(false);
   });
 
   const pointsHold = (points: unknown) => artHolds(inside(withAttrs('polygon', { points })));
@@ -706,24 +716,33 @@ describe('placement fields', () => {
   });
 });
 
-function padded(target: number, id = 'deco000001'): Json {
-  const paths = Array.from({ length: 6 }, () => withAttrs('path', { d: 'M0 0' }));
-  const base = entry({ id, art: art(...paths) });
-  let missing = target - bytes(base);
-  for (const path of paths) {
-    const room = Math.min(missing, LIMITS.decorationPath - 4);
-    path.attrs = { d: `M0 0${' '.repeat(room)}` };
+const BASE_TRANSFORM = 'rotate(0)';
+const PADDED_CIRCLES = 62;
+const PADDED_PATH = 'M0 0';
+
+function padded(target: number, id = 'deco000001', circles = PADDED_CIRCLES): Json {
+  const shapes = Array.from({ length: circles }, () =>
+    withAttrs('circle', { r: 1, transform: BASE_TRANSFORM }),
+  );
+  const line = withAttrs('path', { d: PADDED_PATH });
+  const make = () => entry({ id, art: art(line, ...shapes) });
+  let missing = target - bytes(make());
+  for (const shape of shapes) {
+    const room = Math.max(0, Math.min(missing, 200 - BASE_TRANSFORM.length));
+    shape.attrs = { r: 1, transform: `${BASE_TRANSFORM}${' '.repeat(room)}` };
     missing -= room;
   }
-  return entry({ id, art: art(...paths) });
+  const room = Math.max(0, Math.min(missing, LIMITS.decorationPathTotal / 4 - PADDED_PATH.length));
+  line.attrs = { d: `${PADDED_PATH}${' '.repeat(room)}` };
+  return make();
 }
 
 describe('size of one decoration', () => {
   it('accepts exactly 20 KB and refuses one byte more', () => {
-    const exact = padded(LIMITS.decorationBytes);
+    const exact = padded(LIMITS.decorationBytes, 'deco000001', 100);
     expect(bytes(exact)).toBe(LIMITS.decorationBytes);
     expect(holds(exact)).toBe(true);
-    const over = padded(LIMITS.decorationBytes + 1);
+    const over = padded(LIMITS.decorationBytes + 1, 'deco000001', 100);
     expect(bytes(over)).toBe(LIMITS.decorationBytes + 1);
     expect(holds(over)).toBe(false);
   });
@@ -784,34 +803,57 @@ describe('decorations inside a site', () => {
   });
 
   it('allows 64 KB of art in total and refuses one byte more', () => {
-    const big = LIMITS.decorationBytes;
-    const rest = LIMITS.decorationBytesTotal - 3 * big;
-    const [a, b, c, d] = ids(4) as [string, string, string, string];
-    const fits = [padded(big, a), padded(big, b), padded(big, c), padded(rest, d)];
-    expect(fits.reduce((sum, item) => sum + bytes(item), 0)).toBe(LIMITS.decorationBytesTotal);
-    expect(siteSchema.safeParse(siteWith([0, fits.slice(0, 2)], [1, fits.slice(2)])).success).toBe(
-      true,
-    );
-    const over = [...fits.slice(0, 3), padded(rest + 1, d)];
-    expect(siteSchema.safeParse(siteWith([0, over.slice(0, 2)], [1, over.slice(2)])).success).toBe(
-      false,
-    );
-    expect(() => migrate(siteWith([0, over.slice(0, 2)], [1, over.slice(2)]))).toThrow();
+    const each = LIMITS.decorationBytesTotal / 4;
+    const all = ids(4).map((id) => padded(each, id));
+    const place = (list: Json[]) => siteWith([0, list.slice(0, 2)], [1, list.slice(2)]);
+    expect(all.reduce((sum, item) => sum + bytes(item), 0)).toBe(LIMITS.decorationBytesTotal);
+    expect(siteSchema.safeParse(place(all)).success).toBe(true);
+    expect(() => migrate(place(all))).not.toThrow();
+    const over = [...all.slice(0, 3), padded(each + 1, ids(4)[3])];
+    expect(siteSchema.safeParse(place(over)).success).toBe(false);
+    expect(() => migrate(place(over))).toThrow();
   });
 
-  it('keeps a site with the most art under the whole site limit', () => {
-    const [a, b, c, d] = ids(4) as [string, string, string, string];
-    const full = siteWith(
-      [0, [padded(LIMITS.decorationBytes, a), padded(LIMITS.decorationBytes, b)]],
-      [
-        1,
-        [
-          padded(LIMITS.decorationBytes, c),
-          padded(LIMITS.decorationBytesTotal - 3 * LIMITS.decorationBytes, d),
-        ],
-      ],
+  it('allows 256 elements on the page and refuses one more', () => {
+    const shapes = (count: number) =>
+      Array.from({ length: count }, () => withAttrs('circle', { r: 1 }));
+    const drawn = (index: number, count: number) =>
+      entry({ id: `deco0000${String(index).padStart(2, '0')}`, art: art(...shapes(count)) });
+    const full = [drawn(0, 63), drawn(1, 63), drawn(2, 63), drawn(3, 63)];
+    const place = (list: Json[]) => siteWith([0, list.slice(0, 2)], [1, list.slice(2)]);
+    expect(LIMITS.decorationNodesTotal).toBe(256);
+    expect(siteSchema.safeParse(place(full)).success).toBe(true);
+    const over = [...full.slice(0, 3), drawn(3, 64)];
+    expect(siteSchema.safeParse(place(over)).success).toBe(false);
+  });
+
+  it('allows 8000 characters of path data on the page and refuses one more', () => {
+    const chunk = (index: number, length: number) =>
+      entry({
+        id: `deco0000${String(index).padStart(2, '0')}`,
+        art: art(withAttrs('path', { d: `M0 0${' '.repeat(length - 4)}` })),
+      });
+    const four = Array.from({ length: 4 }, (_, index) =>
+      chunk(index, LIMITS.decorationPathTotal / 4),
     );
-    expect(() => migrate(full)).not.toThrow();
+    const fits = siteWith([0, four.slice(0, 2)], [1, four.slice(2)]);
+    expect(siteSchema.safeParse(fits).success).toBe(true);
+    const over = [...four.slice(0, 3), chunk(3, LIMITS.decorationPathTotal / 4 + 1)];
+    expect(siteSchema.safeParse(siteWith([0, over.slice(0, 3)], [1, over.slice(3)])).success).toBe(
+      false,
+    );
+    const points = entry({
+      id: 'deco000099',
+      art: art(withAttrs('polygon', { points: '0 0 1 1' })),
+    });
+    const withPoints = [...four.slice(0, 3), chunk(3, LIMITS.decorationPathTotal / 4 - 7), points];
+    expect(
+      siteSchema.safeParse(siteWith([0, withPoints.slice(0, 3)], [1, withPoints.slice(3)])).success,
+    ).toBe(true);
+    const tooMany = [...four.slice(0, 3), chunk(3, LIMITS.decorationPathTotal / 4 - 6), points];
+    expect(
+      siteSchema.safeParse(siteWith([0, tooMany.slice(0, 3)], [1, tooMany.slice(3)])).success,
+    ).toBe(false);
   });
 
   it('refuses a decoration with a forbidden element inside a site', () => {

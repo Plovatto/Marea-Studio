@@ -1,0 +1,67 @@
+import {
+  contrast,
+  DECORATION_COLORS,
+  mix,
+  TEXT_CONTRAST,
+  type Decoration,
+  type DecorationColor,
+  type DecorationNode,
+} from '@marea/schema';
+import type { DecorationInks } from './decoration-draw.ts';
+
+export interface Reading {
+  fg: string;
+  muted: string;
+  accentText: string;
+  stops: readonly string[];
+}
+
+const STEP = 5;
+const PAINTS = ['fill', 'stroke', 'stop-color'];
+
+const isToken = (value: unknown): value is DecorationColor =>
+  DECORATION_COLORS.some((token) => token === value);
+
+function tokensIn(node: DecorationNode, found: Set<DecorationColor>) {
+  for (const name of PAINTS) {
+    const value = node.attrs[name];
+    if (isToken(value)) found.add(value);
+  }
+  for (const child of node.children ?? []) tokensIn(child, found);
+}
+
+function paintedWith(entries: readonly Decoration[]) {
+  const found = new Set<DecorationColor>();
+  for (const entry of entries) {
+    tokensIn(entry.art, found);
+    if (entry.art.attrs.fill === undefined) found.add('ink');
+  }
+  return [...found];
+}
+
+const covered = (entries: readonly Decoration[], scale: number) =>
+  1 - entries.reduce((rest, entry) => rest * (1 - (entry.opacity * scale) / 10_000), 1);
+
+export function legibleOpacities(
+  entries: readonly Decoration[],
+  reading: Reading,
+  inks: DecorationInks,
+): number[] {
+  const colors = paintedWith(entries).map((token) => inks[token]);
+  if (colors.length === 0) return entries.map((entry) => entry.opacity);
+  const pairs = [reading.fg, reading.muted, reading.accentText].flatMap((text) =>
+    reading.stops.map((stop) => ({
+      text,
+      stop,
+      floor: Math.min(TEXT_CONTRAST, contrast(text, stop)),
+    })),
+  );
+  for (let scale = 100; scale > 0; scale -= STEP) {
+    const share = covered(entries, scale);
+    const holds = pairs.every(({ text, stop, floor }) =>
+      colors.every((color) => contrast(text, mix(stop, color, share)) >= floor),
+    );
+    if (holds) return entries.map((entry) => (entry.opacity * scale) / 100);
+  }
+  return entries.map(() => 0);
+}

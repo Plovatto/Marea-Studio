@@ -3231,19 +3231,22 @@ textarea.mb-contact-input {
   left: 48px;
 }
 
-.mb-seam {
-  position: relative;
-  z-index: 3;
-  height: 0;
-  overflow-x: clip;
+.mb-deco[data-anchor='between'] {
+  --mb-deco-x: -50%;
+
+  left: 50%;
 }
 
-.mb-seam > .mb-deco[data-anchor='between'] {
-  --mb-deco-x: -50%;
+.mb-deco[data-anchor='between'][data-half='start'] {
+  --mb-deco-y: 50%;
+
+  bottom: 0;
+}
+
+.mb-deco[data-anchor='between'][data-half='end'] {
   --mb-deco-y: -50%;
 
   top: 0;
-  left: 50%;
 }
 
 @keyframes mb-style-float {

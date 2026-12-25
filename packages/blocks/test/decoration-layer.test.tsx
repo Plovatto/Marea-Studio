@@ -11,8 +11,8 @@ const decoration = (overrides: Partial<Decoration> = {}): Decoration =>
     opacity: 60,
     art: {
       tag: 'svg',
-      attrs: { viewBox: '0 0 100 100' },
-      children: [{ tag: 'circle', attrs: { cx: 50, cy: 50, r: 40, fill: 'accent' } }],
+      attrs: { viewBox: '0 0 100 100', fill: 'none' },
+      children: [{ tag: 'circle', attrs: { cx: 50, cy: 50, r: 40, fill: 'page' } }],
     },
     ...overrides,
   });
@@ -23,7 +23,6 @@ describe('decorations in the page markup', () => {
   it('draws nothing and changes nothing for a section without decorations', () => {
     const markup = html([hero, cta]);
     expect(markup).not.toContain('mb-deco');
-    expect(markup).not.toContain('mb-seam');
     expect(markup).not.toContain('data-decorated');
   });
 
@@ -62,16 +61,26 @@ describe('decorations in the page markup', () => {
     expect(rule(`.mb-deco[data-anchor='${anchor}']`)).not.toBe('');
   });
 
-  it('draws a between decoration on the seam to the next section only', () => {
+  it('draws a between decoration as two halves, one inside each neighbouring section', () => {
     const between = decoration({ anchor: 'between' });
     const markup = html([withDecorations([between]), cta]);
-    expect(markup).toContain('<div class="mb-seam" aria-hidden="true">');
-    expect(markup.indexOf('mb-seam')).toBeGreaterThan(markup.indexOf('</section>'));
-    expect(sectionMarkup(markup, hero.id)).not.toContain('mb-deco');
-    expect(sectionMarkup(markup, hero.id)).not.toContain('data-decorated');
+    const first = sectionMarkup(markup, hero.id);
+    const second = sectionMarkup(markup, cta.id);
+    expect(first).toContain('data-anchor="between" data-half="start"');
+    expect(second).toContain('data-anchor="between" data-half="end"');
+    expect(first).toContain('data-decorated="true"');
+    expect(second).toContain('data-decorated="true"');
+    expect(markup).not.toContain('mb-seam');
+    expect(markup.match(/data-anchor="between"/g)).toHaveLength(2);
+  });
+
+  it('keeps the first half when no section follows and none for a hidden neighbour', () => {
+    const between = decoration({ anchor: 'between' });
     const last = html([cta, withDecorations([between])]);
-    expect(last).not.toContain('mb-seam');
-    expect(last).not.toContain('mb-deco');
+    expect(last.match(/data-half="start"/g)).toHaveLength(1);
+    expect(last).not.toContain('data-half="end"');
+    const hiddenNext = html([withDecorations([between]), { ...cta, hidden: true }]);
+    expect(hiddenNext).not.toContain('data-half="end"');
   });
 
   it('skips the decorations of a hidden section', () => {
@@ -86,7 +95,7 @@ describe('decorations in the page markup', () => {
       decoration({ id: 'deco000003', anchor: 'between' }),
     ];
     const markup = html([withDecorations(list), cta]);
-    expect(markup.match(/class="mb-deco"/g)).toHaveLength(3);
+    expect(markup.match(/class="mb-deco"/g)).toHaveLength(4);
     expect(markup.indexOf('corner-tl')).toBeLessThan(markup.indexOf('corner-br'));
   });
 });
@@ -105,10 +114,10 @@ describe('decoration styles', () => {
     expect(rule('.mb-deco')).not.toContain('z-index');
   });
 
-  it('keep the seam above the neighbours without taking any room', () => {
-    const seam = rule('.mb-seam');
-    expect(seam).toContain('height: 0');
-    expect(seam).toContain('overflow-x: clip');
-    expect(seam).toContain('z-index: 3');
+  it('cut a between decoration in half at the edge of each section', () => {
+    expect(rule(".mb-deco[data-anchor='between'][data-half='start']")).toContain('bottom: 0');
+    expect(rule(".mb-deco[data-anchor='between'][data-half='end']")).toContain('top: 0');
+    expect(rule('.mb-section')).toContain('overflow: hidden');
+    expect(rule('.mb-deco')).not.toContain('z-index');
   });
 });

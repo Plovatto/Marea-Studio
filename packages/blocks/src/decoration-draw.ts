@@ -11,6 +11,7 @@ import type { BlockSite } from './types.ts';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const REFERENCE = /^url\(#([a-z][a-z0-9-]*)\)$/;
+const ID_PREFIX = 'mb-deco-';
 const INK_ATTRIBUTES = ['fill', 'stroke', 'stop-color'];
 
 export type DecorationInks = Readonly<Record<DecorationColor, string>>;
@@ -28,9 +29,9 @@ export function decorationInks(
 
 function valueOf(name: string, value: string | number, scope: string, inks: DecorationInks) {
   if (typeof value === 'number') return String(value);
-  if (name === 'id') return `${scope}-${value}`;
+  if (name === 'id') return `${ID_PREFIX}${scope}-${value}`;
   const target = REFERENCE.exec(value)?.[1];
-  if (target !== undefined) return `url(#${scope}-${target})`;
+  if (target !== undefined) return `url(#${ID_PREFIX}${scope}-${target})`;
   const ink = INK_ATTRIBUTES.includes(name)
     ? Object.entries(inks).find(([key]) => key === value)
     : undefined;

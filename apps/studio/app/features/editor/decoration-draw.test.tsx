@@ -95,12 +95,14 @@ describe('drawing a decoration', () => {
   it('scopes ids and references to the decoration, so two decorations never clash', () => {
     const first = drawn(art, 'deco000001');
     const second = drawn(art, 'deco000002');
-    expect(first.querySelector('linearGradient')?.id).toBe('deco000001-warm');
-    expect(second.querySelector('linearGradient')?.id).toBe('deco000002-warm');
+    expect(first.querySelector('linearGradient')?.id).toBe('mb-deco-deco000001-warm');
+    expect(second.querySelector('linearGradient')?.id).toBe('mb-deco-deco000002-warm');
     expect(first.querySelector('circle[r="40"]')?.getAttribute('fill')).toBe(
-      'url(#deco000001-warm)',
+      'url(#mb-deco-deco000001-warm)',
     );
-    expect(first.querySelector('g')?.getAttribute('clip-path')).toBe('url(#deco000001-round)');
+    expect(first.querySelector('g')?.getAttribute('clip-path')).toBe(
+      'url(#mb-deco-deco000001-round)',
+    );
   });
 
   it('never goes through innerHTML, outerHTML or insertAdjacentHTML', () => {
@@ -199,14 +201,19 @@ describe('decorations in the rendered page', () => {
     expect(container.querySelector('script')).toBeNull();
   });
 
-  it('draws between decorations on the seam, one per page position', () => {
+  it('draws a between decoration as two halves with their own ids', () => {
     const { container } = render(
       renderSite(withDecorations([entry({ anchor: 'between' })]), 'pt-BR'),
     );
-    const seam = container.querySelector('.mb-seam');
-    expect(seam?.querySelectorAll('.mb-deco svg')).toHaveLength(1);
-    expect(seam?.parentElement?.tagName).toBe('DIV');
-    expect(seam?.previousElementSibling?.tagName).toBe('SECTION');
+    const sections = Array.from(container.querySelectorAll('section'));
+    const start = sections[0]?.querySelector('.mb-deco[data-half="start"] svg');
+    const end = sections[1]?.querySelector('.mb-deco[data-half="end"] svg');
+    expect(start).not.toBeNull();
+    expect(end).not.toBeNull();
+    expect(container.querySelector('.mb-seam')).toBeNull();
+    const ids = Array.from(container.querySelectorAll('.mb-deco [id]')).map((node) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.every((id) => id.startsWith('mb-deco-'))).toBe(true);
   });
 
   it('recolors on a theme change without drawing twice', () => {
