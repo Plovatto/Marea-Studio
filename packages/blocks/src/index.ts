@@ -9,4 +9,5 @@ export { frameOfPage, mountVisitorCheck, type VisitorCheck } from './visitor-che
 export { offsetScale, paintOffset, sideRoom, type Span } from './offsets.ts';
 export { renderSite, UnknownSectionError, type EditorView } from './render-site.tsx';
 export { SubscribeFrame } from './subscribe-frame.ts';
+export { startStatistics } from './statistics-beacon.ts';
 export { StylePreview } from './style-preview.tsx';

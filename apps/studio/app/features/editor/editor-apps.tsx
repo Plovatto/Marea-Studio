@@ -25,6 +25,7 @@ interface EditorAppsProps {
   locale: Locale;
   site: Site;
   siteId: string;
+  published: boolean;
   open: AppId | null;
   onOpenChange: (app: AppId | null) => void;
   change: Change;
@@ -36,6 +37,7 @@ export function EditorApps({
   locale,
   site,
   siteId,
+  published,
   open,
   onOpenChange,
   change,
@@ -49,6 +51,7 @@ export function EditorApps({
       locale={locale}
       site={site}
       siteId={siteId}
+      published={published}
       onEnable={(app) => {
         const section = createSection(
           APP_SECTION_TYPES[isHostedApp(app) ? app : 'plans'],

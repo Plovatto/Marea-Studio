@@ -56,6 +56,7 @@ export const ERROR_CODES = [
   'newsletter.unavailable',
   'newsletter.stale',
   'newsletter.full',
+  'statistics.unavailable',
   'testimonial.unavailable',
   'testimonial.stale',
   'testimonial.full',

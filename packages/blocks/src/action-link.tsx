@@ -60,6 +60,7 @@ interface ActionLinkProps {
   onPress?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
   submit?: boolean;
   disabled?: boolean;
+  stat?: string;
 }
 
 function tagOf(still: boolean, pressable: boolean) {
@@ -79,6 +80,7 @@ export function ActionLink({
   onPress,
   submit = false,
   disabled = false,
+  stat,
 }: Readonly<ActionLinkProps>) {
   const marks = useMarks(mark);
   const pressable = onPress !== undefined || submit;
@@ -94,6 +96,7 @@ export function ActionLink({
       data-style={look}
       data-size={size}
       data-upper={theme.buttonUpper}
+      data-stat={stat}
       {...marks}
     >
       {text}
