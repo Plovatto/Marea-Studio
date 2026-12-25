@@ -42,7 +42,9 @@ export function DeleteSiteButton(props: Readonly<DeleteSiteButtonProps>) {
       aria-label={t(locale, 'deleteSite')}
       className="flex flex-wrap items-end gap-2"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && !busy) cancel();
+        if (event.key !== 'Escape' || busy) return;
+        event.preventDefault();
+        cancel();
       }}
     >
       <p>{t(locale, 'deleteAsk')}</p>

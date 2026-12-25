@@ -24,6 +24,7 @@ import {
   uploadWith,
 } from '../features/editor/index.ts';
 import { pageTitle } from '../lib/page-title.ts';
+import { keepOnSamePage } from '../lib/same-page.ts';
 import { loadEditor } from '../sites/draft.server.ts';
 import type { Route } from './+types/editor.ts';
 
@@ -42,6 +43,8 @@ const loadMare = () => import('@marea/blocks/mare-library').then(mareEngineFrom)
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   loadEditor(session.user.id, params.siteId),
 );
+
+export const shouldRevalidate = keepOnSamePage;
 
 export function ErrorBoundary() {
   const error = useRouteError();

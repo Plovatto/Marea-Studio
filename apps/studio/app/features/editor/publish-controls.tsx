@@ -1,25 +1,13 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
-import { fontsMissingGlyphs, hasVisibleSection, type Site } from '@marea/schema';
+import type { Site } from '@marea/schema';
 import { Button } from '@marea/ui';
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { DeleteSiteButton } from './delete-site-button.tsx';
-import type {
-  DeleteSite,
-  Publication,
-  Publish,
-  PublishResult,
-  Translated,
-  Unpublish,
-} from './publish.ts';
 import { PublishEstimate } from './publish-estimate.tsx';
 import { UnpublishButton } from './unpublish-button.tsx';
+import type { PublishState } from './use-publish-state.ts';
 
 const t = createTranslator(studio);
-
-function blockerOf(site: Site) {
-  if (!hasVisibleSection(site)) return 'publish.no_visible_section';
-  return fontsMissingGlyphs(site).length > 0 ? 'publish.font_missing_glyphs' : undefined;
-}
 
 const STATE_KEYS = {
   never: 'neverPublished',
@@ -32,96 +20,23 @@ export interface PublishControlsProps {
   name: string;
   site: Site;
   address: string;
-  publication: Publication;
-  publish: Publish;
-  unpublish: Unpublish;
-  deleteSite: DeleteSite;
-  onDeleted: () => void;
-  settle: () => Promise<number | undefined>;
-  latest: () => Site;
-  hold: () => () => void;
-  onPublished: (translated: Translated, sent: Site) => (site: Site) => Site;
-  onBusy: (busy: boolean) => void;
-  runRef: RefObject<(() => void) | null>;
+  controls: PublishState;
 }
 
-const unchanged = (site: Site) => site;
-
-const nothing = () => undefined;
-
-export function PublishControls(props: Readonly<PublishControlsProps>) {
-  const { locale, name, site, address, publication, publish, unpublish, settle, latest } = props;
-  const { deleteSite, onDeleted, hold, onPublished, onBusy, runRef } = props;
+export function PublishControls({
+  locale,
+  name,
+  site,
+  address,
+  controls,
+}: Readonly<PublishControlsProps>) {
+  const { busy, offline, deleted, failure, ever, state, blocker, run, takeDown, remove } = controls;
   const reasonId = useId();
-  const [busy, setBusy] = useState(false);
-  const [offline, setOffline] = useState(false);
-  const [deleted, setDeleted] = useState(false);
   const publishButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (offline) publishButton.current?.focus();
   }, [offline]);
-  const [failure, setFailure] = useState<Exclude<PublishResult, { type: 'published' }>>();
-  const [live, setLive] = useState(() => ({
-    ever: publication !== 'never',
-    site: publication === 'published' ? site : undefined,
-  }));
-  const unpublished = site === live.site ? 'published' : 'changed';
-  const state = live.ever ? unpublished : 'never';
-  const blocker = blockerOf(site);
-
-  const run = async () => {
-    if (busy) return;
-    setBusy(true);
-    onBusy(true);
-    setFailure(undefined);
-    setOffline(false);
-    let release: () => void = nothing;
-    try {
-      const rev = await settle();
-      if (rev !== undefined) {
-        release = hold();
-        const sent = latest();
-        const result = await publish(rev);
-        if (result.type === 'published') {
-          const adopt = result.translated ? onPublished(result.translated, sent) : unchanged;
-          setLive({ ever: true, site: adopt(sent) });
-        } else setFailure(result);
-      }
-    } finally {
-      release();
-      setBusy(false);
-      onBusy(false);
-    }
-  };
-
-  useEffect(() => {
-    runRef.current = () => void run();
-  });
-
-  const takeDown = async () => {
-    setBusy(true);
-    setFailure(undefined);
-    const result = await unpublish();
-    if (result.type === 'unpublished') {
-      setLive({ ever: false, site: undefined });
-      setOffline(true);
-    } else setFailure(result);
-    setBusy(false);
-  };
-
-  const remove = async (confirmation: string) => {
-    setBusy(true);
-    setFailure(undefined);
-    const result = await deleteSite(confirmation);
-    if (result.type === 'deleted') {
-      setDeleted(true);
-      onDeleted();
-    } else {
-      setFailure(result);
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
@@ -142,7 +57,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
       ) : (
         <p>{t(locale, STATE_KEYS[state])}</p>
       )}
-      {live.ever ? (
+      {ever ? (
         <a
           href={`https://${address}`}
           target="_blank"
@@ -152,7 +67,7 @@ export function PublishControls(props: Readonly<PublishControlsProps>) {
           {address}
         </a>
       ) : null}
-      {live.ever ? <UnpublishButton locale={locale} busy={busy} onConfirm={takeDown} /> : null}
+      {ever ? <UnpublishButton locale={locale} busy={busy} onConfirm={takeDown} /> : null}
       {deleted ? null : (
         <DeleteSiteButton
           locale={locale}
