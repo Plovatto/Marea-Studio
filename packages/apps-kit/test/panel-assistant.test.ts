@@ -110,6 +110,9 @@ describe('panel assistant intents', () => {
     expect(modulesForModel({ plans: undefined, contact: { total: 0, unread: 0 } })).toEqual([
       'contact',
     ]);
+    expect(
+      modulesForModel({ ...totals, testimonials: { pending: 1, approved: 2, refused: 0 } }),
+    ).toEqual(['plans', 'contact', 'mailing', 'testimonials']);
     expect(modulesForModel({})).toEqual([]);
     expect(JSON.stringify(modulesForModel(totals))).not.toMatch(/\d/);
   });

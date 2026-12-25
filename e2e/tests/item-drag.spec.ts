@@ -7,12 +7,14 @@ import {
   sidewaysScroll,
   TARGETS,
 } from '../support/items.ts';
+import { phoneShellTests } from '../support/phone-shell.ts';
 import { ui } from '../support/studio.ts';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 test.describe.configure({ mode: 'serial' });
 
 let page: Page;
+let editorUrl = '';
 
 test.beforeAll(async ({ browser }) => {
   const context = await browser.newContext({
@@ -21,6 +23,7 @@ test.beforeAll(async ({ browser }) => {
   });
   page = await context.newPage();
   await openEditor(page, 'item-drag');
+  editorUrl = page.url();
 });
 
 test.afterAll(async () => {
@@ -196,4 +199,15 @@ test('every movable item follows the mouse, the arrow keys and the layer buttons
         ...reached[name],
       });
   }
+});
+
+test.describe('on a phone', () => {
+  phoneShellTests(
+    () => page,
+    async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(editorUrl);
+      await expect(page.getByTestId('frame')).toBeVisible();
+    },
+  );
 });

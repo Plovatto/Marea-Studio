@@ -16,6 +16,7 @@ export interface PanelTotals {
     | undefined;
   contact?: { total: number; unread: number } | undefined;
   mailing?: number | undefined;
+  testimonials?: { pending: number; approved: number; refused: number } | undefined;
 }
 
 interface FullTotals {

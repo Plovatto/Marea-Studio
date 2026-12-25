@@ -13,6 +13,7 @@ export { location } from './location.ts';
 export { newsletter } from './newsletter.ts';
 export { newsletterSend } from './newsletter-send.ts';
 export { panelAssistant } from './panel-assistant.ts';
+export { phone } from './phone.ts';
 export { purpose } from './purpose.ts';
 export { sites } from './sites.ts';
 export { studio } from './studio.ts';

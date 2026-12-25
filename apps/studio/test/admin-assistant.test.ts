@@ -608,6 +608,20 @@ describe('panel assistant: roles and modules', () => {
     expect(userParts[0]?.[0]).toBe('Modules: ["plans","contact"]');
   });
 
+  it('lists the testimonials module by name when it is on, without counts', async () => {
+    const withTestimonials = ALL_ON.replace(
+      '"mailing_list"',
+      '"testimonial_requests":{"enabled":true,"config":{}},"mailing_list"',
+    );
+    const { cookie, id } = await setup(withTestimonials);
+    choosing('plans_active');
+
+    await withPlatformKey(async () => {
+      expect((await ask(cookie, id)).status).toBe(200);
+    });
+    expect(userParts[0]?.[0]).toBe('Modules: ["plans","contact","mailing","testimonials"]');
+  });
+
   it('shows a module that is off but still holds data, like the screens do', async () => {
     const { cookie, id } = await setup(WITHOUT_MAILING);
     choosing('mailing_total');
