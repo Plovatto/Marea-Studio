@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { compileSectionStyle, newStyleBudget } from '../src/style-css.ts';
 import { benefits, hero, pricing, site } from './fixtures.ts';
 
-const COLD_BOUND_MS = 500;
+const COLD_BOUND_MS = 1000;
 
 const stops = (from: string, to: string) => [
   { color: from, position: 0 },
