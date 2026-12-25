@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { mareOverlay, sectionPalette } from './colors.ts';
+import { hasPlaced, SectionDecorations } from './decoration-layer.tsx';
 import { useLook } from './section-looks.ts';
 import { FreeLayer } from './free-layer.tsx';
 import { MareLayer } from './mare-layer.tsx';
@@ -19,6 +20,7 @@ const DIVIDER_PATHS = {
 interface SectionFrameProps {
   section: Section;
   next: Section | undefined;
+  above: Section | undefined;
   site: BlockSite;
   align: Section['align'];
   lead: { pc: boolean; cel: boolean };
@@ -30,6 +32,7 @@ interface SectionFrameProps {
 export function SectionFrame({
   section,
   next,
+  above,
   site,
   align,
   lead,
@@ -40,6 +43,7 @@ export function SectionFrame({
   const { theme } = site;
   const palette =
     useLook(section.id) ?? sectionPalette(section.background, theme.pageBg, theme.accent);
+  const decorated = hasPlaced(section, above);
   const divider = next && section.divider !== 'none' ? section.divider : undefined;
   const frame = useRef<HTMLElement>(null);
   const motion = sectionMotion(section, theme.energy);
@@ -63,6 +67,7 @@ export function SectionFrame({
       data-lead-cel={lead.cel || undefined}
       data-divider={divider}
       data-selected={selected || undefined}
+      data-decorated={decorated || undefined}
     >
       {section.background.type === 'imagem' ? <PhotoLayer background={section.background} /> : null}
       {section.background.type === 'mare' ? (
@@ -71,6 +76,9 @@ export function SectionFrame({
           energy={theme.energy}
           overlay={mareOverlay(section.background, theme.accent)}
         />
+      ) : null}
+      {decorated ? (
+        <SectionDecorations section={section} above={above} theme={theme} reading={palette} />
       ) : null}
       <div className="mb-inner">{children}</div>
       <FreeLayer section={section} site={site} palette={palette} />

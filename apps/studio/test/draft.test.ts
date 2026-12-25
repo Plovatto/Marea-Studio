@@ -1,4 +1,8 @@
+import { LIMITS } from '@marea/schema';
+import { migrate } from '@marea/schema/migrations';
+import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it } from 'vitest';
+import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { MAX_BODY_BYTES } from '../app/sites/draft.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import {
@@ -75,7 +79,29 @@ describe('draft saving', () => {
     expect(await errorOf(response)).toBe('draft.conflict');
   });
 
+  const withArt = (art: unknown) =>
+    payload({
+      ...changed,
+      sections: changed.sections.map((section, index) =>
+        index === 0
+          ? {
+              ...section,
+              decorations: [
+                { id: 'deco000001', anchor: 'corner-tl', size: 30, rotation: 0, opacity: 40, art },
+              ],
+            }
+          : section,
+      ),
+    });
+
   it.each([
+    ['art that is null', withArt(null)],
+    ['art that is an empty object', withArt({})],
+    ['art that is missing', withArt(undefined)],
+    [
+      'art with children that are not a list',
+      withArt({ tag: 'svg', attrs: { viewBox: '0 0 1 1' }, children: 5 }),
+    ],
     ['broken JSON', '{'],
     ['an unknown field', JSON.stringify({ rev: 1, site: changed, extra: true })],
     ['an invalid site', payload({ ...changed, sections: 'none' })],
@@ -116,7 +142,7 @@ describe('draft saving', () => {
   it('refuses a body written by a newer version and keeps the draft', async () => {
     const { cookie, id } = await owner();
 
-    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 5 }));
+    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 6 }));
 
     expect(response.status).toBe(409);
     expect(await errorOf(response)).toBe('site.update_required');
@@ -173,7 +199,7 @@ describe('draft saving', () => {
 
   it('tells the owner to update, in the page language, when the draft is newer than this editor', async () => {
     const { cookie, id } = await owner();
-    await store(id, { ...site, schemaVersion: 5 });
+    await store(id, { ...site, schemaVersion: 6 });
 
     const response = await get(`/editar/${id}`, cookie, 'en');
 
@@ -181,5 +207,18 @@ describe('draft saving', () => {
     expect(await response.text()).toContain(
       'This site uses a newer format than this version of the editor can open.',
     );
+  });
+
+  it('saves the most decoration art within the CPU budget', async () => {
+    const { cookie, id } = await owner();
+    const body = payload(withMostArt(site));
+    const art = artOf(withMostArt(site)).length;
+
+    expect(art).toBeGreaterThan(60 * 1024);
+    expect(art).toBeLessThanOrEqual(LIMITS.decorationBytesTotal);
+    expect((await save(id, cookie, body)).status).toBe(200);
+    await expect(
+      assertCpuBudget(() => migrate((JSON.parse(body) as { site: unknown }).site)),
+    ).resolves.toBeUndefined();
   });
 });

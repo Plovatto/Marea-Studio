@@ -1,4 +1,5 @@
 export { BackgroundPreview } from './background-preview.tsx';
+export { decorationInks, drawDecoration, type DecorationInks } from './decoration-draw.ts';
 export { fontStylesheet } from './fonts.ts';
 export { luminance, mareOverlay, mareSwatch } from './colors.ts';
 export { ImageRoot } from './images.ts';
