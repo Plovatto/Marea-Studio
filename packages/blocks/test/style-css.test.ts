@@ -39,7 +39,7 @@ const paintOnly = {
     { type: 'conic', angle: 90, x: 20, y: 40, stops },
   ],
   glass,
-  shadows: [{ x: 2, y: 6, blur: 20, spread: 1, color: 'rgba(0, 0, 0, 0.3)', inset: false }],
+  shadows: [{ x: 2, y: 6, blur: 8, spread: 1, color: 'rgba(0, 0, 0, 0.3)', inset: false }],
   border: { width: 2, style: 'dotted', color: '#EEEEEE' },
   radius: { topLeft: 12, topRight: 8, bottomRight: 4, bottomLeft: 12 },
 };
@@ -73,14 +73,22 @@ const solid = (color: string): StyleFill => ({ type: 'solid', color });
 
 type HexSettle = Omit<
   Parameters<typeof settle>[0],
-  'under' | 'back' | 'look' | 'pairs' | 'veils'
+  'under' | 'back' | 'look' | 'pairs' | 'plainCards' | 'veils'
 > & {
   under: string[];
 };
 
 function settleHex(input: HexSettle) {
   const under = input.under.map(rgbOf);
-  const result = settle({ ...input, under, back: under, look: undefined, pairs: [], veils: [] });
+  const result = settle({
+    ...input,
+    under,
+    back: under,
+    look: undefined,
+    pairs: [],
+    plainCards: false,
+    veils: [],
+  });
   return { ...result, grounds: result.grounds.map(hexOf) };
 }
 
@@ -559,7 +567,7 @@ describe('scripted layouts', () => {
     const section = styled(benefits, { card: { opacity: 95, transform: move } });
     const card = ruleOf(compile(section), section, ' .mb-card');
     expect(card).toContain('transform: translate(4px, -4px) rotate(-2deg) scale(1.02)');
-    expect(card).toContain('opacity: 0.95');
+    expect(Number(read(card, 'opacity') ?? 1)).toBeGreaterThanOrEqual(0.95);
   });
 });
 

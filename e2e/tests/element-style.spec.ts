@@ -24,7 +24,7 @@ const THROTTLE = 4;
 const THROTTLED_BOUND_MS = 30_000;
 const DRAWN_LIMIT_MS = 60_000;
 const TEXT_CONTRAST = 4.5;
-const NARROW_WIDTHS = [320, 390, 768];
+const NARROW_WIDTHS = [320, 390, 700, 768, 1361, 1440];
 
 const STRICT_STYLES =
   "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'report-sample'; connect-src 'self' ws: wss: http://localhost:*; img-src 'self' data: blob: http://localhost:*; font-src 'self' data:; frame-src 'self'; worker-src 'self' blob:; base-uri 'none'";
@@ -44,7 +44,7 @@ const sectionStyle = (id: string) => {
     card: {
       border: { width: 4, style: 'dashed', color: '#0000FF' },
       radius: { topLeft: 24, topRight: 24, bottomRight: 24, bottomLeft: 24 },
-      shadows: [{ x: 0, y: 8, blur: 24, spread: 0, color: 'rgba(0, 0, 0, 0.25)', inset: false }],
+      shadows: [{ x: 0, y: 8, blur: 8, spread: 0, color: 'rgba(0, 0, 0, 0.25)', inset: false }],
       background: [solid('#00FF00')],
     },
   };
@@ -84,7 +84,7 @@ const blackToWhite = {
   ],
 };
 
-const far = { rotate: 15, scale: 120, translateX: 100, translateY: 100 };
+const far = { rotate: 5, scale: 120, translateX: 24, translateY: 24 };
 
 function measuredStyle(id: string) {
   if (id === BENEFITS) {
@@ -302,7 +302,7 @@ test('a styled page draws in the editor and on the published page under a strict
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 });
 
-test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways on a phone or a tablet', async ({
+test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways from a phone to a wide screen', async ({
   page,
 }) => {
   const { siteId, slug } = await openEditor(page, 'measure', 'Measured style');

@@ -6,12 +6,14 @@ import {
   type StyleGlass,
 } from '@marea/schema';
 import { GROUNDS_FLOOR, groundsPalette } from './colors.ts';
+import { paletteVariables } from './theme.ts';
 import {
   BLACK,
   hexOf,
   middleOf,
   mixRgb,
   ratioOf,
+  rgbOf,
   spread,
   toneOf,
   WHITE,
@@ -123,11 +125,22 @@ export interface Pair {
   own: Rgb;
 }
 
+export function defaultCards(look: Look): Rgb[] {
+  const paper = paletteVariables(look)['--mb-paper'];
+  return [look.surface, look.tint, typeof paper === 'string' ? paper : look.surface].map(rgbOf);
+}
+
+const cardPairs = (look: Look): Pair[] =>
+  [look.fg, look.muted, look.accentText]
+    .map((ink) => rgbOf(ink))
+    .flatMap((ink) => defaultCards(look).map((own) => ({ ink, own })));
+
 interface Settle {
   under: readonly Rgb[];
   back: readonly Rgb[];
   look: Look | undefined;
   pairs: readonly Pair[];
+  plainCards: boolean;
   fills: readonly StyleFill[];
   glass: StyleGlass | undefined;
   fade: number | undefined;
@@ -200,9 +213,10 @@ function verify(input: Settle, probe: Probe): Settled | undefined {
     ? { palette: input.look, readable: true }
     : paletteOf(grounds, input.accent);
   const inks = [look.fg, look.muted, look.accentText].map((ink) => toneOf(ink).rgb);
+  const pairs = input.plainCards ? [...input.pairs, ...cardPairs(look)] : input.pairs;
   const pairsHold =
     veils.length === 0 ||
-    input.pairs.every((pair) => seen(pair.ink, pair.own, veils, 0) >= TEXT_CONTRAST + FIXED_SLACK);
+    pairs.every((pair) => seen(pair.ink, pair.own, veils, 0) >= TEXT_CONTRAST + FIXED_SLACK);
   if (!readable || !pairsHold || !inks.every((ink) => keeps(ink, grounds, veils, floor))) {
     return undefined;
   }
@@ -274,6 +288,7 @@ const keyOf = (input: Settle) =>
     input.back.map((ground) => ground.map(Math.round)),
     input.look && [input.look.fg, input.look.muted, input.look.accentText],
     input.pairs,
+    input.plainCards,
     input.fills,
     input.glass,
     input.fade,

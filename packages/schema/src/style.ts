@@ -48,9 +48,9 @@ export const STYLE_RANGES = {
   glassSaturation: { min: 50, max: 200 },
   glassOpacity: { min: 15, max: 90 },
   shadows: { min: 0, max: 4 },
-  shadowOffset: { min: -100, max: 100 },
-  shadowBlur: { min: 0, max: 200 },
-  shadowSpread: { min: -50, max: 50 },
+  shadowOffset: { min: -16, max: 16 },
+  shadowBlur: { min: 0, max: 64 },
+  shadowSpread: { min: -50, max: 16 },
   borderWidth: { min: 0, max: 8 },
   radius: { min: 0, max: 64 },
   titleRadius: { min: 0, max: 12 },
@@ -63,14 +63,15 @@ export const STYLE_RANGES = {
   grayscale: { min: 0, max: 100 },
   rotate: { min: -15, max: 15 },
   scale: { min: 80, max: 120 },
-  translate: { min: -100, max: 100 },
+  contentRotate: { min: -5, max: 5 },
+  contentTranslate: { min: -24, max: 24 },
   continuousDuration: { min: 2000, max: 30_000 },
   onceDuration: { min: 200, max: 2000 },
 } as const;
 
 export const STYLE_MAX_CONTINUOUS = 1;
 
-export const STYLE_SHADOW_REACH = { outer: 24, inset: 4 } as const;
+export const STYLE_SHADOW_REACH = { outer: 16, inset: 4 } as const;
 
 type RangeName = keyof typeof STYLE_RANGES;
 
@@ -145,7 +146,7 @@ type RawShadow = z.infer<typeof rawShadow>;
 const offsetOf = (shadow: RawShadow) => Math.max(Math.abs(shadow.x), Math.abs(shadow.y));
 
 const shadow = rawShadow.refine(
-  (value) => value.inset || offsetOf(value) + value.spread - value.blur <= STYLE_SHADOW_REACH.outer,
+  (value) => value.inset || offsetOf(value) + value.spread + value.blur <= STYLE_SHADOW_REACH.outer,
   'casts a hard shadow too far from the element',
 );
 
@@ -184,10 +185,10 @@ const visualFilter = z.strictObject({
 });
 
 const transform = z.strictObject({
-  rotate: span('rotate').optional(),
+  rotate: span('contentRotate').optional(),
   scale: span('scale').optional(),
-  translateX: span('translate').optional(),
-  translateY: span('translate').optional(),
+  translateX: span('contentTranslate').optional(),
+  translateY: span('contentTranslate').optional(),
 });
 
 const FULL_SCALE = 100;

@@ -1,6 +1,6 @@
 import { contrast, presetAnimation, sectionSchema, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { onColor, sectionPalette } from '../src/colors.ts';
+import { gradientEnd, onColor, sectionPalette } from '../src/colors.ts';
 import { compileSectionStyle, newStyleBudget, scopeOf } from '../src/style-css.ts';
 import { hexOf, mixRgb, rgbOf, toneOf, type Rgb } from '../src/style-tone.ts';
 import { navPalette } from '../src/nav-palette.ts';
@@ -55,11 +55,11 @@ function fillOf(random: Random) {
 
 function shadowOf(random: Random) {
   const inset = random() < 0.4;
-  const reach = inset ? 1 : 12;
+  const reach = inset ? 1 : 8;
   return {
     x: whole(random, -reach, reach),
     y: whole(random, -reach, reach),
-    blur: inset ? whole(random, 0, 2) : whole(random, 0, 40),
+    blur: inset ? whole(random, 0, 2) : whole(random, 0, 4),
     spread: inset ? whole(random, -2, 1) : whole(random, -4, 4),
     color: colorOf(random),
     inset,
@@ -475,8 +475,8 @@ describe('legibility holds by construction', () => {
     const section = sectionSchema.parse({
       ...benefits,
       style: {
-        card: { transform: { rotate: 15, scale: 120, translateX: 100, translateY: 100 } },
-        title: { transform: { rotate: -15, scale: 90, translateX: -100, translateY: 100 } },
+        card: { transform: { rotate: 5, scale: 120, translateX: 24, translateY: 24 } },
+        title: { transform: { rotate: -5, scale: 90, translateX: -24, translateY: 24 } },
       },
     });
     const text = compileSectionStyle(section, site.theme, newStyleBudget()).rules.join('\n');
@@ -488,22 +488,63 @@ describe('legibility holds by construction', () => {
     );
   });
 
-  it('cancels sideways moves and caps the size and tilt of text below a wide container', () => {
+  it('cancels sideways moves and caps the size of text below a wide container', () => {
     const section = sectionSchema.parse({
       ...benefits,
       style: {
-        card: { transform: { rotate: 15, scale: 120, translateX: 100, translateY: 40 } },
-        title: { transform: { translateX: -100 } },
+        card: { transform: { rotate: 5, scale: 120, translateX: 24, translateY: 20 } },
+        title: { transform: { translateX: -24 } },
         button: { transform: { rotate: 2, scale: 90 } },
       },
     });
     const text = compileSectionStyle(section, site.theme, newStyleBudget()).rules.join('\n');
     expect(text).toMatch(
-      /\(max-width: 1360px\) \{ [^}]*\.mb-card \{ transform: translate\(0px, 40px\) rotate\(5deg\) scale\(1\) \} \}/,
+      /\(max-width: 1400px\) \{ [^}]*\.mb-card \{ transform: translate\(0px, 20px\) rotate\(5deg\) scale\(1\) \} \}/,
     );
-    expect(text).toMatch(/\(max-width: 1360px\) \{ [^}]*\.mb-title \{ transform: none \} \}/);
-    expect(text).not.toMatch(/\(max-width: 1360px\) \{ [^}]*\.mb-button/);
-    expect(text.indexOf('(max-width: 1360px)')).toBeLessThan(text.indexOf('(max-width: 640px)'));
+    expect(text).toMatch(/\(max-width: 1400px\) \{ [^}]*\.mb-title \{ transform: none \} \}/);
+    expect(text).not.toMatch(/\(max-width: 1400px\) \{ [^}]*\.mb-button/);
+    expect(text.indexOf('(max-width: 1400px)')).toBeLessThan(text.indexOf('(max-width: 640px)'));
+  });
+
+  it('caps the corners of a card of the bare theme card style as well', () => {
+    const section = sectionSchema.parse({
+      ...pricing,
+      style: { card: { radius: { topLeft: 64, bottomRight: 64 } } },
+    });
+    const radiusOf = (card: 'limpo' | 'borda') => {
+      const rules = compileSectionStyle(section, { ...site.theme, card }, newStyleBudget()).rules;
+      return declaration(readRule(rules, section, ' .mb-card'), 'border-top-left-radius');
+    };
+    expect(radiusOf('limpo')).toBe('12px');
+    expect(radiusOf('borda')).toBe('64px');
+  });
+
+  it('judges a faded plain card against every card ground, with accents near the floor', () => {
+    const style = { section: { opacity: 70 }, card: { opacity: 70 } };
+    for (const accent of ['#767676', '#808080', '#6B7280', '#0E7490', '#B45309']) {
+      for (const base of [benefits, pricing]) {
+        const theme = { ...site.theme, accent };
+        expect(failures(base, style, theme, seeded(5)), `${base.type} ${accent}`).toEqual([]);
+      }
+    }
+  });
+
+  it('judges a faded button against the gradient fill of the default button too', () => {
+    const accent = '#1D4ED8';
+    const section = sectionSchema.parse({ ...hero, style: { button: { opacity: 40 } } });
+    for (const accent2 of ['#FFFFFF', '#FDE68A', '#7DD3FC']) {
+      const theme = { ...DARK_PAGE, accent, accent2 };
+      const rules = compileSectionStyle(section, theme, newStyleBudget()).rules;
+      const opacity = Number(declaration(readRule(rules, section, ' .mb-button'), 'opacity') ?? 1);
+      const page = rgbOf(theme.pageBg);
+      const shown = (color: string) => hexOf(mixRgb(page, rgbOf(color), opacity));
+      const ink = onColor(accent);
+      for (const fill of [accent, gradientEnd(accent, accent2, ink)]) {
+        expect(contrast(shown(ink), shown(fill)), `${accent2} ${fill}`).toBeGreaterThanOrEqual(
+          FLOOR,
+        );
+      }
+    }
   });
 
   it('caps the corners of a bare card at the room above its first line', () => {
@@ -533,13 +574,13 @@ describe('legibility holds by construction', () => {
       opacity: 100,
     };
     const styled = (free: object[]) =>
-      sectionSchema.parse({ ...hero, free, style: { section: { opacity: 50 } } });
+      sectionSchema.parse({ ...faq, free, style: { section: { opacity: 90 }, card: WHITE_CARD } });
     const opacityOf = (section: Base) =>
       declaration(
         readRule(compileSectionStyle(section, site.theme, newStyleBudget()).rules, section, ''),
         'opacity',
       );
-    expect(opacityOf(styled([]))).toBeDefined();
+    expect(opacityOf(styled([]))).toBe('0.9');
     expect(opacityOf(styled([star]))).toBeUndefined();
   });
 

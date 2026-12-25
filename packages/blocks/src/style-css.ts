@@ -10,8 +10,9 @@ import {
   type StyleFill,
   type StyleTarget,
 } from '@marea/schema';
-import { onColor, sectionPalette } from './colors.ts';
+import { gradientEnd, onColor, sectionPalette } from './colors.ts';
 import {
+  defaultCards,
   fadeLevels,
   settle,
   veilOf,
@@ -141,6 +142,7 @@ interface Context {
   budget: StyleBudget;
   cardGrounds: readonly Rgb[];
   cardButtons: boolean;
+  cardLook: string;
   buttons: readonly Pair[];
   cards: readonly Pair[];
   cardPainted: boolean;
@@ -158,6 +160,15 @@ export interface CustomInks {
 }
 
 const NO_CUSTOM: CustomInks = { cardFills: [], button: [], card: [] };
+
+function defaultButtons(theme: Site['theme']): Pair[] {
+  const ink = rgbOf(onColor(theme.accent));
+  const end = gradientEnd(theme.accent, theme.accent2, onColor(theme.accent));
+  return [
+    { ink, own: rgbOf(theme.accent) },
+    { ink, own: rgbOf(end) },
+  ];
+}
 
 const pairsOf = (drawn: readonly DrawnInk[]): Pair[] =>
   drawn.flatMap(({ ink, grounds }) =>
@@ -190,16 +201,14 @@ const inkOf = (look: Look) =>
     .map(([name, value]) => `${name}: ${String(value)}`);
 
 const NARROW = '(max-width: 640px)';
-const MIDSIZE = '(max-width: 1360px)';
-const MIDSIZE_TILT = 5;
+const MIDSIZE = '(max-width: 1400px)';
 const LIMPO_CORNER = 12;
 
 type Transform = NonNullable<ElementStyle['transform']>;
 
 function midsize(transform: Transform): Transform {
-  const tilt = Math.min(Math.max(transform.rotate ?? 0, -MIDSIZE_TILT), MIDSIZE_TILT);
   return {
-    ...(transform.rotate !== undefined && { rotate: tilt }),
+    ...(transform.rotate !== undefined && { rotate: transform.rotate }),
     ...(transform.scale !== undefined && { scale: Math.min(transform.scale, FULL) }),
     ...(transform.translateY !== undefined && { translateY: transform.translateY }),
   };
@@ -291,11 +300,6 @@ function unseen(style: ElementStyle, under: readonly Rgb[], flow: Flow): Settled
   };
 }
 
-function defaultCards(look: Look): Rgb[] {
-  const paper = paletteVariables(look)['--mb-paper'];
-  return [look.surface, look.tint, typeof paper === 'string' ? paper : look.surface].map(rgbOf);
-}
-
 interface Beneath {
   below: Rgb[];
   plain: Rgb[];
@@ -358,6 +362,12 @@ function pairsHeld(target: StyleTarget, paints: boolean, context: Context): read
   return target === 'button' && !paints ? buttons : [];
 }
 
+function plainCardsHeld(target: StyleTarget, paints: boolean, context: Context) {
+  if (context.cards.length > 0) return false;
+  if (target === 'section') return !context.cardPainted;
+  return target === 'card' && !paints;
+}
+
 function decide(
   target: StyleTarget,
   drawn: ElementStyle,
@@ -373,6 +383,7 @@ function decide(
     back: place.back,
     look: paints ? undefined : state.flow.look,
     pairs: pairsHeld(target, paints, context),
+    plainCards: plainCardsHeld(target, paints, context),
     fills: drawn.background ?? [],
     glass: drawn.glass,
     fade: drawn.opacity,
@@ -420,7 +431,10 @@ function compileTarget(
   const { glass, covered } = claimGlass(target, style, context);
   const layers = covered ? [] : (style.background ?? []);
   const scripted = target === 'card' && SCRIPTED_CARDS.has(context.section.type);
-  const bare = target === 'card' && !scripted && context.section.variant === 'limpo';
+  const bare =
+    target === 'card' &&
+    !scripted &&
+    (context.section.variant === 'limpo' || context.cardLook === 'limpo');
   const reach = bare ? LIMPO_CORNER : Number.POSITIVE_INFINITY;
   const drawn: ElementStyle = {
     ...style,
@@ -510,10 +524,8 @@ function walkTargets(
     budget: { glass },
     cardGrounds: custom.cardFills.map(rgbOf),
     cardButtons: CARD_BUTTONS.has(section.type),
-    buttons:
-      custom.button.length > 0
-        ? pairsOf(custom.button)
-        : [{ ink: rgbOf(onColor(theme.accent)), own: rgbOf(theme.accent) }],
+    cardLook: theme.card,
+    buttons: custom.button.length > 0 ? pairsOf(custom.button) : defaultButtons(theme),
     cards: pairsOf(custom.card),
     cardPainted: parsed.card?.background !== undefined || parsed.card?.glass !== undefined,
   };
@@ -617,6 +629,8 @@ export function compileSectionStyle(
     section.style,
     section.variant,
     section.free.length,
+    theme.card,
+    theme.accent2,
     [matchedElements(section, 'card'), matchedElements(section, 'button')],
     matchedElements(section, 'image'),
     theme.pageBg,
