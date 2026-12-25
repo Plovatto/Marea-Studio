@@ -1,4 +1,4 @@
-export { APPS } from './registry.ts';
+export { APPS, type AppDefaults } from './registry.ts';
 export {
   dropTranslation,
   markStillValid,

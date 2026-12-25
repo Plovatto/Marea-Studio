@@ -141,19 +141,19 @@ const rawShadow = z.strictObject({
   inset: z.boolean(),
 });
 
-type RawShadow = z.infer<typeof rawShadow>;
+export type StyleShadow = z.infer<typeof rawShadow>;
 
-const offsetOf = (shadow: RawShadow) => Math.max(Math.abs(shadow.x), Math.abs(shadow.y));
+const offsetOf = (shadow: StyleShadow) => Math.max(Math.abs(shadow.x), Math.abs(shadow.y));
 
-const reachOf = (shadow: RawShadow) => offsetOf(shadow) + shadow.spread + shadow.blur;
+export const shadowReach = (shadow: StyleShadow) => offsetOf(shadow) + shadow.spread + shadow.blur;
 
 const shadow = rawShadow.refine(
-  (value) => value.inset || reachOf(value) <= STYLE_SHADOW_REACH.outer,
+  (value) => value.inset || shadowReach(value) <= STYLE_SHADOW_REACH.outer,
   'casts a hard shadow too far from the element',
 );
 
 const textShadow = shadow.refine(
-  (value) => !value.inset || reachOf(value) <= STYLE_SHADOW_REACH.inset,
+  (value) => !value.inset || shadowReach(value) <= STYLE_SHADOW_REACH.inset,
   'paints an inset shadow too deep into the element',
 );
 
@@ -268,16 +268,16 @@ const backgroundStyle = z
   })
   .refine(fits, TOO_LARGE);
 
-const LINE_GAP = 16;
+export const STYLE_LINE_GAP = 16;
 
 interface Spent {
-  shadows?: readonly RawShadow[] | undefined;
+  shadows?: readonly StyleShadow[] | undefined;
   transform?: { translateY?: number | undefined } | undefined;
 }
 
 const gapSpent = ({ shadows = [], transform: moved }: Spent) =>
   Math.abs(moved?.translateY ?? 0) +
-  Math.max(0, ...shadows.filter((value) => !value.inset).map(reachOf));
+  Math.max(0, ...shadows.filter((value) => !value.inset).map(shadowReach));
 
 const contentStyle = <R extends z.ZodType>(radius: R) =>
   z
@@ -291,7 +291,7 @@ const contentStyle = <R extends z.ZodType>(radius: R) =>
 
 const lineStyle = <R extends z.ZodType>(radius: R) =>
   contentStyle(radius).refine(
-    (value) => gapSpent(value) <= LINE_GAP,
+    (value) => gapSpent(value) <= STYLE_LINE_GAP,
     'moves or casts a shadow into the next line',
   );
 

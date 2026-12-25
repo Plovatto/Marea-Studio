@@ -16,12 +16,12 @@ import {
   type Site,
 } from '@marea/schema';
 import type { z } from 'zod';
-import { APPS } from './registry.ts';
+import { APPS, type AppDefaults } from './registry.ts';
 import { enableTranslation } from './translation-ops.ts';
 
 type Section = Site['sections'][number];
 
-export function enableApp(site: Site, app: AppId, section: Section): Site {
+export function enableApp(site: Site, app: AppId, section: Section, defaults?: AppDefaults): Site {
   if (app === 'translation') return enableTranslation(site);
   if (isSiteWideApp(app)) return site;
   const current = site.apps[app];
@@ -33,14 +33,14 @@ export function enableApp(site: Site, app: AppId, section: Section): Site {
   if (host) {
     return {
       ...site,
-      apps: { ...site.apps, [app]: { enabled: true, config: defaultConfig(host.id) } },
+      apps: { ...site.apps, [app]: { enabled: true, config: defaultConfig(host.id, defaults) } },
     };
   }
   if (section.type !== sectionType || site.sections.length >= LIMITS.sections) return site;
   return {
     ...site,
     sections: [...site.sections, section],
-    apps: { ...site.apps, [app]: { enabled: true, config: defaultConfig(section.id) } },
+    apps: { ...site.apps, [app]: { enabled: true, config: defaultConfig(section.id, defaults) } },
   };
 }
 
@@ -91,7 +91,7 @@ export type ContactFormSettings = HostedSettings<ContactFormConfig>;
 export const setContactFormConfig = (site: Site, settings: ContactFormSettings): Site =>
   setHostedConfig(site, 'contact_form', contactFormConfigSchema, settings);
 
-export type BookingSettings = HostedSettings<BookingConfig>;
+export type BookingSettings = HostedSettings<Omit<BookingConfig, 'ownerSaved'>>;
 
 export const setBookingConfig = (site: Site, settings: BookingSettings): Site =>
-  setHostedConfig(site, 'booking', bookingConfigSchema, settings);
+  setHostedConfig(site, 'booking', bookingConfigSchema, { ...settings, ownerSaved: true });

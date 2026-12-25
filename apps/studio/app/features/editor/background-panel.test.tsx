@@ -40,7 +40,13 @@ describe('background tab', () => {
       'tab',
     );
 
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Textos', 'Itens', 'Fundo', 'Animação']);
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Textos',
+      'Itens',
+      'Fundo',
+      'Estilo',
+      'Animação',
+    ]);
     expect(screen.getByRole('tab', { name: 'Fundo' }).getAttribute('aria-selected')).toBe('true');
     expect(found(screen.getByText('Seção').parentElement).textContent).toContain('Benefícios');
   });

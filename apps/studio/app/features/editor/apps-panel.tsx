@@ -1,6 +1,7 @@
 import {
   APPS,
   type ContactFormSettings,
+  type BookingSettings,
   type LocationSettings,
   type PlansSettings,
   type SiteWideConfigs,
@@ -79,6 +80,7 @@ interface AppsPanelProps {
   onPlansChange: (settings: PlansSettings) => void;
   onLocationChange: (settings: LocationSettings, editing?: string) => void;
   onContactFormChange: (settings: ContactFormSettings) => void;
+  onBookingChange: (settings: BookingSettings, editing?: string) => void;
   onSiteWideChange: <App extends SiteWideAppId>(
     app: App,
     config: SiteWideConfigs[App],
@@ -380,6 +382,8 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
           onDisable: () => {
             props.onDisable('booking');
           },
+          onConfig: props.onBookingChange,
+          onDone: props.onEditDone,
         }}
         onBack={() => {
           setOpen(null);
