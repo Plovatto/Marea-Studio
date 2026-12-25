@@ -1,19 +1,11 @@
 import { createTranslator, phone, type Locale } from '@marea/i18n';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useLatest } from './use-latest.ts';
+import { useSwipeClose } from './use-swipe-close.ts';
 import { useViewportBox, type ViewportBox } from './use-viewport-box.ts';
 
 const t = createTranslator(phone);
 
-const CLOSE_DRAG = 96;
 const SHEET_RATIO = 0.92;
 const PEEK_RATIO = 0.58;
 
@@ -82,10 +74,9 @@ export function Sheet({
   children,
 }: Readonly<SheetProps>) {
   const dialog = useRef<HTMLDivElement>(null);
-  const grab = useRef<{ pointer: number; y: number } | null>(null);
-  const [drag, setDrag] = useState(0);
   const viewport = useViewportBox();
   const titleId = useId();
+  const swipe = useSwipeClose(onClose);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -137,27 +128,6 @@ export function Sheet({
     if (event.key === 'Tab') trapTab(event, dialog.current);
   };
 
-  const onDown = (event: PointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    grab.current = { pointer: event.pointerId, y: event.clientY };
-  };
-
-  const onMove = (event: PointerEvent<HTMLElement>) => {
-    const current = grab.current;
-    if (current?.pointer !== event.pointerId) return;
-    setDrag(Math.max(0, Math.round(event.clientY - current.y)));
-  };
-
-  const onUp = (event: PointerEvent<HTMLElement>) => {
-    const current = grab.current;
-    if (current?.pointer !== event.pointerId) return;
-    grab.current = null;
-    const far = event.clientY - current.y > CLOSE_DRAG;
-    setDrag(0);
-    if (far && event.type === 'pointerup') onClose();
-  };
-
   return (
     <div data-sheet hidden={!open} className="fixed inset-0 z-50">
       <div
@@ -173,7 +143,7 @@ export function Sheet({
         tabIndex={-1}
         onKeyDown={onKeyDown}
         style={{
-          transform: drag > 0 ? `translateY(${String(drag)}px)` : undefined,
+          transform: swipe.drag > 0 ? `translateY(${String(swipe.drag)}px)` : undefined,
           bottom: viewport?.inset,
           maxHeight: limitOf(viewport, peek),
         }}
@@ -181,10 +151,7 @@ export function Sheet({
       >
         <div className="flex items-center gap-2 border-b border-line pl-4">
           <div
-            onPointerDown={onDown}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onUp}
+            {...swipe.handlers}
             title={t(locale, 'handle')}
             className="flex min-w-0 flex-1 cursor-grab touch-none flex-col items-start gap-1.5 py-2.5 select-none"
           >

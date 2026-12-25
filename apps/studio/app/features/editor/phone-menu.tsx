@@ -1,9 +1,10 @@
-import { createTranslator, studio, type Locale } from '@marea/i18n';
+import { createTranslator, phone, studio, type Locale } from '@marea/i18n';
 import { AiMeter, type AiUsage } from './ai-meter.tsx';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { ThemeToggle } from './view-controls.tsx';
 
 const t = createTranslator(studio);
+const tPhone = createTranslator(phone);
 
 interface PhoneMenuProps {
   locale: Locale;
@@ -11,6 +12,7 @@ interface PhoneMenuProps {
   keyConnected: boolean;
   theme: UiTheme;
   onToggle: () => void;
+  onHelp: () => void;
 }
 
 export function PhoneMenu({
@@ -19,12 +21,20 @@ export function PhoneMenu({
   keyConnected,
   theme,
   onToggle,
+  onHelp,
 }: Readonly<PhoneMenuProps>) {
   return (
     <div className="grid gap-4">
       <a href="/" className="flex min-h-11 items-center underline">
         {t(locale, 'backToSites')}
       </a>
+      <button
+        type="button"
+        onClick={onHelp}
+        className="flex min-h-11 items-center justify-self-start underline"
+      >
+        {tPhone(locale, 'help')}
+      </button>
       <AiMeter locale={locale} usage={usage} keyConnected={keyConnected} wrap />
       <div>
         <ThemeToggle locale={locale} theme={theme} onToggle={onToggle} />

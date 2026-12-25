@@ -2,6 +2,7 @@ import { createTranslator, studio } from '@marea/i18n';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { open } from './render-editor.tsx';
+import { HINTS_KEY } from './use-hints.ts';
 
 const widen = (width: number) => {
   Object.assign(window, { innerWidth: width });
@@ -10,11 +11,13 @@ const widen = (width: number) => {
 beforeEach(() => {
   widen(390);
   window.history.replaceState(null, '', '/');
+  window.localStorage.setItem(HINTS_KEY, 'seen');
 });
 
 afterEach(() => {
   cleanup();
   widen(1024);
+  window.localStorage.clear();
   window.history.replaceState(null, '', '/');
 });
 

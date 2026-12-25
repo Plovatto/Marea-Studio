@@ -24,6 +24,7 @@ interface PartLayerProps {
   onRemove: () => void;
   onText: (value: string) => void;
   onClose: (result: CloseResult, focusPart: boolean) => void;
+  compact: boolean;
 }
 
 export function PartLayer({
@@ -41,6 +42,7 @@ export function PartLayer({
   onRemove,
   onText,
   onClose,
+  compact,
 }: Readonly<PartLayerProps>) {
   if (!box || text === undefined) return null;
   if (look) {
@@ -54,12 +56,13 @@ export function PartLayer({
         initial={text}
         rule={rule}
         offset={part.field === 'eyebrow' ? 4 : 6}
+        docked={compact}
         onText={onText}
         onClose={onClose}
       />
     ) : null;
   }
-  if (!text || partKind(part) === 'items') return null;
+  if (!text || partKind(part) === 'items' || compact) return null;
   const isText = partKind(part) === 'text';
   return (
     <PartBar

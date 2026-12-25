@@ -19,6 +19,7 @@ import { useFreeCanvas, type FreeHandlers } from './free-canvas.tsx';
 import { setHidden } from './items.ts';
 import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
 import { NAV_ID } from './nav-selection.ts';
+import { gestureOf, usePhoneEditing } from './phone-context.ts';
 import {
   activePart,
   closestPart,
@@ -44,6 +45,7 @@ import type { CloseResult } from './part-overlay.tsx';
 import { readLook, usePartBox } from './use-part-box.ts';
 import { useItemMove } from './use-item-move.tsx';
 import { usePartMove } from './use-part-move.ts';
+import { usePhoneCanvas } from './use-phone-canvas.tsx';
 
 const t = createTranslator(studio);
 
@@ -71,7 +73,11 @@ const markSkipped = (event: Event) => {
 };
 
 const FREE_OUTLINE =
-  '[&_[data-free-picked]]:outline-2 [&_[data-free-picked]]:-outline-offset-2 [&_[data-free-picked]]:outline-[#0e6e78] [&_[data-free-picked]]:outline-solid [&_[data-free-picked=editing]]:invisible';
+  '[&_[data-free-picked]]:outline-2 [&_[data-free-picked]]:-outline-offset-2 [&_[data-free-picked]]:outline-[#0e6e78] [&_[data-free-picked]]:outline-solid';
+
+const HIDE_EDITING = '[&_[data-free-picked=editing]]:invisible [&_[data-picked=editing]]:invisible';
+
+const COMPACT_FRAME = 'select-none [-webkit-touch-callout:none]';
 
 const DESKTOP_ROOT =
   'bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_.mb-dock]:bottom-[calc(-130px/var(--frame-zoom,1))]!';
@@ -93,7 +99,7 @@ const rootClass = (compact: boolean) => (compact ? COMPACT_ROOT : DESKTOP_ROOT);
 const frameClass = (compact: boolean, device: Device) => (compact ? '' : FRAME_CLASSES[device]);
 
 const PART_OUTLINE =
-  '[&_[data-field]:hover]:outline-[1.5px] [&_[data-field]:hover]:outline-offset-4 [&_[data-field]:hover]:outline-[rgba(14,110,120,0.8)] [&_[data-field]:hover]:outline-dashed [&_[data-picked=true]]:outline-2 [&_[data-picked=true]]:outline-offset-[6px] [&_[data-picked=true]]:outline-[#0e6e78] [&_[data-picked=true]]:outline-dashed [&_[data-picked=editing]]:invisible';
+  '[&_[data-field]:hover]:outline-[1.5px] [&_[data-field]:hover]:outline-offset-4 [&_[data-field]:hover]:outline-[rgba(14,110,120,0.8)] [&_[data-field]:hover]:outline-dashed [&_[data-picked=true]]:outline-2 [&_[data-picked=true]]:outline-offset-[6px] [&_[data-picked=true]]:outline-[#0e6e78] [&_[data-picked=true]]:outline-dashed';
 
 interface CanvasProps {
   locale: Locale;
@@ -150,16 +156,21 @@ export function Canvas({
   const rule = part ? partRule(site, part) : undefined;
   const hintId = useId();
   const freeHintId = useId();
+  const { move, slot } = usePhoneEditing(compact);
+  const kind = move?.kind ?? null;
+  const gesture = gestureOf(move, change, endEdit, cancelEdit);
   const freeCanvas = useFreeCanvas({
     locale,
     frame,
     width: frameWidth,
     hintId: freeHintId,
     free,
-    change,
-    endEdit,
-    cancelEdit,
+    change: gesture.change,
+    endEdit: gesture.end,
+    cancelEdit: gesture.cancel,
     announce,
+    compact,
+    moving: kind === 'free',
   });
   const barred = part !== null && partKind(part) !== 'items';
   const motionPart = part ? animationPartOf(part) : undefined;
@@ -196,8 +207,9 @@ export function Canvas({
     locale,
     nameOf,
     announce,
-    change,
-    endEdit,
+    change: gesture.change,
+    endEdit: gesture.end,
+    autoScroll: compact,
   });
 
   const clearOthers = (ref: ItemRef) => {
@@ -214,11 +226,13 @@ export function Canvas({
     typing: look !== null,
     locale,
     announce,
-    change,
-    endEdit,
-    cancelEdit,
+    change: gesture.change,
+    endEdit: gesture.end,
+    cancelEdit: gesture.cancel,
     onSelect,
     onAdopt: clearOthers,
+    compact,
+    moving: kind === 'item',
   });
 
   useEffect(() => {
@@ -341,10 +355,40 @@ export function Canvas({
     }
   };
 
+  const down = both(freeCanvas.handlers.onPointerDown, items.handlers.onPointerDown);
+
+  const { press, intercept, onPointerDown, handle, sheet } = usePhoneCanvas({
+    frameWidth,
+    box,
+    down,
+    locale,
+    frame,
+    site,
+    selectedId,
+    onSelect,
+    onTab,
+    move,
+    slot,
+    part,
+    barred,
+    text,
+    animates,
+    motionPart,
+    free,
+    freeCanvas,
+    items,
+    moving,
+    choose,
+    startEdit,
+    remove,
+    nameOf,
+  });
+
   const pick = (event: MouseEvent) => {
     pointer.current = false;
     const target = event.target as Element;
     if (target.closest('[data-edit-ui]') || target.closest(CONTROL)) return;
+    if (intercept(event)) return;
     const dragged = target.closest<HTMLElement>(DRAGGED);
     if (dragged) {
       delete dragged.dataset.dragged;
@@ -473,10 +517,20 @@ export function Canvas({
         items.blur();
       }}
       {...freeCanvas.handlers}
-      onPointerDown={both(freeCanvas.handlers.onPointerDown, items.handlers.onPointerDown)}
-      onPointerMove={both(freeCanvas.handlers.onPointerMove, items.handlers.onPointerMove)}
-      onPointerUp={both(freeCanvas.handlers.onPointerUp, items.handlers.onPointerUp)}
-      onPointerCancel={both(freeCanvas.handlers.onPointerCancel, items.handlers.onPointerCancel)}
+      onContextMenu={press.handlers.onContextMenu}
+      onPointerDown={onPointerDown}
+      onPointerMove={both(
+        both(freeCanvas.handlers.onPointerMove, items.handlers.onPointerMove),
+        press.handlers.onPointerMove,
+      )}
+      onPointerUp={both(
+        both(freeCanvas.handlers.onPointerUp, items.handlers.onPointerUp),
+        press.handlers.onPointerUp,
+      )}
+      onPointerCancel={both(
+        both(freeCanvas.handlers.onPointerCancel, items.handlers.onPointerCancel),
+        press.handlers.onPointerCancel,
+      )}
       onLostPointerCapture={both(
         freeCanvas.handlers.onLostPointerCapture,
         items.handlers.onLostPointerCapture,
@@ -485,7 +539,7 @@ export function Canvas({
       onPointerOver={items.handlers.onPointerOver}
       onPointerLeave={items.handlers.onPointerLeave}
       onFocusCapture={onFocus}
-      className={`relative flex min-h-0 overflow-auto ${rootClass(compact)} [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE}`}
+      className={`relative flex min-h-0 overflow-auto ${rootClass(compact)} [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE} ${compact ? '' : HIDE_EDITING}`}
     >
       <span id={hintId} className="sr-only">
         {t(locale, 'partHint')}
@@ -496,7 +550,7 @@ export function Canvas({
       <div
         ref={frame}
         data-testid="frame"
-        className={`relative mx-auto flex-none self-start overflow-clip bg-surface ${OFFSCREEN_SKIP} ${frameClass(compact, device)}`}
+        className={`relative mx-auto flex-none self-start overflow-clip bg-surface ${OFFSCREEN_SKIP} ${frameClass(compact, device)} ${compact ? COMPACT_FRAME : ''}`}
         style={{ width: frameWidth, zoom, ...ZOOM_VAR(zoom) }}
       >
         {page}
@@ -530,11 +584,14 @@ export function Canvas({
               change((current) => writePart(current, part, value), partKey(part));
             }}
             onClose={finishEdit}
+            compact={compact}
           />
         ) : null}
+        {handle}
         {items.overlay}
         {freeCanvas.overlay}
       </div>
+      {sheet}
     </div>
   );
 }

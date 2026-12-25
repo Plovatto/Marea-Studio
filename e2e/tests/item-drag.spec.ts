@@ -7,6 +7,7 @@ import {
   sidewaysScroll,
   TARGETS,
 } from '../support/items.ts';
+import { phoneEditingTests } from '../support/phone-editing.ts';
 import { phoneShellTests } from '../support/phone-shell.ts';
 import { ui } from '../support/studio.ts';
 
@@ -201,13 +202,13 @@ test('every movable item follows the mouse, the arrow keys and the layer buttons
   }
 });
 
+const reopenPhone = async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(editorUrl);
+  await expect(page.getByTestId('frame')).toBeVisible();
+};
+
 test.describe('on a phone', () => {
-  phoneShellTests(
-    () => page,
-    async () => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(editorUrl);
-      await expect(page.getByTestId('frame')).toBeVisible();
-    },
-  );
+  phoneEditingTests(() => page, reopenPhone);
+  phoneShellTests(() => page, reopenPhone);
 });

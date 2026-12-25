@@ -31,6 +31,7 @@ import {
   type Change,
   type MoveTarget,
 } from './part-place.ts';
+import { useEdgeScroll } from './use-edge-scroll.ts';
 import type { Box } from './use-part-box.ts';
 
 const t = createTranslator(studio);
@@ -40,6 +41,7 @@ interface Pointer {
   x: number;
   y: number;
   base: Offset;
+  last: { x: number; y: number };
   dragged: boolean;
 }
 
@@ -66,6 +68,7 @@ interface MoveOptions {
   announce: (message: string) => void;
   change: Change;
   endEdit: () => void;
+  autoScroll: boolean;
 }
 
 interface MoveControls {
@@ -106,11 +109,13 @@ export function usePartMove({
   announce,
   change,
   endEdit,
+  autoScroll,
 }: MoveOptions) {
   const target = targetOf(section, part);
   const name = part ? nameOf(part) : '';
   const commit = (moved: MoveTarget, offset: Offset) =>
     change((current) => setOffset(current, moved.ref.sectionId, moved.part, offset));
+  const edge = useEdgeScroll(frame, autoScroll);
   const session = useRef<Session | null>(null);
   const dragged = useRef(false);
   const held = useRef<Offset | null>(null);
@@ -167,6 +172,7 @@ export function usePartMove({
     const current = session.current;
     if (!current) return;
     session.current = null;
+    edge.end();
     show(null);
     const changed = !sameOffset(current.current, current.start);
     if (keep && changed && commit(current, current.current)) {
@@ -184,6 +190,7 @@ export function usePartMove({
     const pointer = current?.pointer;
     if (!current || pointer?.id !== event.pointerId) return undefined;
     current.pointer = undefined;
+    edge.end();
     return { current, moved: pointer.dragged };
   };
 
@@ -191,6 +198,12 @@ export function usePartMove({
     if (!release(event)) return;
     dragged.current = true;
     finish(false);
+  };
+
+  const drive = (current: Session, pointer: Pointer) => {
+    const dx = pointer.last.x - pointer.x;
+    const dy = pointer.last.y - pointer.y + edge.offset();
+    place(current, dragOffset(pointer.base, dx, dy, current.zoom, current.scale));
   };
 
   const controls: MoveControls = {
@@ -206,8 +219,10 @@ export function usePartMove({
         x: event.clientX,
         y: event.clientY,
         base: current.current,
+        last: { x: event.clientX, y: event.clientY },
         dragged: false,
       };
+      edge.begin();
     },
     onPointerMove: (event) => {
       const current = session.current;
@@ -217,7 +232,11 @@ export function usePartMove({
       const dy = event.clientY - pointer.y;
       if (!pointer.dragged && !isDrag(dx, dy)) return;
       pointer.dragged = true;
-      place(current, dragOffset(pointer.base, dx, dy, current.zoom, current.scale));
+      pointer.last = { x: event.clientX, y: event.clientY };
+      drive(current, pointer);
+      edge.follow(event.clientY, () => {
+        drive(current, pointer);
+      });
     },
     onPointerUp: (event) => {
       const released = release(event);
@@ -310,5 +329,13 @@ export function usePartMove({
     onBlur: letGo,
   };
 
-  return { box: view?.box ?? null, move, nudge };
+  const nudgeBy = (dx: number, dy: number) => {
+    if (!target) return;
+    const next = { ...target.start, x: target.start.x + dx, y: target.start.y + dy };
+    placePart({ host: frame.current, width, change }, target, next, placeKey(target));
+  };
+
+  return { box: view?.box ?? null, move, nudge, nudgeBy };
 }
+
+export type PartMoveState = ReturnType<typeof usePartMove>;

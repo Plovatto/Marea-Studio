@@ -22,6 +22,7 @@ import {
 } from './free-ops.ts';
 import { freeLayout, freeSelector, readFree, spotAt } from './free-place.ts';
 import { FreeTools, type FreeTyping } from './free-tools.tsx';
+import { MoveHandle } from './move-handle.tsx';
 import type { CloseResult } from './part-overlay.tsx';
 import type { Change } from './part-place.ts';
 import { clamp } from './part-move.ts';
@@ -72,6 +73,8 @@ interface FreeCanvasOptions {
   endEdit: () => void;
   cancelEdit: () => void;
   announce: (message: string) => void;
+  compact: boolean;
+  moving: boolean;
 }
 
 function typingOf(frame: HTMLElement, ref: FreeRef, kind: FreeKind, width: number) {
@@ -92,11 +95,22 @@ export function useFreeCanvas({
   endEdit,
   cancelEdit,
   announce,
+  compact,
+  moving,
 }: FreeCanvasOptions) {
   const { picked, element } = free;
   const [typing, setTyping] = useState<FreeTyping | null>(null);
   const [drop, setDrop] = useState<{ id: string; box: Box } | null>(null);
-  const edit = useFreeEdit({ frame, width, picked, locale, announce, change, endEdit });
+  const edit = useFreeEdit({
+    frame,
+    width,
+    picked,
+    locale,
+    announce,
+    change,
+    endEdit,
+    autoScroll: compact,
+  });
   const layout = [width, freeLayout(element)].join('|');
   const resting = usePartBox(frame, picked ? freeSelector(picked) : null, width, layout);
   const box = edit.box ?? resting;
@@ -309,6 +323,10 @@ export function useFreeCanvas({
     },
   };
 
+  const chooseImage = () => {
+    document.querySelector<HTMLInputElement>('[data-free-upload] input[type="file"]')?.click();
+  };
+
   const overlay = (
     <>
       {drop ? (
@@ -334,11 +352,7 @@ export function useFreeCanvas({
           box={box}
           typing={typing}
           resize={edit.resize}
-          onImage={() => {
-            document
-              .querySelector<HTMLInputElement>('[data-free-upload] input[type="file"]')
-              ?.click();
-          }}
+          onImage={chooseImage}
           onEdit={() => {
             startTyping();
           }}
@@ -354,14 +368,47 @@ export function useFreeCanvas({
             change((site) => updateFree(site, active.ref, { text }), freeKey(active.ref, 'text'));
           }}
           onClose={finishTyping}
+          compact={compact}
+        />
+      ) : null}
+      {compact && moving && active && box ? (
+        <MoveHandle
+          box={box}
+          frameWidth={width}
+          events={{
+            onPointerDown: (event) => {
+              if (event.button === 0) edit.grab(event, active.ref, event.currentTarget);
+            },
+          }}
         />
       ) : null}
     </>
   );
 
+  const tools = active
+    ? {
+        element: active.element,
+        chooseImage,
+        edit: startTyping,
+        duplicate: () => {
+          free.duplicate(active.ref);
+        },
+        remove: () => {
+          free.remove(active.ref);
+        },
+        layer: (move: LayerMove) => {
+          free.layer(active.ref, move);
+        },
+        nudgeBy: (dx: number, dy: number) => {
+          edit.nudgeBy(active.ref, dx, dy);
+        },
+      }
+    : null;
+
   return {
     view,
     freePicked,
+    tools,
     overlay,
     handlers,
     click,
@@ -372,3 +419,5 @@ export function useFreeCanvas({
     blur: edit.nudge.onBlur,
   };
 }
+
+export type FreeCanvasView = ReturnType<typeof useFreeCanvas>;
