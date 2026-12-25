@@ -127,7 +127,7 @@ const focusedInside = (form: Locator) =>
     const type = active.getAttribute('type');
     return {
       kind: type ? `${active.tagName.toLowerCase()}:${type}` : active.tagName.toLowerCase(),
-      top: box.top,
+      top: box.top + window.scrollY,
     };
   });
 
