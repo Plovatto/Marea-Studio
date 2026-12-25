@@ -29,6 +29,12 @@ async function expectInside(page: Page, control: Locator, minimumHeight = 0) {
   expect((size?.y ?? 0) + (size?.height ?? 0)).toBeLessThanOrEqual((viewport?.height ?? 0) + 0.5);
 }
 
+type Lang = 'en' | 'de';
+interface Size {
+  width: number;
+  height: number;
+}
+
 async function fakeAssistantServer(page: Page) {
   const posts: { kind: string; message?: string }[] = [];
   let accepted = false;
@@ -49,6 +55,48 @@ async function fakeAssistantServer(page: Page) {
     });
   });
   return posts;
+}
+
+async function openAssistant(page: Page, siteId: string, lang: Lang, size: Size) {
+  await page.setViewportSize(size);
+  await page.goto(`${STUDIO}/admin/${siteId}`);
+  await page.getByRole('button', { name: assistantText(lang, 'title'), exact: true }).click();
+  const input = page.getByLabel(assistantText(lang, 'inputLabel'));
+  await expect(input).toBeFocused();
+  return input;
+}
+
+async function checkShortScreen(page: Page, siteId: string, lang: Lang, size: Size) {
+  const input = await openAssistant(page, siteId, lang, size);
+  const send = page.getByRole('button', { name: assistantText(lang, 'send') });
+  await expectInside(page, send, TARGET);
+  await expectInside(page, input);
+
+  await input.fill(assistantText(lang, 'chipLate'));
+  await send.click();
+  const answer = assistantText(lang, 'answerPlansPastDue', { count: '3' });
+  const panel = page.getByRole('complementary', { name: assistantText(lang, 'title') });
+  await expect(panel.getByRole('listitem').filter({ hasText: answer })).toBeInViewport();
+  await expectInside(page, send, TARGET);
+  await expect.poll(() => sideways(page)).toBe(0);
+}
+
+async function checkDrawerNavigation(page: Page, siteId: string, lang: Lang) {
+  const input = await openAssistant(page, siteId, lang, { width: 390, height: HEIGHT });
+  await input.fill(assistantText(lang, 'chipLate'));
+  await page.getByRole('button', { name: assistantText(lang, 'send') }).click();
+
+  await page
+    .getByRole('link', {
+      name: assistantText(lang, 'openScreen', { screen: adminText(lang, 'panelNavSubscribers') }),
+    })
+    .click();
+
+  await expect(page).toHaveURL(new RegExp(`/admin/${siteId}/assinantes`));
+  await expect(
+    page.getByRole('complementary', { name: assistantText(lang, 'title') }),
+  ).toBeHidden();
+  await expect(page.locator('main')).toBeFocused();
 }
 
 for (const lang of ['en', 'de'] as const) {
@@ -132,60 +180,9 @@ for (const lang of ['en', 'de'] as const) {
 
       expect(posts.filter(({ kind }) => kind === 'accept')).toHaveLength(1);
       expect(posts.filter(({ kind }) => kind === 'ask')).toHaveLength(WIDTHS.length);
-    });
 
-    for (const viewport of SHORT) {
-      test(`keeps the composer reachable at ${String(viewport.width)}x${String(viewport.height)}`, async ({
-        page,
-      }) => {
-        const siteId = await openSeededPanel(page, lang);
-        await fakeAssistantServer(page);
-        await page.setViewportSize(viewport);
-        await page.goto(`${STUDIO}/admin/${siteId}`);
-        await page.getByRole('button', { name: assistantText(lang, 'title'), exact: true }).click();
-        await page.getByRole('button', { name: assistantText(lang, 'noticeAccept') }).click();
-
-        const input = page.getByLabel(assistantText(lang, 'inputLabel'));
-        const send = page.getByRole('button', { name: assistantText(lang, 'send') });
-        await expect(input).toBeFocused();
-        await expectInside(page, send, TARGET);
-        await expectInside(page, input);
-
-        await input.fill(assistantText(lang, 'chipLate'));
-        await send.click();
-        const answer = assistantText(lang, 'answerPlansPastDue', { count: '3' });
-        const panel = page.getByRole('complementary', { name: assistantText(lang, 'title') });
-        await expect(panel.getByRole('listitem').filter({ hasText: answer })).toBeInViewport();
-        await expectInside(page, send, TARGET);
-        await expect.poll(() => sideways(page)).toBe(0);
-      });
-    }
-
-    test('closes the drawer and moves to the opened screen on a phone', async ({ page }) => {
-      const siteId = await openSeededPanel(page, lang);
-      await fakeAssistantServer(page);
-      await page.setViewportSize({ width: 390, height: HEIGHT });
-      await page.goto(`${STUDIO}/admin/${siteId}`);
-      await page.getByRole('button', { name: assistantText(lang, 'title'), exact: true }).click();
-      await page.getByRole('button', { name: assistantText(lang, 'noticeAccept') }).click();
-      await page
-        .getByLabel(assistantText(lang, 'inputLabel'))
-        .fill(assistantText(lang, 'chipLate'));
-      await page.getByRole('button', { name: assistantText(lang, 'send') }).click();
-
-      await page
-        .getByRole('link', {
-          name: assistantText(lang, 'openScreen', {
-            screen: adminText(lang, 'panelNavSubscribers'),
-          }),
-        })
-        .click();
-
-      await expect(page).toHaveURL(new RegExp(`/admin/${siteId}/assinantes`));
-      await expect(
-        page.getByRole('complementary', { name: assistantText(lang, 'title') }),
-      ).toBeHidden();
-      await expect(page.locator('main')).toBeFocused();
+      for (const viewport of SHORT) await checkShortScreen(page, siteId, lang, viewport);
+      await checkDrawerNavigation(page, siteId, lang);
     });
   });
 }
