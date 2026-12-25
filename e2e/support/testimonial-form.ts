@@ -167,7 +167,7 @@ async function checkTheForm(page: Page, lang: Locale, address: string) {
     'input:text',
     'textarea',
     'input:radio',
-    'button',
+    'button:submit',
   ]);
   for (let index = 1; index < order.length; index += 1) {
     const before = order[index - 1];
