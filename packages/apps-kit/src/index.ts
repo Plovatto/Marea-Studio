@@ -86,6 +86,7 @@ export {
   publishedContactFields,
   publishedContactLabels,
 } from './contact.ts';
+export { publishedBookingConfig } from './published-booking.ts';
 export { mailingAction, mailingCsv, publishedConsent, publishedMainLanguage } from './mailing.ts';
 export {
   addApprovedTestimonials,
