@@ -21,7 +21,13 @@ import {
   type Settled,
   type Veil,
 } from './style-grounds.ts';
-import { CARD_BUTTONS, holdsButtons, matchedElements, SCRIPTED_CARDS } from './style-match.ts';
+import {
+  CARD_BUTTONS,
+  coversSection,
+  holdsButtons,
+  matchedElements,
+  SCRIPTED_CARDS,
+} from './style-match.ts';
 import { hexOf, middleOf, mixRgb, rgbOf, spread, toneOf, type Rgb } from './style-tone.ts';
 import { paletteVariables } from './theme.ts';
 import type { Section } from './types.ts';
@@ -57,7 +63,6 @@ const OVERLAY = [
 ];
 
 const PILL = 9999;
-const COVERED: ReadonlySet<string> = new Set(['imagem', 'mare']);
 const FULL = 100;
 const BACKDROP = ['backdrop-filter', '-webkit-backdrop-filter'];
 const SUPPORTS_BACKDROP = '(backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))';
@@ -328,7 +333,7 @@ function beneath(target: StyleTarget, state: State, context: Context): Beneath {
 
 function claimGlass(target: StyleTarget, style: ElementStyle, context: Context) {
   const { section, budget } = context;
-  const covered = target === 'section' && COVERED.has(section.background.type);
+  const covered = target === 'section' && coversSection(section);
   const wanted = covered ? undefined : style.glass;
   const weight = matchedElements(section, target);
   if (!wanted || budget.glass < weight) return { glass: undefined, covered };

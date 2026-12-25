@@ -206,6 +206,7 @@ export const bookingConfig = z
     step: z.literal(BOOKING_STEPS),
     timeZone: z.enum(BOOKING_TIME_ZONES),
     confirm: z.enum(BOOKING_CONFIRM),
+    ownerSaved: z.boolean().default(false),
   })
   .refine((config) => config.closes > config.opens, {
     path: ['closes'],

@@ -7,9 +7,10 @@ interface Shortcuts {
   deselect: () => void;
 }
 
+const TYPING = 'input:not([type="range"], [type="color"]), textarea';
+
 const isTyping = ({ target, altKey }: KeyboardEvent) =>
-  target instanceof Element &&
-  target.closest(altKey ? 'input, textarea, select' : 'input, textarea') !== null;
+  target instanceof Element && target.closest(altKey ? 'input, textarea, select' : TYPING) !== null;
 
 export function arrowDelta({ altKey, key }: { altKey: boolean; key: string }) {
   if (!altKey || (key !== 'ArrowUp' && key !== 'ArrowDown')) return undefined;
