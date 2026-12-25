@@ -77,6 +77,25 @@ describe('visitor check on published pages', () => {
     );
   });
 
+  it.each([
+    ['on', true],
+    ['off', false],
+  ])('lets a page with only the statistics app %s reach the studio', async (_label, enabled) => {
+    const slug = enabled ? 'comnumeros' : 'semnumeros';
+    await publish(
+      slug,
+      JSON.stringify({ ...example, apps: { statistics: { enabled, config: {} } } }),
+    );
+
+    const response = await visit(slug);
+    const html = await response.text();
+
+    expect(html.includes(`content="${STUDIO}/verificar/id-${slug}"`)).toBe(enabled);
+    expect(directive(response, 'connect-src')).toBe(
+      enabled ? `connect-src 'self' ${STUDIO}` : "connect-src 'self'",
+    );
+  });
+
   it('ignores internal headers sent by the visitor', async () => {
     await publish('semplanos2', JSON.stringify(example));
     const response = await visit('semplanos2', 'GET', {

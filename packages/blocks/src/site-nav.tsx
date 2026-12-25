@@ -1,5 +1,5 @@
 import type { Locale } from '@marea/i18n';
-import type { Site } from '@marea/schema';
+import { NAV_BUTTON, type Site } from '@marea/schema';
 import { onColor } from './colors.ts';
 import { useContext, useId } from 'react';
 import { ActionLink, navTarget } from './action-link.tsx';
@@ -120,6 +120,7 @@ export function SiteNav({ site, lang }: Readonly<{ site: Site; lang: Locale }>) 
                   target={buttonTarget.id}
                   look={nav.style === 'colorido' ? 'contraste' : theme.button}
                   theme={{ ...theme, buttonSize: 'p' }}
+                  stat={NAV_BUTTON}
                 />
               </span>
             ) : null}

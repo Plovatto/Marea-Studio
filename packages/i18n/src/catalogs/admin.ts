@@ -78,6 +78,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'Confirmo o reembolso.',
       moduleTestimonials: 'Depoimentos',
       panelNavTestimonials: 'Depoimentos',
+      moduleStatistics: 'Estatísticas',
+      panelNavStatistics: 'Estatísticas',
       homeTestimonialsPending: 'Aguardando aprovação',
       homeTestimonialsApproved: 'Aprovados',
       testimonialsNote:
@@ -206,6 +208,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'I confirm the refund.',
       moduleTestimonials: 'Testimonials',
       panelNavTestimonials: 'Testimonials',
+      moduleStatistics: 'Statistics',
+      panelNavStatistics: 'Statistics',
       homeTestimonialsPending: 'Waiting for approval',
       homeTestimonialsApproved: 'Approved',
       testimonialsNote:
@@ -334,6 +338,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'Confirmo el reembolso.',
       moduleTestimonials: 'Testimonios',
       panelNavTestimonials: 'Testimonios',
+      moduleStatistics: 'Estadísticas',
+      panelNavStatistics: 'Estadísticas',
       homeTestimonialsPending: 'Esperando aprobación',
       homeTestimonialsApproved: 'Aprobados',
       testimonialsNote:
@@ -462,6 +468,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'Je confirme le remboursement.',
       moduleTestimonials: 'Témoignages',
       panelNavTestimonials: 'Témoignages',
+      moduleStatistics: 'Statistiques',
+      panelNavStatistics: 'Statistiques',
       homeTestimonialsPending: 'En attente de validation',
       homeTestimonialsApproved: 'Validés',
       testimonialsNote:
@@ -592,6 +600,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'Ich bestätige die Erstattung.',
       moduleTestimonials: 'Testimonials',
       panelNavTestimonials: 'Testimonials',
+      moduleStatistics: 'Statistik',
+      panelNavStatistics: 'Statistik',
       homeTestimonialsPending: 'Wartet auf Freigabe',
       homeTestimonialsApproved: 'Freigegeben',
       testimonialsNote:
@@ -720,6 +730,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'Confermo il rimborso.',
       moduleTestimonials: 'Testimonianze',
       panelNavTestimonials: 'Testimonianze',
+      moduleStatistics: 'Statistiche',
+      panelNavStatistics: 'Statistiche',
       homeTestimonialsPending: 'In attesa di approvazione',
       homeTestimonialsApproved: 'Approvate',
       testimonialsNote:
@@ -848,6 +860,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'Ik bevestig de terugbetaling.',
       moduleTestimonials: 'Getuigenissen',
       panelNavTestimonials: 'Getuigenissen',
+      moduleStatistics: 'Statistieken',
+      panelNavStatistics: 'Statistieken',
       homeTestimonialsPending: 'Wacht op goedkeuring',
       homeTestimonialsApproved: 'Goedgekeurd',
       testimonialsNote:
@@ -977,6 +991,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'Potwierdzam zwrot.',
       moduleTestimonials: 'Opinie',
       panelNavTestimonials: 'Opinie',
+      moduleStatistics: 'Statystyki',
+      panelNavStatistics: 'Statystyki',
       homeTestimonialsPending: 'Czeka na zatwierdzenie',
       homeTestimonialsApproved: 'Zatwierdzone',
       testimonialsNote:
@@ -1105,6 +1121,8 @@ export const admin = defineCatalog({
       actConfirmRefund: 'İadeyi onaylıyorum.',
       moduleTestimonials: 'Yorumlar',
       panelNavTestimonials: 'Yorumlar',
+      moduleStatistics: 'İstatistikler',
+      panelNavStatistics: 'İstatistikler',
       homeTestimonialsPending: 'Onay bekliyor',
       homeTestimonialsApproved: 'Onaylı',
       testimonialsNote:
@@ -1233,6 +1251,8 @@ export const admin = defineCatalog({
       actConfirmRefund: '返金を確認しました。',
       moduleTestimonials: 'お客様の声',
       panelNavTestimonials: 'お客様の声',
+      moduleStatistics: '統計',
+      panelNavStatistics: '統計',
       homeTestimonialsPending: '承認待ち',
       homeTestimonialsApproved: '承認済み',
       testimonialsNote:
@@ -1360,6 +1380,8 @@ export const admin = defineCatalog({
       actConfirmRefund: '환불을 확인합니다.',
       moduleTestimonials: '후기',
       panelNavTestimonials: '후기',
+      moduleStatistics: '통계',
+      panelNavStatistics: '통계',
       homeTestimonialsPending: '승인 대기',
       homeTestimonialsApproved: '승인됨',
       testimonialsNote:
@@ -1487,6 +1509,8 @@ export const admin = defineCatalog({
       actConfirmRefund: '我确认退款。',
       moduleTestimonials: '评价',
       panelNavTestimonials: '评价',
+      moduleStatistics: '统计',
+      panelNavStatistics: '统计',
       homeTestimonialsPending: '等待审核',
       homeTestimonialsApproved: '已通过',
       testimonialsNote:

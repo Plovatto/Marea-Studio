@@ -38,6 +38,7 @@ import {
 import type { ErrorCode } from '@marea/i18n';
 import { masterKey } from '../auth/master-key.server.ts';
 import { openPanel, scopeOf } from './panel.server.ts';
+import { homeStatistics } from './statistics-panel.server.ts';
 
 const APP_ID = 'plans';
 const FROM_RANGE_DAYS = 400;
@@ -58,6 +59,9 @@ export async function panelCards(panel: Readonly<{ siteId: string; modules: Pane
       : undefined,
     testimonials: panel.modules.includes('testimonials')
       ? await countTestimonials(scopeOf(), panel.siteId)
+      : undefined,
+    statistics: panel.modules.includes('statistics')
+      ? await homeStatistics(panel.siteId)
       : undefined,
   } satisfies Record<PanelModuleId, unknown>;
 }

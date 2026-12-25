@@ -34,6 +34,14 @@ export {
   storeFormMessage,
 } from './repos/form-messages.ts';
 export {
+  closedLimit,
+  countSiteEvent,
+  hasSiteStats,
+  purgeSiteStats,
+  readSiteStats,
+  readSiteTotals,
+} from './repos/site-stats.ts';
+export {
   countTestimonials,
   deleteTestimonial,
   hasTestimonials,
@@ -137,3 +145,4 @@ export {
 export { siteIdSchema } from './ids.ts';
 export { authDatabase, consumeDailyLimit, consumeLimit, dailyCap } from './auth.ts';
 export { findUserLocale, saveChosenLocale, saveDetectedLocale } from './repos/users.ts';
+export { utcDay } from './day.ts';

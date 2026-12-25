@@ -16,6 +16,7 @@ export { panelAssistant } from './panel-assistant.ts';
 export { phone } from './phone.ts';
 export { purpose } from './purpose.ts';
 export { sites } from './sites.ts';
+export { statistics } from './statistics.ts';
 export { studio } from './studio.ts';
 export { subscribe } from './subscribe.ts';
 export { templates } from './templates.ts';
