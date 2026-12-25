@@ -96,6 +96,21 @@ function TestimonialsCard({ counts }: Readonly<{ counts: { pending: number; appr
   );
 }
 
+function BookingHomeCard({ counts }: Readonly<{ counts: { pending: number; upcoming: number } }>) {
+  const locale = useLocale();
+  return (
+    <section aria-labelledby="card-booking" className="grid gap-3">
+      <h2 id="card-booking" className="text-lg font-bold">
+        {t(locale, MODULE_NAMES.booking)}
+      </h2>
+      <StatGrid>
+        <Stat term={t(locale, 'homeBookingPending')} value={counts.pending} />
+        <Stat term={t(locale, 'homeBookingUpcoming')} value={counts.upcoming} />
+      </StatGrid>
+    </section>
+  );
+}
+
 function StatisticsCard({ totals }: Readonly<{ totals: { visits: number; clicks: number } }>) {
   const locale = useLocale();
   const numbers = new Intl.NumberFormat(locale);
@@ -126,6 +141,7 @@ function attentionItems(cards: Cards) {
       label: 'homeTestimonialsPending',
       count: cards.testimonials?.pending ?? 0,
     },
+    { path: '/agenda', label: 'homeBookingPending', count: cards.booking?.pending ?? 0 },
   ] as const;
 }
 
@@ -169,13 +185,14 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
           <p>{t(locale, 'homeEmptyBody')}</p>
         </Card>
       ) : null}
-      {cards.plans || cards.contact || cards.testimonials ? (
+      {cards.plans || cards.contact || cards.testimonials || cards.booking ? (
         <AttentionCard siteId={siteId} cards={cards} />
       ) : null}
       {cards.plans ? <PlansCard home={cards.plans} /> : null}
       {cards.contact ? <ContactCard home={cards.contact} /> : null}
       {cards.mailing === undefined ? null : <MailingCard total={cards.mailing} />}
       {cards.testimonials ? <TestimonialsCard counts={cards.testimonials} /> : null}
+      {cards.booking ? <BookingHomeCard counts={cards.booking} /> : null}
       {cards.statistics ? <StatisticsCard totals={cards.statistics} /> : null}
     </PanelShell>
   );

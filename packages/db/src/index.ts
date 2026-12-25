@@ -60,6 +60,14 @@ export {
   listMailingContacts,
   storeMailingContact,
 } from './repos/mailing-contacts.ts';
+export {
+  countBookings,
+  hasBookings,
+  listBookingsOfDay,
+  listPendingBookings,
+  readPanelBooking,
+  type PanelBooking,
+} from './repos/booking-panel.ts';
 export { bookingStore, expireBookings, purgeBookings } from './repos/bookings.ts';
 export {
   claimNotice,

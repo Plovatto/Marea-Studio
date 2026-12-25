@@ -25,6 +25,7 @@ export const MODULE_NAMES = {
   contact: 'moduleContact',
   mailing: 'moduleMailing',
   testimonials: 'moduleTestimonials',
+  booking: 'moduleBooking',
   statistics: 'moduleStatistics',
 } as const satisfies Record<PanelModuleId, string>;
 
@@ -90,7 +91,10 @@ interface ActionFormProps {
     | 'mailingRemove'
     | 'testimonialApprove'
     | 'testimonialRefuse'
-    | 'testimonialDelete';
+    | 'testimonialDelete'
+    | 'bookingApprove'
+    | 'bookingDecline'
+    | 'bookingCancel';
   children?: ReactNode;
 }
 
@@ -125,7 +129,12 @@ export function Confirm({
   text,
   field = 'confirm',
 }: Readonly<{
-  text: 'actConfirmCancel' | 'actConfirmRefund' | 'actConfirmDelete' | 'actConfirmRefuseLive';
+  text:
+    | 'actConfirmCancel'
+    | 'actConfirmRefund'
+    | 'actConfirmDelete'
+    | 'actConfirmRefuseLive'
+    | 'bookingConfirmCancel';
   field?: 'confirm' | 'live';
 }>) {
   const locale = useLocale();

@@ -8,6 +8,7 @@
   },
   "devDependencies": {
     "@marea/i18n": "workspace:*",
+    "@marea/schema": "workspace:*",
     "@playwright/test": "1.66.0",
     "@types/node": "26.6.12"
   }

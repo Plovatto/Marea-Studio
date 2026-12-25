@@ -217,6 +217,7 @@ export {
   cleanTypedPhone,
   phoneDigits,
   WHATSAPP_POSITIONS,
+  whatsappChatLink,
   whatsappConfig as whatsappConfigSchema,
   whatsappLink,
   type WhatsappConfig,

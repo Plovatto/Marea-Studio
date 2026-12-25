@@ -13,6 +13,7 @@ const PANEL_MODULES = {
   contact: { app: 'contact_form', roles: ['owner', 'equipe'] },
   mailing: { app: 'mailing_list', roles: ['owner', 'equipe'] },
   testimonials: { app: 'testimonial_requests', roles: ['owner', 'equipe'] },
+  booking: { app: 'booking', roles: ['owner', 'equipe'] },
   statistics: { app: 'statistics', roles: MEMBER_ROLES },
 } as const satisfies Record<string, PanelModule>;
 

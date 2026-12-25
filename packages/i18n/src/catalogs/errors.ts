@@ -87,6 +87,11 @@ export const errors = defineCatalog({
       'booking.taken': 'Esse horário acabou de ser ocupado. Escolha outro horário.',
       'booking.not_offered': 'Esse horário não está mais disponível. Escolha outro horário.',
       'booking.full': 'Não há mais agendamentos disponíveis hoje neste site. Tente amanhã.',
+      'booking.changed':
+        'Este agendamento mudou desde que você abriu a lista. A lista foi atualizada: confira e tente de novo.',
+      'booking.expired':
+        'Este pedido expirou, pois ficou mais de 48 horas sem resposta. Ele não segura mais o horário.',
+      'booking.start_passed': 'O horário deste pedido já passou. Não dá mais para aprovar.',
       'statistics.unavailable': 'Este site não está contando visitas agora.',
       'testimonial.unavailable': 'Este site não está recebendo depoimentos agora.',
       'testimonial.stale': 'O formulário mudou. Recarregue a página e tente de novo.',
@@ -210,6 +215,12 @@ export const errors = defineCatalog({
       'booking.taken': 'That time was just taken. Pick another time.',
       'booking.not_offered': 'That time is no longer available. Pick another time.',
       'booking.full': 'No more bookings can be made on this site today. Try again tomorrow.',
+      'booking.changed':
+        'This booking changed since you opened the list. The list was refreshed: check it and try again.',
+      'booking.expired':
+        'This request expired after more than 48 hours without an answer. It no longer holds the time.',
+      'booking.start_passed':
+        'The start time of this request has already passed. It can no longer be approved.',
       'statistics.unavailable': 'This site is not counting visits right now.',
       'testimonial.unavailable': 'This site is not accepting testimonials right now.',
       'testimonial.stale': 'The form has changed. Reload the page and try again.',
@@ -330,6 +341,12 @@ export const errors = defineCatalog({
       'booking.taken': 'Ese horario acaba de ocuparse. Elige otro horario.',
       'booking.not_offered': 'Ese horario ya no está disponible. Elige otro horario.',
       'booking.full': 'Hoy no se pueden hacer más reservas en este sitio. Inténtalo mañana.',
+      'booking.changed':
+        'Esta reserva cambió desde que abriste la lista. Se actualizó la lista: revísala e inténtalo de nuevo.',
+      'booking.expired':
+        'Esta solicitud caducó tras más de 48 horas sin respuesta. Ya no reserva el horario.',
+      'booking.start_passed':
+        'La hora de inicio de esta solicitud ya pasó. Ya no se puede aprobar.',
       'statistics.unavailable': 'Este sitio no está contando visitas ahora.',
       'testimonial.unavailable': 'Este sitio no recibe testimonios ahora.',
       'testimonial.stale': 'El formulario cambió. Recarga la página e inténtalo de nuevo.',
@@ -463,6 +480,12 @@ export const errors = defineCatalog({
       'booking.not_offered': 'Ce créneau n’est plus disponible. Choisissez un autre créneau.',
       'booking.full':
         'Il n’est plus possible de réserver aujourd’hui sur ce site. Réessayez demain.',
+      'booking.changed':
+        'Cette réservation a changé depuis l’ouverture de la liste. La liste a été actualisée : vérifiez puis réessayez.',
+      'booking.expired':
+        'Cette demande a expiré après plus de 48 heures sans réponse. Elle ne retient plus le créneau.',
+      'booking.start_passed':
+        'L’heure de début de cette demande est déjà passée. Elle ne peut plus être approuvée.',
       'statistics.unavailable': 'Ce site ne compte pas les visites pour le moment.',
       'testimonial.unavailable': 'Ce site n’accepte pas de témoignages pour le moment.',
       'testimonial.stale': 'Le formulaire a changé. Rechargez la page et réessayez.',
@@ -607,6 +630,12 @@ export const errors = defineCatalog({
       'booking.not_offered': 'Dieser Termin ist nicht mehr verfügbar. Wähle einen anderen Termin.',
       'booking.full':
         'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuche es morgen noch einmal.',
+      'booking.changed':
+        'Diese Buchung hat sich geändert, seit du die Liste geöffnet hast. Die Liste wurde aktualisiert: Prüfe sie und versuche es erneut.',
+      'booking.expired':
+        'Diese Anfrage ist nach mehr als 48 Stunden ohne Antwort abgelaufen. Sie hält den Termin nicht mehr frei.',
+      'booking.start_passed':
+        'Der Beginn dieser Anfrage liegt bereits in der Vergangenheit. Sie kann nicht mehr bestätigt werden.',
       'statistics.unavailable': 'Diese Seite zählt gerade keine Besuche.',
       'testimonial.unavailable': 'Diese Seite nimmt gerade keine Testimonials an.',
       'testimonial.stale':
@@ -745,6 +774,12 @@ export const errors = defineCatalog({
       'booking.taken': 'Questo orario è appena stato occupato. Scegli un altro orario.',
       'booking.not_offered': 'Questo orario non è più disponibile. Scegli un altro orario.',
       'booking.full': 'Oggi non è più possibile prenotare su questo sito. Riprova domani.',
+      'booking.changed':
+        'Questa prenotazione è cambiata da quando hai aperto l’elenco. L’elenco è stato aggiornato: controllalo e riprova.',
+      'booking.expired':
+        'Questa richiesta è scaduta dopo più di 48 ore senza risposta. Non blocca più l’orario.',
+      'booking.start_passed':
+        'L’orario di inizio di questa richiesta è già passato. Non si può più approvare.',
       'statistics.unavailable': 'Questo sito non sta contando le visite in questo momento.',
       'testimonial.unavailable': 'Questo sito non accetta testimonianze in questo momento.',
       'testimonial.stale': 'Il modulo è cambiato. Ricarica la pagina e riprova.',
@@ -884,6 +919,12 @@ export const errors = defineCatalog({
       'booking.not_offered': 'Dat tijdstip is niet meer beschikbaar. Kies een ander tijdstip.',
       'booking.full':
         'Vandaag zijn er geen boekingen meer mogelijk op deze site. Probeer het morgen opnieuw.',
+      'booking.changed':
+        'Deze boeking is veranderd sinds je de lijst opende. De lijst is vernieuwd: controleer en probeer het opnieuw.',
+      'booking.expired':
+        'Deze aanvraag is verlopen na meer dan 48 uur zonder antwoord. Ze houdt het tijdstip niet meer vast.',
+      'booking.start_passed':
+        'De starttijd van deze aanvraag is al voorbij. Ze kan niet meer worden goedgekeurd.',
       'statistics.unavailable': 'Deze site telt nu geen bezoeken.',
       'testimonial.unavailable': 'Deze site accepteert nu geen getuigenissen.',
       'testimonial.stale':
@@ -1013,6 +1054,12 @@ export const errors = defineCatalog({
       'booking.taken': 'Ten termin został właśnie zajęty. Wybierz inny termin.',
       'booking.not_offered': 'Ten termin nie jest już dostępny. Wybierz inny termin.',
       'booking.full': 'Dziś na tej stronie nie można już robić rezerwacji. Spróbuj jutro.',
+      'booking.changed':
+        'Ta rezerwacja zmieniła się od otwarcia listy. Lista została odświeżona: sprawdź ją i spróbuj ponownie.',
+      'booking.expired':
+        'Ta prośba wygasła po ponad 48 godzinach bez odpowiedzi. Nie blokuje już terminu.',
+      'booking.start_passed':
+        'Czas rozpoczęcia tej prośby już minął. Nie można jej już zatwierdzić.',
       'statistics.unavailable': 'Ta strona nie liczy teraz odwiedzin.',
       'testimonial.unavailable': 'Ta strona nie przyjmuje teraz opinii.',
       'testimonial.stale': 'Formularz się zmienił. Odśwież stronę i spróbuj ponownie.',
@@ -1139,6 +1186,11 @@ export const errors = defineCatalog({
       'booking.taken': 'Bu saat az önce doldu. Başka bir saat seçin.',
       'booking.not_offered': 'Bu saat artık uygun değil. Başka bir saat seçin.',
       'booking.full': 'Bu sitede bugün daha fazla randevu alınamaz. Yarın tekrar deneyin.',
+      'booking.changed':
+        'Bu randevu, listeyi açtığınızdan beri değişti. Liste yenilendi: kontrol edip tekrar deneyin.',
+      'booking.expired':
+        'Bu talep 48 saatten uzun süre yanıtsız kaldığı için süresi doldu. Artık saati tutmuyor.',
+      'booking.start_passed': 'Bu talebin başlangıç saati geçti. Artık onaylanamaz.',
       'statistics.unavailable': 'Bu site şu anda ziyaretleri saymıyor.',
       'testimonial.unavailable': 'Bu site şu anda yorum kabul etmiyor.',
       'testimonial.stale': 'Form değişti. Sayfayı yenileyip tekrar deneyin.',
@@ -1268,6 +1320,11 @@ export const errors = defineCatalog({
       'booking.not_offered': 'その時間は予約できなくなりました。別の時間を選んでください。',
       'booking.full':
         'このサイトは本日、これ以上予約を受け付けられません。明日もう一度お試しください。',
+      'booking.changed':
+        'リストを開いてからこの予約が変更されました。リストを更新したので、確認してもう一度お試しください。',
+      'booking.expired':
+        'この依頼は48時間以上返答がなく期限切れになりました。もう時間を確保していません。',
+      'booking.start_passed': 'この依頼の開始時刻はすでに過ぎています。承認できません。',
       'statistics.unavailable': 'このサイトは現在、訪問を集計していません。',
       'testimonial.unavailable': 'このサイトは現在、お客様の声を受け付けていません。',
       'testimonial.stale':
@@ -1393,6 +1450,11 @@ export const errors = defineCatalog({
       'booking.taken': '그 시간은 방금 예약되었습니다. 다른 시간을 선택하세요.',
       'booking.not_offered': '그 시간은 더 이상 예약할 수 없습니다. 다른 시간을 선택하세요.',
       'booking.full': '이 사이트는 오늘 더 이상 예약을 받을 수 없습니다. 내일 다시 시도하세요.',
+      'booking.changed':
+        '목록을 연 뒤 이 예약이 바뀌었습니다. 목록을 새로 고쳤으니 확인한 뒤 다시 시도하세요.',
+      'booking.expired':
+        '이 요청은 48시간 넘게 답이 없어 만료되었습니다. 더 이상 시간을 잡고 있지 않습니다.',
+      'booking.start_passed': '이 요청의 시작 시간이 이미 지났습니다. 더 이상 승인할 수 없습니다.',
       'statistics.unavailable': '이 사이트는 지금 방문을 집계하지 않습니다.',
       'testimonial.unavailable': '이 사이트는 지금 후기를 받지 않습니다.',
       'testimonial.stale': '양식이 변경되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
@@ -1498,6 +1560,9 @@ export const errors = defineCatalog({
       'booking.taken': '该时间刚刚被预约。请选择其他时间。',
       'booking.not_offered': '该时间已无法预约。请选择其他时间。',
       'booking.full': '该网站今天无法再接受预约。请明天再试。',
+      'booking.changed': '自你打开列表后，这条预约已发生变化。列表已刷新，请确认后再试。',
+      'booking.expired': '这条请求超过 48 小时未回复，已过期，不再占用时间。',
+      'booking.start_passed': '这条请求的开始时间已过，无法再批准。',
       'statistics.unavailable': '该网站目前不统计访问。',
       'testimonial.unavailable': '该网站目前不接受评价。',
       'testimonial.stale': '表单已更改。请刷新页面后重试。',

@@ -10,6 +10,7 @@ import {
   siteSchema,
   sourceHashOf,
   translatedSite,
+  whatsappChatLink,
   whatsappLink,
   type WhatsappConfig,
 } from '../src/index.ts';
@@ -111,6 +112,33 @@ describe('whatsappLink', () => {
     expect(whatsappLink(config({ phone: '' }))).toBeUndefined();
     expect(whatsappLink(config({ phone: '123' }))).toBeUndefined();
     expect(whatsappLink(config({ phone: '55119/../x' }))).toBeUndefined();
+  });
+});
+
+describe('whatsappChatLink', () => {
+  it('keeps only the digits of what a guest typed', () => {
+    expect(whatsappChatLink('+55 (11) 91234-5678')).toBe('https://wa.me/5511912345678');
+  });
+
+  it('encodes the message and never lets typed text reach the address', () => {
+    const link = whatsappChatLink('+55 11 91234-5678', 'Oi, Ana & "Zé" <b>?#/\n') ?? '';
+
+    expect(link.startsWith('https://wa.me/5511912345678?text=')).toBe(true);
+    expect(link.slice(link.indexOf('?text=') + '?text='.length)).toMatch(/^[\w%.!~*'()-]*$/u);
+    expect(URL.parse(link)?.host).toBe('wa.me');
+    expect(URL.parse(link)?.searchParams.get('text')).toBe('Oi, Ana & "Zé" <b>?#/\n');
+  });
+
+  it.each(['', '123', '0123456789', 'javascript:alert(1)', 'a@b.co', '+1234567', '1'.repeat(16)])(
+    'has no link for %j',
+    (typed) => {
+      expect(whatsappChatLink(typed, 'Oi')).toBeUndefined();
+    },
+  );
+
+  it('accepts the shortest and the longest valid numbers', () => {
+    expect(whatsappChatLink('12345678')).toBe('https://wa.me/12345678');
+    expect(whatsappChatLink('1'.repeat(15))).toBe(`https://wa.me/${'1'.repeat(15)}`);
   });
 });
 

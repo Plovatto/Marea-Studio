@@ -31,8 +31,12 @@ export const cleanTypedPhone = (typed: string): string =>
     .replaceAll(/\p{Pd}/gu, '-')
     .trim();
 
-export function whatsappLink(config: WhatsappConfig): string | undefined {
-  if (!PHONE_DIGITS.test(config.phone)) return undefined;
-  const text = config.message === '' ? '' : `?text=${encodeURIComponent(config.message)}`;
-  return `https://wa.me/${config.phone}${text}`;
+export function whatsappChatLink(typed: string, message = ''): string | undefined {
+  const phone = phoneDigits(typed);
+  if (!PHONE_DIGITS.test(phone)) return undefined;
+  const text = message === '' ? '' : `?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${phone}${text}`;
 }
+
+export const whatsappLink = (config: WhatsappConfig): string | undefined =>
+  PHONE_DIGITS.test(config.phone) ? whatsappChatLink(config.phone, config.message) : undefined;
