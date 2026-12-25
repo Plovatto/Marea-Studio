@@ -1,11 +1,13 @@
 import {
   cookieNoticeConfigSchema,
   couponConfigSchema,
+  statisticsConfigSchema,
   whatsappConfigSchema,
   type CookieNoticeConfig,
   type CouponConfig,
   type Site,
   type SiteWideAppId,
+  type StatisticsConfig,
   type WhatsappConfig,
 } from '@marea/schema';
 
@@ -13,6 +15,7 @@ export interface SiteWideConfigs {
   whatsapp: WhatsappConfig;
   cookie_notice: CookieNoticeConfig;
   coupon: CouponConfig;
+  statistics: StatisticsConfig;
 }
 
 export type SiteWideConfig = SiteWideConfigs[SiteWideAppId];
@@ -26,6 +29,7 @@ const SCHEMAS = {
   whatsapp: whatsappConfigSchema,
   cookie_notice: cookieNoticeConfigSchema,
   coupon: couponConfigSchema,
+  statistics: statisticsConfigSchema,
 } as const;
 
 const DEFAULTS: {
@@ -34,6 +38,7 @@ const DEFAULTS: {
   whatsapp: ({ label, message }) => ({ phone: '', label, message, position: 'right' }),
   cookie_notice: () => ({ position: 'bar', privacyUrl: '' }),
   coupon: () => ({ percent: 10, code: '', trigger: 'delay' }),
+  statistics: () => ({}),
 };
 
 export function enableSiteWide(site: Site, app: SiteWideAppId, texts: SiteWideTexts): Site {

@@ -1,6 +1,7 @@
 import {
   ASSISTANT_REQUEST_PREFIX,
   assistantAnswerSchema,
+  type ActionIntent,
   type AssistantAnswer,
 } from '@marea/apps-kit';
 import type { ErrorCode } from '@marea/i18n';
@@ -139,14 +140,28 @@ const requestIdFor = (siteId: string, text: string) => {
 
 type Failure = Exclude<Awaited<ReturnType<typeof postJson<unknown>>>, { type: 'ok' }>;
 
-function answerFailed(siteId: string, text: string, typed: boolean, result: Failure) {
-  const error = result.type === 'signedOut' ? 'request.forbidden' : result.error;
-  const kept = result.type === 'refused' && (result.unanswered === true || error === 'ai.busy');
-  if (!kept) unanswered = null;
-  if (typed) change(siteId, { draft: text });
+const failureError = (result: Failure) =>
+  result.type === 'signedOut' ? 'request.forbidden' : result.error;
+
+function appendFailure(siteId: string, result: Failure) {
+  const error = failureError(result);
   if (error === 'assistant.notice_required') change(siteId, { accepted: false });
   const refunded = result.type === 'refused' && result.params?.refunded === 1;
   append(siteId, { who: 'ai', error, refunded });
+}
+
+function answerFailed(siteId: string, text: string, typed: boolean, result: Failure) {
+  const error = failureError(result);
+  const kept = result.type === 'refused' && (result.unanswered === true || error === 'ai.busy');
+  if (!kept) unanswered = null;
+  if (typed) change(siteId, { draft: text });
+  appendFailure(siteId, result);
+}
+
+function received(siteId: string, body: unknown) {
+  const answer = assistantAnswerSchema.safeParse(body);
+  if (answer.success) append(siteId, { who: 'ai', answer: answer.data });
+  else append(siteId, { who: 'ai', error: 'error.unexpected', refunded: false });
 }
 
 export async function ask(siteId: string, text: string, typed = false) {
@@ -160,11 +175,22 @@ export async function ask(siteId: string, text: string, typed = false) {
   });
   if (result.type === 'ok') {
     unanswered = null;
-    const answer = assistantAnswerSchema.safeParse(result.body);
-    if (answer.success) append(siteId, { who: 'ai', answer: answer.data });
-    else append(siteId, { who: 'ai', error: 'error.unexpected', refunded: false });
+    received(siteId, result.body);
   } else {
     answerFailed(siteId, text, typed, result);
   }
+  change(siteId, { busy: false });
+}
+
+export async function prepare(siteId: string, intent: ActionIntent, subscriberId: string) {
+  if (read(siteId).busy) return;
+  change(siteId, { busy: true });
+  const result = await postJson<unknown>(endpoint(siteId), {
+    kind: 'prepare',
+    intent,
+    subscriberId,
+  });
+  if (result.type === 'ok') received(siteId, result.body);
+  else appendFailure(siteId, result);
   change(siteId, { busy: false });
 }

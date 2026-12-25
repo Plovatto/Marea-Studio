@@ -4,7 +4,6 @@ import {
   ActionForm,
   AdminErrorBoundary,
   adminMeta,
-  Confirm,
   CYCLE_LABELS,
   formatDay,
   formatMoney,
@@ -12,15 +11,9 @@ import {
   SUBSCRIBER_LABELS,
   t,
 } from '../admin/panel-ui.tsx';
-import {
-  FIELD_CLASS,
-  Item,
-  ItemList,
-  NOTE_CLASS,
-  Pill,
-  type PillTone,
-} from '../admin/panel-kit.tsx';
+import { Item, ItemList, NOTE_CLASS, Pill, type PillTone } from '../admin/panel-kit.tsx';
 import { PanelShell } from '../admin/panel-shell.tsx';
+import { CancelForm, ChangePlanForm, ExtraDaysForm } from '../admin/subscriber-forms.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin-subscribers.ts';
@@ -70,57 +63,16 @@ export default function AdminSubscribers({ loaderData }: Route.ComponentProps) {
               </p>
               {canManage && person.status !== 'canceled' ? (
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
-                  <ActionForm
-                    {...act}
-                    fields={{ action: 'extra_days', subscriberId: person.id, from }}
-                    submit="actExtraDays"
-                  >
-                    <label className="grid gap-1">
-                      {t(locale, 'actDaysLabel')}
-                      <input
-                        name="days"
-                        type="number"
-                        min={1}
-                        max={60}
-                        defaultValue={7}
-                        required
-                        className={FIELD_CLASS}
-                      />
-                    </label>
-                  </ActionForm>
+                  <ExtraDaysForm {...act} subscriberId={person.id} from={from} />
                   <ActionForm
                     {...act}
                     fields={{ action: 'free_month', subscriberId: person.id, from }}
                     submit="actFreeMonth"
                   />
                   {choices.length > 0 ? (
-                    <ActionForm
-                      {...act}
-                      fields={{ action: 'change_plan', subscriberId: person.id }}
-                      submit="actChangePlan"
-                    >
-                      <label className="grid max-w-full min-w-0 gap-1">
-                        {t(locale, 'actPlanLabel')}
-                        <select name="choice" className={`${FIELD_CLASS} w-full min-w-0`}>
-                          {choices.map((choice) => (
-                            <option
-                              key={`${choice.planId}|${choice.cycle}`}
-                              value={`${choice.planId}|${choice.cycle}`}
-                            >
-                              {choice.name} ({t(locale, label(CYCLE_LABELS, choice.cycle))})
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </ActionForm>
+                    <ChangePlanForm {...act} subscriberId={person.id} choices={choices} />
                   ) : null}
-                  <ActionForm
-                    {...act}
-                    fields={{ action: 'cancel', subscriberId: person.id }}
-                    submit="actCancel"
-                  >
-                    <Confirm text="actConfirmCancel" />
-                  </ActionForm>
+                  <CancelForm {...act} subscriberId={person.id} />
                 </div>
               ) : null}
             </Item>

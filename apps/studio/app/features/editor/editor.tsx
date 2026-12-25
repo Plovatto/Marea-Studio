@@ -502,6 +502,7 @@ export function Editor(props: Readonly<EditorProps>) {
         locale={locale}
         site={site}
         siteId={siteId}
+        published={publishState.state === 'published'}
         open={openApp}
         onOpenChange={setOpenApp}
         change={change}
