@@ -1,4 +1,4 @@
-import { STYLE_TARGETS, type StyleTarget } from '@marea/schema';
+import { LIMITS, STYLE_TARGETS, type StyleTarget } from '@marea/schema';
 import type { Section } from './types.ts';
 
 const ITEM_CARDS = new Set([
@@ -57,3 +57,17 @@ export function matchedElements(section: Section, target: StyleTarget) {
 
 export const animatesStyle = (style: Section['style']) =>
   STYLE_TARGETS.some((target) => style?.[target]?.animation !== undefined);
+
+const COVERED: ReadonlySet<string> = new Set(['imagem', 'mare']);
+
+export const coversSection = (section: Section) => COVERED.has(section.background.type);
+
+const glassWeight = (section: Section) =>
+  STYLE_TARGETS.reduce((total, target) => {
+    const wanted = section.style?.[target]?.glass !== undefined;
+    const ignored = target === 'section' && coversSection(section);
+    return wanted && !ignored ? total + matchedElements(section, target) : total;
+  }, 0);
+
+export const glassOverflow = (sections: readonly Section[]) =>
+  sections.reduce((total, section) => total + glassWeight(section), 0) > LIMITS.glassElements;

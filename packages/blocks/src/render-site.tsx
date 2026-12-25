@@ -112,6 +112,7 @@ function alignment(section: Section) {
 interface SectionViewProps {
   section: Section;
   next: Section | undefined;
+  above: Section | undefined;
   site: BlockSite;
   links: string;
   lang: Site['i18n']['main'];
@@ -134,6 +135,7 @@ const sameNext = (before: Section | undefined, after: Section | undefined) =>
 const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.section === after.section &&
   sameNext(before.next, after.next) &&
+  before.above?.decorations === after.above?.decorations &&
   before.site.theme === after.site.theme &&
   before.site.apps?.plans === after.site.apps?.plans &&
   before.site.apps?.location === after.site.apps?.location &&
@@ -156,6 +158,7 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
 const SectionView = memo(function SectionView({
   section,
   next,
+  above,
   site,
   lang,
   lead,
@@ -175,6 +178,7 @@ const SectionView = memo(function SectionView({
     <SectionFrame
       section={section}
       next={next}
+      above={above}
       site={site}
       align={alignment(section)}
       lead={lead}
@@ -319,6 +323,7 @@ export function renderSite(
               key={section.id}
               section={section}
               next={sections[index + 1]}
+              above={sections[index - 1]}
               site={blockSite}
               links={links}
               lang={lang}

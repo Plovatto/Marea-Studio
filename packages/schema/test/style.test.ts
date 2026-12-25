@@ -652,7 +652,7 @@ describe('old sites and the version step', () => {
     expect(site.sections.every((section) => section.style === undefined)).toBe(true);
   });
 
-  it.each([1, 2, 3])('moves a version %s site to the current version untouched', (version) => {
+  it.each([1, 2, 3, 4])('moves a version %s site to the current version untouched', (version) => {
     const old = { ...structuredClone(example), schemaVersion: version };
     const migrated = migrate(old);
     expect(migrated.schemaVersion).toBe(SITE_VERSION);
@@ -667,10 +667,10 @@ describe('old sites and the version step', () => {
   });
 
   it('refuses a style inside a version the code does not know', () => {
-    const newer = { ...(withStyle(HERO, { title: { opacity: 50 } }) as object), schemaVersion: 5 };
+    const newer = { ...(withStyle(HERO, { title: { opacity: 50 } }) as object), schemaVersion: 6 };
     expect(() => migrate(newer)).toThrow(new SiteError('NEWER_VERSION'));
     expect(isKnownVersion(SITE_VERSION)).toBe(true);
-    expect(isKnownVersion(5)).toBe(false);
+    expect(isKnownVersion(6)).toBe(false);
   });
 
   it('refuses an invalid style as an invalid site', () => {

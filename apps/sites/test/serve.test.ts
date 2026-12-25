@@ -1,11 +1,12 @@
 import { env } from 'cloudflare:workers';
-import { hostRedirect } from '@marea/schema';
+import { hostRedirect, LIMITS } from '@marea/schema';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { sitePage } from '../app/page/documents.ts';
 import { jsonForScript } from '../app/page/html.ts';
 import worker from '../workers/app.ts';
+import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { largeSite } from './large-site.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
@@ -278,7 +279,7 @@ describe('missing site', () => {
 
 describe('site published by a newer version', () => {
   it('answers unavailable, not an error, and asks to try again later', async () => {
-    await publish('futuro', JSON.stringify({ ...example, schemaVersion: 5 }));
+    await publish('futuro', JSON.stringify({ ...example, schemaVersion: 6 }));
 
     const response = await visit('futuro', { 'accept-language': 'en' });
 
@@ -289,7 +290,7 @@ describe('site published by a newer version', () => {
   });
 
   it('says it in the language of the visitor', async () => {
-    await publish('futuro-es', JSON.stringify({ ...example, schemaVersion: 5 }));
+    await publish('futuro-es', JSON.stringify({ ...example, schemaVersion: 6 }));
 
     const response = await visit('futuro-es', { 'accept-language': 'es' });
 
@@ -333,6 +334,18 @@ describe('font stylesheet', () => {
 });
 
 describe('CPU budget', () => {
+  it('serves a site with the most decoration art within the budget', async () => {
+    const json = JSON.stringify(withMostArt(example));
+    const art = artOf(withMostArt(example)).length;
+
+    expect(art).toBeGreaterThan(60 * 1024);
+    expect(art).toBeLessThanOrEqual(LIMITS.decorationBytesTotal);
+    expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
+    await expect(
+      assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
+    ).resolves.toBeUndefined();
+  });
+
   it('renders the largest site within the budget', async () => {
     const large = largeSite();
     const json = JSON.stringify(large);

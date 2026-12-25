@@ -1,4 +1,5 @@
 export { BackgroundPreview } from './background-preview.tsx';
+export { decorationInks, drawDecoration, type DecorationInks } from './decoration-draw.ts';
 export { fontStylesheet } from './fonts.ts';
 export { luminance, mareOverlay, mareSwatch } from './colors.ts';
 export { ImageRoot } from './images.ts';
@@ -11,3 +12,4 @@ export { renderSite, UnknownSectionError, type EditorView } from './render-site.
 export { SubscribeFrame } from './subscribe-frame.ts';
 export { startStatistics } from './statistics-beacon.ts';
 export { StylePreview } from './style-preview.tsx';
+export { coversSection, glassOverflow } from './style-match.ts';

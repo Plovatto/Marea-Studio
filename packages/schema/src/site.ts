@@ -2,6 +2,13 @@ import { z } from 'zod';
 import { imagePrefix } from './address.ts';
 import { apps, isDeadAppSection, missingAppSections } from './apps.ts';
 import { customStyles, missingStyles } from './custom-style.ts';
+import {
+  decorationBytesTotal,
+  decorationCount,
+  decorationDataTotal,
+  decorationIdsHold,
+  decorationNodeTotal,
+} from './decoration.ts';
 import { imageKey, line, uniqueIds } from './fields.ts';
 import { i18n } from './i18n.ts';
 import { misplacedTranslations, translations } from './translation.ts';
@@ -29,6 +36,23 @@ const SECTION_RULES: readonly (readonly [(sections: Sections) => boolean, string
     'has too many free elements',
   ],
   [(sections) => styleBytesTotal(sections) <= LIMITS.styleBytes, 'has too much element style'],
+  [
+    (sections) => decorationCount(sections) <= LIMITS.decorationsPerPage,
+    'has too many decorations',
+  ],
+  [
+    (sections) => decorationBytesTotal(sections) <= LIMITS.decorationBytesTotal,
+    'has too much decoration art',
+  ],
+  [
+    (sections) => decorationNodeTotal(sections) <= LIMITS.decorationNodesTotal,
+    'has too many decoration elements',
+  ],
+  [
+    (sections) => decorationDataTotal(sections) <= LIMITS.decorationPathTotal,
+    'has too much decoration path data',
+  ],
+  [decorationIdsHold, 'repeats a decoration id'],
 ];
 
 interface Linked {
@@ -59,7 +83,7 @@ function missingTargets(site: Linked): (string | number)[][] {
   return missing;
 }
 
-export const SITE_VERSION = 4;
+export const SITE_VERSION = 5;
 
 export const siteSchema = z
   .strictObject({
