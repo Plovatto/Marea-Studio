@@ -1,7 +1,7 @@
 import { assistCredits, creditsFor, MESSAGE_MAX, MESSAGE_MIN } from '@marea/ai/browser';
 import { assistant, createTranslator, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
-import { Button, Switch, TextArea } from '@marea/ui';
+import { Button, TextArea } from '@marea/ui';
 import { useEffect, useRef } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
 import { TalkMessage } from './talk-message.tsx';
@@ -62,13 +62,18 @@ export function AssistantPanel({
             ai.setMessage(event.target.value);
           }}
         />
-        <Switch
-          label={t(locale, 'redesign')}
-          checked={ai.depth === 'redesign'}
-          onChange={(checked) => {
-            ai.setDepth(checked ? 'redesign' : 'tweak');
-          }}
-        />
+        <label className="flex min-h-11 items-start gap-2 py-1">
+          <input
+            type="checkbox"
+            className="mt-1 size-5 shrink-0"
+            checked={ai.depth === 'redesign'}
+            disabled={ai.busy}
+            onChange={(event) => {
+              ai.setDepth(event.target.checked ? 'redesign' : 'tweak');
+            }}
+          />
+          <span className="min-w-0 wrap-anywhere">{t(locale, 'redesign')}</span>
+        </label>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" size="sm" aria-disabled={ai.busy}>
             {t(locale, 'send')}

@@ -442,7 +442,7 @@ describe('editor assistant with styles', () => {
     const user = open({ assist });
     await user.click(screen.getByRole('tab', { name: 'Assistente' }));
 
-    await user.click(screen.getByRole('switch', { name: /Refazer o visual inteiro/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Refazer o visual inteiro/ }));
 
     expect(screen.getByText('Créditos por pedido: 3')).toBeTruthy();
     await user.type(screen.getByLabelText('O que você quer mudar?'), 'Deixe tudo mais elegante');
