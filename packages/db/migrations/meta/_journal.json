@@ -113,6 +113,13 @@
       "when": 1798149902623,
       "tag": "0015_testimonial_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798163605940,
+      "tag": "0016_site_stats_daily",
+      "breakpoints": true
     }
   ]
 }

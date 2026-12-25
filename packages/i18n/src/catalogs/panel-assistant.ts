@@ -7,10 +7,10 @@ export const panelAssistant = defineCatalog({
       title: 'Assistente',
       close: 'Fechar o assistente',
       intro:
-        'Pergunte sobre os números do seu painel e eu abro a tela certa. Eu só vejo totais, nunca nomes, e-mails ou mensagens dos seus clientes.',
+        'Pergunte sobre os números do seu painel e eu abro a tela certa. Eu só vejo totais, nunca nomes, e-mails ou mensagens dos seus clientes. Também posso preparar uma ação para uma pessoa (dias extras, trocar de plano, cobrar de novo, cancelar): você confere e confirma com o seu clique.',
       noticeTitle: 'Antes de usar',
       noticeBody:
-        'Sua pergunta é enviada a um serviço de IA junto com a lista dos módulos que você vê neste painel (nunca números, nomes, e-mails ou mensagens). Não escreva dados pessoais na pergunta. Cada pergunta usa 1 crédito de IA do dono do site.',
+        'Sua pergunta é enviada a um serviço de IA junto com a lista dos módulos que você vê neste painel (nunca números, nomes, e-mails ou mensagens). Não escreva dados pessoais na pergunta. Cada pergunta usa 1 crédito de IA do dono do site. Se você pedir uma ação para uma pessoa, o nome que você escrever também é enviado, e nada acontece até você confirmar com o seu clique. Reembolso não é oferecido aqui.',
       noticeAccept: 'Entendi, continuar',
       inputLabel: 'Sua pergunta',
       inputPlaceholder: 'Exemplo: quantos assinantes estão atrasados?',
@@ -45,6 +45,22 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'Estas são as suas mensagens.',
       answerMailingTotal: 'Pessoas na sua lista de contatos: {count}.',
       answerMailingOpen: 'Esta é a sua lista de contatos.',
+      preparedMissing: 'Não encontrei nenhum assinante com esse nome.',
+      preparedMissingCapped:
+        'Não encontrei esse nome entre os {count} assinantes mais recentes. Assinantes mais antigos não são buscados aqui: use a tela de assinantes.',
+      preparedCrowded:
+        'Muitos assinantes combinam com esse nome. Escreva mais do nome e tente de novo.',
+      preparedForbidden: 'O seu papel não permite mudar assinaturas.',
+      preparedChoose: 'Mais de um assinante combina. Escolha um:',
+      preparedNothing: '{person}: essa ação não é possível agora.',
+      preparedExtraDays:
+        'Pronto para {person}. Escolha os dias e confirme: nada acontece até você clicar no botão. Os dias contam a partir de {date}.',
+      preparedChangePlan:
+        'Pronto para {person}. Escolha o plano e confirme: nada acontece até você clicar no botão.',
+      preparedCancel:
+        'Pronto para cancelar a assinatura de {person}. Marque a confirmação e clique no botão: nada acontece antes disso.',
+      preparedChargeAgain:
+        '{person} tem uma cobrança vencida de {amount} (vencimento {date}). Nada acontece até você clicar no botão.',
       answerUnavailable:
         'Isso não está disponível para você: o módulo está desligado ou o seu papel não inclui essa área.',
       answerUnknown:
@@ -54,10 +70,10 @@ export const panelAssistant = defineCatalog({
       title: 'Assistant',
       close: 'Close the assistant',
       intro:
-        'Ask about the numbers in your panel and I will open the right screen. I only see totals, never the names, e-mails or messages of your customers.',
+        'Ask about the numbers in your panel and I will open the right screen. I only see totals, never the names, e-mails or messages of your customers. I can also prepare an action for one person (extra days, change plan, charge again, cancel): you check it and confirm with your own click.',
       noticeTitle: 'Before you use it',
       noticeBody:
-        'Your question is sent to an AI service together with the list of the modules you see in this panel (never numbers, names, e-mails or messages). Do not type personal data in your question. Each question uses 1 AI credit of the site owner.',
+        'Your question is sent to an AI service together with the list of the modules you see in this panel (never numbers, names, e-mails or messages). Do not type personal data in your question. Each question uses 1 AI credit of the site owner. If you ask for an action for a person, the name you type is sent too, and nothing happens until you confirm with your own click. Refunds are not offered here.',
       noticeAccept: 'I understand, continue',
       inputLabel: 'Your question',
       inputPlaceholder: 'Example: how many subscribers are late?',
@@ -92,6 +108,21 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'These are your messages.',
       answerMailingTotal: 'People on your mailing list: {count}.',
       answerMailingOpen: 'This is your mailing list.',
+      preparedMissing: 'I did not find any subscriber with that name.',
+      preparedMissingCapped:
+        'I did not find that name among the {count} newest subscribers. Older subscribers are not searched here: use the subscribers screen.',
+      preparedCrowded: 'Too many subscribers match that name. Type more of the name and try again.',
+      preparedForbidden: 'Your role does not allow changing subscriptions.',
+      preparedChoose: 'More than one subscriber matches. Pick one:',
+      preparedNothing: '{person}: this action is not possible right now.',
+      preparedExtraDays:
+        'Ready for {person}. Choose the days and confirm: nothing happens until you press the button. The days count from {date}.',
+      preparedChangePlan:
+        'Ready for {person}. Choose the plan and confirm: nothing happens until you press the button.',
+      preparedCancel:
+        'Ready to cancel the subscription of {person}. Tick the confirmation and press the button: nothing happens before that.',
+      preparedChargeAgain:
+        '{person} has an overdue charge of {amount} (due {date}). Nothing happens until you press the button.',
       answerUnavailable:
         'This is not available to you: the module is off or your role does not include that area.',
       answerUnknown:
@@ -101,10 +132,10 @@ export const panelAssistant = defineCatalog({
       title: 'Asistente',
       close: 'Cerrar el asistente',
       intro:
-        'Pregunta por los números de tu panel y abro la pantalla correcta. Solo veo totales, nunca nombres, correos ni mensajes de tus clientes.',
+        'Pregunta por los números de tu panel y abro la pantalla correcta. Solo veo totales, nunca nombres, correos ni mensajes de tus clientes. También puedo preparar una acción para una persona (días extra, cambiar de plan, cobrar de nuevo, cancelar): tú la revisas y confirmas con tu propio clic.',
       noticeTitle: 'Antes de usarlo',
       noticeBody:
-        'Tu pregunta se envía a un servicio de IA junto con la lista de los módulos que ves en este panel (nunca números, nombres, correos ni mensajes). No escribas datos personales en la pregunta. Cada pregunta usa 1 crédito de IA del dueño del sitio.',
+        'Tu pregunta se envía a un servicio de IA junto con la lista de los módulos que ves en este panel (nunca números, nombres, correos ni mensajes). No escribas datos personales en la pregunta. Cada pregunta usa 1 crédito de IA del dueño del sitio. Si pides una acción para una persona, el nombre que escribas también se envía, y no pasa nada hasta que confirmes con tu propio clic. Aquí no se ofrecen reembolsos.',
       noticeAccept: 'Entendido, continuar',
       inputLabel: 'Tu pregunta',
       inputPlaceholder: 'Ejemplo: ¿cuántos suscriptores van atrasados?',
@@ -139,6 +170,22 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'Estos son tus mensajes.',
       answerMailingTotal: 'Personas en tu lista de contactos: {count}.',
       answerMailingOpen: 'Esta es tu lista de contactos.',
+      preparedMissing: 'No encontré ningún suscriptor con ese nombre.',
+      preparedMissingCapped:
+        'No encontré ese nombre entre los {count} suscriptores más recientes. Aquí no se buscan los más antiguos: usa la pantalla de suscriptores.',
+      preparedCrowded:
+        'Demasiados suscriptores coinciden con ese nombre. Escribe más del nombre e inténtalo de nuevo.',
+      preparedForbidden: 'Tu rol no permite cambiar suscripciones.',
+      preparedChoose: 'Coincide más de un suscriptor. Elige uno:',
+      preparedNothing: '{person}: esta acción no es posible ahora.',
+      preparedExtraDays:
+        'Listo para {person}. Elige los días y confirma: no pasa nada hasta que pulses el botón. Los días cuentan desde {date}.',
+      preparedChangePlan:
+        'Listo para {person}. Elige el plan y confirma: no pasa nada hasta que pulses el botón.',
+      preparedCancel:
+        'Listo para cancelar la suscripción de {person}. Marca la confirmación y pulsa el botón: antes no pasa nada.',
+      preparedChargeAgain:
+        '{person} tiene un cobro vencido de {amount} (vencimiento {date}). No pasa nada hasta que pulses el botón.',
       answerUnavailable:
         'Esto no está disponible para ti: el módulo está apagado o tu rol no incluye esa área.',
       answerUnknown:
@@ -148,10 +195,10 @@ export const panelAssistant = defineCatalog({
       title: 'Assistant',
       close: "Fermer l'assistant",
       intro:
-        "Posez une question sur les chiffres de votre panneau et j'ouvre le bon écran. Je ne vois que des totaux, jamais les noms, e-mails ou messages de vos clients.",
+        "Posez une question sur les chiffres de votre panneau et j'ouvre le bon écran. Je ne vois que des totaux, jamais les noms, e-mails ou messages de vos clients. Je peux aussi préparer une action pour une personne (jours en plus, changer de formule, relancer le paiement, annuler) : vous la vérifiez et la confirmez d’un clic.",
       noticeTitle: 'Avant de commencer',
       noticeBody:
-        "Votre question est envoyée à un service d'IA avec la liste des modules que vous voyez dans ce panneau (jamais de chiffres, de noms, d'e-mails ni de messages). N'écrivez pas de données personnelles dans la question. Chaque question utilise 1 crédit d'IA du propriétaire du site.",
+        "Votre question est envoyée à un service d'IA avec la liste des modules que vous voyez dans ce panneau (jamais de chiffres, de noms, d'e-mails ni de messages). N'écrivez pas de données personnelles dans la question. Chaque question utilise 1 crédit d'IA du propriétaire du site. Si vous demandez une action pour une personne, le nom que vous écrivez est aussi envoyé, et rien ne se passe tant que vous ne confirmez pas d’un clic. Les remboursements ne sont pas proposés ici.",
       noticeAccept: "J'ai compris, continuer",
       inputLabel: 'Votre question',
       inputPlaceholder: "Exemple : combien d'abonnés sont en retard ?",
@@ -187,6 +234,21 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'Voici vos messages.',
       answerMailingTotal: 'Personnes dans votre liste de contacts : {count}.',
       answerMailingOpen: 'Voici votre liste de contacts.',
+      preparedMissing: 'Je n’ai trouvé aucun abonné avec ce nom.',
+      preparedMissingCapped:
+        'Je n’ai pas trouvé ce nom parmi les {count} abonnés les plus récents. Les abonnés plus anciens ne sont pas cherchés ici : utilisez l’écran des abonnés.',
+      preparedCrowded: 'Trop d’abonnés correspondent à ce nom. Écrivez plus du nom et réessayez.',
+      preparedForbidden: 'Votre rôle ne permet pas de modifier les abonnements.',
+      preparedChoose: 'Plusieurs abonnés correspondent. Choisissez-en un :',
+      preparedNothing: '{person} : cette action n’est pas possible pour le moment.',
+      preparedExtraDays:
+        'Prêt pour {person}. Choisissez les jours et confirmez : rien ne se passe tant que vous n’appuyez pas sur le bouton. Les jours comptent à partir du {date}.',
+      preparedChangePlan:
+        'Prêt pour {person}. Choisissez la formule et confirmez : rien ne se passe tant que vous n’appuyez pas sur le bouton.',
+      preparedCancel:
+        'Prêt à annuler l’abonnement de {person}. Cochez la confirmation et appuyez sur le bouton : rien ne se passe avant.',
+      preparedChargeAgain:
+        '{person} a un paiement en retard de {amount} (échéance {date}). Rien ne se passe tant que vous n’appuyez pas sur le bouton.',
       answerUnavailable:
         "Ce n'est pas disponible pour vous : le module est désactivé ou votre rôle n'inclut pas cette zone.",
       answerUnknown:
@@ -196,10 +258,10 @@ export const panelAssistant = defineCatalog({
       title: 'Assistent',
       close: 'Assistenten schließen',
       intro:
-        'Fragen Sie nach den Zahlen in Ihrem Bereich, und ich öffne die passende Seite. Ich sehe nur Summen, nie Namen, E-Mails oder Nachrichten Ihrer Kunden.',
+        'Fragen Sie nach den Zahlen in Ihrem Bereich, und ich öffne die passende Seite. Ich sehe nur Summen, nie Namen, E-Mails oder Nachrichten Ihrer Kunden. Ich kann auch eine Aktion für eine Person vorbereiten (Extratage, Tarif ändern, erneut abbuchen, kündigen): Sie prüfen sie und bestätigen mit Ihrem eigenen Klick.',
       noticeTitle: 'Bevor Sie starten',
       noticeBody:
-        'Ihre Frage wird zusammen mit der Liste der Module, die Sie in diesem Bereich sehen (nie Zahlen, Namen, E-Mails oder Nachrichten) an einen KI-Dienst gesendet. Schreiben Sie keine persönlichen Daten in die Frage. Jede Frage verbraucht 1 KI-Guthaben des Website-Inhabers.',
+        'Ihre Frage wird zusammen mit der Liste der Module, die Sie in diesem Bereich sehen (nie Zahlen, Namen, E-Mails oder Nachrichten) an einen KI-Dienst gesendet. Schreiben Sie keine persönlichen Daten in die Frage. Jede Frage verbraucht 1 KI-Guthaben des Website-Inhabers. Wenn Sie eine Aktion für eine Person verlangen, wird auch der Name gesendet, den Sie eingeben, und es passiert nichts, bis Sie mit Ihrem eigenen Klick bestätigen. Rückerstattungen werden hier nicht angeboten.',
       noticeAccept: 'Verstanden, weiter',
       inputLabel: 'Ihre Frage',
       inputPlaceholder: 'Beispiel: Wie viele Abonnenten sind im Rückstand?',
@@ -234,6 +296,22 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'Das sind Ihre Nachrichten.',
       answerMailingTotal: 'Personen in Ihrer Kontaktliste: {count}.',
       answerMailingOpen: 'Das ist Ihre Kontaktliste.',
+      preparedMissing: 'Ich habe keinen Abonnenten mit diesem Namen gefunden.',
+      preparedMissingCapped:
+        'Ich habe diesen Namen unter den {count} neuesten Abonnenten nicht gefunden. Ältere Abonnenten werden hier nicht durchsucht: Nutzen Sie die Abonnentenseite.',
+      preparedCrowded:
+        'Zu viele Abonnenten passen zu diesem Namen. Geben Sie mehr vom Namen ein und versuchen Sie es erneut.',
+      preparedForbidden: 'Ihre Rolle erlaubt keine Änderungen an Abonnements.',
+      preparedChoose: 'Mehrere Abonnenten passen. Wählen Sie einen:',
+      preparedNothing: '{person}: Diese Aktion ist gerade nicht möglich.',
+      preparedExtraDays:
+        'Bereit für {person}. Wählen Sie die Tage und bestätigen Sie: Es passiert nichts, bis Sie die Schaltfläche drücken. Die Tage zählen ab dem {date}.',
+      preparedChangePlan:
+        'Bereit für {person}. Wählen Sie den Tarif und bestätigen Sie: Es passiert nichts, bis Sie die Schaltfläche drücken.',
+      preparedCancel:
+        'Bereit, das Abonnement von {person} zu kündigen. Setzen Sie den Haken und drücken Sie die Schaltfläche: Vorher passiert nichts.',
+      preparedChargeAgain:
+        '{person} hat eine überfällige Zahlung über {amount} (fällig am {date}). Es passiert nichts, bis Sie die Schaltfläche drücken.',
       answerUnavailable:
         'Das ist für Sie nicht verfügbar: Das Modul ist aus oder Ihre Rolle umfasst diesen Bereich nicht.',
       answerUnknown:
@@ -243,10 +321,10 @@ export const panelAssistant = defineCatalog({
       title: 'Assistente',
       close: "Chiudi l'assistente",
       intro:
-        'Chiedi dei numeri del tuo pannello e apro la schermata giusta. Vedo solo totali, mai nomi, e-mail o messaggi dei tuoi clienti.',
+        'Chiedi dei numeri del tuo pannello e apro la schermata giusta. Vedo solo totali, mai nomi, e-mail o messaggi dei tuoi clienti. Posso anche preparare un’azione per una persona (giorni extra, cambio piano, nuovo addebito, annullamento): la controlli e confermi con il tuo clic.',
       noticeTitle: 'Prima di usarlo',
       noticeBody:
-        'La tua domanda viene inviata a un servizio di IA insieme alla lista dei moduli che vedi in questo pannello (mai numeri, nomi, e-mail o messaggi). Non scrivere dati personali nella domanda. Ogni domanda usa 1 credito IA del proprietario del sito.',
+        'La tua domanda viene inviata a un servizio di IA insieme alla lista dei moduli che vedi in questo pannello (mai numeri, nomi, e-mail o messaggi). Non scrivere dati personali nella domanda. Ogni domanda usa 1 credito IA del proprietario del sito. Se chiedi un’azione per una persona, viene inviato anche il nome che scrivi, e non succede nulla finché non confermi con il tuo clic. I rimborsi non sono offerti qui.',
       noticeAccept: 'Ho capito, continua',
       inputLabel: 'La tua domanda',
       inputPlaceholder: 'Esempio: quanti abbonati sono in ritardo?',
@@ -281,6 +359,21 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'Questi sono i tuoi messaggi.',
       answerMailingTotal: 'Persone nel tuo elenco contatti: {count}.',
       answerMailingOpen: 'Questo è il tuo elenco contatti.',
+      preparedMissing: 'Non ho trovato nessun abbonato con quel nome.',
+      preparedMissingCapped:
+        'Non ho trovato quel nome tra i {count} abbonati più recenti. Gli abbonati più vecchi non vengono cercati qui: usa la schermata degli abbonati.',
+      preparedCrowded: 'Troppi abbonati corrispondono a quel nome. Scrivi più del nome e riprova.',
+      preparedForbidden: 'Il tuo ruolo non permette di modificare gli abbonamenti.',
+      preparedChoose: 'Più di un abbonato corrisponde. Scegline uno:',
+      preparedNothing: '{person}: questa azione non è possibile adesso.',
+      preparedExtraDays:
+        'Pronto per {person}. Scegli i giorni e conferma: non succede nulla finché non premi il pulsante. I giorni contano dal {date}.',
+      preparedChangePlan:
+        'Pronto per {person}. Scegli il piano e conferma: non succede nulla finché non premi il pulsante.',
+      preparedCancel:
+        'Pronto ad annullare l’abbonamento di {person}. Spunta la conferma e premi il pulsante: prima non succede nulla.',
+      preparedChargeAgain:
+        '{person} ha un addebito scaduto di {amount} (scadenza {date}). Non succede nulla finché non premi il pulsante.',
       answerUnavailable:
         "Non è disponibile per te: il modulo è spento o il tuo ruolo non include quest'area.",
       answerUnknown:
@@ -290,10 +383,10 @@ export const panelAssistant = defineCatalog({
       title: 'Assistent',
       close: 'Assistent sluiten',
       intro:
-        'Vraag naar de cijfers in je paneel en ik open het juiste scherm. Ik zie alleen totalen, nooit namen, e-mails of berichten van je klanten.',
+        'Vraag naar de cijfers in je paneel en ik open het juiste scherm. Ik zie alleen totalen, nooit namen, e-mails of berichten van je klanten. Ik kan ook een actie voor één persoon voorbereiden (extra dagen, abonnement wijzigen, opnieuw afschrijven, opzeggen): jij controleert het en bevestigt met je eigen klik.',
       noticeTitle: 'Voordat je begint',
       noticeBody:
-        'Je vraag wordt samen met de lijst van de modules die je in dit paneel ziet (nooit cijfers, namen, e-mails of berichten) naar een AI-dienst gestuurd. Schrijf geen persoonlijke gegevens in je vraag. Elke vraag gebruikt 1 AI-tegoed van de eigenaar van de site.',
+        'Je vraag wordt samen met de lijst van de modules die je in dit paneel ziet (nooit cijfers, namen, e-mails of berichten) naar een AI-dienst gestuurd. Schrijf geen persoonlijke gegevens in je vraag. Elke vraag gebruikt 1 AI-tegoed van de eigenaar van de site. Als je een actie voor een persoon vraagt, wordt ook de naam die je typt verstuurd, en er gebeurt niets totdat je bevestigt met je eigen klik. Terugbetalingen worden hier niet aangeboden.',
       noticeAccept: 'Begrepen, doorgaan',
       inputLabel: 'Je vraag',
       inputPlaceholder: 'Voorbeeld: hoeveel abonnees zijn te laat?',
@@ -328,6 +421,22 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'Dit zijn je berichten.',
       answerMailingTotal: 'Mensen op je contactlijst: {count}.',
       answerMailingOpen: 'Dit is je contactlijst.',
+      preparedMissing: 'Ik heb geen abonnee met die naam gevonden.',
+      preparedMissingCapped:
+        'Ik heb die naam niet gevonden onder de {count} nieuwste abonnees. Oudere abonnees worden hier niet doorzocht: gebruik het abonneescherm.',
+      preparedCrowded:
+        'Te veel abonnees passen bij die naam. Typ meer van de naam en probeer het opnieuw.',
+      preparedForbidden: 'Je rol staat het wijzigen van abonnementen niet toe.',
+      preparedChoose: 'Meer dan één abonnee past. Kies er een:',
+      preparedNothing: '{person}: deze actie is nu niet mogelijk.',
+      preparedExtraDays:
+        'Klaar voor {person}. Kies de dagen en bevestig: er gebeurt niets totdat je op de knop drukt. De dagen tellen vanaf {date}.',
+      preparedChangePlan:
+        'Klaar voor {person}. Kies het abonnement en bevestig: er gebeurt niets totdat je op de knop drukt.',
+      preparedCancel:
+        'Klaar om het abonnement van {person} op te zeggen. Vink de bevestiging aan en druk op de knop: eerder gebeurt er niets.',
+      preparedChargeAgain:
+        '{person} heeft een achterstallige betaling van {amount} (vervaldatum {date}). Er gebeurt niets totdat je op de knop drukt.',
       answerUnavailable:
         'Dit is niet beschikbaar voor jou: de module staat uit of je rol omvat dit gebied niet.',
       answerUnknown:
@@ -337,10 +446,10 @@ export const panelAssistant = defineCatalog({
       title: 'Asystent',
       close: 'Zamknij asystenta',
       intro:
-        'Zapytaj o liczby w panelu, a otworzę właściwy ekran. Widzę tylko sumy, nigdy imion, e-maili ani wiadomości Twoich klientów.',
+        'Zapytaj o liczby w panelu, a otworzę właściwy ekran. Widzę tylko sumy, nigdy imion, e-maili ani wiadomości Twoich klientów. Mogę też przygotować działanie dla jednej osoby (dodatkowe dni, zmiana planu, ponowne obciążenie, anulowanie): sprawdzasz je i potwierdzasz własnym kliknięciem.',
       noticeTitle: 'Zanim zaczniesz',
       noticeBody:
-        'Twoje pytanie jest wysyłane do usługi AI razem z listą modułów widocznych w tym panelu (nigdy liczby, imiona, e-maile ani wiadomości). Nie wpisuj w pytaniu danych osobowych. Każde pytanie zużywa 1 kredyt AI właściciela strony.',
+        'Twoje pytanie jest wysyłane do usługi AI razem z listą modułów widocznych w tym panelu (nigdy liczby, imiona, e-maile ani wiadomości). Nie wpisuj w pytaniu danych osobowych. Każde pytanie zużywa 1 kredyt AI właściciela strony. Jeśli poprosisz o działanie dla osoby, wpisane imię i nazwisko też zostanie wysłane, a nic się nie stanie, dopóki nie potwierdzisz własnym kliknięciem. Zwroty nie są tu oferowane.',
       noticeAccept: 'Rozumiem, kontynuuj',
       inputLabel: 'Twoje pytanie',
       inputPlaceholder: 'Przykład: ilu subskrybentów ma zaległość?',
@@ -375,6 +484,22 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'To Twoje wiadomości.',
       answerMailingTotal: 'Osoby na Twojej liście kontaktów: {count}.',
       answerMailingOpen: 'To Twoja lista kontaktów.',
+      preparedMissing: 'Nie znalazłem subskrybenta o tym imieniu.',
+      preparedMissingCapped:
+        'Nie znalazłem tego imienia wśród {count} najnowszych subskrybentów. Starsi subskrybenci nie są tu przeszukiwani: użyj ekranu subskrybentów.',
+      preparedCrowded:
+        'Zbyt wielu subskrybentów pasuje do tego imienia. Wpisz więcej i spróbuj ponownie.',
+      preparedForbidden: 'Twoja rola nie pozwala zmieniać subskrypcji.',
+      preparedChoose: 'Pasuje więcej niż jeden subskrybent. Wybierz jednego:',
+      preparedNothing: '{person}: to działanie nie jest teraz możliwe.',
+      preparedExtraDays:
+        'Gotowe dla {person}. Wybierz dni i potwierdź: nic się nie stanie, dopóki nie naciśniesz przycisku. Dni liczą się od {date}.',
+      preparedChangePlan:
+        'Gotowe dla {person}. Wybierz plan i potwierdź: nic się nie stanie, dopóki nie naciśniesz przycisku.',
+      preparedCancel:
+        'Gotowe do anulowania subskrypcji {person}. Zaznacz potwierdzenie i naciśnij przycisk: wcześniej nic się nie stanie.',
+      preparedChargeAgain:
+        '{person} ma przeterminowaną płatność {amount} (termin {date}). Nic się nie stanie, dopóki nie naciśniesz przycisku.',
       answerUnavailable:
         'To nie jest dla Ciebie dostępne: moduł jest wyłączony albo Twoja rola nie obejmuje tego obszaru.',
       answerUnknown:
@@ -384,10 +509,10 @@ export const panelAssistant = defineCatalog({
       title: 'Asistan',
       close: 'Asistanı kapat',
       intro:
-        'Panelinizdeki sayıları sorun, doğru ekranı açayım. Yalnızca toplamları görürüm, müşterilerinizin adlarını, e-postalarını veya mesajlarını asla görmem.',
+        'Panelinizdeki sayıları sorun, doğru ekranı açayım. Yalnızca toplamları görürüm, müşterilerinizin adlarını, e-postalarını veya mesajlarını asla görmem. Bir kişi için bir işlem de hazırlayabilirim (ek gün, plan değiştirme, yeniden tahsilat, iptal): siz kontrol eder ve kendi tıklamanızla onaylarsınız.',
       noticeTitle: 'Kullanmadan önce',
       noticeBody:
-        'Sorunuz, bu panelde gördüğünüz modüllerin listesiyle (asla sayı, ad, e-posta veya mesaj değil) birlikte bir yapay zeka hizmetine gönderilir. Soruya kişisel veri yazmayın. Her soru, site sahibinin 1 yapay zeka kredisini kullanır.',
+        'Sorunuz, bu panelde gördüğünüz modüllerin listesiyle (asla sayı, ad, e-posta veya mesaj değil) birlikte bir yapay zeka hizmetine gönderilir. Soruya kişisel veri yazmayın. Her soru, site sahibinin 1 yapay zeka kredisini kullanır. Bir kişi için işlem isterseniz yazdığınız ad da gönderilir ve siz kendi tıklamanızla onaylayana kadar hiçbir şey olmaz. İadeler burada sunulmaz.',
       noticeAccept: 'Anladım, devam et',
       inputLabel: 'Sorunuz',
       inputPlaceholder: 'Örnek: kaç abonenin ödemesi gecikti?',
@@ -422,6 +547,21 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'Bunlar sizin mesajlarınız.',
       answerMailingTotal: 'Kişi listenizdeki kişiler: {count}.',
       answerMailingOpen: 'Bu, kişi listenizdir.',
+      preparedMissing: 'Bu adla hiçbir abone bulamadım.',
+      preparedMissingCapped:
+        'Bu adı en yeni {count} abone arasında bulamadım. Daha eski aboneler burada aranmaz: aboneler ekranını kullanın.',
+      preparedCrowded: 'Bu ada çok fazla abone uyuyor. Adın daha fazlasını yazıp tekrar deneyin.',
+      preparedForbidden: 'Rolünüz abonelikleri değiştirmeye izin vermiyor.',
+      preparedChoose: 'Birden fazla abone uyuyor. Birini seçin:',
+      preparedNothing: '{person}: bu işlem şu anda mümkün değil.',
+      preparedExtraDays:
+        '{person} için hazır. Günleri seçip onaylayın: düğmeye basana kadar hiçbir şey olmaz. Günler {date} tarihinden itibaren sayılır.',
+      preparedChangePlan:
+        '{person} için hazır. Planı seçip onaylayın: düğmeye basana kadar hiçbir şey olmaz.',
+      preparedCancel:
+        '{person} aboneliğini iptal etmeye hazır. Onay kutusunu işaretleyip düğmeye basın: öncesinde hiçbir şey olmaz.',
+      preparedChargeAgain:
+        '{person} için {amount} tutarında vadesi geçmiş bir tahsilat var (vade {date}). Düğmeye basana kadar hiçbir şey olmaz.',
       answerUnavailable:
         'Bu sizin için kullanılamıyor: modül kapalı veya rolünüz bu alanı içermiyor.',
       answerUnknown:
@@ -431,10 +571,10 @@ export const panelAssistant = defineCatalog({
       title: 'アシスタント',
       close: 'アシスタントを閉じる',
       intro:
-        'パネルの数字について質問すると、適切な画面を開きます。見えるのは合計だけで、お客様の名前、メールアドレス、メッセージは見えません。',
+        'パネルの数字について質問すると、適切な画面を開きます。見えるのは合計だけで、お客様の名前、メールアドレス、メッセージは見えません。 1 人に対する操作（日数の追加、プラン変更、再請求、解約）も準備できます。内容を確認して、ご自身のクリックで確定します。',
       noticeTitle: 'ご利用の前に',
       noticeBody:
-        '質問は、このパネルで表示されるモジュールの一覧（数値、名前、メールアドレス、メッセージは含みません）とともに AI サービスに送られます。質問に個人情報を書かないでください。質問ごとにサイト所有者の AI クレジットを 1 使います。',
+        '質問は、このパネルで表示されるモジュールの一覧（数値、名前、メールアドレス、メッセージは含みません）とともに AI サービスに送られます。質問に個人情報を書かないでください。質問ごとにサイト所有者の AI クレジットを 1 使います。 人に対する操作を依頼すると、入力した名前も送信されます。ご自身のクリックで確定するまで何も実行されません。返金はここでは扱いません。',
       noticeAccept: '理解しました。続ける',
       inputLabel: '質問',
       inputPlaceholder: '例: 支払いが遅れている購読者は何人ですか？',
@@ -469,6 +609,22 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: 'メッセージの画面です。',
       answerMailingTotal: '連絡先リストの人数: {count}。',
       answerMailingOpen: '連絡先リストです。',
+      preparedMissing: 'その名前の購読者は見つかりませんでした。',
+      preparedMissingCapped:
+        'その名前は最新の {count} 人の購読者の中に見つかりませんでした。それより古い購読者はここでは検索されません。購読者の画面をご利用ください。',
+      preparedCrowded:
+        'その名前に当てはまる購読者が多すぎます。名前をもっと入力してもう一度お試しください。',
+      preparedForbidden: 'お客様のロールでは購読を変更できません。',
+      preparedChoose: '当てはまる購読者が複数います。1 人選んでください。',
+      preparedNothing: '{person}：この操作は今はできません。',
+      preparedExtraDays:
+        '{person} の準備ができました。日数を選んで確定してください。ボタンを押すまで何も実行されません。日数は {date} から数えます。',
+      preparedChangePlan:
+        '{person} の準備ができました。プランを選んで確定してください。ボタンを押すまで何も実行されません。',
+      preparedCancel:
+        '{person} の購読を解約する準備ができました。確認にチェックを入れてボタンを押してください。それまで何も実行されません。',
+      preparedChargeAgain:
+        '{person} に期限切れの請求 {amount}（期限 {date}）があります。ボタンを押すまで何も実行されません。',
       answerUnavailable:
         'これは利用できません。モジュールがオフか、あなたの役割にこの領域が含まれていません。',
       answerUnknown:
@@ -478,10 +634,10 @@ export const panelAssistant = defineCatalog({
       title: '어시스턴트',
       close: '어시스턴트 닫기',
       intro:
-        '패널의 숫자에 대해 물어보면 알맞은 화면을 열어 드립니다. 저는 합계만 볼 수 있으며, 고객의 이름, 이메일, 메시지는 볼 수 없습니다.',
+        '패널의 숫자에 대해 물어보면 알맞은 화면을 열어 드립니다. 저는 합계만 볼 수 있으며, 고객의 이름, 이메일, 메시지는 볼 수 없습니다. 한 사람에 대한 작업(추가 일수, 플랜 변경, 다시 청구, 해지)도 준비해 드립니다. 내용을 확인하고 직접 클릭해 확정하세요.',
       noticeTitle: '사용하기 전에',
       noticeBody:
-        '질문은 이 패널에서 보이는 모듈 목록(숫자, 이름, 이메일, 메시지는 제외)와 함께 AI 서비스로 전송됩니다. 질문에 개인 정보를 쓰지 마세요. 질문 한 번에 사이트 소유자의 AI 크레딧 1개가 사용됩니다.',
+        '질문은 이 패널에서 보이는 모듈 목록(숫자, 이름, 이메일, 메시지는 제외)와 함께 AI 서비스로 전송됩니다. 질문에 개인 정보를 쓰지 마세요. 질문 한 번에 사이트 소유자의 AI 크레딧 1개가 사용됩니다. 사람에 대한 작업을 요청하면 입력한 이름도 함께 전송되며, 직접 클릭해 확정하기 전에는 아무 일도 일어나지 않습니다. 환불은 여기서 제공하지 않습니다.',
       noticeAccept: '이해했습니다. 계속',
       inputLabel: '질문',
       inputPlaceholder: '예: 결제가 늦은 구독자는 몇 명인가요?',
@@ -516,6 +672,21 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: '메시지 화면입니다.',
       answerMailingTotal: '연락처 목록의 사람 수: {count}.',
       answerMailingOpen: '연락처 목록입니다.',
+      preparedMissing: '그 이름의 구독자를 찾지 못했습니다.',
+      preparedMissingCapped:
+        '최신 구독자 {count}명 중에서 그 이름을 찾지 못했습니다. 더 오래된 구독자는 여기서 검색하지 않습니다. 구독자 화면을 이용하세요.',
+      preparedCrowded: '그 이름에 맞는 구독자가 너무 많습니다. 이름을 더 입력하고 다시 시도하세요.',
+      preparedForbidden: '회원님의 역할로는 구독을 변경할 수 없습니다.',
+      preparedChoose: '맞는 구독자가 여러 명입니다. 한 명을 선택하세요.',
+      preparedNothing: '{person}: 이 작업은 지금 할 수 없습니다.',
+      preparedExtraDays:
+        '{person}님에 대한 준비가 되었습니다. 일수를 선택하고 확정하세요. 버튼을 누르기 전에는 아무 일도 일어나지 않습니다. 일수는 {date}부터 계산됩니다.',
+      preparedChangePlan:
+        '{person}님에 대한 준비가 되었습니다. 플랜을 선택하고 확정하세요. 버튼을 누르기 전에는 아무 일도 일어나지 않습니다.',
+      preparedCancel:
+        '{person}님의 구독을 해지할 준비가 되었습니다. 확인란을 체크하고 버튼을 누르세요. 그 전에는 아무 일도 일어나지 않습니다.',
+      preparedChargeAgain:
+        '{person}님에게 기한이 지난 청구 {amount}(기한 {date})이 있습니다. 버튼을 누르기 전에는 아무 일도 일어나지 않습니다.',
       answerUnavailable:
         '사용할 수 없습니다. 모듈이 꺼져 있거나 내 역할에 이 영역이 포함되지 않습니다.',
       answerUnknown:
@@ -524,10 +695,11 @@ export const panelAssistant = defineCatalog({
     'zh-Hans': {
       title: '助手',
       close: '关闭助手',
-      intro: '询问面板里的数字，我会打开对应的页面。我只能看到合计，看不到客户的姓名、邮箱或消息。',
+      intro:
+        '询问面板里的数字，我会打开对应的页面。我只能看到合计，看不到客户的姓名、邮箱或消息。 我还可以为某一个人准备操作（增加天数、更换方案、重新扣款、取消）：您先检查，再亲自点击确认。',
       noticeTitle: '使用之前',
       noticeBody:
-        '您的问题会连同此面板中可见的模块列表（不含数字、姓名、邮箱或消息）一起发送给 AI 服务。请勿在问题中填写个人信息。每个问题会使用网站所有者的 1 个 AI 额度。',
+        '您的问题会连同此面板中可见的模块列表（不含数字、姓名、邮箱或消息）一起发送给 AI 服务。请勿在问题中填写个人信息。每个问题会使用网站所有者的 1 个 AI 额度。 如果您请求针对某个人的操作，您输入的姓名也会被发送，在您亲自点击确认之前不会发生任何事。此处不提供退款。',
       noticeAccept: '我已了解，继续',
       inputLabel: '您的问题',
       inputPlaceholder: '例如：有多少订阅者逾期未付？',
@@ -562,6 +734,19 @@ export const panelAssistant = defineCatalog({
       answerMessagesOpen: '这是您的消息。',
       answerMailingTotal: '联系人名单中的人数：{count}。',
       answerMailingOpen: '这是您的联系人名单。',
+      preparedMissing: '没有找到使用该姓名的订阅者。',
+      preparedMissingCapped:
+        '在最新的 {count} 位订阅者中没有找到该姓名。这里不会搜索更早的订阅者，请使用订阅者页面。',
+      preparedCrowded: '符合该姓名的订阅者太多。请多输入一些姓名后重试。',
+      preparedForbidden: '您的角色不允许更改订阅。',
+      preparedChoose: '有多位订阅者符合。请选择一位：',
+      preparedNothing: '{person}：目前无法执行此操作。',
+      preparedExtraDays:
+        '已为 {person} 准备好。选择天数并确认：在您点击按钮之前不会发生任何事。天数从 {date} 起算。',
+      preparedChangePlan: '已为 {person} 准备好。选择方案并确认：在您点击按钮之前不会发生任何事。',
+      preparedCancel: '已准备好取消 {person} 的订阅。勾选确认并点击按钮：在此之前不会发生任何事。',
+      preparedChargeAgain:
+        '{person} 有一笔逾期扣款 {amount}（到期日 {date}）。在您点击按钮之前不会发生任何事。',
       answerUnavailable: '您无法使用此功能：模块已关闭，或您的角色不包含该区域。',
       answerUnknown: '我只能回答面板里的数字并打开相应页面。请询问订阅者、扣款、消息或联系人名单。',
     },

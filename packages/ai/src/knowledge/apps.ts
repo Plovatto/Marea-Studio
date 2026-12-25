@@ -9,6 +9,7 @@ import {
   tCoupon,
   tLocation,
   tNewsletter,
+  tStatistics,
   tTestimonials,
   tTranslation,
   tWhatsapp,
@@ -55,6 +56,7 @@ const APP_TEXTS: Record<AppId, (locale: Locale) => AppText> = {
   whatsapp: cardOf(tWhatsapp),
   cookie_notice: cardOf(tCookieNotice),
   coupon: cardOf(tCoupon),
+  statistics: cardOf(tStatistics),
 };
 
 export const appLines = (locale: Locale) =>

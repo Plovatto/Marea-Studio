@@ -54,6 +54,8 @@ export const errors = defineCatalog({
       'translation.batch_limit':
         'Muitas chamadas de tradução em uma só publicação. Publique de novo para continuar.',
       'panel.state_invalid': 'Esta ação não é possível no estado atual. Atualize a página.',
+      'panel.due_date_changed':
+        'A data de vencimento mudou depois que esta ação foi preparada. Atualize a página e confira.',
       'subscribe.rejected': 'O Asaas recusou os dados. Confira o CPF ou CNPJ e tente de novo.',
       'ai.unavailable':
         'A IA não respondeu agora. Tente de novo em instantes. Você pode continuar editando à mão.',
@@ -85,6 +87,7 @@ export const errors = defineCatalog({
       'booking.taken': 'Esse horário acabou de ser ocupado. Escolha outro horário.',
       'booking.not_offered': 'Esse horário não está mais disponível. Escolha outro horário.',
       'booking.full': 'Não há mais agendamentos disponíveis hoje neste site. Tente amanhã.',
+      'statistics.unavailable': 'Este site não está contando visitas agora.',
       'testimonial.unavailable': 'Este site não está recebendo depoimentos agora.',
       'testimonial.stale': 'O formulário mudou. Recarregue a página e tente de novo.',
       'testimonial.changed':
@@ -173,6 +176,8 @@ export const errors = defineCatalog({
       'translation.batch_limit':
         'Too many translation requests in one publish. Publish again to continue.',
       'panel.state_invalid': 'This action is not possible in the current state. Reload the page.',
+      'panel.due_date_changed':
+        'The due date changed after this action was prepared. Reload the page and check it.',
       'subscribe.rejected': 'Asaas refused the details. Check the CPF or CNPJ and try again.',
       'ai.unavailable':
         'The AI did not answer just now. Try again in a moment. You can keep editing by hand.',
@@ -205,6 +210,7 @@ export const errors = defineCatalog({
       'booking.taken': 'That time was just taken. Pick another time.',
       'booking.not_offered': 'That time is no longer available. Pick another time.',
       'booking.full': 'No more bookings can be made on this site today. Try again tomorrow.',
+      'statistics.unavailable': 'This site is not counting visits right now.',
       'testimonial.unavailable': 'This site is not accepting testimonials right now.',
       'testimonial.stale': 'The form has changed. Reload the page and try again.',
       'testimonial.changed':
@@ -292,6 +298,8 @@ export const errors = defineCatalog({
       'translation.batch_limit':
         'Demasiadas solicitudes de traducción en una publicación. Publica de nuevo para continuar.',
       'panel.state_invalid': 'Esta acción no es posible en el estado actual. Recarga la página.',
+      'panel.due_date_changed':
+        'La fecha de vencimiento cambió después de preparar esta acción. Recarga la página y revísala.',
       'subscribe.rejected': 'Asaas rechazó los datos. Revisa el CPF o CNPJ e inténtalo de nuevo.',
       'ai.unavailable':
         'La IA no respondió ahora. Inténtalo de nuevo en un momento. Puedes seguir editando a mano.',
@@ -322,6 +330,7 @@ export const errors = defineCatalog({
       'booking.taken': 'Ese horario acaba de ocuparse. Elige otro horario.',
       'booking.not_offered': 'Ese horario ya no está disponible. Elige otro horario.',
       'booking.full': 'Hoy no se pueden hacer más reservas en este sitio. Inténtalo mañana.',
+      'statistics.unavailable': 'Este sitio no está contando visitas ahora.',
       'testimonial.unavailable': 'Este sitio no recibe testimonios ahora.',
       'testimonial.stale': 'El formulario cambió. Recarga la página e inténtalo de nuevo.',
       'testimonial.changed':
@@ -415,6 +424,8 @@ export const errors = defineCatalog({
         'Trop de demandes de traduction pour une seule publication. Publiez de nouveau pour continuer.',
       'panel.state_invalid':
         "Cette action n'est pas possible dans l'état actuel. Rechargez la page.",
+      'panel.due_date_changed':
+        'La date d’échéance a changé après la préparation de cette action. Rechargez la page et vérifiez.',
       'subscribe.rejected': 'Asaas a refusé les données. Vérifiez le CPF ou le CNPJ et réessayez.',
       'ai.unavailable':
         "L'IA n'a pas répondu pour l'instant. Réessayez dans un moment. Vous pouvez continuer à modifier à la main.",
@@ -452,6 +463,7 @@ export const errors = defineCatalog({
       'booking.not_offered': 'Ce créneau n’est plus disponible. Choisissez un autre créneau.',
       'booking.full':
         'Il n’est plus possible de réserver aujourd’hui sur ce site. Réessayez demain.',
+      'statistics.unavailable': 'Ce site ne compte pas les visites pour le moment.',
       'testimonial.unavailable': 'Ce site n’accepte pas de témoignages pour le moment.',
       'testimonial.stale': 'Le formulaire a changé. Rechargez la page et réessayez.',
       'testimonial.changed':
@@ -552,6 +564,8 @@ export const errors = defineCatalog({
         'Zu viele Übersetzungsanfragen in einer Veröffentlichung. Veröffentliche erneut, um fortzufahren.',
       'panel.state_invalid':
         'Diese Aktion ist im aktuellen Zustand nicht möglich. Lade die Seite neu.',
+      'panel.due_date_changed':
+        'Das Fälligkeitsdatum hat sich geändert, nachdem diese Aktion vorbereitet wurde. Lade die Seite neu und prüfe es.',
       'subscribe.rejected':
         'Asaas hat die Angaben abgelehnt. Prüfe CPF oder CNPJ und versuche es erneut.',
       'ai.unavailable':
@@ -593,6 +607,7 @@ export const errors = defineCatalog({
       'booking.not_offered': 'Dieser Termin ist nicht mehr verfügbar. Wähle einen anderen Termin.',
       'booking.full':
         'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuche es morgen noch einmal.',
+      'statistics.unavailable': 'Diese Seite zählt gerade keine Besuche.',
       'testimonial.unavailable': 'Diese Seite nimmt gerade keine Testimonials an.',
       'testimonial.stale':
         'Das Formular hat sich geändert. Lade die Seite neu und versuche es erneut.',
@@ -691,6 +706,8 @@ export const errors = defineCatalog({
         'Troppe richieste di traduzione in una sola pubblicazione. Pubblica di nuovo per continuare.',
       'panel.state_invalid':
         'Questa azione non è possibile nello stato attuale. Ricarica la pagina.',
+      'panel.due_date_changed':
+        'La scadenza è cambiata dopo la preparazione di questa azione. Ricarica la pagina e controlla.',
       'subscribe.rejected': 'Asaas ha rifiutato i dati. Controlla il CPF o il CNPJ e riprova.',
       'ai.unavailable':
         'L’IA non ha risposto adesso. Riprova tra un momento. Puoi continuare a modificare a mano.',
@@ -728,6 +745,7 @@ export const errors = defineCatalog({
       'booking.taken': 'Questo orario è appena stato occupato. Scegli un altro orario.',
       'booking.not_offered': 'Questo orario non è più disponibile. Scegli un altro orario.',
       'booking.full': 'Oggi non è più possibile prenotare su questo sito. Riprova domani.',
+      'statistics.unavailable': 'Questo sito non sta contando le visite in questo momento.',
       'testimonial.unavailable': 'Questo sito non accetta testimonianze in questo momento.',
       'testimonial.stale': 'Il modulo è cambiato. Ricarica la pagina e riprova.',
       'testimonial.changed':
@@ -826,6 +844,8 @@ export const errors = defineCatalog({
         'Te veel vertaalverzoeken in één publicatie. Publiceer opnieuw om door te gaan.',
       'panel.state_invalid':
         'Deze actie is in de huidige status niet mogelijk. Laad de pagina opnieuw.',
+      'panel.due_date_changed':
+        'De vervaldatum is veranderd nadat deze actie was voorbereid. Laad de pagina opnieuw en controleer het.',
       'subscribe.rejected':
         'Asaas weigerde de gegevens. Controleer het CPF of CNPJ en probeer het opnieuw.',
       'ai.unavailable':
@@ -864,6 +884,7 @@ export const errors = defineCatalog({
       'booking.not_offered': 'Dat tijdstip is niet meer beschikbaar. Kies een ander tijdstip.',
       'booking.full':
         'Vandaag zijn er geen boekingen meer mogelijk op deze site. Probeer het morgen opnieuw.',
+      'statistics.unavailable': 'Deze site telt nu geen bezoeken.',
       'testimonial.unavailable': 'Deze site accepteert nu geen getuigenissen.',
       'testimonial.stale':
         'Het formulier is veranderd. Laad de pagina opnieuw en probeer het nog eens.',
@@ -958,6 +979,8 @@ export const errors = defineCatalog({
       'translation.batch_limit':
         'Zbyt wiele próśb o tłumaczenie w jednej publikacji. Opublikuj ponownie, aby kontynuować.',
       'panel.state_invalid': 'Ta czynność nie jest możliwa w obecnym stanie. Odśwież stronę.',
+      'panel.due_date_changed':
+        'Termin płatności zmienił się po przygotowaniu tej czynności. Odśwież stronę i sprawdź go.',
       'subscribe.rejected': 'Asaas odrzucił dane. Sprawdź CPF lub CNPJ i spróbuj ponownie.',
       'ai.unavailable':
         'AI teraz nie odpowiedziała. Spróbuj ponownie za chwilę. Możesz dalej edytować ręcznie.',
@@ -990,6 +1013,7 @@ export const errors = defineCatalog({
       'booking.taken': 'Ten termin został właśnie zajęty. Wybierz inny termin.',
       'booking.not_offered': 'Ten termin nie jest już dostępny. Wybierz inny termin.',
       'booking.full': 'Dziś na tej stronie nie można już robić rezerwacji. Spróbuj jutro.',
+      'statistics.unavailable': 'Ta strona nie liczy teraz odwiedzin.',
       'testimonial.unavailable': 'Ta strona nie przyjmuje teraz opinii.',
       'testimonial.stale': 'Formularz się zmienił. Odśwież stronę i spróbuj ponownie.',
       'testimonial.changed':
@@ -1078,6 +1102,8 @@ export const errors = defineCatalog({
       'translation.batch_limit':
         'Tek bir yayında çok fazla çeviri isteği oldu. Devam etmek için yeniden yayımlayın.',
       'panel.state_invalid': 'Bu işlem mevcut durumda mümkün değil. Sayfayı yenileyin.',
+      'panel.due_date_changed':
+        'Bu işlem hazırlandıktan sonra vade tarihi değişti. Sayfayı yenileyip kontrol edin.',
       'subscribe.rejected':
         'Asaas bilgileri reddetti. CPF veya CNPJ numarasını kontrol edip tekrar dene.',
       'ai.unavailable':
@@ -1113,6 +1139,7 @@ export const errors = defineCatalog({
       'booking.taken': 'Bu saat az önce doldu. Başka bir saat seçin.',
       'booking.not_offered': 'Bu saat artık uygun değil. Başka bir saat seçin.',
       'booking.full': 'Bu sitede bugün daha fazla randevu alınamaz. Yarın tekrar deneyin.',
+      'statistics.unavailable': 'Bu site şu anda ziyaretleri saymıyor.',
       'testimonial.unavailable': 'Bu site şu anda yorum kabul etmiyor.',
       'testimonial.stale': 'Form değişti. Sayfayı yenileyip tekrar deneyin.',
       'testimonial.changed':
@@ -1203,6 +1230,8 @@ export const errors = defineCatalog({
       'translation.batch_limit':
         '1回の公開で翻訳リクエストが多すぎます。続けるには、もう一度公開してください。',
       'panel.state_invalid': '現在の状態ではこの操作はできません。ページを再読み込みしてください。',
+      'panel.due_date_changed':
+        'この操作を準備したあとに支払期日が変わりました。ページを再読み込みして確認してください。',
       'subscribe.rejected':
         'Asaasが情報を受け付けませんでした。CPFまたはCNPJを確認して、もう一度お試しください。',
       'ai.unavailable':
@@ -1239,6 +1268,7 @@ export const errors = defineCatalog({
       'booking.not_offered': 'その時間は予約できなくなりました。別の時間を選んでください。',
       'booking.full':
         'このサイトは本日、これ以上予約を受け付けられません。明日もう一度お試しください。',
+      'statistics.unavailable': 'このサイトは現在、訪問を集計していません。',
       'testimonial.unavailable': 'このサイトは現在、お客様の声を受け付けていません。',
       'testimonial.stale':
         'フォームが変更されました。ページを再読み込みして、もう一度お試しください。',
@@ -1327,6 +1357,8 @@ export const errors = defineCatalog({
       'translation.batch_limit':
         '한 번의 게시에서 번역 요청이 너무 많습니다. 계속하려면 다시 게시하세요.',
       'panel.state_invalid': '현재 상태에서는 이 작업을 할 수 없습니다. 페이지를 새로고침하세요.',
+      'panel.due_date_changed':
+        '이 작업을 준비한 뒤 만기일이 바뀌었습니다. 페이지를 새로고침하고 확인하세요.',
       'subscribe.rejected':
         'Asaas가 정보를 거부했습니다. CPF 또는 CNPJ를 확인하고 다시 시도하세요.',
       'ai.unavailable':
@@ -1361,6 +1393,7 @@ export const errors = defineCatalog({
       'booking.taken': '그 시간은 방금 예약되었습니다. 다른 시간을 선택하세요.',
       'booking.not_offered': '그 시간은 더 이상 예약할 수 없습니다. 다른 시간을 선택하세요.',
       'booking.full': '이 사이트는 오늘 더 이상 예약을 받을 수 없습니다. 내일 다시 시도하세요.',
+      'statistics.unavailable': '이 사이트는 지금 방문을 집계하지 않습니다.',
       'testimonial.unavailable': '이 사이트는 지금 후기를 받지 않습니다.',
       'testimonial.stale': '양식이 변경되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
       'testimonial.changed': '목록을 연 뒤 이 후기가 바뀌었습니다. 페이지를 새로고침해 확인하세요.',
@@ -1440,6 +1473,7 @@ export const errors = defineCatalog({
       'translation.language_incomplete': '只有所有字段都已翻译，语言才会公开。',
       'translation.batch_limit': '一次发布中的翻译请求过多。请再次发布以继续。',
       'panel.state_invalid': '当前状态下无法执行此操作。请刷新页面。',
+      'panel.due_date_changed': '准备此操作后到期日发生了变化。请刷新页面并检查。',
       'subscribe.rejected': 'Asaas 拒绝了这些信息。请检查 CPF 或 CNPJ 后重试。',
       'ai.unavailable': 'AI 暂时没有回应。请稍后再试。你可以继续手动编辑。',
       'ai.key_rejected': 'Google 拒绝了你的 Gemini 密钥。请检查密钥或连接另一个。',
@@ -1464,6 +1498,7 @@ export const errors = defineCatalog({
       'booking.taken': '该时间刚刚被预约。请选择其他时间。',
       'booking.not_offered': '该时间已无法预约。请选择其他时间。',
       'booking.full': '该网站今天无法再接受预约。请明天再试。',
+      'statistics.unavailable': '该网站目前不统计访问。',
       'testimonial.unavailable': '该网站目前不接受评价。',
       'testimonial.stale': '表单已更改。请刷新页面后重试。',
       'testimonial.changed': '自你打开列表后，这条评价已发生变化。请刷新页面后再确认。',

@@ -97,7 +97,7 @@ describe('plans admin panel', () => {
     const done = await act(finance, id, {
       action: 'free_month',
       subscriberId: SUBSCRIBER,
-      from: FAR,
+      from: firstDueDate(Date.now(), 0),
     });
 
     expect(list).toContain(`/admin/${id}/acao`);
@@ -182,29 +182,34 @@ describe('plans admin panel', () => {
     ]);
   });
 
-  it('moves the due date to the same day when the same request repeats', async () => {
+  it('moves the due date once, answers a repeat as done and refuses a stale start date', async () => {
     const { cookie, id } = await setup();
     await seed(id);
     await seedCharge(id, 'pay_1', 'pending');
     const fields = { action: 'extra_days', subscriberId: SUBSCRIBER, from: FAR, days: '7' };
 
+    const moved = addDays(FAR, 7);
+
     await act(cookie, id, fields);
-    await act(cookie, id, fields);
+    const again = await act(cookie, id, fields);
     const free = await act(cookie, id, {
       action: 'free_month',
       subscriberId: SUBSCRIBER,
-      from: FAR,
+      from: moved,
     });
+    const stale = await act(cookie, id, fields);
 
     const bodies = outside.asaasCalls.map(
       (call) => JSON.parse(call.body) as Record<string, unknown>,
     );
-    expect(bodies[0]).toEqual({ updatePendingPayments: true, nextDueDate: addDays(FAR, 7) });
-    expect(bodies[1]).toEqual(bodies[0]);
-    expect(bodies[2]).toMatchObject({ nextDueDate: addMonths(FAR, 1) });
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]).toEqual({ updatePendingPayments: true, nextDueDate: moved });
+    expect(bodies[1]).toMatchObject({ nextDueDate: addMonths(moved, 1) });
     expect(outside.asaasCalls[0]).toMatchObject({ method: 'PUT', path: '/v3/subscriptions/sub_1' });
+    expect(where(again)).toContain('feito=1');
     expect(where(free)).toContain('feito=1');
-    expect(await rows('select due_date from charges')).toEqual([{ due_date: addMonths(FAR, 1) }]);
+    expect(where(stale)).toContain('erro=panel.due_date_changed');
+    expect(await rows('select due_date from charges')).toEqual([{ due_date: addMonths(moved, 1) }]);
     const range = await act(cookie, id, { ...fields, from: '2090-01-01' });
     expect(where(range)).toContain('erro=request.invalid');
   });

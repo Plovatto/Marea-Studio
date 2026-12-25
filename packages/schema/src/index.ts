@@ -192,6 +192,20 @@ export {
   type CouponConfig,
 } from './coupon.ts';
 export {
+  NAV_BUTTON,
+  STATISTICS_KINDS,
+  STATISTICS_PATH,
+  STATISTICS_RANGES,
+  statisticsButtonId as statisticsButtonIdSchema,
+  statisticsConfig as statisticsConfigSchema,
+  statisticsRange,
+  statisticsRequest as statisticsRequestSchema,
+  type StatisticsConfig,
+  type StatisticsKind,
+  type StatisticsRange,
+  type StatisticsRequest,
+} from './statistics.ts';
+export {
   cleanTypedPhone,
   phoneDigits,
   WHATSAPP_POSITIONS,

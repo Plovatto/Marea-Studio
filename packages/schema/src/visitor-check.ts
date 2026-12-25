@@ -56,4 +56,5 @@ export const siteNeedsVisitorCheck = (apps: Apps): boolean =>
   apps.contact_form?.enabled === true ||
   apps.mailing_list?.enabled === true ||
   apps.testimonial_requests?.enabled === true ||
-  apps.booking?.enabled === true;
+  apps.booking?.enabled === true ||
+  apps.statistics?.enabled === true;

@@ -44,6 +44,7 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
               look={theme.button}
               theme={theme}
               arrow={theme.buttonArrow}
+              stat={`${section.id}.cta`}
             />
             {hide.btn2 ? null : (
               <ActionLink
@@ -51,6 +52,7 @@ export function Hero({ section, site }: Readonly<BlockProps<'hero'>>) {
                 target={scrollTarget(site, section, 'pricing')}
                 look="secundario"
                 theme={theme}
+                stat={`${section.id}.cta2`}
               />
             )}
           </ActionRow>

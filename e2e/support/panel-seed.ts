@@ -14,6 +14,7 @@ const LONG_PLAN = 'Plano trimestral premium com acompanhamento';
 const LONG_LABEL = 'A'.repeat(80);
 const LONG_EMAIL = `${'long.address.'.repeat(5)}x@example.com`;
 const BIG_AMOUNT_MINOR = 12_345_678;
+const BIG_VISITS = 1_234_567;
 
 const PLAN_ID = 'basic00001';
 const STATUSES = ['active', 'past_due', 'trial'] as const;
@@ -32,11 +33,16 @@ const published = () =>
       },
       contact_form: { enabled: true, config: { sectionId: 'contactsec1', notify: true } },
       mailing_list: { enabled: true },
+      statistics: { enabled: true, config: {} },
     },
+    nav: { showButton: true, button: { text: LONG_LABEL } },
     sections: [
       {
         id: 'pricing0001',
         type: 'pricing',
+        hidden: false,
+        hide: {},
+        content: {},
         items: [
           {
             id: PLAN_ID,
@@ -73,6 +79,13 @@ const rowsSql = (siteId: string) => {
         `insert into charges (site_id, asaas_payment_id, subscriber_id, status, amount_minor, due_date, event_at, created_at, updated_at) values ('${siteId}', 'pay_${tag}_${String(index)}', '${first?.id ?? ''}', '${status}', ${String(BIG_AMOUNT_MINOR)}, '2030-01-0${String(index + 1)}', 0, 1, 1);`,
     ),
     `insert into form_messages (id, site_id, request_id, status, answers, size, created_at, updated_at) values ('${randomUUID()}', '${siteId}', 'request-00000001', 'new', '{"field000001":"${LONG_LABEL}","field000002":"${LONG_EMAIL}"}', 10, 1000000, 1000000);`,
+    ...Array.from(
+      { length: 12 },
+      (_, ago) =>
+        `insert into site_stats_daily (site_id, day, kind, target, count) values ('${siteId}', date('now', '-${String(ago)} day'), 'visit', '', ${String(BIG_VISITS - ago)});`,
+    ),
+    `insert into site_stats_daily (site_id, day, kind, target, count) values ('${siteId}', date('now'), 'click', 'nav', ${String(BIG_VISITS)});`,
+    `insert into site_stats_daily (site_id, day, kind, target, count) values ('${siteId}', date('now'), 'click', 'gone000001.cta', 3);`,
     `insert into mailing_contacts (id, site_id, request_id, email, consent_text, consent_version, consented_at) values ('${randomUUID()}', '${siteId}', 'request-00000002', '${LONG_EMAIL}', 'I agree to receive e-mails.', '0123456789abcdef', 1000000);`,
   ].join('\n');
 };

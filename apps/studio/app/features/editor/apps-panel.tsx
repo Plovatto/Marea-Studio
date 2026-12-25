@@ -12,6 +12,7 @@ import {
   coupon as couponCatalog,
   createTranslator,
   location as locationCatalog,
+  statistics as statisticsCatalog,
   newsletter as newsletterCatalog,
   booking as bookingCatalog,
   testimonials as testimonialsCatalog,
@@ -37,6 +38,7 @@ import { LocationPanel } from './location-panel.tsx';
 import { MailingListPanel } from './mailing-list-panel.tsx';
 import { TestimonialRequestsPanel } from './testimonials-panel.tsx';
 import { PlansSettingsForm } from './plans-settings.tsx';
+import { StatisticsPanel } from './statistics-panel.tsx';
 import type { Translated } from './publish.ts';
 import { TranslationPanel, type TranslationActions } from './translation-panel.tsx';
 import { WhatsappPanel } from './whatsapp-panel.tsx';
@@ -51,6 +53,7 @@ const tBooking = createTranslator(bookingCatalog);
 const tTestimonials = createTranslator(testimonialsCatalog);
 const tCookieNotice = createTranslator(cookieNoticeCatalog);
 const tCoupon = createTranslator(couponCatalog);
+const tStatistics = createTranslator(statisticsCatalog);
 
 export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
 
@@ -69,6 +72,7 @@ interface AppsPanelProps {
   locale: Locale;
   site: Site;
   siteId: string;
+  published: boolean;
   onEnable: (app: AppId) => void;
   onDisable: (app: AppId) => void;
   onPlansChange: (settings: PlansSettings) => void;
@@ -159,6 +163,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   booking: tBooking,
   cookie_notice: tCookieNotice,
   coupon: tCoupon,
+  statistics: tStatistics,
 };
 
 function cardOf(locale: Locale, app: AppId) {
@@ -255,6 +260,27 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
             props.onSiteWideChange('coupon', config, editing);
           },
           onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'statistics') {
+    return (
+      <StatisticsPanel
+        locale={locale}
+        siteId={props.siteId}
+        published={props.published}
+        entry={site.apps.statistics}
+        actions={{
+          onEnable: () => {
+            props.onEnable('statistics');
+          },
+          onDisable: () => {
+            props.onDisable('statistics');
+          },
         }}
         onBack={() => {
           setOpen(null);
