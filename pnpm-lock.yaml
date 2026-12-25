@@ -787,6 +787,9 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1
     devDependencies:
+      '@marea/effects':
+        specifier: workspace:*
+        version: link:../effects
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
@@ -840,6 +843,22 @@ importers:
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.12(@types/node@26.6.12)(jsdom@31.2.0(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/effects:
+    dependencies:
+      '@marea/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@marea/schema':
+        specifier: workspace:*
+        version: link:../schema
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
       vitest:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@26.6.12)(jsdom@31.2.0(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))

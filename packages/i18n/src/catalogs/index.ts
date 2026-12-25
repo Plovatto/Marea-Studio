@@ -8,6 +8,7 @@ export { contactSend } from './contact-send.ts';
 export { cookieNotice } from './cookie-notice.ts';
 export { coupon } from './coupon.ts';
 export { elementStyle } from './element-style.ts';
+export { effects } from './effects.ts';
 export { emails } from './emails.ts';
 export { itemMove } from './item-move.ts';
 export { errors } from './errors.ts';

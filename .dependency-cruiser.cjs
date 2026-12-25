@@ -43,6 +43,12 @@ module.exports = {
       to: { path: '^packages/(db|ai|crypto)/|^@marea/(db|ai|crypto)(/|$)' },
     },
     {
+      name: 'blocks-never-import-effects',
+      severity: 'error',
+      from: { path: '^packages/blocks/src/' },
+      to: { path: '^packages/effects/|^@marea/effects(/|$)' },
+    },
+    {
       name: 'puck-only-through-adapter',
       severity: 'error',
       from: { pathNot: '^apps/studio/app/editor/puck-adapter/' },
