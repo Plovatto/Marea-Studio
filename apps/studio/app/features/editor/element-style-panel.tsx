@@ -5,13 +5,19 @@ import { Select } from '@marea/ui';
 import { useState, type ReactNode } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import { AccordionGroup } from './accordion-group.tsx';
-import { SUB_BUTTON, tStyle, type StyleEditor } from './element-style-controls.tsx';
+import { ActionButton, tStyle, type StyleEditor } from './element-style-controls.tsx';
 import { BorderGroup, GlassGroup, ShadowGroup } from './element-style-effects.tsx';
 import { FillGroup } from './element-style-fill-group.tsx';
 import { FEATURES, radiusBounds } from './element-style-limits.ts';
 import { MotionGroup } from './element-style-motion.tsx';
 import { CornersGroup, LookGroup, MoveGroup } from './element-style-shape.tsx';
-import { nextStyle, sameStyle, setElementStyle, type StyleUpdate } from './element-style.ts';
+import {
+  nextStyle,
+  sameStyle,
+  setElementStyle,
+  type Refusal,
+  type StyleUpdate,
+} from './element-style.ts';
 import { PANEL } from './nav-fields.tsx';
 import type { Change } from './part-place.ts';
 
@@ -23,6 +29,12 @@ const PART_KEYS = {
   title: 'partTitle',
   image: 'partImage',
 } as const satisfies Record<StyleTarget, string>;
+
+const REFUSAL_KEYS = {
+  part: 'rejectedPart',
+  site: 'rejectedSite',
+  cross: 'rejected',
+} as const satisfies Record<Refusal | 'site', string>;
 
 type GroupId = 'fill' | 'glass' | 'shadows' | 'border' | 'corners' | 'look' | 'move' | 'motion';
 
@@ -63,17 +75,26 @@ export function ElementStylePanel({
 }: Readonly<ElementStylePanelProps>) {
   const [target, setTarget] = useState<StyleTarget>('section');
   const [open, setOpen] = useState<ReadonlySet<GroupId>>(new Set([FIRST_OPEN]));
-  const [rejected, setRejected] = useState(false);
+  const [refusal, setRefusal] = useState<Refusal | 'site' | undefined>(undefined);
+  const [seen, setSeen] = useState(section.style);
+  if (seen !== section.style) {
+    setSeen(section.style);
+    setRefusal(undefined);
+  }
   const style = section.style?.[target] ?? {};
 
   const edit = (update: StyleUpdate, editing?: string) => {
     const next = nextStyle(section, target, update);
     if (!next.ok) {
-      setRejected(true);
+      setRefusal(next.reason);
       return;
     }
-    if (sameStyle(next.style, section.style)) return;
-    setRejected(!change((site) => setElementStyle(site, section.id, target, update), editing));
+    if (sameStyle(next.style, section.style)) {
+      setRefusal(undefined);
+      return;
+    }
+    const applied = change((site) => setElementStyle(site, section.id, target, update), editing);
+    setRefusal(applied ? undefined : 'site');
   };
 
   const editor: StyleEditor = { locale, target, style, sheet: section.style, edit, done: onDone };
@@ -115,12 +136,14 @@ export function ElementStylePanel({
         }))}
         onChange={(part) => {
           setTarget(part);
-          setRejected(false);
+          setRefusal(undefined);
         }}
       />
       <p className="-mt-2 text-xs text-muted">{tStyle(locale, 'partHint')}</p>
-      <div role="status" className="grid gap-2 empty:hidden">
-        {rejected ? <p className="text-xs font-semibold">{tStyle(locale, 'rejected')}</p> : null}
+      <div role="status" className="grid gap-2">
+        {refusal ? (
+          <p className="text-xs font-semibold">{tStyle(locale, REFUSAL_KEYS[refusal])}</p>
+        ) : null}
         {hidden ? <p className="text-xs text-muted">{tStyle(locale, 'coveredHint')}</p> : null}
         {glassFull && glassHere ? (
           <p className="text-xs text-muted">
@@ -142,16 +165,13 @@ export function ElementStylePanel({
             {groups[group]}
           </AccordionGroup>
         ))}
-      <button
-        type="button"
-        className={SUB_BUTTON}
+      <ActionButton
+        label={tStyle(locale, 'clear')}
         disabled={section.style?.[target] === undefined}
         onClick={() => {
           edit(() => ({}));
         }}
-      >
-        {tStyle(locale, 'clear')}
-      </button>
+      />
     </div>
   );
 }

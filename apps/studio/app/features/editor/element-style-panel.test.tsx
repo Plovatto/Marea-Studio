@@ -11,6 +11,7 @@ const slider = (name: string) => screen.getByRole<HTMLInputElement>('slider', { 
 const combo = (name: string) => screen.getByRole('combobox', { name });
 const group = (name: string) => screen.getByRole('button', { name });
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+const blocked = (name: string) => button(name).getAttribute('aria-disabled') === 'true';
 
 async function openStyle(row = 0, name = 'Topo') {
   const user = open({ locale: 'pt-BR' });
@@ -28,7 +29,7 @@ describe('element style tab', () => {
     expect(combo('Parte a estilizar')).toHaveProperty('value', 'section');
     expect(group('Preenchimento').getAttribute('aria-expanded')).toBe('true');
     expect(group('Vidro').getAttribute('aria-expanded')).toBe('false');
-    expect(button('Limpar esta parte').disabled).toBe(true);
+    expect(blocked('Limpar esta parte')).toBe(true);
   });
 
   it('builds a gradient with stops and undoes each step', async () => {
@@ -43,11 +44,11 @@ describe('element style tab', () => {
     await user.selectOptions(combo('Tipo da camada 1'), 'linear');
     expect(screen.getByRole('group', { name: 'Ponto 2' })).toBeTruthy();
     expect(screen.queryByRole('group', { name: 'Ponto 3' })).toBeNull();
-    expect(button('Remover ponto 1').disabled).toBe(true);
+    expect(blocked('Remover ponto 1')).toBe(true);
 
     await user.click(button('Adicionar ponto'));
     expect(screen.getByRole('group', { name: 'Ponto 3' })).toBeTruthy();
-    expect(button('Remover ponto 1').disabled).toBe(false);
+    expect(blocked('Remover ponto 1')).toBe(false);
     expect(slider('Ângulo').max).toBe(String(STYLE_RANGES.angle.max));
 
     await user.click(undo());
@@ -66,7 +67,7 @@ describe('element style tab', () => {
     for (let layer = 0; layer < STYLE_RANGES.layers.max; layer += 1) {
       await user.click(button('Adicionar camada de preenchimento'));
     }
-    expect(button('Adicionar camada de preenchimento').disabled).toBe(true);
+    expect(blocked('Adicionar camada de preenchimento')).toBe(true);
     expect(screen.getAllByRole('group', { name: /^Camada \d$/ })).toHaveLength(
       STYLE_RANGES.layers.max,
     );
@@ -75,7 +76,7 @@ describe('element style tab', () => {
     for (let stop = 2; stop < STYLE_RANGES.stops.max; stop += 1) {
       await user.click(button('Adicionar ponto'));
     }
-    expect(button('Adicionar ponto').disabled).toBe(true);
+    expect(blocked('Adicionar ponto')).toBe(true);
     expect(screen.getAllByRole('group', { name: /^Ponto \d$/ })).toHaveLength(
       STYLE_RANGES.stops.max,
     );
@@ -156,12 +157,12 @@ describe('element style tab', () => {
     for (let shadow = 0; shadow < STYLE_RANGES.shadows.max; shadow += 1) {
       await user.click(button('Adicionar sombra'));
     }
-    expect(button('Adicionar sombra').disabled).toBe(true);
+    expect(blocked('Adicionar sombra')).toBe(true);
     await user.click(button('Remover sombra 2'));
     expect(screen.getAllByRole('group', { name: /^Sombra \d$/ })).toHaveLength(
       STYLE_RANGES.shadows.max - 1,
     );
-    expect(button('Adicionar sombra').disabled).toBe(false);
+    expect(blocked('Adicionar sombra')).toBe(false);
   });
 
   it('offers filters and blend only for images, and no radius for the background veil', async () => {
@@ -216,11 +217,62 @@ describe('element style tab', () => {
     const user = await openStyle();
 
     await user.click(button('Adicionar camada de preenchimento'));
-    expect(button('Limpar esta parte').disabled).toBe(false);
+    expect(blocked('Limpar esta parte')).toBe(false);
     await user.selectOptions(combo('Parte a estilizar'), 'card');
-    expect(button('Limpar esta parte').disabled).toBe(true);
+    expect(blocked('Limpar esta parte')).toBe(true);
     await user.selectOptions(combo('Parte a estilizar'), 'section');
     await user.click(button('Limpar esta parte'));
     expect(screen.queryByRole('group', { name: 'Camada 1' })).toBeNull();
+  });
+
+  it('keeps the focus on the add button when a layer is removed or a limit is reached', async () => {
+    const user = await openStyle();
+
+    await user.click(button('Adicionar camada de preenchimento'));
+    await user.click(button('Remover camada 1'));
+    expect(document.activeElement).toBe(button('Adicionar camada de preenchimento'));
+
+    for (let layer = 0; layer < STYLE_RANGES.layers.max; layer += 1) {
+      await user.click(button('Adicionar camada de preenchimento'));
+    }
+    expect(blocked('Adicionar camada de preenchimento')).toBe(true);
+    expect(document.activeElement).toBe(button('Adicionar camada de preenchimento'));
+  });
+
+  it('shows the default instead of 0 px for corners that were never set', async () => {
+    const user = await openStyle();
+
+    await user.click(group('Cantos'));
+    expect(slider('Todos os cantos').getAttribute('aria-valuetext')).toBe('Padrão');
+    fireEvent.change(slider('Todos os cantos'), { target: { value: '8' } });
+    fireEvent.pointerUp(slider('Todos os cantos'));
+    expect(slider('Todos os cantos').getAttribute('aria-valuetext')).toBe('8 px');
+    expect(slider('Canto superior esquerdo').getAttribute('aria-valuetext')).toBe('8 px');
+  });
+
+  it('undoes with Ctrl+Z while a slider has the focus', async () => {
+    const user = await openStyle();
+
+    await user.click(group('Sombras'));
+    await user.click(button('Adicionar sombra'));
+    const down = slider('Na vertical');
+    down.focus();
+    fireEvent.change(down, { target: { value: '6' } });
+    fireEvent.keyDown(down, { key: 'z', ctrlKey: true });
+
+    expect(slider('Na vertical').value).toBe('4');
+  });
+
+  it('explains that a rotated image keeps its size at 100% or less', async () => {
+    const user = await openStyle();
+
+    await user.selectOptions(combo('Parte a estilizar'), 'image');
+    await user.click(group('Tamanho e posição'));
+    expect(screen.queryByText(/o tamanho fica em 100% ou menos/)).toBeNull();
+    fireEvent.change(slider('Rotação'), { target: { value: '2' } });
+    fireEvent.pointerUp(slider('Rotação'));
+
+    expect(screen.getByText(/o tamanho fica em 100% ou menos/)).toBeTruthy();
+    expect(slider('Tamanho').max).toBe('100');
   });
 });

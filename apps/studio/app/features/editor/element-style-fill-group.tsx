@@ -1,3 +1,4 @@
+import { useRef, type RefObject } from 'react';
 import { STYLE_RADIAL_SHAPES, STYLE_RANGES, type Site, type StyleFill } from '@marea/schema';
 import { Select } from '@marea/ui';
 import {
@@ -6,7 +7,7 @@ import {
   DEGREES,
   PERCENT,
   StyleSlider,
-  SUB_BUTTON,
+  ActionButton,
   tStyle,
   type StyleEditor,
 } from './element-style-controls.tsx';
@@ -44,10 +45,12 @@ interface LayerProps {
   theme: Site['theme'];
   fill: StyleFill;
   index: number;
+  addRef: RefObject<HTMLButtonElement | null>;
 }
 
-function Stops({ editor, fill, index }: Readonly<Omit<LayerProps, 'theme'>>) {
+function Stops({ editor, fill, index }: Readonly<Omit<LayerProps, 'theme' | 'addRef'>>) {
   const { locale } = editor;
+  const add = useRef<HTMLButtonElement>(null);
   const stops = stopsIn(fill);
   const edit = (update: (stops: ReturnType<typeof stopsIn>) => ReturnType<typeof stopsIn>) => {
     editor.edit((style) =>
@@ -89,34 +92,30 @@ function Stops({ editor, fill, index }: Readonly<Omit<LayerProps, 'theme'>>) {
                 )
               }
             />
-            <button
-              type="button"
-              className={SUB_BUTTON}
+            <ActionButton
+              label={tStyle(locale, 'stopRemove', { n })}
               disabled={stops.length <= STYLE_RANGES.stops.min}
               onClick={() => {
                 edit((list) => removeStop(list, at));
+                add.current?.focus();
               }}
-            >
-              {tStyle(locale, 'stopRemove', { n })}
-            </button>
+            />
           </fieldset>
         );
       })}
-      <button
-        type="button"
-        className={SUB_BUTTON}
+      <ActionButton
+        ref={add}
+        label={tStyle(locale, 'stopAdd')}
         disabled={stops.length >= STYLE_RANGES.stops.max}
         onClick={() => {
           edit(addStop);
         }}
-      >
-        {tStyle(locale, 'stopAdd')}
-      </button>
+      />
     </div>
   );
 }
 
-function Center({ editor, fill, index }: Readonly<Omit<LayerProps, 'theme'>>) {
+function Center({ editor, fill, index }: Readonly<Omit<LayerProps, 'theme' | 'addRef'>>) {
   const { locale } = editor;
   if (fill.type !== 'radial' && fill.type !== 'conic') return null;
   const axes = [
@@ -137,7 +136,7 @@ function Center({ editor, fill, index }: Readonly<Omit<LayerProps, 'theme'>>) {
   ));
 }
 
-function Layer({ editor, theme, fill, index }: Readonly<LayerProps>) {
+function Layer({ editor, theme, fill, index, addRef }: Readonly<LayerProps>) {
   const { locale } = editor;
   const n = index + 1;
   const path = `layer.${String(index)}`;
@@ -193,18 +192,16 @@ function Layer({ editor, theme, fill, index }: Readonly<LayerProps>) {
           <Stops editor={editor} fill={fill} index={index} />
         </>
       )}
-      <button
-        type="button"
-        className={SUB_BUTTON}
+      <ActionButton
+        label={tStyle(locale, 'layerRemove', { n })}
         onClick={() => {
           editor.edit((style) => ({
             ...style,
             background: layersOf(style).filter((_entry, at) => at !== index),
           }));
+          addRef.current?.focus();
         }}
-      >
-        {tStyle(locale, 'layerRemove', { n })}
-      </button>
+      />
     </fieldset>
   );
 }
@@ -214,6 +211,7 @@ export function FillGroup({
   theme,
 }: Readonly<{ editor: StyleEditor; theme: Site['theme'] }>) {
   const layers = layersOf(editor.style);
+  const add = useRef<HTMLButtonElement>(null);
   return (
     <div className="grid gap-3">
       {layers.map((fill, index) => (
@@ -223,11 +221,12 @@ export function FillGroup({
           theme={theme}
           fill={fill}
           index={index}
+          addRef={add}
         />
       ))}
-      <button
-        type="button"
-        className={SUB_BUTTON}
+      <ActionButton
+        ref={add}
+        label={tStyle(editor.locale, 'layerAdd')}
         disabled={layers.length >= STYLE_RANGES.layers.max}
         onClick={() => {
           editor.edit((style) => ({
@@ -235,9 +234,7 @@ export function FillGroup({
             background: [...layersOf(style), fillOfType('solid', layersOf(style).at(-1), theme)],
           }));
         }}
-      >
-        {tStyle(editor.locale, 'layerAdd')}
-      </button>
+      />
       {layers.length >= STYLE_RANGES.layers.max ? (
         <p className="text-xs text-muted">
           {tStyle(editor.locale, 'limitMax', { max: STYLE_RANGES.layers.max })}

@@ -1,3 +1,4 @@
+import { useRef, type RefObject } from 'react';
 import {
   STYLE_BORDER_STYLES,
   STYLE_RANGES,
@@ -12,7 +13,7 @@ import {
   PERCENT,
   PX,
   StyleSlider,
-  SUB_BUTTON,
+  ActionButton,
   tStyle,
   type StyleEditor,
 } from './element-style-controls.tsx';
@@ -155,7 +156,13 @@ function ShadowCard({
   editor,
   shadow,
   index,
-}: Readonly<{ editor: StyleEditor; shadow: StyleShadow; index: number }>) {
+  addRef,
+}: Readonly<{
+  editor: StyleEditor;
+  shadow: StyleShadow;
+  index: number;
+  addRef: RefObject<HTMLButtonElement | null>;
+}>) {
   const { locale, target, style } = editor;
   const n = index + 1;
   const bounds = shadowBounds(shadow, reachRoom(target, style, shadow.inset));
@@ -195,18 +202,16 @@ function ShadowCard({
           );
         }}
       />
-      <button
-        type="button"
-        className={SUB_BUTTON}
+      <ActionButton
+        label={tStyle(locale, 'shadowRemove', { n })}
         onClick={() => {
           editor.edit((current) => ({
             ...current,
             shadows: shadowsOf(current).filter((_entry, at) => at !== index),
           }));
+          addRef.current?.focus();
         }}
-      >
-        {tStyle(locale, 'shadowRemove', { n })}
-      </button>
+      />
     </fieldset>
   );
 }
@@ -214,15 +219,22 @@ function ShadowCard({
 export function ShadowGroup({ editor }: Readonly<{ editor: StyleEditor }>) {
   const { locale, target } = editor;
   const shadows = shadowsOf(editor.style);
+  const add = useRef<HTMLButtonElement>(null);
   const full = shadows.length >= STYLE_RANGES.shadows.max;
   return (
     <div className="grid gap-3">
       {shadows.map((shadow, index) => (
-        <ShadowCard key={`shadow-${String(index)}`} editor={editor} shadow={shadow} index={index} />
+        <ShadowCard
+          key={`shadow-${String(index)}`}
+          editor={editor}
+          shadow={shadow}
+          index={index}
+          addRef={add}
+        />
       ))}
-      <button
-        type="button"
-        className={SUB_BUTTON}
+      <ActionButton
+        ref={add}
+        label={tStyle(locale, 'shadowAdd')}
         disabled={full}
         onClick={() => {
           editor.edit((current) => ({
@@ -233,9 +245,7 @@ export function ShadowGroup({ editor }: Readonly<{ editor: StyleEditor }>) {
             ],
           }));
         }}
-      >
-        {tStyle(locale, 'shadowAdd')}
-      </button>
+      />
       {full ? (
         <p className="text-xs text-muted">
           {tStyle(locale, 'limitMax', { max: STYLE_RANGES.shadows.max })}

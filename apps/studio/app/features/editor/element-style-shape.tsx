@@ -5,7 +5,7 @@ import {
   PERCENT,
   PX,
   StyleSlider,
-  SUB_BUTTON,
+  ActionButton,
   tStyle,
   type StyleEditor,
 } from './element-style-controls.tsx';
@@ -76,6 +76,7 @@ export function CornersGroup({ editor }: Readonly<{ editor: StyleEditor }>) {
   if (!bounds) return null;
   const roundable = FEATURES[target].radius === PILL;
   const round = pilled(style.radius);
+  const unset = (missing: boolean) => (missing ? () => tStyle(locale, 'cornerDefault') : undefined);
   return (
     <div className="grid gap-3">
       {roundable ? (
@@ -95,6 +96,7 @@ export function CornersGroup({ editor }: Readonly<{ editor: StyleEditor }>) {
           value={cornerValue(style.radius, CORNERS[0], bounds.max)}
           bounds={bounds}
           suffix={PX}
+          format={unset(CORNERS.every((corner) => style.radius?.[corner] === undefined))}
           write={(current, value) => ({ ...current, radius: allCorners(value) })}
         />
       )}
@@ -109,22 +111,20 @@ export function CornersGroup({ editor }: Readonly<{ editor: StyleEditor }>) {
               value={cornerValue(style.radius, corner, bounds.max)}
               bounds={bounds}
               suffix={PX}
+              format={unset(style.radius?.[corner] === undefined)}
               write={(current, value) => ({
                 ...current,
                 radius: { ...current.radius, [corner]: value },
               })}
             />
           ))}
-      <button
-        type="button"
-        className={SUB_BUTTON}
+      <ActionButton
+        label={tStyle(locale, 'cornersReset')}
         disabled={style.radius === undefined}
         onClick={() => {
           editor.edit((current) => ({ ...current, radius: undefined }));
         }}
-      >
-        {tStyle(locale, 'cornersReset')}
-      </button>
+      />
     </div>
   );
 }
@@ -226,6 +226,9 @@ export function MoveGroup({ editor }: Readonly<{ editor: StyleEditor }>) {
         suffix={PERCENT}
         write={(current, value) => patchTransform(current, { scale: keepIf(value, 100) })}
       />
+      {kind === 'image' && style.transform?.rotate !== undefined ? (
+        <p className="text-xs text-muted">{tStyle(locale, 'scaleCapHint')}</p>
+      ) : null}
       {kind === 'image' ? (
         <Rotation editor={editor} />
       ) : (

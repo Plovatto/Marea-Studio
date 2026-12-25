@@ -14,6 +14,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Título',
       partImage: 'Imagens',
       partHint: 'Só aparece se a seção tiver essa parte.',
+      rejectedPart:
+        'Esta parte já tem todo o estilo que um elemento comporta, então a mudança não foi aplicada.',
+      rejectedSite:
+        'O estilo do site inteiro está cheio e outras seções podem estar usando o espaço. Limpe o estilo em outro lugar para abrir espaço.',
+      cornerDefault: 'Padrão',
+      scaleCapHint: 'Com a imagem girada, o tamanho fica em 100% ou menos.',
       clear: 'Limpar esta parte',
       rejected:
         'Esse valor não combina com os outros ajustes de estilo desta seção, então não foi aplicado.',
@@ -127,6 +133,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Title',
       partImage: 'Images',
       partHint: 'It only shows if the section has that part.',
+      rejectedPart:
+        'This part already has all the style one element can hold, so the change was not applied.',
+      rejectedSite:
+        'The style of the whole site is full, and other sections may be using the space. Clear style elsewhere to make room.',
+      cornerDefault: 'Default',
+      scaleCapHint: 'While the image is rotated, its size stays at 100% or less.',
       clear: 'Clear this part',
       rejected:
         'That value does not fit with the other style settings of this section, so it was not applied.',
@@ -239,6 +251,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Título',
       partImage: 'Imágenes',
       partHint: 'Solo se ve si la sección tiene esa parte.',
+      rejectedPart:
+        'Esta parte ya tiene todo el estilo que cabe en un elemento, así que el cambio no se aplicó.',
+      rejectedSite:
+        'El estilo de todo el sitio está lleno y otras secciones pueden estar usando el espacio. Limpia el estilo en otro lugar para liberar espacio.',
+      cornerDefault: 'Predeterminado',
+      scaleCapHint: 'Con la imagen girada, el tamaño se queda en 100% o menos.',
       clear: 'Limpiar esta parte',
       rejected:
         'Ese valor no encaja con los demás ajustes de estilo de esta sección, así que no se aplicó.',
@@ -352,6 +370,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Titre',
       partImage: 'Images',
       partHint: 'Visible seulement si la section a cette partie.',
+      rejectedPart:
+        "Cette partie a déjà tout le style qu'un élément peut contenir, le changement n'a donc pas été appliqué.",
+      rejectedSite:
+        "Le style de tout le site est plein et d'autres sections peuvent utiliser la place. Effacez du style ailleurs pour faire de la place.",
+      cornerDefault: 'Par défaut',
+      scaleCapHint: "Tant que l'image est pivotée, sa taille reste à 100 % ou moins.",
       clear: 'Effacer cette partie',
       rejected:
         "Cette valeur ne va pas avec les autres réglages de style de cette section, elle n'a donc pas été appliquée.",
@@ -465,6 +489,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Titel',
       partImage: 'Bilder',
       partHint: 'Nur sichtbar, wenn der Abschnitt diesen Teil hat.',
+      rejectedPart:
+        'Dieser Teil hat bereits so viel Stil, wie ein Element fassen kann, daher wurde die Änderung nicht übernommen.',
+      rejectedSite:
+        'Der Stil der gesamten Website ist voll und andere Abschnitte belegen eventuell den Platz. Lösche an anderer Stelle Stil, um Platz zu schaffen.',
+      cornerDefault: 'Standard',
+      scaleCapHint: 'Solange das Bild gedreht ist, bleibt seine Größe bei höchstens 100 %.',
       clear: 'Diesen Teil zurücksetzen',
       rejected:
         'Dieser Wert passt nicht zu den anderen Stileinstellungen dieses Abschnitts und wurde nicht übernommen.',
@@ -577,6 +607,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Titolo',
       partImage: 'Immagini',
       partHint: 'Si vede solo se la sezione ha quella parte.',
+      rejectedPart:
+        'Questa parte ha già tutto lo stile che un elemento può contenere, quindi la modifica non è stata applicata.',
+      rejectedSite:
+        "Lo stile dell'intero sito è pieno e altre sezioni potrebbero usare lo spazio. Cancella lo stile altrove per fare spazio.",
+      cornerDefault: 'Predefinito',
+      scaleCapHint: "Finché l'immagine è ruotata, la dimensione resta al 100% o meno.",
       clear: 'Cancella questa parte',
       rejected:
         "Questo valore non va d'accordo con le altre impostazioni di stile di questa sezione, quindi non è stato applicato.",
@@ -690,6 +726,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Titel',
       partImage: 'Afbeeldingen',
       partHint: 'Alleen zichtbaar als de sectie dit onderdeel heeft.',
+      rejectedPart:
+        'Dit onderdeel heeft al alle stijl die één element kan bevatten, dus de wijziging is niet toegepast.',
+      rejectedSite:
+        'De stijl van de hele site is vol en andere secties gebruiken misschien de ruimte. Wis elders stijl om ruimte te maken.',
+      cornerDefault: 'Standaard',
+      scaleCapHint: 'Zolang de afbeelding gedraaid is, blijft de grootte op 100% of minder.',
       clear: 'Dit onderdeel wissen',
       rejected:
         'Deze waarde past niet bij de andere stijlinstellingen van deze sectie en is niet toegepast.',
@@ -802,6 +844,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Tytuł',
       partImage: 'Obrazy',
       partHint: 'Widać to tylko wtedy, gdy sekcja ma taką część.',
+      rejectedPart:
+        'Ta część ma już cały styl, który mieści jeden element, więc zmiana nie została zastosowana.',
+      rejectedSite:
+        'Styl całej witryny jest pełny, a miejsce mogą zajmować inne sekcje. Wyczyść styl gdzie indziej, aby zrobić miejsce.',
+      cornerDefault: 'Domyślnie',
+      scaleCapHint: 'Gdy obraz jest obrócony, jego rozmiar wynosi najwyżej 100%.',
       clear: 'Wyczyść tę część',
       rejected:
         'Ta wartość nie pasuje do innych ustawień stylu tej sekcji, więc nie została zastosowana.',
@@ -914,6 +962,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'Başlık',
       partImage: 'Görseller',
       partHint: 'Yalnızca bölümde o parça varsa görünür.',
+      rejectedPart:
+        'Bu parça, bir öğenin taşıyabileceği tüm stile zaten sahip, bu yüzden değişiklik uygulanmadı.',
+      rejectedSite:
+        'Tüm sitenin stili dolu ve alanı başka bölümler kullanıyor olabilir. Yer açmak için başka yerlerdeki stili temizle.',
+      cornerDefault: 'Varsayılan',
+      scaleCapHint: 'Görsel döndürülmüşken boyutu en fazla %100 kalır.',
       clear: 'Bu parçayı temizle',
       rejected: 'Bu değer, bu bölümün diğer stil ayarlarıyla uyuşmuyor, bu yüzden uygulanmadı.',
       coveredHint:
@@ -1025,6 +1079,12 @@ export const elementStyle = defineCatalog({
       partTitle: 'タイトル',
       partImage: '画像',
       partHint: 'セクションにその部分があるときだけ表示されます。',
+      rejectedPart:
+        'この部分にはすでに1つの要素が持てる限りのスタイルがあるため、変更は適用されませんでした。',
+      rejectedSite:
+        'サイト全体のスタイルがいっぱいです。他のセクションが容量を使っている可能性があります。他の場所のスタイルを消して空きを作ってください。',
+      cornerDefault: '初期値',
+      scaleCapHint: '画像を回転している間は、サイズは100%以下になります。',
       clear: 'この部分をクリア',
       rejected: 'この値はこのセクションの他のスタイル設定と合わないため、適用されませんでした。',
       coveredHint:
@@ -1137,6 +1197,12 @@ export const elementStyle = defineCatalog({
       partTitle: '제목',
       partImage: '이미지',
       partHint: '섹션에 그 부분이 있을 때만 보입니다.',
+      rejectedPart:
+        '이 부분에는 이미 한 요소가 담을 수 있는 스타일이 가득 차 있어 변경이 적용되지 않았습니다.',
+      rejectedSite:
+        '사이트 전체의 스타일이 가득 찼고 다른 섹션이 공간을 쓰고 있을 수 있습니다. 다른 곳의 스타일을 지워 공간을 확보하세요.',
+      cornerDefault: '기본값',
+      scaleCapHint: '이미지를 회전하는 동안 크기는 100% 이하로 유지됩니다.',
       clear: '이 부분 지우기',
       rejected: '이 값은 이 섹션의 다른 스타일 설정과 맞지 않아 적용되지 않았습니다.',
       coveredHint:
@@ -1249,6 +1315,10 @@ export const elementStyle = defineCatalog({
       partTitle: '标题',
       partImage: '图片',
       partHint: '只有版块含有该部分时才会显示。',
+      rejectedPart: '此部分已含有单个元素能容纳的全部样式，因此更改未应用。',
+      rejectedSite: '整个网站的样式已满，其他版块可能占用了空间。请清除其他位置的样式以腾出空间。',
+      cornerDefault: '默认',
+      scaleCapHint: '图片旋转时，大小不超过 100%。',
       clear: '清除此部分',
       rejected: '该值与此版块的其他样式设置不兼容，因此没有应用。',
       coveredHint: '照片或 Mare 背景会隐藏整个版块的填充和玻璃效果。请使用背景上的薄纱层。',

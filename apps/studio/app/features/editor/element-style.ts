@@ -1,4 +1,5 @@
 import {
+  jsonBytes,
   LIMITS,
   sectionStyleSchema,
   styleBytesTotal,
@@ -13,7 +14,10 @@ import type { Section } from '../../lib/sections.ts';
 
 export type StyleUpdate = (style: ElementStyle) => ElementStyle;
 
-export type NextStyle = { ok: true; style: SectionStyle | undefined } | { ok: false };
+export type Refusal = 'part' | 'cross';
+
+export type NextStyle =
+  { ok: true; style: SectionStyle | undefined } | { ok: false; reason: Refusal };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -35,7 +39,8 @@ export function nextStyle(section: Section, target: StyleTarget, update: StyleUp
   const merged = prune({ ...section.style, [target]: changed });
   if (merged === undefined) return { ok: true, style: undefined };
   const parsed = sectionStyleSchema.safeParse(merged);
-  return parsed.success ? { ok: true, style: parsed.data } : { ok: false };
+  if (parsed.success) return { ok: true, style: parsed.data };
+  return { ok: false, reason: jsonBytes(changed) > LIMITS.styleElementBytes ? 'part' : 'cross' };
 }
 
 export const sameStyle = (before: SectionStyle | undefined, after: SectionStyle | undefined) =>

@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { createTranslator, elementStyle, type Locale } from '@marea/i18n';
 import type { ElementStyle, SectionStyle, StyleTarget } from '@marea/schema';
 import { Slider } from '@marea/ui';
@@ -19,8 +20,36 @@ export interface StyleEditor {
 
 export const CAPTION = 'text-xs font-semibold text-text-2';
 
-export const SUB_BUTTON =
-  'h-8 rounded-[9px] border border-line bg-surface px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50';
+const SUB_BUTTON =
+  'h-8 rounded-[9px] border border-line bg-surface px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-ink aria-disabled:opacity-50';
+
+interface ActionButtonProps {
+  label: string;
+  disabled?: boolean;
+  ref?: Ref<HTMLButtonElement>;
+  onClick: () => void;
+}
+
+export function ActionButton({
+  label,
+  disabled = false,
+  ref,
+  onClick,
+}: Readonly<ActionButtonProps>) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-disabled={disabled || undefined}
+      className={SUB_BUTTON}
+      onClick={() => {
+        if (!disabled) onClick();
+      }}
+    >
+      {label}
+    </button>
+  );
+}
 
 export const PERCENT = '%';
 
@@ -37,7 +66,7 @@ interface StyleSliderProps {
   bounds: Bounds;
   suffix?: string;
   step?: number;
-  format?: (value: number) => string;
+  format?: ((value: number) => string) | undefined;
   write: (style: ElementStyle, value: number) => ElementStyle;
 }
 

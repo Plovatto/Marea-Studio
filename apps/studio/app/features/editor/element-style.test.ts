@@ -41,6 +41,23 @@ const paint =
   (color: string): StyleUpdate =>
   (style) => ({ ...style, background: [solid(color)] });
 
+const shadows = Array.from({ length: 4 }, () => ({
+  x: 1,
+  y: 1,
+  blur: 1,
+  spread: 1,
+  color: 'rgba(255, 255, 255, 0.55)',
+  inset: false,
+}));
+const wide: ElementStyle = {
+  background: [layer, layer, layer],
+  shadows,
+  border: { width: 2, style: 'dashed', color: 'rgba(255, 255, 255, 0.55)' },
+  glass: { blur: 10, saturation: 150, tint: '#FFFFFF', opacity: 40, highlight: false },
+  radius: { topLeft: 12, topRight: 12, bottomRight: 12, bottomLeft: 12 },
+  animation: { preset: 'gradient_shift', duration: 4000 },
+};
+
 describe('setElementStyle', () => {
   it('stores a normalized style on the section only', () => {
     const next = setElementStyle(site, HERO, 'section', paint('#ff0000'));
@@ -170,23 +187,6 @@ describe('setElementStyle', () => {
   });
 
   it('refuses a style that would pass the size of one element', () => {
-    const shadows = Array.from({ length: 4 }, () => ({
-      x: 1,
-      y: 1,
-      blur: 1,
-      spread: 1,
-      color: 'rgba(255, 255, 255, 0.55)',
-      inset: false,
-    }));
-    const wide: ElementStyle = {
-      background: [layer, layer, layer],
-      shadows,
-      border: { width: 2, style: 'dashed', color: 'rgba(255, 255, 255, 0.55)' },
-      glass: { blur: 10, saturation: 150, tint: '#FFFFFF', opacity: 40, highlight: false },
-      radius: { topLeft: 12, topRight: 12, bottomRight: 12, bottomLeft: 12 },
-      animation: { preset: 'gradient_shift', duration: 4000 },
-    };
-
     expect(jsonBytes(wide)).toBeGreaterThan(LIMITS.styleElementBytes);
     expect(setElementStyle(site, HERO, 'section', () => wide)).toBe(site);
     expect(
@@ -217,7 +217,21 @@ describe('setElementStyle', () => {
 describe('nextStyle', () => {
   it('reports a refusal instead of throwing', () => {
     const update: StyleUpdate = (style) => ({ ...style, opacity: 1 });
-    expect(nextStyle(section(site, HERO), 'card', update)).toEqual({ ok: false });
+    expect(nextStyle(section(site, HERO), 'card', update)).toEqual({ ok: false, reason: 'cross' });
+  });
+
+  it('tells a part that is too large from a combination that does not fit', () => {
+    const faded = setElementStyle(site, HERO, 'section', (style) => ({ ...style, opacity: 50 }));
+    const crossing = nextStyle(section(faded, HERO), 'card', (style) => ({
+      ...style,
+      opacity: 79,
+    }));
+
+    expect(nextStyle(section(site, HERO), 'section', () => wide)).toEqual({
+      ok: false,
+      reason: 'part',
+    });
+    expect(crossing).toEqual({ ok: false, reason: 'cross' });
   });
 
   it('compares styles by content', () => {
