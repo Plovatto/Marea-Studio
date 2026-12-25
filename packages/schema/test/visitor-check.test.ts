@@ -99,4 +99,11 @@ describe('sites that need the visitor check', () => {
     expect(siteNeedsVisitorCheck(contact(false))).toBe(false);
     expect(siteNeedsVisitorCheck(contact(true))).toBe(true);
   });
+
+  it('follows the statistics app, which only needs the page to know the studio address', () => {
+    const statistics = (enabled: boolean): Apps => ({ statistics: { enabled, config: {} } });
+
+    expect(siteNeedsVisitorCheck(statistics(false))).toBe(false);
+    expect(siteNeedsVisitorCheck(statistics(true))).toBe(true);
+  });
 });

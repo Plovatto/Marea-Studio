@@ -88,6 +88,19 @@ describe('the beacon of the published page', () => {
     expect(localStorage.length + sessionStorage.length).toBe(0);
   });
 
+  it('waits for a prerendered page to be shown before it counts the visit', () => {
+    render(<>{renderSite(withApp(), 'pt-BR', undefined, undefined, false)}</>);
+    Object.defineProperty(document, 'prerendering', { value: true, configurable: true });
+
+    start(withApp(), FRAME);
+    expect(fetcher).not.toHaveBeenCalled();
+    document.dispatchEvent(new Event('prerenderingchange'));
+    document.dispatchEvent(new Event('prerenderingchange'));
+    Reflect.deleteProperty(document, 'prerendering');
+
+    expect(sent(fetcher).map((call) => call.body)).toEqual([{ kind: 'visit' }]);
+  });
+
   it('sends a click on a main button once for each button until the page is opened again', () => {
     render(<>{renderSite(withApp(), 'pt-BR', undefined, undefined, false)}</>);
     start(withApp(), FRAME);

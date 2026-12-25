@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { apps, createTranslator, testimonials, testimonialSend, type Locale } from '@marea/i18n';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { checkStatisticsBeacon } from './statistics-beacon.ts';
 import { createSite, STUDIO, ui } from './studio.ts';
 
 const SITES_PORT = 5174;
@@ -45,7 +44,6 @@ const draftIn = (lang: Locale) => ({
   ...SAMPLE_SITE,
   apps: {
     testimonial_requests: { enabled: true, config: { sectionId: TESTIMONIALS } },
-    statistics: { enabled: true, config: {} },
   },
   i18n: { ...SAMPLE_SITE.i18n, main: lang, enabled: [lang], overrides: {} },
 });
@@ -214,5 +212,4 @@ export async function checkTestimonialForm(page: Page) {
 
   await publishInGerman(page, german);
   await checkTheForm(page, 'de', `http://${german}.localhost:${String(SITES_PORT)}/`);
-  await checkStatisticsBeacon(page, `http://${german}.localhost:${String(SITES_PORT)}/`);
 }

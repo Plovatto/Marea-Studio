@@ -25,7 +25,7 @@ export interface StatisticsButton {
 }
 
 const KNOWN_BOTS =
-  /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|pingdom|uptime|monitor|curl|wget|python|undici|node-fetch/iu;
+  /(?<!cu)bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|pingdom|uptime|monitor|curl|wget|python|undici|node-fetch/iu;
 
 export const isKnownBot = (userAgent: string | null): boolean =>
   userAgent === null || userAgent.trim() === '' || KNOWN_BOTS.test(userAgent);
@@ -42,14 +42,14 @@ const SLOTS = {
 
 const isSlotted = (type: string): type is keyof typeof SLOTS => Object.hasOwn(SLOTS, type);
 
-export function statisticsButtons(published: unknown): StatisticsButton[] {
-  const site = publishedSite.safeParse(published);
-  if (!site.success) return [];
+type PublishedSite = z.infer<typeof publishedSite>;
+
+function buttonsOf(site: PublishedSite): StatisticsButton[] {
   const buttons: StatisticsButton[] = [];
-  if (site.data.nav.showButton && textOf(site.data.nav.button.text) !== '') {
-    buttons.push({ id: NAV_BUTTON, text: site.data.nav.button.text.trim(), section: null });
+  if (site.nav.showButton && textOf(site.nav.button.text) !== '') {
+    buttons.push({ id: NAV_BUTTON, text: site.nav.button.text.trim(), section: null });
   }
-  for (const section of site.data.sections) {
+  for (const section of site.sections) {
     if (section.hidden || !isSlotted(section.type) || section.hide.botoes === true) continue;
     for (const { slot, field } of SLOTS[section.type]) {
       const text = textOf(section.content[field]);
@@ -60,11 +60,15 @@ export function statisticsButtons(published: unknown): StatisticsButton[] {
   return buttons;
 }
 
+export function statisticsButtons(published: unknown): StatisticsButton[] {
+  const site = publishedSite.safeParse(published);
+  return site.success ? buttonsOf(site.data) : [];
+}
+
 export function acceptsStatistics(published: unknown, request: StatisticsRequest): boolean {
   const site = publishedSite.safeParse(published);
   if (!site.success || !enabledApp.safeParse(site.data.apps.statistics).success) return false;
   return (
-    request.kind === 'visit' ||
-    statisticsButtons(published).some((button) => button.id === request.button)
+    request.kind === 'visit' || buttonsOf(site.data).some((button) => button.id === request.button)
   );
 }

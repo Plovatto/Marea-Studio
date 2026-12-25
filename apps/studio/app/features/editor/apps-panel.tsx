@@ -69,6 +69,7 @@ interface AppsPanelProps {
   locale: Locale;
   site: Site;
   siteId: string;
+  published: boolean;
   onEnable: (app: AppId) => void;
   onDisable: (app: AppId) => void;
   onPlansChange: (settings: PlansSettings) => void;
@@ -267,6 +268,7 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
       <StatisticsPanel
         locale={locale}
         siteId={props.siteId}
+        published={props.published}
         entry={site.apps.statistics}
         actions={{
           onEnable: () => {

@@ -1,5 +1,5 @@
 import { acceptsStatistics, isKnownBot } from '@marea/apps-kit';
-import { countSiteEvent, openSiteScope } from '@marea/db';
+import { closedLimit, countSiteEvent, openSiteScope, utcDay } from '@marea/db';
 import { statisticsRequestSchema } from '@marea/schema';
 import { readBody, refuse } from './public-response.server.ts';
 import {
@@ -8,25 +8,41 @@ import {
   type PublishedDeps,
   type Visitor,
 } from './public-visitor.server.ts';
+import { sharedBrake, type Brake } from './statistics-brake.server.ts';
 
 const MAX_BODY_BYTES = 256;
+
+export interface StatisticsDeps extends PublishedDeps {
+  brake?: Brake;
+}
 
 const accepted = () =>
   Response.json({ ok: true }, { status: 202, headers: { 'cache-control': 'no-store' } });
 
-async function receive(request: Request, visitor: Visitor, deps: PublishedDeps) {
+async function receive(request: Request, visitor: Visitor, deps: StatisticsDeps) {
   const body = await readBody(request, MAX_BODY_BYTES);
   if (body === 'too_large') return refuse(413, 'request.invalid');
   const input = statisticsRequestSchema.safeParse(body);
   if (!input.success) return refuse(400, 'request.invalid');
   if (isKnownBot(request.headers.get('user-agent'))) return accepted();
-  const published = await readPublishedJson(deps, visitor.siteId);
+  const brake = deps.brake ?? sharedBrake;
+  const now = deps.now();
+  const day = utcDay(now);
+  const { siteId } = visitor;
+  if (brake.isClosed(siteId, day)) return refuse(429, 'request.rate_limited');
+  const source = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  if (!brake.allow(siteId, source, now)) return refuse(429, 'request.rate_limited');
+  const published = await readPublishedJson(deps, siteId);
   if (!acceptsStatistics(published, input.data)) return refuse(409, 'statistics.unavailable');
   const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
-  const outcome = await countSiteEvent(scope, visitor.siteId, input.data);
-  if (outcome === 'limit') return refuse(429, 'request.rate_limited');
+  const outcome = await countSiteEvent(scope, siteId, input.data);
+  if (outcome === 'limit') {
+    const by = await closedLimit(scope, siteId);
+    if (by !== undefined) brake.close(siteId, by, day);
+    return refuse(429, 'request.rate_limited');
+  }
   return accepted();
 }
 
-export const countStatistics = (request: Request, deps: PublishedDeps): Promise<Response> =>
+export const countStatistics = (request: Request, deps: StatisticsDeps): Promise<Response> =>
   answerVisitor(request, deps, (visitor) => receive(request, visitor, deps));

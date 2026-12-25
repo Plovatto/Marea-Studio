@@ -78,6 +78,11 @@ export function StatisticsChart({ locale, days }: Readonly<ChartProps>) {
         <polyline
           points={line}
           fill="none"
+          className="stroke-s3 [stroke-linejoin:round] [stroke-width:7px] [vector-effect:non-scaling-stroke]"
+        />
+        <polyline
+          points={line}
+          fill="none"
           className="stroke-ink stroke-2 [vector-effect:non-scaling-stroke]"
         />
       </svg>

@@ -98,14 +98,15 @@ function TestimonialsCard({ counts }: Readonly<{ counts: { pending: number; appr
 
 function StatisticsCard({ totals }: Readonly<{ totals: { visits: number; clicks: number } }>) {
   const locale = useLocale();
+  const numbers = new Intl.NumberFormat(locale);
   return (
     <section aria-labelledby="card-statistics" className="grid gap-3">
       <h2 id="card-statistics" className="text-lg font-bold">
         {t(locale, MODULE_NAMES.statistics)}
       </h2>
       <StatGrid>
-        <Stat term={tStats(locale, 'homeVisits')} value={totals.visits} />
-        <Stat term={tStats(locale, 'homeClicks')} value={totals.clicks} />
+        <Stat term={tStats(locale, 'homeVisits')} value={numbers.format(totals.visits)} />
+        <Stat term={tStats(locale, 'homeClicks')} value={numbers.format(totals.clicks)} />
       </StatGrid>
     </section>
   );

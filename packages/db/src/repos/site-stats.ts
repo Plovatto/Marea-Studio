@@ -50,55 +50,76 @@ export async function countSiteEvent(
   }
 }
 
-export async function readSiteStats(scope: SiteScope, siteId: string, rawRange: number) {
-  const site = siteIdSchema.parse(siteId);
+async function readDays(scope: SiteScope, site: string, rawRange: number) {
   const range = rangeSchema.parse(rawRange);
   const now = scope.now();
-  const today = utcDay(now);
   const first = utcDay(now - (range - 1) * DAY_MS);
-  const inRange = and(eq(siteStatsDaily.siteId, site), between(siteStatsDaily.day, first, today));
-  const perDay = await scope.db
+  const rows = await scope.db
     .select({
       day: siteStatsDaily.day,
       kind: siteStatsDaily.kind,
       total: sql<number>`sum(${siteStatsDaily.count})`,
     })
     .from(siteStatsDaily)
-    .where(inRange)
+    .where(and(eq(siteStatsDaily.siteId, site), between(siteStatsDaily.day, first, utcDay(now))))
     .groupBy(siteStatsDaily.day, siteStatsDaily.kind);
-  const clicks = sql<number>`sum(${siteStatsDaily.count})`;
-  const perButton = await scope.db
-    .select({ button: siteStatsDaily.target, clicks })
-    .from(siteStatsDaily)
-    .where(and(inRange, eq(siteStatsDaily.kind, 'click')))
-    .groupBy(siteStatsDaily.target)
-    .orderBy(desc(clicks), siteStatsDaily.target)
-    .limit(MAX_BUTTONS);
-  const everyone = await scope.db
-    .select({ count: authLimits.count })
-    .from(authLimits)
-    .where(eq(authLimits.key, globalKey(now)))
-    .get();
   const days: StatisticsDay[] = Array.from({ length: range }, (_, index) => ({
     day: utcDay(startOfUtcDay(now) - (range - 1 - index) * DAY_MS),
     visits: 0,
     clicks: 0,
   }));
-  for (const row of perDay) {
+  for (const row of rows) {
     const entry = days.find((candidate) => candidate.day === row.day);
     if (entry === undefined) continue;
     if (row.kind === 'visit') entry.visits = row.total;
     else entry.clicks = row.total;
   }
-  const latest = days.at(-1);
-  const siteToday = (latest?.visits ?? 0) + (latest?.clicks ?? 0);
-  return {
-    days,
-    buttons: perButton,
-    paused:
-      siteToday >= LIMITS.statisticsPerSitePerDay ||
-      (everyone?.count ?? 0) >= LIMITS.statisticsPerDay,
-  };
+  return days;
+}
+
+export async function readSiteTotals(scope: SiteScope, siteId: string, range: number) {
+  return readDays(scope, siteIdSchema.parse(siteId), range);
+}
+
+export async function readSiteStats(scope: SiteScope, siteId: string, rawRange: number) {
+  const site = siteIdSchema.parse(siteId);
+  const days = await readDays(scope, site, rawRange);
+  const now = scope.now();
+  const clicks = sql<number>`sum(${siteStatsDaily.count})`;
+  const buttons = await scope.db
+    .select({ button: siteStatsDaily.target, clicks })
+    .from(siteStatsDaily)
+    .where(
+      and(
+        eq(siteStatsDaily.siteId, site),
+        between(siteStatsDaily.day, days[0]?.day ?? utcDay(now), utcDay(now)),
+        eq(siteStatsDaily.kind, 'click'),
+      ),
+    )
+    .groupBy(siteStatsDaily.target)
+    .orderBy(desc(clicks), siteStatsDaily.target)
+    .limit(MAX_BUTTONS);
+  const closed = await closedLimit(scope, site);
+  return { days, buttons, paused: closed !== undefined };
+}
+
+export async function closedLimit(
+  scope: SiteScope,
+  siteId: string,
+): Promise<'site' | 'product' | undefined> {
+  const site = siteIdSchema.parse(siteId);
+  const now = scope.now();
+  const [mine] = await scope.db
+    .select({ total: sql<number>`coalesce(sum(${siteStatsDaily.count}), 0)` })
+    .from(siteStatsDaily)
+    .where(and(eq(siteStatsDaily.siteId, site), eq(siteStatsDaily.day, utcDay(now))));
+  if ((mine?.total ?? 0) >= LIMITS.statisticsPerSitePerDay) return 'site';
+  const everyone = await scope.db
+    .select({ count: authLimits.count })
+    .from(authLimits)
+    .where(eq(authLimits.key, globalKey(now)))
+    .get();
+  return (everyone?.count ?? 0) >= LIMITS.statisticsPerDay ? 'product' : undefined;
 }
 
 export async function hasSiteStats(scope: SiteScope, siteId: string) {
@@ -118,8 +139,8 @@ export async function purgeSiteStats(
   const size = z.int().min(1).max(MAX_PURGE_BATCH).parse(input.size);
   const before = utcDay(input.now - LIMITS.statisticsRetentionDays * DAY_MS);
   const [result] = await batch({ d1 }, [
-    sql`delete from site_stats_daily where rowid in (
-      select rowid from site_stats_daily where day < ${before} order by day limit ${size}
+    sql`delete from site_stats_daily where (site_id, day, kind, target) in (
+      select site_id, day, kind, target from site_stats_daily where day < ${before} order by day limit ${size}
     )`,
   ]);
   return result?.meta.changes ?? 0;

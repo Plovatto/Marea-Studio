@@ -1,12 +1,14 @@
 import { LIMITS, type StatisticsRequest } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import {
+  closedLimit,
   countSiteEvent,
   DbError,
   hasSiteStats,
   openSiteScope,
   purgeSiteStats,
   readSiteStats,
+  readSiteTotals,
 } from '../src/index.ts';
 import {
   ana,
@@ -208,6 +210,18 @@ describe('the table rules', () => {
 
     await expect(seed(id, '2026-1-1', 'visit', '', 1)).rejects.toThrow();
   });
+
+  it('keeps the counters in the primary key, so a first event writes the row and the day index only', async () => {
+    const table = await DB.prepare(
+      "select sql from sqlite_master where type = 'table' and name = 'site_stats_daily'",
+    ).first<{ sql: string }>();
+    const indexes = await DB.prepare("select name from pragma_index_list('site_stats_daily') where origin = 'c'").all<{
+      name: string;
+    }>();
+
+    expect(table?.sql).toMatch(/WITHOUT ROWID/u);
+    expect(indexes.results.map((index) => index.name)).toEqual(['site_stats_daily_day_idx']);
+  });
 });
 
 describe('reading the numbers', () => {
@@ -298,7 +312,7 @@ describe('reading the numbers', () => {
     );
 
     const statements = queries.filter((query) => query.includes('site_stats_daily'));
-    expect(statements).toHaveLength(2);
+    expect(statements).toHaveLength(3);
     for (const query of statements) {
       const details = await planDetails(query, (marks) =>
         Array.from({ length: marks }, (_, index) => (index === 0 ? id : TODAY)),
@@ -306,6 +320,40 @@ describe('reading the numbers', () => {
       expect(details).toMatch(/SEARCH site_stats_daily USING (COVERING )?(INDEX|PRIMARY KEY)/);
       expect(details).not.toMatch(/SCAN site_stats_daily/);
     }
+  });
+
+  it('reads only the daily totals for the home card', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await seed(id, TODAY, 'visit', '', 4);
+    const queries: string[] = [];
+
+    const days = await readSiteTotals(
+      openSiteScope({ d1: countingDatabase(queries), now: () => clock.now }),
+      id,
+      7,
+    );
+
+    expect(days.at(-1)).toEqual({ day: TODAY, visits: 4, clicks: 0 });
+    expect(queries).toHaveLength(1);
+  });
+
+  it('says which limit closed the day, the one of the site first', async () => {
+    const first = await create(ana(), 'ana-site');
+    const second = await create(bia(), 'bia-site');
+    expect(await closedLimit(scope(), first.id)).toBeUndefined();
+
+    await seed(first.id, TODAY, 'visit', '', LIMITS.statisticsPerSitePerDay);
+    await exec(
+      'insert into auth_limits (key, count, expires_at) values (?, ?, ?)',
+      `stats:all:${TODAY}`,
+      LIMITS.statisticsPerDay,
+      START + DAY,
+    );
+
+    expect(await closedLimit(scope(), first.id)).toBe('site');
+    expect(await closedLimit(scope(), second.id)).toBe('product');
+    clock.now = START + DAY;
+    expect(await closedLimit(scope(), first.id)).toBeUndefined();
   });
 
   it('knows whether a site has any numbers, in one indexed read', async () => {
@@ -328,13 +376,13 @@ describe('reading the numbers', () => {
 });
 
 describe('retention', () => {
-  const OLD = '2024-11-26';
-  const KEPT = '2024-11-27';
+  const OLD = '2025-06-24';
+  const KEPT = '2025-06-25';
 
-  it('removes days older than 400 days and keeps the rest, in batches', async () => {
+  it('removes days older than 190 days and keeps the rest, in batches', async () => {
     const { id } = await create(ana(), 'ana-site');
     clock.now = Date.UTC(2026, 0, 1);
-    await seed(id, '2024-11-20', 'visit', '', 1);
+    await seed(id, '2025-06-20', 'visit', '', 1);
     await seed(id, OLD, 'visit', '', 1);
     await seed(id, OLD, 'click', 'nav', 1);
     await seed(id, KEPT, 'visit', '', 1);

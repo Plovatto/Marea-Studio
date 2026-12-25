@@ -1,6 +1,7 @@
 import { disableApp, enableSiteWide, statisticsButtons } from '@marea/apps-kit';
 import { LIMITS, withoutDeadAppSections } from '@marea/schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createBrake } from '../app/apps/statistics-brake.server.ts';
 import { countStatistics } from '../app/apps/statistics.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import { resetTables } from './setup.ts';
@@ -36,6 +37,10 @@ const pageJson = (enabled = true, stripped = false) => {
   return JSON.stringify(stripped ? withoutDeadAppSections(site) : site);
 };
 
+let brake = createBrake();
+
+const deps = (...args: Parameters<typeof visitorDeps>) => ({ ...visitorDeps(...args), brake });
+
 const send = (
   payload: unknown = { kind: 'visit' },
   headers: Record<string, string> = {},
@@ -44,7 +49,7 @@ const send = (
 ) =>
   countStatistics(
     visitorRequest(PATH, origin, payload, { 'user-agent': BROWSER, ...headers }),
-    visitorDeps(siteId, NOW),
+    deps(siteId, NOW),
   );
 
 interface Row {
@@ -63,6 +68,7 @@ const rows = async () =>
   ).results;
 
 beforeEach(async () => {
+  brake = createBrake();
   await resetTables();
   await seedHostedSites([SITE, OTHER]);
   await publishPage(SITE, pageJson());
@@ -153,7 +159,7 @@ describe('what is not counted', () => {
     const queries: string[] = [];
     const response = await countStatistics(
       visitorRequest(PATH, ORIGIN, { kind: 'visit' }, { 'user-agent': agent }),
-      visitorDeps(SITE, NOW, {}, { DB: countingDb(queries) }),
+      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
     );
 
     expect(response.status).toBe(202);
@@ -181,7 +187,7 @@ describe('what is not counted', () => {
         headers: { origin: ORIGIN, 'user-agent': BROWSER, 'content-type': 'text/plain' },
         body: 'visit',
       }),
-      visitorDeps(SITE, NOW),
+      deps(SITE, NOW),
     );
 
     await expectAnswer(big, 413, 'request.invalid');
@@ -200,7 +206,7 @@ describe('what is not counted', () => {
   it('answers the preflight of a published page and writes nothing', async () => {
     const response = await countStatistics(
       visitorRequest(PATH, ORIGIN, null, {}, 'OPTIONS'),
-      visitorDeps(SITE, NOW),
+      deps(SITE, NOW),
     );
 
     expect(response.status).toBe(204);
@@ -259,11 +265,11 @@ describe('cost and privacy', () => {
 
     await countStatistics(
       visitorRequest(PATH, ORIGIN, { kind: 'visit' }, { 'user-agent': BROWSER }),
-      visitorDeps(SITE, NOW, {}, { DB: countingDb(counted) }),
+      deps(SITE, NOW, {}, { DB: countingDb(counted) }),
     );
     await countStatistics(
       visitorRequest(PATH, ORIGIN, { kind: 'click', button: 'nope' }, { 'user-agent': BROWSER }),
-      visitorDeps(SITE, NOW, {}, { DB: countingDb(refused) }),
+      deps(SITE, NOW, {}, { DB: countingDb(refused) }),
     );
 
     expect(counted).toHaveLength(2);
@@ -297,7 +303,7 @@ describe('cost and privacy', () => {
         { kind: 'click', button: 'nav' },
         { 'user-agent': BROWSER, 'cf-connecting-ip': '198.51.100.77' },
       ),
-      visitorDeps(SITE, NOW, {}, { DB: failingDb('boom 198.51.100.77') }),
+      deps(SITE, NOW, {}, { DB: failingDb('boom 198.51.100.77') }),
     );
 
     expect([response.status, await errorOf(response)]).toEqual([500, 'error.unexpected']);
@@ -306,5 +312,88 @@ describe('cost and privacy', () => {
     expect(text).not.toContain('198.51.100.77');
     expect(text).not.toContain('nav');
     expect(text).not.toContain('Chrome');
+  });
+});
+
+describe('the brakes kept in memory', () => {
+  const visit = () => visitorRequest(PATH, ORIGIN, { kind: 'visit' }, { 'user-agent': BROWSER });
+
+  it('lets one source send 30 events a minute to a site and then answers 429 before reading anything', async () => {
+    for (let index = 0; index < 30; index += 1) expect((await send()).status).toBe(202);
+    const reads = vi.spyOn(test.BUCKET, 'get');
+    const queries: string[] = [];
+
+    const over = await countStatistics(
+      visit(),
+      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
+    );
+
+    await expectAnswer(over, 429, 'request.rate_limited');
+    expect(reads).not.toHaveBeenCalled();
+    expect(queries).toEqual([]);
+    expect((await rows())[0]?.count).toBe(30);
+  });
+
+  it('keeps one source apart from another source and from another site, and gives the tokens back with time', async () => {
+    for (let index = 0; index < 31; index += 1) await send();
+
+    const elsewhere = await send({ kind: 'visit' }, { 'cf-connecting-ip': '198.51.100.5' });
+    const otherSite = await send({ kind: 'visit' }, {}, OTHER_ORIGIN, OTHER);
+    const later = await countStatistics(visit(), {
+      ...visitorDeps(SITE, NOW + 60_000),
+      brake,
+    });
+
+    expect([elsewhere.status, otherSite.status, later.status]).toEqual([202, 202, 202]);
+  });
+
+  it('remembers that the site closed for the day and answers before reading anything', async () => {
+    await test.DB.prepare(
+      "insert into site_stats_daily (site_id, day, kind, target, count) values (?, '2026-02-01', 'visit', '', ?)",
+    )
+      .bind(SITE, LIMITS.statisticsPerSitePerDay)
+      .run();
+
+    const first = await send({ kind: 'visit' }, { 'cf-connecting-ip': '198.51.100.1' });
+    const reads = vi.spyOn(test.BUCKET, 'get');
+    const queries: string[] = [];
+    const again = await countStatistics(
+      visit(),
+      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
+    );
+    const other = await send({ kind: 'visit' }, {}, OTHER_ORIGIN, OTHER);
+    const tomorrow = await countStatistics(visit(), {
+      ...visitorDeps(SITE, NOW + 86_400_000),
+      brake,
+    });
+
+    expect([first.status, again.status, other.status, tomorrow.status]).toEqual([
+      429, 429, 202, 202,
+    ]);
+    expect(queries).toEqual([]);
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+
+  it('remembers that the whole product closed for the day', async () => {
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind('stats:all:2026-02-01', LIMITS.statisticsPerDay, NOW + 86_400_000)
+      .run();
+
+    const first = await send();
+    const reads = vi.spyOn(test.BUCKET, 'get');
+    const other = await send({ kind: 'visit' }, {}, OTHER_ORIGIN, OTHER);
+
+    expect([first.status, other.status]).toEqual([429, 429]);
+    expect(reads).not.toHaveBeenCalled();
+  });
+
+  it('keeps a bounded number of entries however many sources and sites write', () => {
+    const small = createBrake();
+    for (let index = 0; index < 5000; index += 1) {
+      small.allow(SITE, `198.51.100.${String(index)}`, NOW);
+      small.close(`site-${String(index)}`, 'site', '2026-02-01');
+    }
+
+    expect(small.size()).toBeLessThanOrEqual(4000);
   });
 });

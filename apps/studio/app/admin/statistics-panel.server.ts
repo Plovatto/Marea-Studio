@@ -1,5 +1,5 @@
 import { statisticsButtons } from '@marea/apps-kit';
-import { readSiteStats } from '@marea/db';
+import { readSiteStats, readSiteTotals } from '@marea/db';
 import { statisticsRange } from '@marea/schema';
 import { openPanel, scopeOf } from './panel.server.ts';
 
@@ -11,8 +11,7 @@ const totalsOf = (days: readonly { visits: number; clicks: number }[]) => ({
 });
 
 export async function homeStatistics(siteId: string) {
-  const { days } = await readSiteStats(scopeOf(), siteId, HOME_RANGE);
-  return totalsOf(days);
+  return totalsOf(await readSiteTotals(scopeOf(), siteId, HOME_RANGE));
 }
 
 export async function panelStatistics(

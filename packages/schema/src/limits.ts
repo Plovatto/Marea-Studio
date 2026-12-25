@@ -79,7 +79,7 @@ export const LIMITS = {
   contactRetentionDays: 180,
   statisticsPerSitePerDay: 2000,
   statisticsPerDay: 10000,
-  statisticsRetentionDays: 400,
+  statisticsRetentionDays: 190,
   contactNoticeWindowDays: 2,
   contactPageSize: 20,
   newsletterConsent: 300,
