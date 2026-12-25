@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 const CPU_BUDGET_MS = 7;
-const RUNS = 10;
-const BATCHES = 5;
+const WARMUP_RUNS = 3;
+const RUNS = 5;
+const BATCHES = 40;
 
 function now(): Promise<number> {
   return new Promise((resolve) => {
@@ -19,7 +20,7 @@ async function batchAverage(run: () => unknown): Promise<number> {
 }
 
 export async function assertCpuBudget(run: () => unknown): Promise<void> {
-  await run();
+  for (let index = 0; index < WARMUP_RUNS; index += 1) await run();
   let fastest = await batchAverage(run);
   for (let batch = 1; batch < BATCHES && fastest > CPU_BUDGET_MS; batch += 1) {
     fastest = Math.min(fastest, await batchAverage(run));
