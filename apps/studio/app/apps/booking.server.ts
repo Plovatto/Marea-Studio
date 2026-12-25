@@ -8,6 +8,7 @@ import {
   checkBooking,
   initialBookingStatus,
   type BookingCreateResult,
+  type BookingFirst,
   type BookingStatus,
   LIMITS,
 } from '@marea/schema';
@@ -38,12 +39,19 @@ const answered = (status: 'pending' | 'confirmed', http: number) =>
 const isHeld = (status: BookingStatus): status is 'pending' | 'confirmed' =>
   status === 'pending' || status === 'confirmed';
 
-const repeated = (status: BookingStatus) =>
-  isHeld(status) ? answered(status, 200) : refuse(409, 'booking.taken');
+interface Asked {
+  serviceId: string;
+  start: number;
+}
 
-function answerCreate(result: BookingCreateResult, status: 'pending' | 'confirmed') {
+function repeated({ status, serviceId, start }: BookingFirst, asked: Asked) {
+  if (serviceId !== asked.serviceId || start !== asked.start) return refuse(409, 'booking.stale');
+  return isHeld(status) ? answered(status, 200) : refuse(409, 'booking.taken');
+}
+
+function answerCreate(result: BookingCreateResult, status: 'pending' | 'confirmed', asked: Asked) {
   if (result.outcome === 'created') return answered(status, 201);
-  if (result.outcome === 'duplicate') return repeated(result.status);
+  if (result.outcome === 'duplicate') return repeated(result.first, asked);
   return refuse(409, result.outcome === 'full' ? 'booking.full' : 'booking.taken');
 }
 
@@ -53,7 +61,7 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps):
   const { input, now } = admitted;
   const store = bookingStore(openSiteScope({ d1: deps.env.DB, now: deps.now }));
   const first = await store.byRequest(visitor.siteId, input.requestId);
-  if (first !== undefined) return repeated(first);
+  if (first !== undefined) return repeated(first, input);
   const config = publishedBookingConfig(await readPublishedJson(deps, visitor.siteId));
   if (!config) return refuse(409, 'booking.unavailable');
   if (input.form !== bookingVersion(config)) return refuse(409, 'booking.stale');
@@ -82,7 +90,7 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps):
     },
     bookingCells(input.start, service.minutes),
   );
-  return answerCreate(result, status);
+  return answerCreate(result, status, input);
 }
 
 export const sendBooking = (request: Request, deps: PublishedDeps): Promise<Response> =>

@@ -8,6 +8,7 @@ import {
   LIMITS,
   pendingExpired,
   type BookingCreateResult,
+  type BookingFirst,
   type BookingMover,
   type BookingMoveOutcome,
   type BookingMoveResult,
@@ -55,18 +56,31 @@ const busyRangeSchema = z
   .strictObject({ from: z.int().nonnegative(), to: z.int().nonnegative(), now: z.int() })
   .refine(({ from, to }) => to > from && to - from <= MAX_BUSY_RANGE_MS);
 
+const firstSchema = z.strictObject({
+  status: statusSchema,
+  serviceId: z.string(),
+  start: z.int(),
+});
+
 const busyRowSchema = z.array(z.strictObject({ time: z.int() }));
 
-async function readStatus(scope: SiteScope, where: SQL | undefined) {
-  const row = await scope.db.select({ status: bookings.status }).from(bookings).where(where).get();
-  return row === undefined ? undefined : statusSchema.parse(row.status);
+async function readFirst(
+  scope: SiteScope,
+  where: SQL | undefined,
+): Promise<BookingFirst | undefined> {
+  const row = await scope.db
+    .select({ status: bookings.status, serviceId: bookings.serviceId, start: bookings.startAt })
+    .from(bookings)
+    .where(where)
+    .get();
+  return row === undefined ? undefined : { ...row, status: statusSchema.parse(row.status) };
 }
 
-const statusOfRequest = (scope: SiteScope, site: string, requestId: string) =>
-  readStatus(scope, and(eq(bookings.siteId, site), eq(bookings.requestId, requestId)));
+const firstOfRequest = (scope: SiteScope, site: string, requestId: string) =>
+  readFirst(scope, and(eq(bookings.siteId, site), eq(bookings.requestId, requestId)));
 
-const statusOfBooking = (scope: SiteScope, site: string, id: string) =>
-  readStatus(scope, and(eq(bookings.siteId, site), eq(bookings.id, id)));
+const statusOfBooking = async (scope: SiteScope, site: string, id: string) =>
+  (await readFirst(scope, and(eq(bookings.siteId, site), eq(bookings.id, id))))?.status;
 
 async function busyCells(scope: SiteScope, siteId: string, range: z.input<typeof busyRangeSchema>) {
   const site = siteIdSchema.parse(siteId);
@@ -120,20 +134,18 @@ async function createBooking(
     (cell) => sql`insert into booking_slots (site_id, time, booking_id)
       select ${site}, ${cell}, ${record.id} where exists (select 1 from bookings where id = ${record.id})`,
   );
-  const present = sql`select status from bookings where site_id = ${site} and request_id = ${record.requestId}`;
+  const present = sql`select status, service_id as serviceId, start_at as start from bookings where site_id = ${site} and request_id = ${record.requestId}`;
   try {
     const results = await batch(scope, [freeOverdue, spend, insert, ...holds, present]);
     const written = results[2]?.meta.changes ?? 0;
     if (written > 0) return { outcome: 'created' };
-    const first = z
-      .array(z.strictObject({ status: statusSchema }))
-      .parse(results.at(-1)?.results ?? [])[0];
-    return first ? { outcome: 'duplicate', status: first.status } : { outcome: 'full' };
+    const first = z.array(firstSchema).parse(results.at(-1)?.results ?? [])[0];
+    return first ? { outcome: 'duplicate', first } : { outcome: 'full' };
   } catch (error) {
     if (isMissingSite(error)) throw new DbError('NOT_FOUND');
     if (!isTakenSlot(error)) throw error;
-    const status = await statusOfRequest(scope, site, record.requestId);
-    return status === undefined ? { outcome: 'taken' } : { outcome: 'duplicate', status };
+    const first = await firstOfRequest(scope, site, record.requestId);
+    return first === undefined ? { outcome: 'taken' } : { outcome: 'duplicate', first };
   }
 }
 
@@ -154,6 +166,12 @@ function ageRuleOf(from: BookingStatus, to: BookingStatus, cut: number) {
   return to === 'expired' ? sql`and created_at <= ${cut}` : sql`and created_at > ${cut}`;
 }
 
+function ownsCells(to: BookingStatus, id: string, minutes: number) {
+  return to === 'confirmed'
+    ? sql`and (select count(*) from booking_slots where booking_id = ${id}) = ${minutes / LIMITS.bookingCellMinutes}`
+    : sql``;
+}
+
 async function moveBooking(
   scope: SiteScope,
   siteId: string,
@@ -167,7 +185,7 @@ async function moveBooking(
   const target = statusSchema.parse(to);
   const mover = moverSchema.parse(by);
   const row = await scope.db
-    .select({ status: bookings.status, createdAt: bookings.createdAt })
+    .select({ status: bookings.status, createdAt: bookings.createdAt, minutes: bookings.minutes })
     .from(bookings)
     .where(and(eq(bookings.siteId, site), eq(bookings.id, id)))
     .get();
@@ -180,7 +198,7 @@ async function moveBooking(
   const ageRule = ageRuleOf(from, target, cut);
   const [changed] = await batch(scope, [
     sql`update bookings set status = ${target}, updated_at = ${now}
-      where site_id = ${site} and id = ${id} and status = ${from} ${ageRule}`,
+      where site_id = ${site} and id = ${id} and status = ${from} ${ageRule} ${ownsCells(target, id, row.minutes)}`,
     sql`delete from booking_slots
       where site_id = ${site} and booking_id = ${id}
         and exists (select 1 from bookings where id = ${id} and status not in ('pending', 'confirmed'))`,
@@ -193,7 +211,7 @@ async function moveBooking(
 export const bookingStore = (scope: SiteScope): BookingStore => ({
   busyCells: (siteId, from, to, now) => busyCells(scope, siteId, { from, to, now }),
   byRequest: (siteId, requestId) =>
-    statusOfRequest(scope, siteIdSchema.parse(siteId), z.string().min(16).max(64).parse(requestId)),
+    firstOfRequest(scope, siteIdSchema.parse(siteId), z.string().min(16).max(64).parse(requestId)),
   create: (siteId, record, cells) => createBooking(scope, siteId, record, cells),
   move: (siteId, bookingId, to, by, now) => moveBooking(scope, siteId, bookingId, to, by, now),
 });

@@ -147,6 +147,7 @@ export {
   type BookingConfirm,
   type BookingCreateResult,
   type BookingError,
+  type BookingFirst,
   type BookingGuest,
   type BookingMover,
   type BookingMoveOutcome,

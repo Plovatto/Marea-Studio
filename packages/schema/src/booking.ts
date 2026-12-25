@@ -361,14 +361,20 @@ export interface BookingRecord {
   createdAt: number;
 }
 
+export interface BookingFirst {
+  status: BookingStatus;
+  serviceId: string;
+  start: number;
+}
+
 export type BookingCreateResult =
-  { outcome: 'created' | 'taken' | 'full' } | { outcome: 'duplicate'; status: BookingStatus };
+  { outcome: 'created' | 'taken' | 'full' } | { outcome: 'duplicate'; first: BookingFirst };
 
 export type BookingMoveResult = 'moved' | 'same' | 'refused' | 'not_found';
 
 export interface BookingStore {
   busyCells: (siteId: string, from: number, to: number, now: number) => Promise<number[]>;
-  byRequest: (siteId: string, requestId: string) => Promise<BookingStatus | undefined>;
+  byRequest: (siteId: string, requestId: string) => Promise<BookingFirst | undefined>;
   create: (siteId: string, record: BookingRecord, cells: number[]) => Promise<BookingCreateResult>;
   move: (
     siteId: string,

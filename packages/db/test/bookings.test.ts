@@ -240,7 +240,10 @@ describe('creating a booking', () => {
 
     const again = await make(id, record(2, { requestId: request(1), start: TEN + 3 * HOUR }));
 
-    expect(again).toEqual({ outcome: 'duplicate', status: 'confirmed' });
+    expect(again).toEqual({
+      outcome: 'duplicate',
+      first: { status: 'confirmed', serviceId: 'service001a', start: TEN },
+    });
     expect(await count('bookings')).toBe(1);
     expect(await count('booking_slots')).toBe(4);
     expect(await spent(id)).toBe(1);
@@ -254,9 +257,9 @@ describe('creating a booking', () => {
 
     expect(await make(id, record(2, { requestId: first.requestId }))).toEqual({
       outcome: 'duplicate',
-      status: 'declined',
+      first: { status: 'declined', serviceId: 'service001a', start: TEN },
     });
-    expect(await store().byRequest(id, first.requestId)).toBe('declined');
+    expect((await store().byRequest(id, first.requestId))?.status).toBe('declined');
   });
 
   it('answers duplicate even when the repeated request asks for a time that is taken', async () => {
@@ -265,7 +268,7 @@ describe('creating a booking', () => {
 
     expect(await make(id, record(2, { requestId: request(1) }))).toEqual({
       outcome: 'duplicate',
-      status: 'pending',
+      first: { status: 'pending', serviceId: 'service001a', start: TEN },
     });
   });
 
@@ -277,6 +280,21 @@ describe('creating a booking', () => {
     expect(await make(second.id, record(2, { requestId: request(1) }))).toEqual({
       outcome: 'created',
     });
+  });
+
+  it('does not let the owner confirm a request whose cells were freed for another booking', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const old = record(1);
+    await make(id, old);
+    await make(id, record(2, { createdAt: NOW + 48 * HOUR }));
+
+    const late = await store().move(id, old.id, 'confirmed', 'owner', NOW + 48 * HOUR - 1);
+
+    expect(late).toBe('refused');
+    expect(await statusOf(old.id)).toBe('pending');
+    expect(await slotsOf(old.id)).toEqual([]);
+    expect(await slotsOf(rowId(2))).toEqual(cellsOf(record(2)));
+    expect(await busy(id, NOW + 48 * HOUR)).toEqual(cellsOf(record(2)));
   });
 
   it('answers NOT_FOUND for a site that does not exist and refuses an id that is not version 7', async () => {
@@ -350,7 +368,7 @@ describe('the daily limit of a site', () => {
 
     expect([taken, repeated]).toEqual([
       { outcome: 'taken' },
-      { outcome: 'duplicate', status: 'pending' },
+      { outcome: 'duplicate', first: { status: 'pending', serviceId: 'service001a', start: TEN } },
     ]);
     expect(await spent(id)).toBe(LIMITS.bookingPerSitePerDay - 1);
   });

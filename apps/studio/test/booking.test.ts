@@ -363,13 +363,30 @@ describe('asking twice with the same request id', () => {
     const payload = body();
 
     const first = await send(payload);
-    const again = await send({ ...payload, name: 'Someone else', start: at(WEDNESDAY, 14) });
+    const again = await send({ ...payload, name: 'Someone else' });
 
     expect([first.status, again.status]).toEqual([201, 200]);
     expect(await again.json()).toEqual({ ok: true, status: 'pending' });
     expect((await rows()).map((row) => row.name)).toEqual([SECRET]);
     expect(await slots()).toBe(4);
   });
+
+  it.each([
+    ['another start', { start: at(WEDNESDAY, 14) }],
+    ['another service', { serviceId: 'otherservice1' }],
+  ])(
+    'refuses the same request id with %s instead of reporting a time that was not booked',
+    async (_label, patch) => {
+      await publish({ settings: { confirm: 'auto' } });
+      const payload = body();
+      await send(payload);
+
+      const again = await send({ ...payload, ...patch });
+
+      expect([again.status, await errorOf(again)]).toEqual([409, 'booking.stale']);
+      expect(await total()).toBe(1);
+    },
+  );
 
   it('answers confirmed for a booking that was confirmed by itself', async () => {
     await publish({ settings: { confirm: 'auto' } });
