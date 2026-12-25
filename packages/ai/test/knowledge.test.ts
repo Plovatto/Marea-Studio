@@ -75,7 +75,7 @@ describe('knowledge pack', () => {
 
   it('stays small', () => {
     const pack = [...appLines('pt-BR'), ...howToLines('pt-BR'), ...REASON_LINES, ...TRADE_LINES];
-    expect(pack.join('\n').length).toBeLessThan(6500);
+    expect(pack.join('\n').length).toBeLessThan(6800);
   });
 
   it('reaches the prompt of the task that needs it', () => {

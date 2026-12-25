@@ -8,7 +8,8 @@ import { useLocale } from '../components/use-locale.ts';
 import { useUiTheme, useUiThemeChoice } from '../components/use-ui-theme.ts';
 import { t } from './panel-ui.tsx';
 
-type IconId = 'home' | 'subscribers' | 'charges' | 'settings' | 'messages' | 'mailing';
+type IconId =
+  'home' | 'subscribers' | 'charges' | 'settings' | 'messages' | 'mailing' | 'testimonials';
 
 const ICON_PATHS: Record<IconId, readonly string[]> = {
   home: ['M3 11 12 4l9 7', 'M5 10v10h14V10'],
@@ -20,6 +21,7 @@ const ICON_PATHS: Record<IconId, readonly string[]> = {
   ],
   messages: ['M3 6h18v12H3z', 'm3 7 9 6 9-6'],
   mailing: ['M8 6h13M8 12h13M8 18h13', 'M3.5 6h.01M3.5 12h.01M3.5 18h.01'],
+  testimonials: ['M4 5h16v11H9l-5 4z', 'M8 10h8'],
 };
 
 function NavIcon({ id }: Readonly<{ id: IconId }>) {
@@ -51,7 +53,8 @@ interface Tab {
     | 'panelNavCharges'
     | 'panelNavSettings'
     | 'panelNavMessages'
-    | 'panelNavMailing';
+    | 'panelNavMailing'
+    | 'panelNavTestimonials';
   icon: IconId;
 }
 
@@ -65,6 +68,7 @@ const MODULE_TABS = {
   ],
   contact: [{ path: '/mensagens', label: 'panelNavMessages', icon: 'messages' }],
   mailing: [{ path: '/lista', label: 'panelNavMailing', icon: 'mailing' }],
+  testimonials: [{ path: '/depoimentos', label: 'panelNavTestimonials', icon: 'testimonials' }],
 } as const satisfies Record<PanelModuleId, readonly Tab[]>;
 
 const LINK_BASE =

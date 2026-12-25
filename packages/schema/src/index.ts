@@ -105,6 +105,19 @@ export {
 } from './contact-message.ts';
 export { publishedSite, withoutDeadAppSections } from './publish-strip.ts';
 export {
+  TESTIMONIAL_ERRORS,
+  TESTIMONIAL_MOVES,
+  TESTIMONIAL_PATH,
+  TESTIMONIAL_STATUSES,
+  testimonialAnswer as testimonialAnswerSchema,
+  testimonialFields as testimonialFieldsSchema,
+  testimonialItemId,
+  testimonialRequest as testimonialRequestSchema,
+  type TestimonialError,
+  type TestimonialRequestConfig,
+  type TestimonialStatus,
+} from './testimonial-request.ts';
+export {
   consentVersion,
   mailingListConfig as mailingListConfigSchema,
   NEWSLETTER_ERRORS,

@@ -12,11 +12,18 @@ interface ItemListProps {
   as: 'ul' | 'ol';
   columns: number;
   children: ReactNode;
+  footer?: ReactNode;
 }
 
 export const gridColumns = (count: number) => Math.min(count, 3);
 
-export function ItemList({ section, as: List, columns, children }: Readonly<ItemListProps>) {
+export function ItemList({
+  section,
+  as: List,
+  columns,
+  children,
+  footer,
+}: Readonly<ItemListProps>) {
   return (
     <div className="mb-stack">
       <Heading content={section.content} hide={section.hide} offsets={section.offsets} />
@@ -25,6 +32,7 @@ export function ItemList({ section, as: List, columns, children }: Readonly<Item
           {children}
         </List>
       )}
+      {section.hide.itens ? null : footer}
     </div>
   );
 }

@@ -24,6 +24,7 @@ export const MODULE_NAMES = {
   plans: 'modulePlans',
   contact: 'moduleContact',
   mailing: 'moduleMailing',
+  testimonials: 'moduleTestimonials',
 } as const satisfies Record<PanelModuleId, string>;
 
 export const SUBSCRIBER_LABELS = {
@@ -85,7 +86,10 @@ interface ActionFormProps {
     | 'msgMarkRead'
     | 'msgMarkHandled'
     | 'msgDelete'
-    | 'mailingRemove';
+    | 'mailingRemove'
+    | 'testimonialApprove'
+    | 'testimonialRefuse'
+    | 'testimonialDelete';
   children?: ReactNode;
 }
 
@@ -118,11 +122,15 @@ export function ActionForm({
 
 export function Confirm({
   text,
-}: Readonly<{ text: 'actConfirmCancel' | 'actConfirmRefund' | 'actConfirmDelete' }>) {
+  field = 'confirm',
+}: Readonly<{
+  text: 'actConfirmCancel' | 'actConfirmRefund' | 'actConfirmDelete' | 'actConfirmRefuseLive';
+  field?: 'confirm' | 'live';
+}>) {
   const locale = useLocale();
   return (
     <label className="flex min-h-11 items-center gap-2 text-sm">
-      <input type="checkbox" name="confirm" value="yes" required className="size-5" />
+      <input type="checkbox" name={field} value="yes" required className="size-5" />
       {t(locale, text)}
     </label>
   );

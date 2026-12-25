@@ -72,7 +72,7 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
     case 'faq':
       return <Faq section={section} site={site} />;
     case 'testimonials':
-      return <Testimonials section={section} site={site} />;
+      return <Testimonials section={section} site={site} lang={lang} />;
     case 'map':
       return <MapBlock section={section} site={site} lang={lang} />;
     case 'contact':
@@ -135,6 +135,7 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.site.apps?.location === after.site.apps?.location &&
   before.site.apps?.contact_form === after.site.apps?.contact_form &&
   before.site.apps?.mailing_list === after.site.apps?.mailing_list &&
+  before.site.apps?.testimonial_requests === after.site.apps?.testimonial_requests &&
   before.links === after.links &&
   before.lang === after.lang &&
   before.lead.pc === after.lead.pc &&

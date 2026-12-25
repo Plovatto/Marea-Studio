@@ -8,6 +8,7 @@ import { AnimationPanel } from './animation-panel.tsx';
 import { BackgroundPanel } from './background-panel.tsx';
 import type { OwnCatalog } from './style-catalog.tsx';
 import { AppHint, type AppHintView } from './app-hint.tsx';
+import { ApprovedTestimonials, type ApprovedSource } from './approved-testimonials.tsx';
 import { BlockFields } from './block-fields.tsx';
 import { ContactFieldControls } from './contact-fields.tsx';
 import { FormFields } from './form-fields.tsx';
@@ -55,6 +56,7 @@ interface InspectorProps {
   onDone: () => void;
   onClose: () => void;
   appHint: AppHintView | undefined;
+  approved: ApprovedSource | undefined;
   announce: (message: string) => void;
   flash: (message: string) => void;
   upload: UploadImage;
@@ -85,6 +87,7 @@ export function Inspector({
   onDone,
   onClose,
   appHint,
+  approved,
   announce,
   flash,
   upload,
@@ -244,6 +247,15 @@ export function Inspector({
         <p id={`${reason}-max`} className="text-sm">
           {t(locale, 'itemMaximum', { max: form.maxItems })}
         </p>
+      ) : null}
+      {approved ? (
+        <ApprovedTestimonials
+          locale={locale}
+          source={approved}
+          section={section}
+          change={change}
+          announce={announce}
+        />
       ) : null}
     </div>
   );
