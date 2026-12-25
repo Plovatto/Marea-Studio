@@ -76,6 +76,7 @@ export function useDatabase() {
         'email_log',
         'form_messages',
         'mailing_contacts',
+        'testimonial_submissions',
         'site_notices',
         'charges',
         'subscribers',
@@ -107,6 +108,14 @@ export function countingDatabase(queries: string[]): D1Database {
       return typeof value === 'function' ? value.bind(target) : value;
     },
   });
+}
+
+export async function planDetails(query: string, bind: (marks: number) => unknown[]) {
+  const marks = query.split('?').length - 1;
+  const plan = await DB.prepare(`explain query plan ${query}`)
+    .bind(...bind(marks))
+    .all<{ detail: string }>();
+  return plan.results.map((row) => row.detail).join(' ');
 }
 
 export const scope = () => openSiteScope({ d1: DB, now: () => clock.now });

@@ -29,6 +29,15 @@ export {
   storeFormMessage,
 } from './repos/form-messages.ts';
 export {
+  countTestimonials,
+  deleteTestimonial,
+  hasTestimonials,
+  listApprovedTestimonials,
+  listTestimonials,
+  setTestimonialStatus,
+  storeTestimonial,
+} from './repos/testimonial-submissions.ts';
+export {
   countMailingContacts,
   deleteMailingContact,
   hasMailingContacts,

@@ -181,7 +181,7 @@
           }
         },
         "apps": {
-          "maxItems": 8,
+          "maxItems": 9,
           "type": "array",
           "items": {
             "type": "string",
@@ -190,6 +190,7 @@
               "location",
               "contact_form",
               "mailing_list",
+              "testimonial_requests",
               "translation",
               "whatsapp",
               "cookie_notice",

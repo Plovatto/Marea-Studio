@@ -1,6 +1,9 @@
+import type { Locale } from '@marea/i18n';
+import { hostsSection } from '@marea/schema';
 import { useImageSrc } from './images.ts';
 import { gridColumns, ItemList } from './item-list.tsx';
 import { moved, offsetAt } from './offsets.ts';
+import { TestimonialForm } from './testimonial-form.tsx';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 
@@ -20,13 +23,20 @@ function Photo({ photo }: Readonly<{ photo: string }>) {
   );
 }
 
-export function Testimonials({ section, site }: Readonly<BlockProps<'testimonials'>>) {
+type TestimonialsProps = Readonly<BlockProps<'testimonials'> & { lang: Locale }>;
+
+export function Testimonials({ section, site, lang }: TestimonialsProps) {
   const { items, variant } = section;
+  const hosted =
+    site.apps !== undefined && hostsSection(site.apps, 'testimonial_requests', section.id);
   return (
     <ItemList
       section={section}
       as="ul"
       columns={variant === 'lista' ? 1 : gridColumns(items.length)}
+      footer={
+        hosted ? <TestimonialForm section={section} theme={site.theme} lang={lang} /> : undefined
+      }
     >
       {items.map((item) => (
         <li

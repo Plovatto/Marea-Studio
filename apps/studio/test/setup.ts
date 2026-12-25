@@ -100,6 +100,7 @@ export async function resetTables() {
     [
       'form_messages',
       'mailing_contacts',
+      'testimonial_submissions',
       'site_notices',
       'charges',
       'subscribers',

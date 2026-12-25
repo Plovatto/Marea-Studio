@@ -13,6 +13,7 @@ import {
   createTranslator,
   location as locationCatalog,
   newsletter as newsletterCatalog,
+  testimonials as testimonialsCatalog,
   translation as translationCatalog,
   whatsapp as whatsappCatalog,
   type Locale,
@@ -32,6 +33,7 @@ import { CookieNoticePanel } from './cookie-notice-panel.tsx';
 import { CouponPanel } from './coupon-panel.tsx';
 import { LocationPanel } from './location-panel.tsx';
 import { MailingListPanel } from './mailing-list-panel.tsx';
+import { TestimonialRequestsPanel } from './testimonials-panel.tsx';
 import { PlansSettingsForm } from './plans-settings.tsx';
 import type { Translated } from './publish.ts';
 import { TranslationPanel, type TranslationActions } from './translation-panel.tsx';
@@ -43,6 +45,7 @@ const tWhatsapp = createTranslator(whatsappCatalog);
 const tLocation = createTranslator(locationCatalog);
 const tContact = createTranslator(contactCatalog);
 const tNewsletter = createTranslator(newsletterCatalog);
+const tTestimonials = createTranslator(testimonialsCatalog);
 const tCookieNotice = createTranslator(cookieNoticeCatalog);
 const tCoupon = createTranslator(couponCatalog);
 
@@ -149,6 +152,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   location: tLocation,
   contact_form: tContact,
   mailing_list: tNewsletter,
+  testimonial_requests: tTestimonials,
   cookie_notice: tCookieNotice,
   coupon: tCoupon,
 };
@@ -306,6 +310,25 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
           },
           onDisable: () => {
             props.onDisable('mailing_list');
+          },
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'testimonial_requests') {
+    return (
+      <TestimonialRequestsPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('testimonial_requests');
+          },
+          onDisable: () => {
+            props.onDisable('testimonial_requests');
           },
         }}
         onBack={() => {

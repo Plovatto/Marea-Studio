@@ -12,6 +12,7 @@ const PANEL_MODULES = {
   plans: { app: 'plans', roles: MEMBER_ROLES },
   contact: { app: 'contact_form', roles: ['owner', 'equipe'] },
   mailing: { app: 'mailing_list', roles: ['owner', 'equipe'] },
+  testimonials: { app: 'testimonial_requests', roles: ['owner', 'equipe'] },
 } as const satisfies Record<string, PanelModule>;
 
 export type PanelModuleId = keyof typeof PANEL_MODULES;
