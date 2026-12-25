@@ -6,6 +6,7 @@ import { guarded } from './auth/guard.server.ts';
 import { useLocale } from './components/use-locale.ts';
 import { useUiThemeChoice } from './components/use-ui-theme.ts';
 import { resolveLocale } from './i18n/locale.server.ts';
+import { keepOnSamePage } from './lib/same-page.ts';
 import { chosenUiTheme } from './lib/ui-theme.ts';
 
 export const loader = guarded('public', async ({ request }: LoaderFunctionArgs) => {
@@ -18,6 +19,8 @@ export const loader = guarded('public', async ({ request }: LoaderFunctionArgs) 
     theme: chosenUiTheme(request.headers.get('cookie')),
   };
 });
+
+export const shouldRevalidate = keepOnSamePage;
 
 export function Layout({ children }: Readonly<{ children: ReactNode }>) {
   const locale = useLocale();

@@ -12,7 +12,7 @@ const DEVICE_KEYS = {
   phone: 'devicePhone',
 } as const;
 
-function Icon({ children, size = 16 }: Readonly<{ children: ReactNode; size?: number }>) {
+export function Icon({ children, size = 16 }: Readonly<{ children: ReactNode; size?: number }>) {
   return (
     <svg
       width={size}

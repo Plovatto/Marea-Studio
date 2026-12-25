@@ -114,3 +114,16 @@ export function seedPanel(siteId: string) {
     'application/json',
   ]);
 }
+
+const pacificDay = () =>
+  new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+
+export function exhaustAiCredits(emailPrefix: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'marea-ai-'));
+  const sql = join(dir, 'rows.sql');
+  writeFileSync(
+    sql,
+    `insert or replace into ai_usage (user_id, day, credits_used) select id, '${pacificDay()}', 100000 from "user" where email like '${emailPrefix}%';`,
+  );
+  wrangler(['d1', 'execute', 'marea-studio', '--file', sql]);
+}
