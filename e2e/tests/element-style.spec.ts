@@ -18,6 +18,7 @@ const HERO = 'hero000001';
 const BENEFITS = 'benefits01';
 const PRICING = 'pricing0001';
 const STEPS = 'steps00001';
+const TILT = 'tiltsec001';
 const OWN_CARD = 'ownstyle01';
 const THROTTLE = 4;
 const THROTTLED_BOUND_MS = 30_000;
@@ -94,9 +95,8 @@ function measuredStyle(id: string) {
   if (id === PRICING) {
     return { section: { background: [solid('#0B0B10')] }, button: { transform: far } };
   }
-  if (id === STEPS) {
-    return { section: { background: [blackToWhite] }, card: { transform: far } };
-  }
+  if (id === STEPS) return { section: { background: [blackToWhite] } };
+  if (id === TILT) return { card: { transform: far } };
   if (id === HERO) return { title: { transform: far }, button: { transform: far } };
   return undefined;
 }
@@ -321,7 +321,7 @@ test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways o
 
   for (const width of PHONES) {
     await page.setViewportSize({ width, height: 800 });
-    for (const part of [`#${HERO} .mb-title`, `#${HERO} .mb-button`, `#${STEPS} .mb-card`]) {
+    for (const part of [`#${HERO} .mb-title`, `#${HERO} .mb-button`, `#${TILT} .mb-card`]) {
       const inside = await page.evaluate(
         ([query, frame]) => {
           const box = document.querySelector(query)?.getBoundingClientRect();
