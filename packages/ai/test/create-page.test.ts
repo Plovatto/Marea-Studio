@@ -5,7 +5,7 @@ import {
   DESCRIPTION_MIN,
   MODEL_CHAINS,
   PAGE_TOOL_CALLS,
-  toolDeclarations,
+  pageToolDeclarations,
   type ExhaustionStore,
   type ModelAnswer,
   type ModelCaller,
@@ -198,7 +198,10 @@ describe('create page', () => {
       text: `Business description: ${DESCRIPTION}`,
     });
     expect(request?.system).not.toContain(DESCRIPTION);
-    expect(request?.tools).toEqual([...toolDeclarations(), ...talkTools('plan_page', 'stop_page')]);
+    expect(request?.tools).toEqual([
+      ...pageToolDeclarations(),
+      ...talkTools('plan_page', 'stop_page'),
+    ]);
   });
 });
 

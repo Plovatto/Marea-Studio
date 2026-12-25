@@ -158,6 +158,37 @@ describe('draft saving', () => {
     expect(await errorOf(response)).toBe('draft.too_large');
   });
 
+  it('answers its own code when the style of the whole site is over its limit', async () => {
+    const { cookie, id } = await owner();
+    const overStyled = {
+      ...changed,
+      sections: changed.sections.map((section, index) =>
+        index === 0 ? { ...section, style: { title: { note: 'x'.repeat(33_000) } } } : section,
+      ),
+    };
+
+    const response = await save(id, cookie, payload(overStyled));
+
+    expect(response.status).toBe(413);
+    expect(await errorOf(response)).toBe('draft.style_too_large');
+    expect(await storedRev()).toBe(1);
+  });
+
+  it('keeps the generic answer for an invalid style that is small', async () => {
+    const { cookie, id } = await owner();
+    const invalid = {
+      ...changed,
+      sections: changed.sections.map((section, index) =>
+        index === 0 ? { ...section, style: { title: { note: 'x' } } } : section,
+      ),
+    };
+
+    const response = await save(id, cookie, payload(invalid));
+
+    expect(response.status).toBe(400);
+    expect(await errorOf(response)).toBe('request.invalid');
+  });
+
   it('hides the draft from another account', async () => {
     const { id } = await owner();
     const other = await signInByCode('bia@example.com');

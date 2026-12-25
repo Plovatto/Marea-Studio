@@ -1,4 +1,5 @@
 import { assist, quotaDay } from '@marea/ai';
+import { LIMITS } from '@marea/schema';
 import { callTools, createFakeCaller } from '@marea/ai/testing';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it, vi } from 'vitest';
@@ -144,20 +145,23 @@ describe('editor assistant', () => {
     expect(await runCount()).toBe(0);
   });
 
-  it('answers not found for the site of another account', async () => {
-    const { id } = await owner();
-    const other = await owner('bia@example.com', 'loja-bia');
+  it.each([[{}], [{ depth: 'redesign' }]])(
+    'answers not found for the site of another account %j',
+    async (overrides) => {
+      const { id } = await owner();
+      const other = await owner('bia@example.com', 'loja-bia');
 
-    await withPlatformKey(async () => {
-      const response = await ask(other.cookie, id);
+      await withPlatformKey(async () => {
+        const response = await ask(other.cookie, id, overrides);
 
-      expect(response.status).toBe(404);
-      expect(await jsonErrorOf(response)).toBe('site.not_found');
-    });
+        expect(response.status).toBe(404);
+        expect(await jsonErrorOf(response)).toBe('site.not_found');
+      });
 
-    expect(outside.geminiKeys).toHaveLength(0);
-    expect(await runCount()).toBe(0);
-  });
+      expect(outside.geminiKeys).toHaveLength(0);
+      expect(await runCount()).toBe(0);
+    },
+  );
 
   it('costs nothing when the models fail', async () => {
     const { cookie, id } = await owner();
@@ -230,18 +234,21 @@ describe('editor assistant', () => {
     expect(outside.geminiKeys).toHaveLength(0);
   });
 
-  it('uses the own key without spending credits', async () => {
-    const { cookie, id } = await owner();
-    await post('/ia/chave', { apiKey: OWN_KEY }, { cookie });
-    outside.geminiKeys.length = 0;
-    outside.geminiReply = GOOD;
+  it.each([[{}], [{ depth: 'redesign' }]])(
+    'uses the own key without spending credits %j',
+    async (overrides) => {
+      const { cookie, id } = await owner();
+      await post('/ia/chave', { apiKey: OWN_KEY }, { cookie });
+      outside.geminiKeys.length = 0;
+      outside.geminiReply = GOOD;
 
-    const response = await ask(cookie, id, { requestId: TWO });
+      const response = await ask(cookie, id, { requestId: TWO, ...overrides });
 
-    expect(response.status).toBe(200);
-    expect(outside.geminiKeys).toEqual([OWN_KEY]);
-    expect(await creditsUsed()).toBe(0);
-  });
+      expect(response.status).toBe(200);
+      expect(outside.geminiKeys).toEqual([OWN_KEY]);
+      expect(await creditsUsed()).toBe(0);
+    },
+  );
 
   it.each([
     ['a short message', { message: 'a' }],
@@ -279,6 +286,53 @@ describe('editor assistant', () => {
         store,
       });
       expect(result.ok).toBe(true);
+    });
+  });
+
+  it('stays inside the CPU budget on a full page with style calls and the repair pass', async () => {
+    const base = defaultSite('Loja', 'pt-BR');
+    const first = base.sections.slice(0, 4);
+    const copies = Array.from({ length: LIMITS.sections - base.sections.length }).flatMap(
+      (_unused, index) => {
+        const source = base.sections[index % base.sections.length];
+        return source ? [{ ...source, id: `copy${String(index).padStart(10, '0')}` }] : [];
+      },
+    );
+    const site = { ...base, sections: [...base.sections, ...copies] };
+    const [one = '', two = '', three = '', four = ''] = first.map((section) => section.id);
+    const art = {
+      tag: 'svg',
+      attrs: { viewBox: '0 0 100 100' },
+      children: [{ tag: 'circle', attrs: { cx: 50, cy: 50, r: 30, fill: 'accent' } }],
+    };
+    const drawing = (opacity: number) => ({
+      name: 'add_decoration',
+      args: { sectionId: four, anchor: 'behind-title', size: 30, rotation: 0, opacity, art },
+    });
+    const calls = (opacity: number) => [
+      { name: 'apply_effect', args: { sectionId: one, effect: 'btn-neon', intensity: 'soft' } },
+      { name: 'apply_effect', args: { sectionId: two, effect: 'soft-float', intensity: 'soft' } },
+      { name: 'set_style', args: { sectionId: three, style: { title: { opacity: 90 } } } },
+      drawing(opacity),
+    ];
+    const store = {
+      isExhausted: () => Promise.resolve(false),
+      markExhausted: () => Promise.resolve(),
+    };
+
+    await assertCpuBudget(async () => {
+      const fake = createFakeCaller({
+        'gemini-3.5-flash-lite': [callTools(...calls(90)), callTools(...calls(30))],
+      });
+      const result = await assist({
+        site,
+        message: MESSAGE,
+        locale: 'pt-BR',
+        call: fake.call,
+        store,
+      });
+      expect(result.ok).toBe(true);
+      expect(fake.calls).toHaveLength(2);
     });
   });
 
@@ -354,5 +408,48 @@ describe('editor assistant asked for an own style', () => {
     });
 
     expect(outside.geminiKeys).toHaveLength(0);
+  });
+});
+
+describe('editor assistant asked for a redesign', () => {
+  it('charges the redesign weight once and replays a repeated request for free', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      const first = await ask(cookie, id, { depth: 'redesign' });
+      const again = await ask(cookie, id, { depth: 'redesign' });
+
+      expect(first.status).toBe(200);
+      expect(await first.json()).toMatchObject({ calls: [CALL], usage: { used: 3 } });
+      expect(again.status).toBe(200);
+      expect(await again.json()).toMatchObject({ calls: [CALL], usage: { used: 3 } });
+    });
+
+    expect(outside.geminiKeys).toHaveLength(1);
+    expect(await creditsUsed()).toBe(3);
+  });
+
+  it('charges one credit when no depth is sent', async () => {
+    const { cookie, id } = await owner();
+    outside.geminiReply = GOOD;
+
+    await withPlatformKey(async () => {
+      await ask(cookie, id, { depth: 'tweak' });
+    });
+
+    expect(await creditsUsed()).toBe(1);
+  });
+
+  it('refuses a depth that does not exist and a depth next to an own style', async () => {
+    const { cookie, id } = await owner();
+
+    await withPlatformKey(async () => {
+      expect((await ask(cookie, id, { depth: 'everything' })).status).toBe(400);
+      expect((await ask(cookie, id, { depth: 'redesign', style: 'buttons' })).status).toBe(400);
+    });
+
+    expect(outside.geminiKeys).toHaveLength(0);
+    expect(await creditsUsed()).toBe(0);
   });
 });

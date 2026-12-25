@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assistCredits,
+  assistDepthSchema,
   CREDIT_WEIGHTS,
   creditActionSchema,
   creditsFor,
@@ -10,6 +12,7 @@ import {
   QUOTA_MINIMUM,
   quotaDay,
 } from '../src/index.ts';
+import { ASSIST_DEPTHS, REDESIGN_CREDITS } from '../src/credits.ts';
 
 describe('credit weights', () => {
   it('weighs a page creation at 10 and an adjustment at 1', () => {
@@ -107,4 +110,15 @@ describe('quota days', () => {
       expect(() => previousQuotaDay(day)).toThrow(RangeError);
     },
   );
+});
+
+describe('assistant depth', () => {
+  it('is a closed list and weighs a redesign above a tweak', () => {
+    expect(ASSIST_DEPTHS).toEqual(['tweak', 'redesign']);
+    expect(assistDepthSchema.safeParse('everything').success).toBe(false);
+    expect(assistCredits('tweak')).toBe(creditsFor('adjust'));
+    expect(assistCredits('redesign')).toBe(REDESIGN_CREDITS);
+    expect(assistCredits('redesign')).toBeGreaterThan(assistCredits('tweak'));
+    expect(assistCredits('redesign')).toBeLessThan(creditsFor('create_page'));
+  });
 });

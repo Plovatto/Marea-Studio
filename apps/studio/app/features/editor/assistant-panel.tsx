@@ -1,4 +1,4 @@
-import { creditsFor, MESSAGE_MAX, MESSAGE_MIN } from '@marea/ai/browser';
+import { assistCredits, creditsFor, MESSAGE_MAX, MESSAGE_MIN } from '@marea/ai/browser';
 import { assistant, createTranslator, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { Button, TextArea } from '@marea/ui';
@@ -28,7 +28,7 @@ export function AssistantPanel({
   const wasBusy = useRef(ai.busy);
   const cost = keyConnected
     ? t(locale, 'costOwnKey')
-    : t(locale, 'cost', { credits: creditsFor('adjust') });
+    : t(locale, 'cost', { credits: assistCredits(ai.depth) });
   const canUndo = !ai.busy && ai.applied === site;
 
   useEffect(() => {
@@ -62,6 +62,18 @@ export function AssistantPanel({
             ai.setMessage(event.target.value);
           }}
         />
+        <label className="flex min-h-11 items-start gap-2 py-1">
+          <input
+            type="checkbox"
+            className="mt-1 size-5 shrink-0"
+            checked={ai.depth === 'redesign'}
+            disabled={ai.busy}
+            onChange={(event) => {
+              ai.setDepth(event.target.checked ? 'redesign' : 'tweak');
+            }}
+          />
+          <span className="min-w-0 wrap-anywhere">{t(locale, 'redesign')}</span>
+        </label>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" size="sm" aria-disabled={ai.busy}>
             {t(locale, 'send')}

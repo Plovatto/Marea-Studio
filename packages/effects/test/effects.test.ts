@@ -408,3 +408,33 @@ describe('searching the gallery', () => {
     expect(searchEffects('en', { query: '   ' })).toHaveLength(EFFECT_IDS.length);
   });
 });
+
+describe('the parts an effect replaces', () => {
+  const colors = { accent: '#0E6E78', accent2: '#FF7A3D', surface: '#FFFFFF', ink: '#111827' };
+
+  it('are none on a section with no style', () => {
+    const outcome = applyEffect(undefined, { id: 'btn-neon', intensity: 'soft' }, colors);
+    expect(outcome.ok && outcome.replaced).toEqual([]);
+  });
+
+  it('name the parts that already had a style and were changed', () => {
+    const first = applyEffect(undefined, { id: 'btn-neon', intensity: 'soft' }, colors);
+    if (!first.ok) throw new Error('refused');
+    const second = applyEffect(first.style, { id: 'btn-sheen', intensity: 'strong' }, colors);
+    expect(second.ok && second.replaced).toEqual(['button']);
+  });
+
+  it('leave out the parts the new effect does not touch', () => {
+    const first = applyEffect(undefined, { id: 'glass-clear', intensity: 'soft' }, colors);
+    if (!first.ok) throw new Error('refused');
+    const second = applyEffect(first.style, { id: 'btn-neon', intensity: 'soft' }, colors);
+    expect(second.ok && second.replaced).toEqual([]);
+  });
+
+  it('leave out a part that comes out the same', () => {
+    const first = applyEffect(undefined, { id: 'btn-neon', intensity: 'soft' }, colors);
+    if (!first.ok) throw new Error('refused');
+    const again = applyEffect(first.style, { id: 'btn-neon', intensity: 'soft' }, colors);
+    expect(again.ok && again.replaced).toEqual([]);
+  });
+});
