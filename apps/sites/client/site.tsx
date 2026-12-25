@@ -1,5 +1,12 @@
 import './dev-preamble.ts';
-import { frameOfPage, mareEngineFrom, MareLoader, renderSite, SubscribeFrame } from '@marea/blocks';
+import {
+  frameOfPage,
+  mareEngineFrom,
+  MareLoader,
+  renderSite,
+  startStatistics,
+  SubscribeFrame,
+} from '@marea/blocks';
 import type { Site, SwitcherView } from '@marea/schema';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -15,10 +22,11 @@ if (data && container) {
   const library = container.dataset.mare ?? '';
   const loadMare = () =>
     import(library).then(() => mareEngineFrom(Reflect.get(globalThis, MARE_LIBRARY)));
+  const frame = frameOfPage(document);
   const root = createRoot(container);
   flushSync(() => {
     root.render(
-      <SubscribeFrame value={frameOfPage(document)}>
+      <SubscribeFrame value={frame}>
         <MareLoader value={loadMare}>
           {renderSite(site, site.i18n.main, undefined, switcher)}
         </MareLoader>
@@ -26,4 +34,5 @@ if (data && container) {
     );
   });
   document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  startStatistics(site, frame, document);
 }

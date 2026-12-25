@@ -28,6 +28,7 @@ export {
   setFormMessageStatus,
   storeFormMessage,
 } from './repos/form-messages.ts';
+export { countSiteEvent, hasSiteStats, purgeSiteStats, readSiteStats } from './repos/site-stats.ts';
 export {
   countTestimonials,
   deleteTestimonial,

@@ -12,6 +12,7 @@ import {
   coupon as couponCatalog,
   createTranslator,
   location as locationCatalog,
+  statistics as statisticsCatalog,
   newsletter as newsletterCatalog,
   testimonials as testimonialsCatalog,
   translation as translationCatalog,
@@ -35,6 +36,7 @@ import { LocationPanel } from './location-panel.tsx';
 import { MailingListPanel } from './mailing-list-panel.tsx';
 import { TestimonialRequestsPanel } from './testimonials-panel.tsx';
 import { PlansSettingsForm } from './plans-settings.tsx';
+import { StatisticsPanel } from './statistics-panel.tsx';
 import type { Translated } from './publish.ts';
 import { TranslationPanel, type TranslationActions } from './translation-panel.tsx';
 import { WhatsappPanel } from './whatsapp-panel.tsx';
@@ -48,6 +50,7 @@ const tNewsletter = createTranslator(newsletterCatalog);
 const tTestimonials = createTranslator(testimonialsCatalog);
 const tCookieNotice = createTranslator(cookieNoticeCatalog);
 const tCoupon = createTranslator(couponCatalog);
+const tStatistics = createTranslator(statisticsCatalog);
 
 export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
 
@@ -155,6 +158,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   testimonial_requests: tTestimonials,
   cookie_notice: tCookieNotice,
   coupon: tCoupon,
+  statistics: tStatistics,
 };
 
 function cardOf(locale: Locale, app: AppId) {
@@ -251,6 +255,26 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
             props.onSiteWideChange('coupon', config, editing);
           },
           onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'statistics') {
+    return (
+      <StatisticsPanel
+        locale={locale}
+        siteId={props.siteId}
+        entry={site.apps.statistics}
+        actions={{
+          onEnable: () => {
+            props.onEnable('statistics');
+          },
+          onDisable: () => {
+            props.onDisable('statistics');
+          },
         }}
         onBack={() => {
           setOpen(null);

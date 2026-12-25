@@ -65,7 +65,15 @@ test('the client panel fits every width and keeps its controls reachable', async
   }
 });
 
-const PAGES = ['', '/assinantes', '/cobrancas', '/ajustes', '/mensagens', '/lista'] as const;
+const PAGES = [
+  '',
+  '/assinantes',
+  '/cobrancas',
+  '/ajustes',
+  '/mensagens',
+  '/lista',
+  '/estatisticas',
+] as const;
 const FOCUSABLE = 'main a, main button, main input:not([type="hidden"]), main select, main summary';
 const LIGHT_INK = 'rgb(13, 31, 36)';
 
@@ -109,7 +117,7 @@ for (const lang of ['en', 'de'] as const) {
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
           await expect.poll(() => sideways(page)).toBe(0);
           const links = page.getByRole('navigation').first().getByRole('link');
-          await expect(links).toHaveCount(6);
+          await expect(links).toHaveCount(7);
           await expect(links.first()).toHaveText(adminText(lang, 'panelNavHome'));
           for (const link of await links.all()) {
             const box = await link.boundingBox();

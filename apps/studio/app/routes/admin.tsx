@@ -5,6 +5,7 @@ import { panelHome } from '../admin/plans-panel.server.ts';
 import { AdminErrorBoundary, adminMeta, formatMoney, MODULE_NAMES, t } from '../admin/panel-ui.tsx';
 import { Card, Stat, StatGrid } from '../admin/panel-kit.tsx';
 import { PanelShell } from '../admin/panel-shell.tsx';
+import { tStats } from '../admin/statistics-chart.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin.ts';
@@ -95,6 +96,21 @@ function TestimonialsCard({ counts }: Readonly<{ counts: { pending: number; appr
   );
 }
 
+function StatisticsCard({ totals }: Readonly<{ totals: { visits: number; clicks: number } }>) {
+  const locale = useLocale();
+  return (
+    <section aria-labelledby="card-statistics" className="grid gap-3">
+      <h2 id="card-statistics" className="text-lg font-bold">
+        {t(locale, MODULE_NAMES.statistics)}
+      </h2>
+      <StatGrid>
+        <Stat term={tStats(locale, 'homeVisits')} value={totals.visits} />
+        <Stat term={tStats(locale, 'homeClicks')} value={totals.clicks} />
+      </StatGrid>
+    </section>
+  );
+}
+
 function attentionItems(cards: Cards) {
   return [
     {
@@ -159,6 +175,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
       {cards.contact ? <ContactCard home={cards.contact} /> : null}
       {cards.mailing === undefined ? null : <MailingCard total={cards.mailing} />}
       {cards.testimonials ? <TestimonialsCard counts={cards.testimonials} /> : null}
+      {cards.statistics ? <StatisticsCard totals={cards.statistics} /> : null}
     </PanelShell>
   );
 }

@@ -80,6 +80,7 @@ export const errors = defineCatalog({
         'A descrição não pede uma página sobre um negócio ou projeto. Descreva o site que você quer e tente de novo.',
       'ai.answer_invalid':
         'A resposta da IA não pôde ser usada e nada foi alterado. Tente de novo ou edite à mão.',
+      'statistics.unavailable': 'Este site não está contando visitas agora.',
       'testimonial.unavailable': 'Este site não está recebendo depoimentos agora.',
       'testimonial.stale': 'O formulário mudou. Recarregue a página e tente de novo.',
       'testimonial.changed':
@@ -188,6 +189,7 @@ export const errors = defineCatalog({
         'The description does not ask for a page about a business or project. Describe the site you want and try again.',
       'ai.answer_invalid':
         'The AI answer could not be used and nothing was changed. Try again or edit by hand.',
+      'statistics.unavailable': 'This site is not counting visits right now.',
       'testimonial.unavailable': 'This site is not accepting testimonials right now.',
       'testimonial.stale': 'The form has changed. Reload the page and try again.',
       'testimonial.changed':
@@ -293,6 +295,7 @@ export const errors = defineCatalog({
         'La descripción no pide una página sobre un negocio o proyecto. Describe el sitio que quieres e inténtalo de nuevo.',
       'ai.answer_invalid':
         'No se pudo usar la respuesta de la IA y no se cambió nada. Inténtalo de nuevo o edita a mano.',
+      'statistics.unavailable': 'Este sitio no está contando visitas ahora.',
       'testimonial.unavailable': 'Este sitio no recibe testimonios ahora.',
       'testimonial.stale': 'El formulario cambió. Recarga la página e inténtalo de nuevo.',
       'testimonial.changed':
@@ -410,6 +413,7 @@ export const errors = defineCatalog({
         'La description ne demande pas une page sur une activité ou un projet. Décrivez le site que vous voulez, puis réessayez.',
       'ai.answer_invalid':
         'La réponse de l’IA n’a pas pu être utilisée et rien n’a été modifié. Réessayez ou modifiez à la main.',
+      'statistics.unavailable': 'Ce site ne compte pas les visites pour le moment.',
       'testimonial.unavailable': 'Ce site n’accepte pas de témoignages pour le moment.',
       'testimonial.stale': 'Le formulaire a changé. Rechargez la page et réessayez.',
       'testimonial.changed':
@@ -537,6 +541,7 @@ export const errors = defineCatalog({
         'Die Beschreibung verlangt keine Seite über ein Geschäft oder Projekt. Beschreiben Sie die gewünschte Website und versuchen Sie es erneut.',
       'ai.answer_invalid':
         'Die Antwort der KI konnte nicht verwendet werden, es wurde nichts geändert. Versuchen Sie es erneut oder bearbeiten Sie von Hand.',
+      'statistics.unavailable': 'Diese Seite zählt gerade keine Besuche.',
       'testimonial.unavailable': 'Diese Seite nimmt gerade keine Testimonials an.',
       'testimonial.stale':
         'Das Formular hat sich geändert. Lade die Seite neu und versuche es erneut.',
@@ -659,6 +664,7 @@ export const errors = defineCatalog({
         'La descrizione non chiede una pagina su un’attività o un progetto. Descrivi il sito che vuoi, poi riprova.',
       'ai.answer_invalid':
         'La risposta dell’IA non è utilizzabile e non è stato modificato nulla. Riprova o modifica a mano.',
+      'statistics.unavailable': 'Questo sito non sta contando le visite in questo momento.',
       'testimonial.unavailable': 'Questo sito non accetta testimonianze in questo momento.',
       'testimonial.stale': 'Il modulo è cambiato. Ricarica la pagina e riprova.',
       'testimonial.changed':
@@ -781,6 +787,7 @@ export const errors = defineCatalog({
         'De beschrijving vraagt niet om een pagina over een bedrijf of project. Beschrijf de site die je wilt en probeer het opnieuw.',
       'ai.answer_invalid':
         'Het antwoord van de AI kon niet worden gebruikt en er is niets gewijzigd. Probeer het opnieuw of bewerk met de hand.',
+      'statistics.unavailable': 'Deze site telt nu geen bezoeken.',
       'testimonial.unavailable': 'Deze site accepteert nu geen getuigenissen.',
       'testimonial.stale':
         'Het formulier is veranderd. Laad de pagina opnieuw en probeer het nog eens.',
@@ -895,6 +902,7 @@ export const errors = defineCatalog({
         'Opis nie dotyczy strony o firmie lub projekcie. Opisz stronę, której potrzebujesz, i spróbuj ponownie.',
       'ai.answer_invalid':
         'Odpowiedzi AI nie dało się użyć i nic nie zostało zmienione. Spróbuj ponownie lub edytuj ręcznie.',
+      'statistics.unavailable': 'Ta strona nie liczy teraz odwiedzin.',
       'testimonial.unavailable': 'Ta strona nie przyjmuje teraz opinii.',
       'testimonial.stale': 'Formularz się zmienił. Odśwież stronę i spróbuj ponownie.',
       'testimonial.changed':
@@ -1006,6 +1014,7 @@ export const errors = defineCatalog({
         'Açıklama bir işletme veya proje sayfası istemiyor. İstediğiniz siteyi anlatıp tekrar deneyin.',
       'ai.answer_invalid':
         'Yapay zekâ yanıtı kullanılamadı ve hiçbir şey değişmedi. Tekrar deneyin veya elle düzenleyin.',
+      'statistics.unavailable': 'Bu site şu anda ziyaretleri saymıyor.',
       'testimonial.unavailable': 'Bu site şu anda yorum kabul etmiyor.',
       'testimonial.stale': 'Form değişti. Sayfayı yenileyip tekrar deneyin.',
       'testimonial.changed':
@@ -1119,6 +1128,7 @@ export const errors = defineCatalog({
         '説明が、お店やプロジェクトのページを求める内容ではありません。作りたいサイトを説明して、もう一度お試しください。',
       'ai.answer_invalid':
         'AIの回答を使えなかったため、何も変更されていません。もう一度試すか、手動で編集してください。',
+      'statistics.unavailable': 'このサイトは現在、訪問を集計していません。',
       'testimonial.unavailable': 'このサイトは現在、お客様の声を受け付けていません。',
       'testimonial.stale':
         'フォームが変更されました。ページを再読み込みして、もう一度お試しください。',
@@ -1229,6 +1239,7 @@ export const errors = defineCatalog({
         '설명이 사업이나 프로젝트 페이지를 요청하는 내용이 아닙니다. 원하는 사이트를 설명하고 다시 시도하세요.',
       'ai.answer_invalid':
         'AI 답변을 사용할 수 없어 아무것도 바뀌지 않았습니다. 다시 시도하거나 직접 편집하세요.',
+      'statistics.unavailable': '이 사이트는 지금 방문을 집계하지 않습니다.',
       'testimonial.unavailable': '이 사이트는 지금 후기를 받지 않습니다.',
       'testimonial.stale': '양식이 변경되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
       'testimonial.changed': '목록을 연 뒤 이 후기가 바뀌었습니다. 페이지를 새로고침해 확인하세요.',
@@ -1320,6 +1331,7 @@ export const errors = defineCatalog({
       'ai.request_unsupported':
         '该描述不是在请求创建业务或项目页面。请描述您想要的网站，然后重试。',
       'ai.answer_invalid': '无法使用 AI 的回答，未做任何更改。请重试或手动编辑。',
+      'statistics.unavailable': '该网站目前不统计访问。',
       'testimonial.unavailable': '该网站目前不接受评价。',
       'testimonial.stale': '表单已更改。请刷新页面后重试。',
       'testimonial.changed': '自你打开列表后，这条评价已发生变化。请刷新页面后再确认。',

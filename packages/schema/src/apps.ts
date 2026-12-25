@@ -7,6 +7,7 @@ import { LIMITS } from './limits.ts';
 import { locationConfig } from './location.ts';
 import { mailingListConfig } from './newsletter.ts';
 import type { sectionSchema } from './section.ts';
+import { statisticsConfig } from './statistics.ts';
 import { testimonialRequestConfig } from './testimonial-request.ts';
 import { translationConfig } from './translation.ts';
 import { whatsappConfig } from './whatsapp.ts';
@@ -21,7 +22,7 @@ export const HOSTED_APP_IDS = [
 
 export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
 
-const SITE_WIDE_APP_IDS = ['whatsapp', 'cookie_notice', 'coupon'] as const;
+const SITE_WIDE_APP_IDS = ['whatsapp', 'cookie_notice', 'coupon', 'statistics'] as const;
 
 export type SiteWideAppId = (typeof SITE_WIDE_APP_IDS)[number];
 
@@ -100,6 +101,7 @@ export const apps = z.strictObject({
   whatsapp: entry(whatsappConfig).optional(),
   cookie_notice: entry(cookieNoticeConfig).optional(),
   coupon: entry(couponConfig).optional(),
+  statistics: entry(statisticsConfig).optional(),
 });
 
 export type Apps = z.infer<typeof apps>;

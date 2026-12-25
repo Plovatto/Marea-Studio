@@ -13,7 +13,7 @@ import {
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import { sendContact } from '../app/apps/contact.server.ts';
-import { PURGE_BATCH, PURGE_BATCHES_PER_RUN } from '../app/apps/contact-retention.server.ts';
+import { PURGE_BATCH, PURGE_BATCHES_PER_RUN } from '../app/apps/purge-batches.server.ts';
 import { createSection } from '../app/lib/sections.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import worker from '../workers/app.ts';

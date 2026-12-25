@@ -1,0 +1,310 @@
+import { disableApp, enableSiteWide, statisticsButtons } from '@marea/apps-kit';
+import { LIMITS, withoutDeadAppSections } from '@marea/schema';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { countStatistics } from '../app/apps/statistics.server.ts';
+import { defaultSite } from '../app/sites/default-site.ts';
+import { resetTables } from './setup.ts';
+import {
+  addressOf,
+  consoleSpies,
+  countingDb,
+  countRows,
+  errorOf,
+  expectAnswer,
+  failingDb,
+  printed,
+  publishPage,
+  seedHostedSites,
+  visitorDeps,
+  visitorRequest,
+  visitorTest as test,
+} from './visitor-kit.ts';
+
+const SITE = '01890000-0000-7000-8000-000000000001';
+const OTHER = '01890000-0000-7000-8000-000000000002';
+const ORIGIN = `https://${addressOf(0)}`;
+const OTHER_ORIGIN = `https://${addressOf(1)}`;
+const NOW = Date.UTC(2026, 1, 1, 12);
+const PATH = '/api/estatisticas/contar';
+const BROWSER =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+const HERO = 'hero000001.cta';
+
+const pageJson = (enabled = true, stripped = false) => {
+  const on = enableSiteWide(defaultSite('Loja', 'en'), 'statistics', { label: 'a', message: 'b' });
+  const site = enabled ? on : disableApp(on, 'statistics');
+  return JSON.stringify(stripped ? withoutDeadAppSections(site) : site);
+};
+
+const send = (
+  payload: unknown = { kind: 'visit' },
+  headers: Record<string, string> = {},
+  origin = ORIGIN,
+  siteId = SITE,
+) =>
+  countStatistics(
+    visitorRequest(PATH, origin, payload, { 'user-agent': BROWSER, ...headers }),
+    visitorDeps(siteId, NOW),
+  );
+
+interface Row {
+  site_id: string;
+  day: string;
+  kind: string;
+  target: string;
+  count: number;
+}
+
+const rows = async () =>
+  (
+    await test.DB.prepare(
+      'select site_id, day, kind, target, count from site_stats_daily order by site_id, kind, target',
+    ).all<Row>()
+  ).results;
+
+beforeEach(async () => {
+  await resetTables();
+  await seedHostedSites([SITE, OTHER]);
+  await publishPage(SITE, pageJson());
+  await publishPage(OTHER, pageJson());
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('the pages the beacon is built for', () => {
+  it('has the buttons the tests click', () => {
+    expect(statisticsButtons(JSON.parse(pageJson())).map((button) => button.id)).toEqual(
+      expect.arrayContaining(['nav', HERO, 'cta0000001.button']),
+    );
+  });
+});
+
+describe('counting a visit and a click', () => {
+  it('counts a visit for the day of the server clock and answers 202 with one key and no cookie', async () => {
+    const response = await send();
+
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(await rows()).toEqual([
+      { site_id: SITE, day: '2026-02-01', kind: 'visit', target: '', count: 1 },
+    ]);
+  });
+
+  it('counts a click on a button that is on the published page', async () => {
+    for (const button of ['nav', HERO, 'cta0000001.button']) {
+      expect((await send({ kind: 'click', button })).status).toBe(202);
+    }
+
+    expect((await rows()).map((row) => row.target)).toEqual(['cta0000001.button', HERO, 'nav']);
+  });
+
+  it('adds one for every event it receives, because it keeps no visitor id to tell repeats apart', async () => {
+    await send();
+    await send();
+
+    expect((await rows())[0]?.count).toBe(2);
+  });
+
+  it('works on the page made by the real publish step', async () => {
+    await publishPage(SITE, pageJson(true, true));
+
+    expect((await send()).status).toBe(202);
+    expect(await countRows('site_stats_daily')).toBe(1);
+  });
+});
+
+describe('what is not counted', () => {
+  it.each([
+    ['a button that is not on the page', { kind: 'click', button: 'hero000001.button' }],
+    ['a button of a section that does not exist', { kind: 'click', button: 'zzzzzzzzzz.cta' }],
+  ])('refuses %s and writes nothing', async (_name, payload) => {
+    await expectAnswer(await send(payload), 409, 'statistics.unavailable');
+    expect(await countRows('site_stats_daily')).toBe(0);
+  });
+
+  it('refuses while the app is off and counts again after a new publish with it on', async () => {
+    await publishPage(SITE, pageJson(false));
+    const off = await send();
+    await publishPage(SITE, pageJson());
+
+    expect([off.status, await errorOf(off)]).toEqual([409, 'statistics.unavailable']);
+    expect((await send()).status).toBe(202);
+    expect(await countRows('site_stats_daily')).toBe(1);
+  });
+
+  it('refuses a site that has no published copy', async () => {
+    await test.BUCKET.delete(`sites/${SITE}/published.json`);
+
+    await expectAnswer(await send(), 409, 'statistics.unavailable');
+    expect(await countRows('site_stats_daily')).toBe(0);
+  });
+
+  it.each([
+    ['a search engine', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'],
+    ['a headless browser', 'Mozilla/5.0 HeadlessChrome/120.0 Safari/537.36'],
+    ['a command line tool', 'curl/8.4.0'],
+    ['no user agent at all', ''],
+  ])('answers 202 to %s and counts nothing, without reading the database', async (_name, agent) => {
+    const queries: string[] = [];
+    const response = await countStatistics(
+      visitorRequest(PATH, ORIGIN, { kind: 'visit' }, { 'user-agent': agent }),
+      visitorDeps(SITE, NOW, {}, { DB: countingDb(queries) }),
+    );
+
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(queries).toEqual([]);
+    expect(await countRows('site_stats_daily')).toBe(0);
+  });
+
+  it.each([
+    ['an unknown kind', { kind: 'scroll' }],
+    ['a click with no button', { kind: 'click' }],
+    ['an extra field such as a visitor id', { kind: 'visit', visitor: 'abc' }],
+    ['text instead of an object', 'visit'],
+    ['nothing', null],
+  ])('refuses %s', async (_name, payload) => {
+    await expectAnswer(await send(payload), 400, 'request.invalid');
+    expect(await countRows('site_stats_daily')).toBe(0);
+  });
+
+  it('refuses a body above 256 bytes before reading it and a body that is not JSON', async () => {
+    const big = await send({ kind: 'click', button: 'nav', pad: 'a'.repeat(300) });
+    const text = await countStatistics(
+      new Request('https://studio.test/api/estatisticas/contar', {
+        method: 'POST',
+        headers: { origin: ORIGIN, 'user-agent': BROWSER, 'content-type': 'text/plain' },
+        body: 'visit',
+      }),
+      visitorDeps(SITE, NOW),
+    );
+
+    await expectAnswer(big, 413, 'request.invalid');
+    await expectAnswer(text, 400, 'request.invalid');
+  });
+
+  it.each([
+    ['a page that is not a published address', 'https://evil.example'],
+    ['the editor', 'https://studio.test'],
+    ['a malformed origin', 'not a url'],
+  ])('answers 403 to %s', async (_name, origin) => {
+    await expectAnswer(await send({ kind: 'visit' }, {}, origin), 403, 'request.forbidden');
+    expect(await countRows('site_stats_daily')).toBe(0);
+  });
+
+  it('answers the preflight of a published page and writes nothing', async () => {
+    const response = await countStatistics(
+      visitorRequest(PATH, ORIGIN, null, {}, 'OPTIONS'),
+      visitorDeps(SITE, NOW),
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(await countRows('site_stats_daily')).toBe(0);
+  });
+});
+
+describe('each site counts for itself', () => {
+  it('counts the page that asked, never another site', async () => {
+    await send({ kind: 'visit' }, {}, OTHER_ORIGIN, OTHER);
+    await send({ kind: 'visit' });
+    await send({ kind: 'click', button: HERO }, {}, OTHER_ORIGIN, OTHER);
+
+    expect((await rows()).map((row) => [row.site_id, row.kind, row.count])).toEqual([
+      [SITE, 'visit', 1],
+      [OTHER, 'click', 1],
+      [OTHER, 'visit', 1],
+    ]);
+  });
+
+  it('keeps the limit of one site apart from the other', async () => {
+    await test.DB.prepare(
+      "insert into site_stats_daily (site_id, day, kind, target, count) values (?, '2026-02-01', 'visit', '', ?)",
+    )
+      .bind(SITE, LIMITS.statisticsPerSitePerDay)
+      .run();
+
+    const over = await send();
+    const other = await send({ kind: 'visit' }, {}, OTHER_ORIGIN, OTHER);
+
+    expect([over.status, await errorOf(over), other.status]).toEqual([
+      429,
+      'request.rate_limited',
+      202,
+    ]);
+    expect((await rows()).find((row) => row.site_id === SITE)?.count).toBe(
+      LIMITS.statisticsPerSitePerDay,
+    );
+  });
+
+  it('answers 429 to a click once the limit of the product for the day is spent', async () => {
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind('stats:all:2026-02-01', LIMITS.statisticsPerDay, NOW + 86_400_000)
+      .run();
+
+    await expectAnswer(await send({ kind: 'click', button: 'nav' }), 429, 'request.rate_limited');
+    expect(await countRows('site_stats_daily')).toBe(0);
+  });
+});
+
+describe('cost and privacy', () => {
+  it('prepares two statements for a counted event and none for one that is refused before', async () => {
+    const counted: string[] = [];
+    const refused: string[] = [];
+
+    await countStatistics(
+      visitorRequest(PATH, ORIGIN, { kind: 'visit' }, { 'user-agent': BROWSER }),
+      visitorDeps(SITE, NOW, {}, { DB: countingDb(counted) }),
+    );
+    await countStatistics(
+      visitorRequest(PATH, ORIGIN, { kind: 'click', button: 'nope' }, { 'user-agent': BROWSER }),
+      visitorDeps(SITE, NOW, {}, { DB: countingDb(refused) }),
+    );
+
+    expect(counted).toHaveLength(2);
+    expect(refused).toEqual([]);
+  });
+
+  it('stores only the site, the day, the kind, the button and a count', async () => {
+    await send({ kind: 'click', button: 'nav' }, { 'cf-connecting-ip': '198.51.100.77' });
+
+    const columns = (
+      await test.DB.prepare('pragma table_info(site_stats_daily)').all<{ name: string }>()
+    ).results
+      .map((column) => column.name)
+      .sort((first, second) => first.localeCompare(second));
+    const stored =
+      JSON.stringify(await rows()) +
+      JSON.stringify(await test.DB.prepare('select * from auth_limits').all());
+
+    expect(columns).toEqual(['count', 'day', 'kind', 'site_id', 'target']);
+    expect(stored).not.toContain('198.51.100.77');
+    expect(stored).not.toContain(BROWSER);
+  });
+
+  it('answers 500 with a code and logs no body, address or agent when the database fails', async () => {
+    const logs = consoleSpies();
+
+    const response = await countStatistics(
+      visitorRequest(
+        PATH,
+        ORIGIN,
+        { kind: 'click', button: 'nav' },
+        { 'user-agent': BROWSER, 'cf-connecting-ip': '198.51.100.77' },
+      ),
+      visitorDeps(SITE, NOW, {}, { DB: failingDb('boom 198.51.100.77') }),
+    );
+
+    expect([response.status, await errorOf(response)]).toEqual([500, 'error.unexpected']);
+    const text = printed(logs);
+    expect(text).toContain(SITE);
+    expect(text).not.toContain('198.51.100.77');
+    expect(text).not.toContain('nav');
+    expect(text).not.toContain('Chrome');
+  });
+});
