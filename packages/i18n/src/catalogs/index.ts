@@ -4,6 +4,7 @@ export { assistant } from './assistant.ts';
 export { blocks } from './blocks.ts';
 export { booking } from './booking.ts';
 export { bookingPanel } from './booking-panel.ts';
+export { chrome } from './chrome.ts';
 export { contact } from './contact.ts';
 export { contactSend } from './contact-send.ts';
 export { cookieNotice } from './cookie-notice.ts';

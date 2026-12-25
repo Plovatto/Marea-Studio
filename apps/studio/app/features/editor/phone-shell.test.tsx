@@ -25,6 +25,13 @@ const bar = () => screen.getByRole('navigation', { name: 'Ferramentas do editor'
 const tool = (name: string) => within(bar()).getByRole('button', { name });
 
 describe('phone shell', () => {
+  it('does not carry the desktop checklist into the Sections sheet', async () => {
+    const user = open();
+    await user.click(tool('Seções'));
+
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
   it('replaces the side tabs with a bar of five tools and a top bar', () => {
     open();
     expect(
