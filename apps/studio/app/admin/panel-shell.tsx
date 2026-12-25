@@ -19,6 +19,7 @@ type IconId =
   | 'messages'
   | 'mailing'
   | 'testimonials'
+  | 'booking'
   | 'statistics';
 
 const ICON_PATHS: Record<IconId, readonly string[]> = {
@@ -32,6 +33,7 @@ const ICON_PATHS: Record<IconId, readonly string[]> = {
   messages: ['M3 6h18v12H3z', 'm3 7 9 6 9-6'],
   mailing: ['M8 6h13M8 12h13M8 18h13', 'M3.5 6h.01M3.5 12h.01M3.5 18h.01'],
   testimonials: ['M4 5h16v11H9l-5 4z', 'M8 10h8'],
+  booking: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 7v5l3 2'],
   statistics: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'],
 };
 
@@ -66,6 +68,7 @@ interface Tab {
     | 'panelNavMessages'
     | 'panelNavMailing'
     | 'panelNavTestimonials'
+    | 'panelNavBooking'
     | 'panelNavStatistics';
   icon: IconId;
 }
@@ -81,6 +84,7 @@ const MODULE_TABS = {
   contact: [{ path: '/mensagens', label: 'panelNavMessages', icon: 'messages' }],
   mailing: [{ path: '/lista', label: 'panelNavMailing', icon: 'mailing' }],
   testimonials: [{ path: '/depoimentos', label: 'panelNavTestimonials', icon: 'testimonials' }],
+  booking: [{ path: '/agenda', label: 'panelNavBooking', icon: 'booking' }],
   statistics: [{ path: '/estatisticas', label: 'panelNavStatistics', icon: 'statistics' }],
 } as const satisfies Record<PanelModuleId, readonly Tab[]>;
 
@@ -130,10 +134,17 @@ function ThemeButton() {
 function Outcome() {
   const locale = useLocale();
   const [params] = useSearchParams();
+  const note = useRef<HTMLParagraphElement>(null);
   const error = ERROR_CODES.find((code) => code === params.get('erro'));
+  const done = error === undefined && Boolean(params.get('feito'));
+  useEffect(() => {
+    if (error !== undefined || done) note.current?.focus();
+  }, [error, done]);
   if (error) {
     return (
       <p
+        ref={note}
+        tabIndex={-1}
         role="alert"
         data-error={error}
         className="rounded-xl border border-er bg-surface p-3 font-semibold text-er"
@@ -142,8 +153,13 @@ function Outcome() {
       </p>
     );
   }
-  return params.get('feito') ? (
-    <p role="status" className="rounded-xl bg-acbg p-3 font-semibold text-actx">
+  return done ? (
+    <p
+      ref={note}
+      tabIndex={-1}
+      role="status"
+      className="rounded-xl bg-acbg p-3 font-semibold text-actx"
+    >
       {t(locale, 'actDone')}
     </p>
   ) : null;

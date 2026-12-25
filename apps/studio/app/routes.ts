@@ -20,6 +20,8 @@ export default [
   route('admin/:siteId/lista/baixar', 'routes/admin-mailing-csv.ts'),
   route('admin/:siteId/depoimentos', 'routes/admin-testimonials.tsx'),
   route('admin/:siteId/depoimentos/acao', 'routes/admin-testimonials-act.ts'),
+  route('admin/:siteId/agenda', 'routes/admin-booking.tsx'),
+  route('admin/:siteId/agenda/acao', 'routes/admin-booking-act.ts'),
   route('admin/:siteId/estatisticas', 'routes/admin-statistics.tsx'),
   route('ia/chave', 'routes/ai-key.tsx'),
   route('ia/convite', 'routes/ai-key-invite.ts'),

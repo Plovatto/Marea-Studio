@@ -16,6 +16,7 @@ import { LIMITS } from './limits.ts';
 import { isPhone } from './location.ts';
 import { consentVersion, formVersion, newsletterEmail } from './newsletter.ts';
 import { price } from './section.ts';
+import { phoneDigits, whatsappChatLink } from './whatsapp.ts';
 
 const HOUR_MS = 3_600_000;
 
@@ -128,6 +129,38 @@ export const BOOKING_TIME_ZONES = [
 ] as const;
 
 export type BookingTimeZone = (typeof BOOKING_TIME_ZONES)[number];
+
+const BRAZIL_ZONES: readonly BookingTimeZone[] = BOOKING_TIME_ZONES.filter((zone) =>
+  [
+    'America/Sao_Paulo',
+    'America/Manaus',
+    'America/Belem',
+    'America/Fortaleza',
+    'America/Recife',
+    'America/Bahia',
+    'America/Cuiaba',
+    'America/Campo_Grande',
+    'America/Rio_Branco',
+    'America/Noronha',
+  ].includes(zone),
+);
+
+const BRAZIL_LOCAL_NUMBER = /^[1-9]\d{9,10}$/u;
+
+export function guestChatLink(
+  typed: string,
+  zone: BookingTimeZone | undefined,
+  message = '',
+): string | undefined {
+  const text = typed.trim();
+  const digits = phoneDigits(text);
+  if (text.startsWith('+')) return whatsappChatLink(digits, message);
+  if (text.startsWith('00')) return whatsappChatLink(digits.slice(2), message);
+  const brazilian = zone !== undefined && BRAZIL_ZONES.includes(zone);
+  if (brazilian && BRAZIL_LOCAL_NUMBER.test(digits))
+    return whatsappChatLink(`55${digits}`, message);
+  return undefined;
+}
 
 export const BOOKING_STATUSES = [
   'pending',

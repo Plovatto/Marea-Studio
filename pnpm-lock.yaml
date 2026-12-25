@@ -421,6 +421,9 @@ importers:
       '@marea/i18n':
         specifier: workspace:*
         version: link:../packages/i18n
+      '@marea/schema':
+        specifier: workspace:*
+        version: link:../packages/schema
       '@playwright/test':
         specifier: 1.66.0
         version: 1.66.0

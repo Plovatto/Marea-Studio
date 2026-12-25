@@ -1,6 +1,7 @@
 import { PANEL_MODULE_IDS, visibleModules, type PanelModuleId } from '@marea/apps-kit';
 import {
   ensureSiteOrganization,
+  hasBookings,
   hasFormMessages,
   hasLiveSubscribers,
   hasMailingContacts,
@@ -22,6 +23,7 @@ const HOLDS_LIVE_DATA = {
   contact: (siteId) => hasFormMessages(scopeOf(), siteId),
   mailing: (siteId) => hasMailingContacts(scopeOf(), siteId),
   testimonials: (siteId) => hasTestimonials(scopeOf(), siteId),
+  booking: (siteId) => hasBookings(scopeOf(), siteId),
   statistics: (siteId) => hasSiteStats(scopeOf(), siteId),
 } as const satisfies Record<PanelModuleId, (siteId: string) => Promise<boolean>>;
 

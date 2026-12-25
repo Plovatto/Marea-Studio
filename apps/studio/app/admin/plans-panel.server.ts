@@ -23,6 +23,7 @@ import {
   applyCancelEvent,
   applyChargeEvent,
   changeSubscriberPlan,
+  countBookings,
   countMailingContacts,
   countTestimonials,
   listPanelCharges,
@@ -59,6 +60,9 @@ export async function panelCards(panel: Readonly<{ siteId: string; modules: Pane
       : undefined,
     testimonials: panel.modules.includes('testimonials')
       ? await countTestimonials(scopeOf(), panel.siteId)
+      : undefined,
+    booking: panel.modules.includes('booking')
+      ? await countBookings(scopeOf(), panel.siteId, Date.now())
       : undefined,
     statistics: panel.modules.includes('statistics')
       ? await homeStatistics(panel.siteId)

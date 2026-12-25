@@ -3,6 +3,7 @@ import type { ErrorCode } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import type { ActionFunctionArgs } from 'react-router';
 import { redirect } from 'react-router';
+import type { z } from 'zod';
 import { guarded } from '../auth/guard.server.ts';
 import { ownedSiteId } from '../sites/json.server.ts';
 
@@ -16,20 +17,32 @@ type RunAction = (
   input: unknown,
 ) => Promise<ActionResult>;
 
-export const moduleActionRoute = (page: string, run: RunAction) =>
+const CURSOR = { antes: messageIdSchema } as const;
+
+export const moduleActionRoute = (
+  page: string,
+  run: RunAction,
+  kept: Readonly<Record<string, z.ZodType<string>>> = CURSOR,
+) =>
   guarded('authenticated', async ({ request, params }: ActionFunctionArgs, session) => {
-    const { antes, confirm, live, ...fields }: Record<string, unknown> = Object.fromEntries(
+    const { confirm, live, ...rest }: Record<string, unknown> = Object.fromEntries(
       await request.formData(),
+    );
+    const keptNames = Object.keys(kept);
+    const fields = Object.fromEntries(
+      Object.entries(rest).filter(([name]) => !keptNames.includes(name)),
     );
     const result = await run(session.user.id, params.siteId, {
       ...fields,
       ...(confirm === 'yes' ? { confirm: true } : {}),
       ...(live === 'yes' ? { live: true } : {}),
     });
-    const cursor = messageIdSchema.safeParse(antes).data;
     const home = adminPath(ownedSiteId(params.siteId));
     if (result.ok && !result.open) return redirect(`${home}?feito=1`);
     const query = new URLSearchParams(result.ok ? { feito: '1' } : { erro: result.error });
-    if (cursor) query.set('antes', cursor);
+    for (const [name, schema] of Object.entries(kept)) {
+      const value = schema.safeParse(rest[name]).data;
+      if (value !== undefined) query.set(name, value);
+    }
     return redirect(`${home}/${page}?${query.toString()}`);
   });

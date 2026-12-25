@@ -19,6 +19,7 @@ export interface PanelTotals {
   mailing?: number | undefined;
   testimonials?: { pending: number; approved: number; refused: number } | undefined;
   statistics?: { visits: number; clicks: number } | undefined;
+  booking?: { pending: number; upcoming: number } | undefined;
 }
 
 interface FullTotals {
