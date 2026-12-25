@@ -1,9 +1,12 @@
 import { useRef, type ReactNode } from 'react';
 import { mareOverlay, sectionPalette } from './colors.ts';
+import { useLook } from './section-looks.ts';
 import { FreeLayer } from './free-layer.tsx';
 import { MareLayer } from './mare-layer.tsx';
 import { sectionMotion } from './motion.ts';
 import { PhotoLayer } from './photo-layer.tsx';
+import { animatesStyle } from './style-match.ts';
+import { useStyleRules } from './style-sheet.ts';
 import { paletteVariables } from './theme.ts';
 import type { BlockSite, Section } from './types.ts';
 import { usePointerFollow, useReveal } from './use-motion.ts';
@@ -20,6 +23,7 @@ interface SectionFrameProps {
   align: Section['align'];
   lead: { pc: boolean; cel: boolean };
   selected?: boolean;
+  styleCss?: string;
   children: ReactNode;
 }
 
@@ -30,15 +34,18 @@ export function SectionFrame({
   align,
   lead,
   selected = false,
+  styleCss = '',
   children,
 }: Readonly<SectionFrameProps>) {
   const { theme } = site;
-  const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
+  const palette =
+    useLook(section.id) ?? sectionPalette(section.background, theme.pageBg, theme.accent);
   const divider = next && section.divider !== 'none' ? section.divider : undefined;
   const frame = useRef<HTMLElement>(null);
   const motion = sectionMotion(section, theme.energy);
   const follow = usePointerFollow(motion.hovers);
-  useReveal(frame, motion.moving);
+  useReveal(frame, motion.moving || animatesStyle(section.style));
+  useStyleRules(frame, styleCss);
   return (
     <section
       ref={frame}

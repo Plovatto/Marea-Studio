@@ -1,12 +1,13 @@
 import type { Locale } from '@marea/i18n';
 import { NAV_BUTTON, type Site } from '@marea/schema';
 import { onColor } from './colors.ts';
-import { useId } from 'react';
+import { useContext, useId } from 'react';
 import { ActionLink, navTarget } from './action-link.tsx';
 import { translate } from './labels.ts';
 import { NavLogo } from './nav-logo.tsx';
 import { NavSocial } from './nav-social.tsx';
 import { announcementOn, navVariables } from './nav-palette.ts';
+import { LooksContext } from './section-looks.ts';
 
 function Announcement({
   announcement,
@@ -47,6 +48,7 @@ function Announcement({
 export function SiteNav({ site, lang }: Readonly<{ site: Site; lang: Locale }>) {
   const { nav, theme } = site;
   const id = useId();
+  const looks = useContext(LooksContext);
   const home = site.sections.find((section) => !section.hidden && section.showOn === 'todos');
   const links = nav.links.flatMap((link) => {
     const target = navTarget(site, link.targetSectionId);
@@ -63,7 +65,7 @@ export function SiteNav({ site, lang }: Readonly<{ site: Site; lang: Locale }>) 
       data-size={nav.size}
       data-link-style={nav.linkStyle}
       data-sticky={nav.sticky || undefined}
-      style={navVariables(site)}
+      style={navVariables(site, looks)}
     >
       {announce ? (
         <Announcement announcement={nav.announcement} lang={lang} id={`${id}-ann`} />

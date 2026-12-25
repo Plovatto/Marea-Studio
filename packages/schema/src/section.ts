@@ -24,6 +24,7 @@ import { color, id, imageKey, line, minuteInstant, paragraph, uniqueIds } from '
 import { freeElements } from './free.ts';
 import { LIMITS } from './limits.ts';
 import { offsetMap, unknownOffsetKey } from './offsets.ts';
+import { sectionStyle } from './style.ts';
 
 function perPart<const Parts extends readonly string[], Value extends z.ZodType>(
   parts: Parts,
@@ -201,6 +202,7 @@ function section<
     hide: perPart(parts, z.boolean()),
     offsets: offsetMap,
     partStyles: notYet,
+    style: sectionStyle.optional(),
     background,
     animation: animationOf(ANIMATION_PARTS[type], ITEM_MOTION[type]),
     free: freeElements,

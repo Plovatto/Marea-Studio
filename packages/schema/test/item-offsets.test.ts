@@ -204,7 +204,7 @@ describe('schema version step', () => {
     );
   });
 
-  it.each([4, 99])('names version %s as newer than this code', (version) => {
+  it.each([5, 99])('names version %s as newer than this code', (version) => {
     expect(() => migrate({ ...structuredClone(example), schemaVersion: version })).toThrow(
       new SiteError('NEWER_VERSION'),
     );
