@@ -512,3 +512,177 @@ describe('panel assistant: layout and keyboard', () => {
     expect(screen.queryByRole('button', { name: 'Assistant' })).toBeNull();
   });
 });
+
+const PERSON = {
+  id: '01890000-0000-7000-8000-0000000000b1',
+  name: 'Ana Souza',
+  email: 'ana@x.test',
+};
+
+const prepared = (intent: string, card: object) =>
+  json({ intent, available: true, value: null, prepared: card });
+
+const actionForm = () => document.querySelector<HTMLFormElement>('form[action$="/acao"]');
+
+const hidden = (form: HTMLFormElement | null) =>
+  Object.fromEntries(
+    [...(form?.querySelectorAll<HTMLInputElement>('input[type="hidden"]') ?? [])].map((field) => [
+      field.name,
+      field.value,
+    ]),
+  );
+
+describe('panel assistant: prepared actions', () => {
+  it('shows the card of the existing action, filled in, and posts nothing until the click', async () => {
+    const siteId = nextSite();
+    const { posts, fetcher } = serve(
+      true,
+      prepared('action_extra_days', { kind: 'extra_days', person: PERSON, from: '2026-03-01' }),
+    );
+    const user = await open(siteId);
+
+    await askQuestion(user, 'Give Ana extra days');
+
+    expect(await screen.findAllByText(/Ready for Ana Souza · ana@x\.test/u)).not.toHaveLength(0);
+    expect(screen.getAllByText(/The days count from Mar 1, 2026\./u)).not.toHaveLength(0);
+    const form = actionForm();
+    expect(form?.getAttribute('method')).toBe('post');
+    expect(form?.getAttribute('action')).toBe(`/admin/${siteId}/acao`);
+    expect(hidden(form)).toEqual({
+      back: 'assinantes',
+      action: 'extra_days',
+      subscriberId: PERSON.id,
+      from: '2026-03-01',
+    });
+    expect(screen.getByRole('button', { name: 'Give more days' })).toBeTruthy();
+    expect(posts).toHaveLength(1);
+    expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
+  });
+
+  it('asks for the confirmation tick before a cancellation can be sent', async () => {
+    serve(true, prepared('action_cancel', { kind: 'cancel', person: PERSON }));
+    const user = await open(nextSite());
+
+    await askQuestion(user);
+
+    await screen.findAllByText(/Ready to cancel the subscription of Ana Souza/u);
+    const tick = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'I confirm the cancellation.',
+    });
+    expect(tick.required).toBe(true);
+    expect(hidden(actionForm())).toMatchObject({ action: 'cancel', subscriberId: PERSON.id });
+  });
+
+  it('fills charge again and change plan with the server values', async () => {
+    serve(
+      true,
+      prepared('action_charge_again', {
+        kind: 'charge_again',
+        person: PERSON,
+        paymentId: 'pay_1',
+        amountMinor: 4990,
+        dueDate: '2026-03-01',
+      }),
+      prepared('action_change_plan', {
+        kind: 'change_plan',
+        person: PERSON,
+        choices: [{ planId: 'basic00001', name: 'Basic', cycle: 'month' }],
+      }),
+    );
+    const user = await open(nextSite());
+
+    await askQuestion(user, 'Charge Ana again');
+    await screen.findAllByText(/overdue charge of/u);
+    expect(hidden(actionForm())).toEqual({
+      back: 'cobrancas',
+      action: 'charge_again',
+      paymentId: 'pay_1',
+    });
+    await askQuestion(user, 'Change the plan of Ana');
+
+    const select = await screen.findByRole('combobox');
+    expect(select).toHaveProperty('value', 'basic00001|month');
+  });
+
+  it('lets the person pick one of several matches and asks the server to prepare that one', async () => {
+    const other = { ...PERSON, id: '01890000-0000-7000-8000-0000000000b2', name: 'Ana Lima' };
+    const { posts } = serve(
+      true,
+      prepared('action_cancel', { kind: 'choose', people: [PERSON, other] }),
+      prepared('action_cancel', { kind: 'cancel', person: other }),
+    );
+    const user = await open(nextSite());
+
+    await askQuestion(user);
+    await user.click(await screen.findByRole('button', { name: /Ana Lima · ana@x\.test/u }));
+
+    await screen.findAllByText(/Ready to cancel the subscription of Ana Lima/u);
+    expect(posts[1]).toEqual({ kind: 'prepare', intent: 'action_cancel', subscriberId: other.id });
+    expect(hidden(actionForm())).toMatchObject({ subscriberId: other.id });
+  });
+
+  it('keeps the request id of an unanswered question when a prepare request fails', async () => {
+    const other = { ...PERSON, id: '01890000-0000-7000-8000-0000000000b2', name: 'Ana Lima' };
+    const { posts } = serve(
+      true,
+      prepared('action_cancel', { kind: 'choose', people: [PERSON, other] }),
+      refusal('ai.busy', 409),
+      refusal('site.not_found', 404),
+      answer('plans_active', 2),
+    );
+    const user = await open(nextSite());
+
+    await askQuestion(user, 'Cancel Ana');
+    const choice = await screen.findByRole('button', { name: /Ana Lima/u });
+    await user.type(input(), 'How many are active?');
+    await user.click(sendButton());
+    await waitFor(() => {
+      expect(posts).toHaveLength(2);
+      expect(input().value).toBe('How many are active?');
+    });
+    await user.click(choice);
+    await waitFor(() => {
+      expect(posts).toHaveLength(3);
+      expect(sendButton().getAttribute('aria-disabled')).not.toBe('true');
+    });
+    await user.click(sendButton());
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(4);
+    });
+    expect(posts.map(({ kind }) => kind)).toEqual(['ask', 'ask', 'prepare', 'ask']);
+    expect(posts[1]?.requestId).toBeDefined();
+    expect(posts[3]?.requestId).toBe(posts[1]?.requestId);
+  });
+
+  it.each([
+    [{ kind: 'missing' }, 'I did not find any subscriber with that name.'],
+    [{ kind: 'crowded' }, 'Too many subscribers match that name'],
+    [{ kind: 'forbidden' }, 'Your role does not allow changing subscriptions.'],
+    [{ kind: 'missing', searched: 1000 }, 'among the 1,000 newest subscribers'],
+    [{ kind: 'nothing', person: PERSON }, 'this action is not possible right now.'],
+  ])('shows only text, with no form, for %j', async (card, text) => {
+    serve(true, prepared('action_cancel', card));
+    const user = await open(nextSite());
+
+    await askQuestion(user);
+
+    expect((await screen.findAllByText(new RegExp(text, 'u'))).length).toBeGreaterThan(0);
+    expect(actionForm()).toBeNull();
+  });
+
+  it('rejects a prepared card with a field outside the closed shape', async () => {
+    serve(
+      true,
+      prepared('action_cancel', { kind: 'cancel', person: PERSON, confirm: true, href: 'x' }),
+    );
+    const user = await open(nextSite());
+
+    await askQuestion(user);
+
+    expect((await screen.findAllByText('Something went wrong. Try again.')).length).toBeGreaterThan(
+      0,
+    );
+    expect(actionForm()).toBeNull();
+  });
+});

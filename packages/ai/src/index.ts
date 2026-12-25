@@ -41,6 +41,7 @@ export {
 } from './key-check.ts';
 export { MESSAGE_MAX, MESSAGE_MIN, messageSchema } from './message.ts';
 export { askPanel, type PanelAskOptions, type PanelAskResult } from './panel-ask.ts';
+export { PANEL_SEARCH_MAX } from './prompts/panel.ts';
 export type {
   Content,
   ModelAnswer,

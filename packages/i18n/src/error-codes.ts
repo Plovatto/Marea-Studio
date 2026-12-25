@@ -66,6 +66,7 @@ export const ERROR_CODES = [
   'translation.batch_limit',
   'subscribe.rejected',
   'panel.state_invalid',
+  'panel.due_date_changed',
   'ai.blocked',
   'ai.tool_unknown',
   'ai.tool_args_invalid',

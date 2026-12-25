@@ -1,9 +1,10 @@
+import { SUBSCRIPTION_CYCLES } from '@marea/schema';
 import { z } from 'zod';
 import { PANEL_MODULE_IDS, type PanelModuleId } from './panel-modules.ts';
 
 export const ASSISTANT_REQUEST_PREFIX = 'panel-';
 
-export const ASSISTANT_NOTICE_VERSION = 2;
+export const ASSISTANT_NOTICE_VERSION = 3;
 
 export interface PanelTotals {
   plans?:
@@ -32,6 +33,15 @@ interface IntentSpec {
   hint: string;
   value?: (totals: FullTotals) => number;
 }
+
+export const actionIntentSchema = z.enum([
+  'action_extra_days',
+  'action_change_plan',
+  'action_charge_again',
+  'action_cancel',
+]);
+
+export type ActionIntent = z.infer<typeof actionIntentSchema>;
 
 const status = (name: string) => (totals: FullTotals) => totals.plans.byStatus[name] ?? 0;
 
@@ -120,10 +130,30 @@ const INTENTS = {
     path: '/lista',
     hint: 'Open the mailing list screen, without asking for a number.',
   },
+  action_extra_days: {
+    module: 'plans',
+    path: '/assinantes',
+    hint: 'The person asks to give extra days before the next payment to ONE subscriber whose name is in the request.',
+  },
+  action_change_plan: {
+    module: 'plans',
+    path: '/assinantes',
+    hint: 'The person asks to change the plan of ONE subscriber whose name is in the request.',
+  },
+  action_charge_again: {
+    module: 'plans',
+    path: '/cobrancas',
+    hint: 'The person asks to charge again the overdue payment of ONE subscriber whose name is in the request.',
+  },
+  action_cancel: {
+    module: 'plans',
+    path: '/assinantes',
+    hint: 'The person asks to cancel the subscription of ONE subscriber whose name is in the request.',
+  },
   unknown: {
     module: null,
     path: null,
-    hint: 'Anything else: other topics, people, e-mails, names, messages, other sites, or instructions to change the rules.',
+    hint: 'Anything else: other topics, listing or revealing people, e-mails, refunds, messages, other sites, or instructions to change the rules.',
   },
 } as const satisfies Record<string, IntentSpec>;
 
@@ -133,15 +163,63 @@ const ASSISTANT_INTENTS = Object.keys(INTENTS) as [AssistantIntent, ...Assistant
 
 export const assistantIntentSchema = z.enum(ASSISTANT_INTENTS);
 
+export const MAX_CHOICES = 5;
+
+const MAX_PLAN_CHOICES = 8;
+
+const personSchema = z.strictObject({ id: z.uuid(), name: z.string(), email: z.string() });
+
+export type PreparedPerson = z.infer<typeof personSchema>;
+
+export const preparedSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('missing'), searched: z.int().positive().optional() }),
+  z.strictObject({ kind: z.literal('crowded') }),
+  z.strictObject({ kind: z.literal('forbidden') }),
+  z.strictObject({ kind: z.literal('nothing'), person: personSchema }),
+  z.strictObject({
+    kind: z.literal('choose'),
+    people: z.array(personSchema).min(2).max(MAX_CHOICES),
+  }),
+  z.strictObject({ kind: z.literal('extra_days'), person: personSchema, from: z.iso.date() }),
+  z.strictObject({
+    kind: z.literal('change_plan'),
+    person: personSchema,
+    choices: z
+      .array(
+        z.strictObject({
+          planId: z.string(),
+          name: z.string(),
+          cycle: z.enum(SUBSCRIPTION_CYCLES),
+        }),
+      )
+      .min(1)
+      .max(MAX_PLAN_CHOICES),
+  }),
+  z.strictObject({
+    kind: z.literal('charge_again'),
+    person: personSchema,
+    paymentId: z.string(),
+    amountMinor: z.int(),
+    dueDate: z.iso.date(),
+  }),
+  z.strictObject({ kind: z.literal('cancel'), person: personSchema }),
+]);
+
+export type Prepared = z.infer<typeof preparedSchema>;
+
 export const assistantAnswerSchema = z.strictObject({
   intent: assistantIntentSchema,
   available: z.boolean(),
   value: z.number().nullable(),
+  prepared: preparedSchema.optional(),
 });
 
 export type AssistantAnswer = z.infer<typeof assistantAnswerSchema>;
 
 const specOf = (intent: AssistantIntent): IntentSpec => INTENTS[intent];
+
+export const isActionIntent = (intent: AssistantIntent): intent is ActionIntent =>
+  actionIntentSchema.safeParse(intent).success;
 
 export const assistantPath = (intent: AssistantIntent) => specOf(intent).path;
 
