@@ -6,7 +6,7 @@ import { hexOf, mixRgb, rgbOf, toneOf, type Rgb } from '../src/style-tone.ts';
 import { navPalette } from '../src/nav-palette.ts';
 import type { Section } from '../src/types.ts';
 import { compileSiteStyles } from '../src/style-css.ts';
-import { matchedElements } from '../src/style-match.ts';
+import { CARD_BUTTONS, matchedElements } from '../src/style-match.ts';
 import styles from '../src/styles.css?raw';
 import { benefits, faq, hero, html, pricing, site } from './fixtures.ts';
 
@@ -276,7 +276,7 @@ function failures(base: Base, style: object, theme: Site['theme'], random: Rando
     if (button) {
       const buttonInk = inkOf(rules, section, ' .mb-button', palette.fg);
       check([...shown, veilOnly(rules, section, ' .mb-button')], buttonInk, 'button on section');
-      if (base.type === 'pricing') {
+      if (CARD_BUTTONS.has(base.type)) {
         check(
           [
             ...shown,
@@ -292,12 +292,54 @@ function failures(base: Base, style: object, theme: Site['theme'], random: Rando
   return found;
 }
 
+const cardSection = (
+  type: 'contact' | 'newsletter' | 'map' | 'testimonials',
+  id: string,
+  content: object,
+  items: object[],
+) =>
+  sectionSchema.parse({
+    ...faq,
+    id,
+    type,
+    variant: type === 'testimonials' ? 'cards' : 'padrao',
+    content,
+    items,
+    hide: {},
+    offsets: {},
+    animation: presetAnimation(type, 'padrao'),
+  });
+
+const contact = cardSection(
+  'contact',
+  'contactsec1',
+  { title: 'Talk to us', button: 'Send message' },
+  [
+    { id: 'field000001', label: 'Your name', type: 'name', required: true },
+    { id: 'field000002', label: 'Your e-mail', type: 'email', required: true },
+  ],
+);
+
+const newsletter = cardSection(
+  'newsletter',
+  'newslettr01',
+  { title: 'Stay close', button: 'Join', consent: 'I agree to receive e-mails' },
+  [],
+);
+
+const place = cardSection('map', 'mapsection1', { title: 'Find us' }, []);
+
+const praise = cardSection('testimonials', 'testimon001', { title: 'Kind words' }, [
+  { id: 'quote000001', text: 'Loved every piece.', author: 'Ana' },
+  { id: 'quote000002', text: 'Fast and careful.', author: 'Rui' },
+]);
+
 describe('whole section styles over the paint stack the browser draws', () => {
   it('keep every ink at 4.5 to 1 for random styles of every target', () => {
     const random = seeded(31_415_926);
     let checked = 0;
     for (let round = 0; round < ROUNDS; round += 1) {
-      const base = pick(random, [hero, benefits, pricing]);
+      const base = pick(random, [hero, benefits, pricing, contact, newsletter, place, praise]);
       const style = styleOf(random);
       if (!sectionSchema.safeParse({ ...base, style }).success) continue;
       const theme = {
@@ -311,20 +353,6 @@ describe('whole section styles over the paint stack the browser draws', () => {
     }
     expect(checked).toBeGreaterThan(ROUNDS / 4);
   }, 240_000);
-});
-
-const contact = sectionSchema.parse({
-  ...faq,
-  id: 'contactsec1',
-  type: 'contact',
-  content: { title: 'Talk to us', button: 'Send message' },
-  items: [
-    { id: 'field000001', label: 'Your name', type: 'name', required: true },
-    { id: 'field000002', label: 'Your e-mail', type: 'email', required: true },
-  ],
-  hide: {},
-  offsets: {},
-  animation: presetAnimation('contact', 'padrao'),
 });
 
 const WHITE_CARD = { background: [{ type: 'solid', color: '#FFFFFF' }] };
@@ -342,7 +370,7 @@ function buttonRatio(rules: readonly string[], section: Base, behind: Rgb, rando
 }
 
 describe('legibility holds by construction', () => {
-  it.each([contact, pricing])(
+  it.each([contact, newsletter, place, praise, pricing])(
     'judges a translucent button of the %# form against its section and the white card',
     (base) => {
       const section = sectionSchema.parse({
