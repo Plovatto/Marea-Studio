@@ -1,7 +1,7 @@
 import { admin, createTranslator } from '@marea/i18n';
 import { expect, test, type Page } from '@playwright/test';
 import { seedPanel } from '../support/panel-seed.ts';
-import { createSite, signIn, ui } from '../support/studio.ts';
+import { createSite, editNewestSite, signIn } from '../support/studio.ts';
 
 const adminText = createTranslator(admin);
 
@@ -15,7 +15,7 @@ const sideways = (page: Page) =>
 async function openPanel(page: Page, run: string) {
   await signIn(page, `e2e-panel-${run}@example.com`);
   await createSite(page, 'Panel layout', `e2e-panel-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await editNewestSite(page);
   await expect(page.getByTestId('frame')).toBeVisible();
   const siteId = new URL(page.url()).pathname.split('/').pop() ?? '';
   await page.goto(`http://localhost:5173/admin/${siteId}`);

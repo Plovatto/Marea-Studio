@@ -1,7 +1,7 @@
 import { assistant, createTranslator } from '@marea/i18n';
 import { expect, test } from '@playwright/test';
 import { fakeAssistant, PINK_BUTTON_CALL } from '../support/assistant.ts';
-import { createSite, signIn, ui } from '../support/studio.ts';
+import { createSite, editNewestSite, signIn, ui } from '../support/studio.ts';
 
 const assistantText = createTranslator(assistant);
 
@@ -13,7 +13,7 @@ test('an own button style is created with AI, picked, removed and brought back',
 
   await signIn(page, `e2e-own-style-${run}@example.com`);
   await createSite(page, 'Own styles', `e2e-own-style-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await editNewestSite(page);
   await page.getByRole('tab', { name: ui('tabAppearance') }).click();
   await page.getByRole('button', { name: ui('groupButtons'), exact: true }).click();
   await page.getByRole('button', { name: assistantText('en', 'createWithAi') }).click();

@@ -41,7 +41,7 @@ export async function openEditor(page: Page, label: string, name = label) {
   const slug = `e2e-${label}-${run}`;
   await signIn(page, `${slug}@example.com`);
   await createSite(page, name, slug);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await editNewestSite(page);
   await expect(page.getByTestId('frame')).toBeVisible();
   const siteId = /\/editar\/([^/?#]+)/.exec(page.url())?.[1] ?? '';
   expect(siteId).not.toBe('');
@@ -54,8 +54,18 @@ export async function publishSite(page: Page, slug: string) {
   return `http://${slug}.localhost:${String(SITES_PORT)}/`;
 }
 
+export async function editNewestSite(page: Page) {
+  await page
+    .getByRole('link', { name: ui('editSite'), exact: true })
+    .last()
+    .click();
+}
+
 export async function createSite(page: Page, name: string, slug: string) {
+  const edits = page.getByRole('link', { name: ui('editSite'), exact: true });
+  const before = await edits.count();
   await page.getByLabel(ui('siteName')).fill(name);
   await page.getByLabel(ui('siteAddress')).fill(slug);
   await page.getByRole('button', { name: ui('createSite'), exact: true }).click();
+  await expect(edits).toHaveCount(before + 1);
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { createSite, signIn, ui } from '../support/studio.ts';
+import { createSite, editNewestSite, signIn, ui } from '../support/studio.ts';
 
 const placeOf = (element: Locator) =>
   element.evaluate((node) => {
@@ -41,7 +41,7 @@ test('a free element follows the mouse, resizes from its corner and stays in its
 
   await signIn(page, `e2e-free-drag-${run}@example.com`);
   await createSite(page, 'Free elements', `e2e-free-drag-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await editNewestSite(page);
   await page.getByRole('tab', { name: ui('tabAdd') }).click();
   await page.getByRole('button', { name: ui('freeKindText'), exact: true }).click();
   const element = page.locator('[data-free-picked="true"]');
@@ -79,7 +79,7 @@ test('a button follows the mouse and moves exactly 4 px per arrow key', async ({
 
   await signIn(page, `e2e-free-button-${run}@example.com`);
   await createSite(page, 'Free buttons', `e2e-free-button-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await editNewestSite(page);
   await page.getByRole('tab', { name: ui('tabAdd') }).click();
   await page.getByRole('button', { name: ui('freeKindButton'), exact: true }).click();
   const element = page.locator('[data-free-picked="true"]');
@@ -110,7 +110,7 @@ test('layers reorder overlapping elements and a rotated element keeps its box', 
 
   await signIn(page, `e2e-free-layers-${run}@example.com`);
   await createSite(page, 'Free layers', `e2e-free-layers-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await editNewestSite(page);
   await page.getByRole('tab', { name: ui('tabAdd') }).click();
   const shape = page
     .locator('#left-panel')

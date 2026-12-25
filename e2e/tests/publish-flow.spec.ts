@@ -1,6 +1,6 @@
 import { createTranslator, templates } from '@marea/i18n';
 import { expect, test } from '@playwright/test';
-import { createSite, publishSite, signIn, ui } from '../support/studio.ts';
+import { createSite, editNewestSite, publishSite, signIn, ui } from '../support/studio.ts';
 
 const templateText = createTranslator(templates);
 
@@ -15,7 +15,7 @@ test('create, edit, undo, publish and open the site', async ({ page }) => {
   await signIn(page, `e2e-${run}@example.com`);
 
   await createSite(page, `E2E ${run}`, slug);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
+  await editNewestSite(page);
 
   await page.getByRole('button', { name: templateText('en', 'heroName'), exact: true }).click();
   const titleField = page.getByRole('textbox', { name: ui('fieldTitle'), exact: true });

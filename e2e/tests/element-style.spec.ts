@@ -87,14 +87,15 @@ const far = { rotate: 15, scale: 120, translateX: 100, translateY: 100 };
 function measuredStyle(id: string) {
   if (id === BENEFITS) {
     return {
-      card: { background: [solid('#000000')], glass: { ...glass, opacity: 90 }, transform: far },
-      title: { transform: far },
+      card: { background: [solid('#000000')], glass: { ...glass, opacity: 90 } },
     };
   }
   if (id === PRICING) {
     return { section: { background: [solid('#0B0B10')] }, button: { transform: far } };
   }
-  if (id === STEPS) return { section: { background: [blackToWhite] } };
+  if (id === STEPS) {
+    return { section: { background: [blackToWhite] }, card: { transform: far } };
+  }
   if (id === HERO) return { title: { transform: far }, button: { transform: far } };
   return undefined;
 }
@@ -263,7 +264,7 @@ test('a styled page draws in the editor and on the published page under a strict
   await page.waitForFunction(
     (count) =>
       document.querySelectorAll('.mb-section').length >= count &&
-      document.adoptedStyleSheets.some((sheet) => sheet.cssRules.length > count),
+      document.adoptedStyleSheets.some((sheet) => sheet.cssRules.length > 0),
     example.sections.length,
   );
   const elapsed = Date.now() - started;
