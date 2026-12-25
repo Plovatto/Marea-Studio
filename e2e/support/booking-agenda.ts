@@ -30,7 +30,11 @@ export async function stubAgenda(page: Page, minutes: number) {
       status: clash ? 409 : 201,
       contentType: 'application/json',
       headers: CORS,
-      body: JSON.stringify(clash ? { error: 'booking.taken' } : { ok: true, status: 'pending' }),
+      body: JSON.stringify(
+        clash
+          ? { error: 'booking.taken' }
+          : { ok: true, status: 'pending', serviceName: 'Appointment' },
+      ),
     });
   });
   return {

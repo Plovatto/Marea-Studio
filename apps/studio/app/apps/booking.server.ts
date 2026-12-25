@@ -33,8 +33,11 @@ const RULES = {
   perSitePerDay: FORM_LIMITS.perSitePerDay,
 };
 
-const answered = (status: 'pending' | 'confirmed', http: number) =>
-  Response.json({ ok: true, status }, { status: http, headers: { 'cache-control': 'no-store' } });
+const answered = (status: 'pending' | 'confirmed', serviceName: string, http: number) =>
+  Response.json(
+    { ok: true, status, serviceName },
+    { status: http, headers: { 'cache-control': 'no-store' } },
+  );
 
 const isHeld = (status: BookingStatus): status is 'pending' | 'confirmed' =>
   status === 'pending' || status === 'confirmed';
@@ -44,13 +47,17 @@ interface Asked {
   start: number;
 }
 
-function repeated({ status, serviceId, start }: BookingFirst, asked: Asked) {
+function repeated({ status, serviceId, serviceName, start }: BookingFirst, asked: Asked) {
   if (serviceId !== asked.serviceId || start !== asked.start) return refuse(409, 'booking.stale');
-  return isHeld(status) ? answered(status, 200) : refuse(409, 'booking.taken');
+  return isHeld(status) ? answered(status, serviceName, 200) : refuse(409, 'booking.taken');
 }
 
-function answerCreate(result: BookingCreateResult, status: 'pending' | 'confirmed', asked: Asked) {
-  if (result.outcome === 'created') return answered(status, 201);
+function answerCreate(
+  result: BookingCreateResult,
+  made: { status: 'pending' | 'confirmed'; serviceName: string },
+  asked: Asked,
+) {
+  if (result.outcome === 'created') return answered(made.status, made.serviceName, 201);
   if (result.outcome === 'duplicate') return repeated(result.first, asked);
   return refuse(409, result.outcome === 'full' ? 'booking.full' : 'booking.taken');
 }
@@ -90,7 +97,7 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps):
     },
     bookingCells(input.start, service.minutes),
   );
-  return answerCreate(result, status, input);
+  return answerCreate(result, { status, serviceName: service.name }, input);
 }
 
 export const sendBooking = (request: Request, deps: PublishedDeps): Promise<Response> =>

@@ -639,9 +639,22 @@ describe('the person who books', () => {
 
 describe('the answers of the booking endpoints', () => {
   it('answers a made booking with its state, and an error from the closed list', () => {
-    expect(bookingAnswerSchema.safeParse({ ok: true, status: 'pending' }).success).toBe(true);
-    expect(bookingAnswerSchema.safeParse({ ok: true, status: 'confirmed' }).success).toBe(true);
-    expect(bookingAnswerSchema.safeParse({ ok: true, status: 'declined' }).success).toBe(false);
+    expect(
+      bookingAnswerSchema.safeParse({ ok: true, status: 'pending', serviceName: 'Haircut' })
+        .success,
+    ).toBe(true);
+    expect(
+      bookingAnswerSchema.safeParse({ ok: true, status: 'confirmed', serviceName: 'Haircut' })
+        .success,
+    ).toBe(true);
+    expect(
+      bookingAnswerSchema.safeParse({ ok: true, status: 'declined', serviceName: 'Haircut' })
+        .success,
+    ).toBe(false);
+    expect(bookingAnswerSchema.safeParse({ ok: true, status: 'pending' }).success).toBe(false);
+    expect(
+      bookingAnswerSchema.safeParse({ ok: true, status: 'pending', serviceName: '' }).success,
+    ).toBe(false);
     for (const error of BOOKING_ERRORS) {
       expect(bookingAnswerSchema.safeParse({ error }).success).toBe(true);
     }

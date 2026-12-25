@@ -23,14 +23,16 @@ interface BookingOrder {
 export async function submitBooking(
   frame: string,
   order: BookingOrder,
-): Promise<{ sent: true; status: 'pending' | 'confirmed' } | { problem: BookingProblem }> {
+): Promise<
+  { sent: true; status: 'pending' | 'confirmed'; serviceName: string } | { problem: BookingProblem }
+> {
   const { token, ...request } = order;
   const posted = await postVisitor(frame, BOOKING_PATH, { ...request, turnstile: token });
   const settled = settle(posted, bookingAnswerSchema);
   if (!('sent' in settled)) return settled;
   const answer = 'body' in posted ? bookingAnswerSchema.safeParse(posted.body) : undefined;
   if (answer?.success && 'status' in answer.data) {
-    return { sent: true, status: answer.data.status };
+    return { sent: true, status: answer.data.status, serviceName: answer.data.serviceName };
   }
   return { problem: 'error.unexpected' };
 }

@@ -2616,7 +2616,8 @@ textarea.mb-contact-input {
 }
 
 .mb-booking-times:focus {
-  outline: none;
+  outline: 3px solid var(--mb-fg);
+  outline-offset: 4px;
 }
 
 .mb-booking-times legend {

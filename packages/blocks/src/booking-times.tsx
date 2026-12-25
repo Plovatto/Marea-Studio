@@ -44,7 +44,14 @@ function Body({
           {t(lang, 'timesFailed')} {say(state.problem)}
         </p>
         {FIXED.has(state.problem) ? null : (
-          <button type="button" className="mb-contact-again" onClick={onRetry}>
+          <button
+            type="button"
+            className="mb-contact-again"
+            onClick={() => {
+              onRetry();
+              document.getElementById(id)?.focus();
+            }}
+          >
             {t(lang, 'retry')}
           </button>
         )}

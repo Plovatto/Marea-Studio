@@ -173,7 +173,7 @@ describe('asking for a booking', () => {
     const response = await send(body({ name: '  Ana  ' }));
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ ok: true, status: 'pending' });
+    expect(await response.json()).toEqual({ ok: true, status: 'pending', serviceName: 'Consulta' });
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
     expect(await rows()).toMatchObject([
@@ -198,7 +198,11 @@ describe('asking for a booking', () => {
 
     const response = await send();
 
-    expect(await response.json()).toEqual({ ok: true, status: 'confirmed' });
+    expect(await response.json()).toEqual({
+      ok: true,
+      status: 'confirmed',
+      serviceName: 'Consulta',
+    });
     expect(await rows()).toMatchObject([{ status: 'confirmed' }]);
   });
 
@@ -366,7 +370,7 @@ describe('asking twice with the same request id', () => {
     const again = await send({ ...payload, name: 'Someone else' });
 
     expect([first.status, again.status]).toEqual([201, 200]);
-    expect(await again.json()).toEqual({ ok: true, status: 'pending' });
+    expect(await again.json()).toEqual({ ok: true, status: 'pending', serviceName: 'Consulta' });
     expect((await rows()).map((row) => row.name)).toEqual([SECRET]);
     expect(await slots()).toBe(4);
   });
@@ -394,7 +398,11 @@ describe('asking twice with the same request id', () => {
 
     await send(payload);
 
-    expect(await (await send(payload)).json()).toEqual({ ok: true, status: 'confirmed' });
+    expect(await (await send(payload)).json()).toEqual({
+      ok: true,
+      status: 'confirmed',
+      serviceName: 'Consulta',
+    });
   });
 
   it('keeps answering after the agenda changed or stopped taking bookings', async () => {
@@ -690,7 +698,7 @@ describe('what the service keeps private', () => {
     expect(printed(logs)).toContain(SITE);
   });
 
-  it('never echoes the input in an answer, and an answer has only the status', async () => {
+  it('never echoes the input in an answer, and an answer has only the status and the service name', async () => {
     const answers = [
       await send(),
       await send(),
@@ -702,7 +710,7 @@ describe('what the service keeps private', () => {
       const text = await response.text();
       expect(text).not.toContain(SECRET);
       expect(text).not.toContain(PHONE);
-      expect(Object.keys(JSON.parse(text) as object).length).toBeLessThanOrEqual(2);
+      expect(Object.keys(JSON.parse(text) as object).length).toBeLessThanOrEqual(3);
     }
   });
 

@@ -118,7 +118,9 @@ interface Server {
 function serve(server: Server = {}) {
   fetcher.mockImplementation((input, init) => {
     if (init?.method === 'POST') {
-      return server.post?.() ?? answerWith({ ok: true, status: 'pending' }, 201);
+      return (
+        server.post?.() ?? answerWith({ ok: true, status: 'pending', serviceName: 'Corte' }, 201)
+      );
     }
     const address = input instanceof Request ? input.url : String(input);
     const day = new URL(address).searchParams.get('day') ?? '';
@@ -277,6 +279,35 @@ describe('the booking form on a published page', () => {
   });
 });
 
+async function bookInEnglish(user: User) {
+  await user.type(screen.getByLabelText('Your name'), 'Ana');
+  await user.type(screen.getByLabelText('Phone'), '+55 11 91234-5678');
+  await user.click(submit());
+}
+
+async function openRepeatedHour(user: User) {
+  vi.setSystemTime(Date.UTC(2027, 9, 1));
+  page(
+    withApp({
+      timeZone: 'America/New_York',
+      days: [0, 1, 2, 3, 4, 5, 6],
+      opens: 60,
+      closes: 180,
+      step: 30,
+      services: [{ ...config().services[0], minutes: 30 }],
+    }),
+    'en',
+  );
+  act(() => {
+    screen.getByLabelText('Day').focus();
+  });
+  giveToken();
+  await user.selectOptions(screen.getByLabelText('Day'), '2027-11-07');
+  await waitFor(() => {
+    expect(radios()).toHaveLength(6);
+  });
+}
+
 describe('free times', () => {
   it('lists the free times of the day in the zone of the site, whatever the zone of the visitor', async () => {
     const user = userEvent.setup();
@@ -348,29 +379,32 @@ describe('free times', () => {
   });
 
   it('numbers the repeated hour of a clock change by its zone name', async () => {
-    vi.setSystemTime(Date.UTC(2027, 9, 1));
-    const user = userEvent.setup();
-    page(
-      withApp({
-        timeZone: 'America/New_York',
-        days: [0, 1, 2, 3, 4, 5, 6],
-        opens: 60,
-        closes: 180,
-        step: 30,
-        services: [{ ...config().services[0], minutes: 30 }],
-      }),
-      'en',
-    );
-
-    await user.selectOptions(screen.getByLabelText('Day'), '2027-11-07');
-    await waitFor(() => {
-      expect(radios()).toHaveLength(6);
-    });
+    await openRepeatedHour(userEvent.setup());
 
     const labels = labelsOfTimes();
     expect(new Set(labels).size).toBe(6);
     expect(labels.filter((label) => label.includes('EDT'))).toHaveLength(2);
     expect(labels.filter((label) => label.includes('EST'))).toHaveLength(4);
+  });
+
+  it('names the zone in the done text when the booked hour repeats', async () => {
+    const user = userEvent.setup();
+    await openRepeatedHour(user);
+    await user.click(radio(2));
+    await bookInEnglish(user);
+
+    const notice = (await screen.findByText('Request sent')).closest('[role="status"]');
+    expect(notice?.textContent).toContain('EST');
+  });
+
+  it('leaves the zone name out of the done text when the hour does not repeat', async () => {
+    const user = await ready();
+
+    await sendAndSettle(user);
+
+    expect(screen.getByText(SENT.pendingTitle).closest('[role="status"]')?.textContent).not.toMatch(
+      /GMT|BRT/u,
+    );
   });
 
   it('keeps the time list in step with the day: a late answer for an earlier day is ignored', async () => {
@@ -410,6 +444,7 @@ describe('free times', () => {
       expect(radios()).toHaveLength(3);
     });
     expect(reads()).toHaveLength(2);
+    expect(document.activeElement?.id).toBe(`${SECTION}-time`);
   });
 
   it.each([
@@ -558,13 +593,26 @@ describe('sending a request', () => {
   });
 
   it('says the booking is confirmed when the server answers confirmed', async () => {
-    serve({ post: () => answerWith({ ok: true, status: 'confirmed' }, 201) });
+    serve({ post: () => answerWith({ ok: true, status: 'confirmed', serviceName: 'Corte' }, 201) });
     const user = await ready(withApp({ confirm: 'auto' }));
 
     await user.click(submit());
 
     expect(await screen.findByText(SENT.confirmedTitle)).toBeTruthy();
     expect(screen.queryByText(SENT.pendingTitle)).toBeNull();
+  });
+
+  it('names the service as the server booked it when it was renamed after the page was opened', async () => {
+    serve({
+      post: () => answerWith({ ok: true, status: 'pending', serviceName: 'Retorno' }, 201),
+    });
+    const user = await ready();
+
+    await user.click(submit());
+
+    const notice = (await screen.findByText(SENT.pendingTitle)).closest('[role="status"]');
+    expect(notice?.textContent).toContain('Retorno,');
+    expect(notice?.textContent).not.toContain('Corte');
   });
 
   it('lets the visitor book another time with the form emptied and the first field focused', async () => {
@@ -591,7 +639,7 @@ describe('sending a request', () => {
 
     expect(posts()).toHaveLength(1);
     await act(async () => {
-      reply.open(await answerWith({ ok: true, status: 'pending' }, 201));
+      reply.open(await answerWith({ ok: true, status: 'pending', serviceName: 'Corte' }, 201));
     });
     await screen.findByText(SENT.pendingTitle);
     expect(posts()).toHaveLength(1);
@@ -854,9 +902,7 @@ describe('a translated page', () => {
       expect(radios()).toHaveLength(3);
     });
     await user.click(radio(0));
-    await user.type(screen.getByLabelText('Your name'), 'Ana');
-    await user.type(screen.getByLabelText('Phone'), '+55 11 91234-5678');
-    await user.click(screen.getByRole('button', { name: booking.content.button }));
+    await bookInEnglish(user);
     await screen.findByText('Request sent');
 
     expect(reads()[0]?.url).toContain(`form=${versionOf(source)}`);

@@ -35,8 +35,26 @@ export function timeTexts(lang: Locale, timeZone: BookingTimeZone, starts: reado
   return starts.map((start) => named.format(start));
 }
 
-export const whenText = (lang: Locale, timeZone: BookingTimeZone, start: number) =>
-  new Intl.DateTimeFormat(lang, { timeZone, dateStyle: 'full', timeStyle: 'short' }).format(start);
+const QUARTER_MS = 900_000;
+
+const NEIGHBOURS = Array.from({ length: 17 }, (_, index) => index - 8).filter((step) => step !== 0);
+
+export function whenText(lang: Locale, timeZone: BookingTimeZone, start: number) {
+  const plain = new Intl.DateTimeFormat(lang, { timeZone, dateStyle: 'full', timeStyle: 'short' });
+  const text = plain.format(start);
+  const repeats = NEIGHBOURS.some((step) => plain.format(start + step * QUARTER_MS) === text);
+  if (!repeats) return text;
+  return new Intl.DateTimeFormat(lang, {
+    timeZone,
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  }).format(start);
+}
 
 export function zoneText(lang: Locale, timeZone: BookingTimeZone, instant: number) {
   const named = new Intl.DateTimeFormat(lang, { timeZone, timeZoneName: 'longGeneric' })

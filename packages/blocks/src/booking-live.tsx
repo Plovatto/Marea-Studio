@@ -189,7 +189,7 @@ export function BookingLive({ section, config, lang, frame, theme }: Readonly<Bo
         token: secret,
       });
       if ('sent' in outcome) {
-        setDone({ status: outcome.status, service: service.name, start: chosen });
+        setDone({ status: outcome.status, service: outcome.serviceName, start: chosen });
         return { sent: true };
       }
       if (GONE.includes(outcome.problem)) {

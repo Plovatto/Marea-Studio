@@ -313,7 +313,11 @@ export const BOOKING_ERRORS = [
 export type BookingError = (typeof BOOKING_ERRORS)[number];
 
 export const bookingAnswer = z.union([
-  z.object({ ok: z.literal(true), status: z.enum(['pending', 'confirmed']) }),
+  z.object({
+    ok: z.literal(true),
+    status: z.enum(['pending', 'confirmed']),
+    serviceName: line(1, LIMITS.bookingServiceName),
+  }),
   z.object({ error: z.enum(BOOKING_ERRORS) }),
 ]);
 
@@ -379,6 +383,7 @@ export interface BookingRecord {
 export interface BookingFirst {
   status: BookingStatus;
   serviceId: string;
+  serviceName: string;
   start: number;
 }
 
