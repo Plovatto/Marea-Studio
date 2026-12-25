@@ -32,8 +32,10 @@ import {
   type LayerStep,
 } from './item-move.ts';
 import { createGuideStore, ItemBar, ItemGuides, type Guides } from './item-overlay.tsx';
+import { MoveHandle } from './move-handle.tsx';
 import { clampOffset, isDrag, keyOffset, ORIGIN, sameOffset } from './part-move.ts';
 import { measureElement, type Change, type Measured } from './part-place.ts';
+import { useEdgeScroll } from './use-edge-scroll.ts';
 import { usePartBox } from './use-part-box.ts';
 
 const t = createTranslator(itemMove);
@@ -61,6 +63,7 @@ interface Session {
   reports: boolean;
   x: number;
   y: number;
+  last: { x: number; y: number; alt: boolean };
   dragged: boolean;
 }
 
@@ -90,9 +93,21 @@ interface ItemMoveOptions {
   cancelEdit: () => void;
   onSelect: (id: string) => void;
   onAdopt: (ref: ItemRef) => void;
+  compact: boolean;
+  moving: boolean;
 }
 
 const settle = (value: number) => Math.round(value * 100) / 100;
+
+function phoneItems(
+  compact: boolean,
+  moving: boolean,
+  visible: ActiveItem | undefined,
+  active: ActiveItem | undefined,
+) {
+  const shown = compact && !moving ? undefined : visible;
+  return { shown, target: shown ?? (compact ? active : undefined) };
+}
 
 function guidesOf(session: Session): Guides {
   const { measured, origin, start, current } = session;
@@ -130,6 +145,8 @@ export function useItemMove({
   cancelEdit,
   onSelect,
   onAdopt,
+  compact,
+  moving,
 }: ItemMoveOptions) {
   const [picked, setPicked] = useState<ItemRef | null>(null);
   const [engaged, setEngaged] = useState(false);
@@ -152,12 +169,14 @@ export function useItemMove({
   const stored = active ? storedOffset(active.section, active.itemId) : null;
   const moved = active ? Object.hasOwn(active.section.offsets, active.itemId) : false;
   const hover = sectionOf(hovered) === selectedId && hovered ? findItem(site, hovered) : undefined;
-  const shown: ActiveItem | undefined = hover ?? (engaged || moved ? active : undefined);
+  const visible = hover ?? (engaged || moved ? active : undefined);
+  const { shown, target } = phoneItems(compact, moving, visible, active);
   const shownMoved = shown ? Object.hasOwn(shown.section.offsets, shown.itemId) : false;
   const shownKey = shown ? `${shown.sectionId}.${shown.itemId}` : '';
   const activeKey = active ? `${active.sectionId}.${active.itemId}` : '';
   const shownSelector = shown ? itemSelector(shown) : null;
   const box = usePartBox(frame, shownSelector, width, layout);
+  const edge = useEdgeScroll(frame, compact);
 
   const setGuides = (next: Guides | null) => {
     guideStore.set(next);
@@ -189,6 +208,7 @@ export function useItemMove({
   }, [frame, active, activeKey]);
 
   const stopListening = () => {
+    edge.end();
     listening.current?.abort();
     listening.current = null;
   };
@@ -350,8 +370,10 @@ export function useItemMove({
       reports: false,
       x: event.clientX,
       y: event.clientY,
+      last: { x: event.clientX, y: event.clientY, alt: false },
       dragged: false,
     };
+    edge.begin();
     listen();
   };
 
@@ -380,17 +402,26 @@ export function useItemMove({
     if (!keep && item) announce(t(locale, 'cancelled', { position: item.index + 1 }));
   };
 
-  const drag = (current: Session, event: PointerEvent<HTMLElement>) => {
+  const place = (current: Session) => {
     const { zoom, scale, rect, holder, range } = current.measured;
+    const { last } = current;
     const raw = {
       ...current.start,
-      x: Math.round(current.start.x + (event.clientX - current.x) / zoom / scale),
-      y: Math.round(current.start.y + (event.clientY - current.y) / zoom),
+      x: Math.round(current.start.x + (last.x - current.x) / zoom / scale),
+      y: Math.round(current.start.y + (last.y - current.y + edge.offset()) / zoom),
     };
-    const placed = event.altKey ? raw : snapOffset(current.start, raw, rect, holder, zoom, scale);
+    const placed = last.alt ? raw : snapOffset(current.start, raw, rect, holder, zoom, scale);
     current.current = clampOffset(placed, range);
     paintOffset(current.element, current.current);
     setGuides(guidesOf(current));
+  };
+
+  const drag = (current: Session, event: PointerEvent<HTMLElement>) => {
+    current.last = { x: event.clientX, y: event.clientY, alt: event.altKey };
+    place(current);
+    edge.follow(event.clientY, () => {
+      place(current);
+    });
   };
 
   const escape = () => {
@@ -486,6 +517,25 @@ export function useItemMove({
     begin(event, shown, event.currentTarget);
   };
 
+  const stepTo = (next: Offset) => {
+    if (!active || !stored) return;
+    const element = frame.current?.querySelector<HTMLElement>(itemSelector(active));
+    if (!element) return;
+    const placed = clampOffset(next, rangeFor(active, element, stored));
+    if (sameOffset(placed, stored)) return;
+    const now = Date.now();
+    const open = burst.current;
+    if (open && now - open.at > BURST_MS) closeBurst(false);
+    else if (!open) endEdit();
+    if (!commit(active, placed, `${active.sectionId}.offsets.${active.itemId}`)) return;
+    adopt(active);
+    dropBurst();
+    const timer = window.setTimeout(() => {
+      closeBurst(false);
+    }, BURST_MS);
+    burst.current = { timer, at: now, text: placedText(active, placed), last: placed };
+  };
+
   const keyDown = (event: KeyboardEvent, target: Element) => {
     if (!active || !stored || typing || event.altKey || event.ctrlKey || event.metaKey) {
       return false;
@@ -494,23 +544,12 @@ export function useItemMove({
     const next = keyOffset(stored, event.key, event.shiftKey, ITEM_STEPS);
     if (!next) return false;
     event.preventDefault();
-    const host = frame.current;
-    const element = host?.querySelector<HTMLElement>(itemSelector(active));
-    if (!element) return true;
-    const placed = clampOffset(next, rangeFor(active, element, stored));
-    if (sameOffset(placed, stored)) return true;
-    const now = Date.now();
-    const open = burst.current;
-    if (open && now - open.at > BURST_MS) closeBurst(false);
-    else if (!open) endEdit();
-    if (!commit(active, placed, `${active.sectionId}.offsets.${active.itemId}`)) return true;
-    adopt(active);
-    dropBurst();
-    const timer = window.setTimeout(() => {
-      closeBurst(false);
-    }, BURST_MS);
-    burst.current = { timer, at: now, text: placedText(active, placed), last: placed };
+    stepTo(next);
     return true;
+  };
+
+  const nudgeBy = (dx: number, dy: number) => {
+    if (stored) stepTo({ ...stored, x: stored.x + dx, y: stored.y + dy });
   };
 
   const openBar = (target: Element) => {
@@ -523,20 +562,20 @@ export function useItemMove({
   };
 
   const layer = (step: LayerStep) => {
-    if (!shown) return;
+    if (!target) return;
     closeBurst(false);
-    adopt(shown);
-    const current = storedOffset(shown.section, shown.itemId);
+    adopt(target);
+    const current = storedOffset(target.section, target.itemId);
     const next = stepLayer(current.layer ?? 0, step);
     const params = {
-      position: shown.index + 1,
+      position: target.index + 1,
       layer: new Intl.NumberFormat(locale).format(next),
     };
     if (next === (current.layer ?? 0)) {
       announce(t(locale, 'layerEdge', params));
       return;
     }
-    if (commit(shown, withLayer(current, next))) announce(t(locale, 'layerDone', params));
+    if (commit(target, withLayer(current, next))) announce(t(locale, 'layerDone', params));
   };
 
   const focusBar = () => {
@@ -544,23 +583,23 @@ export function useItemMove({
   };
 
   const reset = () => {
-    if (!shown) return;
+    if (!target) return;
     closeBurst(false);
-    adopt(shown);
+    adopt(target);
     const done = flushSync(() =>
       change((current) =>
-        setItemOffset(current, shown.sectionId, shown.itemId, { ...ORIGIN, layer: 0 }),
+        setItemOffset(current, target.sectionId, target.itemId, { ...ORIGIN, layer: 0 }),
       ),
     );
     if (!done) return;
-    announce(t(locale, 'resetDone', { position: shown.index + 1 }));
+    announce(t(locale, 'resetDone', { position: target.index + 1 }));
     frame.current?.querySelector<HTMLElement>('[data-bar="item"] button')?.focus();
   };
 
   const overlay = (
     <>
       <ItemGuides store={guideStore} />
-      {shown && box && !typing ? (
+      {shown && box && !typing && !compact ? (
         <ItemBar
           key={shownKey}
           locale={locale}
@@ -574,12 +613,20 @@ export function useItemMove({
           onReset={reset}
         />
       ) : null}
+      {shown && box && !typing && compact && moving ? (
+        <MoveHandle key={shownKey} box={box} frameWidth={width} events={{ onPointerDown: grab }} />
+      ) : null}
     </>
   );
 
   return {
     active,
+    target,
+    targetMoved: target ? Object.hasOwn(target.section.offsets, target.itemId) : false,
     barShown: shown !== undefined,
+    layer,
+    reset,
+    nudgeBy,
     overlay,
     handlers,
     pick,
@@ -596,3 +643,5 @@ export function useItemMove({
 }
 
 const activeKeyOf = (item: ActiveItem) => `${item.sectionId}.${item.itemId}`;
+
+export type ItemMove = ReturnType<typeof useItemMove>;

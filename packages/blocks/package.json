@@ -123,6 +123,7 @@
     "react": "catalog:"
   },
   "devDependencies": {
+    "@marea/effects": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "react-dom": "catalog:",
