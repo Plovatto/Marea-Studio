@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { contrast } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import theme from '../../../../packages/ui/src/theme.css?raw';
 
 const GRAPHIC_CONTRAST = 3;
+
+const theme = readFileSync(
+  resolve(import.meta.dirname, '../../../../packages/ui/src/theme.css'),
+  'utf8',
+);
 
 const block = (selector: string) => {
   const start = theme.indexOf(`${selector} {`);

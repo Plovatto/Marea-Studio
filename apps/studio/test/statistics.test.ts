@@ -323,10 +323,7 @@ describe('the brakes kept in memory', () => {
     const reads = vi.spyOn(test.BUCKET, 'get');
     const queries: string[] = [];
 
-    const over = await countStatistics(
-      visit(),
-      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
-    );
+    const over = await countStatistics(visit(), deps(SITE, NOW, {}, { DB: countingDb(queries) }));
 
     await expectAnswer(over, 429, 'request.rate_limited');
     expect(reads).not.toHaveBeenCalled();
@@ -357,10 +354,7 @@ describe('the brakes kept in memory', () => {
     const first = await send({ kind: 'visit' }, { 'cf-connecting-ip': '198.51.100.1' });
     const reads = vi.spyOn(test.BUCKET, 'get');
     const queries: string[] = [];
-    const again = await countStatistics(
-      visit(),
-      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
-    );
+    const again = await countStatistics(visit(), deps(SITE, NOW, {}, { DB: countingDb(queries) }));
     const other = await send({ kind: 'visit' }, {}, OTHER_ORIGIN, OTHER);
     const tomorrow = await countStatistics(visit(), {
       ...visitorDeps(SITE, NOW + 86_400_000),

@@ -215,7 +215,9 @@ describe('the table rules', () => {
     const table = await DB.prepare(
       "select sql from sqlite_master where type = 'table' and name = 'site_stats_daily'",
     ).first<{ sql: string }>();
-    const indexes = await DB.prepare("select name from pragma_index_list('site_stats_daily') where origin = 'c'").all<{
+    const indexes = await DB.prepare(
+      "select name from pragma_index_list('site_stats_daily') where origin = 'c'",
+    ).all<{
       name: string;
     }>();
 
