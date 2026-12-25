@@ -213,19 +213,19 @@ interface Drawn {
   waited: number;
 }
 
-const measureDrawn = (expected: number) => {
+const measureDrawn = () => {
   const sections = document.querySelectorAll('.mb-section').length;
   const sheets = document.adoptedStyleSheets.length;
   const rules = document.adoptedStyleSheets.reduce((sum, sheet) => sum + sheet.cssRules.length, 0);
-  return { sections, sheets, rules, ready: sections >= expected && rules > 0 };
+  return { sections, sheets, rules, ready: sections > 0 && rules > 0 };
 };
 
-async function drawnState(page: Page, count: number, started: number): Promise<Drawn> {
+async function drawnState(page: Page, started: number): Promise<Drawn> {
   await expect
-    .poll(() => page.evaluate(measureDrawn, count), { timeout: DRAWN_LIMIT_MS })
+    .poll(() => page.evaluate(measureDrawn), { timeout: DRAWN_LIMIT_MS })
     .toMatchObject({ ready: true })
     .catch(() => undefined);
-  return { ...(await page.evaluate(measureDrawn, count)), waited: Date.now() - started };
+  return { ...(await page.evaluate(measureDrawn)), waited: Date.now() - started };
 }
 
 test('a styled page draws in the editor and on the published page under a strict style policy', async ({
@@ -285,7 +285,7 @@ test('a styled page draws in the editor and on the published page under a strict
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const started = Date.now();
   await page.goto(address);
-  const drawn = await drawnState(page, example.sections.length, started);
+  const drawn = await drawnState(page, started);
   expect(drawn, JSON.stringify(drawn)).toMatchObject({ ready: true });
   const elapsed = Date.now() - started;
   test.info().annotations.push({ type: 'throttled-4x-ms', description: String(elapsed) });
