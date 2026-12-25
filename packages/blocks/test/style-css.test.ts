@@ -46,7 +46,7 @@ const paintOnly = {
 
 const pilled = { topLeft: 20, topRight: 'pill', bottomRight: 4, bottomLeft: 48 };
 
-const move = { rotate: -2, scale: 102, translateX: 4, translateY: -4 };
+const move = { scale: 96, translateX: 4, translateY: -1 };
 
 const overlayOnly = {
   background: paintOnly.background,
@@ -566,7 +566,7 @@ describe('scripted layouts', () => {
   it('still move the cards of a grid', () => {
     const section = styled(benefits, { card: { opacity: 95, transform: move } });
     const card = ruleOf(compile(section), section, ' .mb-card');
-    expect(card).toContain('transform: translate(4px, -4px) rotate(-2deg) scale(1.02)');
+    expect(card).toContain('transform: translate(4px, -1px) scale(0.96)');
     expect(Number(read(card, 'opacity') ?? 1)).toBeGreaterThanOrEqual(0.95);
   });
 });

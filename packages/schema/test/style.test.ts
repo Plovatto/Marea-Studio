@@ -36,7 +36,7 @@ const rich = {
   border: { width: 1, style: 'solid', color: 'rgba(255, 255, 255, 0.4)' },
   radius: { topLeft: 24, topRight: 12, bottomRight: 0, bottomLeft: 64 },
   opacity: 90,
-  transform: { rotate: -2, scale: 102, translateX: 4, translateY: -4 },
+  transform: { scale: 96, translateX: 4, translateY: -4 },
   animation: { preset: 'float', duration: 6000 },
 };
 
@@ -195,8 +195,9 @@ const cases: readonly Case[] = [
   ['filter contrast', (contrast) => onImage({ filter: { contrast } }), 50, 150],
   ['filter saturate', (saturate) => onImage({ filter: { saturate } }), 0, 200],
   ['filter grayscale', (grayscale) => onImage({ filter: { grayscale } }), 0, 100],
-  ['rotate', (rotate) => onCard({ transform: { rotate } }), -5, 5],
-  ['scale', (scale) => onCard({ transform: { scale } }), 80, 120],
+  ['image rotate', (rotate) => onImage({ transform: { rotate, scale: 100 } }), -5, 5],
+  ['scale', (scale) => onCard({ transform: { scale } }), 80, 100],
+  ['image scale', (scale) => onImage({ transform: { scale } }), 80, 120],
   ['translate x', (translateX) => onCard({ transform: { translateX } }), -24, 24],
   ['translate y', (translateY) => onCard({ transform: { translateY } }), -24, 24],
   ['linear angle', (angle) => onCard({ background: [{ type: 'linear', angle, stops }] }), 0, 360],
@@ -449,9 +450,9 @@ describe('content that must stay readable', () => {
     ] as const) {
       expect(accepts({ section: { animation: { preset, duration } } })).toBe(true);
     }
-    expect(
-      accepts({ card: { transform: { rotate: 3, scale: 105, translateX: 8, translateY: 0 } } }),
-    ).toBe(true);
+    expect(accepts({ card: { transform: { scale: 90, translateX: 8, translateY: 0 } } })).toBe(
+      true,
+    );
   });
 });
 
@@ -511,10 +512,53 @@ describe('legibility by construction', () => {
   it('keeps an image in place: no translation, and no enlarging once it is rotated', () => {
     expect(accepts({ image: { transform: { translateX: 1 } } })).toBe(false);
     expect(accepts({ image: { transform: { translateY: -1 } } })).toBe(false);
-    expect(accepts({ image: { transform: { rotate: 15, scale: 100 } } })).toBe(true);
+    expect(accepts({ image: { transform: { rotate: 5, scale: 100 } } })).toBe(true);
     expect(accepts({ image: { transform: { rotate: 5, scale: 80 } } })).toBe(true);
     expect(accepts({ image: { transform: { rotate: 5, scale: 101 } } })).toBe(false);
     expect(accepts({ image: { transform: { scale: 120 } } })).toBe(true);
+  });
+});
+
+describe('gaps between lines', () => {
+  const shadow = { x: 0, y: 0, blur: 0, spread: 0, color: '#000000', inset: false };
+  const lined = (target: string, element: unknown) => accepts({ [target]: element });
+
+  it('never enlarges or rotates a card, a button or a title', () => {
+    for (const target of ['card', 'button', 'title']) {
+      expect(lined(target, { transform: { scale: 100 } })).toBe(true);
+      expect(lined(target, { transform: { scale: 101 } })).toBe(false);
+      expect(lined(target, { transform: { scale: 120 } })).toBe(false);
+      expect(lined(target, { transform: { rotate: 1 } })).toBe(false);
+    }
+  });
+
+  it('keeps the move of a title or a button, with its shadow, inside the 16 px gap', () => {
+    for (const target of ['button', 'title']) {
+      expect(lined(target, { transform: { translateY: 16 } })).toBe(true);
+      expect(lined(target, { transform: { translateY: -16 } })).toBe(true);
+      expect(lined(target, { transform: { translateY: -24 } })).toBe(false);
+      expect(
+        lined(target, { transform: { translateY: 24 }, shadows: [{ ...shadow, spread: 16 }] }),
+      ).toBe(false);
+      expect(
+        lined(target, { transform: { translateY: -24 }, shadows: [{ ...shadow, spread: 16 }] }),
+      ).toBe(false);
+      expect(
+        lined(target, { transform: { translateY: 8 }, shadows: [{ ...shadow, blur: 8 }] }),
+      ).toBe(true);
+      expect(
+        lined(target, { transform: { translateY: 9 }, shadows: [{ ...shadow, blur: 8 }] }),
+      ).toBe(false);
+      expect(lined(target, { transform: { translateX: 24 } })).toBe(true);
+    }
+  });
+
+  it('leaves the move of a card to its own gap, and ignores inset shadows', () => {
+    expect(
+      lined('card', { transform: { translateY: 24 }, shadows: [{ ...shadow, spread: 16 }] }),
+    ).toBe(true);
+    const inset = { ...shadow, inset: true, spread: 0, blur: 1 };
+    expect(lined('title', { transform: { translateY: 16 }, shadows: [inset] })).toBe(true);
   });
 });
 
@@ -558,7 +602,7 @@ describe('size budget', () => {
       border: { width: 8, style: 'dashed', color: 'rgba(255, 255, 255, 0.999)' },
       radius: { topLeft: 'pill', topRight: 'pill', bottomRight: 'pill', bottomLeft: 'pill' },
       filter: { blur: 20, brightness: 150, contrast: 150, saturate: 200, grayscale: 100 },
-      transform: { rotate: -15, scale: 100 },
+      transform: { rotate: -5, scale: 100 },
       glass: { blur: 24, saturation: 200, tint: '#FFFFFF', opacity: 90, highlight: true },
       animation: { preset: 'gradient_shift', duration: 30_000 },
       blend: 'color-dodge',

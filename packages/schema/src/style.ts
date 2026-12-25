@@ -61,9 +61,9 @@ export const STYLE_RANGES = {
   contrast: { min: 50, max: 150 },
   saturate: { min: 0, max: 200 },
   grayscale: { min: 0, max: 100 },
-  rotate: { min: -15, max: 15 },
+  rotate: { min: -5, max: 5 },
   scale: { min: 80, max: 120 },
-  contentRotate: { min: -5, max: 5 },
+  contentScale: { min: 80, max: 100 },
   contentTranslate: { min: -24, max: 24 },
   continuousDuration: { min: 2000, max: 30_000 },
   onceDuration: { min: 200, max: 2000 },
@@ -145,14 +145,15 @@ type RawShadow = z.infer<typeof rawShadow>;
 
 const offsetOf = (shadow: RawShadow) => Math.max(Math.abs(shadow.x), Math.abs(shadow.y));
 
+const reachOf = (shadow: RawShadow) => offsetOf(shadow) + shadow.spread + shadow.blur;
+
 const shadow = rawShadow.refine(
-  (value) => value.inset || offsetOf(value) + value.spread + value.blur <= STYLE_SHADOW_REACH.outer,
+  (value) => value.inset || reachOf(value) <= STYLE_SHADOW_REACH.outer,
   'casts a hard shadow too far from the element',
 );
 
 const textShadow = shadow.refine(
-  (value) =>
-    !value.inset || offsetOf(value) + value.spread + value.blur <= STYLE_SHADOW_REACH.inset,
+  (value) => !value.inset || reachOf(value) <= STYLE_SHADOW_REACH.inset,
   'paints an inset shadow too deep into the element',
 );
 
@@ -185,8 +186,7 @@ const visualFilter = z.strictObject({
 });
 
 const transform = z.strictObject({
-  rotate: span('contentRotate').optional(),
-  scale: span('scale').optional(),
+  scale: span('contentScale').optional(),
   translateX: span('contentTranslate').optional(),
   translateY: span('contentTranslate').optional(),
 });
@@ -268,6 +268,17 @@ const backgroundStyle = z
   })
   .refine(fits, TOO_LARGE);
 
+const LINE_GAP = 16;
+
+interface Spent {
+  shadows?: readonly RawShadow[] | undefined;
+  transform?: { translateY?: number | undefined } | undefined;
+}
+
+const gapSpent = ({ shadows = [], transform: moved }: Spent) =>
+  Math.abs(moved?.translateY ?? 0) +
+  Math.max(0, ...shadows.filter((value) => !value.inset).map(reachOf));
+
 const contentStyle = <R extends z.ZodType>(radius: R) =>
   z
     .strictObject({
@@ -277,6 +288,12 @@ const contentStyle = <R extends z.ZodType>(radius: R) =>
       animation: steadyAnimation.optional(),
     })
     .refine(fits, TOO_LARGE);
+
+const lineStyle = <R extends z.ZodType>(radius: R) =>
+  contentStyle(radius).refine(
+    (value) => gapSpent(value) <= LINE_GAP,
+    'moves or casts a shadow into the next line',
+  );
 
 const frameStyle = z
   .strictObject({
@@ -311,8 +328,8 @@ export const sectionStyle = z
     section: frameStyle.optional(),
     background: backgroundStyle.optional(),
     card: contentStyle(roundedRadius).optional(),
-    button: contentStyle(pillRadius).optional(),
-    title: contentStyle(titleRadius).optional(),
+    button: lineStyle(pillRadius).optional(),
+    title: lineStyle(titleRadius).optional(),
     image: elementStyle.optional(),
   })
   .refine(

@@ -475,8 +475,8 @@ describe('legibility holds by construction', () => {
     const section = sectionSchema.parse({
       ...benefits,
       style: {
-        card: { transform: { rotate: 5, scale: 120, translateX: 24, translateY: 24 } },
-        title: { transform: { rotate: -5, scale: 90, translateX: -24, translateY: 24 } },
+        card: { transform: { scale: 100, translateX: 24, translateY: 24 } },
+        title: { transform: { scale: 90, translateX: -24, translateY: 16 } },
       },
     });
     const text = compileSectionStyle(section, site.theme, newStyleBudget()).rules.join('\n');
@@ -488,18 +488,18 @@ describe('legibility holds by construction', () => {
     );
   });
 
-  it('cancels sideways moves and caps the size of text below a wide container', () => {
+  it('cancels the sideways move of text below a wide container', () => {
     const section = sectionSchema.parse({
       ...benefits,
       style: {
-        card: { transform: { rotate: 5, scale: 120, translateX: 24, translateY: 20 } },
+        card: { transform: { scale: 100, translateX: 24, translateY: 20 } },
         title: { transform: { translateX: -24 } },
-        button: { transform: { rotate: 2, scale: 90 } },
+        button: { transform: { scale: 90, translateY: 8 } },
       },
     });
     const text = compileSectionStyle(section, site.theme, newStyleBudget()).rules.join('\n');
     expect(text).toMatch(
-      /\(max-width: 1400px\) \{ [^}]*\.mb-card \{ transform: translate\(0px, 20px\) rotate\(5deg\) scale\(1\) \} \}/,
+      /\(max-width: 1400px\) \{ [^}]*\.mb-card \{ transform: translate\(0px, 20px\) scale\(1\) \} \}/,
     );
     expect(text).toMatch(/\(max-width: 1400px\) \{ [^}]*\.mb-title \{ transform: none \} \}/);
     expect(text).not.toMatch(/\(max-width: 1400px\) \{ [^}]*\.mb-button/);

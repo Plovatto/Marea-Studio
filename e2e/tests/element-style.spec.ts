@@ -52,10 +52,10 @@ const sectionStyle = (id: string) => {
     return {
       ...base,
       title: { glass, animation: { preset: 'float', duration: 4000 } },
-      button: { transform: { rotate: 3, scale: 105, translateX: 0, translateY: 0 } },
+      button: { transform: { scale: 96, translateX: 0, translateY: 0 } },
     };
   }
-  return { ...base, title: { transform: { rotate: 0, scale: 102, translateX: 0, translateY: 0 } } };
+  return { ...base, title: { transform: { scale: 96, translateX: 0, translateY: 0 } } };
 };
 
 const withStyles = (style: (id: string) => unknown, extra: object = {}) => ({
@@ -84,7 +84,9 @@ const blackToWhite = {
   ],
 };
 
-const far = { rotate: 5, scale: 120, translateX: 24, translateY: 24 };
+const farText = { scale: 100, translateX: 24, translateY: 16 };
+
+const farCard = { scale: 100, translateX: 24, translateY: 24 };
 
 function measuredStyle(id: string) {
   if (id === BENEFITS) {
@@ -93,11 +95,11 @@ function measuredStyle(id: string) {
     };
   }
   if (id === PRICING) {
-    return { section: { background: [solid('#0B0B10')] }, button: { transform: far } };
+    return { section: { background: [solid('#0B0B10')] }, button: { transform: farText } };
   }
   if (id === STEPS) return { section: { background: [blackToWhite] } };
-  if (id === TILT) return { card: { transform: far } };
-  if (id === HERO) return { title: { transform: far }, button: { transform: far } };
+  if (id === TILT) return { card: { transform: farCard } };
+  if (id === HERO) return { title: { transform: farText }, button: { transform: farText } };
   return undefined;
 }
 
@@ -235,6 +237,29 @@ const insideMargin = ([query, frame]: readonly [string, string]) => {
   return Math.min(box.left - section.left, section.right - box.right);
 };
 
+const coversText = ([query, frame]: readonly [string, string]) => {
+  const box = document.querySelector(query);
+  const section = document.querySelector(frame);
+  if (!box || !section) return Number.POSITIVE_INFINITY;
+  const mine = box.getBoundingClientRect();
+  const others = [
+    ...section.querySelectorAll(
+      '.mb-eyebrow, .mb-title, .mb-lead, .mb-item-title, .mb-item-text, .mb-button',
+    ),
+  ].filter((other) => other !== box && !box.contains(other) && !other.contains(box));
+  return others.filter((other) => {
+    const rect = other.getBoundingClientRect();
+    return (
+      rect.width > 0 &&
+      rect.height > 0 &&
+      mine.left < rect.right - 1 &&
+      mine.right > rect.left + 1 &&
+      mine.top < rect.bottom - 1 &&
+      mine.bottom > rect.top + 1
+    );
+  }).length;
+};
+
 test('a styled page draws in the editor and on the published page under a strict style policy', async ({
   page,
 }) => {
@@ -328,7 +353,13 @@ test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways f
 
   for (const width of NARROW_WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
-    for (const part of [`#${HERO} .mb-title`, `#${HERO} .mb-button`, `#${TILT} .mb-card`]) {
+    const parts = [
+      `#${HERO} .mb-title`,
+      `#${HERO} .mb-button`,
+      `#${PRICING} .mb-button`,
+      `#${TILT} .mb-card`,
+    ];
+    for (const part of parts) {
       await expect
         .poll(
           () =>
@@ -338,6 +369,12 @@ test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways f
           },
         )
         .toBeGreaterThanOrEqual(-1);
+      await expect
+        .poll(
+          () => page.evaluate(coversText, [part, `#${part.slice(1).split(' ')[0] ?? ''}`] as const),
+          { message: `${part} covers text at ${String(width)} px` },
+        )
+        .toBe(0);
     }
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
