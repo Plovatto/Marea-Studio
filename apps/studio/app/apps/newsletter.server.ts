@@ -1,4 +1,4 @@
-import { publishedConsent, publishedMainLanguage } from '@marea/apps-kit';
+import { publishedConsent } from '@marea/apps-kit';
 import { openSiteScope, storeMailingContact } from '@marea/db';
 import { consentVersion, newsletterEmailSchema, newsletterRequestSchema } from '@marea/schema';
 import { refuse } from './public-response.server.ts';
@@ -6,7 +6,7 @@ import {
   admitVisitor,
   answerVisitor,
   FORM_LIMITS,
-  readPublishedJson,
+  readPublishedPage,
   type PublishedDeps,
   type Visitor,
 } from './public-visitor.server.ts';
@@ -26,12 +26,9 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps) 
   if (admitted instanceof Response) return admitted;
   const { input } = admitted;
   const { siteId } = visitor;
-  const main = await readPublishedJson(deps, siteId);
-  const mainLanguage = publishedMainLanguage(main);
-  if (mainLanguage === undefined) return refuse(409, 'newsletter.unavailable');
-  const page =
-    input.lang === mainLanguage ? main : await readPublishedJson(deps, siteId, input.lang);
-  const consent = publishedConsent(page);
+  const published = await readPublishedPage(deps, siteId, input.lang);
+  if (published === undefined) return refuse(409, 'newsletter.unavailable');
+  const consent = publishedConsent(published.page);
   if (consent === undefined) return refuse(409, 'newsletter.unavailable');
   const version = consentVersion(consent);
   if (input.form !== version) return refuse(409, 'newsletter.stale');

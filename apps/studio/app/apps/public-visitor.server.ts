@@ -1,3 +1,4 @@
+import { publishedMainLanguage } from '@marea/apps-kit';
 import { consumeDailyLimit, consumeLimit } from '@marea/db';
 import { createHttpClient, passesTurnstile, TURNSTILE_HOST } from '@marea/http';
 import {
@@ -9,6 +10,7 @@ import {
   readHost,
   slugOfHost,
 } from '@marea/schema';
+import type { ErrorCode } from '@marea/i18n';
 import type { z } from 'zod';
 import { parseJson, readBody, refuse } from './public-response.server.ts';
 
@@ -47,6 +49,19 @@ export async function readPublishedJson(
     language === undefined ? publishedKey(siteId) : publishedLanguageKey(siteId, language);
   const text = await (await deps.env.BUCKET.get(key))?.text();
   return text === undefined ? undefined : parseJson(text);
+}
+
+export async function readPublishedPage(
+  deps: PublishedDeps,
+  siteId: string,
+  language: string,
+): Promise<{ page: unknown } | undefined> {
+  const main = await readPublishedJson(deps, siteId);
+  const mainLanguage = publishedMainLanguage(main);
+  if (mainLanguage === undefined) return undefined;
+  return {
+    page: language === mainLanguage ? main : await readPublishedJson(deps, siteId, language),
+  };
 }
 
 export interface Visitor {
@@ -124,6 +139,20 @@ export async function admitVisitor<Input>(
   };
   if (!(await consumeDailyLimit(deps.env.DB, perSite))) return refuse(429, 'request.rate_limited');
   return { input: input.data, now };
+}
+
+export async function admitOnPage<Input extends { lang: string }>(
+  request: Request,
+  visitor: Visitor,
+  deps: PublishedDeps,
+  rules: VisitorRules<Input>,
+  live: { check: (page: unknown) => boolean; error: ErrorCode },
+) {
+  const admitted = await admitVisitor(request, visitor, deps, rules);
+  if (admitted instanceof Response) return admitted;
+  const published = await readPublishedPage(deps, visitor.siteId, admitted.input.lang);
+  if (published === undefined || !live.check(published.page)) return refuse(409, live.error);
+  return admitted;
 }
 
 const PREFLIGHT_SECONDS = 600;

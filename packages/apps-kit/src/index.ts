@@ -77,5 +77,13 @@ export {
   publishedContactLabels,
 } from './contact.ts';
 export { mailingAction, mailingCsv, publishedConsent, publishedMainLanguage } from './mailing.ts';
+export {
+  addApprovedTestimonials,
+  approvedTestimonialsAnswer,
+  isTestimonialAdded,
+  publishedTestimonialForm,
+  testimonialAction,
+  type ApprovedTestimonial,
+} from './testimonials.ts';
 export { asaasWebhookToken, readAsaasEvent, sameToken } from './asaas-webhook.ts';
 export { firstDueDate, listPlanChoices, quotePlan, subscribeSchema } from './subscribe.ts';

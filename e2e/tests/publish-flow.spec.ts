@@ -1,6 +1,7 @@
 import { createTranslator, templates } from '@marea/i18n';
 import { expect, test } from '@playwright/test';
 import { createSite, signIn, ui } from '../support/studio.ts';
+import { checkTestimonialForm } from '../support/testimonial-form.ts';
 
 const SITES_PORT = 5174;
 
@@ -43,4 +44,6 @@ test('create, edit, undo, publish and open the site', async ({ page }) => {
   expect(html).toContain(ORIGINAL_ACCENT);
   expect(html).not.toContain(CHANGED_ACCENT);
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
+
+  await checkTestimonialForm(page);
 });

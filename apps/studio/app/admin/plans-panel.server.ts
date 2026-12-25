@@ -24,6 +24,7 @@ import {
   applyChargeEvent,
   changeSubscriberPlan,
   countMailingContacts,
+  countTestimonials,
   listPanelCharges,
   listPanelSubscribers,
   moveOpenChargeDueDates,
@@ -54,6 +55,9 @@ export async function panelCards(panel: Readonly<{ siteId: string; modules: Pane
       : undefined,
     mailing: panel.modules.includes('mailing')
       ? await countMailingContacts(scopeOf(), panel.siteId)
+      : undefined,
+    testimonials: panel.modules.includes('testimonials')
+      ? await countTestimonials(scopeOf(), panel.siteId)
       : undefined,
   } satisfies Record<PanelModuleId, unknown>;
 }

@@ -1,4 +1,4 @@
-import { isAppOnlyApp, isDeadAppSection } from './apps.ts';
+import { hostsLiveForm, isAppOnlyApp, isDeadAppSection, isStandingFormApp } from './apps.ts';
 import { withoutOrphanOffsets } from './offsets.ts';
 import { SECTION_PARTS } from './section.ts';
 import type { Site } from './site.ts';
@@ -17,18 +17,26 @@ function clearTarget<T extends Targeted>(button: T, gone: ReadonlySet<string>): 
   ) as T;
 }
 
-const idleApp = ([app, entry]: [string, { enabled: boolean } | undefined]) =>
-  isAppOnlyApp(app) && entry !== undefined && !entry.enabled;
+const unusedApps = (site: Site): ReadonlySet<string> =>
+  new Set(
+    Object.entries(site.apps)
+      .filter(([app, entry]) => {
+        if (entry === undefined) return false;
+        if (isAppOnlyApp(app)) return !entry.enabled;
+        return isStandingFormApp(app) && !hostsLiveForm(site, app);
+      })
+      .map(([app]) => app),
+  );
 
 export function withoutDeadAppSections(site: Site): Site {
   const { apps } = site;
   const dead = site.sections.filter((section) => isDeadAppSection(apps, section));
-  const idle = Object.entries(apps).some(idleApp);
-  if (dead.length === 0 && !idle) return site;
+  const unused = unusedApps(site);
+  if (dead.length === 0 && unused.size === 0) return site;
   const gone = new Set(dead.map((section) => section.id));
   return {
     ...site,
-    apps: Object.fromEntries(Object.entries(apps).filter((entry) => !idleApp(entry))),
+    apps: Object.fromEntries(Object.entries(apps).filter(([app]) => !unused.has(app))),
     nav: {
       ...site.nav,
       button: clearTarget(site.nav.button, gone),
