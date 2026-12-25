@@ -122,9 +122,31 @@ describe('booking form helpers', () => {
 
     expect(browserZone()).toBe('Europe/Lisbon');
 
-    zoneOf('Asia/Calcutta');
+    zoneOf('Asia/Singapore');
+
+    expect(browserZone()).toBe('Asia/Singapore');
+
+    zoneOf('Etc/Unknown');
 
     expect(browserZone()).toBeUndefined();
+  });
+
+  it('maps the old names a browser may report to the zone of the list', () => {
+    zoneOf('Asia/Calcutta');
+
+    expect(browserZone()).toBe('Asia/Kolkata');
+
+    zoneOf('US/Pacific');
+
+    expect(browserZone()).toBe('America/Los_Angeles');
+  });
+
+  it('only maps old names to zones that are in the list', () => {
+    for (const zone of ['Etc/UTC', 'Asia/Katmandu', 'Asia/Dacca', 'US/Hawaii', 'Brazil/East']) {
+      zoneOf(zone);
+
+      expect(BOOKING_TIME_ZONES).toContain(browserZone());
+    }
   });
 
   it('names the starting service in the site language and uses the browser zone', () => {

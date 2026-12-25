@@ -78,9 +78,27 @@ export const zoneLabel = (zone: BookingTimeZone) => zone.replaceAll('_', ' ');
 const isZone = (zone: string): zone is BookingTimeZone =>
   BOOKING_TIME_ZONES.some((known) => known === zone);
 
+const ZONE_ALIASES: Readonly<Record<string, BookingTimeZone>> = {
+  'Etc/UTC': 'UTC',
+  'Etc/GMT': 'UTC',
+  GMT: 'UTC',
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Dacca': 'Asia/Dhaka',
+  'Asia/Istanbul': 'Europe/Istanbul',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'US/Eastern': 'America/New_York',
+  'US/Central': 'America/Chicago',
+  'US/Mountain': 'America/Denver',
+  'US/Pacific': 'America/Los_Angeles',
+  'US/Hawaii': 'Pacific/Honolulu',
+  'Brazil/East': 'America/Sao_Paulo',
+};
+
 export function browserZone(): BookingTimeZone | undefined {
   const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return isZone(zone) ? zone : undefined;
+  if (isZone(zone)) return zone;
+  return ZONE_ALIASES[zone];
 }
 
 export const appDefaults = (language: Language): AppDefaults => ({

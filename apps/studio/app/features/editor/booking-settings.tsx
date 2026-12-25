@@ -13,7 +13,7 @@ import {
   type Language,
 } from '@marea/schema';
 import { Button, Segmented, Select, ToggleChips } from '@marea/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppSettings } from './app-frame.tsx';
 import {
   fits,
@@ -48,7 +48,21 @@ export interface BookingActions {
   onDone: () => void;
 }
 
-type Issue = 'hours' | 'days' | null;
+type Control =
+  | 'days'
+  | 'opens'
+  | 'closes'
+  | 'services'
+  | 'step'
+  | 'zone'
+  | 'confirm'
+  | `minutes:${string}`
+  | `name:${string}`;
+
+interface Raised {
+  at: Control;
+  config: BookingConfig;
+}
 
 const nameRule = bookingConfigSchema.shape.services.element.shape.name;
 
@@ -64,6 +78,7 @@ interface ServiceProps {
   locale: Locale;
   service: BookingService;
   removable: boolean;
+  minutesError: string | undefined;
   onName: (name: string) => void;
   onMinutes: (minutes: BookingService['minutes']) => void;
   onRemove: () => void;
@@ -87,13 +102,17 @@ function ServiceFields({
   locale,
   service,
   removable,
+  minutesError,
   onName,
   onMinutes,
   onRemove,
   onDone,
 }: Readonly<ServiceProps>) {
   return (
-    <fieldset className="grid min-w-0 gap-2 rounded-lg border-2 border-ink p-3">
+    <fieldset
+      className="grid min-w-0 gap-2 rounded-lg border-2 border-ink p-3"
+      data-service={service.id}
+    >
       <legend className="px-1 font-semibold wrap-anywhere">{service.name}</legend>
       <DraftText
         rule={nameRule}
@@ -106,6 +125,7 @@ function ServiceFields({
       />
       <Select
         label={t(locale, 'minutesLabel')}
+        error={minutesError}
         value={String(service.minutes)}
         options={minuteOptions(locale, BOOKING_MINUTES)}
         onChange={(value) => {
@@ -128,21 +148,35 @@ export function BookingSettingsForm({
   actions,
 }: Readonly<SettingsProps>) {
   const { onConfig, onDone } = actions;
-  const [issue, setIssue] = useState<Issue>(null);
+  const [raised, setRaised] = useState<Raised | null>(null);
+  if (raised && raised.config !== config) setRaised(null);
+  const issue = raised?.config === config ? raised.at : null;
+  const hoursError = (at: Control) => (issue === at ? t(locale, 'hoursInvalid') : undefined);
   const current = settingsOf(config);
-  const apply = (next: BookingSettings, failure: Exclude<Issue, null>, editing?: string) => {
+  const list = useRef<HTMLDivElement>(null);
+  const saved = useRef<HTMLParagraphElement>(null);
+  const focusAfter = useRef<{ confirm: boolean; service: number | null }>({
+    confirm: false,
+    service: null,
+  });
+  useEffect(() => {
+    const { confirm, service } = focusAfter.current;
+    if (confirm && config.ownerSaved) saved.current?.focus();
+    if (service !== null) list.current?.querySelectorAll('input')[service]?.focus();
+    focusAfter.current = { confirm: false, service: null };
+  }, [config.ownerSaved, config.services.length]);
+  const apply = (next: BookingSettings, at: Control, editing?: string) => {
     if (!fits(config, next)) {
-      setIssue(failure);
+      setRaised({ at, config });
       return;
     }
-    setIssue(null);
     onConfig(next, editing);
   };
   const full = config.services.length >= LIMITS.bookingServices;
   return (
     <AppSettings locale={locale} title={t(locale, 'settings')} hostName={hostName}>
       {config.ownerSaved ? (
-        <p role="status" className="text-muted">
+        <p ref={saved} role="status" tabIndex={-1} className="text-muted">
           {t(locale, 'saved')}
         </p>
       ) : (
@@ -150,6 +184,7 @@ export function BookingSettingsForm({
           <p role="status">{t(locale, 'unsaved')}</p>
           <Button
             onClick={() => {
+              focusAfter.current.confirm = true;
               onConfig(current);
             }}
           >
@@ -158,33 +193,37 @@ export function BookingSettingsForm({
         </div>
       )}
       <h5 className="font-semibold">{t(locale, 'servicesLabel')}</h5>
-      {config.services.map((service) => (
-        <ServiceFields
-          key={service.id}
-          locale={locale}
-          service={service}
-          removable={config.services.length > 1}
-          onName={(name) => {
-            apply(
-              withService(current, service.id, { name }),
-              'hours',
-              `booking:service:${service.id}`,
-            );
-          }}
-          onMinutes={(minutes) => {
-            apply(withService(current, service.id, { minutes }), 'hours');
-          }}
-          onRemove={() => {
-            apply(withoutService(current, service.id), 'hours');
-          }}
-          onDone={onDone}
-        />
-      ))}
+      <div ref={list} className="grid gap-3">
+        {config.services.map((service, index) => (
+          <ServiceFields
+            key={service.id}
+            locale={locale}
+            service={service}
+            removable={config.services.length > 1}
+            minutesError={hoursError(`minutes:${service.id}`)}
+            onName={(name) => {
+              apply(
+                withService(current, service.id, { name }),
+                `name:${service.id}`,
+                `booking:service:${service.id}`,
+              );
+            }}
+            onMinutes={(minutes) => {
+              apply(withService(current, service.id, { minutes }), `minutes:${service.id}`);
+            }}
+            onRemove={() => {
+              focusAfter.current.service = Math.min(index, config.services.length - 2);
+              apply(withoutService(current, service.id), 'services');
+            }}
+            onDone={onDone}
+          />
+        ))}
+      </div>
       <Button
         variant="secondary"
         disabled={full}
         onClick={() => {
-          apply(withNewService(current, t(language, 'newService')), 'hours');
+          apply(withNewService(current, t(language, 'newService')), 'services');
         }}
       >
         {t(locale, 'addService')}
@@ -214,32 +253,29 @@ export function BookingSettingsForm({
       ) : null}
       <Select
         label={t(locale, 'opensLabel')}
+        error={hoursError('opens')}
         value={String(config.opens)}
         options={timeOptions(TIME_CHOICES.slice(0, -1))}
         onChange={(value) => {
-          apply({ ...current, opens: Number(value) }, 'hours');
+          apply({ ...current, opens: Number(value) }, 'opens');
         }}
       />
       <Select
         label={t(locale, 'closesLabel')}
+        error={hoursError('closes')}
         value={String(config.closes)}
         options={timeOptions(TIME_CHOICES.slice(1))}
         onChange={(value) => {
-          apply({ ...current, closes: Number(value) }, 'hours');
+          apply({ ...current, closes: Number(value) }, 'closes');
         }}
       />
-      {issue === 'hours' ? (
-        <p role="alert" className="rounded-lg border-2 border-ink p-3">
-          {t(locale, 'hoursInvalid')}
-        </p>
-      ) : null}
       <Select
         label={t(locale, 'stepLabel')}
         value={String(config.step)}
         options={minuteOptions(locale, BOOKING_STEPS)}
         onChange={(value) => {
           const step = STEP_VALUES.get(value);
-          if (step !== undefined) apply({ ...current, step }, 'hours');
+          if (step !== undefined) apply({ ...current, step }, 'step');
         }}
       />
       <Select
@@ -247,7 +283,7 @@ export function BookingSettingsForm({
         value={config.timeZone}
         options={BOOKING_TIME_ZONES.map((zone) => ({ value: zone, label: zoneLabel(zone) }))}
         onChange={(timeZone) => {
-          apply({ ...current, timeZone }, 'hours');
+          apply({ ...current, timeZone }, 'zone');
         }}
       />
       <p className="text-muted">{t(locale, 'zoneHint')}</p>
@@ -260,7 +296,7 @@ export function BookingSettingsForm({
           label: t(locale, confirm === 'auto' ? 'confirmAuto' : 'confirmApproval'),
         }))}
         onChange={(confirm) => {
-          apply({ ...current, confirm }, 'hours');
+          apply({ ...current, confirm }, 'confirm');
         }}
       />
     </AppSettings>

@@ -76,7 +76,7 @@ describe('booking app form when the app is turned on', () => {
   it('falls back to the default time zone when the browser zone is not in the list', async () => {
     vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
       ...Intl.DateTimeFormat().resolvedOptions(),
-      timeZone: 'Asia/Calcutta',
+      timeZone: 'Etc/Unknown',
     });
     await turnOn();
 
@@ -136,6 +136,41 @@ describe('booking app saved by the owner', () => {
     expect(rev).toBe(1);
     expect(sent?.apps.booking?.config.ownerSaved).toBe(true);
     expect(sent?.apps.booking?.config.services[0]?.name).toBe('Atendimento');
+  });
+});
+
+describe('booking app keyboard focus', () => {
+  it('moves focus to the confirmation text when the confirm button goes away', async () => {
+    const user = await turnOn();
+    await user.click(found(confirmButton()));
+
+    expect(document.activeElement).toBe(screen.getByText('Ajustes confirmados.'));
+  });
+
+  it('does not take focus away while typing a name', async () => {
+    const user = await turnOn();
+    const field = screen.getByLabelText<HTMLInputElement>('Nome do serviço');
+    await user.type(field, 'X');
+
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('moves focus to the next service name when a service is removed, or the previous for the last', async () => {
+    const user = await turnOn();
+    await user.click(screen.getByRole('button', { name: 'Adicionar serviço' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar serviço' }));
+    const names = () => screen.getAllByLabelText<HTMLInputElement>('Nome do serviço');
+    await user.click(screen.getByRole('button', { name: 'Remover serviço: Atendimento' }));
+
+    expect(names()).toHaveLength(2);
+    expect(document.activeElement).toBe(names()[0]);
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'Remover serviço: Novo serviço' })[1] ?? document.body,
+    );
+
+    expect(names()).toHaveLength(1);
+    expect(document.activeElement).toBe(names()[0]);
   });
 });
 
@@ -222,7 +257,11 @@ describe('booking app services', () => {
     await user.selectOptions(selectOf('Duração'), '90');
 
     expect(selectOf('Duração')).toHaveProperty('value', '60');
-    expect(screen.getByRole('alert').textContent).toMatch(/caber o serviço mais longo/u);
+    expect(selectOf('Duração').getAttribute('aria-invalid')).toBe('true');
+    expect(
+      screen.getByRole('combobox', { name: 'Duração', description: /caber o serviço mais longo/u }),
+    ).toBeTruthy();
+    expect(selectOf('Abre').getAttribute('aria-invalid')).toBeNull();
   });
 });
 
@@ -246,14 +285,43 @@ describe('booking app days and hours', () => {
     await user.selectOptions(selectOf('Fecha'), '540');
 
     expect(selectOf('Fecha')).toHaveProperty('value', '1080');
-    expect(screen.getByRole('alert').textContent).toMatch(
-      /fechamento deve ser depois da abertura/u,
-    );
+    expect(selectOf('Fecha').getAttribute('aria-invalid')).toBe('true');
+    expect(
+      screen.getByRole('combobox', {
+        name: 'Fecha',
+        description: /fechamento deve ser depois da abertura/u,
+      }),
+    ).toBeTruthy();
+    expect(selectOf('Abre').getAttribute('aria-invalid')).toBeNull();
 
     await user.selectOptions(selectOf('Fecha'), '1200');
 
     expect(selectOf('Fecha')).toHaveProperty('value', '1200');
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(selectOf('Fecha').getAttribute('aria-invalid')).toBeNull();
+    expect(screen.queryByText(/fechamento deve ser depois da abertura/u)).toBeNull();
+  });
+
+  it('drops the hours message on undo and redo, and when another change is made', async () => {
+    const user = await turnOn();
+    await user.selectOptions(selectOf('Fecha'), '1200');
+    await user.selectOptions(selectOf('Fecha'), '540');
+
+    expect(screen.getByText(/fechamento deve ser depois da abertura/u)).toBeTruthy();
+
+    await user.click(undo());
+
+    expect(selectOf('Fecha')).toHaveProperty('value', '1080');
+    expect(screen.queryByText(/fechamento deve ser depois da abertura/u)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Refazer' }));
+
+    expect(selectOf('Fecha')).toHaveProperty('value', '1200');
+    expect(screen.queryByText(/fechamento deve ser depois da abertura/u)).toBeNull();
+
+    await user.selectOptions(selectOf('Fecha'), '540');
+    await user.selectOptions(selectOf('Um horário a cada'), '15');
+
+    expect(screen.queryByText(/fechamento deve ser depois da abertura/u)).toBeNull();
   });
 
   it('allows closing at midnight and offers quarter hours only', async () => {

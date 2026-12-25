@@ -81,6 +81,28 @@ describe('Field', () => {
     expect(document.getElementById(described ?? '')?.textContent).toBe('Obrigatório');
   });
 
+  it('links the error of a select to it, and has none without an error', () => {
+    const { rerender } = render(
+      <Select label="Tamanho" value="sm" options={options} onChange={() => undefined} />,
+    );
+    const select = screen.getByRole('combobox', { name: 'Tamanho' });
+    expect(select.getAttribute('aria-invalid')).toBeNull();
+
+    rerender(
+      <Select
+        label="Tamanho"
+        value="sm"
+        options={options}
+        error="Não cabe"
+        onChange={() => undefined}
+      />,
+    );
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    expect(
+      document.getElementById(select.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe('Não cabe');
+  });
+
   it('links the hint and then the error to the input', () => {
     const { rerender } = render(<Field label="Endereço" hint="Uma vez por mês" />);
     const input = screen.getByRole('textbox', { name: 'Endereço' });
