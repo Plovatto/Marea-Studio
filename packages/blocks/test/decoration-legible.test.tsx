@@ -1,9 +1,15 @@
-import { DECORATION_COLORS, decorationSchema, TEXT_CONTRAST, type Decoration } from '@marea/schema';
+import {
+  DECORATION_COLORS,
+  decorationSchema,
+  sectionSchema,
+  TEXT_CONTRAST,
+  type Decoration,
+} from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { contrast, mix, pagePalette, sectionPalette } from '../src/colors.ts';
 import { decorationInks } from '../src/decoration-draw.ts';
-import { legibleOpacities } from '../src/decoration-legible.ts';
-import { cta, hero, html } from './fixtures.ts';
+import { legibleOpacities, opaqueTextGrounds } from '../src/decoration-legible.ts';
+import { benefits, cta, hero, html, site } from './fixtures.ts';
 import { BACKGROUNDS } from './samples.ts';
 
 const ACCENT = '#FF6EC7';
@@ -35,7 +41,7 @@ type Reading = Parameters<typeof legibleOpacities>[1];
 function expectReadable(reading: Reading, ground: string, share: number) {
   for (const text of [reading.fg, reading.muted, reading.accentText]) {
     for (const stop of reading.stops) {
-      const floor = Math.min(TEXT_CONTRAST, contrast(text, stop));
+      const floor = Math.min(TEXT_CONTRAST + 0.25, contrast(text, stop));
       expect(contrast(text, mix(stop, ground, share))).toBeGreaterThanOrEqual(floor);
     }
   }
@@ -122,5 +128,145 @@ describe('decorations never make the text unreadable', () => {
     };
     expect(drawnOpacity('ink')).toBeLessThan(1);
     expect(drawnOpacity('page')).toBe(1);
+  });
+});
+
+const OPACITY = /--mb-deco-rot:0deg;opacity:([0-9.]+)/;
+
+const drawnOpacity = (section: Parameters<typeof html>[0][number], theme = {}) =>
+  Number(OPACITY.exec(html([section, cta], theme))?.[1]);
+
+const withArt = (token: string, extra: Record<string, unknown>) =>
+  sectionSchema.parse({ ...benefits, decorations: [entry(token, 1)], ...extra });
+
+const GLASS = { blur: 12, saturation: 100, tint: '#000000', opacity: 40, highlight: false };
+
+describe('art only on sections whose text surfaces are opaque', () => {
+  it('draws no art over a translucent card on a mid gray section (review input 1)', () => {
+    const section = withArt('accent2', {
+      background: { type: 'cor', color: '#A0A0A0' },
+      style: { card: { glass: GLASS } },
+    });
+    const theme = { accent: '#000000', accent2: '#FFFFFF' };
+    expect(drawnOpacity(section, theme)).toBe(0);
+  });
+
+  it('draws no art on a section with free text in its own color (review input 2)', () => {
+    const free = {
+      id: 'freetext001',
+      kind: 'texto',
+      x: 0,
+      y: 0,
+      w: 200,
+      rot: 0,
+      z: 1,
+      opacity: 100,
+      text: 'Hello',
+      size: 'm',
+      font: 'mao',
+      weight: 'forte',
+      color: '#767676',
+    };
+    const section = withArt('accent2', { free: [free] });
+    expect(drawnOpacity(section, { pageBg: '#FFFFFF', accent2: '#FFFFFF' })).toBe(0);
+    expect(
+      drawnOpacity({ ...section, free: [{ ...free, color: undefined }] } as never, {
+        pageBg: '#FFFFFF',
+      }),
+    ).toBeGreaterThan(0);
+  });
+
+  it('draws no art under a translucent background overlay (review input 3)', () => {
+    const section = withArt('accent2', {
+      style: { background: { background: [{ type: 'solid', color: 'rgba(150, 150, 150, 0.7)' }] } },
+    });
+    expect(drawnOpacity(section, { pageBg: '#000000', accent2: '#FFFFFF' })).toBe(0);
+  });
+
+  const style = (value: Record<string, unknown>) =>
+    sectionSchema.parse({ ...benefits, style: value });
+  const faded = { background: [{ type: 'solid', color: 'rgba(10, 20, 30, 0.5)' }] };
+
+  it.each([
+    ['card glass', { card: { glass: GLASS } }],
+    ['button glass', { button: { glass: GLASS } }],
+    ['title glass', { title: { glass: GLASS } }],
+    ['section glass', { section: { glass: GLASS } }],
+    ['card opacity below 100', { card: { opacity: 90 } }],
+    ['button opacity below 100', { button: { opacity: 99 } }],
+    ['card fill with alpha', { card: faded }],
+    ['title fill with alpha', { title: faded }],
+    ['section fill with alpha', { section: faded }],
+    [
+      'a gradient stop with alpha',
+      {
+        card: {
+          background: [
+            {
+              type: 'linear',
+              angle: 90,
+              stops: [
+                { color: '#FF0000', position: 0 },
+                { color: 'rgba(0, 0, 255, 0.4)', position: 100 },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+    ['a background overlay', { background: { background: [{ type: 'solid', color: '#FFFFFF' }] } }],
+  ])('turns the art off for %s', (_name, value) => {
+    expect(opaqueTextGrounds(style(value), site.theme)).toBe(false);
+  });
+
+  it.each([
+    ['no style', {}],
+    ['an opaque card', { card: { background: [{ type: 'solid', color: '#FFFFFF' }] } }],
+    ['an alpha of 1', { card: { background: [{ type: 'solid', color: 'rgba(1, 2, 3, 1)' }] } }],
+    [
+      'a translucent shadow only',
+      {
+        card: {
+          shadows: [{ x: 0, y: 8, blur: 8, spread: 0, color: 'rgba(0, 0, 0, 0.25)', inset: false }],
+        },
+      },
+    ],
+    ['an image style', { image: { opacity: 50 } }],
+  ])('keeps the art for %s', (_name, value) => {
+    expect(opaqueTextGrounds(style(value), site.theme)).toBe(true);
+  });
+
+  it('turns the art off for the translucent theme card and button styles', () => {
+    expect(opaqueTextGrounds(benefits, { ...site.theme, card: 'vidro' })).toBe(false);
+    expect(opaqueTextGrounds(benefits, { ...site.theme, button: 'vidro' })).toBe(false);
+    expect(opaqueTextGrounds(benefits, { ...site.theme, card: 'borda', button: 'solido' })).toBe(
+      true,
+    );
+  });
+
+  it('turns the art off only for text elements with their own color', () => {
+    const place = { x: 0, y: 0, w: 200, rot: 0, z: 1, opacity: 100 };
+    const text = {
+      ...place,
+      id: 'freetext002',
+      kind: 'texto',
+      text: 'a',
+      size: 'm',
+      font: 'mao',
+      weight: 'forte',
+    };
+    const badge = { ...place, id: 'freebadge01', kind: 'selo', text: 'a', spin: false };
+    const shape = {
+      ...place,
+      id: 'freeshape01',
+      kind: 'forma',
+      shape: 'circulo',
+      glow: false,
+      color: '#112233',
+    };
+    const of = (free: unknown[]) => sectionSchema.parse({ ...benefits, free });
+    expect(opaqueTextGrounds(of([text, badge, shape]), site.theme)).toBe(true);
+    expect(opaqueTextGrounds(of([{ ...text, color: '#112233' }]), site.theme)).toBe(false);
+    expect(opaqueTextGrounds(of([{ ...badge, color: '#112233' }]), site.theme)).toBe(false);
   });
 });

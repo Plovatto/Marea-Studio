@@ -449,7 +449,7 @@ function checkArt(value: unknown, context: z.RefinementCtx) {
   const state = { broken: false };
   const report: Report = (path, message) => {
     state.broken = true;
-    context.addIssue({ code: 'custom', path, message });
+    context.addIssue({ code: 'custom', path, message, continue: false });
   };
   const nodes: Walked[] = [];
   collect(value, { path: [], depth: 0, parent: undefined, clipped: false }, nodes, report);
@@ -515,17 +515,31 @@ export const decorationIdsHold = (sections: readonly Decorated[]) =>
 
 const DATA_ATTRIBUTES = ['d', 'points'];
 
-const dataChars = (node: DecorationNode): number =>
-  DATA_ATTRIBUTES.reduce((sum, name) => {
-    const value = node.attrs[name];
-    return typeof value === 'string' ? sum + value.length : sum;
-  }, 0) + (node.children ?? []).reduce((sum, child) => sum + dataChars(child), 0);
+const childrenOf = (node: unknown): readonly unknown[] =>
+  isObject(node) && Array.isArray(node.children) ? (node.children as unknown[]) : [];
+
+function sumTree(
+  node: unknown,
+  depth: number,
+  count: (node: Record<string, unknown>) => number,
+): number {
+  if (!isObject(node) || depth >= LIMITS.decorationDepth) return 0;
+  return (
+    count(node) +
+    childrenOf(node).reduce<number>((sum, child) => sum + sumTree(child, depth + 1, count), 0)
+  );
+}
+
+const dataChars = (node: Record<string, unknown>) =>
+  isObject(node.attrs)
+    ? DATA_ATTRIBUTES.reduce((sum, name) => {
+        const value = (node.attrs as Record<string, unknown>)[name];
+        return typeof value === 'string' ? sum + value.length : sum;
+      }, 0)
+    : 0;
 
 export const decorationDataTotal = (sections: readonly Decorated[]) =>
-  decorationsOf(sections).reduce((total, entry) => total + dataChars(entry.art), 0);
-
-const nodeCount = (node: DecorationNode): number =>
-  1 + (node.children ?? []).reduce((sum, child) => sum + nodeCount(child), 0);
+  decorationsOf(sections).reduce((total, entry) => total + sumTree(entry.art, 0, dataChars), 0);
 
 export const decorationNodeTotal = (sections: readonly Decorated[]) =>
-  decorationsOf(sections).reduce((total, entry) => total + nodeCount(entry.art), 0);
+  decorationsOf(sections).reduce((total, entry) => total + sumTree(entry.art, 0, () => 1), 0);

@@ -1,7 +1,7 @@
 import type { Decoration } from '@marea/schema';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { decorationInks, drawDecoration, type DecorationInks } from './decoration-draw.ts';
-import { legibleOpacities, type Reading } from './decoration-legible.ts';
+import { legibleOpacities, opaqueTextGrounds, type Reading } from './decoration-legible.ts';
 import type { Variables } from './theme.ts';
 import type { BlockSite, Section } from './types.ts';
 
@@ -21,16 +21,17 @@ const whole = (entry: Decoration): Placed => ({
 
 const lower = (entry: Decoration): Placed => ({ entry, half: 'end' });
 
-const seamsOf = (section: Section | undefined) =>
-  section?.decorations?.filter((entry) => entry.anchor === SEAM) ?? [];
+type Entries = readonly Decoration[] | undefined;
 
-const placedIn = (section: Section, above: Section | undefined): Placed[] => [
-  ...(section.decorations ?? []).map(whole),
+const seamsOf = (entries: Entries) => entries?.filter((entry) => entry.anchor === SEAM) ?? [];
+
+const placedIn = (own: Entries, above: Entries): Placed[] => [
+  ...(own ?? []).map(whole),
   ...seamsOf(above).map(lower),
 ];
 
 export const hasPlaced = (section: Section, above: Section | undefined) =>
-  (section.decorations?.length ?? 0) > 0 || seamsOf(above).length > 0;
+  (section.decorations?.length ?? 0) > 0 || seamsOf(above?.decorations).length > 0;
 
 function DecorationView({
   placed: { entry, half },
@@ -76,11 +77,25 @@ export function SectionDecorations({
     () => decorationInks({ accent, accent2, pageBg }),
     [accent, accent2, pageBg],
   );
-  const list = placedIn(section, above);
-  const opacities = legibleOpacities(
-    list.map((placed) => placed.entry),
-    reading,
-    inks,
+  const { decorations } = section;
+  const aboveDecorations = above?.decorations;
+  const { fg, muted, accentText } = reading;
+  const grounds = reading.stops.join('|');
+  const allowed = opaqueTextGrounds(section, theme);
+  const list = useMemo(
+    () => placedIn(decorations, aboveDecorations),
+    [decorations, aboveDecorations],
+  );
+  const opacities = useMemo(
+    () =>
+      allowed
+        ? legibleOpacities(
+            list.map((placed) => placed.entry),
+            { fg, muted, accentText, stops: grounds.split('|') },
+            inks,
+          )
+        : list.map(() => 0),
+    [allowed, list, fg, muted, accentText, grounds, inks],
   );
   return list.map((placed, index) => (
     <DecorationView

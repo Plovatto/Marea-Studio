@@ -856,6 +856,36 @@ describe('decorations inside a site', () => {
     ).toBe(false);
   });
 
+  const nested = (levels: number): Json => ({
+    tag: 'g',
+    attrs: {},
+    children: levels > 0 ? [nested(levels - 1)] : 'x',
+  });
+
+  it.each([
+    ['null', null],
+    ['an empty object', {}],
+    ['a list', []],
+    ['a number', 5],
+    ['missing', undefined],
+    ['children that are not a list', { tag: 'svg', attrs: { viewBox: '0 0 1 1' }, children: 5 }],
+    [
+      'children that are not objects',
+      { tag: 'svg', attrs: { viewBox: '0 0 1 1' }, children: [1, null, 'x'] },
+    ],
+    ['attrs that are a list', { tag: 'svg', attrs: [], children: [] }],
+    [
+      'a tree deeper than any limit with a broken leaf',
+      { tag: 'svg', attrs: { viewBox: '0 0 1 1' }, children: [nested(8)] },
+    ],
+  ])('refuses art that is %s without throwing, even inside a whole site', (_name, bad) => {
+    const placed = entry({ art: bad });
+    expect(() => siteSchema.safeParse(siteWith([0, [placed]]))).not.toThrow();
+    expect(siteSchema.safeParse(siteWith([0, [placed]])).success).toBe(false);
+    expect(() => migrate(siteWith([0, [placed]]))).toThrow();
+    expect(() => decorationSchema.safeParse(placed)).not.toThrow();
+  });
+
   it('refuses a decoration with a forbidden element inside a site', () => {
     const hostile = entry({ art: art({ tag: 'script', attrs: {} }) });
     expect(siteSchema.safeParse(siteWith([0, [hostile]])).success).toBe(false);

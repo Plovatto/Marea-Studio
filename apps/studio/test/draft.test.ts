@@ -79,7 +79,29 @@ describe('draft saving', () => {
     expect(await errorOf(response)).toBe('draft.conflict');
   });
 
+  const withArt = (art: unknown) =>
+    payload({
+      ...changed,
+      sections: changed.sections.map((section, index) =>
+        index === 0
+          ? {
+              ...section,
+              decorations: [
+                { id: 'deco000001', anchor: 'corner-tl', size: 30, rotation: 0, opacity: 40, art },
+              ],
+            }
+          : section,
+      ),
+    });
+
   it.each([
+    ['art that is null', withArt(null)],
+    ['art that is an empty object', withArt({})],
+    ['art that is missing', withArt(undefined)],
+    [
+      'art with children that are not a list',
+      withArt({ tag: 'svg', attrs: { viewBox: '0 0 1 1' }, children: 5 }),
+    ],
     ['broken JSON', '{'],
     ['an unknown field', JSON.stringify({ rev: 1, site: changed, extra: true })],
     ['an invalid site', payload({ ...changed, sections: 'none' })],
