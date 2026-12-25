@@ -50,7 +50,7 @@ export function DesktopBar({
       data-editor-chrome
       className="flex min-h-[61px] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line bg-surface px-3.5 py-[9px]"
     >
-      <div className="flex min-w-[29rem] flex-[1_1_29rem] items-center gap-2.5">
+      <div className="flex min-w-[26rem] flex-[1_1_26rem] items-center gap-2.5">
         <span className="shrink-0 text-[0.8125rem] [&_svg]:size-[30px]">
           <MareaLogo />
         </span>
@@ -58,10 +58,10 @@ export function DesktopBar({
         <a href="/" className="shrink-0 text-[13.5px] whitespace-nowrap underline">
           {t(locale, 'backToSites')}
         </a>
-        <h1 title={name} className="min-w-12 flex-1 truncate text-[13.5px] font-medium">
+        <h1 title={name} className="min-w-8 flex-1 truncate text-[13.5px] font-medium">
           {name}
         </h1>
-        <p role="status" title={status ?? undefined} className="w-28 shrink-0 truncate text-sm">
+        <p role="status" title={status ?? undefined} className="w-20 shrink-0 truncate text-sm">
           {status}
         </p>
       </div>

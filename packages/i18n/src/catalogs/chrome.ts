@@ -4,6 +4,7 @@ export const chrome = defineCatalog({
   locales: ['pt-BR', 'en', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'ko', 'zh-Hans'],
   messages: {
     'pt-BR': {
+      moreMenu: 'Mais ações do site',
       searchLabel: 'Procurar uma opção',
       searchPlaceholder: 'Procurar opção…',
       searchResults: 'Resultados da busca',
@@ -27,6 +28,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Arrastar',
     },
     en: {
+      moreMenu: 'More site actions',
       searchLabel: 'Search an option',
       searchPlaceholder: 'Search option…',
       searchResults: 'Search results',
@@ -50,6 +52,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Drag',
     },
     es: {
+      moreMenu: 'Más acciones del sitio',
       searchLabel: 'Buscar una opción',
       searchPlaceholder: 'Buscar opción…',
       searchResults: 'Resultados de la búsqueda',
@@ -73,6 +76,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Arrastrar',
     },
     fr: {
+      moreMenu: 'Plus d’actions du site',
       searchLabel: 'Rechercher une option',
       searchPlaceholder: 'Rechercher une option…',
       searchResults: 'Résultats de la recherche',
@@ -96,6 +100,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Glisser',
     },
     de: {
+      moreMenu: 'Weitere Website-Aktionen',
       searchLabel: 'Option suchen',
       searchPlaceholder: 'Option suchen…',
       searchResults: 'Suchergebnisse',
@@ -119,6 +124,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Ziehen',
     },
     it: {
+      moreMenu: 'Altre azioni del sito',
       searchLabel: 'Cerca un’opzione',
       searchPlaceholder: 'Cerca opzione…',
       searchResults: 'Risultati della ricerca',
@@ -142,6 +148,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Trascina',
     },
     nl: {
+      moreMenu: 'Meer site-acties',
       searchLabel: 'Zoek een optie',
       searchPlaceholder: 'Zoek optie…',
       searchResults: 'Zoekresultaten',
@@ -165,6 +172,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Slepen',
     },
     pl: {
+      moreMenu: 'Więcej działań strony',
       searchLabel: 'Szukaj opcji',
       searchPlaceholder: 'Szukaj opcji…',
       searchResults: 'Wyniki wyszukiwania',
@@ -188,6 +196,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Przeciągnij',
     },
     tr: {
+      moreMenu: 'Diğer site işlemleri',
       searchLabel: 'Bir seçenek ara',
       searchPlaceholder: 'Seçenek ara…',
       searchResults: 'Arama sonuçları',
@@ -211,6 +220,7 @@ export const chrome = defineCatalog({
       dragHandle: 'Sürükle',
     },
     ja: {
+      moreMenu: 'サイトのその他の操作',
       searchLabel: 'オプションを検索',
       searchPlaceholder: 'オプションを検索…',
       searchResults: '検索結果',
@@ -234,6 +244,7 @@ export const chrome = defineCatalog({
       dragHandle: 'ドラッグ',
     },
     ko: {
+      moreMenu: '사이트 추가 작업',
       searchLabel: '옵션 검색',
       searchPlaceholder: '옵션 검색…',
       searchResults: '검색 결과',
@@ -257,6 +268,7 @@ export const chrome = defineCatalog({
       dragHandle: '끌기',
     },
     'zh-Hans': {
+      moreMenu: '更多站点操作',
       searchLabel: '搜索选项',
       searchPlaceholder: '搜索选项…',
       searchResults: '搜索结果',

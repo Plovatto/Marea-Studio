@@ -43,7 +43,7 @@ export function OptionSearch({ locale, options }: Readonly<OptionSearchProps>) {
   const showing = open && query.trim().length >= SEARCH_MIN;
 
   return (
-    <div ref={holder} className="relative w-[210px] max-w-full">
+    <div ref={holder} className="relative w-[140px] max-w-full">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute top-3 left-[11px] text-muted"

@@ -644,6 +644,18 @@ export function Editor(props: Readonly<EditorProps>) {
     />
   );
 
+  const publishBar = (
+    <PublishControls
+      locale={locale}
+      name={name}
+      site={site}
+      address={address}
+      controls={publishState}
+      compact
+      extra={<AiMeter locale={locale} usage={ai.usage} keyConnected={aiKeyConnected} />}
+    />
+  );
+
   const canvasNode = translating.previewing ? (
     <TranslationPreview
       locale={locale}
@@ -759,13 +771,8 @@ export function Editor(props: Readonly<EditorProps>) {
               }}
             />
           }
-          tools={
-            <>
-              <AiMeter locale={locale} usage={ai.usage} keyConnected={aiKeyConnected} />
-              <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
-            </>
-          }
-          publish={publishControls}
+          tools={<ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />}
+          publish={publishBar}
         />
         <StatusAlerts locale={locale} status={status} full={full} />
         <div className="flex min-h-0">

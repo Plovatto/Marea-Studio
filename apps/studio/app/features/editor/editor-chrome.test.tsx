@@ -40,6 +40,26 @@ describe('editor chrome keeps every control of the previous editor', () => {
     expect(bar.getByRole('button', { name: tPhone('en', 'preview') })).toBeTruthy();
   });
 
+  it('keeps the secondary controls reachable in the More menu', async () => {
+    const user = open({ locale: 'en' });
+    const more = named('button', tChrome('en', 'moreMenu'));
+    const panel = found(document.getElementById(more.getAttribute('aria-controls') ?? ''));
+
+    expect(panel.hasAttribute('data-open')).toBe(false);
+    await user.click(more);
+    expect(panel.hasAttribute('data-open')).toBe(true);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+
+    const menu = within(panel);
+    expect(menu.getByRole('button', { name: t('en', 'deleteSite') })).toBeTruthy();
+    expect(within(header()).getByText(t('en', 'neverPublished'))).toBeTruthy();
+    expect(menu.getByText(t('en', 'aiMeter', { used: 18, quota: 30 }))).toBeTruthy();
+    expect(within(header()).getByRole('button', { name: t('en', 'publish') })).toBeTruthy();
+
+    await user.keyboard('{Escape}');
+    expect(panel.hasAttribute('data-open')).toBe(false);
+  });
+
   it('draws undo and redo as 39 px icon buttons', () => {
     open({ locale: 'en' });
 
