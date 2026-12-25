@@ -36,7 +36,13 @@ export function applyToolCall(state: ToolState, call: ToolCall, ctx: ToolContext
   if (!ownsImageKeys(checked.data, ctx.siteId)) {
     return refuse('ai.tool_target_missing', { tool: tool.name });
   }
-  const patch = { baseRev: state.rev, tool: tool.name, args: attempt.args, site: checked.data };
+  const patch = {
+    baseRev: state.rev,
+    tool: tool.name,
+    args: attempt.args,
+    site: checked.data,
+    ...(attempt.replaced && { replaced: attempt.replaced }),
+  };
   return { ok: true, patch };
 }
 

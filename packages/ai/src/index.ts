@@ -9,6 +9,8 @@ export {
 } from './assist.ts';
 export { runChain, type ChainOptions, type ChainResult } from './chain.ts';
 export {
+  assistCredits,
+  assistDepthSchema,
   CREDIT_WEIGHTS,
   creditActionSchema,
   creditsFor,
@@ -19,6 +21,7 @@ export {
   REFUNDS_PER_DAY,
   TRANSLATION_CREDITS,
   translationCredits,
+  type AssistDepth,
   type CreditAction,
   type LedgerAction,
 } from './credits.ts';
@@ -68,7 +71,7 @@ export { clarifiedSchema, type Clarified, type PageBrief, type Talk } from './ta
 export { howToLines, PLACES, type PlaceKey } from './knowledge/index.ts';
 export { kvExhaustionStore, ownKeyStore, type ExhaustionStore, type MarkerKv } from './store.ts';
 export { applyToolCall, commitPatch, type ApplyResult, type CommitResult } from './tools/apply.ts';
-export { toolDeclarations, TOOLS } from './tools/registry.ts';
+export { pageToolDeclarations, toolDeclarations, TOOLS } from './tools/registry.ts';
 export {
   MAX_TOOL_CALLS,
   PAGE_TOOL_CALLS,

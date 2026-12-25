@@ -1,5 +1,6 @@
 import {
   applyToolCall,
+  type AssistDepth,
   type Clarified,
   type Talk,
   type ToolCall,
@@ -9,10 +10,17 @@ import {
   createTranslator,
   translateError,
   assistant,
+  elementStyle,
   type ErrorCode,
   type Locale,
 } from '@marea/i18n';
-import { LIMITS, roomForMare, type CustomStyleKind, type Site } from '@marea/schema';
+import {
+  LIMITS,
+  roomForMare,
+  type CustomStyleKind,
+  type Site,
+  type StyleTarget,
+} from '@marea/schema';
 import { useEffect, useRef, useState } from 'react';
 import type { PostFailure } from '../../lib/post-json.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
@@ -22,6 +30,16 @@ import type { EditorStore } from './store.ts';
 import { talkText } from './talk-text.ts';
 
 const t = createTranslator(assistant);
+const part = createTranslator(elementStyle);
+
+const PART_KEYS = {
+  section: 'partSection',
+  background: 'partBackground',
+  card: 'partCard',
+  button: 'partButton',
+  title: 'partTitle',
+  image: 'partImage',
+} as const satisfies Record<StyleTarget, string>;
 
 const STEP_MS = 700;
 const NBSP = String.fromCharCode(160);
@@ -40,6 +58,10 @@ const ACTION_KEYS = {
   set_background: 'actionBackground',
   set_animation: 'actionAnimation',
   create_custom_style: 'actionCustomStyle',
+  apply_effect: 'actionApplyEffect',
+  set_style: 'actionSetStyle',
+  add_decoration: 'actionAddDecoration',
+  remove_decoration: 'actionRemoveDecoration',
 } as const;
 
 const TALK_STATUS = {
@@ -80,6 +102,8 @@ const IDLE: AssistantView = {
 interface Run {
   cancelled: boolean;
   applied: number;
+  before: Site | null;
+  replaced: Set<StyleTarget>;
   question: Talk | null;
 }
 
@@ -105,6 +129,31 @@ interface DirectRequest {
   message: string;
   sectionId?: string | undefined;
 }
+
+const replacedNotes = (locale: Locale, replaced: ReadonlySet<StyleTarget>) =>
+  replaced.size === 0
+    ? []
+    : [
+        t(locale, 'effectReplaced', {
+          parts: [...replaced].map((target) => part(locale, PART_KEYS[target])).join(', '),
+        }),
+      ];
+
+interface Asked {
+  rev: number;
+  message: string;
+  style?: CustomStyleKind | undefined;
+  clarified?: Clarified | undefined;
+  depth: AssistDepth;
+}
+
+const requestOf = ({ rev, message, style, clarified, depth }: Asked) => ({
+  rev,
+  message,
+  ...(style && { style }),
+  ...(clarified && { clarified }),
+  ...(!style && depth === 'redesign' && { depth }),
+});
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, STEP_MS));
 
@@ -169,6 +218,7 @@ export function useAssistant(options: AssistantOptions) {
   }>(null);
   const chosen = useRef<Choice>(null);
   const repeated = useRef(false);
+  const [depth, setDepth] = useState<AssistDepth>('tweak');
 
   useEffect(
     () => () => {
@@ -211,17 +261,21 @@ export function useAssistant(options: AssistantOptions) {
     }
   };
 
-  const applyCall = (call: ToolCall, expected: Site, rev: number, joined: boolean) => {
+  const applyCall = (call: ToolCall, expected: Site, rev: number, active: Run) => {
     const result = tryCall(call, expected, rev);
     if (!result.ok) return { error: result.code };
-    const { site, args } = result.patch;
-    if (!store.getState().change(() => site, undefined, joined)) {
+    const { site, args, replaced } = result.patch;
+    if (!store.getState().change(() => site, undefined, active.applied > 0)) {
       return { error: 'ai.tool_rejected' as const };
     }
     const sectionId = touchedSection(expected, site, args);
     if (sectionId) {
       store.getState().select(sectionId);
       document.querySelector(`[id="${sectionId}"]`)?.scrollIntoView({ block: 'nearest' });
+    }
+    const original = active.before?.sections.find((section) => section.id === sectionId)?.style;
+    for (const target of replaced ?? []) {
+      if (original?.[target] !== undefined) active.replaced.add(target);
     }
     return { site };
   };
@@ -236,14 +290,11 @@ export function useAssistant(options: AssistantOptions) {
     for (const [index, call] of calls.entries()) {
       await pause();
       if (isCancelled(active)) return undefined;
-      if (active.applied === 0) expected = store.getState().site;
-      else if (store.getState().site !== expected) return 'stopped';
-      const outcome = applyCall(
-        aimedAt(call, expected, sectionId),
-        expected,
-        rev,
-        active.applied > 0,
-      );
+      if (active.applied === 0) {
+        expected = store.getState().site;
+        active.before = expected;
+      } else if (store.getState().site !== expected) return 'stopped';
+      const outcome = applyCall(aimedAt(call, expected, sectionId), expected, rev, active);
       const action = t(locale, isKnown(call.name) ? ACTION_KEYS[call.name] : 'actionOther');
       const values = { step: index + 1, total: calls.length, action };
       let line: string;
@@ -280,6 +331,7 @@ export function useAssistant(options: AssistantOptions) {
 
   const forget = (text: string) => {
     chosen.current = null;
+    setDepth('tweak');
     setMessage((typed) => (typed.trim() === text ? '' : typed));
   };
 
@@ -293,7 +345,13 @@ export function useAssistant(options: AssistantOptions) {
     if (!text) return false;
     const choice = own ? own.choice : choiceFor(chosen.current, text);
     if (!style) chosen.current = choice ?? null;
-    const active: Run = { cancelled: false, applied: 0, question: choice?.question ?? null };
+    const active: Run = {
+      cancelled: false,
+      applied: 0,
+      before: null,
+      replaced: new Set(),
+      question: choice?.question ?? null,
+    };
     run.current = active;
     const waiting = t(locale, 'waiting');
     setView({ ...IDLE, style: style ?? null, request: text, busy: true, status: waiting });
@@ -305,7 +363,7 @@ export function useAssistant(options: AssistantOptions) {
       return false;
     }
     const clarified = choice?.clarified;
-    const asked = { rev, message: text, ...(style && { style }), ...(clarified && { clarified }) };
+    const asked = requestOf({ rev, message: text, style, clarified, depth });
     const result = await send({ requestId: requestIdFor(asked), ...asked });
     if (isCancelled(active)) return false;
     if (result.type !== 'ok') {
@@ -324,7 +382,10 @@ export function useAssistant(options: AssistantOptions) {
     end(t(locale, statusKey, { count: active.applied, max: LIMITS.mareSections }), {
       reply,
       talk,
-      notes: limited ? [translateError(locale, 'ai.tool_limit')] : [],
+      notes: [
+        ...(limited ? [translateError(locale, 'ai.tool_limit')] : []),
+        ...replacedNotes(locale, active.replaced),
+      ],
     });
     return saved;
   }
@@ -351,7 +412,7 @@ export function useAssistant(options: AssistantOptions) {
     announce(status);
   };
 
-  return { ...view, message, setMessage, usage, start, pick, cancel, undoAll };
+  return { ...view, message, setMessage, depth, setDepth, usage, start, pick, cancel, undoAll };
 }
 
 export type Assistant = ReturnType<typeof useAssistant>;

@@ -28,6 +28,12 @@ export const FAQ = 'faq0000001';
 export const CTA = 'cta0000001';
 export const MISSING_ID = 'missing0001';
 
+export const FLOWER = {
+  tag: 'svg',
+  attrs: { viewBox: '0 0 100 100' },
+  children: [{ tag: 'circle', attrs: { cx: 50, cy: 50, r: 30, fill: 'accent' } }],
+};
+
 export const SECTION_TYPES = Object.keys(ANIMATION_PARTS) as SectionType[];
 
 const titled = (index: number) => ({

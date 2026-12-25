@@ -1,9 +1,9 @@
-import type { Site } from '@marea/schema';
+import type { Site, StyleTarget } from '@marea/schema';
 import type { z } from 'zod';
 import type { Section, ToolContext, ToolErrorCode } from './types.ts';
 
 type Attempt =
-  | { candidate: unknown }
+  | { candidate: unknown; replaced?: readonly StyleTarget[] }
   | {
       code: Extract<
         ToolErrorCode,
@@ -19,7 +19,9 @@ interface ToolSpec<Schema extends z.ZodObject> {
   apply(site: Site, args: z.output<Schema>, ctx: ToolContext): Attempt;
 }
 
-type Outcome = Exclude<Attempt, { candidate: unknown }> | { candidate: unknown; args: unknown };
+type Outcome =
+  | Exclude<Attempt, { candidate: unknown }>
+  | { candidate: unknown; args: unknown; replaced?: readonly StyleTarget[] };
 
 export interface Tool {
   name: string;

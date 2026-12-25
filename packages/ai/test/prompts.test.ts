@@ -32,7 +32,7 @@ const PAGE_PROMPTS = [
   ['the assistant', assistSystem('pt-BR', 'pt-BR')],
 ] as const;
 
-const BUDGETS: Partial<Record<string, number>> = { 'the page': 14_200, 'the assistant': 20_900 };
+const BUDGETS: Partial<Record<string, number>> = { 'the page': 14_200, 'the assistant': 37_000 };
 
 const EVERY_PROMPT = [
   ...PAGE_PROMPTS,

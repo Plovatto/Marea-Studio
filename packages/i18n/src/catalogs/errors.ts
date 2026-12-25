@@ -114,6 +114,8 @@ export const errors = defineCatalog({
         'Este site usa um formato mais novo do que esta versão do editor consegue abrir. Recarregue a página em alguns minutos.',
       'draft.conflict': 'Este site foi salvo em outra aba. Recarregue para continuar.',
       'draft.too_large': 'O site ficou grande demais para salvar.',
+      'draft.style_too_large':
+        'O estilo dos elementos passou do limite do site. Tire algum efeito e tente de novo.',
       'publish.no_visible_section': 'Deixe pelo menos uma seção visível para publicar.',
       'publish.font_missing_glyphs': 'Troque a fonte: ela não tem letras que o idioma do site usa.',
       'publish.too_soon': 'Aguarde alguns segundos antes de publicar de novo.',
@@ -242,6 +244,8 @@ export const errors = defineCatalog({
         'This site uses a newer format than this version of the editor can open. Reload the page in a few minutes.',
       'draft.conflict': 'This site was saved in another tab. Reload to continue.',
       'draft.too_large': 'The site is too large to save.',
+      'draft.style_too_large':
+        'The element styles are over the limit for one site. Remove an effect and try again.',
       'publish.no_visible_section': 'Keep at least one section visible to publish.',
       'publish.font_missing_glyphs': 'Change the font: it lacks letters the site language uses.',
       'publish.too_soon': 'Wait a few seconds before publishing again.',
@@ -370,6 +374,8 @@ export const errors = defineCatalog({
         'Este sitio usa un formato más nuevo del que esta versión del editor puede abrir. Recarga la página en unos minutos.',
       'draft.conflict': 'Este sitio se guardó en otra pestaña. Recarga para continuar.',
       'draft.too_large': 'El sitio es demasiado grande para guardarlo.',
+      'draft.style_too_large':
+        'Los estilos de los elementos superan el límite del sitio. Quita un efecto e inténtalo de nuevo.',
       'publish.no_visible_section': 'Deja al menos una sección visible para publicar.',
       'publish.font_missing_glyphs':
         'Cambia la fuente: le faltan letras que usa el idioma del sitio.',
@@ -508,6 +514,8 @@ export const errors = defineCatalog({
         'Ce site utilise un format plus récent que cette version de l’éditeur ne peut ouvrir. Rechargez la page dans quelques minutes.',
       'draft.conflict': 'Ce site a été enregistré dans un autre onglet. Rechargez pour continuer.',
       'draft.too_large': 'Le site est trop volumineux pour être enregistré.',
+      'draft.style_too_large':
+        'Les styles des éléments dépassent la limite du site. Retirez un effet et réessayez.',
       'publish.no_visible_section': 'Gardez au moins une section visible pour publier.',
       'publish.font_missing_glyphs':
         'Changez de police : il lui manque des lettres de la langue du site.',
@@ -661,6 +669,8 @@ export const errors = defineCatalog({
       'draft.conflict':
         'Diese Website wurde in einem anderen Tab gespeichert. Lade neu, um fortzufahren.',
       'draft.too_large': 'Die Website ist zu groß zum Speichern.',
+      'draft.style_too_large':
+        'Die Elementstile überschreiten das Limit der Website. Entfernen Sie einen Effekt und versuchen Sie es erneut.',
       'publish.no_visible_section':
         'Lass mindestens einen Abschnitt sichtbar, um zu veröffentlichen.',
       'publish.font_missing_glyphs':
@@ -802,6 +812,8 @@ export const errors = defineCatalog({
         'Questo sito usa un formato più recente di quello che questa versione dell’editor può aprire. Ricarica la pagina tra qualche minuto.',
       'draft.conflict': "Questo sito è stato salvato in un'altra scheda. Ricarica per continuare.",
       'draft.too_large': 'Il sito è troppo grande per essere salvato.',
+      'draft.style_too_large':
+        'Gli stili degli elementi superano il limite del sito. Rimuovi un effetto e riprova.',
       'publish.no_visible_section': 'Lascia almeno una sezione visibile per pubblicare.',
       'publish.font_missing_glyphs': 'Cambia font: mancano lettere usate dalla lingua del sito.',
       'publish.too_soon': 'Attendi qualche secondo prima di pubblicare di nuovo.',
@@ -950,6 +962,8 @@ export const errors = defineCatalog({
       'draft.conflict':
         'Deze site is in een ander tabblad opgeslagen. Laad opnieuw om door te gaan.',
       'draft.too_large': 'De site is te groot om op te slaan.',
+      'draft.style_too_large':
+        'De elementstijlen gaan over de limiet van de site heen. Verwijder een effect en probeer het opnieuw.',
       'publish.no_visible_section': 'Houd minstens één sectie zichtbaar om te publiceren.',
       'publish.font_missing_glyphs':
         'Kies een ander lettertype: het mist letters die de taal van de site gebruikt.',
@@ -1082,6 +1096,8 @@ export const errors = defineCatalog({
         'Ta strona używa nowszego formatu, niż ta wersja edytora potrafi otworzyć. Odśwież stronę za kilka minut.',
       'draft.conflict': 'Ta strona została zapisana w innej karcie. Odśwież, aby kontynuować.',
       'draft.too_large': 'Strona jest zbyt duża, aby ją zapisać.',
+      'draft.style_too_large':
+        'Style elementów przekraczają limit strony. Usuń efekt i spróbuj ponownie.',
       'publish.no_visible_section': 'Aby opublikować, pozostaw widoczną co najmniej jedną sekcję.',
       'publish.font_missing_glyphs': 'Zmień czcionkę: brakuje jej liter z języka strony.',
       'publish.too_soon': 'Odczekaj kilka sekund przed kolejną publikacją.',
@@ -1213,6 +1229,8 @@ export const errors = defineCatalog({
         'Bu site, editörün bu sürümünün açabileceğinden daha yeni bir biçim kullanıyor. Sayfayı birkaç dakika sonra yeniden yükleyin.',
       'draft.conflict': 'Bu site başka bir sekmede kaydedildi. Devam etmek için yeniden yükleyin.',
       'draft.too_large': 'Site kaydedilemeyecek kadar büyük.',
+      'draft.style_too_large':
+        'Öğe stilleri site sınırını aştı. Bir efekti kaldırıp yeniden deneyin.',
       'publish.no_visible_section': 'Yayınlamak için en az bir bölümü görünür bırakın.',
       'publish.font_missing_glyphs': 'Yazı tipini değiştirin: site dilindeki bazı harfler eksik.',
       'publish.too_soon': 'Yeniden yayınlamadan önce birkaç saniye bekleyin.',
@@ -1349,6 +1367,8 @@ export const errors = defineCatalog({
         'このサイトは、このバージョンのエディターで開ける形式より新しい形式です。数分後にページを再読み込みしてください。',
       'draft.conflict': 'このサイトは別のタブで保存されました。再読み込みして続けてください。',
       'draft.too_large': 'サイトが大きすぎて保存できません。',
+      'draft.style_too_large':
+        '要素のスタイルがサイトの上限を超えています。効果を1つ外して、もう一度お試しください。',
       'publish.no_visible_section': '公開するには、少なくとも1つのセクションを表示してください。',
       'publish.font_missing_glyphs':
         'フォントを変更してください。サイトの言語の文字が不足しています。',
@@ -1475,6 +1495,8 @@ export const errors = defineCatalog({
         '이 사이트는 이 버전의 편집기가 열 수 있는 형식보다 새로운 형식입니다. 몇 분 후에 페이지를 새로고침해 주세요.',
       'draft.conflict': '이 사이트는 다른 탭에서 저장되었습니다. 새로고침 후 계속하세요.',
       'draft.too_large': '사이트가 너무 커서 저장할 수 없습니다.',
+      'draft.style_too_large':
+        '요소 스타일이 사이트 한도를 넘었습니다. 효과를 하나 제거하고 다시 시도하세요.',
       'publish.no_visible_section': '게시하려면 섹션을 하나 이상 표시해 두세요.',
       'publish.font_missing_glyphs': '글꼴을 바꾸세요. 사이트 언어의 글자가 없습니다.',
       'publish.too_soon': '몇 초 후에 다시 게시하세요.',
@@ -1583,6 +1605,7 @@ export const errors = defineCatalog({
         '该网站使用的格式比此版本编辑器能打开的更新。请几分钟后重新加载页面。',
       'draft.conflict': '该网站已在另一个标签页中保存。请重新加载后继续。',
       'draft.too_large': '网站过大，无法保存。',
+      'draft.style_too_large': '元素样式超出了网站上限。请移除一个效果后重试。',
       'publish.no_visible_section': '至少保留一个可见版块才能发布。',
       'publish.font_missing_glyphs': '请更换字体：它缺少网站语言使用的字母。',
       'publish.too_soon': '请稍等几秒后再发布。',

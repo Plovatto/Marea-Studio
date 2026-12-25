@@ -418,3 +418,88 @@ describe('editor assistant', () => {
     expect(screen.queryByRole('button', { name: 'Desfazer tudo' })).toBeNull();
   });
 });
+
+describe('editor assistant with styles', () => {
+  const effect = (id: string) => ({
+    name: 'apply_effect',
+    args: { sectionId: HERO, effect: id, intensity: 'medium' },
+  });
+
+  const effects = (...ids: string[]) => ({
+    type: 'ok' as const,
+    status: 200,
+    body: {
+      calls: ids.map(effect),
+      reply: null,
+      limited: false,
+      talk: null,
+      usage: { used: 19, quota: 30 },
+    },
+  });
+
+  async function askRedesign(assist: Assist) {
+    const user = open({ assist });
+    await user.click(screen.getByRole('tab', { name: 'Assistente' }));
+    await user.click(screen.getByRole('checkbox', { name: /Refazer o visual inteiro/ }));
+    expect(screen.getByText('Créditos por pedido: 3')).toBeTruthy();
+    await user.type(screen.getByLabelText('O que você quer mudar?'), 'Deixe tudo mais elegante');
+    await user.click(button('Enviar'));
+  }
+
+  it('weighs a redesign higher and sends it with the request', async () => {
+    const assist = vi.fn<Assist>(() => Promise.resolve(answer(['Novo'])));
+
+    await askRedesign(assist);
+
+    await called(assist, 1);
+    expect(assist.mock.calls[0]?.[0]).toMatchObject({ depth: 'redesign' });
+  });
+
+  it('sends no depth for a small change', async () => {
+    const assist = vi.fn<Assist>(() => Promise.resolve(answer(['Novo'])));
+
+    await ask(assist);
+
+    await called(assist, 1);
+    expect(assist.mock.calls[0]?.[0]).not.toHaveProperty('depth');
+  });
+
+  it('tells which parts an effect replaced from an earlier answer, and undoes it at once', async () => {
+    const assist = vi
+      .fn<Assist>()
+      .mockResolvedValueOnce(effects('btn-neon'))
+      .mockResolvedValueOnce(effects('btn-sheen'));
+    const user = await ask(assist);
+    await screen.findByRole('button', { name: 'Desfazer tudo' }, WAIT);
+    await vi.waitFor(() => {
+      expect(button('Enviar').getAttribute('aria-disabled')).not.toBe('true');
+    }, WAIT);
+
+    await user.type(screen.getByLabelText('O que você quer mudar?'), 'Outro botão');
+    await user.click(button('Enviar'));
+
+    const notes = await screen.findAllByText(/trocou o estilo que já existia em: Botões/, {}, WAIT);
+    expect(notes.length).toBeGreaterThan(0);
+    await user.click(await screen.findByRole('button', { name: 'Desfazer tudo' }, WAIT));
+    expect(screen.queryAllByText(/trocou o estilo que já existia/)).toEqual([]);
+  }, 30_000);
+
+  it('says nothing about parts that the same answer made', async () => {
+    await ask(() => Promise.resolve(effects('btn-neon', 'btn-sheen')));
+
+    await listed(2, 2);
+    await screen.findByRole('button', { name: 'Desfazer tudo' }, WAIT);
+    expect(screen.queryAllByText(/trocou o estilo que já existia/)).toEqual([]);
+  }, 20_000);
+
+  it('goes back to a small change after an answer', async () => {
+    await askRedesign(() => Promise.resolve(answer(['Novo'])));
+
+    await screen.findByRole('button', { name: 'Desfazer tudo' }, WAIT);
+
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: /Refazer o visual/ }).checked,
+    ).toBe(false);
+    expect(screen.getByText('Créditos por pedido: 1')).toBeTruthy();
+  });
+});

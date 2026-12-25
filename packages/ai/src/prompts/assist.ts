@@ -9,6 +9,7 @@ import {
 } from '../knowledge/index.ts';
 import { MAX_TOOL_CALLS } from '../tools/run.ts';
 import { block, cachedBy, prompt } from './build.ts';
+import { effectsExamples, effectsPart } from './effects.ts';
 import { languageName } from './languages.ts';
 import { PURPOSE_RULE } from './purpose.ts';
 import { copyRules, REQUEST_RULE } from './rules.ts';
@@ -34,6 +35,7 @@ const pagePart = cachedBy((language: Language) =>
       NOT_IN_A_STYLE,
     ]),
     block('backgrounds', BACKGROUND_LINES),
+    effectsPart,
   ),
 );
 
@@ -73,6 +75,7 @@ const RULES = prompt(
 );
 
 const CLOSING = prompt(
+  effectsExamples,
   block('examples', [
     'Request "make the title shorter": one update_text on the title of the hero, nothing else.',
     'Request "how do I put my logo?": answer_help with the clicks, no other tool.',

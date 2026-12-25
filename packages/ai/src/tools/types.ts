@@ -1,5 +1,5 @@
 import type { ErrorCode } from '@marea/i18n';
-import type { Site } from '@marea/schema';
+import type { Site, StyleTarget } from '@marea/schema';
 
 export type Section = Site['sections'][number];
 
@@ -38,6 +38,7 @@ export interface Patch {
   tool: string;
   args: unknown;
   site: Site;
+  replaced?: readonly StyleTarget[];
 }
 
 export interface Refusal {
