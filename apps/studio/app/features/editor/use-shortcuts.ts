@@ -35,7 +35,7 @@ function actionFor(event: KeyboardEvent, shortcuts: Shortcuts) {
 export function useShortcuts(shortcuts: Shortcuts) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTyping(event)) return;
+      if (event.defaultPrevented || isTyping(event)) return;
       const action = actionFor(event, shortcuts);
       if (!action) return;
       event.preventDefault();

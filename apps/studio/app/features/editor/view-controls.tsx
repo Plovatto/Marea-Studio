@@ -12,6 +12,9 @@ const DEVICE_KEYS = {
   phone: 'devicePhone',
 } as const;
 
+export const BAR_BUTTON =
+  'grid size-[39px] flex-none place-items-center rounded-[11px] border border-line bg-surface text-ink hover:bg-s3 disabled:opacity-40 aria-pressed:bg-acbg aria-pressed:text-actx focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-solid';
+
 export function Icon({ children, size = 16 }: Readonly<{ children: ReactNode; size?: number }>) {
   return (
     <svg
@@ -86,7 +89,7 @@ export function ThemeToggle({ locale, theme, onToggle }: Readonly<ThemeTogglePro
       aria-label={label}
       title={label}
       onClick={onToggle}
-      className="grid size-[39px] place-items-center rounded-[11px] border border-line bg-surface hover:bg-s3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-solid"
+      className={BAR_BUTTON}
     >
       {theme === 'dark' ? (
         <Icon size={17}>
@@ -138,5 +141,12 @@ export const APPEARANCE_ICON = (
     <circle cx="7.5" cy="11" r="1.2" />
     <circle cx="11" cy="7.2" r="1.2" />
     <circle cx="15.5" cy="8.2" r="1.2" />
+  </Icon>
+);
+
+export const SITE_ICON = (
+  <Icon>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
   </Icon>
 );

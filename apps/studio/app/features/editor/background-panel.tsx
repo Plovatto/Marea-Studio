@@ -33,7 +33,7 @@ import { StyleCatalog, type OwnCatalog } from './style-catalog.tsx';
 const t = createTranslator(studio);
 const tAssistant = createTranslator(assistant);
 
-const TYPE_KEYS = {
+export const TYPE_KEYS = {
   tema: 'bgTheme',
   cor: 'bgColor',
   degrade: 'bgGradient',

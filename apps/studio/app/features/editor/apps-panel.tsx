@@ -31,6 +31,7 @@ import {
   type SiteWideAppId,
 } from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
+import { AppCards } from './app-cards.tsx';
 import { BookingPanel } from './booking-panel.tsx';
 import { ContactFormPanel } from './contact-form-panel.tsx';
 import { CookieNoticePanel } from './cookie-notice-panel.tsx';
@@ -168,7 +169,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   statistics: tStatistics,
 };
 
-function cardOf(locale: Locale, app: AppId) {
+export function cardOf(locale: Locale, app: AppId) {
   if (app === 'plans') return { name: t(locale, 'plansName'), summary: t(locale, 'plansSummary') };
   const texts = CARD_TEXTS[app];
   return { name: texts(locale, 'name'), summary: texts(locale, 'summary') };
@@ -402,24 +403,19 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
     );
   }
   return (
-    <ul className="grid gap-2 text-sm">
-      {APP_IDS.map((app) => (
-        <li key={app} className="grid gap-2 rounded-lg border-2 border-ink p-3">
-          <span className="font-semibold">{cardOf(locale, app).name}</span>
-          <span className="text-muted">{cardOf(locale, app).summary}</span>
-          <span className="flex items-center justify-between gap-2">
-            <span>{t(locale, site.apps[app]?.enabled ? 'on' : 'off')}</span>
-            <Button
-              aria-label={`${t(locale, 'open')}: ${cardOf(locale, app).name}`}
-              onClick={() => {
-                setOpen(app);
-              }}
-            >
-              {t(locale, 'open')}
-            </Button>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <AppCards
+      cards={APP_IDS.map((app) => {
+        const card = cardOf(locale, app);
+        const enabled = Boolean(site.apps[app]?.enabled);
+        return {
+          app,
+          ...card,
+          enabled,
+          state: t(locale, enabled ? 'on' : 'off'),
+          openLabel: `${t(locale, 'open')}: ${card.name}`,
+        };
+      })}
+      onOpen={setOpen}
+    />
   );
 }
