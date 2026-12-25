@@ -5,7 +5,11 @@ const variants = {
   secondary: 'bg-surface text-ink border-line',
 } as const;
 
-const sizes = { md: 'px-4 py-2', sm: 'px-2 py-1 text-sm' } as const;
+const sizes = {
+  md: 'rounded-lg px-4 py-2',
+  sm: 'rounded-lg px-2 py-1 text-sm',
+  bar: 'h-[39px] rounded-[11px] px-4 text-[13.5px]',
+} as const;
 
 type ButtonProps = Omit<ComponentProps<'button'>, 'className'> & {
   variant?: keyof typeof variants;
@@ -22,7 +26,7 @@ export function Button({
     <button
       {...button}
       type={type}
-      className={`rounded-lg border font-semibold disabled:opacity-50 ${sizes[size]} ${variants[variant]}`}
+      className={`border font-semibold disabled:opacity-50 ${sizes[size]} ${variants[variant]} ${size === 'bar' && variant === 'primary' ? 'shadow-[0_6px_16px_rgba(14,110,120,0.35)]' : ''}`}
     />
   );
 }

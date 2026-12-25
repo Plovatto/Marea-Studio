@@ -87,7 +87,7 @@ describe('whatsapp button styles', () => {
   });
 
   it('reserves its own room at the end of the page, so it never hides the last line', () => {
-    expect(rule('.mb-whatsapp')).toMatch(/height: calc\(4\.5rem/u);
+    expect(rule('.mb-whatsapp')).toMatch(/height: calc\(5rem/u);
     expect(rule('.mb-whatsapp a')).toContain('bottom: calc(1rem');
   });
 
@@ -100,8 +100,11 @@ describe('whatsapp button styles', () => {
 
   it('keeps a visible focus ring and enough contrast', () => {
     expect(rule('.mb-whatsapp a:focus-visible')).toContain('outline: 3px solid');
-    expect(rule('.mb-whatsapp a')).toContain('background: #075e54');
-    expect(rule('.mb-whatsapp a')).toContain('color: #fff');
+    expect(rule('.mb-whatsapp a:focus-visible')).toContain('background: #075e54');
+    expect(rule('.mb-whatsapp a:focus-visible')).toContain('color: #fff');
+    expect(rule('.mb-whatsapp a')).toContain('background: #25d366');
+    expect(rule('.mb-whatsapp a')).toContain('color: #06301f');
+    expect(rule('.mb-whatsapp a')).toContain('height: 58px');
   });
 
   it('has no animation or transition, so reduced motion has nothing to turn off', () => {

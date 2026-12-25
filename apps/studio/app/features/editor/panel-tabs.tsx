@@ -1,4 +1,11 @@
-import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Fragment,
+  useId,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { TOOL_RAIL } from './layout-prefs.ts';
 import { tabAttributes, TabPanels } from './tab-parts.tsx';
 
@@ -11,6 +18,7 @@ interface PanelTabsProps {
     hint: string;
     icon: ReactNode;
     content: ReactNode;
+    end?: boolean;
   }[];
   selected: string;
   onSelect: (id: string) => void;
@@ -70,25 +78,30 @@ export function PanelTabs({
         className="flex flex-none flex-col items-center gap-1 border-r border-line bg-surface px-[7px] py-3"
       >
         {tabs.map((tab, index) => (
-          <button
-            key={tab.id}
-            type="button"
-            {...tabAttributes(prefix, tab.id, tab.id === selected && open, tab.id === selected)}
-            onClick={() => {
-              choose(tab.id);
-            }}
-            onKeyDown={(event) => {
-              move(event, index);
-            }}
-            className="flex w-16 flex-col items-center gap-[5px] rounded-xl px-0.5 pt-[9px] pb-2 text-[11px] font-medium text-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-solid aria-selected:bg-acbg aria-selected:font-semibold aria-selected:text-actx"
-          >
-            <span aria-hidden="true">{tab.icon}</span>
-            {tab.label}
-          </button>
+          <Fragment key={tab.id}>
+            {tab.end ? (
+              <span aria-hidden="true" className="mt-auto mb-1 h-px w-9 flex-none bg-line" />
+            ) : null}
+            <button
+              type="button"
+              {...tabAttributes(prefix, tab.id, tab.id === selected && open, tab.id === selected)}
+              onClick={() => {
+                choose(tab.id);
+              }}
+              onKeyDown={(event) => {
+                move(event, index);
+              }}
+              className="flex w-16 flex-col items-center gap-[5px] rounded-xl px-0.5 pt-[9px] pb-2 text-[11px] font-medium text-muted hover:bg-acbg hover:text-actx focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-solid aria-selected:bg-acbg aria-selected:font-semibold aria-selected:text-actx"
+            >
+              <span aria-hidden="true">{tab.icon}</span>
+              {tab.label}
+            </button>
+          </Fragment>
         ))}
       </div>
       <aside
         id="left-panel"
+        data-editor-chrome
         hidden={!open}
         style={style}
         className="relative min-h-0 overflow-x-hidden overflow-y-auto border-r border-line bg-panel"
