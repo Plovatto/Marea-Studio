@@ -31,6 +31,8 @@ export type MailingListConfig = z.infer<typeof mailingListConfig>;
 
 const VERSION_PATTERN = /^[0-9a-f]{16}$/u;
 
+export const formVersion = z.string().regex(VERSION_PATTERN);
+
 const FNV_OFFSET = 0xcbf29ce484222325n;
 
 const FNV_PRIME = 0x100000001b3n;
@@ -54,7 +56,7 @@ export const newsletterEmail = z
 
 export const newsletterRequest = z.strictObject({
   requestId: contactRequest.shape.requestId,
-  form: z.string().regex(VERSION_PATTERN),
+  form: formVersion,
   lang: z.enum(LANGUAGES),
   email: z.string().max(LIMITS.newsletterEmailInput),
   consent: z.literal(true),

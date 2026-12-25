@@ -1,6 +1,7 @@
 import {
   apps,
   assistant,
+  booking,
   contact,
   cookieNotice,
   coupon,
@@ -23,6 +24,7 @@ export const tCoupon = createTranslator(coupon);
 export const tContact = createTranslator(contact);
 export const tLocation = createTranslator(location);
 export const tNewsletter = createTranslator(newsletter);
+export const tBooking = createTranslator(booking);
 
 export const tTestimonials = createTranslator(testimonials);
 export const tPurpose = createTranslator(purpose);

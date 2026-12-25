@@ -16,6 +16,7 @@ export const SECTION_TYPES = [
   'map',
   'contact',
   'newsletter',
+  'booking',
   'cta',
   'tilt_cards',
   'card_stack',
@@ -146,6 +147,11 @@ export function createSection(
         button: text('newsletterButton'),
         consent: text('newsletterConsent'),
       },
+      items: [],
+    },
+    booking: {
+      variant: 'padrao',
+      content: { title: text('bookingTitle'), button: text('bookingButton') },
       items: [],
     },
     cta: {

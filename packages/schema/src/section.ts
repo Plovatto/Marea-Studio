@@ -124,7 +124,7 @@ const compareLabel = line(1, LIMITS.compareLabel);
 
 const compareImage = z.strictObject({ key: imageKey, alt: line(1, LIMITS.imageAlt) });
 
-const price = z.discriminatedUnion('type', [
+export const price = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('amount'),
     amount_minor: z.int().min(0).max(LIMITS.priceMinor),
@@ -256,6 +256,13 @@ const sections = z.discriminatedUnion('type', [
       button: line(1, LIMITS.buttonText),
       consent: line(1, LIMITS.newsletterConsent),
     },
+    noItems,
+    LIST_PARTS,
+  ),
+  section(
+    'booking',
+    ['padrao'],
+    { ...heading, button: line(1, LIMITS.buttonText) },
     noItems,
     LIST_PARTS,
   ),

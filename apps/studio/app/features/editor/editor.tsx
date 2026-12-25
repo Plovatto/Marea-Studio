@@ -6,6 +6,7 @@ import {
   createTranslator,
   location as locationCatalog,
   newsletter as newsletterCatalog,
+  booking as bookingCatalog,
   studio,
   type Locale,
 } from '@marea/i18n';
@@ -108,10 +109,11 @@ const HINTED_APPS = {
   map: { app: 'location', texts: createTranslator(locationCatalog) },
   contact: { app: 'contact_form', texts: createTranslator(contactCatalog) },
   newsletter: { app: 'mailing_list', texts: createTranslator(newsletterCatalog) },
+  booking: { app: 'booking', texts: createTranslator(bookingCatalog) },
 } as const;
 
 const hintedOf = (type: Section['type']) =>
-  type === 'map' || type === 'contact' || type === 'newsletter' ? HINTED_APPS[type] : undefined;
+  Object.entries(HINTED_APPS).find(([hinted]) => hinted === type)?.[1];
 
 const keptTab = (current: SectionView, tab: string) =>
   current.tab === 'animation' ? 'animation' : tab;

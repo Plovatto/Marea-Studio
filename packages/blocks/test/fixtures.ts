@@ -1,4 +1,4 @@
-import { siteSchema, type Site } from '@marea/schema';
+import { LANGUAGES, siteSchema, type Site } from '@marea/schema';
 import { expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import example from '../../schema/examples/basic-site.json';
@@ -75,4 +75,13 @@ export function expectInertForm(markup: string) {
   expect(markup).not.toContain('<form');
   expect(markup).not.toContain('type="submit"');
   expect(markup).not.toContain('action=');
+}
+
+export const previewNotes = (render: (lang: Site['i18n']['main']) => string) =>
+  LANGUAGES.map((lang) => /class="mb-contact-note">([^<]*)</u.exec(render(lang))?.[1]);
+
+export function expectEscaped(markup: string) {
+  expect(markup).not.toContain('<script>');
+  expect(markup).not.toContain('<img src=x');
+  expect(markup).toContain('&lt;script&gt;');
 }
