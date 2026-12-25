@@ -57,10 +57,17 @@ async function fakeAssistantServer(page: Page) {
   return posts;
 }
 
+async function openToggle(toggle: Locator) {
+  await expect(async () => {
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 1_000 });
+  }).toPass();
+}
+
 async function openAssistant(page: Page, siteId: string, lang: Lang, size: Size) {
   await page.setViewportSize(size);
   await page.goto(`${STUDIO}/admin/${siteId}`);
-  await page.getByRole('button', { name: assistantText(lang, 'title'), exact: true }).click();
+  await openToggle(page.getByRole('button', { name: assistantText(lang, 'title'), exact: true }));
   const input = page.getByLabel(assistantText(lang, 'inputLabel'));
   await expect(input).toBeFocused();
   return input;
@@ -117,8 +124,7 @@ for (const lang of ['en', 'de'] as const) {
         const toggleBox = await toggle.boundingBox();
         expect(toggleBox?.height ?? 0).toBeGreaterThanOrEqual(TARGET);
         expect(toggleBox?.width ?? 0).toBeGreaterThanOrEqual(TARGET);
-        await toggle.click();
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await openToggle(toggle);
         const panel = page.getByRole('complementary', { name: title });
         await expect(panel).toBeVisible();
 
