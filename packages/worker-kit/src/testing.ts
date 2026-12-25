@@ -4,6 +4,8 @@ const CPU_BUDGET_MS = 7;
 const WARMUP_RUNS = 3;
 const RUNS = 5;
 const BATCHES = 40;
+const CLEARLY_OVER_FACTOR = 2;
+const CLEARLY_OVER_AFTER_BATCHES = 5;
 
 function now(): Promise<number> {
   return new Promise((resolve) => {
@@ -23,6 +25,7 @@ export async function assertCpuBudget(run: () => unknown): Promise<void> {
   for (let index = 0; index < WARMUP_RUNS; index += 1) await run();
   let fastest = await batchAverage(run);
   for (let batch = 1; batch < BATCHES && fastest > CPU_BUDGET_MS; batch += 1) {
+    if (batch >= CLEARLY_OVER_AFTER_BATCHES && fastest > CPU_BUDGET_MS * CLEARLY_OVER_FACTOR) break;
     fastest = Math.min(fastest, await batchAverage(run));
   }
   if (fastest > CPU_BUDGET_MS) {
