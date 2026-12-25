@@ -11,3 +11,4 @@ export { renderSite, UnknownSectionError, type EditorView } from './render-site.
 export { SubscribeFrame } from './subscribe-frame.ts';
 export { startStatistics } from './statistics-beacon.ts';
 export { StylePreview } from './style-preview.tsx';
+export { coversSection, glassOverflow } from './style-match.ts';

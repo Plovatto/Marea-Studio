@@ -1,4 +1,4 @@
-import { ImageRoot } from '@marea/blocks';
+import { glassOverflow, ImageRoot } from '@marea/blocks';
 import {
   apps,
   assistant,
@@ -421,6 +421,7 @@ export function Editor(props: Readonly<EditorProps>) {
           flash={toast.flash}
           upload={upload}
           placing={placing}
+          glassFull={glassOverflow(site.sections.filter((section) => !section.hidden))}
         />
       );
     }
