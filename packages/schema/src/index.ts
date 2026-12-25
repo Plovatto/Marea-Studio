@@ -145,8 +145,9 @@ export {
   pendingExpired,
   type BookingConfig,
   type BookingConfirm,
-  type BookingCreateOutcome,
+  type BookingCreateResult,
   type BookingError,
+  type BookingFirst,
   type BookingGuest,
   type BookingMover,
   type BookingMoveOutcome,
@@ -159,7 +160,14 @@ export {
   type BookingTimeZone,
   type FreeTimesInput,
 } from './booking.ts';
-export { bookingCells, dayNumber, dayOfNumber, localDay } from './booking-times.ts';
+export {
+  bookingCells,
+  dayNumber,
+  dayOfNumber,
+  instantOfLocal,
+  localDay,
+  weekdayOf,
+} from './booking-times.ts';
 export {
   consentVersion,
   mailingListConfig as mailingListConfigSchema,

@@ -44,6 +44,8 @@ export default [
   route('api/lista/entrar', 'routes/newsletter-join.ts'),
   route('api/depoimento/enviar', 'routes/testimonial-send.ts'),
   route('api/estatisticas/contar', 'routes/statistics-count.ts'),
+  route('api/agenda/reservar', 'routes/booking-send.ts'),
+  route('api/agenda/ocupados', 'routes/booking-busy.ts'),
   route('api/planos/asaas/:siteId', 'routes/plans-webhook.ts'),
   route('verificar/:siteId', 'routes/check-frame.ts'),
   route('fontes.css', 'routes/fonts.ts'),
