@@ -5,6 +5,7 @@ import {
   type LocationConfig,
   type MailingListConfig,
   type PlansConfig,
+  type TestimonialRequestConfig,
 } from '@marea/schema';
 
 interface AppDefinition<Id extends HostedAppId, Config> {
@@ -42,9 +43,16 @@ const mailingList: AppDefinition<'mailing_list', MailingListConfig> = {
   defaultConfig: (sectionId) => ({ sectionId }),
 };
 
+const testimonialRequests: AppDefinition<'testimonial_requests', TestimonialRequestConfig> = {
+  id: 'testimonial_requests',
+  sectionType: APP_SECTION_TYPES.testimonial_requests,
+  defaultConfig: (sectionId) => ({ sectionId }),
+};
+
 export const APPS = {
   plans,
   location,
   contact_form: contactForm,
   mailing_list: mailingList,
+  testimonial_requests: testimonialRequests,
 } as const;

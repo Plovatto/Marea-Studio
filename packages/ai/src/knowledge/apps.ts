@@ -8,6 +8,7 @@ import {
   tCoupon,
   tLocation,
   tNewsletter,
+  tTestimonials,
   tTranslation,
   tWhatsapp,
 } from './labels.ts';
@@ -44,6 +45,7 @@ const APP_TEXTS: Record<AppId, (locale: Locale) => AppText> = {
     return { ...card, summary: `${card.summary} ${tContact(locale, 'notSent')}` };
   },
   mailing_list: cardOf(tNewsletter),
+  testimonial_requests: cardOf(tTestimonials),
   translation: cardOf(tTranslation),
   whatsapp: cardOf(tWhatsapp),
   cookie_notice: cardOf(tCookieNotice),

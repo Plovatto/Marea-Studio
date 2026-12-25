@@ -106,7 +106,9 @@ export function visitorSuite(e: VisitorEndpoint) {
     });
 
     it('keeps its limits apart from the other visitor forms', async () => {
-      for (const other of ['contact', 'newsletter', 'subscribe'].filter((n) => n !== e.scope)) {
+      for (const other of ['contact', 'newsletter', 'subscribe', 'testimonial'].filter(
+        (n) => n !== e.scope,
+      )) {
         await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
           .bind(`${other}:ip:203.0.113.9`, 10, e.now + DAY)
           .run();

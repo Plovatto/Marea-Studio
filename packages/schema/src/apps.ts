@@ -7,10 +7,17 @@ import { LIMITS } from './limits.ts';
 import { locationConfig } from './location.ts';
 import { mailingListConfig } from './newsletter.ts';
 import type { sectionSchema } from './section.ts';
+import { testimonialRequestConfig } from './testimonial-request.ts';
 import { translationConfig } from './translation.ts';
 import { whatsappConfig } from './whatsapp.ts';
 
-export const HOSTED_APP_IDS = ['plans', 'location', 'contact_form', 'mailing_list'] as const;
+export const HOSTED_APP_IDS = [
+  'plans',
+  'location',
+  'contact_form',
+  'mailing_list',
+  'testimonial_requests',
+] as const;
 
 export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
 
@@ -33,6 +40,7 @@ export const APP_SECTION_TYPES = {
   location: 'map',
   contact_form: 'contact',
   mailing_list: 'newsletter',
+  testimonial_requests: 'testimonials',
 } as const satisfies Record<HostedAppId, string>;
 
 const APP_ONLY_SECTIONS = {
@@ -87,6 +95,7 @@ export const apps = z.strictObject({
   location: entry(locationConfig).optional(),
   contact_form: entry(contactFormConfig).optional(),
   mailing_list: entry(mailingListConfig).optional(),
+  testimonial_requests: entry(testimonialRequestConfig).optional(),
   translation: entry(translationConfig).optional(),
   whatsapp: entry(whatsappConfig).optional(),
   cookie_notice: entry(cookieNoticeConfig).optional(),
@@ -116,6 +125,19 @@ export const hostsSection = (apps: Apps, app: HostedAppId, sectionId: string): b
 export const isDeadAppSection = (apps: Apps, section: { id: string; type: string }): boolean => {
   const app = appOfSection(section.type);
   return app !== undefined && !hostsSection(apps, app, section.id);
+};
+
+const STANDING_FORM_APPS = ['testimonial_requests'] as const satisfies readonly HostedAppId[];
+
+export const isStandingFormApp = (app: string): app is (typeof STANDING_FORM_APPS)[number] =>
+  STANDING_FORM_APPS.some((standing) => standing === app);
+
+export const hostsLiveForm = (site: Hosted, app: HostedAppId): boolean => {
+  const entry = site.apps[app];
+  if (entry?.enabled !== true) return false;
+  const section = site.sections.find((candidate) => candidate.id === entry.config.sectionId);
+  if (section?.type !== APP_SECTION_TYPES[app] || section.hidden) return false;
+  return !('itens' in section.hide && section.hide.itens === true);
 };
 
 export const planFitsApp = (plan: { price: { type: string }; period: string }): boolean =>

@@ -411,6 +411,12 @@ export function Editor(props: Readonly<EditorProps>) {
             select(null);
           }}
           appHint={appHintOf(selected)}
+          approved={
+            selected.type === 'testimonials' &&
+            hostsSection(site.apps, 'testimonial_requests', selected.id)
+              ? { siteId, language: site.i18n.main }
+              : undefined
+          }
           announce={setAnnouncement}
           flash={toast.flash}
           upload={upload}
