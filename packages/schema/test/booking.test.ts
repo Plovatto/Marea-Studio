@@ -21,6 +21,7 @@ import {
   checkBooking,
   dayNumber,
   freeStarts,
+  hasVisibleSection,
   holdsTime,
   initialBookingStatus,
   isPublishedSection,
@@ -726,6 +727,50 @@ describe('the booking section and app on a site', () => {
   it('drops the app with its section from the published copy when the section is hidden', () => {
     const stripped = withoutDeadAppSections(withApp(true, {}, [section({ hidden: true })]));
     expect(stripped.apps.booking).toBeUndefined();
+  });
+
+  it('treats a booking section with its items part hidden as dead: out of the page, the nav and the app', () => {
+    const hiddenItems = section({ hide: { itens: true } });
+    const site = siteSchema.parse({
+      ...withApp(true, {}, [hiddenItems]),
+      nav: {
+        ...example.nav,
+        button: { text: 'Book', targetSectionId: HOST },
+        links: [{ text: 'Book', targetSectionId: HOST }],
+      },
+    });
+
+    expect(isPublishedSection(site, hiddenItems)).toBe(false);
+    const stripped = withoutDeadAppSections(site);
+    expect(stripped.sections.some((entry) => entry.id === HOST)).toBe(false);
+    expect(stripped.apps.booking).toBeUndefined();
+    expect(stripped.nav.links.some((link) => link.targetSectionId === HOST)).toBe(false);
+    expect(stripped.nav.button.targetSectionId).toBeUndefined();
+  });
+
+  it('does not count a booking section with its items part hidden as a visible section', () => {
+    const only = siteSchema.parse({
+      ...withApp(true, {}, [section({ hide: { itens: true } })]),
+      sections: [section({ hide: { itens: true } })],
+      nav: { ...example.nav, button: { text: 'Go' }, links: [] },
+    });
+
+    expect(hasVisibleSection(only)).toBe(false);
+  });
+
+  it('keeps a contact section with its items part hidden, as before', () => {
+    const contact = example.sections.find((entry) => entry.type === 'contact');
+    const site = siteSchema.parse({
+      ...example,
+      sections: example.sections.map((entry) =>
+        entry.id === contact?.id ? { ...entry, hide: { itens: true } } : entry,
+      ),
+      apps: { contact_form: { enabled: true, config: { sectionId: contact?.id, notify: true } } },
+    });
+
+    expect(withoutDeadAppSections(site).sections.some((entry) => entry.id === contact?.id)).toBe(
+      true,
+    );
   });
 
   it('needs the visitor check only while the app is on', () => {

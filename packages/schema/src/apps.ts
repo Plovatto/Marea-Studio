@@ -129,11 +129,6 @@ export const hostsSection = (apps: Apps, app: HostedAppId, sectionId: string): b
   return entry?.enabled === true && entry.config.sectionId === sectionId;
 };
 
-export const isDeadAppSection = (apps: Apps, section: { id: string; type: string }): boolean => {
-  const app = appOfSection(section.type);
-  return app !== undefined && !hostsSection(apps, app, section.id);
-};
-
 const STANDING_FORM_APPS = [
   'testimonial_requests',
   'booking',
@@ -141,6 +136,19 @@ const STANDING_FORM_APPS = [
 
 export const isStandingFormApp = (app: string): app is (typeof STANDING_FORM_APPS)[number] =>
   STANDING_FORM_APPS.some((standing) => standing === app);
+
+interface AppSectionView {
+  id: string;
+  type: string;
+  hide?: { itens?: boolean | undefined };
+}
+
+export const isDeadAppSection = (apps: Apps, section: AppSectionView): boolean => {
+  const app = appOfSection(section.type);
+  if (app === undefined) return false;
+  if (!hostsSection(apps, app, section.id)) return true;
+  return isStandingFormApp(app) && section.hide?.itens === true;
+};
 
 export const hostsLiveForm = (site: Hosted, app: HostedAppId): boolean => {
   const entry = site.apps[app];
