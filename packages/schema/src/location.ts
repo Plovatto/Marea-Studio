@@ -5,7 +5,7 @@ import { phoneDigits } from './whatsapp.ts';
 
 const PHONE_TEXT = /^\+?[\d(][\d ().-]*\d$/u;
 
-const isPhone = (value: string) => {
+export const isPhone = (value: string) => {
   if (value === '') return true;
   const count = phoneDigits(value).length;
   return (

@@ -24,6 +24,7 @@ import { color, id, imageKey, line, minuteInstant, paragraph, uniqueIds } from '
 import { freeElements } from './free.ts';
 import { LIMITS } from './limits.ts';
 import { offsetMap, unknownOffsetKey } from './offsets.ts';
+import { sectionStyle } from './style.ts';
 
 function perPart<const Parts extends readonly string[], Value extends z.ZodType>(
   parts: Parts,
@@ -124,7 +125,7 @@ const compareLabel = line(1, LIMITS.compareLabel);
 
 const compareImage = z.strictObject({ key: imageKey, alt: line(1, LIMITS.imageAlt) });
 
-const price = z.discriminatedUnion('type', [
+export const price = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('amount'),
     amount_minor: z.int().min(0).max(LIMITS.priceMinor),
@@ -201,6 +202,7 @@ function section<
     hide: perPart(parts, z.boolean()),
     offsets: offsetMap,
     partStyles: notYet,
+    style: sectionStyle.optional(),
     background,
     animation: animationOf(ANIMATION_PARTS[type], ITEM_MOTION[type]),
     free: freeElements,
@@ -256,6 +258,13 @@ const sections = z.discriminatedUnion('type', [
       button: line(1, LIMITS.buttonText),
       consent: line(1, LIMITS.newsletterConsent),
     },
+    noItems,
+    LIST_PARTS,
+  ),
+  section(
+    'booking',
+    ['padrao'],
+    { ...heading, button: line(1, LIMITS.buttonText) },
     noItems,
     LIST_PARTS,
   ),

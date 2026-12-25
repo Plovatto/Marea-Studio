@@ -1,5 +1,6 @@
 import {
   appSectionIds,
+  bookingConfigSchema,
   contactFormConfigSchema,
   LIMITS,
   plansConfigSchema,
@@ -8,6 +9,7 @@ import {
   type HostedAppId,
   isSiteWideApp,
   locationConfigSchema,
+  type BookingConfig,
   type ContactFormConfig,
   type LocationConfig,
   type PlansConfig,
@@ -88,3 +90,8 @@ export type ContactFormSettings = HostedSettings<ContactFormConfig>;
 
 export const setContactFormConfig = (site: Site, settings: ContactFormSettings): Site =>
   setHostedConfig(site, 'contact_form', contactFormConfigSchema, settings);
+
+export type BookingSettings = HostedSettings<BookingConfig>;
+
+export const setBookingConfig = (site: Site, settings: BookingSettings): Site =>
+  setHostedConfig(site, 'booking', bookingConfigSchema, settings);

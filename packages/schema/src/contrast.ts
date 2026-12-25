@@ -10,18 +10,28 @@ const GRADIENT_SAMPLES = [0.25, 0.5, 0.75, 1];
 const channels = (hex: string) =>
   [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
 
-export function luminance(hex: string) {
-  const [red = 0, green = 0, blue = 0] = channels(hex).map((value) => {
-    const channel = value / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+const LEVELS = 256;
+
+const LINEAR = Array.from({ length: LEVELS }, (_, value) => {
+  const channel = value / (LEVELS - 1);
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+});
+
+export function luminanceOf(red: number, green: number, blue: number) {
+  const at = (value: number) => LINEAR[Math.min(LEVELS - 1, Math.max(0, Math.round(value)))] ?? 0;
+  return 0.2126 * at(red) + 0.7152 * at(green) + 0.0722 * at(blue);
 }
 
-export function contrast(first: string, second: string) {
-  const [low = 0, high = 0] = [luminance(first), luminance(second)].sort((a, b) => a - b);
-  return (high + 0.05) / (low + 0.05);
+export function luminance(hex: string) {
+  const [red = 0, green = 0, blue = 0] = channels(hex);
+  return luminanceOf(red, green, blue);
 }
+
+export const contrastOfLuminances = (first: number, second: number) =>
+  (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+
+export const contrast = (first: string, second: string) =>
+  contrastOfLuminances(luminance(first), luminance(second));
 
 export function mix(from: string, to: string, weight: number) {
   const target = channels(to);
@@ -48,12 +58,9 @@ export const worstContrast = (color: string, against: readonly string[]) =>
 
 const readables = new Map<string, string>();
 
-export const readable = (color: string, against: readonly string[]) =>
-  remember(readables, `${color}|${against.join()}`, () => {
-    const found = closestColor(
-      color,
-      (candidate) => worstContrast(candidate, against) >= TEXT_CONTRAST,
-    );
+export const readable = (color: string, against: readonly string[], floor = TEXT_CONTRAST) =>
+  remember(readables, `${color}|${String(floor)}|${against.join()}`, () => {
+    const found = closestColor(color, (candidate) => worstContrast(candidate, against) >= floor);
     if (found) return found;
     return worstContrast(WHITE, against) > worstContrast(BLACK, against) ? WHITE : BLACK;
   });

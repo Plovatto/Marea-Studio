@@ -66,7 +66,7 @@ export function AppFrame<Config>({
   );
 }
 
-interface HostedAppFrameProps<Config extends { sectionId: string }> {
+export interface HostedAppFrameProps<Config extends { sectionId: string }> {
   locale: Locale;
   texts: AppTexts;
   site: Site;

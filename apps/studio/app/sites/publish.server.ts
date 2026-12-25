@@ -52,7 +52,7 @@ const versionKey = (siteId: string, version: number) =>
 
 const hashOf = (site: unknown) => sha256Hex(JSON.stringify(site));
 
-const EARLIER_VERSIONS = [2, 1] as const;
+const EARLIER_VERSIONS = [3, 2, 1] as const;
 
 async function isLiveContent(contentHash: string, site: Site) {
   const hashes = await Promise.all(

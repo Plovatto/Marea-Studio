@@ -14,6 +14,7 @@ import {
   location as locationCatalog,
   statistics as statisticsCatalog,
   newsletter as newsletterCatalog,
+  booking as bookingCatalog,
   testimonials as testimonialsCatalog,
   translation as translationCatalog,
   whatsapp as whatsappCatalog,
@@ -29,6 +30,7 @@ import {
   type SiteWideAppId,
 } from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
+import { BookingPanel } from './booking-panel.tsx';
 import { ContactFormPanel } from './contact-form-panel.tsx';
 import { CookieNoticePanel } from './cookie-notice-panel.tsx';
 import { CouponPanel } from './coupon-panel.tsx';
@@ -47,6 +49,7 @@ const tWhatsapp = createTranslator(whatsappCatalog);
 const tLocation = createTranslator(locationCatalog);
 const tContact = createTranslator(contactCatalog);
 const tNewsletter = createTranslator(newsletterCatalog);
+const tBooking = createTranslator(bookingCatalog);
 const tTestimonials = createTranslator(testimonialsCatalog);
 const tCookieNotice = createTranslator(cookieNoticeCatalog);
 const tCoupon = createTranslator(couponCatalog);
@@ -157,6 +160,7 @@ const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
   contact_form: tContact,
   mailing_list: tNewsletter,
   testimonial_requests: tTestimonials,
+  booking: tBooking,
   cookie_notice: tCookieNotice,
   coupon: tCoupon,
   statistics: tStatistics,
@@ -355,6 +359,25 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
           },
           onDisable: () => {
             props.onDisable('testimonial_requests');
+          },
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'booking') {
+    return (
+      <BookingPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('booking');
+          },
+          onDisable: () => {
+            props.onDisable('booking');
           },
         }}
         onBack={() => {

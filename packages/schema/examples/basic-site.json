@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "meta": { "title": "Ateliê Maré", "description": "Cerâmica feita à mão." },
   "theme": {
     "pageBg": "#FFFFFF",
@@ -471,6 +471,25 @@
         "button": "Inscrever-me",
         "consent": "Concordo em receber e-mails deste site."
       },
+      "items": [],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
+    },
+    {
+      "id": "bookingsec1",
+      "type": "booking",
+      "name": "Agenda",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "Marque um horário", "button": "Agendar" },
       "items": [],
       "hide": {},
       "offsets": {},

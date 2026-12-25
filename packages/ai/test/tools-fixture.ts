@@ -76,6 +76,7 @@ const FILLERS = {
     content: { button: 'Sign me up', consent: 'I agree to receive e-mails.' },
     items: [],
   },
+  booking: { variant: 'padrao', content: { button: 'Book' }, items: [] },
   cta: { variant: 'padrao', content: { button: 'Go' }, items: [] },
   tilt_cards: { variant: 'padrao', content: {}, items: [1, 2].map(titled) },
   card_stack: {
@@ -129,7 +130,7 @@ export const buildSection = (type: SectionType, id: string): Section =>
 
 export const fixtureSite = (): Site =>
   siteSchema.parse({
-    schemaVersion: 3,
+    schemaVersion: 4,
     meta: { title: 'Shop', description: '' },
     theme: STARTER_THEME,
     nav: starterNav('Shop', { text: 'Plans', targetSectionId: PRICING }, [

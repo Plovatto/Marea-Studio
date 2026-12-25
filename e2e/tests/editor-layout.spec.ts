@@ -1,6 +1,6 @@
 import { createTranslator, templates } from '@marea/i18n';
 import { expect, test, type Page } from '@playwright/test';
-import { createSite, signIn, ui } from '../support/studio.ts';
+import { openEditor, ui } from '../support/studio.ts';
 
 const templateText = createTranslator(templates);
 
@@ -12,14 +12,6 @@ interface Box {
   right: number;
   top: number;
   bottom: number;
-}
-
-async function openEditor(page: Page, label: string) {
-  const run = Date.now().toString(36);
-  await signIn(page, `e2e-${label}-${run}@example.com`);
-  await createSite(page, 'Layout', `e2e-${label}-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
-  await expect(page.getByTestId('frame')).toBeVisible();
 }
 
 const bar = (page: Page) => page.locator('header').first();
@@ -69,7 +61,7 @@ function overlaps(boxes: readonly (Box & { nested: number[] })[]) {
 test('the editor top bar never overlaps, never leaves the window and never splits the switcher', async ({
   page,
 }) => {
-  await openEditor(page, 'bar');
+  await openEditor(page, 'bar', 'Layout');
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
@@ -99,7 +91,7 @@ test('the editor top bar never overlaps, never leaves the window and never split
 });
 
 test('the animation tab does not make the page scroll', async ({ page }) => {
-  await openEditor(page, 'anim');
+  await openEditor(page, 'anim', 'Layout');
   await page.getByRole('button', { name: templateText('en', 'heroName'), exact: true }).click();
   await page.getByRole('tab', { name: ui('sectionTabAnimation'), exact: true }).click();
 
@@ -114,7 +106,7 @@ test('the animation tab does not make the page scroll', async ({ page }) => {
 test('the floating contact dock sits at the bottom edge of the preview at any zoom', async ({
   page,
 }) => {
-  await openEditor(page, 'dock');
+  await openEditor(page, 'dock', 'Layout');
 
   for (const [width, device] of [
     [1440, ui('devicePhone')],

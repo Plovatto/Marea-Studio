@@ -27,6 +27,7 @@ const BLOCK_BUTTONS = /<button type="button" class="(?:mb-button|mb-scratch-key)
 
 const shown = siteSchema.parse({
   ...site,
+  sections: site.sections.filter((section) => section.type !== 'booking'),
   apps: {
     contact_form: { enabled: true, config: { sectionId: 'contactsec01', notify: true } },
     mailing_list: { enabled: true, config: { sectionId: 'newslettr01' } },
