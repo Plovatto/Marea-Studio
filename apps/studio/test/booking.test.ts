@@ -151,7 +151,7 @@ interface Row {
 }
 
 const rows = async () =>
-  (await test.DB.prepare('select * from bookings order by created_at, id').all<Row>()).results;
+  (await test.DB.prepare('select * from bookings order by start_at, id').all<Row>()).results;
 
 const total = () => countRows('bookings');
 
