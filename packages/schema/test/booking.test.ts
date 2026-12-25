@@ -19,23 +19,28 @@ import {
   bookingRequestSchema,
   bookingVersion,
   checkBooking,
+  collectFields,
   dayNumber,
   freeStarts,
   hasVisibleSection,
   holdsTime,
   initialBookingStatus,
   isPublishedSection,
+  languagePage,
   LIMITS,
   pendingExpired,
   presetAnimation,
   sectionSchema,
   siteNeedsVisitorCheck,
   siteSchema,
+  sourceHashOf,
   withoutDeadAppSections,
   type BookingConfig,
   type BookingStatus,
   type Site,
 } from '../src/index.ts';
+
+import { englishOf } from './translation-fixture.ts';
 
 const HOST = 'bookingsec1';
 
@@ -91,7 +96,7 @@ const withApp = (enabled = true, extra: object = {}, sections: object[] = [secti
   siteSchema.parse({
     ...example,
     sections: [...example.sections.filter((entry) => entry.type !== 'booking'), ...sections],
-    apps: { booking: { enabled, config: config(extra) } },
+    apps: { booking: { enabled, config: config({ ownerSaved: true, ...extra }) } },
   });
 
 describe('the booking configuration', () => {
@@ -226,8 +231,16 @@ describe('the version of the booking form', () => {
     expect(bookingVersion(parsed({ opens: 570 }))).not.toBe(first);
     expect(bookingVersion(parsed({ confirm: 'approval' }))).not.toBe(first);
     expect(
-      bookingVersion(parsed({ services: [{ ...config().services[0], name: 'Beard trim' }] })),
+      bookingVersion(parsed({ services: [{ ...config().services[0], minutes: 45 }] })),
     ).not.toBe(first);
+  });
+
+  it('ignores the service names, so a translated page asks with the version of the source language', () => {
+    const first = bookingVersion(parsed());
+
+    expect(
+      bookingVersion(parsed({ services: [{ ...config().services[0], name: 'Beard trim' }] })),
+    ).toBe(first);
   });
 });
 
@@ -626,9 +639,22 @@ describe('the person who books', () => {
 
 describe('the answers of the booking endpoints', () => {
   it('answers a made booking with its state, and an error from the closed list', () => {
-    expect(bookingAnswerSchema.safeParse({ ok: true, status: 'pending' }).success).toBe(true);
-    expect(bookingAnswerSchema.safeParse({ ok: true, status: 'confirmed' }).success).toBe(true);
-    expect(bookingAnswerSchema.safeParse({ ok: true, status: 'declined' }).success).toBe(false);
+    expect(
+      bookingAnswerSchema.safeParse({ ok: true, status: 'pending', serviceName: 'Haircut' })
+        .success,
+    ).toBe(true);
+    expect(
+      bookingAnswerSchema.safeParse({ ok: true, status: 'confirmed', serviceName: 'Haircut' })
+        .success,
+    ).toBe(true);
+    expect(
+      bookingAnswerSchema.safeParse({ ok: true, status: 'declined', serviceName: 'Haircut' })
+        .success,
+    ).toBe(false);
+    expect(bookingAnswerSchema.safeParse({ ok: true, status: 'pending' }).success).toBe(false);
+    expect(
+      bookingAnswerSchema.safeParse({ ok: true, status: 'pending', serviceName: '' }).success,
+    ).toBe(false);
     for (const error of BOOKING_ERRORS) {
       expect(bookingAnswerSchema.safeParse({ error }).success).toBe(true);
     }
@@ -678,6 +704,14 @@ describe('the limits of the booking app', () => {
     });
   });
 });
+
+function expectGone(site: Site) {
+  const stripped = withoutDeadAppSections(site);
+  expect(stripped.sections.some((entry) => entry.id === HOST)).toBe(false);
+  expect(stripped.apps.booking).toBeUndefined();
+  expect(stripped.nav.links.some((link) => link.targetSectionId === HOST)).toBe(false);
+  expect(stripped.nav.button.targetSectionId).toBeUndefined();
+}
 
 describe('the booking section and app on a site', () => {
   it('keeps the booking app and its section together', () => {
@@ -748,11 +782,7 @@ describe('the booking section and app on a site', () => {
     });
 
     expect(isPublishedSection(site, hiddenItems)).toBe(false);
-    const stripped = withoutDeadAppSections(site);
-    expect(stripped.sections.some((entry) => entry.id === HOST)).toBe(false);
-    expect(stripped.apps.booking).toBeUndefined();
-    expect(stripped.nav.links.some((link) => link.targetSectionId === HOST)).toBe(false);
-    expect(stripped.nav.button.targetSectionId).toBeUndefined();
+    expectGone(site);
   });
 
   it('does not count a booking section with its items part hidden as a visible section', () => {
@@ -780,6 +810,37 @@ describe('the booking section and app on a site', () => {
     );
   });
 
+  it('drops a booking section whose agenda the owner has not saved, with its nav targets and the app', () => {
+    const site = siteSchema.parse({
+      ...withApp(true, { ownerSaved: false }),
+      nav: {
+        ...example.nav,
+        button: { text: 'Book', targetSectionId: HOST },
+        links: [{ text: 'Book', targetSectionId: HOST }],
+      },
+    });
+
+    expect(isPublishedSection(site, section())).toBe(false);
+    expectGone(site);
+  });
+
+  it('keeps the section once the owner has saved the agenda', () => {
+    const kept = withoutDeadAppSections(withApp(true));
+
+    expect(kept.sections.some((entry) => entry.id === HOST)).toBe(true);
+    expect(kept.apps.booking?.config.ownerSaved).toBe(true);
+  });
+
+  it('does not count an unsaved booking section as a visible section', () => {
+    const only = siteSchema.parse({
+      ...withApp(true, { ownerSaved: false }),
+      sections: [section()],
+      nav: { ...example.nav, button: { text: 'Go' }, links: [] },
+    });
+
+    expect(hasVisibleSection(only)).toBe(false);
+  });
+
   it('needs the visitor check only while the app is on', () => {
     expect(siteNeedsVisitorCheck(withApp(true).apps)).toBe(true);
     expect(siteNeedsVisitorCheck(withApp(false).apps)).toBe(false);
@@ -793,5 +854,84 @@ describe('the booking section and app on a site', () => {
       price: { type: 'amount', amount_minor: LIMITS.priceMinor, currency: 'BRL' },
     }));
     expect(() => withApp(true, { services })).not.toThrow();
+  });
+});
+
+describe('service names in the translation core', () => {
+  const entry = (source: string, text: string) => ({
+    text,
+    sourceHash: sourceHashOf(source),
+    status: 'translated' as const,
+  });
+  const site = (extra: object = {}, sections?: object[]) => {
+    const target = withApp(true, extra, sections);
+    return englishOf(target, target.apps);
+  };
+  const names = (target: Site) =>
+    collectFields(target, [])
+      .filter((field) => field.id.startsWith('apps.booking'))
+      .map((field) => [field.id, field.text, field.max]);
+
+  it('collects each service name with its limit while the agenda is live', () => {
+    const two = [
+      ...config().services,
+      { id: 'service0002', name: 'Beard trim', minutes: 30, price: { type: 'on_request' } },
+    ];
+
+    expect(names(site({ services: two }))).toEqual([
+      ['apps.booking.config.services.0.name', 'Haircut', LIMITS.bookingServiceName],
+      ['apps.booking.config.services.1.name', 'Beard trim', LIMITS.bookingServiceName],
+    ]);
+  });
+
+  it.each([
+    ['the owner has not saved the agenda', () => site({ ownerSaved: false })],
+    ['the app is off', () => englishOf(withApp(false), withApp(false).apps)],
+    ['the section is hidden', () => site({}, [section({ hidden: true })])],
+    ['the items part is hidden', () => site({}, [section({ hide: { itens: true } })])],
+  ])('collects no service name when %s', (_label, build) => {
+    expect(names(build())).toEqual([]);
+  });
+
+  it('writes the translated name into the language page and keeps the rest of the agenda', () => {
+    const translated = siteSchema.parse({
+      ...site(),
+      translations: {
+        en: {
+          'apps.booking.config.services.0.name': entry('Haircut', 'Corte de cabelo'),
+        },
+      },
+    });
+
+    const page = languagePage(translated, 'en');
+
+    expect(page.apps.booking?.config.services[0]?.name).toBe('Corte de cabelo');
+    expect(page.apps.booking?.config.services[0]?.id).toBe('service0001');
+    expect(page.apps.booking?.config.opens).toBe(540);
+  });
+
+  it('gives the translated page the same form version as the source language', () => {
+    const translated = siteSchema.parse({
+      ...site(),
+      translations: {
+        en: { 'apps.booking.config.services.0.name': entry('Haircut', 'Corte de cabelo') },
+      },
+    });
+    const source = translated.apps.booking?.config;
+    const page = languagePage(translated, 'en').apps.booking?.config;
+
+    expect(source && page && bookingVersion(page)).toBe(source && bookingVersion(source));
+    expect(page?.services[0]?.name).not.toBe(source?.services[0]?.name);
+  });
+
+  it('keeps the original name when the entry is stale', () => {
+    const stale = siteSchema.parse({
+      ...site(),
+      translations: {
+        en: { 'apps.booking.config.services.0.name': entry('Another text', 'Corte') },
+      },
+    });
+
+    expect(languagePage(stale, 'en').apps.booking?.config.services[0]?.name).toBe('Haircut');
   });
 });

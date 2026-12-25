@@ -1,15 +1,12 @@
 import type { Locale } from '@marea/i18n';
 import { hostsSection } from '@marea/schema';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
+import { BookingLive } from './booking-live.tsx';
+import { minutesText } from './booking-format.ts';
 import { translate } from './labels.ts';
 import type { BlockProps } from './types.ts';
 
 type BookingProps = Readonly<BlockProps<'booking'> & { lang: Locale }>;
-
-const minutesText = (lang: Locale, minutes: number) =>
-  new Intl.NumberFormat(lang, { style: 'unit', unit: 'minute', unitDisplay: 'short' }).format(
-    minutes,
-  );
 
 function BookingPreview({ section, site, lang }: BookingProps) {
   const services = site.apps?.booking?.config.services ?? [];
@@ -30,6 +27,7 @@ function BookingPreview({ section, site, lang }: BookingProps) {
 
 export function BookingBlock({ section, site, lang }: BookingProps) {
   const { content, hide, offsets, id } = section;
+  const config = site.apps?.booking?.config;
   return (
     <HostedSection
       content={content}
@@ -37,7 +35,17 @@ export function BookingBlock({ section, site, lang }: BookingProps) {
       offsets={offsets}
       hosted={site.apps !== undefined && hostsSection(site.apps, 'booking', id)}
       preview={<BookingPreview section={section} site={site} lang={lang} />}
-      live={() => null}
+      live={(frame) =>
+        config?.ownerSaved === true ? (
+          <BookingLive
+            section={section}
+            config={config}
+            theme={site.theme}
+            lang={lang}
+            frame={frame}
+          />
+        ) : null
+      }
     />
   );
 }

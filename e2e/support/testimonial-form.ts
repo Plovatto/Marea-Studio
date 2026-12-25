@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { apps, createTranslator, testimonials, testimonialSend, type Locale } from '@marea/i18n';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { stubCheckFrame } from './check-frame.ts';
 import { createSite, STUDIO, ui } from './studio.ts';
+import { expectTargetsBigEnough, openVisitorForm } from './visitor-form.ts';
 
 const SITES_PORT = 5174;
 const WIDTHS = [320, 390];
-const TOUCH_TARGET = 44;
 
 const appsText = createTranslator(apps);
 const hostedText = createTranslator(testimonials);
@@ -13,15 +14,7 @@ const sendText = createTranslator(testimonialSend);
 
 const stubVisitorService = async (page: Page) => {
   const sent: unknown[] = [];
-  let frames = 0;
-  await page.route('**/verificar/*', (route) => {
-    frames += 1;
-    const siteId = new URL(route.request().url()).pathname.split('/')[2] ?? '';
-    return route.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><script>parent.postMessage({type:'marea.check',token:'e2e-token',siteId:'${siteId}'},'*')</script>`,
-    });
-  });
+  const check = await stubCheckFrame(page);
   await page.route('**/api/depoimento/enviar', (route) => {
     sent.push(route.request().postDataJSON());
     return route.fulfill({
@@ -31,7 +24,7 @@ const stubVisitorService = async (page: Page) => {
       body: JSON.stringify({ ok: true }),
     });
   });
-  return { sent, frames: () => frames };
+  return { sent, frames: check.frames };
 };
 
 const SAMPLE_SITE = JSON.parse(
@@ -107,20 +100,6 @@ async function publishInGerman(page: Page, slug: string) {
 const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-async function expectChoicesBigEnough(radios: Locator) {
-  const sizes = await radios.evaluateAll((inputs) =>
-    inputs.map((input) => {
-      const box = (input.closest('label') ?? input).getBoundingClientRect();
-      return { width: box.width, height: box.height };
-    }),
-  );
-  expect(sizes).toHaveLength(2);
-  for (const size of sizes) {
-    expect(size.height).toBeGreaterThanOrEqual(TOUCH_TARGET);
-    expect(size.width).toBeGreaterThanOrEqual(TOUCH_TARGET);
-  }
-}
-
 const focusedInside = (form: Locator) =>
   form.evaluate((element) => {
     const active = document.activeElement;
@@ -148,18 +127,14 @@ async function tabOrderInside(page: Page, form: Locator, submit: Locator) {
 
 async function checkTheForm(page: Page, lang: Locale, address: string) {
   const service = await stubVisitorService(page);
-  const response = await page.goto(address);
-  expect(response?.status()).toBe(200);
-  const form = page.locator('form.mb-contact-form');
-  await form.scrollIntoViewIfNeeded();
-  await expect(form).toBeVisible();
+  const form = await openVisitorForm(page, address);
   const submit = form.getByRole('button', { name: sendText(lang, 'button'), exact: true });
   const radios = form.getByRole('radio');
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await expect.poll(() => sideways(page)).toBe(0);
-    await expectChoicesBigEnough(radios);
+    await expectTargetsBigEnough(radios, 2);
   }
 
   await form.getByLabel(sendText(lang, 'nameLabel')).focus();

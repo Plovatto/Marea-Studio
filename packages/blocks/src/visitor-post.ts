@@ -4,20 +4,12 @@ export type TransportProblem = 'network' | 'timeout';
 
 export type Posted = { ok: boolean; body: unknown } | { problem: TransportProblem };
 
-export async function postVisitor(
-  frame: string,
-  path: string,
-  payload: unknown,
-  keepalive = false,
-): Promise<Posted> {
+async function callVisitor(url: URL, init: RequestInit): Promise<Posted> {
   try {
-    const response = await fetch(new URL(path, frame), {
-      method: 'POST',
-      headers: { 'content-type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify(payload),
+    const response = await fetch(url, {
+      ...init,
       credentials: 'omit',
       cache: 'no-store',
-      keepalive,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     return { ok: response.ok, body: await response.json().catch(() => null) };
@@ -25,6 +17,29 @@ export async function postVisitor(
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
     return { problem: timedOut ? 'timeout' : 'network' };
   }
+}
+
+export const postVisitor = (
+  frame: string,
+  path: string,
+  payload: unknown,
+  keepalive = false,
+): Promise<Posted> =>
+  callVisitor(new URL(path, frame), {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain;charset=UTF-8' },
+    body: JSON.stringify(payload),
+    keepalive,
+  });
+
+export function getVisitor(
+  frame: string,
+  path: string,
+  query: Readonly<Record<string, string>>,
+): Promise<Posted> {
+  const url = new URL(path, frame);
+  url.search = new URLSearchParams(query).toString();
+  return callVisitor(url, { method: 'GET' });
 }
 
 interface AnswerReader<Problem> {

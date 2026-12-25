@@ -59,6 +59,7 @@ const busyRangeSchema = z
 const firstSchema = z.strictObject({
   status: statusSchema,
   serviceId: z.string(),
+  serviceName: z.string(),
   start: z.int(),
 });
 
@@ -69,7 +70,12 @@ async function readFirst(
   where: SQL | undefined,
 ): Promise<BookingFirst | undefined> {
   const row = await scope.db
-    .select({ status: bookings.status, serviceId: bookings.serviceId, start: bookings.startAt })
+    .select({
+      status: bookings.status,
+      serviceId: bookings.serviceId,
+      serviceName: bookings.serviceName,
+      start: bookings.startAt,
+    })
     .from(bookings)
     .where(where)
     .get();
@@ -134,7 +140,7 @@ async function createBooking(
     (cell) => sql`insert into booking_slots (site_id, time, booking_id)
       select ${site}, ${cell}, ${record.id} where exists (select 1 from bookings where id = ${record.id})`,
   );
-  const present = sql`select status, service_id as serviceId, start_at as start from bookings where site_id = ${site} and request_id = ${record.requestId}`;
+  const present = sql`select status, service_id as serviceId, service_name as serviceName, start_at as start from bookings where site_id = ${site} and request_id = ${record.requestId}`;
   try {
     const results = await batch(scope, [freeOverdue, spend, insert, ...holds, present]);
     const written = results[2]?.meta.changes ?? 0;
