@@ -1,4 +1,4 @@
-import { isDeadAppSection } from './apps.ts';
+import { hostsLiveForm, isDeadAppSection } from './apps.ts';
 import { isRecord } from './fields.ts';
 import { freeForm, sectionForm, type FormField } from './form.ts';
 import { LIMITS } from './limits.ts';
@@ -91,7 +91,24 @@ function locationFields(site: Site): SourceField[] {
   );
 }
 
-const appFields = (site: Site): SourceField[] => [...whatsappFields(site), ...locationFields(site)];
+function bookingFields(site: Site): SourceField[] {
+  const booking = site.apps.booking;
+  if (booking === undefined || !hostsLiveForm(site, 'booking')) return [];
+  return booking.config.services.flatMap((service, index) =>
+    fieldOf(
+      `apps.booking.config.services.${String(index)}.name`,
+      service.name,
+      'line',
+      LIMITS.bookingServiceName,
+    ),
+  );
+}
+
+const appFields = (site: Site): SourceField[] => [
+  ...whatsappFields(site),
+  ...locationFields(site),
+  ...bookingFields(site),
+];
 
 function pageFields(site: Site): SourceField[] {
   const { nav, meta } = site;

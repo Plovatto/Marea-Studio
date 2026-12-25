@@ -143,10 +143,13 @@ interface AppSectionView {
   hide?: object;
 }
 
+const awaitsOwner = (apps: Apps, app: HostedAppId): boolean =>
+  app === 'booking' && apps.booking?.config.ownerSaved !== true;
+
 export const isDeadAppSection = (apps: Apps, section: AppSectionView): boolean => {
   const app = appOfSection(section.type);
   if (app === undefined) return false;
-  if (!hostsSection(apps, app, section.id)) return true;
+  if (!hostsSection(apps, app, section.id) || awaitsOwner(apps, app)) return true;
   return (
     isStandingFormApp(app) &&
     section.hide !== undefined &&
@@ -160,6 +163,7 @@ export const hostsLiveForm = (site: Hosted, app: HostedAppId): boolean => {
   if (entry?.enabled !== true) return false;
   const section = site.sections.find((candidate) => candidate.id === entry.config.sectionId);
   if (section?.type !== APP_SECTION_TYPES[app] || section.hidden) return false;
+  if (awaitsOwner(site.apps, app)) return false;
   return !('itens' in section.hide && section.hide.itens === true);
 };
 

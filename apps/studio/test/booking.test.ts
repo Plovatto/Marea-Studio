@@ -486,13 +486,25 @@ describe('the agenda of the published page', () => {
     expect(await total()).toBe(1);
   });
 
-  it('answers stale for a service that was renamed since the visitor opened the page', async () => {
+  it('answers stale for a service whose length changed since the visitor opened the page', async () => {
+    const [service] = configOf().services;
+    if (!service) throw new Error('the agenda has no service');
+    const old = state.form;
+    await publish({ settings: { services: [{ ...service, minutes: 30 }] } });
+
+    await expectAnswer(await send(body({ form: old })), 409, 'booking.stale');
+  });
+
+  it('accepts a request made before a service was renamed and books it under the published name', async () => {
     const [service] = configOf().services;
     if (!service) throw new Error('the agenda has no service');
     const old = state.form;
     await publish({ settings: { services: [{ ...service, name: 'Retorno' }] } });
 
-    await expectAnswer(await send(body({ form: old })), 409, 'booking.stale');
+    expect(state.form).toBe(old);
+    const response = await send(body({ form: old }));
+    expect(response.status).toBe(201);
+    expect(await rows()).toMatchObject([{ service_name: 'Retorno' }]);
   });
 
   it('judges the request against the published agenda and not against a draft', async () => {

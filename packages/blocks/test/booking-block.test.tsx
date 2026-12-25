@@ -21,7 +21,7 @@ if (parsed.type !== 'booking') throw new Error('fixture');
 
 const agenda = parsed;
 
-const config = (name = 'Haircut') => ({
+const config = (name = 'Haircut', ownerSaved = true) => ({
   sectionId: agenda.id,
   services: [{ id: 'service0001', name, minutes: 90, price: { type: 'on_request' } }],
   days: [1, 2, 3, 4, 5],
@@ -30,13 +30,14 @@ const config = (name = 'Haircut') => ({
   step: 30,
   timeZone: 'America/Sao_Paulo',
   confirm: 'approval',
+  ownerSaved,
 });
 
-const withAgenda = (section = agenda, enabled = true, name?: string): Site =>
+const withAgenda = (section = agenda, enabled = true, name?: string, ownerSaved = true): Site =>
   siteSchema.parse({
     ...site,
     sections: [...site.sections, section],
-    apps: { booking: { enabled, config: config(name) } },
+    apps: { booking: { enabled, config: config(name, ownerSaved) } },
   });
 
 const sectionOf = (markup: string) => sectionMarkup(markup, agenda.id);
@@ -91,16 +92,28 @@ describe('booking block that nobody hosts', () => {
 });
 
 describe('booking block on the published page', () => {
-  it('draws the heading only while visitors cannot book yet', () => {
+  it('draws the booking form with the service and its length', () => {
     const markup = sectionOf(published(withAgenda()));
 
     expect(markup).toContain('Book a time');
-    expect(markup).not.toContain('Haircut');
-    expect(markup).not.toContain('<button');
+    expect(markup).toContain('Haircut');
+    expect(markup).toContain('<form');
+    expect(markup).toContain('type="submit"');
   });
 
   it('leaves the page out while the app is off', () => {
     expect(sectionOf(published(withAgenda(agenda, false)))).toBe('');
+  });
+
+  it('leaves the page out, heading included, while the owner has not saved the agenda', () => {
+    expect(sectionOf(published(withAgenda(agenda, true, undefined, false)))).toBe('');
+  });
+
+  it('keeps the preview when the page has no check frame', () => {
+    const markup = sectionOf(renderToStaticMarkup(renderSite(withAgenda(), 'en')));
+
+    expect(markup).toContain('Haircut');
+    expect(markup).not.toContain('<form');
   });
 });
 

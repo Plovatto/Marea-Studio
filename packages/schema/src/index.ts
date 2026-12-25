@@ -131,6 +131,7 @@ export {
   BOOKING_TIME_ZONES,
   bookingAnswer as bookingAnswerSchema,
   bookingBusyAnswer as bookingBusyAnswerSchema,
+  bookingBusyReply as bookingBusyReplySchema,
   bookingBusyQuery as bookingBusyQuerySchema,
   bookingConfig as bookingConfigSchema,
   bookingDayOf,

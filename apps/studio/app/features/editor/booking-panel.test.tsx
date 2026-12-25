@@ -35,11 +35,11 @@ async function turnOn(options: Parameters<typeof open>[0] = {}) {
 }
 
 describe('booking app form when the app is turned on', () => {
-  it('shows no form while the app is off, and keeps the note that visitors cannot book yet', async () => {
+  it('shows no form while the app is off, and keeps the note about what visitors do on the page', async () => {
     await openBooking();
 
     expect(screen.queryByLabelText('Nome do serviço')).toBeNull();
-    expect(screen.getByRole('note').textContent).toMatch(/ainda não conseguem agendar/u);
+    expect(screen.getByRole('note').textContent).toMatch(/escolhem serviço, dia e horário/u);
   });
 
   it('starts with one service named in the site language, weekdays, 09:00 to 18:00 and approval', async () => {
