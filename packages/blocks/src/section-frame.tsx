@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { mareOverlay, sectionPalette } from './colors.ts';
+import { useLook } from './section-looks.ts';
 import { FreeLayer } from './free-layer.tsx';
 import { MareLayer } from './mare-layer.tsx';
 import { sectionMotion } from './motion.ts';
@@ -37,7 +38,8 @@ export function SectionFrame({
   children,
 }: Readonly<SectionFrameProps>) {
   const { theme } = site;
-  const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
+  const palette =
+    useLook(section.id) ?? sectionPalette(section.background, theme.pageBg, theme.accent);
   const divider = next && section.divider !== 'none' ? section.divider : undefined;
   const frame = useRef<HTMLElement>(null);
   const motion = sectionMotion(section, theme.energy);

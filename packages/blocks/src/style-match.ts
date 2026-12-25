@@ -13,26 +13,46 @@ const ITEM_CARDS = new Set([
 
 export const SCRIPTED_CARDS: ReadonlySet<string> = new Set(['card_stack', 'card_fan', 'carousel']);
 
+export const CARD_BUTTONS: ReadonlySet<string> = new Set([
+  'pricing',
+  'contact',
+  'newsletter',
+  'map',
+  'testimonials',
+]);
+
+const BUTTON_SECTIONS: ReadonlySet<string> = new Set(['hero', 'cta', 'prize_wheel']);
+
 const HERO_BUTTONS = 2;
+const HOSTED_FORMS = 1;
 const COMPARE_IMAGES = 2;
 
 const freeButtons = (section: Section) =>
   section.free.filter((element) => element.kind === 'botao').length;
 
+export const holdsButtons = (section: Section) =>
+  BUTTON_SECTIONS.has(section.type) || CARD_BUTTONS.has(section.type) || freeButtons(section) > 0;
+
+const hostedForms = (section: Section) => (section.type === 'testimonials' ? HOSTED_FORMS : 0);
+
+const cardsOf = (section: Section) =>
+  (ITEM_CARDS.has(section.type) ? Math.max(1, section.items.length) : 1) + hostedForms(section);
+
+const buttonsOf = (section: Section) => {
+  const own = section.type === 'hero' ? HERO_BUTTONS : 1;
+  const plans = section.type === 'pricing' ? Math.max(1, section.items.length) : own;
+  return plans + hostedForms(section) + freeButtons(section);
+};
+
+const imagesOf = (section: Section) => {
+  if (section.type === 'testimonials') return Math.max(1, section.items.length);
+  return section.type === 'before_after' ? COMPARE_IMAGES : 1;
+};
+
 export function matchedElements(section: Section, target: StyleTarget) {
-  if (target === 'card')
-    return ITEM_CARDS.has(section.type) ? Math.max(1, section.items.length) : 1;
-  if (target === 'button') {
-    const own = section.type === 'hero' ? HERO_BUTTONS : 1;
-    return (
-      (section.type === 'pricing' ? Math.max(1, section.items.length) : own) + freeButtons(section)
-    );
-  }
-  if (target === 'image') {
-    if (section.type === 'testimonials') return Math.max(1, section.items.length);
-    return section.type === 'before_after' ? COMPARE_IMAGES : 1;
-  }
-  return 1;
+  if (target === 'card') return cardsOf(section);
+  if (target === 'button') return buttonsOf(section);
+  return target === 'image' ? imagesOf(section) : 1;
 }
 
 export const animatesStyle = (style: Section['style']) =>

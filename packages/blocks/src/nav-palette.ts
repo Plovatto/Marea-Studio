@@ -1,5 +1,6 @@
 import type { Site } from '@marea/schema';
 import { contrast, mix, pagePalette, readable, sectionPalette } from './colors.ts';
+import type { Looks } from './section-looks.ts';
 import { paletteColors, type Variables } from './theme.ts';
 import type { Section } from './types.ts';
 
@@ -37,22 +38,23 @@ function overlayFor(style: Style, lightText: boolean): Overlay | undefined {
   return undefined;
 }
 
-function basePalette(site: Site, first: Section | undefined): Palette {
+const paletteOf = (section: Section, site: Site, looks: Looks): Palette =>
+  looks.get(section.id) ?? sectionPalette(section.background, site.theme.pageBg, site.theme.accent);
+
+function basePalette(site: Site, first: Section | undefined, looks: Looks): Palette {
   const { theme, nav } = site;
   const page = pagePalette(theme.pageBg, theme.accent);
   if (nav.style === 'colorido') {
     return sectionPalette({ type: 'cor', color: theme.accent }, theme.pageBg, theme.accent);
   }
   if (nav.style === 'solido' || nav.style === 'flutuante') return page;
-  return first ? sectionPalette(first.background, theme.pageBg, theme.accent) : page;
+  return first ? paletteOf(first, site, looks) : page;
 }
 
-export function navPalette(site: Site, first: Section | undefined) {
+export function navPalette(site: Site, first: Section | undefined, looks: Looks) {
   const { theme, nav } = site;
-  const palette = basePalette(site, first);
-  const behind = first
-    ? sectionPalette(first.background, theme.pageBg, theme.accent)
-    : pagePalette(theme.pageBg, theme.accent);
+  const palette = basePalette(site, first, looks);
+  const behind = first ? paletteOf(first, site, looks) : pagePalette(theme.pageBg, theme.accent);
   const overlay = overlayFor(nav.style, isLight(palette.fg));
   const beneath = nav.style === 'solido' || nav.style === 'colorido' ? palette.stops : behind.stops;
   const backdrops = overlay
@@ -69,9 +71,9 @@ export function navPalette(site: Site, first: Section | undefined) {
   return { palette: { ...palette, fg }, fg, backdrops, overlay, dim: dims ? DIMMED : 1 };
 }
 
-function deviceVariables(site: Site, first: Section | undefined): Variables {
+function deviceVariables(site: Site, first: Section | undefined, looks: Looks): Variables {
   const { nav } = site;
-  const { palette, fg, overlay, dim } = navPalette(site, first);
+  const { palette, fg, overlay, dim } = navPalette(site, first, looks);
   const seeThrough = nav.style === 'vidro' || nav.style === 'flutuante';
   const edge = isLight(fg) ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.15)';
   const line = isLight(fg) ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.12)';
@@ -100,10 +102,10 @@ export function firstOn(site: Site, device: 'pc' | 'cel') {
   return site.sections.find((section) => !section.hidden && section.showOn !== hidden);
 }
 
-export function navVariables(site: Site): Variables {
+export function navVariables(site: Site, looks: Looks): Variables {
   return {
     background: 'transparent',
-    ...suffixed(deviceVariables(site, firstOn(site, 'pc')), 'd'),
-    ...suffixed(deviceVariables(site, firstOn(site, 'cel')), 'm'),
+    ...suffixed(deviceVariables(site, firstOn(site, 'pc'), looks), 'd'),
+    ...suffixed(deviceVariables(site, firstOn(site, 'cel'), looks), 'm'),
   };
 }

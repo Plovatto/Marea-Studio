@@ -16,6 +16,7 @@ import {
   scopeOf,
 } from '../src/style-css.ts';
 import { settle } from '../src/style-grounds.ts';
+import { hexOf, rgbOf } from '../src/style-tone.ts';
 import { animatesStyle, matchedElements } from '../src/style-match.ts';
 import { setStyleRules } from '../src/style-sheet.ts';
 import { benefits, cardFan, hero, html, pricing, site } from './fixtures.ts';
@@ -45,18 +46,19 @@ const paintOnly = {
 
 const move = { rotate: -2, scale: 102, translateX: 4, translateY: -4 };
 
+const overlayOnly = {
+  background: paintOnly.background,
+  glass,
+  shadows: paintOnly.shadows,
+  border: paintOnly.border,
+};
+
 const everyTarget = {
-  section: { ...paintOnly, opacity: 90, filter: { saturate: 120 } },
-  background: {
-    ...paintOnly,
-    opacity: 90,
-    filter: { blur: 1, brightness: 110, contrast: 100, saturate: 120, grayscale: 0 },
-    blend: 'soft-light',
-  },
+  section: { ...paintOnly, opacity: 90 },
+  background: { ...overlayOnly, opacity: 90 },
   card: {
     ...paintOnly,
     opacity: 90,
-    filter: { saturate: 120 },
     transform: move,
     animation: { preset: 'float', duration: 6000 },
   },
@@ -67,11 +69,24 @@ const everyTarget = {
 
 const solid = (color: string): StyleFill => ({ type: 'solid', color });
 
+type HexSettle = Omit<
+  Parameters<typeof settle>[0],
+  'under' | 'back' | 'look' | 'pairs' | 'veils'
+> & {
+  under: string[];
+};
+
+function settleHex(input: HexSettle) {
+  const under = input.under.map(rgbOf);
+  const result = settle({ ...input, under, back: under, look: undefined, pairs: [], veils: [] });
+  return { ...result, grounds: result.grounds.map(hexOf) };
+}
+
 const styled = <T extends Section>(section: T, style: unknown, extra: object = {}): T =>
   sectionSchema.parse({ ...section, ...extra, style }) as T;
 
 const compile = (section: Section, theme = site.theme) =>
-  compileSectionStyle(section, theme, newStyleBudget());
+  compileSectionStyle(section, theme, newStyleBudget()).rules;
 
 const ruleOf = (rules: string[], section: Section, part = '') =>
   rules.find((rule) => rule.startsWith(`${scopeOf(section.id)}${part} {`));
@@ -290,7 +305,7 @@ describe('the paint order the browser really uses', () => {
         ],
       },
     ];
-    const result = settle({
+    const result = settleHex({
       under: ['#FFFFFF'],
       fills,
       glass: undefined,
@@ -308,7 +323,7 @@ describe('the paint order the browser really uses', () => {
   });
 
   it('falls to a solid backing when glass alone cannot reach the contrast', () => {
-    const mid = settle({
+    const mid = settleHex({
       under: ['#777777'],
       fills: [],
       glass: { ...glass, tint: '#777777', opacity: 15 },
@@ -385,7 +400,7 @@ function colorAt(fill: StyleFill, at: number) {
   };
 }
 
-type Result = ReturnType<typeof settle>;
+type Result = ReturnType<typeof settleHex>;
 
 function paintedAt(result: Result, back: string, tint: string, random: () => number) {
   let ground = result.glass ? mix(back, tint, result.glass.opacity / 100) : back;
@@ -407,7 +422,7 @@ function randomStack(random: () => number) {
   const wantsGlass = random() < 0.5;
   const fade = random() < 0.4 ? 10 + Math.floor(random() * 90) : undefined;
   const accent = toneOf(colorOf(random)).hex;
-  const result = settle({
+  const result = settleHex({
     under,
     fills,
     glass: wantsGlass ? { ...glass, tint, opacity: level } : undefined,
@@ -499,24 +514,27 @@ describe('transparency and motion preferences', () => {
     expect(once.join('\n')).toContain('animation: mb-style-fade-in 600ms ease-out both');
   });
 
-  it('drops a shimmer that would replace the filter of the same element', () => {
+  it('drops a shimmer that would replace the filter of the same image', () => {
     const kept = compile(
-      styled(hero, {
-        title: { filter: { saturate: 120 }, animation: { preset: 'shimmer', duration: 4000 } },
+      styled(benefits, {
+        image: { filter: { saturate: 120 }, animation: { preset: 'shimmer', duration: 4000 } },
       }),
     );
     expect(kept.join('\n')).not.toContain('animation:');
     expect(kept.join('\n')).toContain('filter: saturate(120%)');
   });
 
-  it('keeps a section filter out of the important declarations so an animation can still run', () => {
-    const rules2 = compile(
-      styled(hero, {
-        section: { filter: { saturate: 120 }, animation: { preset: 'fade_in', duration: 600 } },
-      }),
-    );
-    expect(rules2.join('\n')).toMatch(/filter: saturate\(120%\)(?! !important)/);
-    expect(rules2.join('\n')).toContain('animation: mb-style-fade-in');
+  it('draws no filter, blend or shimmer on anything that holds text', () => {
+    for (const style of [
+      { section: { filter: { saturate: 120 } } },
+      { card: { filter: { grayscale: 100 } } },
+      { title: { filter: { saturate: 120 } } },
+      { button: { animation: { preset: 'shimmer', duration: 4000 } } },
+      { background: { blend: 'multiply' } },
+      { background: { filter: { blur: 4 } } },
+    ]) {
+      expect(compile({ ...hero, style } as unknown as Section)).toEqual([]);
+    }
   });
 });
 
@@ -536,10 +554,10 @@ describe('scripted layouts', () => {
   });
 
   it('still move the cards of a grid', () => {
-    const section = styled(benefits, { card: { opacity: 80, transform: move } });
+    const section = styled(benefits, { card: { opacity: 95, transform: move } });
     const card = ruleOf(compile(section), section, ' .mb-card');
     expect(card).toContain('transform: translate(4px, -4px) rotate(-2deg) scale(1.02)');
-    expect(card).toContain('opacity: 0.8');
+    expect(card).toContain('opacity: 0.95');
   });
 });
 
@@ -575,7 +593,7 @@ describe('budgets of the compiler', () => {
     const sections = site.sections
       .slice(0, 7)
       .map((section) => sectionSchema.parse({ ...section, style: { title: { glass } } }));
-    const css = compileSiteStyles(sections, site.theme);
+    const css = compileSiteStyles(sections, site.theme).css;
     const withGlass = sections.filter((entry) =>
       css.get(entry.id)?.includes('backdrop-filter: blur'),
     );
@@ -594,7 +612,7 @@ describe('budgets of the compiler', () => {
   });
 
   it('draws nothing for an old site and for a style the schema refuses', () => {
-    expect(compileSiteStyles(site.sections, site.theme).size).toBe(0);
+    expect(compileSiteStyles(site.sections, site.theme).css.size).toBe(0);
     const broken = { ...hero, style: { title: { opacity: 5 } } } as unknown as Section;
     expect(compile(broken)).toEqual([]);
     const twice = {
@@ -627,7 +645,8 @@ describe('markup', () => {
       styled(hero, { title: everyTarget.title, section: { opacity: 50 } }),
       styled(benefits, { card: everyTarget.card, background: everyTarget.background }),
     ]);
-    expect(decorated).toBe(plain);
+    const bare = (markup: string) => markup.replaceAll(/\sstyle="[^"]*"/g, '');
+    expect(bare(decorated)).toBe(bare(plain));
     expect(decorated).not.toContain('url(');
   });
 });

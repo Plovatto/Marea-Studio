@@ -195,9 +195,11 @@ export {
 export {
   closestColor,
   contrast,
+  contrastOfLuminances,
   gradientEnd,
   gradientStops,
   luminance,
+  luminanceOf,
   mix,
   readable,
   TEXT_CONTRAST,

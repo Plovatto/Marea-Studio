@@ -207,25 +207,24 @@ function effectPalette(pattern: Pattern, pageBg: string, accent: string) {
   return everyTextReadable(drawn) ? drawn : pagePalette(pageBg, accent);
 }
 
-export function middleGround(grounds: readonly string[]) {
+function middleGround(grounds: readonly string[]) {
   const sorted = grounds.toSorted((first, second) => luminance(first) - luminance(second));
   return sorted[Math.floor(sorted.length / 2)] ?? BLACK;
 }
 
-export const GROUNDS_FLOOR = TEXT_CONTRAST + 0.2;
+export const GROUNDS_FLOOR = TEXT_CONTRAST + 0.25;
 
 export function groundsPalette(grounds: readonly string[], accent: string) {
   const middle = middleGround(grounds);
   const stops = [middle, ...grounds] as const;
   const light = prefersLight(middle);
-  const looks = [light, !light].map((dark) =>
-    paint({ stops, background: middle, dark, accent, textOver: stops, floor: GROUNDS_FLOOR }),
-  );
-  const found = looks.find((look) => everyTextReadable(look, GROUNDS_FLOOR));
-  return {
-    palette: found ?? looks[0] ?? pagePalette(middle, accent),
-    readable: found !== undefined,
-  };
+  const look = (dark: boolean) =>
+    paint({ stops, background: middle, dark, accent, textOver: stops, floor: GROUNDS_FLOOR });
+  const first = look(light);
+  if (everyTextReadable(first, GROUNDS_FLOOR)) return { palette: first, readable: true };
+  const second = look(!light);
+  const readable = everyTextReadable(second, GROUNDS_FLOOR);
+  return { palette: readable ? second : first, readable };
 }
 
 export function sectionPalette(background: Background, pageBg: string, accent: string) {

@@ -1,107 +1,98 @@
 import {
-  contrast,
+  remember,
   STYLE_RANGES,
-  worstContrast,
+  TEXT_CONTRAST,
   type StyleFill,
   type StyleGlass,
 } from '@marea/schema';
-import { GROUNDS_FLOOR, groundsPalette, luminance, middleGround, mix } from './colors.ts';
+import { GROUNDS_FLOOR, groundsPalette } from './colors.ts';
+import {
+  BLACK,
+  hexOf,
+  middleOf,
+  mixRgb,
+  ratioOf,
+  spread,
+  toneOf,
+  WHITE,
+  type Rgb,
+  type Tone,
+} from './style-tone.ts';
 
-const MAX_GROUNDS = 48;
-const GLASS_STEP = 5;
+const REPORTED = 48;
+const BACKS = 4;
+const PALETTE_GROUNDS = 6;
+const GLASS_STEP = 10;
 const SCRIM_STEP = 5;
+const FADE_STEP = 5;
 const FULL = 100;
-const SAMPLES = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875];
-const HEX_DIGITS = 16;
-const PURE_INKS = ['#FFFFFF', '#000000'];
 
-interface Tone {
-  hex: string;
-  alpha: number;
+interface Quality {
+  kept: number;
+  samples: readonly number[];
 }
+
+const COARSE: Quality = { kept: 16, samples: [0, 0.25, 0.5, 0.75] };
+
+const FINE: Quality = {
+  kept: 48,
+  samples: Array.from({ length: 12 }, (_, index) => index / 12),
+};
+const PURE_INKS = [WHITE, BLACK];
 
 export type Look = ReturnType<typeof groundsPalette>['palette'];
 
-const channelHex = (channel: number) => channel.toString(HEX_DIGITS).padStart(2, '0');
-
-function toneOf(value: string): Tone {
-  if (value.startsWith('#')) return { hex: value.toUpperCase(), alpha: 1 };
-  const [red = 0, green = 0, blue = 0, alpha = 1] = value
-    .slice(value.indexOf('(') + 1, -1)
-    .split(',')
-    .map(Number);
-  return { hex: `#${[red, green, blue].map(channelHex).join('')}`.toUpperCase(), alpha };
+export interface Veil {
+  fade: number;
+  back: readonly Rgb[];
 }
 
+export const veilOf = (fade: number, back: readonly Rgb[]): Veil => ({
+  fade,
+  back: spread(back, BACKS),
+});
+
 const blend = (from: Tone, to: Tone, at: number): Tone => ({
-  hex: mix(from.hex, to.hex, at),
+  rgb: mixRgb(from.rgb, to.rgb, at),
   alpha: from.alpha + (to.alpha - from.alpha) * at,
 });
 
-function tonesOf(fill: StyleFill): Tone[] {
+function tonesOf(fill: StyleFill, samples: readonly number[]): Tone[] {
   if (fill.type === 'solid') return [toneOf(fill.color)];
   const tones = fill.stops.map((stop) => toneOf(stop.color));
   return tones.flatMap((tone, index) => {
     const next = tones[index + 1];
-    return next ? SAMPLES.map((at) => blend(tone, next, at)) : [tone];
+    return next ? samples.map((at) => blend(tone, next, at)) : [tone];
   });
 }
 
-function thin(grounds: readonly string[]): string[] {
-  const unique = [...new Set(grounds)];
-  if (unique.length <= MAX_GROUNDS) return unique;
-  const sorted = unique.toSorted((first, second) => luminance(first) - luminance(second));
-  return Array.from(
-    { length: MAX_GROUNDS },
-    (_, index) => sorted[Math.round((index * (sorted.length - 1)) / (MAX_GROUNDS - 1))],
-  ).filter((ground) => ground !== undefined);
-}
-
-function over(grounds: readonly string[], fills: readonly StyleFill[]): string[] {
+function over(grounds: readonly Rgb[], fills: readonly StyleFill[], quality: Quality): Rgb[] {
   let current = [...grounds];
   for (const fill of fills.toReversed()) {
-    const tones = tonesOf(fill);
-    current = thin(
-      current.flatMap((ground) => tones.map((tone) => mix(ground, tone.hex, tone.alpha))),
+    const tones = tonesOf(fill, quality.samples);
+    current = spread(
+      current.flatMap((ground) => tones.map((tone) => mixRgb(ground, tone.rgb, tone.alpha))),
+      quality.kept,
     );
   }
   return current;
 }
 
-interface Tint {
-  color: string;
-  opacity: number;
-}
-
-interface Stack {
-  fills: readonly StyleFill[];
-  tint: Tint | undefined;
-  fade: number | undefined;
-}
-
-const tinted = (under: readonly string[], tint: Tint | undefined) =>
-  tint ? under.map((ground) => mix(ground, tint.color, tint.opacity / FULL)) : [...under];
-
-function paintOver(under: readonly string[], stack: Stack): string[] {
-  const painted = over(tinted(under, stack.tint), stack.fills);
-  const { fade } = stack;
-  if (fade === undefined || fade >= FULL) return painted;
-  return thin(under.flatMap((ground) => painted.map((own) => mix(ground, own, fade / FULL))));
-}
-
-function fadeKeepsText(
-  under: readonly string[],
-  grounds: readonly string[],
-  look: Look,
-  fade: number,
-) {
-  const at = fade / FULL;
-  return [look.fg, look.muted, look.accentText].every((ink) =>
-    under.every((back) =>
-      grounds.every((own) => contrast(mix(back, ink, at), mix(back, own, at)) >= GROUNDS_FLOOR),
-    ),
+const through = (veil: Veil, ink: Rgb, own: Rgb, rest: (ink: Rgb, own: Rgb) => number) => {
+  const weight = veil.fade / FULL;
+  return Math.min(
+    ...veil.back.map((back) => rest(mixRgb(back, ink, weight), mixRgb(back, own, weight))),
   );
+};
+
+function seen(ink: Rgb, own: Rgb, veils: readonly Veil[], at: number): number {
+  const veil = veils[at];
+  if (!veil) return ratioOf(ink, own);
+  return through(veil, ink, own, (nextInk, nextOwn) => seen(nextInk, nextOwn, veils, at + 1));
 }
+
+const keeps = (ink: Rgb, grounds: readonly Rgb[], veils: readonly Veil[]) =>
+  grounds.every((own) => seen(ink, own, veils, 0) >= GROUNDS_FLOOR);
 
 function scrimFill(level: number, dark: boolean): StyleFill {
   const channel = String(dark ? 0 : 255);
@@ -115,15 +106,25 @@ export interface Settled {
   fills: StyleFill[];
   glass: { opacity: number; solid: string } | undefined;
   fade: number | undefined;
-  grounds: string[];
+  grounds: Rgb[];
   look: Look;
+  exact: boolean;
+}
+
+export interface Pair {
+  ink: Rgb;
+  own: Rgb;
 }
 
 interface Settle {
-  under: readonly string[];
+  under: readonly Rgb[];
+  back: readonly Rgb[];
+  look: Look | undefined;
+  pairs: readonly Pair[];
   fills: readonly StyleFill[];
   glass: StyleGlass | undefined;
   fade: number | undefined;
+  veils: readonly Veil[];
   accent: string;
   mode: 'paint' | 'content';
 }
@@ -137,62 +138,157 @@ function glassLevels(glass: StyleGlass | undefined) {
   return [...levels, STYLE_RANGES.glassOpacity.max, FULL];
 }
 
-function attempt(
+export function fadeLevels(fade: number | undefined) {
+  if (fade === undefined || fade >= FULL) return [fade];
+  const levels: number[] = [];
+  for (let level = fade; level < FULL; level += FADE_STEP) levels.push(level);
+  return [...levels, FULL];
+}
+
+const palettes = new Map<string, ReturnType<typeof groundsPalette>>();
+
+function paletteOf(grounds: readonly Rgb[], accent: string) {
+  const hexes = spread(grounds, PALETTE_GROUNDS).map(hexOf);
+  return remember(palettes, `${accent}|${hexes.join()}`, () => groundsPalette(hexes, accent));
+}
+
+const SCRIM_LEVELS = Array.from(
+  { length: FULL / SCRIM_STEP },
+  (_, index) => (index + 1) * SCRIM_STEP,
+);
+
+interface Probe {
+  fills: readonly StyleFill[];
+  level: number | undefined;
+  fade: number | undefined;
+  painted: readonly Rgb[];
+}
+
+function groundsOf(input: Settle, probe: Probe, quality: Quality): Rgb[] {
+  const { fade, painted } = probe;
+  if (input.mode !== 'paint' || fade === undefined || fade >= FULL) return [...painted];
+  return spread(
+    input.under.flatMap((ground) => painted.map((own) => mixRgb(ground, own, fade / FULL))),
+    quality.kept,
+  );
+}
+
+function tintedUnder(input: Settle, level: number | undefined) {
+  if (!input.glass || level === undefined) return [...input.under];
+  const tint = toneOf(input.glass.tint).rgb;
+  return input.under.map((ground) => mixRgb(ground, tint, level / FULL));
+}
+
+function verify(input: Settle, probe: Probe): Settled | undefined {
+  const { fills, level, fade } = probe;
+  const grounds = groundsOf(input, probe, COARSE);
+  const veils =
+    input.mode === 'content' && fade !== undefined && fade < FULL
+      ? [veilOf(fade, input.back), ...input.veils]
+      : input.veils;
+  const fixed = input.look !== undefined;
+  if (!fixed && !PURE_INKS.some((ink) => keeps(ink, grounds, veils))) return undefined;
+  const { palette: look, readable } = input.look
+    ? { palette: input.look, readable: true }
+    : paletteOf(grounds, input.accent);
+  const inks = [look.fg, look.muted, look.accentText].map((ink) => toneOf(ink).rgb);
+  const pairsHold =
+    veils.length === 0 ||
+    input.pairs.every((pair) => seen(pair.ink, pair.own, veils, 0) >= TEXT_CONTRAST);
+  if (!readable || !pairsHold || !inks.every((ink) => keeps(ink, grounds, veils))) return undefined;
+  const finer = groundsOf(input, { ...probe, painted: paintFor(input, fills, level, FINE) }, FINE);
+  if (!inks.every((ink) => keeps(ink, finer, veils))) return undefined;
+  const glass =
+    level === undefined
+      ? undefined
+      : { opacity: level, solid: hexOf(middleOf(tintedUnder(input, level))) };
+  return { fills: [...fills], glass, fade, grounds: spread(finer, REPORTED), look, exact: true };
+}
+
+const paintFor = (
   input: Settle,
   fills: readonly StyleFill[],
   level: number | undefined,
-  fade: number | undefined,
-): Settled | undefined {
-  const tint =
-    input.glass && level !== undefined ? { color: input.glass.tint, opacity: level } : undefined;
-  const grounds = paintOver(input.under, {
-    fills,
-    tint,
-    fade: input.mode === 'paint' ? fade : undefined,
-  });
-  if (PURE_INKS.every((ink) => worstContrast(ink, grounds) < GROUNDS_FLOOR)) return undefined;
-  const { palette: look, readable } = groundsPalette(grounds, input.accent);
-  const fades = input.mode === 'content' && fade !== undefined && fade < FULL;
-  if (!readable || (fades && !fadeKeepsText(input.under, grounds, look, fade))) return undefined;
+  quality: Quality = COARSE,
+) => over(tintedUnder(input, level), fills, quality);
+
+function lowestScrim(input: Settle, dark: boolean, last: number | undefined) {
+  const fade = input.fade === undefined ? undefined : FULL;
+  const test = (level: number) => {
+    const fills = [scrimFill(level, dark), ...input.fills];
+    return verify(input, { fills, level: last, fade, painted: paintFor(input, fills, last) });
+  };
+  let low = 0;
+  let high = SCRIM_LEVELS.length - 1;
+  let best: { level: number; settled: Settled } | undefined;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    const level = SCRIM_LEVELS[middle] ?? FULL;
+    const settled = test(level);
+    if (settled) {
+      best = { level, settled };
+      high = middle - 1;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return best;
+}
+
+function forced(input: Settle): Settled {
+  const fills = [scrimFill(FULL, true), ...input.fills];
   return {
-    fills: [...fills],
-    glass:
-      level === undefined
-        ? undefined
-        : { opacity: level, solid: middleGround(tinted(input.under, tint)) },
-    fade,
-    grounds,
-    look,
+    fills,
+    glass: undefined,
+    fade: FULL,
+    grounds: [BLACK],
+    look: groundsPalette(['#000000'], input.accent).palette,
+    exact: false,
   };
 }
 
-const SCRIMS = Array.from(
-  { length: FULL / SCRIM_STEP },
-  (_, index) => (index + 1) * SCRIM_STEP,
-).flatMap((level) => [scrimFill(level, true), scrimFill(level, false)]);
+function steady(input: Settle, look: Look): Settled {
+  const painted = [...input.under];
+  for (const fade of fadeLevels(input.fade)) {
+    const found = verify(input, { fills: [], level: undefined, fade, painted });
+    if (found) return found;
+  }
+  return { fills: [], glass: undefined, fade: FULL, grounds: painted, look, exact: false };
+}
 
-export function settle(input: Settle): Settled {
-  const fades = input.fade !== undefined && input.fade < FULL ? [input.fade, FULL] : [input.fade];
+const settled = new Map<string, Settled>();
+
+const keyOf = (input: Settle) =>
+  JSON.stringify([
+    input.under.map((ground) => ground.map(Math.round)),
+    input.back.map((ground) => ground.map(Math.round)),
+    input.look && [input.look.fg, input.look.muted, input.look.accentText],
+    input.pairs,
+    input.fills,
+    input.glass,
+    input.fade,
+    input.veils,
+    input.accent,
+    input.mode,
+  ]);
+
+export const settle = (input: Settle) => remember(settled, keyOf(input), () => search(input));
+
+function search(input: Settle): Settled {
+  if (input.look) return steady(input, input.look);
+  const fades = fadeLevels(input.fade);
   const levels = glassLevels(input.glass);
-  const last = levels.at(-1);
-  for (const fade of fades) {
-    for (const level of levels) {
-      const found = attempt(input, input.fills, level, fade);
-      if (found) return found;
-    }
-    for (const scrim of SCRIMS) {
-      const found = attempt(input, [scrim, ...input.fills], last, fade);
+  for (const level of levels) {
+    const painted = paintFor(input, input.fills, level);
+    for (const fade of fades) {
+      const found = verify(input, { fills: input.fills, level, fade, painted });
       if (found) return found;
     }
   }
-  const black = scrimFill(FULL, true);
-  return (
-    attempt(input, [black, ...input.fills], last, FULL) ?? {
-      fills: [black, ...input.fills],
-      glass: undefined,
-      fade: FULL,
-      grounds: ['#000000'],
-      look: groundsPalette(['#000000'], input.accent).palette,
-    }
-  );
+  const last = levels.at(-1);
+  const options = [true, false]
+    .map((dark) => lowestScrim(input, dark, last))
+    .filter((option) => option !== undefined);
+  const [best] = options.toSorted((first, second) => first.level - second.level);
+  return best?.settled ?? forced(input);
 }

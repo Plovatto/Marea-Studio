@@ -15,7 +15,7 @@ import { pagePalette } from './colors.ts';
 import { ContactBlock } from './contact-form.tsx';
 import { NewsletterBlock } from './newsletter-form.tsx';
 import { Countdown } from './countdown.tsx';
-import { customLooks } from './custom-style.ts';
+import { customCardGrounds, customLooks } from './custom-style.ts';
 import { CookieNotice } from './cookie-notice.tsx';
 import { CouponPopup, couponVersion } from './coupon-popup.tsx';
 import { armCoupon } from './coupon-trigger.ts';
@@ -33,6 +33,7 @@ import { PrizeWheel } from './prize-wheel.tsx';
 import { announcementOn, firstOn } from './nav-palette.ts';
 import { ScratchCard } from './scratch-card.tsx';
 import { SectionFrame } from './section-frame.tsx';
+import { LooksContext } from './section-looks.ts';
 import { compileSiteStyles } from './style-css.ts';
 import { SiteNav } from './site-nav.tsx';
 import { Steps } from './steps.tsx';
@@ -122,7 +123,7 @@ interface SectionViewProps {
 }
 
 const backdropOf = (section: Section | undefined) =>
-  section ? JSON.stringify(section.background) : '';
+  section ? JSON.stringify([section.background, section.style]) : '';
 
 const sameNext = (before: Section | undefined, after: Section | undefined) =>
   before === after || backdropOf(before) === backdropOf(after);
@@ -284,51 +285,53 @@ export function renderSite(
   const links = site.sections.map(linkKey).join('|');
   const lead = { pc: firstOn(site, 'pc'), cel: firstOn(site, 'cel') };
   const custom = customLooks(site);
-  const styles = compileSiteStyles(sections, theme);
+  const styles = compileSiteStyles(sections, theme, customCardGrounds(site));
   return (
-    <div
-      className="mb-site"
-      lang={lang}
-      data-title-case={theme.titleCase}
-      data-button={theme.button}
-      data-nav-size={site.nav.size}
-      data-nav-logo={site.nav.logo.size}
-      data-nav-style={site.nav.style}
-      data-nav-layout={site.nav.layout}
-      data-nav-ann={announcementOn(site) || undefined}
-      {...custom.attributes}
-      style={{ ...pageStyle(theme), ...custom.variables }}
-    >
-      {switcher?.position === 'top' && <LanguageSwitcher view={switcher} />}
-      <NavView
-        site={site}
+    <LooksContext value={styles.looks}>
+      <div
+        className="mb-site"
         lang={lang}
-        links={links}
-        backdrops={`${backdropOf(lead.pc)}|${backdropOf(lead.cel)}`}
-      />
-      {sections.map((section, index) => {
-        const selected = editor?.selectedId === section.id;
-        return (
-          <SectionView
-            key={section.id}
-            section={section}
-            next={sections[index + 1]}
-            site={blockSite}
-            links={links}
-            lang={lang}
-            lead={{ pc: lead.pc?.id === section.id, cel: lead.cel?.id === section.id }}
-            editor={editor !== undefined}
-            selected={selected}
-            picked={selected ? editor.picked : null}
-            hintId={editor?.hintId}
-            free={editor?.free}
-            freePicked={selected ? (editor.freePicked ?? null) : null}
-            styleCss={styles.get(section.id) ?? ''}
-          />
-        );
-      })}
-      {switcher?.position === 'footer' && <LanguageSwitcher view={switcher} />}
-      {floating(site, lang, preview)}
-    </div>
+        data-title-case={theme.titleCase}
+        data-button={theme.button}
+        data-nav-size={site.nav.size}
+        data-nav-logo={site.nav.logo.size}
+        data-nav-style={site.nav.style}
+        data-nav-layout={site.nav.layout}
+        data-nav-ann={announcementOn(site) || undefined}
+        {...custom.attributes}
+        style={{ ...pageStyle(theme), ...custom.variables }}
+      >
+        {switcher?.position === 'top' && <LanguageSwitcher view={switcher} />}
+        <NavView
+          site={site}
+          lang={lang}
+          links={links}
+          backdrops={`${backdropOf(lead.pc)}|${backdropOf(lead.cel)}`}
+        />
+        {sections.map((section, index) => {
+          const selected = editor?.selectedId === section.id;
+          return (
+            <SectionView
+              key={section.id}
+              section={section}
+              next={sections[index + 1]}
+              site={blockSite}
+              links={links}
+              lang={lang}
+              lead={{ pc: lead.pc?.id === section.id, cel: lead.cel?.id === section.id }}
+              editor={editor !== undefined}
+              selected={selected}
+              picked={selected ? editor.picked : null}
+              hintId={editor?.hintId}
+              free={editor?.free}
+              freePicked={selected ? (editor.freePicked ?? null) : null}
+              styleCss={styles.css.get(section.id) ?? ''}
+            />
+          );
+        })}
+        {switcher?.position === 'footer' && <LanguageSwitcher view={switcher} />}
+        {floating(site, lang, preview)}
+      </div>
+    </LooksContext>
   );
 }

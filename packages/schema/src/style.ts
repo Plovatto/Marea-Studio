@@ -24,7 +24,8 @@ export const STYLE_RADIAL_SHAPES = ['circle', 'ellipse'] as const;
 export const STYLE_ANIMATIONS = {
   continuous: ['float', 'pulse', 'sway', 'shimmer', 'gradient_shift'],
   once: ['fade_in', 'rise', 'pop'],
-  calm: ['shimmer', 'gradient_shift', 'fade_in'],
+  calm: ['gradient_shift', 'fade_in'],
+  steady: ['float', 'pulse', 'sway', 'gradient_shift', 'fade_in', 'rise', 'pop'],
 } as const;
 
 export const STYLE_ANIMATION_IDS = [
@@ -159,11 +160,6 @@ const visualFilter = z.strictObject({
   grayscale: span('grayscale').optional(),
 });
 
-const contentFilter = z.strictObject({
-  saturate: span('saturate').optional(),
-  grayscale: span('grayscale').optional(),
-});
-
 const transform = z.strictObject({
   rotate: span('rotate').optional(),
   scale: span('scale').optional(),
@@ -186,9 +182,16 @@ const TOO_LARGE = 'is too large';
 
 const CALM_ANIMATIONS: readonly AnimationPreset[] = STYLE_ANIMATIONS.calm;
 
+const STEADY_ANIMATIONS: readonly AnimationPreset[] = STYLE_ANIMATIONS.steady;
+
 const calmAnimation = animation.refine(
   ({ preset }) => CALM_ANIMATIONS.includes(preset),
-  'moves the section itself',
+  'moves or brightens the element that holds the text',
+);
+
+const steadyAnimation = animation.refine(
+  ({ preset }) => STEADY_ANIMATIONS.includes(preset),
+  'brightens the element that holds the text',
 );
 
 const paint = {
@@ -210,13 +213,27 @@ export const elementStyle = z
   })
   .refine(fits, TOO_LARGE);
 
+const overlayPaint = {
+  background: paint.background,
+  glass: paint.glass,
+  shadows: paint.shadows,
+  border: paint.border,
+};
+
+const backgroundStyle = z
+  .strictObject({
+    ...overlayPaint,
+    opacity: span('opacity').optional(),
+    animation: calmAnimation.optional(),
+  })
+  .refine(fits, TOO_LARGE);
+
 const contentStyle = z
   .strictObject({
     ...paint,
     opacity: span('contentOpacity').optional(),
-    filter: contentFilter.optional(),
     transform: transform.optional(),
-    animation: animation.optional(),
+    animation: steadyAnimation.optional(),
   })
   .refine(fits, TOO_LARGE);
 
@@ -224,7 +241,6 @@ const frameStyle = z
   .strictObject({
     ...paint,
     opacity: span('contentOpacity').optional(),
-    filter: contentFilter.optional(),
     animation: calmAnimation.optional(),
   })
   .refine(fits, TOO_LARGE);
@@ -252,7 +268,7 @@ const fadesTooMuch = (style: Faded) =>
 export const sectionStyle = z
   .strictObject({
     section: frameStyle.optional(),
-    background: elementStyle.optional(),
+    background: backgroundStyle.optional(),
     card: contentStyle.optional(),
     button: contentStyle.optional(),
     title: contentStyle.optional(),

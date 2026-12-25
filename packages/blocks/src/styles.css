@@ -3071,13 +3071,19 @@ textarea.mb-contact-input {
 }
 
 @media print {
+  .mb-section,
+  .mb-section::after,
   .mb-section
     :is(
       .mb-title,
       .mb-eyebrow,
       .mb-lead,
       .mb-actions,
+      .mb-button,
+      .mb-card,
       .mb-visual,
+      .mb-testimonial-photo,
+      .mb-compare-img,
       .mb-grid > *,
       .mb-items,
       .mb-free,

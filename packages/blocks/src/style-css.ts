@@ -1,16 +1,27 @@
 import {
   isContinuous,
   LIMITS,
+  remember,
   sectionStyleSchema,
   STYLE_TARGETS,
   type ElementStyle,
+  type SectionStyle,
   type Site,
   type StyleFill,
   type StyleTarget,
 } from '@marea/schema';
-import { middleGround, mix, sectionPalette } from './colors.ts';
-import { settle, type Look, type Settled } from './style-grounds.ts';
-import { matchedElements, SCRIPTED_CARDS } from './style-match.ts';
+import { onColor, sectionPalette } from './colors.ts';
+import {
+  fadeLevels,
+  settle,
+  veilOf,
+  type Look,
+  type Pair,
+  type Settled,
+  type Veil,
+} from './style-grounds.ts';
+import { CARD_BUTTONS, holdsButtons, matchedElements, SCRIPTED_CARDS } from './style-match.ts';
+import { hexOf, middleOf, mixRgb, rgbOf, spread, toneOf, type Rgb } from './style-tone.ts';
 import { paletteVariables } from './theme.ts';
 import type { Section } from './types.ts';
 
@@ -118,21 +129,33 @@ function animationOf(animation: NonNullable<ElementStyle['animation']>) {
 }
 
 interface Flow {
-  grounds: readonly string[];
+  grounds: Rgb[];
   look: Look;
 }
 
 interface Context {
   scope: string;
   section: Section;
-  pageBg: string;
+  pageBg: Rgb;
   accent: string;
   budget: StyleBudget;
+  cardGrounds: readonly Rgb[];
+  cardButtons: boolean;
+  button: Pair;
+}
+
+interface State {
+  flow: Flow;
+  card: Flow | undefined;
+  sectionVeils: Veil[];
+  cardVeils: Veil[];
+  sectionFade: number | undefined;
 }
 
 interface Output {
   rules: string[];
   settled: Settled | undefined;
+  painted: boolean;
 }
 
 type Mark = (declarations: readonly string[]) => string[];
@@ -145,6 +168,16 @@ const inkOf = (look: Look) =>
   Object.entries(paletteVariables(look))
     .filter(([name]) => name === 'color' || name.startsWith('--'))
     .map(([name, value]) => `${name}: ${String(value)}`);
+
+const NARROW = '(max-width: 640px)';
+
+function narrowRules(selector: string, style: ElementStyle, scripted: boolean) {
+  const { transform } = style;
+  if (!transform || scripted) return [];
+  const scale = Math.min(transform.scale ?? FULL, FULL);
+  const shrink = scale < FULL ? `transform: scale(${fraction(scale)})` : 'transform: none';
+  return [`@media ${NARROW} { ${selector} { ${shrink} } }`];
+}
 
 function boxDeclarations(style: ElementStyle, scripted: boolean) {
   const declarations: string[] = [];
@@ -194,38 +227,50 @@ function motionRules(selector: string, scope: string, target: StyleTarget, style
   ];
 }
 
-function unseen(style: ElementStyle, under: readonly string[], flow: Flow): Settled {
-  const tint = style.glass
-    ? under.map((ground) =>
-        mix(ground, style.glass?.tint ?? ground, (style.glass?.opacity ?? 0) / FULL),
-      )
-    : [];
+function unseen(style: ElementStyle, under: readonly Rgb[], flow: Flow): Settled {
+  const { glass } = style;
+  const tint = glass ? toneOf(glass.tint).rgb : undefined;
+  const tinted =
+    glass && tint ? under.map((ground) => mixRgb(ground, tint, glass.opacity / FULL)) : [];
   return {
     fills: [...(style.background ?? [])],
-    glass: style.glass ? { opacity: style.glass.opacity, solid: middleGround(tint) } : undefined,
+    glass: glass ? { opacity: glass.opacity, solid: hexOf(middleOf(tinted)) } : undefined,
     fade: style.opacity,
     grounds: [...under],
     look: flow.look,
+    exact: true,
   };
 }
 
-function decide(
-  target: StyleTarget,
-  drawn: ElementStyle,
-  under: readonly string[],
-  flow: Flow,
-  context: Context,
-  fade: number | undefined,
-) {
-  if (target === 'image') return unseen(drawn, under, flow);
-  return settle({
-    under,
-    fills: drawn.background ?? [],
-    glass: drawn.glass,
-    fade,
-    accent: context.accent,
-    mode: target === 'background' ? 'paint' : 'content',
-  });
+function defaultCards(look: Look): Rgb[] {
+  const paper = paletteVariables(look)['--mb-paper'];
+  return [look.surface, look.tint, typeof paper === 'string' ? paper : look.surface].map(rgbOf);
+}
+
+interface Beneath {
+  below: Rgb[];
+  plain: Rgb[];
+  back: Rgb[];
+  veils: Veil[];
+}
+
+function beneath(target: StyleTarget, state: State, context: Context): Beneath {
+  const { flow } = state;
+  if (target === 'section') {
+    return { below: [context.pageBg], plain: flow.grounds, back: [context.pageBg], veils: [] };
+  }
+  if (target === 'button' && context.cardButtons) {
+    const own = state.card?.grounds ?? [...defaultCards(flow.look), ...context.cardGrounds];
+    const both = spread([...flow.grounds, ...own], KEPT_GROUNDS);
+    const veils = [...state.cardVeils, ...state.sectionVeils];
+    return { below: both, plain: both, back: both, veils };
+  }
+  return {
+    below: flow.grounds,
+    plain: flow.grounds,
+    back: flow.grounds,
+    veils: state.sectionVeils,
+  };
 }
 
 function claimGlass(target: StyleTarget, style: ElementStyle, context: Context) {
@@ -255,103 +300,284 @@ function inkDeclarations(target: StyleTarget, settled: Settled | undefined) {
   return target === 'title' || target === 'button' ? [`color: ${settled.look.fg}`] : [];
 }
 
+function decide(
+  target: StyleTarget,
+  drawn: ElementStyle,
+  state: State,
+  context: Context,
+  paints: boolean,
+): Settled {
+  const place = beneath(target, state, context);
+  const under = paints ? place.below : place.plain;
+  if (target === 'image') return unseen(drawn, under, state.flow);
+  const holdsButton =
+    (target === 'section' && holdsButtons(context.section)) ||
+    (target === 'card' && context.cardButtons);
+  return settle({
+    under,
+    back: place.back,
+    look: paints ? undefined : state.flow.look,
+    pairs: holdsButton ? [context.button] : [],
+    fills: drawn.background ?? [],
+    glass: drawn.glass,
+    fade: drawn.opacity,
+    veils: place.veils,
+    accent: context.accent,
+    mode: target === 'background' ? 'paint' : 'content',
+  });
+}
+
+const needsSettling = (target: StyleTarget, drawn: ElementStyle) =>
+  drawn.background !== undefined ||
+  drawn.glass !== undefined ||
+  (target !== 'background' && drawn.opacity !== undefined && drawn.opacity < FULL);
+
+interface Drawn {
+  style: ElementStyle;
+  glass: ElementStyle['glass'];
+  scripted: boolean;
+  painted: Settled | undefined;
+  settled: Settled | undefined;
+}
+
+function declarationsOf(target: StyleTarget, drawn: Drawn) {
+  const { style, glass, scripted, painted, settled } = drawn;
+  const declarations: string[] = target === 'background' ? [...OVERLAY] : [];
+  if (settled?.glass && glass?.highlight) {
+    declarations.push('border: 1px solid rgba(255, 255, 255, 0.3)');
+  }
+  declarations.push(...boxDeclarations(style, scripted));
+  const shown = settled ? settled.fade : style.opacity;
+  if (shown !== undefined && shown < FULL) declarations.push(`opacity: ${fraction(shown)}`);
+  declarations.push(...inkDeclarations(target, painted));
+  return declarations;
+}
+
 function compileTarget(
   target: StyleTarget,
   style: ElementStyle,
   context: Context,
-  flow: Flow,
-  under: readonly string[],
+  state: State,
 ): Output {
   const mark = target === 'section' ? bang : keep;
   const selector = `${context.scope}${PART[target]}`;
   const { glass, covered } = claimGlass(target, style, context);
   const layers = covered ? [] : (style.background ?? []);
   const scripted = target === 'card' && SCRIPTED_CARDS.has(context.section.type);
-  const fade = scripted ? undefined : style.opacity;
   const drawn: ElementStyle = {
     ...style,
+    opacity: scripted ? undefined : style.opacity,
     glass,
     background: layers.length > 0 ? layers : undefined,
   };
-  const settled =
-    layers.length > 0 || glass ? decide(target, drawn, under, flow, context, fade) : undefined;
-  const declarations: string[] = target === 'background' ? [...OVERLAY] : [];
-  if (settled?.glass && glass?.highlight) {
-    declarations.push('border: 1px solid rgba(255, 255, 255, 0.3)');
-  }
-  declarations.push(...boxDeclarations(style, scripted));
-  const shown = settled ? settled.fade : fade;
-  if (shown !== undefined && shown < FULL) declarations.push(`opacity: ${fraction(shown)}`);
-  declarations.push(...inkDeclarations(target, settled));
-  const paint = settled ? mark(paintDeclarations(settled, style)) : [];
-  const all = [...declarations, ...paint];
+  const paints = layers.length > 0 || glass !== undefined;
+  const settled = needsSettling(target, drawn)
+    ? decide(target, drawn, state, context, paints)
+    : undefined;
+  const painted = paints ? settled : undefined;
+  const all = [
+    ...declarationsOf(target, { style: drawn, glass, scripted, painted, settled }),
+    ...(painted ? mark(paintDeclarations(painted, style)) : []),
+  ];
   const rules = all.length > 0 ? [`${selector} { ${all.join('; ')} }`] : [];
-  if (settled) rules.push(...glassRules(selector, drawn, settled, mark));
+  if (painted) rules.push(...glassRules(selector, drawn, painted, mark));
+  rules.push(...narrowRules(selector, style, scripted));
   rules.push(...motionRules(selector, context.scope, target, style));
-  return { rules, settled };
+  return { rules, settled, painted: painted !== undefined };
 }
 
 export const isSafeRule = (rule: string) => RULE_ALLOWED.test(rule) && !FORBIDDEN.test(rule);
 
-interface Walk {
-  flow: Flow;
-  cardFlow: Flow | undefined;
-  sectionLook: Look | undefined;
+function follow(state: State, target: StyleTarget, output: Output, context: Context): State {
+  const { settled } = output;
+  if (!settled || target === 'image') return state;
+  const fading = settled.fade !== undefined && settled.fade < FULL;
+  if (target === 'card') {
+    const own =
+      fading && settled.fade !== undefined ? [veilOf(settled.fade, state.flow.grounds)] : [];
+    const card = output.painted ? { grounds: settled.grounds, look: settled.look } : undefined;
+    return { ...state, card, cardVeils: own };
+  }
+  if (target !== 'section' && target !== 'background') return state;
+  const flow = output.painted ? { grounds: settled.grounds, look: settled.look } : state.flow;
+  if (target === 'background') return { ...state, flow };
+  const veils =
+    fading && settled.fade !== undefined ? [veilOf(settled.fade, [context.pageBg])] : [];
+  return { ...state, flow, sectionVeils: veils, sectionFade: settled.fade };
 }
 
-function follow(walk: Walk, target: StyleTarget, settled: Settled | undefined): Walk {
-  if (!settled || target === 'image') return walk;
-  const next = { grounds: settled.grounds, look: settled.look };
-  if (target === 'card') return { ...walk, cardFlow: next };
-  if (target === 'section' || target === 'background') {
-    return { ...walk, flow: next, sectionLook: settled.look };
+export interface StyledSection {
+  rules: string[];
+  look: Look | undefined;
+  glass: number;
+}
+
+interface Floors {
+  section?: number | undefined;
+  card?: number | undefined;
+}
+
+interface Walked extends StyledSection {
+  exact: boolean;
+  sectionFade: number | undefined;
+  cardFade: number | undefined;
+}
+
+const KEPT_GROUNDS = 48;
+
+const floored = (style: ElementStyle, floor: number | undefined): ElementStyle =>
+  floor === undefined || style.opacity === undefined
+    ? style
+    : { ...style, opacity: Math.max(style.opacity, floor) };
+
+const floorOf = (target: StyleTarget, floors: Floors) => {
+  if (target === 'section') return floors.section;
+  return target === 'card' ? floors.card : undefined;
+};
+
+function walkTargets(
+  section: Section,
+  parsed: SectionStyle,
+  theme: Site['theme'],
+  cardFills: readonly string[],
+  glass: number,
+  floors: Floors,
+): Walked {
+  const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
+  const context: Context = {
+    scope: scopeOf(section.id),
+    section,
+    pageBg: rgbOf(theme.pageBg),
+    accent: theme.accent,
+    budget: { glass },
+    cardGrounds: cardFills.map(rgbOf),
+    cardButtons: CARD_BUTTONS.has(section.type),
+    button: { ink: rgbOf(onColor(theme.accent)), own: rgbOf(theme.accent) },
+  };
+  let state: State = {
+    flow: { grounds: palette.stops.map(rgbOf), look: palette },
+    card: undefined,
+    sectionVeils: [],
+    cardVeils: [],
+    sectionFade: undefined,
+  };
+  const rules: string[] = [];
+  let exact = true;
+  let restyled = false;
+  let cardFade: number | undefined;
+  for (const target of STYLE_TARGETS) {
+    const element = parsed[target];
+    if (element === undefined) continue;
+    const output = compileTarget(target, floored(element, floorOf(target, floors)), context, state);
+    rules.push(...output.rules);
+    if (output.settled && !output.settled.exact) exact = false;
+    if (output.painted && (target === 'section' || target === 'background')) restyled = true;
+    if (target === 'card') cardFade = output.settled?.fade;
+    state = follow(state, target, output, context);
   }
-  return walk;
+  const look = restyled
+    ? { ...state.flow.look, stops: spread(state.flow.grounds, KEPT_GROUNDS).map(hexOf) }
+    : undefined;
+  if (look) rules.push(`${context.scope} { ${bang(inkOf(look)).join('; ')} }`);
+  return {
+    rules: rules.filter(isSafeRule),
+    look,
+    glass: glass - context.budget.glass,
+    exact,
+    sectionFade: state.sectionFade,
+    cardFade,
+  };
+}
+
+function raise(run: (fade: number) => Walked, first: Walked, current: number | undefined): Walked {
+  if (first.exact || current === undefined || current >= FULL) return first;
+  const levels = fadeLevels(current).slice(1);
+  let low = 0;
+  let high = levels.length - 1;
+  let found: Walked | undefined;
+  let last = first;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    const result = run(levels[middle] ?? FULL);
+    last = result;
+    if (result.exact) {
+      found = result;
+      high = middle - 1;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return found ?? last;
+}
+
+const compiled = new Map<string, StyledSection>();
+
+const EMPTY: StyledSection = { rules: [], look: undefined, glass: 0 };
+
+function compileUncached(
+  section: Section,
+  theme: Site['theme'],
+  cardFills: readonly string[],
+  glass: number,
+): StyledSection {
+  const parsed = sectionStyleSchema.safeParse(section.style);
+  if (!parsed.success) return EMPTY;
+  const run = (floors: Floors) =>
+    walkTargets(section, parsed.data, theme, cardFills, glass, floors);
+  const first = run({});
+  const bySection = raise((fade) => run({ section: fade }), first, first.sectionFade);
+  const sectionFloor = bySection === first ? undefined : bySection.sectionFade;
+  const byCard = raise(
+    (fade) => run({ section: sectionFloor, card: fade }),
+    bySection,
+    bySection.cardFade,
+  );
+  return { rules: byCard.rules, look: byCard.look, glass: byCard.glass };
 }
 
 export function compileSectionStyle(
   section: Section,
   theme: Site['theme'],
   budget: StyleBudget,
-): string[] {
-  const parsed = sectionStyleSchema.safeParse(section.style);
-  if (section.style === undefined || !parsed.success) return [];
-  const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
-  const context: Context = {
-    scope: scopeOf(section.id),
-    section,
-    pageBg: theme.pageBg,
-    accent: theme.accent,
-    budget,
-  };
-  let walk: Walk = {
-    flow: { grounds: palette.stops, look: palette },
-    cardFlow: undefined,
-    sectionLook: undefined,
-  };
-  const rules: string[] = [];
-  for (const target of STYLE_TARGETS) {
-    const element = parsed.data[target];
-    if (element === undefined) continue;
-    const behindButton =
-      target === 'button' && section.type === 'pricing' ? walk.cardFlow : undefined;
-    const from = behindButton ?? walk.flow;
-    const under = target === 'section' ? [theme.pageBg] : from.grounds;
-    const output = compileTarget(target, element, context, from, under);
-    rules.push(...output.rules);
-    walk = follow(walk, target, output.settled);
-  }
-  if (walk.sectionLook)
-    rules.push(`${context.scope} { ${bang(inkOf(walk.sectionLook)).join('; ')} }`);
-  return rules.filter(isSafeRule);
+  cardFills: readonly string[] = [],
+): StyledSection {
+  if (section.style === undefined) return EMPTY;
+  const key = JSON.stringify([
+    section.id,
+    section.type,
+    section.background,
+    section.style,
+    [matchedElements(section, 'card'), matchedElements(section, 'button')],
+    matchedElements(section, 'image'),
+    theme.pageBg,
+    theme.accent,
+    budget.glass,
+    cardFills,
+  ]);
+  const result = remember(compiled, key, () =>
+    compileUncached(section, theme, cardFills, budget.glass),
+  );
+  budget.glass -= result.glass;
+  return result;
 }
 
-export function compileSiteStyles(sections: readonly Section[], theme: Site['theme']) {
+export interface StyledSite {
+  css: Map<string, string>;
+  looks: Map<string, Look>;
+}
+
+export function compileSiteStyles(
+  sections: readonly Section[],
+  theme: Site['theme'],
+  cardFills: readonly string[] = [],
+): StyledSite {
   const budget = newStyleBudget();
   const css = new Map<string, string>();
+  const looks = new Map<string, Look>();
   for (const section of sections) {
-    const rules = compileSectionStyle(section, theme, budget);
+    const { rules, look } = compileSectionStyle(section, theme, budget, cardFills);
     if (rules.length > 0) css.set(section.id, rules.join('\n'));
+    if (look) looks.set(section.id, look);
   }
-  return css;
+  return { css, looks };
 }

@@ -35,7 +35,6 @@ const rich = {
   border: { width: 1, style: 'solid', color: 'rgba(255, 255, 255, 0.4)' },
   radius: { topLeft: 24, topRight: 'pill', bottomRight: 0, bottomLeft: 64 },
   opacity: 90,
-  filter: { saturate: 120, grayscale: 0 },
   transform: { rotate: -2, scale: 102, translateX: 4, translateY: -4 },
   animation: { preset: 'float', duration: 6000 },
 };
@@ -191,8 +190,8 @@ const cases: readonly Case[] = [
   ['filter blur', (blur) => onImage({ filter: { blur } }), 0, 20],
   ['filter brightness', (brightness) => onImage({ filter: { brightness } }), 50, 150],
   ['filter contrast', (contrast) => onImage({ filter: { contrast } }), 50, 150],
-  ['filter saturate', (saturate) => onCard({ filter: { saturate } }), 0, 200],
-  ['filter grayscale', (grayscale) => onCard({ filter: { grayscale } }), 0, 100],
+  ['filter saturate', (saturate) => onImage({ filter: { saturate } }), 0, 200],
+  ['filter grayscale', (grayscale) => onImage({ filter: { grayscale } }), 0, 100],
   ['rotate', (rotate) => onCard({ transform: { rotate } }), -15, 15],
   ['scale', (scale) => onCard({ transform: { scale } }), 80, 120],
   ['translate x', (translateX) => onCard({ transform: { translateX } }), -100, 100],
@@ -306,7 +305,7 @@ describe('shape limits', () => {
     }
     for (const preset of STYLE_ANIMATION_IDS) {
       const duration = preset === 'fade_in' || preset === 'rise' || preset === 'pop' ? 500 : 4000;
-      expect(accepts(onCard({ animation: { preset, duration } }))).toBe(true);
+      expect(accepts(onImage({ animation: { preset, duration } }))).toBe(true);
     }
     expect(accepts(onCard({ animation: { preset: 'spin', duration: 4000 } }))).toBe(false);
     expect(accepts(onCard({ radius: { topLeft: 'round' } }))).toBe(false);
@@ -377,25 +376,48 @@ describe('content that must stay readable', () => {
     expect(accepts(alone(target, { opacity: 9 }))).toBe(false);
   });
 
-  it.each([...CONTENT, 'section'])(
-    'refuses blur, brightness and contrast filters on %s',
-    (target) => {
-      expect(accepts(alone(target, { filter: { blur: 1 } }))).toBe(false);
-      expect(accepts(alone(target, { filter: { brightness: 100 } }))).toBe(false);
-      expect(accepts(alone(target, { filter: { contrast: 100 } }))).toBe(false);
-      expect(accepts(alone(target, { filter: { saturate: 150, grayscale: 20 } }))).toBe(true);
-    },
-  );
+  it.each([...CONTENT, 'section', 'background'])('refuses every filter on %s', (target) => {
+    expect(accepts(alone(target, { filter: { blur: 1 } }))).toBe(false);
+    expect(accepts(alone(target, { filter: { brightness: 100 } }))).toBe(false);
+    expect(accepts(alone(target, { filter: { contrast: 100 } }))).toBe(false);
+    expect(accepts(alone(target, { filter: { saturate: 150 } }))).toBe(false);
+    expect(accepts(alone(target, { filter: { grayscale: 20 } }))).toBe(false);
+  });
 
-  it.each([...CONTENT, 'section'])('refuses a blend mode on %s', (target) => {
+  it.each([...CONTENT, 'section', 'background'])('refuses a blend mode on %s', (target) => {
     expect(accepts(alone(target, { blend: 'multiply' }))).toBe(false);
   });
 
-  it.each(['background', 'image'])('takes blur, brightness, contrast and blend on %s', (target) => {
-    expect(accepts(alone(target, { filter: { blur: 20, brightness: 50, contrast: 150 } }))).toBe(
+  it('takes blur, brightness, contrast, saturate, grayscale and blend on the image only', () => {
+    const filter = { blur: 20, brightness: 50, contrast: 150, saturate: 0, grayscale: 100 };
+    expect(accepts(alone('image', { filter }))).toBe(true);
+    expect(accepts(alone('image', { blend: 'multiply' }))).toBe(true);
+    expect(accepts(alone('image', { animation: { preset: 'shimmer', duration: 4000 } }))).toBe(
       true,
     );
-    expect(accepts(alone(target, { blend: 'multiply' }))).toBe(true);
+  });
+
+  it('keeps the background covering the whole section', () => {
+    expect(accepts(alone('background', { radius: { topLeft: 4 } }))).toBe(false);
+    expect(accepts(alone('background', { transform: { scale: 100 } }))).toBe(false);
+    for (const preset of ['float', 'pulse', 'sway', 'rise', 'pop', 'shimmer']) {
+      const duration = ['rise', 'pop'].includes(preset) ? 500 : 4000;
+      expect(accepts(alone('background', { animation: { preset, duration } }))).toBe(false);
+    }
+    for (const [preset, duration] of [
+      ['gradient_shift', 4000],
+      ['fade_in', 500],
+    ] as const) {
+      expect(accepts(alone('background', { animation: { preset, duration } }))).toBe(true);
+    }
+    expect(accepts(alone('background', { border: rich.border, shadows: rich.shadows }))).toBe(true);
+  });
+
+  it.each(CONTENT)('refuses a shimmer on %s, because it brightens the text', (target) => {
+    expect(accepts(alone(target, { animation: { preset: 'shimmer', duration: 4000 } }))).toBe(
+      false,
+    );
+    expect(accepts(alone(target, { animation: { preset: 'float', duration: 4000 } }))).toBe(true);
   });
 
   it('refuses the product of the section and the content opacity below 40 percent', () => {
@@ -414,12 +436,11 @@ describe('content that must stay readable', () => {
 
   it('keeps the section where it is: no transform, only calm animation', () => {
     expect(accepts({ section: { transform: { rotate: 1 } } })).toBe(false);
-    for (const preset of ['float', 'pulse', 'sway', 'rise', 'pop']) {
+    for (const preset of ['float', 'pulse', 'sway', 'rise', 'pop', 'shimmer']) {
       const duration = ['rise', 'pop'].includes(preset) ? 500 : 4000;
       expect(accepts({ section: { animation: { preset, duration } } })).toBe(false);
     }
     for (const [preset, duration] of [
-      ['shimmer', 4000],
       ['gradient_shift', 4000],
       ['fade_in', 500],
     ] as const) {

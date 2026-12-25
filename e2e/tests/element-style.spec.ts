@@ -54,7 +54,7 @@ const sectionStyle = (id: string) => {
       button: { transform: { rotate: 3, scale: 105, translateX: 0, translateY: 0 } },
     };
   }
-  return { ...base, title: { filter: { saturate: 120 } } };
+  return { ...base, title: { transform: { rotate: 0, scale: 102, translateX: 0, translateY: 0 } } };
 };
 
 const withStyles = (style: (id: string) => unknown, extra: object = {}) => ({
@@ -213,19 +213,19 @@ interface Drawn {
   waited: number;
 }
 
-const measureDrawn = () => {
+const measureDrawn = (expected: number) => {
   const sections = document.querySelectorAll('.mb-section').length;
   const sheets = document.adoptedStyleSheets.length;
   const rules = document.adoptedStyleSheets.reduce((sum, sheet) => sum + sheet.cssRules.length, 0);
-  return { sections, sheets, rules, ready: sections > 0 && rules > 0 };
+  return { sections, sheets, rules, ready: sections >= expected && rules > 0 };
 };
 
-async function drawnState(page: Page, started: number): Promise<Drawn> {
+async function drawnState(page: Page, expected: number, started: number): Promise<Drawn> {
   await expect
-    .poll(() => page.evaluate(measureDrawn), { timeout: DRAWN_LIMIT_MS })
+    .poll(() => page.evaluate(measureDrawn, expected), { timeout: DRAWN_LIMIT_MS })
     .toMatchObject({ ready: true })
     .catch(() => undefined);
-  return { ...(await page.evaluate(measureDrawn)), waited: Date.now() - started };
+  return { ...(await page.evaluate(measureDrawn, expected)), waited: Date.now() - started };
 }
 
 test('a styled page draws in the editor and on the published page under a strict style policy', async ({
@@ -257,6 +257,8 @@ test('a styled page draws in the editor and on the published page under a strict
   await expect(page.locator(`#${HERO} .mb-title`)).toBeVisible();
   await expectStyled(page, true);
   await expectNoStyleViolation(page);
+  const drawnSections = await page.locator('.mb-section').count();
+  expect(drawnSections).toBeGreaterThan(1);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect((await computed(page, `#${HERO} .mb-title`))?.animation).toBe('none');
@@ -285,7 +287,7 @@ test('a styled page draws in the editor and on the published page under a strict
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const started = Date.now();
   await page.goto(address);
-  const drawn = await drawnState(page, started);
+  const drawn = await drawnState(page, drawnSections, started);
   expect(drawn, JSON.stringify(drawn)).toMatchObject({ ready: true });
   const elapsed = Date.now() - started;
   test.info().annotations.push({ type: 'throttled-4x-ms', description: String(elapsed) });
@@ -319,6 +321,19 @@ test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways o
 
   for (const width of PHONES) {
     await page.setViewportSize({ width, height: 800 });
+    for (const part of [`#${HERO} .mb-title`, `#${HERO} .mb-button`, `#${STEPS} .mb-card`]) {
+      const inside = await page.evaluate(
+        ([query, frame]) => {
+          const box = document.querySelector(query)?.getBoundingClientRect();
+          const section = document.querySelector(frame)?.getBoundingClientRect();
+          if (!box || !section) return null;
+          return [box.left - section.left, section.right - box.right];
+        },
+        [part, `#${part.slice(1).split(' ')[0] ?? ''}`] as const,
+      );
+      expect(inside, `${part} at ${String(width)} px`).not.toBeNull();
+      for (const margin of inside ?? []) expect(margin).toBeGreaterThanOrEqual(-1);
+    }
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

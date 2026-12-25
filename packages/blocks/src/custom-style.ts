@@ -73,6 +73,11 @@ function styleVariables(
   );
 }
 
+export function customCardGrounds(site: Pick<Site, 'theme' | 'customStyles'>) {
+  const card = chosenStyle(site, 'cards');
+  return (card && painted(card, undefined)?.grounds) ?? [];
+}
+
 export function customLooks(site: Pick<Site, 'theme' | 'customStyles'>) {
   const button = chosenStyle(site, 'buttons');
   const card = chosenStyle(site, 'cards');
