@@ -11,6 +11,8 @@ import { AppHint, type AppHintView } from './app-hint.tsx';
 import { ApprovedTestimonials, type ApprovedSource } from './approved-testimonials.tsx';
 import { BlockFields } from './block-fields.tsx';
 import { ContactFieldControls } from './contact-fields.tsx';
+import { tStyle } from './element-style-controls.tsx';
+import { ElementStylePanel } from './element-style-panel.tsx';
 import { FormFields } from './form-fields.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { InspectorHeader } from './inspector-header.tsx';
@@ -61,6 +63,7 @@ interface InspectorProps {
   flash: (message: string) => void;
   upload: UploadImage;
   placing: Placing | undefined;
+  glassFull: boolean;
 }
 
 const itemName = (item: Item) => {
@@ -92,6 +95,7 @@ export function Inspector({
   flash,
   upload,
   placing,
+  glassFull,
 }: Readonly<InspectorProps>) {
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
@@ -306,6 +310,20 @@ export function Inspector({
           flash={flash}
           announce={announce}
           upload={upload}
+        />
+      ),
+    },
+    {
+      id: 'style',
+      label: tStyle(locale, 'tab'),
+      content: (
+        <ElementStylePanel
+          locale={locale}
+          theme={theme}
+          section={section}
+          glassFull={glassFull}
+          change={change}
+          onDone={onDone}
         />
       ),
     },
