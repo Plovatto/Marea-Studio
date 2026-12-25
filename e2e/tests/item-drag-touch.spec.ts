@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { centerOf, openEditor, placeOf, TARGETS } from '../support/items.ts';
+import { centerOf, placeOf, TARGETS } from '../support/items.ts';
+import { openEditor } from '../support/studio.ts';
 
 test.use({ hasTouch: true });
 

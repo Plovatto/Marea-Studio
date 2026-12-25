@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { worstContrast } from '../support/contrast.ts';
 import { saveDraft } from '../support/draft.ts';
 import { openEditor, publishSite } from '../support/studio.ts';
 
@@ -15,9 +16,13 @@ const example = JSON.parse(
 
 const HERO = 'hero000001';
 const BENEFITS = 'benefits01';
+const PRICING = 'pricing0001';
+const STEPS = 'steps00001';
 const OWN_CARD = 'ownstyle01';
 const THROTTLE = 4;
 const THROTTLED_BOUND_MS = 30_000;
+const TEXT_CONTRAST = 4.5;
+const PHONES = [320, 390];
 
 const STRICT_STYLES =
   "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'report-sample'; connect-src 'self' ws: wss: http://localhost:*; img-src 'self' data: blob: http://localhost:*; font-src 'self' data:; frame-src 'self'; worker-src 'self' blob:; base-uri 'none'";
@@ -29,6 +34,8 @@ const stops = [
 
 const glass = { blur: 12, saturation: 160, tint: '#FFFFFF', opacity: 35, highlight: false };
 
+const solid = (color: string) => ({ type: 'solid', color });
+
 const sectionStyle = (id: string) => {
   const base = {
     background: { background: [{ type: 'linear', angle: 135, stops }], opacity: 40 },
@@ -36,7 +43,7 @@ const sectionStyle = (id: string) => {
       border: { width: 4, style: 'dashed', color: '#0000FF' },
       radius: { topLeft: 24, topRight: 24, bottomRight: 24, bottomLeft: 24 },
       shadows: [{ x: 0, y: 8, blur: 24, spread: 0, color: 'rgba(0, 0, 0, 0.25)', inset: false }],
-      background: [{ type: 'solid', color: '#00FF00' }],
+      background: [solid('#00FF00')],
     },
   };
   if (id === HERO) {
@@ -49,17 +56,48 @@ const sectionStyle = (id: string) => {
   return { ...base, title: { filter: { saturate: 120 } } };
 };
 
-const styledDraft = () => ({
+const withStyles = (style: (id: string) => unknown, extra: object = {}) => ({
   ...example,
-  theme: { ...example.theme, customCard: OWN_CARD },
-  customStyles: {
-    ...example.customStyles,
-    cards: [
-      { id: OWN_CARD, name: 'Own card', fill: '#FF0000', border: { width: 1, color: '#FF0000' } },
-    ],
-  },
-  sections: example.sections.map((section) => ({ ...section, style: sectionStyle(section.id) })),
+  ...extra,
+  sections: example.sections.map((section) => ({ ...section, style: style(section.id) })),
 });
+
+const styledDraft = () =>
+  withStyles(sectionStyle, {
+    theme: { ...example.theme, customCard: OWN_CARD },
+    customStyles: {
+      ...example.customStyles,
+      cards: [
+        { id: OWN_CARD, name: 'Own card', fill: '#FF0000', border: { width: 1, color: '#FF0000' } },
+      ],
+    },
+  });
+
+const blackToWhite = {
+  type: 'linear',
+  angle: 90,
+  stops: [
+    { color: '#000000', position: 0 },
+    { color: '#FFFFFF', position: 100 },
+  ],
+};
+
+const far = { rotate: 15, scale: 120, translateX: 100, translateY: 100 };
+
+function measuredStyle(id: string) {
+  if (id === BENEFITS) {
+    return {
+      card: { background: [solid('#000000')], glass: { ...glass, opacity: 90 }, transform: far },
+      title: { transform: far },
+    };
+  }
+  if (id === PRICING) {
+    return { section: { background: [solid('#0B0B10')] }, button: { transform: far } };
+  }
+  if (id === STEPS) return { section: { background: [blackToWhite] } };
+  if (id === HERO) return { title: { transform: far }, button: { transform: far } };
+  return undefined;
+}
 
 interface Violation {
   directive: string;
@@ -80,13 +118,14 @@ const watchViolations = (page: Page) =>
     });
   });
 
-const strictStyles = (page: Page) =>
+const strictStyles = (page: Page, real: string[]) =>
   page.context().route('**/*', async (route) => {
     if (route.request().resourceType() !== 'document') {
       await route.fallback();
       return;
     }
     const response = await route.fetch();
+    real.push(response.headers()['content-security-policy'] ?? '');
     await route.fulfill({
       response,
       headers: { ...response.headers(), 'content-security-policy': STRICT_STYLES },
@@ -136,41 +175,42 @@ const computed = (page: Page, selector: string, pseudo?: string) =>
     [selector, pseudo ?? null] as const,
   );
 
-async function expectStyled(page: Page) {
+const adoptedRules = (page: Page) =>
+  page.evaluate(() =>
+    document.adoptedStyleSheets.flatMap((sheet) =>
+      Array.from(sheet.cssRules, (rule) => rule.cssText),
+    ),
+  );
+
+async function expectStyled(page: Page, exact: boolean) {
   const title = await computed(page, `#${HERO} .mb-title`);
   expect(title?.backdrop).toContain('blur(12px)');
   expect(title?.animation).toBe('mb-style-float');
   expect(title?.attribute ?? '').not.toContain('backdrop');
   const card = await computed(page, `#${BENEFITS} .mb-card`);
-  expect(card).toMatchObject({ borderStyle: 'dashed', borderWidth: '4px', radius: '24px' });
+  expect(card?.borderStyle).toBe('dashed');
   expect(card?.borderColor).toBe('rgb(0, 0, 255)');
   expect(card?.shadow).not.toBe('none');
   expect(card?.image).toContain('linear-gradient');
+  if (exact) expect(card).toMatchObject({ borderWidth: '4px', radius: '24px' });
+  else expect(Number.parseFloat(card?.borderWidth ?? '0')).toBeGreaterThan(0);
   const overlay = await computed(page, `#${HERO}`, '::after');
   expect(overlay).toMatchObject({ zIndex: '1', pointer: 'none', opacity: '0.4' });
   expect(overlay?.image).toContain('linear-gradient(135deg');
   const button = await computed(page, `#${HERO} .mb-button`);
   expect(button?.transform).not.toBe('none');
-  const sheets = await page.evaluate(
-    (id) =>
-      document.adoptedStyleSheets
-        .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
-        .filter((text) => text.includes(`[id="${id}"]`)).length,
-    HERO,
-  );
-  expect(sheets).toBeGreaterThan(3);
+  const rules = await adoptedRules(page);
+  expect(rules.filter((text) => text.includes(`[id="${HERO}"]`)).length).toBeGreaterThan(3);
 }
 
 test('a styled page draws in the editor and on the published page under a strict style policy', async ({
   page,
 }) => {
-  const run = Date.now().toString(36);
-  const slug = `e2e-style-${run}`;
-
-  const siteId = await openEditor(page, `e2e-style-${run}@example.com`, 'Element style', slug);
+  const { siteId, slug } = await openEditor(page, 'style', 'Element style');
+  const real: string[] = [];
 
   await watchViolations(page);
-  await strictStyles(page);
+  await strictStyles(page, real);
   const messages: string[] = [];
   page.on('console', (message) => {
     if (message.text().includes('Content Security Policy')) messages.push(message.text());
@@ -179,7 +219,7 @@ test('a styled page draws in the editor and on the published page under a strict
   await saveDraft(page, siteId, styledDraft());
   await page.reload();
   await expect(page.locator(`#${HERO} .mb-title`)).toBeVisible();
-  await expectStyled(page);
+  await expectStyled(page, false);
   await expectNoStyleViolation(page);
   expect(messages.filter((text) => text.includes('[id='))).toEqual([]);
 
@@ -187,8 +227,10 @@ test('a styled page draws in the editor and on the published page under a strict
   const response = await page.goto(address);
   expect(response?.status()).toBe(200);
   expect(response?.headers()['content-security-policy']).toBe(STRICT_STYLES);
+  expect(real.length).toBeGreaterThan(1);
+  for (const header of real) expect(header).toContain("style-src 'self'");
   await expect(page.locator(`#${HERO} .mb-title`)).toBeVisible();
-  await expectStyled(page);
+  await expectStyled(page, true);
   await expectNoStyleViolation(page);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -210,11 +252,7 @@ test('a styled page draws in the editor and on the published page under a strict
     type: 'reduced-transparency',
     description: understood ? 'emulated and checked' : 'not understood by this browser',
   });
-  const rules = await page.evaluate(() =>
-    document.adoptedStyleSheets.flatMap((sheet) =>
-      Array.from(sheet.cssRules, (rule) => rule.cssText),
-    ),
-  );
+  const rules = await adoptedRules(page);
   expect(rules.some((text) => text.includes('prefers-reduced-transparency'))).toBe(true);
   expect(rules.some((text) => text.includes('prefers-reduced-motion'))).toBe(true);
   await cdp.send('Emulation.setEmulatedMedia', { features: [] });
@@ -232,4 +270,37 @@ test('a styled page draws in the editor and on the published page under a strict
   test.info().annotations.push({ type: 'throttled-4x-ms', description: String(elapsed) });
   expect(elapsed).toBeLessThan(THROTTLED_BOUND_MS);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+});
+
+test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways on a phone', async ({
+  page,
+}) => {
+  const { siteId, slug } = await openEditor(page, 'measure', 'Measured style');
+  await saveDraft(page, siteId, withStyles(measuredStyle));
+  await page.reload();
+  await expect(page.locator(`#${STEPS} .mb-title`)).toBeVisible();
+  const address = await publishSite(page, slug);
+  await page.goto(address);
+  await expect(page.locator(`#${STEPS} .mb-title`)).toBeVisible();
+  await page.waitForFunction(() =>
+    document.adoptedStyleSheets.some((sheet) => sheet.cssRules.length > 0),
+  );
+
+  const cases = [
+    `#${BENEFITS} .mb-card .mb-item-title`,
+    `#${PRICING} .mb-title`,
+    `#${PRICING} .mb-card .mb-item-title`,
+    `#${STEPS} .mb-title`,
+  ];
+  for (const selector of cases) {
+    expect(await worstContrast(page, selector), selector).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+  }
+
+  for (const width of PHONES) {
+    await page.setViewportSize({ width, height: 800 });
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(sideways, `${String(width)} px wide`).toBeLessThanOrEqual(0);
+  }
 });

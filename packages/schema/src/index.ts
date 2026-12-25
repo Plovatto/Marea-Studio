@@ -230,8 +230,6 @@ export {
 } from './purpose.ts';
 export {
   elementStyle as elementStyleSchema,
-  glassElements,
-  glassWeight,
   isContinuous,
   sectionStyle as sectionStyleSchema,
   STYLE_ANIMATION_IDS,

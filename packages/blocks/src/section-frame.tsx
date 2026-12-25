@@ -4,6 +4,7 @@ import { FreeLayer } from './free-layer.tsx';
 import { MareLayer } from './mare-layer.tsx';
 import { sectionMotion } from './motion.ts';
 import { PhotoLayer } from './photo-layer.tsx';
+import { animatesStyle } from './style-match.ts';
 import { useStyleRules } from './style-sheet.ts';
 import { paletteVariables } from './theme.ts';
 import type { BlockSite, Section } from './types.ts';
@@ -41,7 +42,7 @@ export function SectionFrame({
   const frame = useRef<HTMLElement>(null);
   const motion = sectionMotion(section, theme.energy);
   const follow = usePointerFollow(motion.hovers);
-  useReveal(frame, motion.moving);
+  useReveal(frame, motion.moving || animatesStyle(section.style));
   useStyleRules(frame, styleCss);
   return (
     <section

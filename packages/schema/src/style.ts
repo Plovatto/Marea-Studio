@@ -24,6 +24,7 @@ export const STYLE_RADIAL_SHAPES = ['circle', 'ellipse'] as const;
 export const STYLE_ANIMATIONS = {
   continuous: ['float', 'pulse', 'sway', 'shimmer', 'gradient_shift'],
   once: ['fade_in', 'rise', 'pop'],
+  calm: ['shimmer', 'gradient_shift', 'fade_in'],
 } as const;
 
 export const STYLE_ANIMATION_IDS = [
@@ -52,6 +53,7 @@ export const STYLE_RANGES = {
   borderWidth: { min: 0, max: 8 },
   radius: { min: 0, max: 64 },
   opacity: { min: 10, max: 100 },
+  contentOpacity: { min: 40, max: 100 },
   blur: { min: 0, max: 20 },
   brightness: { min: 50, max: 150 },
   contrast: { min: 50, max: 150 },
@@ -149,10 +151,15 @@ const radius = z.strictObject({
   bottomLeft: corner.optional(),
 });
 
-const filter = z.strictObject({
+const visualFilter = z.strictObject({
   blur: span('blur').optional(),
   brightness: span('brightness').optional(),
   contrast: span('contrast').optional(),
+  saturate: span('saturate').optional(),
+  grayscale: span('grayscale').optional(),
+});
+
+const contentFilter = z.strictObject({
   saturate: span('saturate').optional(),
   grayscale: span('grayscale').optional(),
 });
@@ -173,20 +180,54 @@ const animation = z
     return duration >= range.min && duration <= range.max;
   }, 'has a duration out of range for its preset');
 
+const fits = (value: object) => jsonBytes(value) <= LIMITS.styleElementBytes;
+
+const TOO_LARGE = 'is too large';
+
+const CALM_ANIMATIONS: readonly AnimationPreset[] = STYLE_ANIMATIONS.calm;
+
+const calmAnimation = animation.refine(
+  ({ preset }) => CALM_ANIMATIONS.includes(preset),
+  'moves the section itself',
+);
+
+const paint = {
+  background: z.array(fill).min(STYLE_RANGES.layers.min).max(STYLE_RANGES.layers.max).optional(),
+  glass: glass.optional(),
+  shadows: z.array(shadow).max(STYLE_RANGES.shadows.max).optional(),
+  border: border.optional(),
+  radius: radius.optional(),
+};
+
 export const elementStyle = z
   .strictObject({
-    background: z.array(fill).min(STYLE_RANGES.layers.min).max(STYLE_RANGES.layers.max).optional(),
-    glass: glass.optional(),
-    shadows: z.array(shadow).max(STYLE_RANGES.shadows.max).optional(),
-    border: border.optional(),
-    radius: radius.optional(),
+    ...paint,
     opacity: span('opacity').optional(),
-    filter: filter.optional(),
+    filter: visualFilter.optional(),
     transform: transform.optional(),
     blend: z.enum(STYLE_BLEND_MODES).optional(),
     animation: animation.optional(),
   })
-  .refine((value) => jsonBytes(value) <= LIMITS.styleElementBytes, 'is too large');
+  .refine(fits, TOO_LARGE);
+
+const contentStyle = z
+  .strictObject({
+    ...paint,
+    opacity: span('contentOpacity').optional(),
+    filter: contentFilter.optional(),
+    transform: transform.optional(),
+    animation: animation.optional(),
+  })
+  .refine(fits, TOO_LARGE);
+
+const frameStyle = z
+  .strictObject({
+    ...paint,
+    opacity: span('contentOpacity').optional(),
+    filter: contentFilter.optional(),
+    animation: calmAnimation.optional(),
+  })
+  .refine(fits, TOO_LARGE);
 
 const continuousCount = (style: Partial<Record<StyleTarget, ElementStyle | undefined>>) =>
   STYLE_TARGETS.filter((target) => {
@@ -194,19 +235,34 @@ const continuousCount = (style: Partial<Record<StyleTarget, ElementStyle | undef
     return preset !== undefined && isContinuous(preset);
   }).length;
 
+type Faded = Partial<
+  Record<'section' | 'card' | 'button' | 'title', { opacity?: number | undefined } | undefined>
+>;
+
+const FADED_TARGETS = ['card', 'button', 'title'] as const;
+
+const MIN_TEXT_VISIBILITY = STYLE_RANGES.contentOpacity.min * 100;
+
+const fadesTooMuch = (style: Faded) =>
+  FADED_TARGETS.some(
+    (target) =>
+      (style.section?.opacity ?? 100) * (style[target]?.opacity ?? 100) < MIN_TEXT_VISIBILITY,
+  );
+
 export const sectionStyle = z
   .strictObject({
-    section: elementStyle.optional(),
+    section: frameStyle.optional(),
     background: elementStyle.optional(),
-    card: elementStyle.optional(),
-    button: elementStyle.optional(),
-    title: elementStyle.optional(),
+    card: contentStyle.optional(),
+    button: contentStyle.optional(),
+    title: contentStyle.optional(),
     image: elementStyle.optional(),
   })
   .refine(
     (style) => continuousCount(style) <= STYLE_MAX_CONTINUOUS,
     'has more than one continuous animation',
-  );
+  )
+  .refine((style) => !fadesTooMuch(style), 'fades the content too much');
 
 export type ElementStyle = z.infer<typeof elementStyle>;
 export type SectionStyle = z.infer<typeof sectionStyle>;
@@ -215,32 +271,11 @@ export type StyleFill = z.infer<typeof fill>;
 export type StyleGlass = z.infer<typeof glass>;
 
 interface Styled {
-  type: string;
-  items: readonly unknown[];
   style?: SectionStyle | undefined;
 }
 
-const HERO_BUTTONS = 2;
-
-export function glassWeight(section: Styled, target: StyleTarget) {
-  if (target === 'card') return Math.max(1, section.items.length);
-  if (target !== 'button') return 1;
-  if (section.type === 'hero') return HERO_BUTTONS;
-  return section.type === 'pricing' ? Math.max(1, section.items.length) : 1;
-}
-
-export const glassElements = (section: Styled) =>
-  STYLE_TARGETS.reduce(
-    (total, target) =>
-      section.style?.[target]?.glass === undefined ? total : total + glassWeight(section, target),
-    0,
-  );
-
-const styleBytes = (section: Pick<Styled, 'style'>) =>
+const styleBytes = (section: Styled) =>
   section.style === undefined ? 0 : jsonBytes(section.style);
-
-export const glassTotal = (sections: readonly Styled[]) =>
-  sections.reduce((total, section) => total + glassElements(section), 0);
 
 export const styleBytesTotal = (sections: readonly Styled[]) =>
   sections.reduce((total, section) => total + styleBytes(section), 0);

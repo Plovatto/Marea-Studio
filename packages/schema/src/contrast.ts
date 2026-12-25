@@ -48,12 +48,9 @@ export const worstContrast = (color: string, against: readonly string[]) =>
 
 const readables = new Map<string, string>();
 
-export const readable = (color: string, against: readonly string[]) =>
-  remember(readables, `${color}|${against.join()}`, () => {
-    const found = closestColor(
-      color,
-      (candidate) => worstContrast(candidate, against) >= TEXT_CONTRAST,
-    );
+export const readable = (color: string, against: readonly string[], floor = TEXT_CONTRAST) =>
+  remember(readables, `${color}|${String(floor)}|${against.join()}`, () => {
+    const found = closestColor(color, (candidate) => worstContrast(candidate, against) >= floor);
     if (found) return found;
     return worstContrast(WHITE, against) > worstContrast(BLACK, against) ? WHITE : BLACK;
   });

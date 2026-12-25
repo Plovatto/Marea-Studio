@@ -1,5 +1,4 @@
 import {
-  glassWeight,
   isContinuous,
   LIMITS,
   sectionStyleSchema,
@@ -9,20 +8,24 @@ import {
   type StyleFill,
   type StyleTarget,
 } from '@marea/schema';
-import { sectionPalette } from './colors.ts';
-import { inkOver, middle, over, resolveGlass, sameInk, type Ink } from './style-grounds.ts';
+import { middleGround, mix, sectionPalette } from './colors.ts';
+import { settle, type Look, type Settled } from './style-grounds.ts';
+import { matchedElements, SCRIPTED_CARDS } from './style-match.ts';
+import { paletteVariables } from './theme.ts';
 import type { Section } from './types.ts';
 
 export interface StyleBudget {
   glass: number;
 }
 
+export const newStyleBudget = (): StyleBudget => ({ glass: LIMITS.glassElements });
+
+const SCOPE_WEIGHT = 3;
+
 export function scopeOf(id: string) {
   const attribute = `[id="${id}"]`;
   return `.mb-section${attribute.repeat(SCOPE_WEIGHT)}`;
 }
-
-export const newStyleBudget = (): StyleBudget => ({ glass: LIMITS.glassElements });
 
 const PART: Readonly<Record<StyleTarget, string>> = {
   section: '',
@@ -42,15 +45,16 @@ const OVERLAY = [
 ];
 
 const PILL = 9999;
-const SCOPE_WEIGHT = 3;
+const COVERED: ReadonlySet<string> = new Set(['imagem', 'mare']);
+const FULL = 100;
 const BACKDROP = ['backdrop-filter', '-webkit-backdrop-filter'];
 const SUPPORTS_BACKDROP = '(backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))';
 const FORBIDDEN = /url\(|image-set|@import|expression|position:\s*(?:fixed|sticky)/i;
-const RULE_ALLOWED = /^[\w\s.,%#()+\-:;{}[\]="!@]+$/;
+const RULE_ALLOWED = /^[\w\s.,%#()+\-:;{}[\]="!@/]+$/;
 
 const px = (value: number) => `${String(value)}px`;
 const pct = (value: number) => `${String(value)}%`;
-const fraction = (value: number) => String(value / 100);
+const fraction = (value: number) => String(value / FULL);
 
 const stopList = (stops: readonly { color: string; position: number }[]) =>
   stops.map((stop) => `${stop.color} ${pct(stop.position)}`).join(', ');
@@ -113,31 +117,36 @@ function animationOf(animation: NonNullable<ElementStyle['animation']>) {
     : `${name} ${duration} ease-out both`;
 }
 
+interface Flow {
+  grounds: readonly string[];
+  look: Look;
+}
+
 interface Context {
-  id: string;
-  ink: Ink;
-  grounds: readonly string[];
-  budget: StyleBudget;
+  scope: string;
   section: Section;
+  pageBg: string;
+  accent: string;
+  budget: StyleBudget;
 }
 
-interface Compiled {
+interface Output {
   rules: string[];
-  ink: Ink;
-  grounds: readonly string[];
+  settled: Settled | undefined;
 }
 
-const important = (declarations: readonly string[]) =>
-  declarations.map((declaration) => `${declaration} !important`);
+type Mark = (declarations: readonly string[]) => string[];
 
-const inkDeclarations = (ink: Ink) => [
-  `color: ${ink.fg}`,
-  `--mb-fg: ${ink.fg}`,
-  `--mb-muted: ${ink.muted}`,
-  `--mb-accent-text: ${ink.accent}`,
-];
+const bang: Mark = (declarations) => declarations.map((declaration) => `${declaration} !important`);
 
-function boxDeclarations(style: ElementStyle) {
+const keep: Mark = (declarations) => [...declarations];
+
+const inkOf = (look: Look) =>
+  Object.entries(paletteVariables(look))
+    .filter(([name]) => name === 'color' || name.startsWith('--'))
+    .map(([name, value]) => `${name}: ${String(value)}`);
+
+function boxDeclarations(style: ElementStyle, scripted: boolean) {
   const declarations: string[] = [];
   if (style.border) {
     const { width, style: line, color } = style.border;
@@ -150,92 +159,190 @@ function boxDeclarations(style: ElementStyle) {
   if (style.shadows && style.shadows.length > 0) {
     declarations.push(`box-shadow: ${style.shadows.map(shadowOf).join(', ')}`);
   }
-  if (style.opacity !== undefined) declarations.push(`opacity: ${fraction(style.opacity)}`);
   const filter = style.filter && filterOf(style.filter);
   if (filter) declarations.push(`filter: ${filter}`);
-  const transform = style.transform && transformOf(style.transform);
+  const transform = !scripted && style.transform && transformOf(style.transform);
   if (transform) declarations.push(`transform: ${transform}`);
   if (style.blend) declarations.push(`mix-blend-mode: ${style.blend}`);
   return declarations;
 }
 
-function compileTarget(target: StyleTarget, style: ElementStyle, context: Context): Compiled {
-  const selector = `${scopeOf(context.id)}${PART[target]}`;
-  const declarations: string[] = target === 'background' ? [...OVERLAY] : [];
-  const painted: string[] = [];
-  const extra: string[] = [];
-  const layers = style.background ?? [];
-  let grounds = over(context.grounds, layers);
-  let ink = inkOver(context.ink, grounds);
-  if (layers.length > 0) {
-    painted.push(`background-image: ${layers.map(layerOf).join(', ')}`);
-    if (style.animation?.preset === 'gradient_shift') painted.push('background-size: 200% 200%');
-  }
+function glassRules(selector: string, style: ElementStyle, settled: Settled, mark: Mark) {
   const { glass } = style;
-  const weight = glassWeight(context.section, target);
-  const mark = target === 'section' ? important : (list: readonly string[]) => list;
-  if (glass !== undefined && context.budget.glass >= weight) {
-    context.budget.glass -= weight;
-    const settled = resolveGlass(glass, grounds, ink.fg);
-    grounds = settled.grounds;
-    ink = inkOver(ink, grounds);
-    const solid = middle(grounds);
-    const backdrop = BACKDROP.map(
-      (name) => `${name}: blur(${px(glass.blur)}) saturate(${pct(glass.saturation)})`,
-    );
-    const tint = `background-color: color-mix(in srgb, ${glass.tint} ${pct(settled.opacity)}, transparent)`;
-    declarations.push(`background-color: ${solid}`);
-    if (glass.highlight) declarations.push('border: 1px solid rgba(255, 255, 255, 0.3)');
-    const plain = [...BACKDROP.map((name) => `${name}: none`), `background-color: ${solid}`];
-    extra.push(
-      `@supports (${SUPPORTS_BACKDROP}) { ${selector} { ${mark([...backdrop, tint]).join('; ')} } }`,
-      `@media (prefers-reduced-transparency: reduce) { ${selector} { ${mark(plain).join('; ')} } }`,
-    );
+  if (!glass || !settled.glass) return [];
+  const backdrop = BACKDROP.map(
+    (name) => `${name}: blur(${px(glass.blur)}) saturate(${pct(glass.saturation)})`,
+  );
+  const tint = `background-color: color-mix(in srgb, ${glass.tint} ${pct(settled.glass.opacity)}, transparent)`;
+  const plain = [
+    ...BACKDROP.map((name) => `${name}: none`),
+    `background-color: ${settled.glass.solid}`,
+  ];
+  return [
+    `@supports (${SUPPORTS_BACKDROP}) { ${selector} { ${mark([...backdrop, tint]).join('; ')} } }`,
+    `@media (prefers-reduced-transparency: reduce) { ${selector} { ${mark(plain).join('; ')} } }`,
+  ];
+}
+
+function motionRules(selector: string, scope: string, target: StyleTarget, style: ElementStyle) {
+  const { animation } = style;
+  if (!animation || (animation.preset === 'shimmer' && style.filter)) return [];
+  const waiting = `${scope}[data-reveal="wait"]${PART[target]}`;
+  const run = `animation: ${animationOf(animation)}`;
+  return [
+    `@media (prefers-reduced-motion: no-preference) { ${selector} { ${run} } ${waiting} { animation-play-state: paused } }`,
+  ];
+}
+
+function unseen(style: ElementStyle, under: readonly string[], flow: Flow): Settled {
+  const tint = style.glass
+    ? under.map((ground) =>
+        mix(ground, style.glass?.tint ?? ground, (style.glass?.opacity ?? 0) / FULL),
+      )
+    : [];
+  return {
+    fills: [...(style.background ?? [])],
+    glass: style.glass ? { opacity: style.glass.opacity, solid: middleGround(tint) } : undefined,
+    fade: style.opacity,
+    grounds: [...under],
+    look: flow.look,
+  };
+}
+
+function decide(
+  target: StyleTarget,
+  drawn: ElementStyle,
+  under: readonly string[],
+  flow: Flow,
+  context: Context,
+  fade: number | undefined,
+) {
+  if (target === 'image') return unseen(drawn, under, flow);
+  return settle({
+    under,
+    fills: drawn.background ?? [],
+    glass: drawn.glass,
+    fade,
+    accent: context.accent,
+    mode: target === 'background' ? 'paint' : 'content',
+  });
+}
+
+function claimGlass(target: StyleTarget, style: ElementStyle, context: Context) {
+  const { section, budget } = context;
+  const covered = target === 'section' && COVERED.has(section.background.type);
+  const wanted = covered ? undefined : style.glass;
+  const weight = matchedElements(section, target);
+  if (!wanted || budget.glass < weight) return { glass: undefined, covered };
+  budget.glass -= weight;
+  return { glass: wanted, covered };
+}
+
+function paintDeclarations(settled: Settled, style: ElementStyle) {
+  const paint = [
+    `background-image: ${settled.fills.length > 0 ? settled.fills.map(layerOf).join(', ') : 'none'}`,
+    `background-color: ${settled.glass?.solid ?? 'transparent'}`,
+  ];
+  if (settled.fills.length > 0 && style.animation?.preset === 'gradient_shift') {
+    paint.push('background-size: 200% 200%');
   }
-  declarations.push(...boxDeclarations(style));
-  const repaint = layers.length > 0 || glass !== undefined;
-  if (!sameInk(ink, context.ink) || (repaint && target === 'button')) {
-    declarations.push(...inkDeclarations(ink));
+  return paint;
+}
+
+function inkDeclarations(target: StyleTarget, settled: Settled | undefined) {
+  if (!settled) return [];
+  if (target === 'card') return inkOf(settled.look);
+  return target === 'title' || target === 'button' ? [`color: ${settled.look.fg}`] : [];
+}
+
+function compileTarget(
+  target: StyleTarget,
+  style: ElementStyle,
+  context: Context,
+  flow: Flow,
+  under: readonly string[],
+): Output {
+  const mark = target === 'section' ? bang : keep;
+  const selector = `${context.scope}${PART[target]}`;
+  const { glass, covered } = claimGlass(target, style, context);
+  const layers = covered ? [] : (style.background ?? []);
+  const scripted = target === 'card' && SCRIPTED_CARDS.has(context.section.type);
+  const fade = scripted ? undefined : style.opacity;
+  const drawn: ElementStyle = {
+    ...style,
+    glass,
+    background: layers.length > 0 ? layers : undefined,
+  };
+  const settled =
+    layers.length > 0 || glass ? decide(target, drawn, under, flow, context, fade) : undefined;
+  const declarations: string[] = target === 'background' ? [...OVERLAY] : [];
+  if (settled?.glass && glass?.highlight) {
+    declarations.push('border: 1px solid rgba(255, 255, 255, 0.3)');
   }
-  declarations.push(...painted);
-  const rules = declarations.length > 0 ? [`${selector} { ${mark(declarations).join('; ')} }`] : [];
-  rules.push(...extra);
-  if (style.animation) {
-    const motion = mark([`animation: ${animationOf(style.animation)}`]).join('; ');
-    rules.push(`@media (prefers-reduced-motion: no-preference) { ${selector} { ${motion} } }`);
-  }
-  return { rules, ink, grounds };
+  declarations.push(...boxDeclarations(style, scripted));
+  const shown = settled ? settled.fade : fade;
+  if (shown !== undefined && shown < FULL) declarations.push(`opacity: ${fraction(shown)}`);
+  declarations.push(...inkDeclarations(target, settled));
+  const paint = settled ? mark(paintDeclarations(settled, style)) : [];
+  const all = [...declarations, ...paint];
+  const rules = all.length > 0 ? [`${selector} { ${all.join('; ')} }`] : [];
+  if (settled) rules.push(...glassRules(selector, drawn, settled, mark));
+  rules.push(...motionRules(selector, context.scope, target, style));
+  return { rules, settled };
 }
 
 export const isSafeRule = (rule: string) => RULE_ALLOWED.test(rule) && !FORBIDDEN.test(rule);
+
+interface Walk {
+  flow: Flow;
+  cardFlow: Flow | undefined;
+  sectionLook: Look | undefined;
+}
+
+function follow(walk: Walk, target: StyleTarget, settled: Settled | undefined): Walk {
+  if (!settled || target === 'image') return walk;
+  const next = { grounds: settled.grounds, look: settled.look };
+  if (target === 'card') return { ...walk, cardFlow: next };
+  if (target === 'section' || target === 'background') {
+    return { ...walk, flow: next, sectionLook: settled.look };
+  }
+  return walk;
+}
 
 export function compileSectionStyle(
   section: Section,
   theme: Site['theme'],
   budget: StyleBudget,
 ): string[] {
-  if (section.style === undefined) return [];
   const parsed = sectionStyleSchema.safeParse(section.style);
-  if (!parsed.success) return [];
-  const style = parsed.data;
+  if (section.style === undefined || !parsed.success) return [];
   const palette = sectionPalette(section.background, theme.pageBg, theme.accent);
-  let context: Context = {
-    id: section.id,
-    ink: { fg: palette.fg, muted: palette.muted, accent: palette.accentText },
-    grounds: palette.stops,
-    budget,
+  const context: Context = {
+    scope: scopeOf(section.id),
     section,
+    pageBg: theme.pageBg,
+    accent: theme.accent,
+    budget,
+  };
+  let walk: Walk = {
+    flow: { grounds: palette.stops, look: palette },
+    cardFlow: undefined,
+    sectionLook: undefined,
   };
   const rules: string[] = [];
   for (const target of STYLE_TARGETS) {
-    const element = style[target];
+    const element = parsed.data[target];
     if (element === undefined) continue;
-    const compiled = compileTarget(target, element, context);
-    rules.push(...compiled.rules);
-    if (target === 'section' || target === 'background') {
-      context = { ...context, ink: compiled.ink, grounds: compiled.grounds };
-    }
+    const behindButton =
+      target === 'button' && section.type === 'pricing' ? walk.cardFlow : undefined;
+    const from = behindButton ?? walk.flow;
+    const under = target === 'section' ? [theme.pageBg] : from.grounds;
+    const output = compileTarget(target, element, context, from, under);
+    rules.push(...output.rules);
+    walk = follow(walk, target, output.settled);
   }
+  if (walk.sectionLook)
+    rules.push(`${context.scope} { ${bang(inkOf(walk.sectionLook)).join('; ')} }`);
   return rules.filter(isSafeRule);
 }
 

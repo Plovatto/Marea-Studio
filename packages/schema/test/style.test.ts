@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import { isKnownVersion, migrate, SiteError } from '../migrations/index.ts';
 import {
-  glassElements,
   LIMITS,
   publishedSite,
   SITE_VERSION,
@@ -16,7 +15,6 @@ import {
 
 const HERO = 0;
 const BENEFITS = 1;
-const PRICING = 3;
 
 const stops = [
   { color: '#FF6EC7', position: 0 },
@@ -37,9 +35,8 @@ const rich = {
   border: { width: 1, style: 'solid', color: 'rgba(255, 255, 255, 0.4)' },
   radius: { topLeft: 24, topRight: 'pill', bottomRight: 0, bottomLeft: 64 },
   opacity: 90,
-  filter: { blur: 1, brightness: 110, contrast: 100, saturate: 120, grayscale: 0 },
+  filter: { saturate: 120, grayscale: 0 },
   transform: { rotate: -2, scale: 102, translateX: 4, translateY: -4 },
-  blend: 'soft-light',
   animation: { preset: 'float', duration: 6000 },
 };
 
@@ -55,6 +52,8 @@ const accepts = (style: unknown, index = BENEFITS) =>
   siteSchema.safeParse(withStyle(index, style)).success;
 
 const onCard = (element: unknown) => ({ card: element });
+
+const onImage = (element: unknown) => ({ image: element });
 
 const parsedStyle = (style: unknown, index = BENEFITS) => {
   const section = siteSchema.parse(withStyle(index, style)).sections[index];
@@ -97,7 +96,7 @@ describe('element style contract', () => {
   it.each(['fixed', 'sticky', 'url(https://x.test/a.png)', 'url("a")', '1; position: fixed'])(
     'refuses %s in every free value',
     (value) => {
-      expect(accepts(onCard({ blend: value }))).toBe(false);
+      expect(accepts(onImage({ blend: value }))).toBe(false);
       expect(accepts(onCard({ border: { ...rich.border, style: value } }))).toBe(false);
       expect(accepts(onCard({ border: { ...rich.border, color: value } }))).toBe(false);
       expect(accepts(onCard({ glass: { ...rich.glass, tint: value } }))).toBe(false);
@@ -187,10 +186,11 @@ const cases: readonly Case[] = [
   ['shadow spread', (spread) => onCard({ shadows: [{ ...rich.shadows[0], spread }] }), -50, 50],
   ['border width', (width) => onCard({ border: { ...rich.border, width } }), 0, 8],
   ['corner radius', (topLeft) => onCard({ radius: { topLeft } }), 0, 64],
-  ['opacity', (opacity) => onCard({ opacity }), STYLE_RANGES.opacity.min, 100],
-  ['filter blur', (blur) => onCard({ filter: { blur } }), 0, 20],
-  ['filter brightness', (brightness) => onCard({ filter: { brightness } }), 50, 150],
-  ['filter contrast', (contrast) => onCard({ filter: { contrast } }), 50, 150],
+  ['card opacity', (opacity) => onCard({ opacity }), STYLE_RANGES.contentOpacity.min, 100],
+  ['image opacity', (opacity) => onImage({ opacity }), STYLE_RANGES.opacity.min, 100],
+  ['filter blur', (blur) => onImage({ filter: { blur } }), 0, 20],
+  ['filter brightness', (brightness) => onImage({ filter: { brightness } }), 50, 150],
+  ['filter contrast', (contrast) => onImage({ filter: { contrast } }), 50, 150],
   ['filter saturate', (saturate) => onCard({ filter: { saturate } }), 0, 200],
   ['filter grayscale', (grayscale) => onCard({ filter: { grayscale } }), 0, 100],
   ['rotate', (rotate) => onCard({ transform: { rotate } }), -15, 15],
@@ -300,9 +300,9 @@ describe('shape limits', () => {
     for (const style of STYLE_BORDER_STYLES) {
       expect(accepts(onCard({ border: { ...rich.border, style } }))).toBe(true);
     }
-    for (const blend of STYLE_BLEND_MODES) expect(accepts(onCard({ blend }))).toBe(true);
+    for (const blend of STYLE_BLEND_MODES) expect(accepts(onImage({ blend }))).toBe(true);
     for (const blend of ['difference', 'exclusion', 'hue', 'normal', 'plus-lighter']) {
-      expect(accepts(onCard({ blend }))).toBe(false);
+      expect(accepts(onImage({ blend }))).toBe(false);
     }
     for (const preset of STYLE_ANIMATION_IDS) {
       const duration = preset === 'fade_in' || preset === 'rise' || preset === 'pop' ? 500 : 4000;
@@ -343,45 +343,91 @@ describe('animation budget', () => {
   });
 });
 
-describe('glass budget', () => {
+describe('glass is never a reason to refuse a draft', () => {
   const glass = { glass: rich.glass };
-
-  it('weights a card by the number of cards and a button by the buttons drawn', () => {
-    const [hero, benefits, , pricing] = siteSchema.parse(example).sections;
-    if (!hero || !benefits || !pricing) throw new Error('fixture');
-    expect(glassElements({ ...benefits, style: { title: glass } })).toBe(1);
-    expect(glassElements({ ...benefits, style: { card: glass } })).toBe(benefits.items.length);
-    expect(glassElements({ ...hero, style: { button: glass } })).toBe(2);
-    expect(glassElements({ ...pricing, style: { button: glass } })).toBe(pricing.items.length);
-    expect(glassElements({ ...hero, style: { card: glass } })).toBe(1);
-    expect(glassElements(hero)).toBe(0);
-  });
 
   function glassOn(count: number) {
     const site: { sections: Record<string, unknown>[] } = structuredClone(example);
     site.sections.slice(0, count).forEach((section) => {
-      section.style = { title: glass };
+      section.style = { card: glass, button: glass, title: glass };
     });
     return site;
   }
 
-  it('takes 6 glass elements in the page and refuses the 7th', () => {
+  it('accepts glass on every section and on more elements than the page can draw', () => {
     expect(LIMITS.glassElements).toBe(6);
-    expect(siteSchema.safeParse(glassOn(6)).success).toBe(true);
-    expect(siteSchema.safeParse(glassOn(7)).success).toBe(false);
+    expect(siteSchema.safeParse(glassOn(1)).success).toBe(true);
+    expect(siteSchema.safeParse(glassOn(7)).success).toBe(true);
+    expect(siteSchema.safeParse(glassOn(19)).success).toBe(true);
+  });
+});
+
+describe('content that must stay readable', () => {
+  const CONTENT = ['card', 'button', 'title'] as const;
+  const alone = (target: string, element: unknown) => ({ [target]: element });
+
+  it.each([...CONTENT, 'section'])('keeps %s at 40 percent or more', (target) => {
+    expect(accepts(alone(target, { opacity: 40 }))).toBe(true);
+    expect(accepts(alone(target, { opacity: 39 }))).toBe(false);
+    expect(accepts(alone(target, { opacity: 10 }))).toBe(false);
   });
 
-  it('counts the cards of a section, not only the section', () => {
-    const site = glassOn(3);
-    site.sections[BENEFITS] = {
-      ...site.sections[BENEFITS],
-      style: { card: glass, title: glass },
-    };
-    expect(siteSchema.safeParse(site).success).toBe(true);
-    site.sections[PRICING] = { ...site.sections[PRICING], style: { button: glass } };
-    expect(siteSchema.safeParse(site).success).toBe(true);
-    site.sections[8] = { ...site.sections[8], style: { card: glass } };
-    expect(siteSchema.safeParse(site).success).toBe(false);
+  it.each(['background', 'image'])('lets %s fade down to 10 percent', (target) => {
+    expect(accepts(alone(target, { opacity: 10 }))).toBe(true);
+    expect(accepts(alone(target, { opacity: 9 }))).toBe(false);
+  });
+
+  it.each([...CONTENT, 'section'])(
+    'refuses blur, brightness and contrast filters on %s',
+    (target) => {
+      expect(accepts(alone(target, { filter: { blur: 1 } }))).toBe(false);
+      expect(accepts(alone(target, { filter: { brightness: 100 } }))).toBe(false);
+      expect(accepts(alone(target, { filter: { contrast: 100 } }))).toBe(false);
+      expect(accepts(alone(target, { filter: { saturate: 150, grayscale: 20 } }))).toBe(true);
+    },
+  );
+
+  it.each([...CONTENT, 'section'])('refuses a blend mode on %s', (target) => {
+    expect(accepts(alone(target, { blend: 'multiply' }))).toBe(false);
+  });
+
+  it.each(['background', 'image'])('takes blur, brightness, contrast and blend on %s', (target) => {
+    expect(accepts(alone(target, { filter: { blur: 20, brightness: 50, contrast: 150 } }))).toBe(
+      true,
+    );
+    expect(accepts(alone(target, { blend: 'multiply' }))).toBe(true);
+  });
+
+  it('refuses the product of the section and the content opacity below 40 percent', () => {
+    expect(accepts({ section: { opacity: 80 }, card: { opacity: 50 } })).toBe(true);
+    expect(
+      accepts({ section: { opacity: 80 }, card: { opacity: 50 }, title: { opacity: 49 } }),
+    ).toBe(false);
+    expect(accepts({ section: { opacity: 63 }, card: { opacity: 63 } })).toBe(false);
+    expect(accepts({ section: { opacity: 64 }, card: { opacity: 63 } })).toBe(true);
+    for (const target of CONTENT) {
+      expect(accepts({ section: { opacity: 50 }, [target]: { opacity: 79 } })).toBe(false);
+      expect(accepts({ section: { opacity: 50 }, [target]: { opacity: 80 } })).toBe(true);
+    }
+    expect(accepts({ section: { opacity: 40 }, background: { opacity: 10 } })).toBe(true);
+  });
+
+  it('keeps the section where it is: no transform, only calm animation', () => {
+    expect(accepts({ section: { transform: { rotate: 1 } } })).toBe(false);
+    for (const preset of ['float', 'pulse', 'sway', 'rise', 'pop']) {
+      const duration = ['rise', 'pop'].includes(preset) ? 500 : 4000;
+      expect(accepts({ section: { animation: { preset, duration } } })).toBe(false);
+    }
+    for (const [preset, duration] of [
+      ['shimmer', 4000],
+      ['gradient_shift', 4000],
+      ['fade_in', 500],
+    ] as const) {
+      expect(accepts({ section: { animation: { preset, duration } } })).toBe(true);
+    }
+    expect(
+      accepts({ card: { transform: { rotate: 3, scale: 105, translateX: 8, translateY: 0 } } }),
+    ).toBe(true);
   });
 });
 
@@ -432,7 +478,7 @@ describe('size budget', () => {
       opacity: 100,
     };
     expect(JSON.stringify(huge).length).toBeGreaterThan(LIMITS.styleElementBytes);
-    expect(accepts(onCard(huge))).toBe(false);
+    expect(accepts(onImage(huge))).toBe(false);
     const trimmed = {
       ...huge,
       shadows: huge.shadows.slice(0, 1),
@@ -440,7 +486,7 @@ describe('size budget', () => {
       radius: undefined,
     };
     expect(JSON.stringify(trimmed).length).toBeLessThan(LIMITS.styleElementBytes);
-    expect(accepts(onCard(trimmed))).toBe(true);
+    expect(accepts(onImage(trimmed))).toBe(true);
   });
 
   it('refuses a site whose element styles together pass the site cap', () => {

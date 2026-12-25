@@ -73,17 +73,20 @@ interface PaletteSource {
   accent: string;
 }
 
-function palette({ fg, muted, surface: seed, accent, ...source }: PaletteSource) {
-  const surface = readable(seed, [fg]);
-  const tint = readable(mix(surface, accent, 0.15), [fg]);
+function palette(
+  { fg, muted, surface: seed, accent, ...source }: PaletteSource,
+  floor = TEXT_CONTRAST,
+) {
+  const surface = readable(seed, [fg], floor);
+  const tint = readable(mix(surface, accent, 0.15), [fg], floor);
   const backgrounds = [...source.stops, surface, tint];
   return {
     ...source,
     fg,
     surface,
     tint,
-    muted: readable(muted, backgrounds),
-    accentText: readable(accent, backgrounds),
+    muted: readable(muted, backgrounds, floor),
+    accentText: readable(accent, backgrounds, floor),
   };
 }
 
@@ -120,21 +123,25 @@ interface Paint {
   dark: boolean;
   accent: string;
   textOver: readonly string[];
+  floor?: number;
 }
 
-function paint({ stops, background, dark, accent, textOver }: Paint) {
+function paint({ stops, background, dark, accent, textOver, floor = TEXT_CONTRAST }: Paint) {
   const [from] = stops;
-  const fg = readable(dark ? PAINTED_LIGHT_TEXT : DARK_TEXT, textOver);
-  return palette({
-    background,
-    edge: from,
-    stops,
-    fg,
-    muted: mix(fg, from, dark ? 0.16 : 0.26),
-    surface: mix(from, WHITE, dark ? 0.09 : 0.6),
-    border: dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.1)',
-    accent,
-  });
+  const fg = readable(dark ? PAINTED_LIGHT_TEXT : DARK_TEXT, textOver, floor);
+  return palette(
+    {
+      background,
+      edge: from,
+      stops,
+      fg,
+      muted: mix(fg, from, dark ? 0.16 : 0.26),
+      surface: mix(from, WHITE, dark ? 0.09 : 0.6),
+      border: dark ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.1)',
+      accent,
+    },
+    floor,
+  );
 }
 
 function paintedPalette(from: string, to: string, background: string, accent: string) {
@@ -185,10 +192,10 @@ function gradient(from: string, to: string, angle: number | 'radial') {
     : `linear-gradient(${String(angle)}deg,${from},${to})`;
 }
 
-function everyTextReadable(palette: ReturnType<typeof pagePalette>) {
+function everyTextReadable(palette: ReturnType<typeof pagePalette>, floor = TEXT_CONTRAST) {
   return [...palette.stops, palette.surface, palette.tint].every((background) =>
     [palette.fg, palette.muted, palette.accentText].every(
-      (text) => contrast(text, background) >= TEXT_CONTRAST,
+      (text) => contrast(text, background) >= floor,
     ),
   );
 }
@@ -198,6 +205,27 @@ function effectPalette(pattern: Pattern, pageBg: string, accent: string) {
   const { ink, weight, image } = effectPaint(pattern, accent, dark);
   const drawn = pagePalette(pageBg, accent, { image, worst: mix(pageBg, ink, weight) });
   return everyTextReadable(drawn) ? drawn : pagePalette(pageBg, accent);
+}
+
+export function middleGround(grounds: readonly string[]) {
+  const sorted = grounds.toSorted((first, second) => luminance(first) - luminance(second));
+  return sorted[Math.floor(sorted.length / 2)] ?? BLACK;
+}
+
+export const GROUNDS_FLOOR = TEXT_CONTRAST + 0.2;
+
+export function groundsPalette(grounds: readonly string[], accent: string) {
+  const middle = middleGround(grounds);
+  const stops = [middle, ...grounds] as const;
+  const light = prefersLight(middle);
+  const looks = [light, !light].map((dark) =>
+    paint({ stops, background: middle, dark, accent, textOver: stops, floor: GROUNDS_FLOOR }),
+  );
+  const found = looks.find((look) => everyTextReadable(look, GROUNDS_FLOOR));
+  return {
+    palette: found ?? looks[0] ?? pagePalette(middle, accent),
+    readable: found !== undefined,
+  };
 }
 
 export function sectionPalette(background: Background, pageBg: string, accent: string) {

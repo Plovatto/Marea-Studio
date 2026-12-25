@@ -1,13 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import {
-  centerOf,
-  expectInside,
-  openEditor,
-  placeOf,
-  sidewaysScroll,
-  TARGETS,
-} from '../support/items.ts';
-import { ui } from '../support/studio.ts';
+import { centerOf, expectInside, placeOf, sidewaysScroll, TARGETS } from '../support/items.ts';
+import { openEditor, ui } from '../support/studio.ts';
 
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 test.describe.configure({ mode: 'serial' });

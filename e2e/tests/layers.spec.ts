@@ -63,14 +63,7 @@ const takesTheClick = (page: Page, selector: string) =>
 test('every layer keeps cards, buttons and questions clickable and ordered in the editor', async ({
   page,
 }) => {
-  const run = Date.now().toString(36);
-
-  const siteId = await openEditor(
-    page,
-    `e2e-layers-${run}@example.com`,
-    'Layers',
-    `e2e-layers-${run}`,
-  );
+  const { siteId } = await openEditor(page, 'layers', 'Layers');
 
   for (const layer of LAYERS) {
     await seed(page, siteId, heroLayer(layer));
@@ -110,14 +103,7 @@ const cardAt = (page: Page, probe: number) =>
   );
 
 test('a lower layer goes under the card it overlaps and a higher one over it', async ({ page }) => {
-  const run = Date.now().toString(36);
-
-  const siteId = await openEditor(
-    page,
-    `e2e-layers-order-${run}@example.com`,
-    'Layers order',
-    `e2e-layers-order-${run}`,
-  );
+  const { siteId } = await openEditor(page, 'layers-order', 'Layers order');
 
   const place = async (x: number, layer: number) => {
     await seed(page, siteId, { [TILT]: { [TILT_CARD]: { x, y: 0, layer } } });
