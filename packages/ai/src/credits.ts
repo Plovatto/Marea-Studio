@@ -13,6 +13,17 @@ export const CREDIT_WEIGHTS: Record<CreditAction, number> = {
 
 export const creditsFor = (action: CreditAction): number => CREDIT_WEIGHTS[action];
 
+export const ASSIST_DEPTHS = ['tweak', 'redesign'] as const;
+
+export type AssistDepth = (typeof ASSIST_DEPTHS)[number];
+
+export const assistDepthSchema = z.enum(ASSIST_DEPTHS);
+
+export const REDESIGN_CREDITS = 3;
+
+export const assistCredits = (depth: AssistDepth): number =>
+  depth === 'redesign' ? REDESIGN_CREDITS : CREDIT_WEIGHTS.adjust;
+
 export type LedgerAction = CreditAction | 'translate';
 
 export const TRANSLATION_CREDITS = {

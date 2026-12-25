@@ -1,6 +1,8 @@
 import {
   assist,
   assistAnswerSchema,
+  assistCredits,
+  assistDepthSchema,
   clarifiedSchema,
   messageSchema,
   type AssistAnswer,
@@ -30,8 +32,12 @@ const assistSchema = z
     message: messageSchema,
     style: z.enum(CUSTOM_STYLE_KINDS).optional(),
     clarified: clarifiedSchema.optional(),
+    depth: assistDepthSchema.optional(),
   })
-  .refine(({ style, clarified }) => style === undefined || clarified === undefined);
+  .refine(
+    ({ style, clarified, depth }) =>
+      style === undefined || (clarified === undefined && depth === undefined),
+  );
 
 function refusalFor(draft: OwnedDraft, rev: number, style: CustomStyleKind | undefined) {
   if (draft.rev !== rev) return 'ai.stale';
@@ -54,7 +60,7 @@ async function withUsage(response: Response, context: Context) {
   return refuse(response.status, error, { ...params, ...usage });
 }
 
-type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style' | 'clarified'> & {
+type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style' | 'clarified' | 'depth'> & {
   locale: Locale;
 };
 
@@ -94,7 +100,7 @@ export async function assistFromRequest(
   const parsed = await parseSiteRequest(request, rawSiteId, assistSchema, MAX_BODY_BYTES);
   if (parsed instanceof Response) return parsed;
   const { siteId, data } = parsed;
-  const { message, style, clarified } = data;
+  const { message, style, clarified, depth } = data;
   const locale = await localeOf(request, userId);
   const replay = ({ result }: PageRun) =>
     result === null
@@ -102,12 +108,13 @@ export async function assistFromRequest(
       : respond(contextFor(userId), assistAnswerSchema.parse(parseJson(result)));
   const response = await runAiTask(userId, {
     action: 'adjust',
+    credits: assistCredits(depth ?? 'tweak'),
     requestId: data.requestId,
     siteId,
     done: replay,
     refusal: (draft) => refusalFor(draft, data.rev, style),
     execute: (run, draft, key) =>
-      answerAndStore(run, draft, { message, style, clarified, locale }, key),
+      answerAndStore(run, draft, { message, style, clarified, depth, locale }, key),
   });
   return withUsage(response, contextFor(userId));
 }

@@ -12,6 +12,7 @@ import {
   STYLE_RANGES,
   STYLE_SHADOW_REACH,
   STYLE_TARGETS,
+  styleOverBudget,
 } from '../src/index.ts';
 
 const HERO = 0;
@@ -691,5 +692,22 @@ describe('old sites and the version step', () => {
     if (!first) throw new Error('fixture');
     first.partStyles = { title: { opacity: 50 } };
     expect(siteSchema.safeParse(site).success).toBe(false);
+  });
+});
+
+describe('styleOverBudget', () => {
+  const part = (size: number) => ({ style: { title: { note: 'x'.repeat(size) } } });
+
+  it.each([[null], ['text'], [{}], [{ sections: 'none' }], [{ sections: [null, 4, {}] }]])(
+    'is false for %j',
+    (value) => {
+      expect(styleOverBudget(value)).toBe(false);
+    },
+  );
+
+  it('adds up the style of every section against the limit of the site', () => {
+    expect(styleOverBudget({ sections: [part(16_000), part(16_000)] })).toBe(false);
+    expect(styleOverBudget({ sections: [part(16_000), part(16_800)] })).toBe(true);
+    expect(styleOverBudget({ sections: [part(40_000)] })).toBe(true);
   });
 });

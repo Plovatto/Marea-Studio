@@ -1998,5 +1998,190 @@
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "apply_effect",
+    "description": "Apply one effect of the gallery to one section: the effect id and an intensity (soft, medium or strong). The gallery expands it with the colors of the page theme and places it on the right parts of the section (cards, background, buttons or titles). Always prefer this to set_style when an effect fits.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "effect": {
+          "type": "string",
+          "enum": [
+            "glass-clear",
+            "glass-dark",
+            "glass-tint",
+            "glass-pill",
+            "soft-float",
+            "paper",
+            "clay",
+            "neumorph-light",
+            "outline-bold",
+            "brutalist",
+            "duo-edge",
+            "neon-edge",
+            "holo",
+            "inset-engraved",
+            "aurora",
+            "mesh-soft",
+            "mesh-night",
+            "sunset",
+            "ocean",
+            "purple-pink",
+            "candy",
+            "forest",
+            "desert",
+            "mono-ink",
+            "spotlight",
+            "stripes-soft",
+            "sky-day",
+            "btn-neon",
+            "btn-glass",
+            "btn-gradient",
+            "btn-solid-soft",
+            "btn-outline-hard",
+            "btn-sheen",
+            "btn-ghost",
+            "btn-3d",
+            "btn-pill",
+            "title-underline",
+            "title-highlight",
+            "title-badge"
+          ]
+        },
+        "intensity": {
+          "type": "string",
+          "enum": [
+            "soft",
+            "medium",
+            "strong"
+          ]
+        }
+      },
+      "required": [
+        "sectionId",
+        "effect",
+        "intensity"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "set_style",
+    "description": "Compose the style of the parts of one section from the primitives when no gallery effect fits: section, background, card, button, title, image. Each part sent replaces that part completely, so send all of its fields; parts not sent stay as they are; clear lists parts to take the style off. Closed lists and ranges only; there is no free CSS.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "style": {
+          "type": "object",
+          "description": "Object whose keys are the parts to set (section, background, card, button, title, image)."
+        },
+        "clear": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "section",
+              "background",
+              "card",
+              "button",
+              "title",
+              "image"
+            ]
+          }
+        }
+      },
+      "required": [
+        "sectionId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "add_decoration",
+    "description": "Add one decorative drawing to a section: a flower, leaf, wave, star or any simple shape built from the allowed shapes. Only when the gallery and the primitives cannot make what the owner asked. art is a JSON tree {tag, attrs, children}, never SVG text. The id is made by the editor, never by you. A section with a background effect, glass or a translucent surface draws no decoration and refuses this call.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "anchor": {
+          "type": "string",
+          "enum": [
+            "corner-tl",
+            "corner-tr",
+            "corner-bl",
+            "corner-br",
+            "edge-top",
+            "edge-right",
+            "edge-bottom",
+            "edge-left",
+            "behind-title",
+            "between"
+          ]
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 100
+        },
+        "rotation": {
+          "type": "integer",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "opacity": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 100
+        },
+        "art": {
+          "type": "object",
+          "description": "JSON tree {tag, attrs, children}; the root tag is svg with a viewBox."
+        }
+      },
+      "required": [
+        "sectionId",
+        "anchor",
+        "size",
+        "rotation",
+        "opacity",
+        "art"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "remove_decoration",
+    "description": "Remove one decorative drawing of a section, by the id shown in the page.",
+    "parametersJsonSchema": {
+      "type": "object",
+      "properties": {
+        "sectionId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        },
+        "decorationId": {
+          "type": "string",
+          "pattern": "^[a-z0-9]{10,24}$"
+        }
+      },
+      "required": [
+        "sectionId",
+        "decorationId"
+      ],
+      "additionalProperties": false
+    }
   }
 ]

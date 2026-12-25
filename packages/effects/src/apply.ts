@@ -5,6 +5,7 @@ import {
   STYLE_TARGETS,
   type AnimationPreset,
   type SectionStyle,
+  type StyleTarget,
 } from '@marea/schema';
 import { z } from 'zod';
 import { EFFECT_IDS, EFFECT_INTENSITIES } from './ids.ts';
@@ -26,7 +27,8 @@ export const effectRequest = z.strictObject({
 export type EffectRequest = z.infer<typeof effectRequest>;
 
 export type Applied =
-  { ok: true; style: SectionStyle } | { ok: false; reason: 'request' | 'colors' | 'style' };
+  | { ok: true; style: SectionStyle; replaced: StyleTarget[] }
+  | { ok: false; reason: 'request' | 'colors' | 'style' };
 
 interface Moving {
   animation?: { preset: AnimationPreset } | undefined;
@@ -48,6 +50,16 @@ const keepsMotion = (current: SectionStyle, owned: readonly string[]) =>
     return !owned.includes(target) && preset !== undefined && isContinuous(preset);
   });
 
+const replacedTargets = (
+  current: SectionStyle | undefined,
+  owned: readonly StyleTarget[],
+  next: SectionStyle,
+) =>
+  owned.filter((target) => {
+    const before = current?.[target];
+    return before !== undefined && JSON.stringify(before) !== JSON.stringify(next[target]);
+  });
+
 export function applyEffect(
   current: SectionStyle | undefined,
   request: unknown,
@@ -66,5 +78,6 @@ export function applyEffect(
     }),
   );
   const merged = sectionStyleSchema.safeParse({ ...current, ...placed });
-  return merged.success ? { ok: true, style: merged.data } : { ok: false, reason: 'style' };
+  if (!merged.success) return { ok: false, reason: 'style' };
+  return { ok: true, style: merged.data, replaced: replacedTargets(current, owned, merged.data) };
 }

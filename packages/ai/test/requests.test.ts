@@ -5,7 +5,7 @@ import {
   checkGeminiKey,
   createGeminiCaller,
   createPage,
-  toolDeclarations,
+  pageToolDeclarations,
   translateLanguages,
 } from '../src/index.ts';
 import { ownKeyStore } from '../src/store.ts';
@@ -119,7 +119,7 @@ describe('request of each task', () => {
     expect(body.generationConfig).toEqual({ ...thinking('MEDIUM'), maxOutputTokens: 16_384 });
     expect(body.toolConfig).toEqual(AUTO);
     expect(body.tools).toEqual([
-      { functionDeclarations: [...toolDeclarations(), ...talkTools('plan_page', 'stop_page')] },
+      { functionDeclarations: [...pageToolDeclarations(), ...talkTools('plan_page', 'stop_page')] },
     ]);
   });
 

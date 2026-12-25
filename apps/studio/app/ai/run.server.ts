@@ -78,6 +78,7 @@ export interface AiRun {
 
 export interface AiTask<Held = OwnedDraft> {
   action: CreditAction;
+  credits?: number;
   requestId: string;
   siteId: string;
   exclusive?: boolean;
@@ -182,7 +183,7 @@ export async function runAiTaskOn<Held>(
     siteId,
     action,
     day: quotaDay(now),
-    credits: own ? 0 : creditsFor(action),
+    credits: own ? 0 : (task.credits ?? creditsFor(action)),
     fallbackQuota: QUOTA_MINIMUM,
     liveSince,
     exclusive: task.exclusive ?? true,

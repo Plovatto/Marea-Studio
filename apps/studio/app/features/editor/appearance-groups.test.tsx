@@ -30,6 +30,8 @@ const catalog: OwnCatalog = {
     error: null,
     message: '',
     setMessage: () => undefined,
+    depth: 'tweak',
+    setDepth: () => undefined,
     usage: { used: 0, quota: 30 },
     start: () => Promise.resolve(false),
     pick: () => undefined,
