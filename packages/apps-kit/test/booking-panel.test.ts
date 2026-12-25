@@ -154,9 +154,9 @@ describe('the time zone of the published agenda', () => {
   });
 
   it.each([[page('Mars/Base')], [page(5)], [{ apps: {} }], [null], [undefined], ['x']])(
-    'falls back to UTC for %j',
+    'knows no zone for %j',
     (published) => {
-      expect(publishedBookingZone(published)).toBe('UTC');
+      expect(publishedBookingZone(published)).toBeUndefined();
     },
   );
 });

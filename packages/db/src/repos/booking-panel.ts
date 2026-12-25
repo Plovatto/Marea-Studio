@@ -7,6 +7,10 @@ import { bookings } from '../schema/index.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 
+const DAY_MS = 24 * HOUR_MS;
+
+const PENDING_LOOKBACK_MS = 72 * HOUR_MS;
+
 const statusSchema = z.enum(BOOKING_STATUSES);
 
 const pendingCut = (now: number) => now - LIMITS.bookingPendingHours * HOUR_MS;
@@ -48,8 +52,13 @@ const readable = (row: Omit<PanelBooking, 'status'> & { status: string }): Panel
 
 function withMore(rows: PanelBooking[]) {
   const size = LIMITS.bookingPageSize;
-  return { bookings: rows.slice(0, size), more: rows.length > size };
+  const chronological = rows
+    .slice(0, size)
+    .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
+  return { bookings: chronological, more: rows.length > size };
 }
+
+const activeFirst = sql`case when ${bookings.status} in ('pending', 'confirmed') then 0 else 1 end`;
 
 export async function listBookingsOfDay(
   scope: SiteScope,
@@ -62,17 +71,20 @@ export async function listBookingsOfDay(
     .select(panelColumns)
     .from(bookings)
     .where(and(eq(bookings.siteId, site), gte(bookings.startAt, from), lt(bookings.startAt, to)))
-    .orderBy(asc(bookings.startAt), asc(bookings.id))
+    .orderBy(activeFirst, asc(bookings.startAt), asc(bookings.id))
     .limit(LIMITS.bookingPageSize + 1);
   return withMore(rows.map(readable));
 }
 
-export async function listPendingBookings(scope: SiteScope, siteId: string) {
+export async function listPendingBookings(scope: SiteScope, siteId: string, now: number) {
   const site = siteIdSchema.parse(siteId);
+  const since = z.int().nonnegative().parse(now) - PENDING_LOOKBACK_MS;
   const rows = await scope.db
     .select(panelColumns)
     .from(bookings)
-    .where(and(eq(bookings.siteId, site), eq(bookings.status, 'pending')))
+    .where(
+      and(eq(bookings.siteId, site), eq(bookings.status, 'pending'), gte(bookings.startAt, since)),
+    )
     .orderBy(asc(bookings.startAt), asc(bookings.id))
     .limit(LIMITS.bookingPageSize + 1);
   return withMore(rows.map(readable));
@@ -97,7 +109,13 @@ export async function countBookings(scope: SiteScope, siteId: string, now: numbe
       upcoming: sql<number>`coalesce(sum(${bookings.status} = 'confirmed' and ${bookings.startAt} >= ${now}), 0)`,
     })
     .from(bookings)
-    .where(eq(bookings.siteId, site))
+    .where(
+      and(
+        eq(bookings.siteId, site),
+        gte(bookings.startAt, now - PENDING_LOOKBACK_MS),
+        lt(bookings.startAt, now + (LIMITS.bookingWindowDays + 1) * DAY_MS),
+      ),
+    )
     .get();
   return countsSchema.parse(row ?? { pending: 0, upcoming: 0 });
 }

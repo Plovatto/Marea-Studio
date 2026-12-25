@@ -25,6 +25,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'Conversar no WhatsApp',
       whatsappTalkAria: 'Conversar no WhatsApp: {name}, abre em uma nova aba',
       whatsappHello: 'Olá, {name}! Sobre o seu agendamento de {service} em {when}.',
+      whatsappHelloNoTime: 'Olá, {name}! Sobre o seu agendamento de {service}.',
       startPassed: 'O horário de início já passou, então este pedido não pode mais ser aprovado.',
       expiredNote:
         'Este pedido expirou após {hours} horas sem resposta e não segura mais o horário.',
@@ -53,6 +54,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'Talk on WhatsApp',
       whatsappTalkAria: 'Talk on WhatsApp: {name}, opens in a new tab',
       whatsappHello: 'Hi {name}! About your booking for {service} on {when}.',
+      whatsappHelloNoTime: 'Hi {name}! About your booking for {service}.',
       startPassed: 'The start time has passed, so this request can no longer be approved.',
       expiredNote:
         'This request expired after {hours} hours without an answer and no longer holds the time.',
@@ -81,6 +83,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'Hablar por WhatsApp',
       whatsappTalkAria: 'Hablar por WhatsApp: {name}, se abre en una pestaña nueva',
       whatsappHello: '¡Hola, {name}! Sobre tu reserva de {service} el {when}.',
+      whatsappHelloNoTime: '¡Hola, {name}! Sobre tu reserva de {service}.',
       startPassed: 'La hora de inicio ya pasó, así que esta solicitud ya no se puede aprobar.',
       expiredNote:
         'Esta solicitud caducó tras {hours} horas sin respuesta y ya no reserva el horario.',
@@ -109,6 +112,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'Discuter sur WhatsApp',
       whatsappTalkAria: 'Discuter sur WhatsApp : {name}, s’ouvre dans un nouvel onglet',
       whatsappHello: 'Bonjour {name} ! À propos de votre réservation de {service} le {when}.',
+      whatsappHelloNoTime: 'Bonjour {name} ! À propos de votre réservation de {service}.',
       startPassed: 'L’heure de début est déjà passée : cette demande ne peut plus être approuvée.',
       expiredNote:
         'Cette demande a expiré après {hours} heures sans réponse et ne retient plus le créneau.',
@@ -137,6 +141,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'Auf WhatsApp schreiben',
       whatsappTalkAria: 'Auf WhatsApp schreiben: {name}, öffnet in einem neuen Tab',
       whatsappHello: 'Hallo {name}! Zu deiner Buchung für {service} am {when}.',
+      whatsappHelloNoTime: 'Hallo {name}! Zu deiner Buchung für {service}.',
       startPassed:
         'Der Beginn liegt schon in der Vergangenheit, deshalb kann diese Anfrage nicht mehr bestätigt werden.',
       expiredNote:
@@ -166,6 +171,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'Scrivi su WhatsApp',
       whatsappTalkAria: 'Scrivi su WhatsApp: {name}, si apre in una nuova scheda',
       whatsappHello: 'Ciao {name}! Riguardo alla tua prenotazione di {service} il {when}.',
+      whatsappHelloNoTime: 'Ciao {name}! Riguardo alla tua prenotazione di {service}.',
       startPassed:
         'L’orario di inizio è già passato, quindi questa richiesta non si può più approvare.',
       expiredNote:
@@ -195,6 +201,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'Praten via WhatsApp',
       whatsappTalkAria: 'Praten via WhatsApp: {name}, opent in een nieuw tabblad',
       whatsappHello: 'Hoi {name}! Over je boeking voor {service} op {when}.',
+      whatsappHelloNoTime: 'Hoi {name}! Over je boeking voor {service}.',
       startPassed:
         'De starttijd is al voorbij, dus deze aanvraag kan niet meer worden goedgekeurd.',
       expiredNote:
@@ -224,6 +231,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'Napisz na WhatsApp',
       whatsappTalkAria: 'Napisz na WhatsApp: {name}, otwiera się w nowej karcie',
       whatsappHello: 'Cześć {name}! W sprawie Twojej rezerwacji usługi {service} w dniu {when}.',
+      whatsappHelloNoTime: 'Cześć {name}! W sprawie Twojej rezerwacji usługi {service}.',
       startPassed: 'Czas rozpoczęcia już minął, więc tej prośby nie można już zatwierdzić.',
       expiredNote:
         'Ta prośba wygasła po {hours} godzinach bez odpowiedzi i nie blokuje już terminu.',
@@ -252,6 +260,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'WhatsApp’ta yazın',
       whatsappTalkAria: 'WhatsApp’ta yazın: {name}, yeni sekmede açılır',
       whatsappHello: 'Merhaba {name}! {when} tarihli {service} randevunuz hakkında.',
+      whatsappHelloNoTime: 'Merhaba {name}! {service} randevunuz hakkında.',
       startPassed: 'Başlangıç saati geçti, bu talep artık onaylanamaz.',
       expiredNote:
         'Bu talep {hours} saat yanıtsız kaldığı için süresi doldu ve artık saati tutmuyor.',
@@ -280,6 +289,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'WhatsAppで連絡',
       whatsappTalkAria: 'WhatsAppで連絡: {name}、新しいタブで開きます',
       whatsappHello: '{name}さん、こんにちは。{when}の{service}のご予約についてです。',
+      whatsappHelloNoTime: '{name}さん、こんにちは。{service}のご予約についてです。',
       startPassed: '開始時刻をすぎているため、この依頼はもう承認できません。',
       expiredNote: 'この依頼は{hours}時間返答がなく期限切れになり、時間を確保していません。',
       more: '最初の{max}件のみ表示しています。',
@@ -307,6 +317,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: 'WhatsApp으로 대화',
       whatsappTalkAria: 'WhatsApp으로 대화: {name}, 새 탭에서 열림',
       whatsappHello: '{name}님, 안녕하세요! {when} {service} 예약 관련 문의입니다.',
+      whatsappHelloNoTime: '{name}님, 안녕하세요! {service} 예약 관련 문의입니다.',
       startPassed: '시작 시간이 지나서 이 요청은 더 이상 승인할 수 없습니다.',
       expiredNote:
         '이 요청은 {hours}시간 동안 답이 없어 만료되었고 더 이상 시간을 잡고 있지 않습니다.',
@@ -335,6 +346,7 @@ export const bookingPanel = defineCatalog({
       whatsappTalk: '用 WhatsApp 联系',
       whatsappTalkAria: '用 WhatsApp 联系：{name}，在新标签页打开',
       whatsappHello: '{name}，你好！关于你在 {when} 预约的 {service}。',
+      whatsappHelloNoTime: '{name}，你好！关于你预约的 {service}。',
       startPassed: '开始时间已过，这条请求无法再批准。',
       expiredNote: '这条请求超过 {hours} 小时未回复，已过期，不再占用时间。',
       more: '仅显示前 {max} 条。',

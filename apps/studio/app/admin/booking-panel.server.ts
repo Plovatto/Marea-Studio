@@ -8,7 +8,6 @@ import {
 } from '@marea/apps-kit';
 import {
   bookingStore,
-  countBookings,
   listBookingsOfDay,
   listPendingBookings,
   readPanelBooking,
@@ -20,7 +19,16 @@ import { z } from 'zod';
 import { refused } from './module-action.server.ts';
 import { moduleStaysOpen, openPanel, scopeOf } from './panel.server.ts';
 
-export const dayParam = z.string().refine((value) => dayNumber(value) !== undefined);
+const FIRST_YEAR = 2020;
+
+const LAST_YEAR = 2100;
+
+export const dayParam = z.string().refine((value) => {
+  const year = Number(value.slice(0, 4));
+  return dayNumber(value) !== undefined && year >= FIRST_YEAR && year <= LAST_YEAR;
+});
+
+const withinRange = (day: string) => (dayParam.safeParse(day).success ? day : undefined);
 
 const notFound = () => new Response(null, { status: 404 });
 
@@ -42,31 +50,31 @@ export async function panelBooking(
   now = Date.now(),
 ) {
   const { panel, published } = await openPanel(userId, rawSiteId, 'booking');
-  const zone = publishedBookingZone(published);
+  const known = publishedBookingZone(published);
+  const zone = known ?? 'UTC';
   const today = localDay(zone, now);
   const asked = dayParam.safeParse(rawDay).data;
   const day = asked ?? today;
   const number = dayNumber(day) ?? 0;
   const scope = scopeOf();
-  const [pending, schedule, counts] = await Promise.all([
-    listPendingBookings(scope, panel.siteId),
+  const [pending, schedule] = await Promise.all([
+    listPendingBookings(scope, panel.siteId, now),
     listBookingsOfDay(scope, panel.siteId, {
       from: instantOfLocal(zone, number, 0),
       to: instantOfLocal(zone, number + 1, 0),
     }),
-    countBookings(scope, panel.siteId, now),
   ]);
   return {
     ...panel,
     zone,
+    zoneKnown: known !== undefined,
     now,
     today,
     day,
-    previous: dayOfNumber(number - 1),
-    next: dayOfNumber(number + 1),
+    previous: withinRange(dayOfNumber(number - 1)),
+    next: withinRange(dayOfNumber(number + 1)),
     pending: listView(now, pending),
     schedule: listView(now, schedule),
-    counts,
   };
 }
 

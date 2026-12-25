@@ -1,5 +1,5 @@
 import { bookingPanel, createTranslator, type Locale } from '@marea/i18n';
-import { adminPath, LIMITS, whatsappChatLink } from '@marea/schema';
+import { adminPath, guestChatLink, LIMITS, type BookingTimeZone } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link } from 'react-router';
 import { panelBooking } from '../admin/booking-panel.server.ts';
@@ -56,27 +56,27 @@ type Entry = Data['pending']['bookings'][number];
 const whenFormat = (locale: Locale, zone: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: zone });
 
+interface Zone {
+  name: BookingTimeZone;
+  known: boolean;
+}
+
 interface CardProps {
   entry: Entry;
   siteId: string;
   day: string;
-  zone: string;
+  zone: Zone;
 }
 
-function Contact({
-  entry,
-  locale,
-  zone,
-}: Readonly<{ entry: Entry; locale: Locale; zone: string }>) {
-  const when = whenFormat(locale, zone).format(entry.start);
-  const link = whatsappChatLink(
-    entry.phone,
-    tBooking(locale, 'whatsappHello', {
-      name: entry.name,
-      service: entry.serviceName,
-      when,
-    }),
-  );
+function Contact({ entry, locale, zone }: Readonly<{ entry: Entry; locale: Locale; zone: Zone }>) {
+  const greeting = zone.known
+    ? tBooking(locale, 'whatsappHello', {
+        name: entry.name,
+        service: entry.serviceName,
+        when: whenFormat(locale, zone.name).format(entry.start),
+      })
+    : tBooking(locale, 'whatsappHelloNoTime', { name: entry.name, service: entry.serviceName });
+  const link = guestChatLink(entry.phone, zone.known ? zone.name : undefined, greeting);
   return (
     <>
       {entry.phone === '' ? null : (
@@ -152,7 +152,7 @@ function Actions({ entry, siteId, day }: Readonly<Omit<CardProps, 'zone'>>) {
 function BookingItem({ entry, siteId, day, zone }: Readonly<CardProps>) {
   const locale = useLocale();
   const shown = entry.expired ? 'expired' : entry.status;
-  const format = whenFormat(locale, zone);
+  const format = whenFormat(locale, zone.name);
   return (
     <Item>
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
@@ -184,7 +184,7 @@ function BookingList({
   list: Data['pending'];
   siteId: string;
   day: string;
-  zone: string;
+  zone: Zone;
   empty: 'pendingEmpty' | 'dayEmpty';
 }>) {
   const locale = useLocale();
@@ -207,12 +207,13 @@ const NAV_LINK = `${SECONDARY_BUTTON} inline-flex items-center`;
 
 export default function AdminBooking({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
-  const { siteId, name, modules, zone, day, today, previous, next, pending, schedule } = loaderData;
+  const { siteId, name, modules, day, today, previous, next, pending, schedule } = loaderData;
+  const zone = { name: loaderData.zone, known: loaderData.zoneKnown };
   const base = `${adminPath(siteId)}/agenda`;
 
   return (
     <PanelShell siteId={siteId} name={name} modules={modules}>
-      <p className={NOTE_CLASS}>{tBooking(locale, 'note', { zone })}</p>
+      <p className={NOTE_CLASS}>{tBooking(locale, 'note', { zone: zone.name })}</p>
       <section aria-labelledby="booking-pending" className="grid gap-3">
         <h2 id="booking-pending" className="text-lg font-bold">
           {tBooking(locale, 'pendingTitle')}
@@ -224,17 +225,21 @@ export default function AdminBooking({ loaderData }: Route.ComponentProps) {
           {tBooking(locale, 'dayTitle', { day: formatDay(locale, day) })}
         </h2>
         <nav aria-label={tBooking(locale, 'dayNav')} className="flex flex-wrap gap-2">
-          <Link to={`${base}?dia=${previous}`} className={NAV_LINK}>
-            {tBooking(locale, 'dayPrev')}
-          </Link>
+          {previous === undefined ? null : (
+            <Link to={`${base}?dia=${previous}`} className={NAV_LINK}>
+              {tBooking(locale, 'dayPrev')}
+            </Link>
+          )}
           {day === today ? null : (
             <Link to={base} className={NAV_LINK}>
               {tBooking(locale, 'dayToday')}
             </Link>
           )}
-          <Link to={`${base}?dia=${next}`} className={NAV_LINK}>
-            {tBooking(locale, 'dayNext')}
-          </Link>
+          {next === undefined ? null : (
+            <Link to={`${base}?dia=${next}`} className={NAV_LINK}>
+              {tBooking(locale, 'dayNext')}
+            </Link>
+          )}
         </nav>
         <BookingList list={schedule} siteId={siteId} day={day} zone={zone} empty="dayEmpty" />
       </section>

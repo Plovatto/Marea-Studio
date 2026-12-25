@@ -20,9 +20,9 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
 });
 
-const published = (enabled = true) =>
+const published = (enabled = true, config: object | null = { timeZone: ZONE }) =>
   JSON.stringify({
-    apps: { booking: { enabled, config: { timeZone: ZONE } } },
+    apps: { booking: { enabled, config: config ?? {} } },
     sections: [],
   });
 
@@ -222,6 +222,32 @@ describe('agenda module', () => {
     }
   });
 
+  it.each(['1969-12-31', '0001-01-01', '2019-12-31', '2101-01-01', '9999-12-31', '-001-01-01'])(
+    'treats the day %s as today instead of failing',
+    async (day) => {
+      const { cookie, id } = await setup();
+
+      const page = await get(`${PAGE(id)}?dia=${day}`, cookie);
+
+      expect(page.status).toBe(200);
+      expect(await page.text()).toContain('Schedule for Jun 10, 2026');
+    },
+  );
+
+  it('stops offering a step past the first and the last day it accepts', async () => {
+    const { cookie, id } = await setup();
+
+    const first = await (await get(`${PAGE(id)}?dia=2020-01-01`, cookie)).text();
+    const last = await (await get(`${PAGE(id)}?dia=2100-12-31`, cookie)).text();
+
+    expect(first).toContain('Schedule for Jan 1, 2020');
+    expect(first).not.toContain('Previous day');
+    expect(first).toContain('Next day');
+    expect(last).toContain('Schedule for Dec 31, 2100');
+    expect(last).not.toContain('Next day');
+    expect(last).toContain('Previous day');
+  });
+
   it('shows a past day and keeps its bookings read only when they are closed', async () => {
     const { cookie, id } = await setup();
     await seed(id, 1, { status: 'declined', start: NOW - 30 * HOUR, name: 'Old guest' });
@@ -265,6 +291,55 @@ describe('talking to the client', () => {
     expect(html).not.toContain('<b>x</b>');
     expect(html).toMatch(/<a href="https:\/\/wa\.me\/[^"]*"[^>]*rel="noopener noreferrer"/u);
     expect(html).toMatch(/target="_blank"/u);
+  });
+
+  it('adds 55 to a local Brazilian number only when the site time zone is Brazilian', async () => {
+    const brazil = await setup();
+    await seed(brazil.id, 1, { phone: '(11) 98888-7777' });
+    const peru = await createOtherSiteMember();
+    await publishPage(peru.other.id, published(true, { timeZone: 'America/Lima' }));
+    await seed(peru.other.id, 2, { phone: '(51) 98765-4321' });
+
+    const inBrazil = await (await get(PAGE(brazil.id), brazil.cookie)).text();
+    const inPeru = await (await get(PAGE(peru.other.id), peru.other.cookie)).text();
+
+    expect(link(inBrazil)).toMatch(/^https:\/\/wa\.me\/5511988887777\?text=/u);
+    expect(inPeru).not.toContain('wa.me');
+    expect(inPeru).toContain('(51) 98765-4321');
+  });
+
+  it('links a number with a plus or 00 whatever the zone is', async () => {
+    const { cookie, id } = await setup(published(true, { timeZone: 'America/Lima' }));
+    await seed(id, 1, { phone: '+51 987 654 321' });
+    await seed(id, 2, { phone: '0055 11 98888-7777', start: NOW + 7 * HOUR });
+
+    const html = await (await get(PAGE(id), cookie)).text();
+
+    expect(html).toContain('https://wa.me/51987654321?text=');
+    expect(html).toContain('https://wa.me/5511988887777?text=');
+  });
+
+  it('leaves the time out of the text, and the local number unlinked, when the agenda has no zone', async () => {
+    const { cookie, id } = await setup(published(true, null));
+    await seed(id, 1, { name: 'Ana', phone: '+55 11 91234-5678' });
+    await seed(id, 2, { phone: '(11) 98888-7777', start: NOW + 7 * HOUR });
+
+    const html = await (await get(PAGE(id), cookie)).text();
+    const text = new URL(link(html)).searchParams.get('text') ?? '';
+
+    expect(text).toBe('Hi Ana! About your booking for Consulta.');
+    expect(html).not.toContain('wa.me/5511988887777');
+    expect(html).toContain('(11) 98888-7777');
+  });
+
+  it('puts the time in the text when the zone is known', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { name: 'Ana', phone: '+55 11 91234-5678' });
+
+    const html = await (await get(PAGE(id), cookie)).text();
+    const text = new URL(link(html).replaceAll('&amp;', '&')).searchParams.get('text') ?? '';
+
+    expect(text).toBe(`Hi Ana! About your booking for Consulta on ${shown(NOW + 5 * HOUR)}.`);
   });
 
   it('offers no link when the phone is not usable or there is only an e-mail', async () => {

@@ -134,6 +134,7 @@ export {
   bookingBusyQuery as bookingBusyQuerySchema,
   bookingConfig as bookingConfigSchema,
   bookingDayOf,
+  guestChatLink,
   bookingGuest as bookingGuestSchema,
   bookingMove,
   bookingRequest as bookingRequestSchema,

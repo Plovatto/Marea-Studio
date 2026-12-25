@@ -21,6 +21,7 @@ import {
   checkBooking,
   dayNumber,
   freeStarts,
+  guestChatLink,
   hasVisibleSection,
   holdsTime,
   initialBookingStatus,
@@ -793,5 +794,45 @@ describe('the booking section and app on a site', () => {
       price: { type: 'amount', amount_minor: LIMITS.priceMinor, currency: 'BRL' },
     }));
     expect(() => withApp(true, { services })).not.toThrow();
+  });
+});
+
+describe('guestChatLink', () => {
+  const link = (typed: string, zone?: (typeof BOOKING_TIME_ZONES)[number], text = '') =>
+    guestChatLink(typed, zone, text);
+
+  it.each([
+    ['+55 (11) 98888-7777', undefined, 'https://wa.me/5511988887777'],
+    ['+51 987 654 321', 'America/Sao_Paulo', 'https://wa.me/51987654321'],
+    ['+1 202 555 0100', 'UTC', 'https://wa.me/12025550100'],
+    ['0055 11 98888-7777', 'UTC', 'https://wa.me/5511988887777'],
+    ['(11) 98888-7777', 'America/Sao_Paulo', 'https://wa.me/5511988887777'],
+    ['11 98888-7777', 'America/Manaus', 'https://wa.me/5511988887777'],
+    ['(11) 3888-7777', 'America/Noronha', 'https://wa.me/551138887777'],
+  ] as const)('links %s in %s to %s', (typed, zone, expected) => {
+    expect(link(typed, zone)).toBe(expected);
+  });
+
+  it.each([
+    ['(51) 98765-4321', 'America/Lima'],
+    ['(51) 98765-4321', 'UTC'],
+    ['(51) 98765-4321', undefined],
+    ['11 98888-7777', 'America/Argentina/Buenos_Aires'],
+    ['98888-7777', 'America/Sao_Paulo'],
+    ['011 98888-7777', 'America/Sao_Paulo'],
+    ['55 11 98888-7777', 'America/Sao_Paulo'],
+    ['1'.repeat(12), 'America/Sao_Paulo'],
+    ['+123', 'America/Sao_Paulo'],
+    ['00', 'America/Sao_Paulo'],
+    ['', 'America/Sao_Paulo'],
+    ['javascript:alert(1)', 'America/Sao_Paulo'],
+  ] as const)('shows %s in %s without a link', (typed, zone) => {
+    expect(link(typed, zone)).toBeUndefined();
+  });
+
+  it('encodes the message', () => {
+    expect(link('+55 11 98888-7777', undefined, 'Oi & "x"')).toBe(
+      'https://wa.me/5511988887777?text=Oi%20%26%20%22x%22',
+    );
   });
 });

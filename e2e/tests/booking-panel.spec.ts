@@ -99,6 +99,8 @@ test('the owner answers a booking made on the public endpoint, from the panel', 
   await expect(ana).toHaveCount(1);
   await expect(caio).toHaveCount(1);
   await expect.poll(() => sideways(page)).toBe(0);
+  await expect(caio.getByText('11 98888-7777')).toBeVisible();
+  await expect(caio.getByRole('link', { name: /WhatsApp/u })).toHaveCount(0);
 
   const chat = ana.getByRole('link', { name: /WhatsApp/u });
   await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/5511912345678\?text=/u);

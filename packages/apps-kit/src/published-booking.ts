@@ -24,7 +24,7 @@ const bookingZone = z.object({
   }),
 });
 
-export function publishedBookingZone(published: unknown): BookingTimeZone {
+export function publishedBookingZone(published: unknown): BookingTimeZone | undefined {
   const parsed = bookingZone.safeParse(published);
-  return parsed.success ? parsed.data.apps.booking.config.timeZone : 'UTC';
+  return parsed.success ? parsed.data.apps.booking.config.timeZone : undefined;
 }

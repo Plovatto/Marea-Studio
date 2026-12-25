@@ -27,7 +27,7 @@ describe('listing the pending requests', () => {
     await seed(id, 4, { status: 'declined' });
     await seed(other.id, 5, { name: 'Other site' });
 
-    const list = await listPendingBookings(scope(), id);
+    const list = await listPendingBookings(scope(), id, NOW);
 
     expect(names(list)).toEqual(['Sooner', 'Later']);
     expect(list.more).toBe(false);
@@ -45,7 +45,25 @@ describe('listing the pending requests', () => {
     const { id } = await create(ana(), 'ana-site');
     await seed(id, 1, { createdAt: NOW - 49 * HOUR });
 
-    expect((await listPendingBookings(scope(), id)).bookings).toHaveLength(1);
+    expect((await listPendingBookings(scope(), id, NOW)).bookings).toHaveLength(1);
+  });
+
+  it('leaves out requests that started more than 72 hours ago, which the sweep has long closed', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await seed(id, 1, {
+      start: NOW - 72 * HOUR - QUARTER,
+      createdAt: NOW - 100 * HOUR,
+      name: 'Old',
+      minutes: 15,
+    });
+    await seed(id, 2, {
+      start: NOW - 72 * HOUR,
+      createdAt: NOW - 49 * HOUR,
+      name: 'Kept',
+      minutes: 15,
+    });
+
+    expect(names(await listPendingBookings(scope(), id, NOW))).toEqual(['Kept']);
   });
 
   it('cuts the list at one page and says there is more', async () => {
@@ -54,14 +72,14 @@ describe('listing the pending requests', () => {
       await seed(id, index, { start: NOW + 5 * HOUR + index * QUARTER, minutes: 15 });
     }
 
-    const list = await listPendingBookings(scope(), id);
+    const list = await listPendingBookings(scope(), id, NOW);
 
     expect(list.bookings).toHaveLength(LIMITS.bookingPageSize);
     expect(list.more).toBe(true);
   });
 
   it('refuses a site id that is not a version 7 id', async () => {
-    await expect(listPendingBookings(scope(), 'x')).rejects.toThrow();
+    await expect(listPendingBookings(scope(), 'x', NOW)).rejects.toThrow();
   });
 });
 
@@ -79,6 +97,25 @@ describe('listing one day', () => {
 
     expect(names(list)).toEqual(['First', 'Last']);
     expect(list.bookings[1]?.status).toBe('canceled');
+  });
+
+  it('keeps waiting and confirmed bookings when closed ones fill the page, in time order', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const from = NOW + 3 * HOUR;
+    for (let index = 1; index <= LIMITS.bookingPageSize; index += 1) {
+      await seed(id, index, { status: 'declined', start: from + index * QUARTER, minutes: 15 });
+    }
+    await seed(id, 90, { status: 'confirmed', start: from + 3 * HOUR, minutes: 15, name: 'Late' });
+    await seed(id, 91, { start: from + 4 * HOUR, minutes: 15, name: 'Last' });
+
+    const list = await listBookingsOfDay(scope(), id, { from, to: from + 24 * HOUR });
+
+    expect(list.more).toBe(true);
+    expect(list.bookings).toHaveLength(LIMITS.bookingPageSize);
+    expect(names(list)).toContain('Late');
+    expect(names(list)).toContain('Last');
+    const starts = list.bookings.map((row) => row.start);
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
   });
 
   it('never returns another site bookings', async () => {
@@ -130,6 +167,15 @@ describe('counting and presence', () => {
     await seed(other.id, 8, { start: NOW + 16 * HOUR });
 
     expect(await countBookings(scope(), id, NOW)).toEqual({ pending: 2, upcoming: 2 });
+  });
+
+  it('only looks at the window where a waiting or upcoming booking can be', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const far = NOW + (LIMITS.bookingWindowDays + 2) * 24 * HOUR;
+    await seed(id, 1, { status: 'confirmed', start: far, minutes: 15 });
+    await seed(id, 2, { status: 'confirmed', start: NOW + 59 * 24 * HOUR, minutes: 15 });
+
+    expect(await countBookings(scope(), id, NOW)).toEqual({ pending: 0, upcoming: 1 });
   });
 
   it('counts zero for a site with no bookings', async () => {
