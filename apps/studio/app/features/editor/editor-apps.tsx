@@ -2,6 +2,7 @@ import {
   disableApp,
   enableApp,
   enableSiteWide,
+  setBookingConfig,
   setContactFormConfig,
   setLocationConfig,
   setPlansConfig,
@@ -18,6 +19,7 @@ import {
 import type { ComponentProps } from 'react';
 import { createSection, newSectionId } from '../../lib/sections.ts';
 import { AppsPanel } from './apps-panel.tsx';
+import { appDefaults } from './booking-form.ts';
 import type { Change } from './part-place.ts';
 import { whatsappTexts } from './whatsapp-panel.tsx';
 
@@ -61,7 +63,7 @@ export function EditorApps({
         change((current) =>
           isSiteWideApp(app)
             ? enableSiteWide(current, app, whatsappTexts(current.i18n.main))
-            : enableApp(current, app, section),
+            : enableApp(current, app, section, appDefaults(current.i18n.main)),
         );
       }}
       onDisable={(app) => {
@@ -72,6 +74,9 @@ export function EditorApps({
       }}
       onContactFormChange={(settings) => {
         change((current) => setContactFormConfig(current, settings));
+      }}
+      onBookingChange={(settings, editing) => {
+        change((current) => setBookingConfig(current, settings), editing);
       }}
       onLocationChange={(settings, editing) => {
         change((current) => setLocationConfig(current, settings), editing);

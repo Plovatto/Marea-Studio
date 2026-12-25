@@ -1,24 +1,38 @@
 import { booking as bookingCatalog, createTranslator, type Locale } from '@marea/i18n';
 import { APP_SECTION_TYPES, type Site } from '@marea/schema';
-import { NotedHostedPanel } from './noted-panel.tsx';
+import { HostedAppFrame } from './app-frame.tsx';
+import { BookingSettingsForm, type BookingActions } from './booking-settings.tsx';
 
 const t = createTranslator(bookingCatalog);
 
 interface PanelProps {
   locale: Locale;
   site: Site;
-  actions: { onEnable: () => void; onDisable: () => void };
+  actions: BookingActions;
   onBack: () => void;
 }
 
-export function BookingPanel({ site, ...rest }: Readonly<PanelProps>) {
+export function BookingPanel({ locale, site, actions, onBack }: Readonly<PanelProps>) {
   return (
-    <NotedHostedPanel
-      {...rest}
+    <HostedAppFrame
+      locale={locale}
       texts={t}
       site={site}
       entry={site.apps.booking}
       sectionType={APP_SECTION_TYPES.booking}
-    />
+      actions={actions}
+      onBack={onBack}
+      note={t(locale, 'note')}
+    >
+      {(config, hostName) => (
+        <BookingSettingsForm
+          locale={locale}
+          language={site.i18n.main}
+          config={config}
+          hostName={hostName}
+          actions={actions}
+        />
+      )}
+    </HostedAppFrame>
   );
 }

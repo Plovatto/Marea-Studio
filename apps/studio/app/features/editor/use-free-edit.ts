@@ -16,16 +16,19 @@ import {
 } from './free-place.ts';
 import type { Change } from './part-place.ts';
 import { isDrag, keyOffset, ORIGIN } from './part-move.ts';
+import { useEdgeScroll } from './use-edge-scroll.ts';
 import { measureBox, type Box } from './use-part-box.ts';
 
 type Mode = 'move' | 'size';
 
 interface Drag {
+  capture: Element;
   ref: FreeRef;
   mode: Mode;
   pointer: number;
   x: number;
   y: number;
+  last: { x: number; y: number };
   frame: FreeFrame;
   dragged: boolean;
   spot: FreeSpot | null;
@@ -40,6 +43,7 @@ interface FreeEditOptions {
   announce: (message: string) => void;
   change: Change;
   endEdit: () => void;
+  autoScroll: boolean;
 }
 
 export interface FreeHost {
@@ -87,7 +91,9 @@ export function useFreeEdit({
   announce,
   change,
   endEdit,
+  autoScroll,
 }: FreeEditOptions) {
+  const edge = useEdgeScroll(frame, autoScroll);
   const drag = useRef<Drag | null>(null);
   const held = useRef<FreeSpot | null>(null);
   const [box, setBox] = useState<Box | null>(null);
@@ -100,6 +106,7 @@ export function useFreeEdit({
 
   const stop = (current: Drag, keep: boolean) => {
     drag.current = null;
+    edge.end();
     setBox(null);
     if (!current.dragged) return;
     if (current.mode === 'move') current.frame.element.setAttribute(draggedFlag, '');
@@ -127,22 +134,23 @@ export function useFreeEdit({
     drag.current = {
       ref,
       mode,
+      capture: target,
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      last: { x: event.clientX, y: event.clientY },
       frame: measured,
       dragged: false,
       spot: null,
       width: null,
     };
+    edge.begin();
   };
 
-  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
-    const current = drag.current;
-    if (current?.pointer !== event.pointerId) return;
-    const dx = event.clientX - current.x;
-    const dy = event.clientY - current.y;
-    if (!current.dragged && !isDrag(dx, dy)) return;
+  const apply = (current: Drag) => {
+    const dx = current.last.x - current.x;
+    const dy = current.last.y - current.y + edge.offset();
+    if (!current.dragged && !isDrag(dx, dy)) return false;
     current.dragged = true;
     const measured = current.frame;
     if (current.mode === 'move') {
@@ -157,6 +165,17 @@ export function useFreeEdit({
       paintFree(measured, null, current.width);
     }
     follow(current);
+    return true;
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    const current = drag.current;
+    if (current?.pointer !== event.pointerId) return;
+    current.last = { x: event.clientX, y: event.clientY };
+    if (!apply(current)) return;
+    edge.follow(event.clientY, () => {
+      apply(current);
+    });
   };
 
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
@@ -169,11 +188,18 @@ export function useFreeEdit({
     if (current?.pointer === event.pointerId) stop(current, false);
   };
 
+  const onLostCapture = (event: PointerEvent<HTMLElement>) => {
+    const current = drag.current;
+    if (current?.pointer === event.pointerId && event.target === current.capture) {
+      stop(current, false);
+    }
+  };
+
   const pointer = {
     onPointerMove,
     onPointerUp,
     onPointerCancel,
-    onLostPointerCapture: onPointerCancel,
+    onLostPointerCapture: onLostCapture,
   };
 
   const grab = (event: PointerEvent<HTMLElement>, ref: FreeRef, target: Element) => {
@@ -223,5 +249,14 @@ export function useFreeEdit({
     onBlur: letGo,
   };
 
-  return { box, pointer, grab, resize, cancel, nudge };
+  const nudgeBy = (ref: FreeRef, dx: number, dy: number) => {
+    placeFree(
+      tools(),
+      ref,
+      (measured) => stepSpot(measured, { x: dx, y: dy }),
+      freeKey(ref, 'place'),
+    );
+  };
+
+  return { box, pointer, grab, resize, cancel, nudge, nudgeBy };
 }

@@ -23,6 +23,17 @@ describe('assertCpuBudget', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('ignores isolated slow outliers among fast runs', async () => {
+    let calls = 0;
+
+    await expect(
+      assertCpuBudget(() => {
+        calls += 1;
+        return calls % 13 === 0 ? burn() : 1;
+      }),
+    ).resolves.toBeUndefined();
+  });
+
   it('fails for work above the budget', async () => {
     await expect(assertCpuBudget(burn)).rejects.toThrow(/CPU budget/);
   }, 30_000);

@@ -81,6 +81,8 @@ import { useUiTheme } from '../../components/use-ui-theme.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
 import { useViewport } from './use-compact.ts';
+import { useHints } from './use-hints.ts';
+import { useMoveMode } from './use-move-mode.ts';
 import { usePhoneSheets } from './use-phone-sheets.ts';
 import { PhoneMenu } from './phone-menu.tsx';
 import { contextOf, PhoneShell } from './phone-shell.tsx';
@@ -217,6 +219,8 @@ export function Editor(props: Readonly<EditorProps>) {
   const [device, setDevice] = useState<Device>('desktop');
   const { width: viewport, compact } = useViewport();
   const phoneSheets = usePhoneSheets(compact, inspecting, translating.previewing !== null);
+  const moveMode = useMoveMode({ store, locale, announce: setAnnouncement, compact });
+  const hints = useHints(compact);
   const drawnWidth = frameWidthOf(compact, device, viewport);
   const [zoom, setZoom] = useState(1);
   const frame = useRef<HTMLDivElement>(null);
@@ -320,10 +324,10 @@ export function Editor(props: Readonly<EditorProps>) {
 
   useShortcuts({
     undo: () => {
-      history.undo();
+      if (moveMode.kind === null) history.undo();
     },
     redo: () => {
-      history.redo();
+      if (moveMode.kind === null) history.redo();
     },
     move: (delta) => {
       const index = site.sections.findIndex((section) => section.id === selectedId);
@@ -574,8 +578,8 @@ export function Editor(props: Readonly<EditorProps>) {
           alerts={<StatusAlerts locale={locale} status={status} full={full} />}
           announcement={announcement}
           toast={toast.message}
-          canUndo={history.pastStates.length > 0}
-          canRedo={history.futureStates.length > 0}
+          canUndo={history.pastStates.length > 0 && moveMode.kind === null}
+          canRedo={history.futureStates.length > 0 && moveMode.kind === null}
           onUndo={() => {
             history.undo();
           }}
@@ -583,6 +587,8 @@ export function Editor(props: Readonly<EditorProps>) {
             history.redo();
           }}
           sheets={phoneSheets}
+          move={moveMode}
+          hints={hints}
           canvas={canvasNode}
           context={contextOf({ locale, selected, freeElement, freePicked, menuSelected })}
           panels={{
@@ -599,6 +605,11 @@ export function Editor(props: Readonly<EditorProps>) {
                 keyConnected={aiKeyConnected}
                 theme={uiTheme.theme}
                 onToggle={uiTheme.toggle}
+                onHelp={() => {
+                  phoneSheets.hide();
+                  select(null);
+                  hints.show();
+                }}
               />
             ),
             settings: inspectorPanel,
