@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { apps, createTranslator, testimonials, testimonialSend, type Locale } from '@marea/i18n';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { createSite, signIn, uiIn } from '../support/studio.ts';
+import { createSite, signIn, STUDIO, ui } from '../support/studio.ts';
 
 const SITES_PORT = 5174;
 const WIDTHS = [320, 390];
@@ -35,27 +36,70 @@ const stubVisitorService = async (page: Page) => {
   return { sent, frames: () => frames };
 };
 
-async function publishWithTheApp(page: Page, lang: Locale, run: string) {
-  const text = uiIn(lang);
-  const slug = `e2e-testimonial-${lang.toLowerCase()}-${run}`;
-  await signIn(page, `${slug}@example.com`, lang);
-  await createSite(page, `Testimonials ${lang} ${run}`, slug, lang);
-  await page.getByRole('link', { name: text('editSite'), exact: true }).click();
+const SAMPLE_SITE = JSON.parse(
+  readFileSync(new URL('../../packages/schema/examples/basic-site.json', import.meta.url), 'utf8'),
+) as { sections: { id: string }[]; i18n: object };
 
-  await page.getByRole('tab', { name: appsText(lang, 'tabLabel'), exact: true }).click();
+const TESTIMONIALS = 'testimsec1';
+
+const draftIn = (lang: Locale) => ({
+  ...SAMPLE_SITE,
+  apps: { testimonial_requests: { enabled: true, config: { sectionId: TESTIMONIALS } } },
+  i18n: { ...SAMPLE_SITE.i18n, main: lang, enabled: [lang], overrides: {} },
+});
+
+async function saveDraft(page: Page, siteId: string, lang: Locale) {
+  for (let rev = 1; rev <= 6; rev += 1) {
+    const response = await page.request.post(`${STUDIO}/editar/${siteId}/rascunho`, {
+      data: { rev, site: draftIn(lang) },
+      headers: { origin: new URL(page.url()).origin },
+    });
+    if (response.ok()) return;
+  }
+  throw new Error('the draft could not be saved');
+}
+
+async function openEditorOfNewSite(page: Page, slug: string, before: string[]) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(STUDIO);
+  await createSite(page, `Testimonials ${slug}`, slug);
+  const own = before.map((id) => `:not([href*="${id}"])`).join('');
+  await page
+    .locator(`a[href^="/editar/"]${own}`)
+    .filter({ hasText: new RegExp(`^${ui('editSite')}$`) })
+    .click();
+  await expect(page.getByTestId('frame')).toBeVisible();
+  return /\/editar\/([^/?#]+)/.exec(page.url())?.[1] ?? '';
+}
+
+async function publish(page: Page) {
+  await page.getByRole('button', { name: ui('publish'), exact: true }).click();
+  await expect(page.getByText(ui('publishedStatus'), { exact: true })).toBeVisible();
+}
+
+async function publishInEnglishWithTheSwitch(page: Page, slug: string, before: string[]) {
+  const siteId = await openEditorOfNewSite(page, slug, before);
+  await page.getByRole('tab', { name: appsText('en', 'tabLabel'), exact: true }).click();
   await page
     .getByRole('button', {
-      name: `${appsText(lang, 'open')}: ${hostedText(lang, 'name')}`,
+      name: `${appsText('en', 'open')}: ${hostedText('en', 'name')}`,
       exact: true,
     })
     .click();
-  const turnOn = page.getByRole('switch', { name: appsText(lang, 'enable'), exact: true });
+  const turnOn = page.getByRole('switch', { name: appsText('en', 'enable'), exact: true });
   await turnOn.click();
   await expect(turnOn).toBeChecked();
+  await publish(page);
+  return siteId;
+}
 
-  await page.getByRole('button', { name: text('publish'), exact: true }).click();
-  await expect(page.getByText(text('publishedStatus'), { exact: true })).toBeVisible();
-  return `http://${slug}.localhost:${String(SITES_PORT)}/`;
+async function publishInGerman(page: Page, slug: string, before: string[]) {
+  const siteId = await openEditorOfNewSite(page, slug, before);
+  await saveDraft(page, siteId, 'de');
+  await page.reload();
+  await expect(page.getByTestId('frame')).toBeVisible();
+  await publish(page);
+  return siteId;
 }
 
 const sideways = (page: Page) =>
@@ -156,15 +200,17 @@ async function checkTheForm(page: Page, lang: Locale, address: string) {
   }
 }
 
-for (const lang of ['en', 'de'] as const) {
-  test(`the testimonial form of a published page works on a phone in ${lang}`, async ({
-    browser,
-  }) => {
-    const context = await browser.newContext({ locale: lang === 'de' ? 'de-DE' : 'en-US' });
-    const page = await context.newPage();
-    const address = await publishWithTheApp(page, lang, Date.now().toString(36));
+test('the testimonial form of a published page fits a phone and works in English and German', async ({
+  page,
+}) => {
+  const run = Date.now().toString(36);
+  const english = `e2e-testimonial-en-${run}`;
+  const german = `e2e-testimonial-de-${run}`;
+  await signIn(page, `e2e-testimonial-${run}@example.com`);
 
-    await checkTheForm(page, lang, address);
-    await context.close();
-  });
-}
+  const englishId = await publishInEnglishWithTheSwitch(page, english, []);
+  await checkTheForm(page, 'en', `http://${english}.localhost:${String(SITES_PORT)}/`);
+
+  await publishInGerman(page, german, [englishId]);
+  await checkTheForm(page, 'de', `http://${german}.localhost:${String(SITES_PORT)}/`);
+});
