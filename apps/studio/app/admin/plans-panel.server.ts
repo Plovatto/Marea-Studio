@@ -46,9 +46,8 @@ const FROM_RANGE_DAYS = 400;
 const refused = (error: ErrorCode) => ({ ok: false, error }) as const;
 const done = { ok: true } as const;
 
-export async function panelHome(userId: string, rawSiteId: string | undefined) {
-  const { panel } = await openPanel(userId, rawSiteId);
-  const cards = {
+export async function panelCards(panel: Readonly<{ siteId: string; modules: PanelModuleId[] }>) {
+  return {
     plans: panel.modules.includes('plans')
       ? await readPanelHome(scopeOf(), panel.siteId)
       : undefined,
@@ -65,7 +64,11 @@ export async function panelHome(userId: string, rawSiteId: string | undefined) {
       ? await homeStatistics(panel.siteId)
       : undefined,
   } satisfies Record<PanelModuleId, unknown>;
-  return { ...panel, cards };
+}
+
+export async function panelHome(userId: string, rawSiteId: string | undefined) {
+  const { panel } = await openPanel(userId, rawSiteId);
+  return { ...panel, cards: await panelCards(panel) };
 }
 
 export async function panelSubscribers(userId: string, rawSiteId: string | undefined) {

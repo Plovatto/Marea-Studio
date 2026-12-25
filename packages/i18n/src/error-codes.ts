@@ -81,6 +81,10 @@ export const ERROR_CODES = [
   'ai.request_unsupported',
   'ai.catalog_full',
   'ai.replace_confirm',
+  'assistant.notice_required',
+  'assistant.daily_limit',
+  'assistant.not_understood',
+  'assistant.owner_unavailable',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

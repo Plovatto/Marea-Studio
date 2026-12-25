@@ -18,6 +18,11 @@ export {
   readPanelHome,
   readPanelSubscriber,
 } from './repos/panel.ts';
+export {
+  acceptAssistantNotice,
+  hasAcceptedAssistantNotice,
+  readSiteOwnerId,
+} from './repos/panel-assistant.ts';
 export { DbError, type DbErrorCode } from './errors.ts';
 export {
   deleteFormMessage,
@@ -86,6 +91,7 @@ export {
   completePageRun,
   expireStaleRuns,
   failPageRun,
+  PANEL_RUN_PREFIX,
   readPageRun,
   savePageRun,
   startPageRun,
@@ -137,6 +143,6 @@ export {
   unpublishSite,
 } from './repos/versions.ts';
 export { siteIdSchema } from './ids.ts';
-export { authDatabase, consumeDailyLimit, consumeLimit } from './auth.ts';
+export { authDatabase, consumeDailyLimit, consumeLimit, dailyCap } from './auth.ts';
 export { findUserLocale, saveChosenLocale, saveDetectedLocale } from './repos/users.ts';
 export { utcDay } from './day.ts';

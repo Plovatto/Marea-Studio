@@ -56,6 +56,19 @@ export {
 } from './panel.ts';
 export { PANEL_MODULE_IDS, visibleModules, type PanelModuleId } from './panel-modules.ts';
 export {
+  answerIntent,
+  ASSISTANT_NOTICE_VERSION,
+  ASSISTANT_REQUEST_PREFIX,
+  assistantAnswerSchema,
+  assistantChoices,
+  assistantIntentSchema,
+  assistantPath,
+  modulesForModel,
+  type AssistantAnswer,
+  type AssistantIntent,
+  type PanelTotals,
+} from './panel-assistant.ts';
+export {
   contactMessageAction,
   contactMessageFields,
   draftContactLabels,
