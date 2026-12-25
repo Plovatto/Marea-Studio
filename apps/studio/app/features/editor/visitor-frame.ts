@@ -8,6 +8,13 @@ export const SITE_ID = '0189aaaa-0000-7000-8000-0000000000c1';
 export const STUDIO = 'https://marea-studio.plovatto.dev';
 export const FRAME = `${STUDIO}/verificar/${SITE_ID}`;
 
+export const SIMPLE_POST = {
+  method: 'POST',
+  credentials: 'omit',
+  cache: 'no-store',
+  headers: { 'content-type': 'text/plain;charset=UTF-8' },
+} as const;
+
 export const frameWindow = () => {
   const found = document.querySelector('iframe');
   if (!found?.contentWindow) throw new Error('no check frame');

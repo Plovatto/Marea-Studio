@@ -13,7 +13,7 @@ export const SECTION_USES: Record<SectionType, string> = {
   newsletter:
     'sign-up form with an e-mail field and a consent text, set up in the Mailing list app; the consent text is written by the owner and is never invented',
   booking:
-    'title and a button above the services and free times that visitors pick from, set up in the Booking app (visitors cannot book yet)',
+    'booking form where visitors pick a service, a day and a free time, set up in the Booking app; it stays off the published page until the owner saves the app settings',
   cta: 'final call to action, with a field and a button',
   tilt_cards: 'cards that tilt, for services or products',
   card_stack: 'pile of quotes to flip through',

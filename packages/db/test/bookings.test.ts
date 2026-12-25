@@ -242,7 +242,7 @@ describe('creating a booking', () => {
 
     expect(again).toEqual({
       outcome: 'duplicate',
-      first: { status: 'confirmed', serviceId: 'service001a', start: TEN },
+      first: { status: 'confirmed', serviceId: 'service001a', serviceName: 'Consulta', start: TEN },
     });
     expect(await count('bookings')).toBe(1);
     expect(await count('booking_slots')).toBe(4);
@@ -257,7 +257,7 @@ describe('creating a booking', () => {
 
     expect(await make(id, record(2, { requestId: first.requestId }))).toEqual({
       outcome: 'duplicate',
-      first: { status: 'declined', serviceId: 'service001a', start: TEN },
+      first: { status: 'declined', serviceId: 'service001a', serviceName: 'Consulta', start: TEN },
     });
     expect((await store().byRequest(id, first.requestId))?.status).toBe('declined');
   });
@@ -268,7 +268,7 @@ describe('creating a booking', () => {
 
     expect(await make(id, record(2, { requestId: request(1) }))).toEqual({
       outcome: 'duplicate',
-      first: { status: 'pending', serviceId: 'service001a', start: TEN },
+      first: { status: 'pending', serviceId: 'service001a', serviceName: 'Consulta', start: TEN },
     });
   });
 
@@ -368,7 +368,10 @@ describe('the daily limit of a site', () => {
 
     expect([taken, repeated]).toEqual([
       { outcome: 'taken' },
-      { outcome: 'duplicate', first: { status: 'pending', serviceId: 'service001a', start: TEN } },
+      {
+        outcome: 'duplicate',
+        first: { status: 'pending', serviceId: 'service001a', serviceName: 'Consulta', start: TEN },
+      },
     ]);
     expect(await spent(id)).toBe(LIMITS.bookingPerSitePerDay - 1);
   });

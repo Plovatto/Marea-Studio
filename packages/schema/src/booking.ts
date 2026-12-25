@@ -254,8 +254,18 @@ export type BookingConfig = z.infer<typeof bookingConfig>;
 
 export type BookingService = BookingConfig['services'][number];
 
+const withoutNames = (config: BookingConfig): BookingConfig => ({
+  ...config,
+  services: config.services.map(({ id: serviceId, minutes, price: cost }) => ({
+    id: serviceId,
+    name: '',
+    minutes,
+    price: cost,
+  })),
+});
+
 export const bookingVersion = (config: BookingConfig): string =>
-  consentVersion(JSON.stringify(config));
+  consentVersion(JSON.stringify(withoutNames(config)));
 
 export interface FreeTimesInput {
   config: BookingConfig;
@@ -336,13 +346,22 @@ export const BOOKING_ERRORS = [
 export type BookingError = (typeof BOOKING_ERRORS)[number];
 
 export const bookingAnswer = z.union([
-  z.object({ ok: z.literal(true), status: z.enum(['pending', 'confirmed']) }),
+  z.object({
+    ok: z.literal(true),
+    status: z.enum(['pending', 'confirmed']),
+    serviceName: line(1, LIMITS.bookingServiceName),
+  }),
   z.object({ error: z.enum(BOOKING_ERRORS) }),
 ]);
 
 export const bookingBusyAnswer = z.strictObject({
   busy: z.array(z.int().positive().max(LAST_INSTANT).refine(isOnCell)).max(BUSY_PER_DAY),
 });
+
+export const bookingBusyReply = z.union([
+  bookingBusyAnswer,
+  z.strictObject({ error: z.enum(BOOKING_ERRORS) }),
+]);
 
 export const bookingRequest = z.strictObject({
   requestId: contactRequest.shape.requestId,
@@ -397,6 +416,7 @@ export interface BookingRecord {
 export interface BookingFirst {
   status: BookingStatus;
   serviceId: string;
+  serviceName: string;
   start: number;
 }
 
