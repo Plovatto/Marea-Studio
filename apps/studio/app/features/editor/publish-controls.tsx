@@ -1,4 +1,4 @@
-import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
+import { chrome, createTranslator, studio, translateError, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
@@ -9,6 +9,7 @@ import { UnpublishButton } from './unpublish-button.tsx';
 import type { PublishState } from './use-publish-state.ts';
 
 const t = createTranslator(studio);
+const tChrome = createTranslator(chrome);
 
 const STATE_KEYS = {
   never: 'neverPublished',
@@ -103,11 +104,14 @@ export function PublishControls({
       {t(locale, STATE_KEYS[state])}
     </p>
   );
+  const fullState = blocker ? null : (
+    <p>{tChrome(locale, 'stateIn', { state: t(locale, STATE_KEYS[state]) })}</p>
+  );
   const secondary = (
     <>
       {extra}
       <PublishEstimate locale={locale} site={site} />
-      {compact ? null : stateText}
+      {compact ? fullState : stateText}
       <SiteActions locale={locale} name={name} address={address} controls={controls} />
     </>
   );

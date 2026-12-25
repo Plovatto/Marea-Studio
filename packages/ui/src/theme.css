@@ -160,12 +160,14 @@
   scrollbar-width: thin;
 }
 
-[data-editor-chrome]
-  :is(
-    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
-    select,
-    textarea
-  ) {
-  border-radius: 10px;
-  font-size: 13.5px;
+@media (min-width: 1024px) {
+  [data-editor-chrome]
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+      select,
+      textarea
+    ) {
+    border-radius: 10px;
+    font-size: 13.5px;
+  }
 }

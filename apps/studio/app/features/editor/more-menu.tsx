@@ -12,16 +12,18 @@ interface MoreMenuProps {
 
 export function MoreMenu({ locale, children }: Readonly<MoreMenuProps>) {
   const holder = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => {
     setOpen(false);
   }, []);
-  useDismiss(holder, open, close);
+  useDismiss(holder, open, close, trigger);
 
   return (
     <div ref={holder} className="relative">
       <button
+        ref={trigger}
         type="button"
         aria-label={t(locale, 'moreMenu')}
         title={t(locale, 'moreMenu')}

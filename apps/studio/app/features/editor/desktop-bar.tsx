@@ -71,7 +71,7 @@ export function DesktopBar({
           {numberFormat(locale, { style: 'percent' }).format(Math.round(zoom * 100) / 100)}
         </span>
       </div>
-      <div className="flex min-w-0 flex-[0_1_auto] flex-wrap items-center justify-end gap-1.5">
+      <div className="ml-auto flex min-w-0 flex-[0_1_auto] flex-wrap items-center justify-end gap-1.5">
         {search}
         {tools}
         {versions}

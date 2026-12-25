@@ -1,9 +1,8 @@
-import { chrome, createTranslator, phone, type Locale } from '@marea/i18n';
+import { chrome, createTranslator, type Locale } from '@marea/i18n';
 import { useState } from 'react';
 import { AccordionGroup } from './accordion-group.tsx';
 
 const t = createTranslator(chrome);
-const tPhone = createTranslator(phone);
 
 export interface GuideStep {
   id: string;
@@ -24,7 +23,7 @@ export function GuidePanel({ locale, steps }: Readonly<GuidePanelProps>) {
 
   return (
     <AccordionGroup
-      title={tPhone(locale, 'hintsTitle')}
+      title={t(locale, 'guideTitle')}
       hint={t(locale, 'guideDone', { done, total: steps.length })}
       open={open}
       onToggle={() => {
@@ -33,7 +32,7 @@ export function GuidePanel({ locale, steps }: Readonly<GuidePanelProps>) {
     >
       <div
         role="progressbar"
-        aria-label={tPhone(locale, 'hintsTitle')}
+        aria-label={t(locale, 'guideTitle')}
         aria-valuemin={0}
         aria-valuemax={steps.length}
         aria-valuenow={done}

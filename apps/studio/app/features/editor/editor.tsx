@@ -19,7 +19,7 @@ import {
   type AppId,
   type Site,
 } from '@marea/schema';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { purposeOf, setPurpose } from '../../lib/purpose.ts';
@@ -205,7 +205,6 @@ export function Editor(props: Readonly<EditorProps>) {
   const [tab, setTab] = useState('page');
   const [openApp, setOpenApp] = useState<AppId | null>(null);
   const [previewing, setPreviewing] = useState(false);
-  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set(['page']));
   const ai = useAssistant({
     store,
     locale,
@@ -468,18 +467,16 @@ export function Editor(props: Readonly<EditorProps>) {
 
   const label = statusText(locale, status);
 
-  useEffect(() => {
-    setVisited((current) => (current.has(tab) ? current : new Set(current).add(tab)));
-  }, [tab]);
-
   const showPanel = (id: string) => {
     if (id !== tab) setOpenApp(null);
     setTab(id);
+    setPreviewing(false);
     panel.setOpen(true);
   };
   const showApp = (app: AppId) => {
     setTab('apps');
     setOpenApp(app);
+    setPreviewing(false);
     panel.setOpen(true);
   };
   const togglePreview = () => {
@@ -516,7 +513,7 @@ export function Editor(props: Readonly<EditorProps>) {
     {
       id: 'colors',
       label: tChrome(locale, 'guideColors'),
-      done: visited.has('appearance'),
+      done: site.theme !== initial.theme,
       go: () => {
         showPanel('appearance');
       },
@@ -524,7 +521,7 @@ export function Editor(props: Readonly<EditorProps>) {
     {
       id: 'add',
       label: tChrome(locale, 'guideAdd'),
-      done: visited.has('add'),
+      done: site.sections.length > initial.sections.length,
       go: () => {
         showPanel('add');
       },
@@ -535,14 +532,6 @@ export function Editor(props: Readonly<EditorProps>) {
       done: APP_IDS.some((app) => site.apps[app]?.enabled),
       go: () => {
         showPanel('apps');
-      },
-    },
-    {
-      id: 'site',
-      label: tChrome(locale, 'guideSite'),
-      done: visited.has('site'),
-      go: () => {
-        showPanel('site');
       },
     },
     {
@@ -558,7 +547,7 @@ export function Editor(props: Readonly<EditorProps>) {
   const panels = {
     page: (
       <div className="grid content-start gap-2.5">
-        <GuidePanel locale={locale} steps={guideSteps} />
+        {compact ? null : <GuidePanel locale={locale} steps={guideSteps} />}
         <SectionList
           locale={locale}
           sections={site.sections}

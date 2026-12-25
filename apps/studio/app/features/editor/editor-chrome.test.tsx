@@ -198,8 +198,116 @@ describe('editor chrome behavior', () => {
     open({ locale: 'en' });
 
     expect(
-      screen.getByRole('button', { name: new RegExp(tPhone('en', 'hintsTitle')) }),
+      screen.getByRole('button', { name: new RegExp(tChrome('en', 'guideTitle')) }),
     ).toBeTruthy();
-    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('5');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('4');
+  });
+
+  it('does not tick a step because its tab was visited', async () => {
+    const user = open({ locale: 'en' });
+
+    await user.click(named('tab', t('en', 'tabAppearance')));
+    await user.click(named('tab', t('en', 'tabPage')));
+
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
+  });
+
+  it('leaves the preview when search opens a panel', async () => {
+    const user = open({ locale: 'en' });
+    await user.click(named('button', tPhone('en', 'preview')));
+
+    await user.type(screen.getByRole('searchbox', { name: tChrome('en', 'searchLabel') }), 'whats');
+    await user.click(
+      screen.getByRole('button', { name: new RegExp(cardOf('en', 'whatsapp').name) }),
+    );
+
+    expect(screen.queryByTestId('preview-frame')).toBeNull();
+    expect(named('tab', tApps('en', 'tabLabel')).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('opens the WhatsApp panel from the search', async () => {
+    const user = open({ locale: 'en' });
+    const { name } = cardOf('en', 'whatsapp');
+
+    await user.type(
+      screen.getByRole('searchbox', { name: tChrome('en', 'searchLabel') }),
+      name.slice(0, 5),
+    );
+    await user.click(screen.getByRole('button', { name: new RegExp(name) }));
+
+    expect(screen.queryByRole('button', { name: `${tApps('en', 'open')}: ${name}` })).toBeNull();
+    expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+  });
+});
+
+describe('editor chrome menus', () => {
+  const panelOf = (trigger: HTMLElement) =>
+    found(document.getElementById(trigger.getAttribute('aria-controls') ?? ''));
+
+  const askToDelete = async (user: ReturnType<typeof open>) => {
+    const more = named('button', tChrome('en', 'moreMenu'));
+    const panel = panelOf(more);
+    await user.click(more);
+    await user.click(within(panel).getByRole('button', { name: t('en', 'deleteSite') }));
+    return { more, panel };
+  };
+
+  it('keeps Unpublish, the address and the full state in the More menu once published', () => {
+    open({ locale: 'en', publication: 'published' });
+    const panel = within(panelOf(named('button', tChrome('en', 'moreMenu'))));
+
+    expect(panel.getByRole('button', { name: t('en', 'unpublish') })).toBeTruthy();
+    expect(panel.getByRole('link', { name: 'loja.plovatto.dev' })).toBeTruthy();
+    expect(
+      panel.getByText(tChrome('en', 'stateIn', { state: t('en', 'publishedStatus') })),
+    ).toBeTruthy();
+  });
+
+  it('closes a confirmation first, then the menu, and gives the focus back each time', async () => {
+    const user = open({ locale: 'en' });
+    const row = within(found(document.querySelector('ol'))).getAllByRole('button', {
+      pressed: false,
+    })[0];
+    await user.click(found(row));
+    const { more, panel } = await askToDelete(user);
+
+    await user.keyboard('{Escape}');
+    expect(panel.hasAttribute('data-open')).toBe(true);
+    expect(document.activeElement).toBe(
+      within(panel).getByRole('button', { name: t('en', 'deleteSite') }),
+    );
+
+    await user.keyboard('{Escape}');
+    expect(panel.hasAttribute('data-open')).toBe(false);
+    expect(document.activeElement).toBe(more);
+    expect(found(row).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('closes the More menu when the focus leaves it with Tab', async () => {
+    const user = open({ locale: 'en' });
+    const { panel } = await askToDelete(user);
+    await user.keyboard('{Escape}');
+
+    await user.tab();
+
+    expect(panel.hasAttribute('data-open')).toBe(false);
+    expect(document.activeElement).toBe(named('button', t('en', 'publish')));
+  });
+
+  it('gives the focus back to Versions after Escape and after going back', async () => {
+    const user = open({ locale: 'en' });
+    await user.click(
+      screen.getAllByRole('button', { name: t('en', 'hideSection') })[0] ?? document.body,
+    );
+    const versions = named('button', tChrome('en', 'versions'));
+
+    await user.click(versions);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: tChrome('en', 'versionsTitle') })).toBeNull();
+    expect(document.activeElement).toBe(versions);
+
+    await user.click(versions);
+    await user.click(named('button', tChrome('en', 'versionBack')));
+    expect(document.activeElement).toBe(versions);
   });
 });

@@ -82,7 +82,7 @@ export function OptionSearch({ locale, options }: Readonly<OptionSearchProps>) {
         role="group"
         aria-label={t(locale, 'searchResults')}
         hidden={!showing}
-        className="absolute top-11 right-0 z-40 w-[290px] max-w-[calc(100vw-1rem)] rounded-[14px] border border-line bg-surface p-1.5 shadow-[0_18px_44px_rgba(20,18,30,0.14)]"
+        className="absolute top-11 left-0 z-40 w-[290px] max-w-[calc(100vw-1rem)] rounded-[14px] border border-line bg-surface p-1.5 shadow-[0_18px_44px_rgba(20,18,30,0.14)]"
       >
         {results.length === 0 ? (
           <p className="px-2.5 py-2 text-[12.5px] text-muted">{t(locale, 'searchNone')}</p>

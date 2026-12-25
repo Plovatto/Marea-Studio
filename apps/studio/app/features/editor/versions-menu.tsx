@@ -15,11 +15,12 @@ interface VersionsMenuProps {
 
 export function VersionsMenu({ locale, count, onBack }: Readonly<VersionsMenuProps>) {
   const holder = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => {
     setOpen(false);
   }, []);
-  useDismiss(holder, open, close);
+  useDismiss(holder, open, close, trigger);
   const points = Array.from(
     { length: Math.min(count, VERSION_LIMIT) },
     (_, offset) => count - offset,
@@ -28,6 +29,7 @@ export function VersionsMenu({ locale, count, onBack }: Readonly<VersionsMenuPro
   return (
     <div ref={holder} className="relative">
       <button
+        ref={trigger}
         type="button"
         aria-label={t(locale, 'versions')}
         title={t(locale, 'versionsTitle')}
@@ -48,7 +50,7 @@ export function VersionsMenu({ locale, count, onBack }: Readonly<VersionsMenuPro
           id="versions-list"
           role="group"
           aria-label={t(locale, 'versionsTitle')}
-          className="absolute top-[46px] right-0 z-40 flex max-h-[360px] w-[300px] max-w-[calc(100vw-1rem)] flex-col gap-1 overflow-auto rounded-[14px] border border-line bg-surface p-2.5 shadow-[0_18px_44px_rgba(20,18,30,0.14)] [scrollbar-color:var(--marea-line-strong)_transparent] [scrollbar-width:thin]"
+          className="absolute top-[46px] left-0 z-40 flex max-h-[360px] w-[300px] max-w-[calc(100vw-1rem)] flex-col gap-1 overflow-auto rounded-[14px] border border-line bg-surface p-2.5 shadow-[0_18px_44px_rgba(20,18,30,0.14)] [scrollbar-color:var(--marea-line-strong)_transparent] [scrollbar-width:thin]"
         >
           <p className="px-1 pt-0.5 pb-1.5 text-xs text-muted">{t(locale, 'versionsHint')}</p>
           {points.length === 0 ? (
@@ -65,6 +67,7 @@ export function VersionsMenu({ locale, count, onBack }: Readonly<VersionsMenuPro
                 onClick={() => {
                   onBack(count - point + 1);
                   setOpen(false);
+                  trigger.current?.focus();
                 }}
                 className="rounded-lg border border-line bg-surface px-[9px] py-1 text-[11.5px] hover:bg-s3 focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-solid"
               >
