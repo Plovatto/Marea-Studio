@@ -279,6 +279,21 @@ describe('moving and sizing a free element', () => {
     expect(undoButton()).toHaveProperty('disabled', true);
   });
 
+  it('keeps dragging when another node loses the pointer capture, and ends when its own is lost', async () => {
+    await openWith(start);
+    const element = first();
+    const bystander = found(element.closest('section'));
+
+    fireEvent.pointerDown(element, { button: 0, pointerId: 3, clientX: 700, clientY: 100 });
+    fireEvent.pointerMove(element, { pointerId: 3, clientX: 800, clientY: 150 });
+    fireEvent.lostPointerCapture(bystander, { pointerId: 3 });
+    fireEvent.pointerMove(element, { pointerId: 3, clientX: 820, clientY: 150 });
+    expect(slot(first()).x).not.toBe('58%');
+    fireEvent.lostPointerCapture(element, { pointerId: 3 });
+    expect(slot(first())).toMatchObject({ x: '58%', y: '70px' });
+    expect(undoButton()).toHaveProperty('disabled', true);
+  });
+
   it('resizes with the corner handle within the limits', async () => {
     await openWith(start);
     const handle = found(document.querySelector<HTMLElement>('[data-resize]'));
