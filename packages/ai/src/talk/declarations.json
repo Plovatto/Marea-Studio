@@ -181,7 +181,7 @@
           }
         },
         "apps": {
-          "maxItems": 9,
+          "maxItems": 10,
           "type": "array",
           "items": {
             "type": "string",
@@ -194,7 +194,8 @@
               "translation",
               "whatsapp",
               "cookie_notice",
-              "coupon"
+              "coupon",
+              "statistics"
             ]
           }
         },

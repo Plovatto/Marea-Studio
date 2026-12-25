@@ -85,5 +85,11 @@ export {
   testimonialAction,
   type ApprovedTestimonial,
 } from './testimonials.ts';
+export {
+  acceptsStatistics,
+  isKnownBot,
+  statisticsButtons,
+  type StatisticsButton,
+} from './statistics.ts';
 export { asaasWebhookToken, readAsaasEvent, sameToken } from './asaas-webhook.ts';
 export { firstDueDate, listPlanChoices, quotePlan, subscribeSchema } from './subscribe.ts';

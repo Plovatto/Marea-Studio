@@ -42,7 +42,9 @@ const TESTIMONIALS = 'testimsec1';
 
 const draftIn = (lang: Locale) => ({
   ...SAMPLE_SITE,
-  apps: { testimonial_requests: { enabled: true, config: { sectionId: TESTIMONIALS } } },
+  apps: {
+    testimonial_requests: { enabled: true, config: { sectionId: TESTIMONIALS } },
+  },
   i18n: { ...SAMPLE_SITE.i18n, main: lang, enabled: [lang], overrides: {} },
 });
 

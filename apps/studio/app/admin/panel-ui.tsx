@@ -25,6 +25,7 @@ export const MODULE_NAMES = {
   contact: 'moduleContact',
   mailing: 'moduleMailing',
   testimonials: 'moduleTestimonials',
+  statistics: 'moduleStatistics',
 } as const satisfies Record<PanelModuleId, string>;
 
 export const SUBSCRIBER_LABELS = {
