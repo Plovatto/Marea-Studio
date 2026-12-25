@@ -100,6 +100,13 @@ describe('the booking configuration', () => {
     expect(bookingConfigSchema.safeParse(config({ extra: 1 })).success).toBe(false);
   });
 
+  it('reads an agenda saved before the owner marker existed as not saved by the owner', () => {
+    expect(parsed().ownerSaved).toBe(false);
+    expect(parsed({ ownerSaved: true }).ownerSaved).toBe(true);
+    expect(bookingConfigSchema.safeParse(config({ ownerSaved: 'yes' })).success).toBe(false);
+    expect(bookingConfigSchema.safeParse(config({ ownerSaved: null })).success).toBe(false);
+  });
+
   const service = (patch: object = {}) => ({
     id: 'service0002',
     name: 'Massage',

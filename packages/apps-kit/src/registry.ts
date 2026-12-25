@@ -1,6 +1,7 @@
 import {
   APP_SECTION_TYPES,
   type BookingConfig,
+  type BookingTimeZone,
   type ContactFormConfig,
   type HostedAppId,
   type LocationConfig,
@@ -9,10 +10,17 @@ import {
   type TestimonialRequestConfig,
 } from '@marea/schema';
 
+export interface AppDefaults {
+  bookingService: string;
+  bookingTimeZone?: BookingTimeZone | undefined;
+}
+
+const FALLBACK_DEFAULTS: AppDefaults = { bookingService: 'Service' };
+
 interface AppDefinition<Id extends HostedAppId, Config> {
   id: Id;
   sectionType: (typeof APP_SECTION_TYPES)[Id];
-  defaultConfig: (sectionId: string) => Config;
+  defaultConfig: (sectionId: string, defaults?: AppDefaults) => Config;
 }
 
 const plans: AppDefinition<'plans', PlansConfig> = {
@@ -47,15 +55,16 @@ const mailingList: AppDefinition<'mailing_list', MailingListConfig> = {
 const booking: AppDefinition<'booking', BookingConfig> = {
   id: 'booking',
   sectionType: APP_SECTION_TYPES.booking,
-  defaultConfig: (sectionId) => ({
+  defaultConfig: (sectionId, { bookingService, bookingTimeZone } = FALLBACK_DEFAULTS) => ({
     sectionId,
-    services: [{ id: sectionId, name: 'Appointment', minutes: 60, price: { type: 'on_request' } }],
+    services: [{ id: sectionId, name: bookingService, minutes: 60, price: { type: 'on_request' } }],
     days: [1, 2, 3, 4, 5],
     opens: 540,
     closes: 1080,
     step: 30,
-    timeZone: 'America/Sao_Paulo',
+    timeZone: bookingTimeZone ?? 'America/Sao_Paulo',
     confirm: 'approval',
+    ownerSaved: false,
   }),
 };
 
