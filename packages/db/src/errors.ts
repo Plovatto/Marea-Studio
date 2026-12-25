@@ -40,3 +40,7 @@ export function isTakenSlug(error: unknown): boolean {
 export const isMissingSite = (error: unknown): boolean =>
   error instanceof Error &&
   (error.message.includes('FOREIGN KEY constraint failed') || isMissingSite(error.cause));
+
+export const isTakenSlot = (error: unknown): boolean =>
+  error instanceof Error &&
+  (error.message.includes('UNIQUE constraint failed: booking_slots') || isTakenSlot(error.cause));

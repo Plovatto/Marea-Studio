@@ -349,6 +349,7 @@ export type BookingGuest = z.infer<typeof bookingGuest>;
 
 export interface BookingRecord {
   id: string;
+  requestId: string;
   serviceId: string;
   serviceName: string;
   minutes: number;
@@ -360,17 +361,20 @@ export interface BookingRecord {
   createdAt: number;
 }
 
-export type BookingCreateOutcome = 'created' | 'taken' | 'duplicate' | 'full';
+export type BookingCreateResult =
+  { outcome: 'created' | 'taken' | 'full' } | { outcome: 'duplicate'; status: BookingStatus };
 
 export type BookingMoveResult = 'moved' | 'same' | 'refused' | 'not_found';
 
 export interface BookingStore {
-  busyCells: (siteId: string, from: number, to: number) => Promise<number[]>;
-  create: (siteId: string, record: BookingRecord, cells: number[]) => Promise<BookingCreateOutcome>;
+  busyCells: (siteId: string, from: number, to: number, now: number) => Promise<number[]>;
+  byRequest: (siteId: string, requestId: string) => Promise<BookingStatus | undefined>;
+  create: (siteId: string, record: BookingRecord, cells: number[]) => Promise<BookingCreateResult>;
   move: (
     siteId: string,
     bookingId: string,
     to: BookingStatus,
     by: BookingMover,
+    now: number,
   ) => Promise<BookingMoveResult>;
 }
