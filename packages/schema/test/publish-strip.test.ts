@@ -11,7 +11,9 @@ import {
 
 const base = siteSchema.parse({
   ...example,
-  sections: example.sections.filter((section) => section.type !== 'newsletter'),
+  sections: example.sections.filter(
+    (section) => section.type !== 'newsletter' && section.type !== 'booking',
+  ),
 });
 
 const CONTACT = 'contactsec01';

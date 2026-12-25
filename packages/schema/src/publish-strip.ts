@@ -22,7 +22,7 @@ const unusedApps = (site: Site): ReadonlySet<string> =>
     Object.entries(site.apps)
       .filter(([app, entry]) => {
         if (entry === undefined) return false;
-        if (isAppOnlyApp(app)) return !entry.enabled;
+        if (isAppOnlyApp(app) && !entry.enabled) return true;
         return isStandingFormApp(app) && !hostsLiveForm(site, app);
       })
       .map(([app]) => app),
