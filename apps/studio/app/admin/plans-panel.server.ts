@@ -146,6 +146,10 @@ async function shiftDueDate(
   }
   const nextDueDate =
     action.action === 'extra_days' ? addDays(action.from, action.days) : addMonths(action.from, 1);
+  const openDueDate = subscriber.openDueDate ?? today;
+  if (action.from !== openDueDate) {
+    return openDueDate === nextDueDate ? done : refused('panel.due_date_changed');
+  }
   const result = await updateAsaasSubscription(ctx.account, subscriber.asaasSubscriptionId, {
     nextDueDate,
   });

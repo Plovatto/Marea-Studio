@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { askPanel, MESSAGE_MAX, type ModelCaller, type ModelRequest } from '../src/index.ts';
+import {
+  askPanel,
+  MESSAGE_MAX,
+  PANEL_SEARCH_MAX,
+  type ModelCaller,
+  type ModelRequest,
+} from '../src/index.ts';
 import { ownKeyStore } from '../src/store.ts';
 import { callTools, fail, reply } from '../src/testing.ts';
 
@@ -107,5 +113,62 @@ describe('askPanel', () => {
     const model = fake(fail('key_rejected'));
 
     expect(await ask(model.call)).toEqual({ ok: false, error: 'ai.key_rejected' });
+  });
+});
+
+describe('askPanel person search', () => {
+  const withSearch = (search: unknown) =>
+    callTools({ name: 'choose_intent', args: { intent: 'plans_active', search } });
+
+  it('returns the typed name trimmed and normalized next to the id', async () => {
+    const model = fake(withSearch('  Jose\u0301 Silva  '));
+
+    const result = await ask(model.call, 'Cancel Jose Silva');
+
+    expect(result).toMatchObject({ ok: true, intent: 'plans_active', search: 'Jos\u00e9 Silva' });
+  });
+
+  it('leaves the search out when the model passes none or only spaces', async () => {
+    for (const answer of [choose('plans_active'), withSearch('   ')]) {
+      const result = await ask(fake(answer).call);
+
+      expect(result).toMatchObject({ ok: true, intent: 'plans_active' });
+      expect(result).not.toHaveProperty('search');
+    }
+  });
+
+  it('describes the optional search as a string and keeps the schema closed', async () => {
+    const model = fake(choose('unknown'));
+
+    await ask(model.call);
+
+    expect(model.requests[0]?.tools[0]).toMatchObject({
+      parametersJsonSchema: {
+        properties: { search: { type: 'string' } },
+        required: ['intent'],
+        additionalProperties: false,
+      },
+    });
+  });
+
+  it.each([
+    ['an e-mail', 'ana@example.com'],
+    ['a phone number', 'Ana 11 99999-0000'],
+    ['a text over the limit', 'x'.repeat(PANEL_SEARCH_MAX + 1)],
+    ['a number', 42],
+    ['an object', { name: 'Ana' }],
+  ])('rejects %s as the search after the one retry', async (_name, search) => {
+    const model = fake(withSearch(search), withSearch(search));
+
+    const result = await ask(model.call);
+
+    expect(result).toEqual({ ok: false, error: 'ai.answer_invalid' });
+    expect(model.requests).toHaveLength(2);
+  });
+
+  it('accepts a name exactly at the limit', async () => {
+    const result = await ask(fake(withSearch('x'.repeat(PANEL_SEARCH_MAX))).call);
+
+    expect(result).toMatchObject({ ok: true, search: 'x'.repeat(PANEL_SEARCH_MAX) });
   });
 });

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  actionIntentSchema,
   answerIntent,
   assistantAnswerSchema,
   assistantChoices,
   assistantIntentSchema,
   assistantPath,
+  isActionIntent,
+  matchPeople,
   modulesForModel,
+  preparedSchema,
   ASSISTANT_NOTICE_VERSION,
   ASSISTANT_REQUEST_PREFIX,
   type AssistantIntent,
@@ -120,5 +124,126 @@ describe('panel assistant intents', () => {
   it('marks the requests of the panel with the prefix the database keeps apart', () => {
     expect(ASSISTANT_REQUEST_PREFIX).toBe('panel-');
     expect(ASSISTANT_NOTICE_VERSION).toBeGreaterThan(0);
+  });
+});
+
+describe('panel assistant prepared actions', () => {
+  const person = { id: '01890000-0000-7000-8000-0000000000a1', name: 'Ana', email: 'a@x.test' };
+
+  it('offers exactly extra days, change plan, charge again and cancel, never a refund', () => {
+    expect(actionIntentSchema.options).toEqual([
+      'action_extra_days',
+      'action_change_plan',
+      'action_charge_again',
+      'action_cancel',
+    ]);
+    expect(ids.filter(isActionIntent)).toEqual(actionIntentSchema.options);
+    expect(ids.some((id) => id.includes('refund'))).toBe(false);
+    expect(isActionIntent('plans_active')).toBe(false);
+    expect(isActionIntent('unknown')).toBe(false);
+  });
+
+  it('ties every action to the plans module and its screen', () => {
+    expect(answerIntent('action_cancel', totals)).toEqual({
+      intent: 'action_cancel',
+      available: true,
+      value: null,
+    });
+    expect(answerIntent('action_charge_again', { mailing: 3 })).toMatchObject({
+      available: false,
+    });
+    expect(assistantPath('action_charge_again')).toBe('/cobrancas');
+    expect(assistantPath('action_extra_days')).toBe('/assinantes');
+  });
+
+  it.each([
+    { kind: 'missing' },
+    { kind: 'missing', searched: 1000 },
+    { kind: 'crowded' },
+    { kind: 'forbidden' },
+    { kind: 'nothing', person },
+    { kind: 'choose', people: [person, { ...person, id: crypto.randomUUID() }] },
+    { kind: 'extra_days', person, from: '2026-01-31' },
+    {
+      kind: 'change_plan',
+      person,
+      choices: [{ planId: 'basic00001', name: 'Basic', cycle: 'month' }],
+    },
+    { kind: 'charge_again', person, paymentId: 'pay_1', amountMinor: 4990, dueDate: '2026-02-01' },
+    { kind: 'cancel', person },
+  ])('accepts the prepared card $kind', (card) => {
+    expect(preparedSchema.safeParse(card).success).toBe(true);
+    expect(
+      assistantAnswerSchema.safeParse({
+        intent: 'action_cancel',
+        available: true,
+        value: null,
+        prepared: card,
+      }).success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ['an unknown kind', { kind: 'refund', person }],
+    ['a zero search size', { kind: 'missing', searched: 0 }],
+    ['an unknown field', { kind: 'cancel', person, confirm: true }],
+    ['an unknown field on the person', { kind: 'cancel', person: { ...person, phone: '1' } }],
+    ['a person without an id', { kind: 'cancel', person: { name: 'Ana', email: 'a@x.test' } }],
+    ['one person to choose from', { kind: 'choose', people: [person] }],
+    ['more people than the limit', { kind: 'choose', people: Array(6).fill(person) }],
+    ['a bad date', { kind: 'extra_days', person, from: '31/01/2026' }],
+    [
+      'a fractional amount',
+      { kind: 'charge_again', person, paymentId: 'p', amountMinor: 1.5, dueDate: '2026-02-01' },
+    ],
+  ])('rejects %s', (_name, card) => {
+    expect(preparedSchema.safeParse(card).success).toBe(false);
+  });
+
+  it('finds people by every typed word, ignoring case and accents', () => {
+    const people = [{ name: 'José Álvaro Silva' }, { name: 'Jose Pereira' }, { name: 'Ana Silva' }];
+
+    expect(matchPeople(people, 'jose')).toHaveLength(2);
+    expect(matchPeople(people, 'ÁLVARO silva')).toEqual([{ name: 'José Álvaro Silva' }]);
+    expect(matchPeople(people, 'silva ana')).toEqual([{ name: 'Ana Silva' }]);
+    expect(matchPeople(people, 'zeca')).toEqual([]);
+  });
+
+  it('matches word prefixes, so a short name is not found inside longer names', () => {
+    const people = [
+      { name: 'Mariana Costa' },
+      { name: 'Luana Dias' },
+      { name: 'Juliana Reis' },
+      { name: 'Ana Souza' },
+    ];
+
+    expect(matchPeople(people, 'Ana')).toEqual([{ name: 'Ana Souza' }]);
+    expect(matchPeople(people, 'ana so')).toEqual([{ name: 'Ana Souza' }]);
+    expect(matchPeople(people, 'mari')).toEqual([{ name: 'Mariana Costa' }]);
+    expect(matchPeople(people, 'iana')).toEqual([]);
+  });
+
+  it('puts the exact full name first, then the other matches in their order', () => {
+    const people = [
+      { name: 'Ana Lima' },
+      { name: 'Ana Souza' },
+      { name: 'ANA' },
+      { name: 'Anabel' },
+    ];
+
+    expect(matchPeople(people, 'ana')).toEqual([
+      { name: 'ANA' },
+      { name: 'Ana Lima' },
+      { name: 'Ana Souza' },
+      { name: 'Anabel' },
+    ]);
+    expect(matchPeople(people, 'ana souza')).toEqual([{ name: 'Ana Souza' }]);
+  });
+
+  it('matches nobody for an empty search, so it never lists everyone', () => {
+    const people = [{ name: 'Ana' }, { name: 'Caio' }];
+
+    expect(matchPeople(people, '')).toEqual([]);
+    expect(matchPeople(people, '   ')).toEqual([]);
   });
 });

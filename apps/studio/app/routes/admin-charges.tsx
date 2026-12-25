@@ -13,6 +13,7 @@ import {
 } from '../admin/panel-ui.tsx';
 import { Item, ItemList, NOTE_CLASS, Pill, type PillTone } from '../admin/panel-kit.tsx';
 import { PanelShell } from '../admin/panel-shell.tsx';
+import { ChargeAgainForm } from '../admin/subscriber-forms.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
 import type { Route } from './+types/admin-charges.ts';
@@ -55,11 +56,7 @@ export default function AdminCharges({ loaderData }: Route.ComponentProps) {
               {formatDay(locale, charge.dueDate)}
             </p>
             {canManage && charge.status === 'overdue' ? (
-              <ActionForm
-                {...act}
-                fields={{ action: 'charge_again', paymentId: charge.paymentId }}
-                submit="actChargeAgain"
-              />
+              <ChargeAgainForm {...act} paymentId={charge.paymentId} />
             ) : null}
             {canManage && charge.status === 'paid' ? (
               <ActionForm
