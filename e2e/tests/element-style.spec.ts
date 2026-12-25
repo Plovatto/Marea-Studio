@@ -228,6 +228,13 @@ async function drawnState(page: Page, expected: number, started: number): Promis
   return { ...(await page.evaluate(measureDrawn, expected)), waited: Date.now() - started };
 }
 
+const insideMargin = ([query, frame]: readonly [string, string]) => {
+  const box = document.querySelector(query)?.getBoundingClientRect();
+  const section = document.querySelector(frame)?.getBoundingClientRect();
+  if (!box || !section) return Number.NEGATIVE_INFINITY;
+  return Math.min(box.left - section.left, section.right - box.right);
+};
+
 test('a styled page draws in the editor and on the published page under a strict style policy', async ({
   page,
 }) => {
@@ -322,23 +329,15 @@ test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways o
   for (const width of PHONES) {
     await page.setViewportSize({ width, height: 800 });
     for (const part of [`#${HERO} .mb-title`, `#${HERO} .mb-button`, `#${TILT} .mb-card`]) {
-      const inside = await page.evaluate(
-        ([query, frame]) => {
-          const element = document.querySelector(query);
-          const box = element?.getBoundingClientRect();
-          const section = document.querySelector(frame)?.getBoundingClientRect();
-          if (!element || !box || !section) return null;
-          return {
-            margins: [box.left - section.left, section.right - box.right],
-            transform: getComputedStyle(element).transform,
-            width: [box.width, section.width],
-          };
-        },
-        [part, `#${part.slice(1).split(' ')[0] ?? ''}`] as const,
-      );
-      const label = `${part} at ${String(width)} px: ${JSON.stringify(inside)}`;
-      expect(inside, label).not.toBeNull();
-      for (const margin of inside?.margins ?? []) expect(margin, label).toBeGreaterThanOrEqual(-1);
+      await expect
+        .poll(
+          () =>
+            page.evaluate(insideMargin, [part, `#${part.slice(1).split(' ')[0] ?? ''}`] as const),
+          {
+            message: `${part} at ${String(width)} px`,
+          },
+        )
+        .toBeGreaterThanOrEqual(-1);
     }
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
