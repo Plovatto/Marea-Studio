@@ -74,24 +74,55 @@ export async function readPanelHome(scope: SiteScope, siteId: string) {
   };
 }
 
-export async function listPanelSubscribers(scope: SiteScope, siteId: string) {
-  return scope.db
-    .select({
-      id: subscribers.id,
-      name: subscribers.name,
-      email: subscribers.email,
-      planId: subscribers.planId,
-      cycle: subscribers.cycle,
-      amountMinor: subscribers.amountMinor,
-      status: subscribers.status,
-      createdAt: subscribers.createdAt,
-      openDueDate: sql<string | null>`(select max(due_date) from charges
+const subscriberColumns = {
+  id: subscribers.id,
+  name: subscribers.name,
+  email: subscribers.email,
+  planId: subscribers.planId,
+  cycle: subscribers.cycle,
+  amountMinor: subscribers.amountMinor,
+  status: subscribers.status,
+  createdAt: subscribers.createdAt,
+  openDueDate: sql<string | null>`(select max(due_date) from charges
         where charges.subscriber_id = ${subscribers.id} and charges.status in ('pending', 'overdue'))`,
-    })
+};
+
+export async function listPanelSubscribers(scope: SiteScope, siteId: string, limit = LIST_LIMIT) {
+  return scope.db
+    .select(subscriberColumns)
     .from(subscribers)
     .where(and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), linked))
     .orderBy(desc(subscribers.createdAt), subscribers.id)
-    .limit(LIST_LIMIT);
+    .limit(limit);
+}
+
+const linkedSubscriber = (siteId: string, subscriberId: string) =>
+  and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), eq(subscribers.id, subscriberId), linked);
+
+export async function readPanelPerson(scope: SiteScope, siteId: string, subscriberId: string) {
+  return scope.db
+    .select(subscriberColumns)
+    .from(subscribers)
+    .where(linkedSubscriber(siteId, subscriberId))
+    .get();
+}
+
+export async function listOverdueChargesOf(scope: SiteScope, siteId: string, subscriberId: string) {
+  return scope.db
+    .select({
+      paymentId: charges.asaasPaymentId,
+      amountMinor: charges.amountMinor,
+      dueDate: charges.dueDate,
+    })
+    .from(charges)
+    .where(
+      and(
+        eq(charges.siteId, siteIdSchema.parse(siteId)),
+        eq(charges.subscriberId, subscriberId),
+        eq(charges.status, 'overdue'),
+      ),
+    )
+    .limit(2);
 }
 
 export async function listPanelCharges(scope: SiteScope, siteId: string) {
@@ -139,13 +170,7 @@ export async function readPanelSubscriber(scope: SiteScope, siteId: string, subs
       asaasSubscriptionId: subscribers.asaasSubscriptionId,
     })
     .from(subscribers)
-    .where(
-      and(
-        eq(subscribers.siteId, siteIdSchema.parse(siteId)),
-        eq(subscribers.id, subscriberId),
-        linked,
-      ),
-    )
+    .where(linkedSubscriber(siteId, subscriberId))
     .get();
 }
 

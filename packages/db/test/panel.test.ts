@@ -4,12 +4,14 @@ import {
   changeSubscriberPlan,
   hasLiveSubscribers,
   linkAsaasSubscription,
+  listOverdueChargesOf,
   listPanelCharges,
   listPanelSubscribers,
   moveOpenChargeDueDates,
   openSiteScope,
   readPanelCharge,
   readPanelHome,
+  readPanelPerson,
   readPanelSubscriber,
   startSubscriber,
 } from '../src/index.ts';
@@ -202,5 +204,63 @@ describe('panel writes', () => {
     await expect(
       moveOpenChargeDueDates(scope(), current, { paymentId: 'pay_1' }, 'soon'),
     ).rejects.toThrow();
+  });
+});
+
+describe('panel person reads for the assistant', () => {
+  it('reads one linked person with the open due date, and not an unlinked attempt', async () => {
+    current = (await create(ana(), 'ana-site')).id;
+    const linked = await subscriber(current, 'a@example.test', 'sub_a00001');
+    const unlinked = await subscriber(current, 'b@example.test', null);
+    await charge('sub_a00001', 'pay_1', 'overdue');
+
+    expect(await readPanelPerson(scope(), current, linked)).toMatchObject({
+      id: linked,
+      email: 'a@example.test',
+      openDueDate: '2026-02-01',
+    });
+    expect(await readPanelPerson(scope(), current, unlinked)).toBeUndefined();
+  });
+
+  it('returns nothing for a person of another site', async () => {
+    const mine = (await create(ana(), 'ana-site')).id;
+    const theirs = (await create(bia(), 'bia-site')).id;
+    const other = await subscriber(theirs, 'b@example.test', 'sub_b00001');
+
+    expect(await readPanelPerson(scope(), mine, other)).toBeUndefined();
+    expect(await readPanelPerson(scope(), theirs, other)).toMatchObject({ id: other });
+  });
+
+  it('limits the people list when asked and keeps the default otherwise', async () => {
+    current = (await create(ana(), 'ana-site')).id;
+    await subscriber(current, 'a@example.test', 'sub_a00001');
+    await subscriber(current, 'b@example.test', 'sub_b00001');
+    await subscriber(current, 'c@example.test', 'sub_c00001');
+
+    expect(await listPanelSubscribers(scope(), current, 2)).toHaveLength(2);
+    expect(await listPanelSubscribers(scope(), current)).toHaveLength(3);
+  });
+
+  it('lists only the overdue charges of that person on that site, at most two', async () => {
+    const mine = (await create(ana(), 'ana-site')).id;
+    const theirs = (await create(bia(), 'bia-site')).id;
+    const first = await subscriber(mine, 'a@example.test', 'sub_a00001');
+    const second = await subscriber(mine, 'b@example.test', 'sub_b00001');
+    const stranger = await subscriber(theirs, 'c@example.test', 'sub_c00001');
+    current = mine;
+    await charge('sub_a00001', 'pay_1', 'overdue');
+    await charge('sub_b00001', 'pay_2', 'paid');
+    current = theirs;
+    await charge('sub_c00001', 'pay_3', 'overdue');
+    current = mine;
+
+    expect(await listOverdueChargesOf(scope(), mine, first)).toEqual([
+      { paymentId: 'pay_1', amountMinor: 4990, dueDate: '2026-02-01' },
+    ]);
+    expect(await listOverdueChargesOf(scope(), mine, second)).toEqual([]);
+    expect(await listOverdueChargesOf(scope(), mine, stranger)).toEqual([]);
+    await charge('sub_a00001', 'pay_4', 'overdue');
+    await charge('sub_a00001', 'pay_5', 'overdue');
+    expect(await listOverdueChargesOf(scope(), mine, first)).toHaveLength(2);
   });
 });

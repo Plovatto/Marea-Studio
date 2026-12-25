@@ -1,11 +1,17 @@
 import { QUOTA_MAXIMUM, quotaDay } from '@marea/ai';
-import { ASSISTANT_NOTICE_VERSION, ASSISTANT_REQUEST_PREFIX } from '@marea/apps-kit';
+import {
+  addDays,
+  ASSISTANT_NOTICE_VERSION,
+  ASSISTANT_REQUEST_PREFIX,
+  firstDueDate,
+} from '@marea/apps-kit';
 import { createTranslator, panelAssistant, type Locale } from '@marea/i18n';
 import { describe, expect, it } from 'vitest';
 import { creditsUsed, OWN_KEY, runCount, withPlatformKey } from './ai-support.ts';
 import { PANEL_RUN_PREFIX } from '@marea/db';
 import { messageId, NAME_FIELD, NOTE_FIELD, seedMessage } from './contact-kit.ts';
 import { setupPanel } from './panel-kit.ts';
+import { BASIC, PRO, siteJson } from './plans-site.ts';
 import {
   createOtherSiteMember,
   DB,
@@ -78,11 +84,10 @@ const choosing = (...intents: unknown[]) => {
     userParts.push(
       (JSON.parse(body) as Sent).contents.flatMap(({ parts }) => parts).map(({ text }) => text),
     );
-    const intent = intents[Math.min(prompts.length, intents.length) - 1];
+    const pick = intents[Math.min(prompts.length, intents.length) - 1];
+    const args = typeof pick === 'object' && pick !== null ? pick : { intent: pick };
     return {
-      candidates: [
-        { content: { parts: [{ functionCall: { name: 'choose_intent', args: { intent } } }] } },
-      ],
+      candidates: [{ content: { parts: [{ functionCall: { name: 'choose_intent', args } }] } }],
     };
   };
   return prompts;
@@ -195,8 +200,8 @@ const LOCALES = [
 ] as const satisfies readonly Locale[];
 
 const NOTICE_HASH = {
-  version: 2,
-  sha256: '363c79b8099d06d57dc144611d2d9d84ce3778c2f8273f1e51365da3462fce06',
+  version: 3,
+  sha256: '8f11815891919ef7a235ba61536c4b429543512a63855daab36c7097a4f76c7e',
 };
 
 describe('panel assistant: notice version', () => {
@@ -762,5 +767,352 @@ describe('panel assistant: limits', () => {
     });
 
     expect(printed(logs)).not.toContain(secret);
+  });
+});
+
+const PEOPLE = [1, 2, 3, 4, 5, 6].map(
+  (index) => `01890000-0000-7000-8000-0000000000b${String(index)}`,
+) as [string, string, string, string, string, string];
+
+const [ANA, BIA, CAIO] = PEOPLE;
+
+const KEY = `asaas_${'a'.repeat(30)}Z9x2`;
+
+const FAR = addDays(firstDueDate(Date.now(), 0), 10);
+
+const rename = (subscriberId: string, name: string) =>
+  DB.prepare('update subscribers set name = ? where id = ?').bind(name, subscriberId).run();
+
+const seedOverdue = (siteId: string, subscriberId: string, payment: string, status = 'overdue') =>
+  DB.prepare(
+    `insert into charges (site_id, asaas_payment_id, subscriber_id, status, amount_minor, due_date,
+      event_at, created_at, updated_at) values (?, ?, ?, ?, 4990, ?, 0, 1, 1)`,
+  )
+    .bind(siteId, payment, subscriberId, status, FAR)
+    .run();
+
+async function setupPeople(json: string | null = ALL_ON, count = 3) {
+  const panel = await setupPanel(json);
+  for (const [index, subscriber] of PEOPLE.slice(0, count).entries()) {
+    await seedSubscriber(panel.id, 'active', subscriber, `sub_${String(index + 1)}`);
+  }
+  await rename(ANA, 'Ana Souza');
+  await rename(BIA, 'Bia Lima');
+  await rename(CAIO, 'Caio Rocha');
+  for (const cookie of [panel.cookie, panel.team, panel.finance]) await accept(cookie, panel.id);
+  return panel;
+}
+
+const prepare = (cookie: string, siteId: string, body: object = {}) =>
+  send(cookie, siteId, { kind: 'prepare', intent: 'action_cancel', subscriberId: ANA, ...body });
+
+const answerOf = async (response: Response) => {
+  expect(response.status).toBe(200);
+  return response.json<{ prepared?: { kind: string; person?: { id: string } } }>();
+};
+
+const act = (cookie: string, siteId: string, fields: Record<string, string>) =>
+  post(`/admin/${siteId}/acao`, { back: 'assinantes', ...fields }, { cookie });
+
+const personOf = (subscriberId: string, name: string) => ({
+  id: subscriberId,
+  name,
+  email: `${subscriberId.slice(-2)}@example.com`,
+});
+
+describe('panel assistant: prepared actions', () => {
+  it('prepares extra days for the one person found, runs nothing and never sends people to the model', async () => {
+    const { cookie, id } = await setupPeople();
+    const prompts = choosing({ intent: 'action_extra_days', search: 'ana' });
+    outside.asaasCalls.length = 0;
+
+    await withPlatformKey(async () => {
+      const answer = await answerOf(await ask(cookie, id, 'Give Ana 5 extra days'));
+
+      expect(answer).toEqual({
+        intent: 'action_extra_days',
+        available: true,
+        value: null,
+        prepared: {
+          kind: 'extra_days',
+          person: personOf(ANA, 'Ana Souza'),
+          from: firstDueDate(Date.now(), 0),
+        },
+      });
+    });
+
+    expect(outside.asaasCalls).toEqual([]);
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).not.toContain('example.com');
+    expect(prompts[0]).not.toContain(ANA);
+    expect(prompts[0]).not.toContain('Bia Lima');
+    expect(await creditsUsed()).toBe(1);
+    const statuses = await DB.prepare('select distinct status from subscribers').all();
+    expect(statuses.results).toEqual([{ status: 'active' }]);
+  });
+
+  it('starts from the open due date and offers the plans of the published page', async () => {
+    const { cookie, id } = await setupPeople(siteJson({ on: false }, [BASIC, PRO]));
+    await seedOverdue(id, ANA, 'pay_1', 'pending');
+    choosing(
+      { intent: 'action_extra_days', search: 'ana' },
+      { intent: 'action_change_plan', search: 'bia' },
+    );
+
+    await withPlatformKey(async () => {
+      const days = await answerOf(await ask(cookie, id, 'Extra days for Ana', ONE));
+      const plan = await answerOf(await ask(cookie, id, 'Change the plan of Bia', TWO));
+
+      expect(days.prepared).toMatchObject({ kind: 'extra_days', from: FAR });
+      expect(plan.prepared).toEqual({
+        kind: 'change_plan',
+        person: personOf(BIA, 'Bia Lima'),
+        choices: [
+          { planId: 'basic00001', name: 'Basic', cycle: 'month' },
+          { planId: 'pro0000001', name: 'Pro', cycle: 'month' },
+        ],
+      });
+    });
+  });
+
+  it('prepares nothing when the state does not allow the action', async () => {
+    const { cookie, id } = await setupPeople();
+    await DB.prepare("update subscribers set status = 'canceled' where id = ?").bind(BIA).run();
+    await seedOverdue(id, ANA, 'pay_1');
+    await seedOverdue(id, ANA, 'pay_2');
+    choosing(
+      { intent: 'action_cancel', search: 'bia' },
+      { intent: 'action_change_plan', search: 'caio' },
+      { intent: 'action_charge_again', search: 'caio' },
+      { intent: 'action_charge_again', search: 'ana' },
+    );
+
+    await withPlatformKey(async () => {
+      const kinds = [];
+      for (const requestId of [ONE, TWO, THREE, 'panel-request-0004']) {
+        kinds.push((await answerOf(await ask(cookie, id, 'Do it', requestId))).prepared?.kind);
+      }
+
+      expect(kinds).toEqual(['nothing', 'nothing', 'nothing', 'nothing']);
+    });
+  });
+
+  it('prepares charging again only for the one overdue charge of the person', async () => {
+    const { cookie, id } = await setupPeople();
+    await seedOverdue(id, ANA, 'pay_1');
+    choosing({ intent: 'action_charge_again', search: 'ana' });
+
+    await withPlatformKey(async () => {
+      expect((await answerOf(await ask(cookie, id))).prepared).toEqual({
+        kind: 'charge_again',
+        person: personOf(ANA, 'Ana Souza'),
+        paymentId: 'pay_1',
+        amountMinor: 4990,
+        dueDate: FAR,
+      });
+    });
+  });
+
+  it('asks which person when several match and prepares the chosen one without a new credit', async () => {
+    const { cookie, id } = await setupPeople();
+    await rename(BIA, 'Ana Lima');
+    const prompts = choosing({ intent: 'action_cancel', search: 'ana' });
+
+    await withPlatformKey(async () => {
+      const asked = await answerOf(await ask(cookie, id));
+
+      expect(asked.prepared).toEqual({
+        kind: 'choose',
+        people: [personOf(ANA, 'Ana Souza'), personOf(BIA, 'Ana Lima')],
+      });
+      const chosen = await answerOf(await prepare(cookie, id, { subscriberId: BIA }));
+
+      expect(chosen.prepared).toEqual({ kind: 'cancel', person: personOf(BIA, 'Ana Lima') });
+    });
+    expect(prompts).toHaveLength(1);
+    expect(await creditsUsed()).toBe(1);
+  });
+
+  it('refuses a crowd, a missing name and a request without a name', async () => {
+    const { cookie, id } = await setupPeople(ALL_ON, 6);
+    for (const subscriber of PEOPLE) await rename(subscriber, 'Caio');
+    choosing(
+      { intent: 'action_cancel', search: 'caio' },
+      { intent: 'action_cancel', search: 'zed' },
+      { intent: 'action_cancel' },
+    );
+
+    await withPlatformKey(async () => {
+      const results = [];
+      for (const requestId of [ONE, TWO, THREE]) {
+        const response = await ask(cookie, id, 'Cancel someone', requestId);
+        results.push(JSON.stringify((await answerOf(response)).prepared));
+      }
+
+      expect(results).toEqual(['{"kind":"crowded"}', '{"kind":"missing"}', '{"kind":"missing"}']);
+    });
+  });
+
+  it('never prepares for the team and sends no person to them', async () => {
+    const { id, team, finance } = await setupPeople();
+    choosing({ intent: 'action_cancel', search: 'ana' });
+
+    await withPlatformKey(async () => {
+      const refused = await ask(team, id);
+      const allowed = await ask(finance, id, 'Cancel Ana', TWO);
+
+      expect(await refused.text()).toBe(
+        JSON.stringify({
+          intent: 'action_cancel',
+          available: true,
+          value: null,
+          prepared: { kind: 'forbidden' },
+        }),
+      );
+      expect((await answerOf(allowed)).prepared).toMatchObject({ kind: 'cancel' });
+    });
+    const direct = await answerOf(await prepare(team, id));
+    expect(direct.prepared).toEqual({ kind: 'forbidden' });
+  });
+
+  it('prepares nothing when the plans module is off for the person or the site', async () => {
+    const { cookie, id } = await setupPeople(
+      JSON.stringify({ apps: { contact_form: { enabled: true, config: {} } }, sections: [] }),
+      0,
+    );
+    choosing({ intent: 'action_cancel', search: 'ana' });
+
+    await withPlatformKey(async () => {
+      const answer = await answerOf(await ask(cookie, id));
+
+      expect(answer).toEqual({ intent: 'action_cancel', available: false, value: null });
+    });
+    const direct = await answerOf(await prepare(cookie, id));
+    expect(direct).toEqual({ intent: 'action_cancel', available: false, value: null });
+  });
+
+  it('answers NOT_FOUND for a person of another site and never finds them by name', async () => {
+    const { cookie, id } = await setupPeople();
+    const { other } = await createOtherSiteMember();
+    await seedSubscriber(other.id, 'active', PEOPLE[3], 'sub_x');
+    await rename(PEOPLE[3], 'Zoe Stranger');
+    choosing({ intent: 'action_cancel', search: 'zoe' });
+
+    const foreign = await prepare(cookie, id, { subscriberId: PEOPLE[3] });
+    expect(foreign.status).toBe(404);
+    expect(await jsonErrorOf(foreign)).toBe('site.not_found');
+    await withPlatformKey(async () => {
+      expect((await answerOf(await ask(cookie, id))).prepared).toEqual({ kind: 'missing' });
+    });
+  });
+
+  it('refuses a prepare request that is outside the closed shape', async () => {
+    const { cookie, id } = await setupPeople();
+
+    for (const body of [
+      { intent: 'plans_active' },
+      { intent: 'action_refund' },
+      { subscriberId: 'not-a-uuid' },
+      { subscriberId: ANA, email: 'ana@example.com' },
+      { intent: 'unknown' },
+    ]) {
+      const response = await prepare(cookie, id, body);
+
+      expect(response.status).toBe(400);
+    }
+    expect(outside.asaasCalls).toEqual([]);
+  });
+
+  it.each([
+    ['an e-mail', 'ana@example.com'],
+    ['a phone number', '11 99999-0000'],
+    ['more than the name', 'x'.repeat(81)],
+  ])('treats %s in the search as an answer the model got wrong', async (_name, search) => {
+    const { cookie, id } = await setupPeople();
+    choosing({ intent: 'action_cancel', search }, { intent: 'action_cancel', search });
+
+    await withPlatformKey(async () => {
+      const response = await ask(cookie, id);
+
+      expect(await jsonErrorOf(response)).toBe('assistant.not_understood');
+    });
+  });
+
+  it('answers a repeated request once, with no second model call and no typed name stored', async () => {
+    const { cookie, id } = await setupPeople();
+    const prompts = choosing({ intent: 'action_cancel', search: 'ana' });
+
+    await withPlatformKey(async () => {
+      const first = await (await ask(cookie, id, 'Cancel Ana Souza')).text();
+      const second = await (await ask(cookie, id, 'Cancel Ana Souza')).text();
+
+      expect(second).toBe(first);
+    });
+    expect(prompts).toHaveLength(1);
+    expect(await creditsUsed()).toBe(1);
+    const stored = await DB.prepare('select result from ai_page_runs where request_id = ?')
+      .bind(ONE)
+      .first<{ result: string }>();
+    expect(stored?.result).toBe(JSON.stringify({ intent: 'action_cancel', ids: [ANA] }));
+  });
+
+  it('runs only through the click, on the same route as the subscribers screen, and once', async () => {
+    const { cookie, id } = await setupPeople();
+    await post(`/editar/${id}/asaas`, { apiKey: KEY, environment: 'sandbox' }, { cookie });
+    outside.asaasCalls.length = 0;
+    choosing({ intent: 'action_cancel', search: 'ana' });
+    await withPlatformKey(async () => {
+      await answerOf(await ask(cookie, id));
+    });
+    expect(outside.asaasCalls).toEqual([]);
+    const status = () =>
+      DB.prepare('select status from subscribers where id = ?')
+        .bind(ANA)
+        .first<{ status: string }>();
+    expect(await status()).toEqual({ status: 'active' });
+
+    const unconfirmed = await act(cookie, id, { action: 'cancel', subscriberId: ANA });
+    expect(unconfirmed.headers.get('location')).toContain('erro=request.invalid');
+    const click = await act(cookie, id, { action: 'cancel', subscriberId: ANA, confirm: 'yes' });
+    const again = await act(cookie, id, { action: 'cancel', subscriberId: ANA, confirm: 'yes' });
+
+    expect(click.headers.get('location')).toContain('feito=1');
+    expect(again.headers.get('location')).toContain('feito=1');
+    expect(outside.asaasCalls).toHaveLength(1);
+    expect(await status()).toEqual({ status: 'canceled' });
+  });
+
+  it('lets the click refuse when the state changed after the card was shown', async () => {
+    const { cookie, id, team } = await setupPeople();
+    await post(`/editar/${id}/asaas`, { apiKey: KEY, environment: 'sandbox' }, { cookie });
+    await seedOverdue(id, ANA, 'pay_1');
+    choosing({ intent: 'action_charge_again', search: 'ana' });
+    await withPlatformKey(async () => {
+      expect((await answerOf(await ask(cookie, id))).prepared).toMatchObject({
+        kind: 'charge_again',
+      });
+    });
+    await DB.prepare("update charges set status = 'paid' where asaas_payment_id = 'pay_1'").run();
+    outside.asaasCalls.length = 0;
+
+    const stale = await act(cookie, id, { action: 'charge_again', paymentId: 'pay_1' });
+    const blocked = await act(team, id, { action: 'charge_again', paymentId: 'pay_1' });
+
+    expect(stale.headers.get('location')).toContain('erro=panel.state_invalid');
+    expect(blocked.headers.get('location')).toContain('erro=request.forbidden');
+    expect(outside.asaasCalls).toEqual([]);
+  });
+
+  it('keeps the 20 per day limit and the credit for prepared requests like any question', async () => {
+    const { id, finance } = await setupPeople();
+    choosing({ intent: 'action_cancel', search: 'ana' });
+    await spendDailyLimit(id, 20);
+
+    await withPlatformKey(async () => {
+      const response = await ask(finance, id);
+
+      expect(await jsonErrorOf(response)).toBe('assistant.daily_limit');
+    });
+    expect(await creditsUsed()).toBe(0);
   });
 });

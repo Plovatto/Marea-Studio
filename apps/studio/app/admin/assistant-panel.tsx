@@ -16,6 +16,7 @@ import {
   useAssistantState,
   type Entry,
 } from './assistant-store.ts';
+import { PreparedCard, preparedText } from './assistant-prepared.tsx';
 import { formatMoney, t } from './panel-ui.tsx';
 import { useDrawerLayout } from './use-drawer-layout.ts';
 
@@ -56,9 +57,10 @@ const countOf = (locale: Locale, value: number | null) =>
   new Intl.NumberFormat(locale).format(value ?? 0);
 
 function answerText(locale: Locale, answer: AssistantAnswer) {
-  const { intent, available, value } = answer;
+  const { intent, available, value, prepared } = answer;
   if (intent === 'unknown') return ta(locale, 'answerUnknown');
   if (!available) return ta(locale, 'answerUnavailable');
+  if (prepared) return preparedText(locale, prepared);
   const count = countOf(locale, value);
   switch (intent) {
     case 'home_open':
@@ -91,6 +93,11 @@ function answerText(locale: Locale, answer: AssistantAnswer) {
       return ta(locale, 'answerMailingTotal', { count });
     case 'mailing_open':
       return ta(locale, 'answerMailingOpen');
+    case 'action_extra_days':
+    case 'action_change_plan':
+    case 'action_charge_again':
+    case 'action_cancel':
+      return ta(locale, 'answerUnknown');
   }
 }
 
@@ -132,7 +139,11 @@ function OpenLink({
   );
 }
 
-function Messages({ siteId, entries }: Readonly<{ siteId: string; entries: readonly Entry[] }>) {
+function Messages({
+  siteId,
+  entries,
+  busy,
+}: Readonly<{ siteId: string; entries: readonly Entry[]; busy: boolean }>) {
   const locale = useLocale();
   return (
     <ul className="grid min-w-0 gap-2">
@@ -141,7 +152,10 @@ function Messages({ siteId, entries }: Readonly<{ siteId: string; entries: reado
           <span className="sr-only">{ta(locale, entry.who === 'me' ? 'you' : 'assistant')}: </span>
           <span className="wrap-anywhere whitespace-pre-line">{entryText(locale, entry)}</span>
           {'answer' in entry ? (
-            <OpenLink siteId={siteId} answer={entry.answer} locale={locale} />
+            <>
+              <PreparedCard siteId={siteId} answer={entry.answer} busy={busy} />
+              <OpenLink siteId={siteId} answer={entry.answer} locale={locale} />
+            </>
           ) : null}
         </li>
       ))}
@@ -374,7 +388,7 @@ export function AssistantPanel({ siteId, modules }: Readonly<PanelProps>) {
                 <Suggestions siteId={siteId} modules={modules} busy={busy} />
               </>
             ) : null}
-            <Messages siteId={siteId} entries={entries} />
+            <Messages siteId={siteId} entries={entries} busy={busy} />
             {busy ? (
               <p aria-hidden="true" className="me-auto rounded-2xl bg-s2 px-3 py-2">
                 {ta(locale, 'thinking')}

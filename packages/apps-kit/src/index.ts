@@ -56,6 +56,7 @@ export {
 } from './panel.ts';
 export { PANEL_MODULE_IDS, visibleModules, type PanelModuleId } from './panel-modules.ts';
 export {
+  actionIntentSchema,
   answerIntent,
   ASSISTANT_NOTICE_VERSION,
   ASSISTANT_REQUEST_PREFIX,
@@ -63,11 +64,18 @@ export {
   assistantChoices,
   assistantIntentSchema,
   assistantPath,
+  isActionIntent,
+  MAX_CHOICES,
   modulesForModel,
+  preparedSchema,
+  type ActionIntent,
   type AssistantAnswer,
   type AssistantIntent,
   type PanelTotals,
+  type Prepared,
+  type PreparedPerson,
 } from './panel-assistant.ts';
+export { matchPeople } from './panel-people.ts';
 export {
   contactMessageAction,
   contactMessageFields,

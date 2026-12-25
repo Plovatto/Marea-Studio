@@ -1,6 +1,7 @@
 import {
   ASSISTANT_REQUEST_PREFIX,
   assistantAnswerSchema,
+  type ActionIntent,
   type AssistantAnswer,
 } from '@marea/apps-kit';
 import type { ErrorCode } from '@marea/i18n';
@@ -149,6 +150,12 @@ function answerFailed(siteId: string, text: string, typed: boolean, result: Fail
   append(siteId, { who: 'ai', error, refunded });
 }
 
+function received(siteId: string, body: unknown) {
+  const answer = assistantAnswerSchema.safeParse(body);
+  if (answer.success) append(siteId, { who: 'ai', answer: answer.data });
+  else append(siteId, { who: 'ai', error: 'error.unexpected', refunded: false });
+}
+
 export async function ask(siteId: string, text: string, typed = false) {
   if (read(siteId).busy) return;
   append(siteId, { who: 'me', text });
@@ -160,11 +167,22 @@ export async function ask(siteId: string, text: string, typed = false) {
   });
   if (result.type === 'ok') {
     unanswered = null;
-    const answer = assistantAnswerSchema.safeParse(result.body);
-    if (answer.success) append(siteId, { who: 'ai', answer: answer.data });
-    else append(siteId, { who: 'ai', error: 'error.unexpected', refunded: false });
+    received(siteId, result.body);
   } else {
     answerFailed(siteId, text, typed, result);
   }
+  change(siteId, { busy: false });
+}
+
+export async function prepare(siteId: string, intent: ActionIntent, subscriberId: string) {
+  if (read(siteId).busy) return;
+  change(siteId, { busy: true });
+  const result = await postJson<unknown>(endpoint(siteId), {
+    kind: 'prepare',
+    intent,
+    subscriberId,
+  });
+  if (result.type === 'ok') received(siteId, result.body);
+  else answerFailed(siteId, '', false, result);
   change(siteId, { busy: false });
 }

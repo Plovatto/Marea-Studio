@@ -1,13 +1,18 @@
 import { askPanel, creditsFor, messageSchema, QUOTA_MINIMUM } from '@marea/ai';
 import {
+  actionIntentSchema,
   answerIntent,
   ASSISTANT_NOTICE_VERSION,
   ASSISTANT_REQUEST_PREFIX,
   assistantChoices,
   assistantIntentSchema,
+  isActionIntent,
+  MAX_CHOICES,
   modulesForModel,
+  type ActionIntent,
   type AssistantIntent,
   type PanelTotals,
+  type Prepared,
 } from '@marea/apps-kit';
 import {
   acceptAssistantNotice,
@@ -34,6 +39,7 @@ import { contextFor } from '../sites/context.server.ts';
 import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
 import { openPanel, scopeOf } from './panel.server.ts';
 import { panelCards } from './plans-panel.server.ts';
+import { findPersonIds, prepareFor, type PreparingPanel } from './prepared-action.server.ts';
 
 const MAX_BODY_BYTES = 8 * 1024;
 
@@ -53,24 +59,35 @@ const bodySchema = z.discriminatedUnion('kind', [
     requestId: z.string().startsWith(ASSISTANT_REQUEST_PREFIX).pipe(requestIdSchema),
     message: messageSchema,
   }),
+  z.strictObject({
+    kind: z.literal('prepare'),
+    intent: actionIntentSchema,
+    subscriberId: z.uuid(),
+  }),
 ]);
 
-const storedSchema = z.strictObject({ intent: assistantIntentSchema });
+const storedSchema = z.strictObject({
+  intent: assistantIntentSchema,
+  ids: z
+    .array(z.uuid())
+    .max(MAX_CHOICES + 1)
+    .optional(),
+});
 
 const unclear = 'assistant.not_understood';
 
-type Asked = { ok: true; intent: AssistantIntent } | { ok: false; error: ErrorCode };
+type Asked =
+  { ok: true; intent: AssistantIntent; search?: string } | { ok: false; error: ErrorCode };
 
 interface Question {
   message: string;
   totals: PanelTotals;
-  siteId: string;
-  role: string;
+  panel: PreparingPanel;
 }
 
 async function openedPanel(userId: string, rawSiteId: string | undefined) {
   try {
-    return (await openPanel(userId, rawSiteId)).panel;
+    return await openPanel(userId, rawSiteId);
   } catch (error) {
     if (error instanceof Response && error.status === 404) return undefined;
     throw error;
@@ -86,8 +103,10 @@ async function readSiteOf(context: Context, siteId: string) {
   }
 }
 
-const respond = (intent: AssistantIntent, totals: PanelTotals) =>
-  Response.json(answerIntent(intent, totals));
+const respond = (intent: AssistantIntent, totals: PanelTotals, prepared?: Prepared) => {
+  const answer = answerIntent(intent, totals);
+  return Response.json(prepared && answer.available ? { ...answer, prepared } : answer);
+};
 
 async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promise<Asked> {
   try {
@@ -101,7 +120,12 @@ async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promis
       return { ok: false, error: result.error === 'ai.answer_invalid' ? unclear : result.error };
     }
     const intent = assistantIntentSchema.safeParse(result.intent);
-    return intent.success ? { ok: true, intent: intent.data } : { ok: false, error: unclear };
+    if (!intent.success) return { ok: false, error: unclear };
+    return {
+      ok: true,
+      intent: intent.data,
+      ...(isActionIntent(intent.data) && result.search ? { search: result.search } : {}),
+    };
   } catch {
     console.error('panel assistant request failed');
     return { ok: false, error: 'error.unexpected' };
@@ -109,23 +133,51 @@ async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promis
 }
 
 async function answerAndStore(run: AiRun, question: Question, key: GeminiKey) {
-  const { message, totals, siteId, role } = question;
-  if (role !== 'owner' && !(await takeMemberQuestion(siteId))) {
+  const { message, totals, panel } = question;
+  if (panel.role !== 'owner' && !(await takeMemberQuestion(panel.siteId))) {
     return run.fail('assistant.daily_limit');
   }
   const asked = await ask(message, totals, key);
   if (!asked.ok) return run.fail(asked.error);
+  const ids = isActionIntent(asked.intent) ? await findPersonIds(panel, asked.search) : undefined;
   const stored = await completePageRun(run.context, {
     requestId: run.requestId,
-    result: JSON.stringify({ intent: asked.intent }),
+    result: JSON.stringify({ intent: asked.intent, ...(ids ? { ids } : {}) }),
     keepOthers: true,
   });
-  return stored ? respond(asked.intent, totals) : run.replay();
+  return stored ? answered(asked.intent, ids, totals, panel) : run.replay();
 }
 
-function replay({ result }: PageRun, totals: PanelTotals) {
+async function answered(
+  intent: AssistantIntent,
+  ids: readonly string[] | undefined,
+  totals: PanelTotals,
+  panel: PreparingPanel,
+) {
+  const prepared =
+    isActionIntent(intent) && ids && totals.plans
+      ? await prepareFor(panel, intent, ids)
+      : undefined;
+  return respond(intent, totals, prepared);
+}
+
+function replay({ result }: PageRun, totals: PanelTotals, panel: PreparingPanel) {
   const stored = storedSchema.safeParse(result === null ? null : parseJson(result));
-  return stored.success ? respond(stored.data.intent, totals) : refuse(409, 'ai.request_conflict');
+  return stored.success
+    ? answered(stored.data.intent, stored.data.ids, totals, panel)
+    : refuse(409, 'ai.request_conflict');
+}
+
+async function prepareOne(
+  panel: PreparingPanel,
+  totals: PanelTotals,
+  { intent, subscriberId }: { intent: ActionIntent; subscriberId: string },
+) {
+  if (!totals.plans) return respond(intent, totals);
+  const prepared = await prepareFor(panel, intent, [subscriberId]);
+  return prepared.kind === 'missing'
+    ? refuse(404, 'site.not_found')
+    : respond(intent, totals, prepared);
 }
 
 async function memberRefusal(ownerId: string, siteId: string): Promise<ErrorCode | undefined> {
@@ -151,9 +203,9 @@ const noticeAccepted = (siteId: string, userId: string) =>
   hasAcceptedAssistantNotice(scopeOf(), siteId, userId, ASSISTANT_NOTICE_VERSION);
 
 export async function assistantState(userId: string, rawSiteId: string | undefined) {
-  const panel = await openedPanel(userId, rawSiteId);
-  if (!panel) return refuse(404, 'site.not_found');
-  return Response.json({ accepted: await noticeAccepted(panel.siteId, userId) });
+  const opened = await openedPanel(userId, rawSiteId);
+  if (!opened) return refuse(404, 'site.not_found');
+  return Response.json({ accepted: await noticeAccepted(opened.panel.siteId, userId) });
 }
 
 export async function assistantFromRequest(
@@ -163,8 +215,9 @@ export async function assistantFromRequest(
 ) {
   const parsed = await parseSiteRequest(request, rawSiteId, bodySchema, MAX_BODY_BYTES);
   if (parsed instanceof Response) return parsed;
-  const panel = await openedPanel(userId, parsed.siteId);
-  if (!panel) return refuse(404, 'site.not_found');
+  const opened = await openedPanel(userId, parsed.siteId);
+  if (!opened) return refuse(404, 'site.not_found');
+  const { panel, published } = opened;
   const { data } = parsed;
   if (data.kind === 'accept') {
     const saved = await acceptAssistantNotice(
@@ -178,9 +231,11 @@ export async function assistantFromRequest(
   if (!(await noticeAccepted(panel.siteId, userId))) {
     return refuse(403, 'assistant.notice_required');
   }
+  const totals = await panelCards(panel);
+  const preparing = { siteId: panel.siteId, role: panel.role, published };
+  if (data.kind === 'prepare') return prepareOne(preparing, totals, data);
   const ownerId = await readSiteOwnerId(scopeOf(), panel.siteId);
   if (!ownerId) return refuse(404, 'site.not_found');
-  const totals = await panelCards(panel);
   const { siteId, role } = panel;
   const response = await runAiTaskOn(
     ownerId,
@@ -190,10 +245,10 @@ export async function assistantFromRequest(
       siteId,
       exclusive: false,
       allow: () => allowPanelQuestion(userId),
-      done: (run) => replay(run, totals),
+      done: (run) => replay(run, totals, preparing),
       refusal: () => (role === 'owner' ? undefined : memberRefusal(ownerId, siteId)),
       execute: (run, _site, key) =>
-        answerAndStore(run, { message: data.message, totals, siteId, role }, key),
+        answerAndStore(run, { message: data.message, totals, panel: preparing }, key),
     },
     readSiteOf,
   );
