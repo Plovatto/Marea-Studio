@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { pageToolDeclarations, runTools, toolDeclarations } from '../src/index.ts';
 import { pageForModel } from '../src/prompts/build.ts';
+import { ruleProblems } from '../src/tools/hints.ts';
 import { OFFERED_EFFECT_IDS } from '../src/tools/style-tools.ts';
 import {
   apply,
@@ -263,6 +264,56 @@ describe('add_decoration', () => {
   });
 });
 
+describe('add_decoration on a section that draws no art', () => {
+  it.each([
+    ['a background effect', { sectionId: BENEFITS, effect: 'aurora', intensity: 'soft' }],
+    ['glass', { sectionId: BENEFITS, effect: 'glass-clear', intensity: 'soft' }],
+  ])('is refused with %s', (_name, effect) => {
+    const styled = applied(site, 'apply_effect', effect);
+    expectRefused(styled, 'add_decoration', drawing({ sectionId: BENEFITS }), 'ai.tool_rejected');
+  });
+
+  it('is allowed with an opaque card and in another section', () => {
+    const styled = applied(site, 'apply_effect', {
+      sectionId: BENEFITS,
+      effect: 'paper',
+      intensity: 'soft',
+    });
+    const next = applied(styled, 'add_decoration', drawing({ sectionId: BENEFITS }));
+    expect(sectionIn(next, BENEFITS).decorations).toHaveLength(1);
+    expect(applied(styled, 'add_decoration', drawing({ sectionId: HERO }))).toBeDefined();
+  });
+});
+
+describe('the rule check of the repair pass', () => {
+  const full = () => {
+    const ctx = makeContext();
+    let next = site;
+    for (let count = 0; count < 12; count += 1) {
+      next = applied(next, 'add_decoration', drawing(), ctx);
+    }
+    return next;
+  };
+
+  it('flags a drawing the page cannot take and lets a replacement through', () => {
+    const next = full();
+    expect(ruleProblems(next, [{ name: 'add_decoration', args: drawing() }])).toHaveLength(1);
+    expect(
+      ruleProblems(next, [
+        { name: 'remove_decoration', args: { sectionId: HERO, decorationId: 'new00000001' } },
+        { name: 'add_decoration', args: drawing() },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('names only safe paths and no text of the model', () => {
+    const problems = ruleProblems(site, [
+      { name: 'add_decoration', args: drawing({ anchor: 'behind-title', opacity: 90 }) },
+    ]);
+    expect(problems).toEqual(['add_decoration breaks a rule of the page: decorations.0']);
+  });
+});
+
 describe('remove_decoration', () => {
   it('removes one drawing by its id and keeps the others', () => {
     const ctx = makeContext();
@@ -334,6 +385,13 @@ describe('what the model sees', () => {
     for (const name of ['apply_effect', 'set_style', 'add_decoration', 'remove_decoration']) {
       expect(names).not.toContain(name);
     }
+  });
+
+  it('declares the style of set_style as a plain object, not the whole schema', () => {
+    const declared = toolDeclarations().find((tool) => tool.name === 'set_style');
+    expect(JSON.stringify(declared?.parametersJsonSchema).length).toBeLessThan(1500);
+    const all = JSON.stringify(toolDeclarations()).length;
+    expect(all).toBeLessThan(40_000);
   });
 
   it('shows a drawing by its numbers and never its art', () => {

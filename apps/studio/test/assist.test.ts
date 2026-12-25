@@ -1,4 +1,5 @@
 import { assist, quotaDay } from '@marea/ai';
+import { LIMITS } from '@marea/schema';
 import { callTools, createFakeCaller } from '@marea/ai/testing';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it, vi } from 'vitest';
@@ -285,6 +286,53 @@ describe('editor assistant', () => {
         store,
       });
       expect(result.ok).toBe(true);
+    });
+  });
+
+  it('stays inside the CPU budget on a full page with style calls and the repair pass', async () => {
+    const base = defaultSite('Loja', 'pt-BR');
+    const first = base.sections.slice(0, 4);
+    const copies = Array.from({ length: LIMITS.sections - base.sections.length }).flatMap(
+      (_unused, index) => {
+        const source = base.sections[index % base.sections.length];
+        return source ? [{ ...source, id: `copy${String(index).padStart(10, '0')}` }] : [];
+      },
+    );
+    const site = { ...base, sections: [...base.sections, ...copies] };
+    const [one = '', two = '', three = '', four = ''] = first.map((section) => section.id);
+    const art = {
+      tag: 'svg',
+      attrs: { viewBox: '0 0 100 100' },
+      children: [{ tag: 'circle', attrs: { cx: 50, cy: 50, r: 30, fill: 'accent' } }],
+    };
+    const drawing = (opacity: number) => ({
+      name: 'add_decoration',
+      args: { sectionId: four, anchor: 'behind-title', size: 30, rotation: 0, opacity, art },
+    });
+    const calls = (opacity: number) => [
+      { name: 'apply_effect', args: { sectionId: one, effect: 'btn-neon', intensity: 'soft' } },
+      { name: 'apply_effect', args: { sectionId: two, effect: 'soft-float', intensity: 'soft' } },
+      { name: 'set_style', args: { sectionId: three, style: { title: { opacity: 90 } } } },
+      drawing(opacity),
+    ];
+    const store = {
+      isExhausted: () => Promise.resolve(false),
+      markExhausted: () => Promise.resolve(),
+    };
+
+    await assertCpuBudget(async () => {
+      const fake = createFakeCaller({
+        'gemini-3.5-flash-lite': [callTools(...calls(90)), callTools(...calls(30))],
+      });
+      const result = await assist({
+        site,
+        message: MESSAGE,
+        locale: 'pt-BR',
+        call: fake.call,
+        store,
+      });
+      expect(result.ok).toBe(true);
+      expect(fake.calls).toHaveLength(2);
     });
   });
 

@@ -333,6 +333,7 @@ export {
   STYLE_SHADOW_REACH,
   STYLE_TARGETS,
   styleBytesTotal,
+  styleHidesDecorations,
   styleOverBudget,
   styleColor,
   type AnimationPreset,

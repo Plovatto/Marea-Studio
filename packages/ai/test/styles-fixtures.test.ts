@@ -246,7 +246,6 @@ async function ask(message: string, base: Site, answer: ModelAnswer) {
     site: base,
     message,
     locale: 'en',
-    siteId: 'site-one',
     call: (model, request, signal) => {
       requests.push(request);
       return fake.call(model, request, signal);
@@ -336,7 +335,6 @@ describe('model output that tries to break the rules', () => {
       site,
       message: 'flowers behind the title',
       locale: 'en',
-      siteId: 'site-one',
       call: (model, request, signal) => {
         requests.push(request);
         return fake.call(model, request, signal);

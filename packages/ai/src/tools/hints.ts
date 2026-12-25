@@ -1,6 +1,5 @@
-import type { Site } from '@marea/schema';
+import { sectionSchema, siteRulesHold, type Site } from '@marea/schema';
 import { z } from 'zod';
-import { applyToolCall } from './apply.ts';
 import { findTool } from './registry.ts';
 import type { ToolCall, ToolContext } from './types.ts';
 
@@ -54,38 +53,59 @@ export function callProblems(site: Site, call: ToolCall): string[] {
   return missing === undefined ? [] : [`${tool.name}: ${missing}`];
 }
 
-const RULE_CHECKED = new Set(['apply_effect', 'set_style', 'add_decoration']);
+const RULE_CHECKED = new Set(['apply_effect', 'set_style', 'add_decoration', 'remove_decoration']);
 
 const RULE_CHECKS = 4;
 
-const ID_CHARS = 16;
+const PATHS_SHOWN = 4;
 
-const probeFor = (siteId: string): ToolContext => ({
-  siteId,
-  newId: () => crypto.randomUUID().replaceAll('-', '').slice(0, ID_CHARS),
+const PROBE: ToolContext = {
+  siteId: 'probe',
+  newId: () => crypto.randomUUID().replaceAll('-', '').slice(0, 16),
   sectionDefaults: () => {
     throw new Error('the rule check never adds a section');
   },
-});
+};
 
-const safePaths = (joined: string | undefined) =>
-  (joined ?? '')
-    .split(',')
-    .filter(Boolean)
-    .map((path) => safePath(path.split('.')));
+const touchedSchema = z.object({ sectionId: z.string() });
 
-export function ruleProblems(site: Site, calls: readonly ToolCall[], siteId: string): string[] {
-  const probe = probeFor(siteId);
+const candidateSchema = z.object({ sections: z.array(z.object({ id: z.string() }).loose()) });
+
+const refusedBy = (name: string, error?: z.ZodError) => {
+  const paths = [...new Set((error?.issues ?? []).map((issue) => safePath(issue.path)))];
+  const where = paths.slice(0, PATHS_SHOWN).join(' and ');
+  const detail = where === '' ? '' : `: ${where}`;
+  return `${name} breaks a rule of the page${detail}`;
+};
+
+export function ruleProblems(site: Site, calls: readonly ToolCall[]): string[] {
   let current = site;
   const problems: string[] = [];
   for (const call of calls.filter((entry) => RULE_CHECKED.has(entry.name)).slice(0, RULE_CHECKS)) {
-    const result = applyToolCall({ site: current, rev: 0 }, call, probe);
-    if (result.ok) current = result.patch.site;
-    else if (result.code === 'ai.tool_rejected') {
-      const where = safePaths(result.params.paths).join(' and ');
-      const detail = where === '' ? '' : `: ${where}`;
-      problems.push(`${call.name} breaks a rule of the page${detail}`);
+    const tool = findTool(call.name);
+    const sectionId = touchedSchema.safeParse(call.args).data?.sectionId;
+    if (!tool || sectionId === undefined) continue;
+    const outcome = tool.run(current, call.args, PROBE);
+    if ('code' in outcome) {
+      if (outcome.code === 'ai.tool_rejected') problems.push(refusedBy(call.name));
+      continue;
     }
+    const entry = candidateSchema
+      .safeParse(outcome.candidate)
+      .data?.sections.find((section) => section.id === sectionId);
+    const checked = sectionSchema.safeParse(entry);
+    if (!checked.success) {
+      problems.push(refusedBy(call.name, checked.error));
+      continue;
+    }
+    const next = {
+      ...current,
+      sections: current.sections.map((section) =>
+        section.id === sectionId ? checked.data : section,
+      ),
+    };
+    if (siteRulesHold(next)) current = next;
+    else problems.push(refusedBy(call.name));
   }
   return problems;
 }

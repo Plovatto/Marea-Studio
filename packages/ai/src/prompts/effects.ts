@@ -55,7 +55,7 @@ const GALLERY_LINES = [
 ];
 
 const PRIMITIVE_LINES = [
-  `set_style parts: ${list(STYLE_TARGETS)}. Each part is replaced as a whole by what you send.`,
+  `set_style: style is an object whose keys are the parts (${list(STYLE_TARGETS)}). Each part is replaced as a whole by what you send. A part may have these fields, and a field the part does not allow is refused: background (a list of fills: {"type":"solid","color"}, {"type":"linear","angle","stops":[{"color","position"}]}, {"type":"radial","shape":"circle" or "ellipse","x","y","stops"}, {"type":"conic","angle","x","y","stops"}), glass {blur,saturation,tint,opacity,highlight true or false}, shadows [{x,y,blur,spread,color,inset true or false}], border {width,style,color}, radius {topLeft,topRight,bottomRight,bottomLeft}, opacity, filter {blur,brightness,contrast,saturate,grayscale} and blend (image only), transform ({scale,translateX,translateY} on card, button and title; {rotate,scale} on image), animation {preset,duration}. Example: {"card":{"background":[{"type":"solid","color":"#FFFFFF"}],"radius":{"topLeft":16,"topRight":16,"bottomRight":16,"bottomLeft":16}}}.`,
   'Colors: #RRGGBB or rgba(r, g, b, a) with a from 0 to 1. Never a color name, never a url.',
   `background: 1 to 3 layers (solid, linear, radial or conic fills), 2 to 6 stops, positions ${range('position')}, angle ${range('angle')}.`,
   `glass: blur ${range('glassBlur')}, saturation ${range('glassSaturation')}, opacity ${range('glassOpacity')} percent, a tint color. At most ${String(LIMITS.glassElements)} glass elements per page.`,

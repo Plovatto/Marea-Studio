@@ -1,14 +1,16 @@
-import { EFFECT_IDS } from '@marea/effects';
+import { applyEffect, colorsOf, EFFECT_IDS, EFFECT_INTENSITIES } from '@marea/effects';
 import {
   DECORATION_ANCHORS,
   DECORATION_COLORS,
   DECORATION_TAGS,
   STYLE_TARGETS,
+  styleHidesDecorations,
 } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { STYLE_EXAMPLES, TRADE_LOOKS } from '../src/knowledge/index.ts';
 import { assistSystem } from '../src/prompts/assist.ts';
 import { OFFERED_EFFECT_IDS } from '../src/tools/style-tools.ts';
+import { fixtureSite } from './tools-fixture.ts';
 
 const text = assistSystem('pt-BR', 'pt-BR');
 
@@ -46,6 +48,23 @@ describe('the style part of the assistant prompt', () => {
     for (const { effects } of TRADE_LOOKS) {
       for (const id of effects) expect(offered.has(id), id).toBe(true);
     }
+  });
+
+  it('pairs art only with effects that leave the art visible', () => {
+    const colors = colorsOf(fixtureSite().theme);
+    for (const { trade, effects, art } of TRADE_LOOKS) {
+      if (art === undefined) continue;
+      for (const id of effects) {
+        for (const intensity of EFFECT_INTENSITIES) {
+          const outcome = applyEffect(undefined, { id, intensity }, colors);
+          expect(outcome.ok && styleHidesDecorations(outcome.style), `${trade} ${id}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('says that a styled background or glass draws no art', () => {
+    expect(text).toContain('draws no decoration at all, and add_decoration is refused there');
   });
 
   it('keeps every request outside the rules and tells the model to refuse the unknown', () => {

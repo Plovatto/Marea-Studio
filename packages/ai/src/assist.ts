@@ -50,7 +50,6 @@ export interface AssistOptions {
   style?: CustomStyleKind | undefined;
   clarified?: Clarified | undefined;
   depth?: AssistDepth | undefined;
-  siteId?: string | undefined;
   call: ModelCaller;
   store: ExhaustionStore;
   signal?: AbortSignal | undefined;
@@ -146,10 +145,7 @@ function judgeAnswer(options: AssistOptions, parts: readonly Part[]): Judgement<
     return { problems: ['the answer was too long'] };
   }
   const refused = answer.calls.flatMap((call) => callProblems(site, call));
-  const broken =
-    refused.length === 0 && options.siteId !== undefined
-      ? ruleProblems(site, answer.calls, options.siteId)
-      : [];
+  const broken = refused.length === 0 ? ruleProblems(site, answer.calls) : [];
   return { value: { answer }, problems: [...problems, ...refused, ...broken] };
 }
 

@@ -12,6 +12,7 @@ import {
   LIMITS,
   sectionStyleSchema,
   STYLE_TARGETS,
+  styleHidesDecorations,
 } from '@marea/schema';
 import { z } from 'zod';
 import { defineTool, REJECTED, withSection } from './define.ts';
@@ -28,7 +29,15 @@ export const OFFERED_EFFECT_IDS = EFFECT_IDS.filter(isOffered);
 const setStyleArgs = z
   .strictObject({
     sectionId: idSchema,
-    style: sectionStyleSchema.optional(),
+    style: z
+      .unknown()
+      .pipe(sectionStyleSchema)
+      .meta({
+        type: 'object',
+        description:
+          'Object whose keys are the parts to set (section, background, card, button, title, image).',
+      })
+      .optional(),
     clear: z.array(z.enum(STYLE_TARGETS)).max(STYLE_TARGETS.length).optional(),
   })
   .refine(
@@ -82,7 +91,7 @@ export const setStyle = defineTool({
 export const addDecoration = defineTool({
   name: 'add_decoration',
   description:
-    'Add one decorative drawing to a section: a flower, leaf, wave, star or any simple shape built from the allowed shapes. Only when the gallery and the primitives cannot make what the owner asked. art is a JSON tree {tag, attrs, children}, never SVG text. The id is created for you.',
+    'Add one decorative drawing to a section: a flower, leaf, wave, star or any simple shape built from the allowed shapes. Only when the gallery and the primitives cannot make what the owner asked. art is a JSON tree {tag, attrs, children}, never SVG text. The id is made by the editor, never by you. A section with a background effect, glass or a translucent surface draws no decoration and refuses this call.',
   args: z.strictObject({
     sectionId: idSchema,
     anchor: z.enum(DECORATION_ANCHORS),
@@ -94,11 +103,14 @@ export const addDecoration = defineTool({
       description: 'JSON tree {tag, attrs, children}; the root tag is svg with a viewBox.',
     }),
   }),
-  apply: (site, { sectionId, ...drawing }, ctx) =>
-    withSection(site, sectionId, (section) => ({
+  apply: (site, { sectionId, ...drawing }, ctx) => {
+    const target = site.sections.find((section) => section.id === sectionId);
+    if (target && styleHidesDecorations(target.style)) return REJECTED;
+    return withSection(site, sectionId, (section) => ({
       ...section,
       decorations: [...(section.decorations ?? []), { id: ctx.newId(), ...drawing }],
-    })),
+    }));
+  },
 });
 
 export const removeDecoration = defineTool({

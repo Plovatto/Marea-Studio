@@ -367,3 +367,25 @@ export function styleOverBudget(site: unknown): boolean {
     .reduce<number>((sum, style) => sum + (style === undefined ? 0 : jsonBytes(style)), 0);
   return total > LIMITS.styleBytes;
 }
+
+const ALPHA = /^rgba\(\d{1,3}, ?\d{1,3}, ?\d{1,3}, ?([0-9.]+)\)$/;
+const FULL_OPACITY = 100;
+const SURFACE_TARGETS = ['section', 'card', 'button', 'title'] as const;
+
+function hasAlpha(value: unknown): boolean {
+  if (typeof value === 'string') return Number(ALPHA.exec(value)?.[1] ?? 1) < 1;
+  if (typeof value !== 'object' || value === null) return false;
+  return Object.values(value).some(hasAlpha);
+}
+
+type Surface = { background?: unknown; glass?: unknown; opacity?: number | undefined } | undefined;
+
+const translucentSurface = (surface: Surface) =>
+  surface !== undefined &&
+  (surface.glass !== undefined ||
+    (surface.opacity ?? FULL_OPACITY) < FULL_OPACITY ||
+    hasAlpha(surface.background));
+
+export const styleHidesDecorations = (style: SectionStyle | undefined) =>
+  style?.background !== undefined ||
+  SURFACE_TARGETS.some((target) => translucentSurface(style?.[target]));

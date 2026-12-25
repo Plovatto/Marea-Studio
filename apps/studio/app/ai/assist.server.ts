@@ -62,7 +62,6 @@ async function withUsage(response: Response, context: Context) {
 
 type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style' | 'clarified' | 'depth'> & {
   locale: Locale;
-  siteId: string;
 };
 
 async function localeOf(request: Request, userId: string): Promise<Locale> {
@@ -115,7 +114,7 @@ export async function assistFromRequest(
     done: replay,
     refusal: (draft) => refusalFor(draft, data.rev, style),
     execute: (run, draft, key) =>
-      answerAndStore(run, draft, { message, style, clarified, depth, locale, siteId }, key),
+      answerAndStore(run, draft, { message, style, clarified, depth, locale }, key),
   });
   return withUsage(response, contextFor(userId));
 }

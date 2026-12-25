@@ -102,6 +102,7 @@ const IDLE: AssistantView = {
 interface Run {
   cancelled: boolean;
   applied: number;
+  before: Site | null;
   replaced: Set<StyleTarget>;
   question: Talk | null;
 }
@@ -272,7 +273,10 @@ export function useAssistant(options: AssistantOptions) {
       store.getState().select(sectionId);
       document.querySelector(`[id="${sectionId}"]`)?.scrollIntoView({ block: 'nearest' });
     }
-    for (const target of replaced ?? []) active.replaced.add(target);
+    const original = active.before?.sections.find((section) => section.id === sectionId)?.style;
+    for (const target of replaced ?? []) {
+      if (original?.[target] !== undefined) active.replaced.add(target);
+    }
     return { site };
   };
 
@@ -286,8 +290,10 @@ export function useAssistant(options: AssistantOptions) {
     for (const [index, call] of calls.entries()) {
       await pause();
       if (isCancelled(active)) return undefined;
-      if (active.applied === 0) expected = store.getState().site;
-      else if (store.getState().site !== expected) return 'stopped';
+      if (active.applied === 0) {
+        expected = store.getState().site;
+        active.before = expected;
+      } else if (store.getState().site !== expected) return 'stopped';
       const outcome = applyCall(aimedAt(call, expected, sectionId), expected, rev, active);
       const action = t(locale, isKnown(call.name) ? ACTION_KEYS[call.name] : 'actionOther');
       const values = { step: index + 1, total: calls.length, action };
@@ -325,6 +331,7 @@ export function useAssistant(options: AssistantOptions) {
 
   const forget = (text: string) => {
     chosen.current = null;
+    setDepth('tweak');
     setMessage((typed) => (typed.trim() === text ? '' : typed));
   };
 
@@ -341,6 +348,7 @@ export function useAssistant(options: AssistantOptions) {
     const active: Run = {
       cancelled: false,
       applied: 0,
+      before: null,
       replaced: new Set(),
       question: choice?.question ?? null,
     };
