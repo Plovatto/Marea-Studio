@@ -324,15 +324,21 @@ test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways o
     for (const part of [`#${HERO} .mb-title`, `#${HERO} .mb-button`, `#${TILT} .mb-card`]) {
       const inside = await page.evaluate(
         ([query, frame]) => {
-          const box = document.querySelector(query)?.getBoundingClientRect();
+          const element = document.querySelector(query);
+          const box = element?.getBoundingClientRect();
           const section = document.querySelector(frame)?.getBoundingClientRect();
-          if (!box || !section) return null;
-          return [box.left - section.left, section.right - box.right];
+          if (!element || !box || !section) return null;
+          return {
+            margins: [box.left - section.left, section.right - box.right],
+            transform: getComputedStyle(element).transform,
+            width: [box.width, section.width],
+          };
         },
         [part, `#${part.slice(1).split(' ')[0] ?? ''}`] as const,
       );
-      expect(inside, `${part} at ${String(width)} px`).not.toBeNull();
-      for (const margin of inside ?? []) expect(margin).toBeGreaterThanOrEqual(-1);
+      const label = `${part} at ${String(width)} px: ${JSON.stringify(inside)}`;
+      expect(inside, label).not.toBeNull();
+      for (const margin of inside?.margins ?? []) expect(margin, label).toBeGreaterThanOrEqual(-1);
     }
     const sideways = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
