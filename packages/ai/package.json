@@ -13,12 +13,14 @@
     "eval": "vitest run --config eval/vitest.config.ts"
   },
   "dependencies": {
+    "@marea/effects": "workspace:*",
     "@marea/http": "workspace:*",
     "@marea/i18n": "workspace:*",
     "@marea/schema": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@marea/blocks": "workspace:*",
     "vitest": "catalog:"
   }
 }

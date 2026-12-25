@@ -7,7 +7,8 @@
     "./styles.css": "./src/styles.css",
     "./fonts": "./src/fonts.ts",
     "./assets": "./src/assets.ts",
-    "./mare-library": "./src/mare-library.ts"
+    "./mare-library": "./src/mare-library.ts",
+    "./style-css": "./src/style-css.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
