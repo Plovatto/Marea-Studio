@@ -73,6 +73,25 @@ const markSkipped = (event: Event) => {
 const FREE_OUTLINE =
   '[&_[data-free-picked]]:outline-2 [&_[data-free-picked]]:-outline-offset-2 [&_[data-free-picked]]:outline-[#0e6e78] [&_[data-free-picked]]:outline-solid [&_[data-free-picked=editing]]:invisible';
 
+const DESKTOP_ROOT =
+  'bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_.mb-dock]:bottom-[calc(-130px/var(--frame-zoom,1))]!';
+
+const COMPACT_ROOT = 'flex-1 overscroll-contain bg-surface';
+
+const startWidth = (compact: boolean) => (compact ? window.innerWidth : 900);
+
+const widthOf = (compact: boolean, device: Device, available: number) =>
+  compact ? available : DEVICE_WIDTHS[device];
+
+const zoomOf = (compact: boolean, device: Device, available: number) =>
+  compact ? 1 : frameZoom(device, available);
+
+const slackOf = (compact: boolean) => (compact ? 0 : 4);
+
+const rootClass = (compact: boolean) => (compact ? COMPACT_ROOT : DESKTOP_ROOT);
+
+const frameClass = (compact: boolean, device: Device) => (compact ? '' : FRAME_CLASSES[device]);
+
 const PART_OUTLINE =
   '[&_[data-field]:hover]:outline-[1.5px] [&_[data-field]:hover]:outline-offset-4 [&_[data-field]:hover]:outline-[rgba(14,110,120,0.8)] [&_[data-field]:hover]:outline-dashed [&_[data-picked=true]]:outline-2 [&_[data-picked=true]]:outline-offset-[6px] [&_[data-picked=true]]:outline-[#0e6e78] [&_[data-picked=true]]:outline-dashed [&_[data-picked=editing]]:invisible';
 
@@ -94,6 +113,7 @@ interface CanvasProps {
   picked: PartRef | null;
   onPicked: (ref: PartRef | null) => void;
   free: FreeHandlers;
+  compact?: boolean | undefined;
 }
 
 export function Canvas({
@@ -114,13 +134,15 @@ export function Canvas({
   picked,
   onPicked: setPicked,
   free,
+  compact = false,
 }: Readonly<CanvasProps>) {
   const root = useRef<HTMLDivElement>(null);
   const pointer = useRef(false);
   const takeFocus = useRef(false);
-  const [available, setAvailable] = useState(900);
+  const [available, setAvailable] = useState(() => startWidth(compact));
   const [look, setLook] = useState<CSSProperties | null>(null);
-  const zoom = frameZoom(device, available);
+  const zoom = zoomOf(compact, device, available);
+  const frameWidth = widthOf(compact, device, available);
   const section = site.sections.find((entry) => entry.id === selectedId);
   const part = activePart(picked, section);
   const editing = part !== null && look !== null;
@@ -131,7 +153,7 @@ export function Canvas({
   const freeCanvas = useFreeCanvas({
     locale,
     frame,
-    width: DEVICE_WIDTHS[device],
+    width: frameWidth,
     hintId: freeHintId,
     free,
     change,
@@ -148,12 +170,7 @@ export function Canvas({
     section?.items.map((entry) => entry.id).join(),
     JSON.stringify(section?.offsets),
   ].join('|');
-  const box = usePartBox(
-    frame,
-    part && barred ? partSelector(part) : null,
-    DEVICE_WIDTHS[device],
-    layout,
-  );
+  const box = usePartBox(frame, part && barred ? partSelector(part) : null, frameWidth, layout);
 
   const view = useMemo<EditorView>(
     () => ({
@@ -172,7 +189,7 @@ export function Canvas({
 
   const moving = usePartMove({
     frame,
-    width: DEVICE_WIDTHS[device],
+    width: frameWidth,
     section,
     part,
     box,
@@ -190,7 +207,7 @@ export function Canvas({
 
   const items = useItemMove({
     frame,
-    width: DEVICE_WIDTHS[device],
+    width: frameWidth,
     site,
     selectedId,
     layout,
@@ -227,7 +244,7 @@ export function Canvas({
     if (!element) return;
     const observer = new ResizeObserver(() => {
       setAvailable((current) =>
-        Math.abs(element.clientWidth - current) > 4 ? element.clientWidth : current,
+        Math.abs(element.clientWidth - current) > slackOf(compact) ? element.clientWidth : current,
       );
     });
     observer.observe(element);
@@ -468,7 +485,7 @@ export function Canvas({
       onPointerOver={items.handlers.onPointerOver}
       onPointerLeave={items.handlers.onPointerLeave}
       onFocusCapture={onFocus}
-      className={`relative flex min-h-0 overflow-auto bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_.mb-dock]:bottom-[calc(-130px/var(--frame-zoom,1))]! [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE}`}
+      className={`relative flex min-h-0 overflow-auto ${rootClass(compact)} [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE}`}
     >
       <span id={hintId} className="sr-only">
         {t(locale, 'partHint')}
@@ -479,8 +496,8 @@ export function Canvas({
       <div
         ref={frame}
         data-testid="frame"
-        className={`relative mx-auto flex-none self-start overflow-clip bg-surface ${OFFSCREEN_SKIP} ${FRAME_CLASSES[device]}`}
-        style={{ width: DEVICE_WIDTHS[device], zoom, ...ZOOM_VAR(zoom) }}
+        className={`relative mx-auto flex-none self-start overflow-clip bg-surface ${OFFSCREEN_SKIP} ${frameClass(compact, device)}`}
+        style={{ width: frameWidth, zoom, ...ZOOM_VAR(zoom) }}
       >
         {page}
         {part ? (
