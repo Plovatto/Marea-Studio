@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bookingConfig } from './booking.ts';
 import { contactFormConfig } from './contact-form.ts';
 import { cookieNoticeConfig } from './cookie-notice.ts';
 import { couponConfig } from './coupon.ts';
@@ -18,6 +19,7 @@ export const HOSTED_APP_IDS = [
   'contact_form',
   'mailing_list',
   'testimonial_requests',
+  'booking',
 ] as const;
 
 export type HostedAppId = (typeof HOSTED_APP_IDS)[number];
@@ -42,11 +44,13 @@ export const APP_SECTION_TYPES = {
   contact_form: 'contact',
   mailing_list: 'newsletter',
   testimonial_requests: 'testimonials',
+  booking: 'booking',
 } as const satisfies Record<HostedAppId, string>;
 
 const APP_ONLY_SECTIONS = {
   contact: 'contact_form',
   newsletter: 'mailing_list',
+  booking: 'booking',
 } as const satisfies Partial<Record<string, HostedAppId>>;
 
 const appOfSection = (type: string): HostedAppId | undefined =>
@@ -97,6 +101,7 @@ export const apps = z.strictObject({
   contact_form: entry(contactFormConfig).optional(),
   mailing_list: entry(mailingListConfig).optional(),
   testimonial_requests: entry(testimonialRequestConfig).optional(),
+  booking: entry(bookingConfig).optional(),
   translation: entry(translationConfig).optional(),
   whatsapp: entry(whatsappConfig).optional(),
   cookie_notice: entry(cookieNoticeConfig).optional(),
@@ -124,15 +129,31 @@ export const hostsSection = (apps: Apps, app: HostedAppId, sectionId: string): b
   return entry?.enabled === true && entry.config.sectionId === sectionId;
 };
 
-export const isDeadAppSection = (apps: Apps, section: { id: string; type: string }): boolean => {
-  const app = appOfSection(section.type);
-  return app !== undefined && !hostsSection(apps, app, section.id);
-};
-
-const STANDING_FORM_APPS = ['testimonial_requests'] as const satisfies readonly HostedAppId[];
+const STANDING_FORM_APPS = [
+  'testimonial_requests',
+  'booking',
+] as const satisfies readonly HostedAppId[];
 
 export const isStandingFormApp = (app: string): app is (typeof STANDING_FORM_APPS)[number] =>
   STANDING_FORM_APPS.some((standing) => standing === app);
+
+interface AppSectionView {
+  id: string;
+  type: string;
+  hide?: object;
+}
+
+export const isDeadAppSection = (apps: Apps, section: AppSectionView): boolean => {
+  const app = appOfSection(section.type);
+  if (app === undefined) return false;
+  if (!hostsSection(apps, app, section.id)) return true;
+  return (
+    isStandingFormApp(app) &&
+    section.hide !== undefined &&
+    'itens' in section.hide &&
+    section.hide.itens === true
+  );
+};
 
 export const hostsLiveForm = (site: Hosted, app: HostedAppId): boolean => {
   const entry = site.apps[app];

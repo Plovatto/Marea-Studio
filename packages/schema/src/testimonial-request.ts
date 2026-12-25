@@ -3,6 +3,7 @@ import { contactRequest } from './contact-message.ts';
 import { LANGUAGES } from './enums.ts';
 import { id, line, paragraph } from './fields.ts';
 import { LIMITS } from './limits.ts';
+import { formVersion } from './newsletter.ts';
 
 export const TESTIMONIAL_PATH = '/api/depoimento/enviar';
 
@@ -50,13 +51,11 @@ export const testimonialFields = z.strictObject({
   text: testimonialText,
 });
 
-const VERSION_PATTERN = /^[0-9a-f]{16}$/u;
-
 const RAW_FACTOR = 2;
 
 export const testimonialRequest = z.strictObject({
   requestId: contactRequest.shape.requestId,
-  form: z.string().regex(VERSION_PATTERN),
+  form: formVersion,
   lang: z.enum(LANGUAGES),
   author: z.string().max(LIMITS.signature * RAW_FACTOR),
   role: z.string().max(LIMITS.signature * RAW_FACTOR),

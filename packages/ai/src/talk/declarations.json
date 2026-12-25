@@ -181,7 +181,7 @@
           }
         },
         "apps": {
-          "maxItems": 10,
+          "maxItems": 11,
           "type": "array",
           "items": {
             "type": "string",
@@ -191,6 +191,7 @@
               "contact_form",
               "mailing_list",
               "testimonial_requests",
+              "booking",
               "translation",
               "whatsapp",
               "cookie_notice",
@@ -214,6 +215,7 @@
               "map",
               "contact",
               "newsletter",
+              "booking",
               "cta",
               "tilt_cards",
               "card_stack",
