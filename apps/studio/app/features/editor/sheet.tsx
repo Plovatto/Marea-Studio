@@ -138,6 +138,7 @@ export function Sheet({
       <div
         ref={dialog}
         role="dialog"
+        data-editor-chrome
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}

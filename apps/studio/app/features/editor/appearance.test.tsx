@@ -35,10 +35,10 @@ describe('editor tabs', () => {
 
     await user.keyboard('{ArrowLeft}');
 
-    expect(field('tab', 'Adicionar').getAttribute('aria-selected')).toBe('true');
+    expect(field('tab', 'Apps').getAttribute('aria-selected')).toBe('true');
     expect(field('tab', 'Aparência').tabIndex).toBe(-1);
     expect(field('tab', 'Página').tabIndex).toBe(-1);
-    expect(document.activeElement).toBe(field('tab', 'Adicionar'));
+    expect(document.activeElement).toBe(field('tab', 'Apps'));
   });
 });
 
