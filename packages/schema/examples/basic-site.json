@@ -478,6 +478,25 @@
       "background": { "type": "tema" },
       "animation": {},
       "free": []
+    },
+    {
+      "id": "bookingsec1",
+      "type": "booking",
+      "name": "Agenda",
+      "hidden": false,
+      "showOn": "todos",
+      "variant": "padrao",
+      "padding": "m",
+      "align": "center",
+      "divider": "none",
+      "content": { "title": "Marque um horário", "button": "Agendar" },
+      "items": [],
+      "hide": {},
+      "offsets": {},
+      "partStyles": {},
+      "background": { "type": "tema" },
+      "animation": {},
+      "free": []
     }
   ],
   "apps": {},

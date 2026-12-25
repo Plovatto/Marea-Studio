@@ -13,6 +13,7 @@ export const SECTION_NAME_KEYS = {
   map: 'mapName',
   contact: 'contactName',
   newsletter: 'newsletterName',
+  booking: 'bookingName',
   cta: 'ctaName',
   tilt_cards: 'tiltName',
   card_stack: 'stackName',
