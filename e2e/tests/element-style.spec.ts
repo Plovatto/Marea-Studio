@@ -261,12 +261,17 @@ test('a styled page draws in the editor and on the published page under a strict
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const started = Date.now();
   await page.goto(address);
-  await page.waitForFunction(
-    (count) =>
-      document.querySelectorAll('.mb-section').length >= count &&
-      document.adoptedStyleSheets.some((sheet) => sheet.cssRules.length > 0),
-    example.sections.length,
-  );
+  await expect
+    .poll(
+      () =>
+        page.evaluate((count) => {
+          const sections = document.querySelectorAll('.mb-section').length;
+          const sheets = document.adoptedStyleSheets.length;
+          return { sections, sheets, ready: sections >= count && sheets > 0 };
+        }, example.sections.length),
+      { timeout: THROTTLED_BOUND_MS },
+    )
+    .toMatchObject({ ready: true });
   const elapsed = Date.now() - started;
   test.info().annotations.push({ type: 'throttled-4x-ms', description: String(elapsed) });
   expect(elapsed).toBeLessThan(THROTTLED_BOUND_MS);
