@@ -146,7 +146,7 @@ interface Context {
   cardPainted: boolean;
 }
 
-export interface DrawnInk {
+interface DrawnInk {
   ink: string;
   grounds: readonly string[];
 }
