@@ -8,6 +8,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
+import { useLatest } from './use-latest.ts';
 import { useViewportBox, type ViewportBox } from './use-viewport-box.ts';
 
 const t = createTranslator(phone);
@@ -19,8 +20,14 @@ const PEEK_RATIO = 0.58;
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const SHEET_TARGETS =
-  '[&_button]:min-h-11 [&_button]:min-w-11 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_summary]:min-h-11 [&_label:has(input[type=radio])]:min-h-11 [&_select]:min-h-11 [&_textarea]:min-h-11 [&_input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color])]:min-h-11';
+const SHEET_TARGETS = [
+  '[&_button:not([role=switch],[data-reach])]:min-h-11 [&_button:not([role=switch],[data-reach])]:min-w-11',
+  "[&_:is([role=switch],[data-reach])]:relative [&_:is([role=switch],[data-reach])]:after:absolute [&_:is([role=switch],[data-reach])]:after:top-1/2 [&_:is([role=switch],[data-reach])]:after:left-1/2 [&_:is([role=switch],[data-reach])]:after:size-11 [&_:is([role=switch],[data-reach])]:after:-translate-x-1/2 [&_:is([role=switch],[data-reach])]:after:-translate-y-1/2 [&_:is([role=switch],[data-reach])]:after:content-['']",
+  '[&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_summary]:min-h-11 [&_select]:min-h-11 [&_textarea]:min-h-11',
+  '[&_input[type=color]]:h-11 [&_input[type=range]]:min-h-11',
+  '[&_label:has(:is(input[type=checkbox],input[type=radio],input[type=file],input[type=color]))]:min-h-11 [&_label:has(:is(input[type=checkbox],input[type=radio],input[type=file],input[type=color]))]:items-center [&_label:has(input[type=color])]:min-w-11',
+  '[&_input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color])]:min-h-11',
+].join(' ');
 
 const ratioOf = (peek: boolean) => (peek ? PEEK_RATIO : SHEET_RATIO);
 
@@ -58,6 +65,8 @@ interface SheetProps {
   peek?: boolean;
   open?: boolean;
   returnTo?: Element | null;
+  notice?: ReactNode;
+  toast?: ReactNode;
   children: ReactNode;
 }
 
@@ -68,6 +77,8 @@ export function Sheet({
   peek = false,
   open = true,
   returnTo = null,
+  notice = null,
+  toast = null,
   children,
 }: Readonly<SheetProps>) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -94,14 +105,36 @@ export function Sheet({
     }
   }, [viewport]);
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !event.defaultPrevented) {
+  const close = useLatest(onClose);
+
+  useEffect(() => {
+    const node = dialog.current;
+    if (!open || !node) return undefined;
+    const observer = new MutationObserver(() => {
+      if (document.activeElement === document.body) node.focus({ preventScroll: true });
+    });
+    observer.observe(node, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
       event.preventDefault();
       event.stopPropagation();
-      onClose();
-    } else if (event.key === 'Tab') {
-      trapTab(event, dialog.current);
-    }
+      close.current();
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('keydown', onEscape);
+    };
+  }, [open, close]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Tab') trapTab(event, dialog.current);
   };
 
   const onDown = (event: PointerEvent<HTMLElement>) => {
@@ -181,12 +214,14 @@ export function Sheet({
             </svg>
           </button>
         </div>
+        {notice}
         <div
           className={`min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] ${SHEET_TARGETS}`}
         >
           {children}
         </div>
       </div>
+      {toast}
     </div>
   );
 }

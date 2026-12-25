@@ -12,10 +12,11 @@ export function AiMeter({
   locale,
   usage,
   keyConnected,
-}: Readonly<{ locale: Locale; usage: AiUsage; keyConnected: boolean }>) {
+  wrap = false,
+}: Readonly<{ locale: Locale; usage: AiUsage; keyConnected: boolean; wrap?: boolean }>) {
   const exhausted = isSpent(usage) && !keyConnected;
   return (
-    <p className="whitespace-nowrap text-sm text-muted">
+    <p className={`text-sm text-muted ${wrap ? 'wrap-anywhere' : 'whitespace-nowrap'}`}>
       {t(locale, 'aiMeter', { used: usage.used, quota: usage.quota })}
       {exhausted ? (
         <>

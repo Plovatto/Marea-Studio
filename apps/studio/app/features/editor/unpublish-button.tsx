@@ -31,9 +31,11 @@ export function UnpublishButton({ locale, busy, onConfirm }: Readonly<UnpublishB
       ref={group}
       role="group"
       aria-label={t(locale, 'unpublish')}
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && !busy) close();
+        if (event.key !== 'Escape' || busy) return;
+        event.preventDefault();
+        close();
       }}
     >
       <p>{t(locale, 'unpublishAsk')}</p>

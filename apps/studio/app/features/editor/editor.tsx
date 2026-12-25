@@ -72,13 +72,14 @@ import type { OwnCatalog } from './style-catalog.tsx';
 import { Toast, useToast } from './toast.tsx';
 import { TranslationPreview } from './translation-preview.tsx';
 import { useAutosave } from './use-autosave.ts';
+import { usePublishState } from './use-publish-state.ts';
 import { useTranslation } from './use-translation.ts';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
 import { useStableHandlers } from './use-latest.ts';
 import { useUiTheme } from '../../components/use-ui-theme.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
-import { useCompact } from './use-compact.ts';
+import { useViewport } from './use-compact.ts';
 import { usePhoneSheets } from './use-phone-sheets.ts';
 import { PhoneMenu } from './phone-menu.tsx';
 import { contextOf, PhoneShell } from './phone-shell.tsx';
@@ -174,6 +175,20 @@ export function Editor(props: Readonly<EditorProps>) {
   const history = useStore(store.temporal);
   const { status, settle, hold, adopt } = useAutosave(store, rev, send);
   const translating = useTranslation({ store, site, change, adopt });
+  const publishState = usePublishState({
+    site,
+    publication,
+    publish,
+    unpublish,
+    deleteSite,
+    onDeleted,
+    settle,
+    latest: () => store.getState().site,
+    hold,
+    onPublished: translating.onPublished,
+    onBusy: translating.onBusy,
+    runRef: translating.runRef,
+  });
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
   const [openApp, setOpenApp] = useState<AppId | null>(null);
@@ -198,9 +213,9 @@ export function Editor(props: Readonly<EditorProps>) {
   const groups = useOpenGroups();
   const uiTheme = useUiTheme(props.uiTheme);
   const [device, setDevice] = useState<Device>('desktop');
-  const compact = useCompact();
-  const phoneSheets = usePhoneSheets(compact, inspecting);
-  const drawnWidth = frameWidthOf(compact, device);
+  const { width: viewport, compact } = useViewport();
+  const phoneSheets = usePhoneSheets(compact, inspecting, translating.previewing !== null);
+  const drawnWidth = frameWidthOf(compact, device, viewport);
   const [zoom, setZoom] = useState(1);
   const frame = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<PartRef | null>(null);
@@ -430,7 +445,14 @@ export function Editor(props: Readonly<EditorProps>) {
         actions={actions}
       />
     ),
-    add: <FreeCatalog locale={locale} onAdd={free.add} />,
+    add: (
+      <FreeCatalog
+        locale={locale}
+        onAdd={(kind) => {
+          phoneSheets.afterAdd(free.add(kind));
+        }}
+      />
+    ),
     appearance: (
       <div className="flex flex-col gap-2.5">
         <PurposePanel
@@ -494,17 +516,7 @@ export function Editor(props: Readonly<EditorProps>) {
       name={name}
       site={site}
       address={address}
-      publication={publication}
-      publish={publish}
-      unpublish={unpublish}
-      deleteSite={deleteSite}
-      onDeleted={onDeleted}
-      settle={settle}
-      latest={() => store.getState().site}
-      hold={hold}
-      onPublished={translating.onPublished}
-      onBusy={translating.onBusy}
-      runRef={translating.runRef}
+      controls={publishState}
     />
   );
 
@@ -513,7 +525,7 @@ export function Editor(props: Readonly<EditorProps>) {
       locale={locale}
       site={site}
       language={translating.previewing}
-      width={previewWidthOf(compact, device)}
+      width={previewWidthOf(compact, device, viewport)}
       onBack={translating.back}
     />
   ) : (
@@ -588,8 +600,7 @@ export function Editor(props: Readonly<EditorProps>) {
 
   return (
     <ImageRoot value={imageRoot}>
-      <p className="p-8 lg:hidden">{t(locale, 'editorLoading')}</p>
-      <div className="hidden h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink lg:grid">
+      <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink">
         <header className="flex min-h-[61px] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line bg-surface px-3.5 py-[9px]">
           <div className="flex min-w-[14rem] flex-[1_1_16rem] items-center gap-2.5">
             <a href="/" className="shrink-0 whitespace-nowrap underline">

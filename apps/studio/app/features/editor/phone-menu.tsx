@@ -25,7 +25,7 @@ export function PhoneMenu({
       <a href="/" className="flex min-h-11 items-center underline">
         {t(locale, 'backToSites')}
       </a>
-      <AiMeter locale={locale} usage={usage} keyConnected={keyConnected} />
+      <AiMeter locale={locale} usage={usage} keyConnected={keyConnected} wrap />
       <div>
         <ThemeToggle locale={locale} theme={theme} onToggle={onToggle} />
       </div>

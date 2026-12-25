@@ -67,9 +67,18 @@ interface OverlaySheetProps {
   sheets: PhoneSheets;
   panels: Panels;
   settingsLabel: string;
+  notice: ReactNode;
+  toast: ReactNode;
 }
 
-function OverlaySheet({ locale, sheets, panels, settingsLabel }: Readonly<OverlaySheetProps>) {
+function OverlaySheet({
+  locale,
+  sheets,
+  panels,
+  settingsLabel,
+  notice,
+  toast,
+}: Readonly<OverlaySheetProps>) {
   const { overlay, hide } = sheets;
   if (overlay === null || overlay === 'publish') return null;
   const bodies: Record<typeof overlay, ReactNode> = {
@@ -80,7 +89,7 @@ function OverlaySheet({ locale, sheets, panels, settingsLabel }: Readonly<Overla
     menu: panels.menu,
     settings:
       overlay === 'settings' ? (
-        <aside data-inspector className="relative min-w-0">
+        <aside data-inspector className="relative mx-0.5 min-w-0">
           {panels.settings()}
         </aside>
       ) : null,
@@ -100,6 +109,8 @@ function OverlaySheet({ locale, sheets, panels, settingsLabel }: Readonly<Overla
       onClose={hide}
       peek={PEEKING.has(overlay)}
       returnTo={sheets.opener}
+      notice={notice}
+      toast={toast}
     >
       {bodies[overlay]}
     </Sheet>
@@ -144,6 +155,8 @@ export function PhoneShell({
   const { overlay, show, hide } = sheets;
   const [previewing, setPreviewing] = useState(false);
   const [device, setDevice] = useState<Device>('phone');
+  const notice = <div className="flex-none [&_button]:min-h-11">{alerts}</div>;
+  const toastNode = <Toast message={toast} />;
 
   return (
     <div className="flex h-dvh flex-col bg-cv text-ink">
@@ -164,7 +177,7 @@ export function PhoneShell({
             show('menu');
           }}
         />
-        <div className="flex-none [&_button]:min-h-11">{alerts}</div>
+        {notice}
         {previewing ? (
           <>
             <PreviewFrame locale={locale} site={site} device={device} onDevice={setDevice} />
@@ -199,7 +212,7 @@ export function PhoneShell({
             ) : null}
             <div className="relative flex min-h-0 flex-1 flex-col">
               {canvas}
-              <Toast message={toast} />
+              {toastNode}
             </div>
             <BottomBar locale={locale} active={overlay} onOpen={show} />
           </>
@@ -210,6 +223,8 @@ export function PhoneShell({
         sheets={sheets}
         panels={panels}
         settingsLabel={context?.settingsLabel ?? ''}
+        notice={notice}
+        toast={toastNode}
       />
       <Sheet
         locale={locale}
@@ -217,6 +232,8 @@ export function PhoneShell({
         open={overlay === 'publish'}
         onClose={hide}
         returnTo={sheets.opener}
+        notice={notice}
+        toast={toastNode}
       >
         {panels.publish}
       </Sheet>

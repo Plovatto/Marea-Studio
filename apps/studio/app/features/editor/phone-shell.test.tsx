@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { createTranslator, studio } from '@marea/i18n';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { open } from './render-editor.tsx';
 
@@ -113,6 +114,119 @@ describe('phone shell', () => {
     expect(
       screen.getByRole('dialog', { name: 'Ajustes' }).querySelector('aside[data-inspector]'),
     ).not.toBeNull();
+  });
+});
+
+const say = createTranslator(studio);
+
+async function pickFirstSection(user: ReturnType<typeof open>) {
+  await user.click(tool('Seções'));
+  const dialog = screen.getByRole('dialog', { name: 'Seções' });
+  const first = within(dialog).getAllByRole('listitem')[0];
+  await user.click(within(first ?? dialog).getAllByRole('button')[0] ?? dialog);
+  return dialog;
+}
+
+describe('closing a sheet keeps what was typed', () => {
+  const closers = {
+    Escape: async (user: ReturnType<typeof open>) => {
+      await user.keyboard('{Escape}');
+    },
+    'the close button': async (user: ReturnType<typeof open>) => {
+      await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    },
+    'the back button': () => {
+      act(() => {
+        fireEvent(window, new PopStateEvent('popstate'));
+      });
+      return Promise.resolve();
+    },
+  };
+
+  it.each(Object.entries(closers))(
+    'saves a section name when %s closes the sheet',
+    async (_, close) => {
+      const user = open();
+      const dialog = await pickFirstSection(user);
+      const field = within(dialog).getByLabelText('Nome da seção');
+      await user.clear(field);
+      await user.type(field, 'Nome novo');
+      await close(user);
+      expect(screen.queryByRole('dialog', { name: 'Seções' })).toBeNull();
+      await user.click(tool('Seções'));
+      expect(
+        within(screen.getByRole('dialog', { name: 'Seções' })).getByRole('button', {
+          name: 'Nome novo',
+        }),
+      ).toBeTruthy();
+    },
+  );
+});
+
+describe('sheet details', () => {
+  it('still closes on Escape after the focused button was removed', async () => {
+    const user = open();
+    const dialog = await pickFirstSection(user);
+    const before = within(dialog).getAllByRole('listitem').length;
+    await user.click(within(dialog).getAllByRole('button', { name: 'Remover' })[0] ?? dialog);
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(before - 1);
+    await waitFor(() => {
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    });
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Seções' })).toBeNull();
+  });
+
+  it('closes only the confirmation on the first Escape, then the sheet on the second', async () => {
+    const user = open({ publication: 'published' });
+    await user.click(tool('Publicar'));
+    const dialog = screen.getByRole('dialog', { name: 'Publicar' });
+    await user.click(within(dialog).getByRole('button', { name: 'Despublicar' }));
+    expect(within(dialog).getByRole('group', { name: 'Despublicar' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(within(dialog).queryByRole('group', { name: 'Despublicar' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Publicar' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Publicar' })).toBeNull();
+  });
+
+  it('closes the add sheet once an element was added, so it is not added twice', async () => {
+    const user = open();
+    await user.click(tool('Adicionar'));
+    const dialog = screen.getByRole('dialog', { name: 'Adicionar' });
+    await user.click(within(dialog).getAllByTitle(say('pt-BR', 'freeAddHint'))[0] ?? dialog);
+    expect(screen.queryByRole('dialog', { name: 'Adicionar' })).toBeNull();
+  });
+});
+
+describe('publish status across the 1024 px line', () => {
+  const resizeTo = (width: number) => {
+    act(() => {
+      widen(width);
+      window.dispatchEvent(new Event('resize'));
+    });
+  };
+
+  it('keeps the unpublished changes, the address and the unpublish button on both sides', async () => {
+    const user = open({ publication: 'published' });
+    const changed = say('pt-BR', 'unpublishedChanges');
+    const live = say('pt-BR', 'publishedStatus');
+    expect(screen.getAllByText(live, { selector: 'p' }).length).toBeGreaterThan(0);
+    await user.click(tool('Seções'));
+    const dialog = screen.getByRole('dialog', { name: 'Seções' });
+    await user.click(within(dialog).getAllByRole('button', { name: 'Ocultar' })[0] ?? dialog);
+    await user.keyboard('{Escape}');
+    expect(screen.getAllByText(changed).length).toBeGreaterThan(0);
+
+    resizeTo(1280);
+    expect(screen.getByRole('tablist')).toBeTruthy();
+    expect(screen.getAllByText(changed).length).toBeGreaterThan(0);
+    expect(screen.queryByText(live, { selector: 'p' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Despublicar' })).toBeTruthy();
+
+    resizeTo(390);
+    expect(screen.getAllByText(changed).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Despublicar', hidden: true })).toHaveLength(1);
   });
 });
 

@@ -9,8 +9,9 @@ function subscribe(listener: () => void) {
   };
 }
 
-const read = () => window.innerWidth < COMPACT_BELOW;
+const read = () => window.innerWidth;
 
-export function useCompact() {
-  return useSyncExternalStore(subscribe, read, () => false);
+export function useViewport() {
+  const width = useSyncExternalStore(subscribe, read, () => COMPACT_BELOW);
+  return { width, compact: width < COMPACT_BELOW };
 }

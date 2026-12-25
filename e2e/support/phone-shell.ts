@@ -1,9 +1,13 @@
-import { createTranslator, phone } from '@marea/i18n';
-import { expect, test, type Page } from '@playwright/test';
-import { ui } from './studio.ts';
+import { apps, createTranslator, phone, studio } from '@marea/i18n';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { exhaustAiCredits } from './panel-seed.ts';
+import { STUDIO, ui } from './studio.ts';
 
 const phoneText = createTranslator(phone);
 const p = (key: Parameters<typeof phoneText>[1]) => phoneText('en', key);
+const appsLabel = createTranslator(apps)('en', 'tabLabel');
+const pd = (key: Parameters<typeof phoneText>[1]) => phoneText('de', key);
+const sd = createTranslator(studio);
 
 const SIZES = [
   { width: 390, height: 844 },
@@ -11,23 +15,79 @@ const SIZES = [
   { width: 768, height: 1024 },
 ] as const;
 
-const SHEETS = [
-  { button: p('sections'), dialog: p('sections') },
-  { button: ui('tabAdd'), dialog: ui('tabAdd') },
-  { button: p('style'), dialog: p('style') },
-  { button: p('ai'), dialog: p('ai') },
-  { button: p('barPublish'), dialog: ui('publish') },
-] as const;
-
 const bar = (page: Page) => page.getByRole('navigation', { name: p('barLabel') });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
+const top = (page: Page) => page.getByRole('banner', { name: p('topLabel') });
+const tool = (name: string) => (page: Page) => bar(page).getByRole('button', { name, exact: true });
+const more = (page: Page) => top(page).getByRole('button', { name: p('more'), exact: true });
+const settings = (page: Page) => page.getByRole('button', { name: p('settings'), exact: true });
+
+interface SheetCase {
+  dialog: string;
+  opener: (page: Page) => Locator;
+  open: (page: Page) => Promise<void>;
+}
+
+const viewOf = (page: Page, name: string, view: string) =>
+  dialog(page, name).locator('label').filter({ hasText: view }).first().click();
+
+const sheetOf = (name: string, opener: SheetCase['opener'], view?: string): SheetCase => ({
+  dialog: name,
+  opener,
+  open: async (page) => {
+    await opener(page).click();
+    if (view) await viewOf(page, name, view);
+  },
+});
+
+const SHEETS: readonly SheetCase[] = [
+  sheetOf(p('sections'), tool(p('sections'))),
+  sheetOf(ui('tabAdd'), tool(ui('tabAdd')), p('addElements')),
+  sheetOf(ui('tabAdd'), tool(ui('tabAdd')), appsLabel),
+  sheetOf(p('style'), tool(p('style'))),
+  sheetOf(p('ai'), tool(p('ai'))),
+  sheetOf(ui('publish'), tool(p('barPublish'))),
+  sheetOf(p('menu'), more),
+];
+
+const NEEDS_SELECTION = [
+  {
+    name: 'a section',
+    select: async (page: Page) => {
+      await tool(p('sections'))(page).click();
+      await dialog(page, p('sections'))
+        .getByRole('listitem')
+        .first()
+        .getByRole('button')
+        .first()
+        .click();
+    },
+  },
+  {
+    name: 'the top menu',
+    select: async (page: Page) => {
+      await tool(p('sections'))(page).click();
+      await dialog(page, p('sections'))
+        .getByRole('button', { name: ui('navTitle') })
+        .click();
+    },
+  },
+  {
+    name: 'a free element',
+    select: async (page: Page) => {
+      await tool(ui('tabAdd'))(page).click();
+      await viewOf(page, ui('tabAdd'), p('addElements'));
+      await dialog(page, ui('tabAdd')).getByTitle(ui('freeAddHint')).first().click();
+    },
+  },
+] as const;
 
 const overflow = (page: Page) =>
   page.evaluate(() => {
     const root = document.documentElement;
     const wide = (element: Element | null) =>
       element ? element.scrollWidth - element.clientWidth : 0;
-    const visible = document.querySelector('[role="dialog"]:not([hidden])');
+    const visible = document.querySelector('[data-sheet]:not([hidden]) [role="dialog"]');
     return {
       page: root.scrollWidth - root.clientWidth,
       canvas: wide(document.querySelector('[data-testid="canvas"]')),
@@ -35,6 +95,61 @@ const overflow = (page: Page) =>
       sheetBody: wide(visible?.querySelector('.overflow-y-auto') ?? null),
     };
   });
+
+const unreachableSwitches = (page: Page, selector: string) =>
+  page.evaluate((scope) => {
+    const found: string[] = [];
+    for (const root of Array.from(document.querySelectorAll(scope))) {
+      for (const element of Array.from(root.querySelectorAll('[role="switch"], [data-reach]'))) {
+        element.scrollIntoView({ block: 'center' });
+        const box = element.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) continue;
+        const missed = [
+          [-21, 0],
+          [21, 0],
+          [0, -21],
+          [0, 21],
+        ].some(([dx = 0, dy = 0]) => {
+          const hit = document.elementFromPoint(
+            box.x + box.width / 2 + dx,
+            box.y + box.height / 2 + dy,
+          );
+          return !hit || !element.contains(hit);
+        });
+        if (missed) found.push(element.outerHTML.slice(0, 60));
+      }
+    }
+    return found;
+  }, selector);
+
+const smallInputs = (page: Page, selector: string) =>
+  page.evaluate((scope) => {
+    const found: string[] = [];
+    const nameOf = (element: Element) =>
+      `${element.tagName.toLowerCase()} ${element.getAttribute('aria-label') ?? element.textContent.trim().slice(0, 24)}`;
+    for (const root of Array.from(document.querySelectorAll(scope))) {
+      const inputs = root.querySelectorAll(
+        'input[type="checkbox"], input[type="radio"], input[type="range"], input[type="file"], input[type="color"]',
+      );
+      for (const input of Array.from(inputs)) {
+        const wrapper = input instanceof HTMLInputElement ? input.labels?.[0] : undefined;
+        const target = wrapper?.contains(input) ? wrapper : input;
+        const box = target.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) continue;
+        if (box.height < 43.5 || box.width < 43.5) {
+          found.push(
+            `${nameOf(target)} ${String(Math.round(box.width))}x${String(Math.round(box.height))}`,
+          );
+        }
+      }
+    }
+    return found;
+  }, selector);
+
+const unreachable = async (page: Page, selector: string) => [
+  ...(await unreachableSwitches(page, selector)),
+  ...(await smallInputs(page, selector)),
+];
 
 const smallTargets = (page: Page, selector: string) =>
   page.evaluate((scope) => {
@@ -117,52 +232,137 @@ export function phoneShellTests(shared: () => Page, reopen: () => Promise<void>)
     }
   });
 
+  const measure = async (size: (typeof SIZES)[number], scope: string) => {
+    await expect.poll(() => overflow(page)).toEqual({ page: 0, canvas: 0, sheet: 0, sheetBody: 0 });
+    expect(await smallTargets(page, scope)).toEqual([]);
+    expect(await unreachable(page, scope)).toEqual([]);
+    const room = await page.locator('[data-sheet]:not([hidden]) [role="dialog"]').boundingBox();
+    expect(room?.y).toBeGreaterThanOrEqual(0);
+    expect((room?.y ?? 0) + (room?.height ?? 0)).toBeLessThanOrEqual(size.height + 1);
+  };
+
   for (const size of SIZES) {
     test(`every sheet fits ${String(size.width)}x${String(size.height)}, with 44 px targets`, async () => {
       await page.setViewportSize(size);
       for (const sheet of SHEETS) {
-        await bar(page).getByRole('button', { name: sheet.button, exact: true }).click();
+        await sheet.open(page);
         const open = dialog(page, sheet.dialog);
         await expect(open).toBeVisible();
-        await expect(open).toBeFocused();
-        await expect(page.locator('[inert]').first()).toBeAttached();
         await expect
-          .poll(() => overflow(page))
-          .toEqual({ page: 0, canvas: 0, sheet: 0, sheetBody: 0 });
-        expect(await smallTargets(page, '[role="dialog"]:not([hidden])')).toEqual([]);
-        const room = await open.boundingBox();
-        expect(room?.y).toBeGreaterThanOrEqual(0);
-        expect((room?.y ?? 0) + (room?.height ?? 0)).toBeLessThanOrEqual(size.height + 1);
+          .poll(() => open.evaluate((el) => el.contains(document.activeElement)))
+          .toBe(true);
+        await expect(page.locator('[inert]').first()).toBeAttached();
+        await measure(size, '[data-sheet]:not([hidden]) [role="dialog"]');
         await page.keyboard.press('Escape');
         await expect(open).toBeHidden();
-        await expect(
-          bar(page).getByRole('button', { name: sheet.button, exact: true }),
-        ).toBeFocused();
+        await expect(sheet.opener(page)).toBeFocused();
+      }
+    });
+
+    test(`the settings sheets fit ${String(size.width)}x${String(size.height)}, with 44 px targets`, async () => {
+      await reopen();
+      await page.setViewportSize(size);
+      for (const selection of NEEDS_SELECTION) {
+        await selection.select(page);
+        if ((await page.locator('[data-sheet]:not([hidden]) [role="dialog"]').count()) > 0) {
+          await page.keyboard.press('Escape');
+        }
+        await settings(page).click();
+        const open = dialog(page, p('settings'));
+        await expect(open).toBeVisible();
+        await expect(open.locator('aside[data-inspector]')).toBeAttached();
+        await measure(size, '[data-sheet]:not([hidden]) [role="dialog"]');
+        await page.keyboard.press('Escape');
+        await expect(open).toBeHidden();
       }
     });
   }
 
+  test('Tab and Shift+Tab never leave an open sheet', async () => {
+    await page.setViewportSize(SIZES[0]);
+    const trapped = [p('sections'), p('style'), ui('publish')];
+    for (const sheet of SHEETS.filter((entry) => trapped.includes(entry.dialog))) {
+      await sheet.open(page);
+      const open = dialog(page, sheet.dialog);
+      const inside = () => open.evaluate((node) => node.contains(document.activeElement));
+      for (let press = 0; press < 70; press += 1) {
+        await page.keyboard.press('Tab');
+        expect(await inside()).toBe(true);
+      }
+      for (let press = 0; press < 6; press += 1) {
+        await page.keyboard.press('Shift+Tab');
+        expect(await inside()).toBe(true);
+      }
+      await page.keyboard.press('Escape');
+      await expect(open).toBeHidden();
+    }
+  });
+
+  test('closing a sheet needs no router data and keeps edits made offline', async () => {
+    await page.setViewportSize(SIZES[0]);
+    const editor = page.url().split('#')[0];
+    const requests: string[] = [];
+    const watch = (request: { url: () => string }) => {
+      if (request.url().includes('.data')) requests.push(request.url());
+    };
+    page.on('request', watch);
+    await page.context().setOffline(true);
+    await tool(p('sections'))(page).click();
+    const open = dialog(page, p('sections'));
+    await open
+      .getByRole('button', { name: ui('hideSection'), exact: true })
+      .first()
+      .click();
+    await page.goBack();
+    await expect(open).toBeHidden();
+    await expect(page.getByTestId('frame')).toBeVisible();
+    await tool(p('sections'))(page).click();
+    await expect(
+      open.getByRole('button', { name: ui('showSection'), exact: true }).first(),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(open).toBeHidden();
+    await tool(p('style'))(page).click();
+    await dialog(page, p('style'))
+      .getByRole('button', { name: p('close') })
+      .click();
+    await expect.poll(() => page.url()).toBe(editor);
+    await page.context().setOffline(false);
+    await tool(p('sections'))(page).click();
+    await open
+      .getByRole('button', { name: ui('showSection'), exact: true })
+      .first()
+      .click();
+    await page.keyboard.press('Escape');
+    page.off('request', watch);
+    expect(requests).toEqual([]);
+  });
+
   test('the back button closes a sheet without leaving the editor', async () => {
     await page.setViewportSize(SIZES[0]);
     const editor = page.url().split('#')[0];
-    await bar(page)
-      .getByRole('button', { name: p('style'), exact: true })
-      .click();
+    await tool(p('style'))(page).click();
     await expect(dialog(page, p('style'))).toBeVisible();
-    expect(page.url()).toBe(`${editor ?? ''}#sheet`);
+    await expect.poll(() => page.url()).toBe(`${editor ?? ''}#sheet`);
     await page.goBack();
     await expect(dialog(page, p('style'))).toBeHidden();
-    expect(page.url()).toBe(editor);
+    await expect.poll(() => page.url()).toBe(editor);
     await expect(page.getByTestId('frame')).toBeVisible();
 
-    await bar(page)
-      .getByRole('button', { name: p('style'), exact: true })
-      .click();
+    await tool(p('style'))(page).click();
     await dialog(page, p('style'))
       .getByRole('button', { name: p('close') })
       .click();
     await expect(dialog(page, p('style'))).toBeHidden();
-    expect(page.url()).toBe(editor);
+    await expect.poll(() => page.url()).toBe(editor);
+
+    await tool(p('style'))(page).click();
+    await page.keyboard.press('Escape');
+    await tool(p('ai'))(page).click();
+    await expect(dialog(page, p('ai'))).toBeVisible();
+    await expect.poll(() => page.url()).toBe(`${editor ?? ''}#sheet`);
+    await page.keyboard.press('Escape');
+    await expect(dialog(page, p('ai'))).toBeHidden();
   });
 
   test('a swipe down on the handle closes a sheet', async () => {
@@ -208,8 +408,9 @@ export function phoneShellTests(shared: () => Page, reopen: () => Promise<void>)
 
   test('preview shows the page at three widths, then goes back to editing', async () => {
     await page.setViewportSize(SIZES[0]);
-    const top = page.getByRole('banner', { name: p('topLabel') });
-    await top.getByRole('button', { name: p('preview'), exact: true }).click();
+    await top(page)
+      .getByRole('button', { name: p('preview'), exact: true })
+      .click();
     const frame = page.getByTestId('preview-frame');
     await expect(frame).toBeVisible();
     for (const device of [ui('deviceTablet'), ui('deviceDesktop'), ui('devicePhone')]) {
@@ -230,5 +431,48 @@ export function phoneShellTests(shared: () => Page, reopen: () => Promise<void>)
     const open = dialog(page, ui('publish'));
     await open.getByRole('button', { name: ui('publish'), exact: true }).click();
     await expect(open.getByText(ui('publishedStatus'), { exact: true })).toBeVisible();
+  });
+
+  test('in German at 320 px nothing overflows with the AI quota used up and both confirmations open', async () => {
+    exhaustAiCredits('e2e-item-drag-');
+    const saved = await page.request.post(`${STUDIO}/idioma`, {
+      form: { locale: 'de' },
+      headers: { origin: STUDIO },
+    });
+    expect(saved.ok()).toBe(true);
+    await reopen();
+    await page.setViewportSize({ width: 320, height: 640 });
+    const bars = `header[aria-label="${pd('topLabel')}"], nav[aria-label="${pd('barLabel')}"]`;
+    await expect(page.locator(`nav[aria-label="${pd('barLabel')}"] button`)).toHaveCount(5);
+    await expect.poll(() => overflow(page)).toEqual({ page: 0, canvas: 0, sheet: 0, sheetBody: 0 });
+    expect(await smallTargets(page, bars)).toEqual([]);
+
+    await page
+      .getByRole('banner', { name: pd('topLabel') })
+      .getByRole('button', { name: pd('more'), exact: true })
+      .click();
+    const menu = page.getByRole('dialog', { name: pd('menu'), exact: true });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('link').first()).toBeVisible();
+    await measure(SIZES[1], '[data-sheet]:not([hidden]) [role="dialog"]');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+
+    await page
+      .locator(`nav[aria-label="${pd('barLabel')}"] button`)
+      .last()
+      .click();
+    const publish = page.getByRole('dialog', { name: sd('de', 'publish'), exact: true });
+    await publish.getByRole('button', { name: sd('de', 'unpublish'), exact: true }).click();
+    await publish.getByRole('button', { name: sd('de', 'deleteSite'), exact: true }).click();
+    await measure(SIZES[1], '[data-sheet]:not([hidden]) [role="dialog"]');
+    await page.keyboard.press('Escape');
+    await expect(publish).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(publish).toBeHidden();
+    await page.request.post(`${STUDIO}/idioma`, {
+      form: { locale: 'en' },
+      headers: { origin: STUDIO },
+    });
   });
 }

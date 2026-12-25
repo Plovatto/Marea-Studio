@@ -15,12 +15,20 @@ const withMark = (): Record<string, unknown> => {
   return { ...copy, [MARK]: true };
 };
 
+const here = () => `${window.location.pathname}${window.location.search}#sheet`;
+
 export function useSheetHistory(onBack: () => void) {
   const latest = useLatest(onBack);
   const open = useRef(false);
+  const settling = useRef(false);
 
   useEffect(() => {
     const onPop = () => {
+      if (settling.current) {
+        settling.current = false;
+        if (open.current) window.history.pushState(withMark(), '', here());
+        return;
+      }
       if (!open.current) return;
       open.current = false;
       latest.current();
@@ -34,17 +42,15 @@ export function useSheetHistory(onBack: () => void) {
   const enter = useCallback(() => {
     if (open.current) return;
     open.current = true;
-    window.history.pushState(
-      withMark(),
-      '',
-      `${window.location.pathname}${window.location.search}#sheet`,
-    );
+    if (!settling.current) window.history.pushState(withMark(), '', here());
   }, []);
 
   const leave = useCallback(() => {
     if (!open.current) return;
     open.current = false;
-    if (marked()) window.history.back();
+    if (!marked()) return;
+    settling.current = true;
+    window.history.back();
   }, []);
 
   return { enter, leave };
