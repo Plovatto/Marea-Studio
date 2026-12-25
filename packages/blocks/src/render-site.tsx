@@ -15,7 +15,7 @@ import { pagePalette } from './colors.ts';
 import { ContactBlock } from './contact-form.tsx';
 import { NewsletterBlock } from './newsletter-form.tsx';
 import { Countdown } from './countdown.tsx';
-import { customCardGrounds, customLooks } from './custom-style.ts';
+import { customInks, customLooks } from './custom-style.ts';
 import { CookieNotice } from './cookie-notice.tsx';
 import { CouponPopup, couponVersion } from './coupon-popup.tsx';
 import { armCoupon } from './coupon-trigger.ts';
@@ -285,7 +285,7 @@ export function renderSite(
   const links = site.sections.map(linkKey).join('|');
   const lead = { pc: firstOn(site, 'pc'), cel: firstOn(site, 'cel') };
   const custom = customLooks(site);
-  const styles = compileSiteStyles(sections, theme, customCardGrounds(site));
+  const styles = compileSiteStyles(sections, theme, customInks(site));
   return (
     <LooksContext value={styles.looks}>
       <div

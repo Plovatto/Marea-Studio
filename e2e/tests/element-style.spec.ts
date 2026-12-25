@@ -24,7 +24,7 @@ const THROTTLE = 4;
 const THROTTLED_BOUND_MS = 30_000;
 const DRAWN_LIMIT_MS = 60_000;
 const TEXT_CONTRAST = 4.5;
-const PHONES = [320, 390];
+const NARROW_WIDTHS = [320, 390, 768];
 
 const STRICT_STYLES =
   "default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'report-sample'; connect-src 'self' ws: wss: http://localhost:*; img-src 'self' data: blob: http://localhost:*; font-src 'self' data:; frame-src 'self'; worker-src 'self' blob:; base-uri 'none'";
@@ -302,7 +302,7 @@ test('a styled page draws in the editor and on the published page under a strict
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 });
 
-test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways on a phone', async ({
+test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways on a phone or a tablet', async ({
   page,
 }) => {
   const { siteId, slug } = await openEditor(page, 'measure', 'Measured style');
@@ -326,7 +326,7 @@ test('text keeps 4.5 to 1 on real pixels, and nothing pushes the page sideways o
     expect(await worstContrast(page, selector), selector).toBeGreaterThanOrEqual(TEXT_CONTRAST);
   }
 
-  for (const width of PHONES) {
+  for (const width of NARROW_WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     for (const part of [`#${HERO} .mb-title`, `#${HERO} .mb-button`, `#${TILT} .mb-card`]) {
       await expect

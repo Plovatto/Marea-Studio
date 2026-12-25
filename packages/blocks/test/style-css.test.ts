@@ -41,8 +41,10 @@ const paintOnly = {
   glass,
   shadows: [{ x: 2, y: 6, blur: 20, spread: 1, color: 'rgba(0, 0, 0, 0.3)', inset: false }],
   border: { width: 2, style: 'dotted', color: '#EEEEEE' },
-  radius: { topLeft: 20, topRight: 'pill', bottomRight: 4, bottomLeft: 48 },
+  radius: { topLeft: 12, topRight: 8, bottomRight: 4, bottomLeft: 12 },
 };
+
+const pilled = { topLeft: 20, topRight: 'pill', bottomRight: 4, bottomLeft: 48 };
 
 const move = { rotate: -2, scale: 102, translateX: 4, translateY: -4 };
 
@@ -62,9 +64,9 @@ const everyTarget = {
     transform: move,
     animation: { preset: 'float', duration: 6000 },
   },
-  button: { ...paintOnly, transform: move },
+  button: { ...paintOnly, radius: pilled, transform: move },
   title: { ...paintOnly, transform: move },
-  image: { ...paintOnly, blend: 'multiply', filter: { blur: 2 } },
+  image: { ...paintOnly, radius: pilled, blend: 'multiply', filter: { blur: 2 } },
 };
 
 const solid = (color: string): StyleFill => ({ type: 'solid', color });

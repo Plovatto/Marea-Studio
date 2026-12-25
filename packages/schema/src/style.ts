@@ -53,6 +53,7 @@ export const STYLE_RANGES = {
   shadowSpread: { min: -50, max: 50 },
   borderWidth: { min: 0, max: 8 },
   radius: { min: 0, max: 64 },
+  titleRadius: { min: 0, max: 12 },
   opacity: { min: 10, max: 100 },
   contentOpacity: { min: 40, max: 100 },
   blur: { min: 0, max: 20 },
@@ -68,6 +69,8 @@ export const STYLE_RANGES = {
 } as const;
 
 export const STYLE_MAX_CONTINUOUS = 1;
+
+export const STYLE_SHADOW_REACH = { outer: 24, inset: 4 } as const;
 
 type RangeName = keyof typeof STYLE_RANGES;
 
@@ -128,7 +131,7 @@ const glass = z.strictObject({
   highlight: z.boolean(),
 });
 
-const shadow = z.strictObject({
+const rawShadow = z.strictObject({
   x: span('shadowOffset'),
   y: span('shadowOffset'),
   blur: span('shadowBlur'),
@@ -137,20 +140,40 @@ const shadow = z.strictObject({
   inset: z.boolean(),
 });
 
+type RawShadow = z.infer<typeof rawShadow>;
+
+const offsetOf = (shadow: RawShadow) => Math.max(Math.abs(shadow.x), Math.abs(shadow.y));
+
+const shadow = rawShadow.refine(
+  (value) => value.inset || offsetOf(value) + value.spread - value.blur <= STYLE_SHADOW_REACH.outer,
+  'casts a hard shadow too far from the element',
+);
+
+const textShadow = shadow.refine(
+  (value) =>
+    !value.inset || offsetOf(value) + value.spread + value.blur <= STYLE_SHADOW_REACH.inset,
+  'paints an inset shadow too deep into the element',
+);
+
 const border = z.strictObject({
   width: span('borderWidth'),
   style: z.enum(STYLE_BORDER_STYLES),
   color: styleColor,
 });
 
-const corner = z.union([span('radius'), z.literal('pill')]);
+const corners = (reach: RangeName, pill: boolean) => {
+  const corner = pill ? z.union([span(reach), z.literal('pill')]) : span(reach);
+  return z.strictObject({
+    topLeft: corner.optional(),
+    topRight: corner.optional(),
+    bottomRight: corner.optional(),
+    bottomLeft: corner.optional(),
+  });
+};
 
-const radius = z.strictObject({
-  topLeft: corner.optional(),
-  topRight: corner.optional(),
-  bottomRight: corner.optional(),
-  bottomLeft: corner.optional(),
-});
+const roundedRadius = corners('radius', false);
+const pillRadius = corners('radius', true);
+const titleRadius = corners('titleRadius', false);
 
 const visualFilter = z.strictObject({
   blur: span('blur').optional(),
@@ -166,6 +189,18 @@ const transform = z.strictObject({
   translateX: span('translate').optional(),
   translateY: span('translate').optional(),
 });
+
+const FULL_SCALE = 100;
+
+const imageTransform = z
+  .strictObject({
+    rotate: span('rotate').optional(),
+    scale: span('scale').optional(),
+  })
+  .refine(
+    ({ rotate, scale }) => rotate === undefined || (scale ?? FULL_SCALE) <= FULL_SCALE,
+    'enlarges a rotated image',
+  );
 
 const animation = z
   .strictObject({ preset: z.enum(STYLE_ANIMATION_IDS), duration: z.int() })
@@ -194,30 +229,34 @@ const steadyAnimation = animation.refine(
   'brightens the element that holds the text',
 );
 
-const paint = {
+const paintOf = <S extends z.ZodType, R extends z.ZodType>(shadows: S, radius: R) => ({
   background: z.array(fill).min(STYLE_RANGES.layers.min).max(STYLE_RANGES.layers.max).optional(),
   glass: glass.optional(),
-  shadows: z.array(shadow).max(STYLE_RANGES.shadows.max).optional(),
+  shadows: z.array(shadows).max(STYLE_RANGES.shadows.max).optional(),
   border: border.optional(),
   radius: radius.optional(),
-};
+});
+
+const imagePaint = paintOf(shadow, pillRadius);
+
+const framePaint = paintOf(textShadow, roundedRadius);
 
 export const elementStyle = z
   .strictObject({
-    ...paint,
+    ...imagePaint,
     opacity: span('opacity').optional(),
     filter: visualFilter.optional(),
-    transform: transform.optional(),
+    transform: imageTransform.optional(),
     blend: z.enum(STYLE_BLEND_MODES).optional(),
     animation: animation.optional(),
   })
   .refine(fits, TOO_LARGE);
 
 const overlayPaint = {
-  background: paint.background,
-  glass: paint.glass,
-  shadows: paint.shadows,
-  border: paint.border,
+  background: framePaint.background,
+  glass: framePaint.glass,
+  shadows: framePaint.shadows,
+  border: framePaint.border,
 };
 
 const backgroundStyle = z
@@ -228,18 +267,19 @@ const backgroundStyle = z
   })
   .refine(fits, TOO_LARGE);
 
-const contentStyle = z
-  .strictObject({
-    ...paint,
-    opacity: span('contentOpacity').optional(),
-    transform: transform.optional(),
-    animation: steadyAnimation.optional(),
-  })
-  .refine(fits, TOO_LARGE);
+const contentStyle = <R extends z.ZodType>(radius: R) =>
+  z
+    .strictObject({
+      ...paintOf(textShadow, radius),
+      opacity: span('contentOpacity').optional(),
+      transform: transform.optional(),
+      animation: steadyAnimation.optional(),
+    })
+    .refine(fits, TOO_LARGE);
 
 const frameStyle = z
   .strictObject({
-    ...paint,
+    ...framePaint,
     opacity: span('contentOpacity').optional(),
     animation: calmAnimation.optional(),
   })
@@ -269,9 +309,9 @@ export const sectionStyle = z
   .strictObject({
     section: frameStyle.optional(),
     background: backgroundStyle.optional(),
-    card: contentStyle.optional(),
-    button: contentStyle.optional(),
-    title: contentStyle.optional(),
+    card: contentStyle(roundedRadius).optional(),
+    button: contentStyle(pillRadius).optional(),
+    title: contentStyle(titleRadius).optional(),
     image: elementStyle.optional(),
   })
   .refine(
@@ -280,7 +320,9 @@ export const sectionStyle = z
   )
   .refine((style) => !fadesTooMuch(style), 'fades the content too much');
 
-export type ElementStyle = z.infer<typeof elementStyle>;
+export type ElementStyle = z.infer<typeof elementStyle> & {
+  transform?: z.infer<typeof transform> | undefined;
+};
 export type SectionStyle = z.infer<typeof sectionStyle>;
 export type StyleTarget = (typeof STYLE_TARGETS)[number];
 export type StyleFill = z.infer<typeof fill>;

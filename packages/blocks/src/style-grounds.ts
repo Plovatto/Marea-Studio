@@ -91,8 +91,15 @@ function seen(ink: Rgb, own: Rgb, veils: readonly Veil[], at: number): number {
   return through(veil, ink, own, (nextInk, nextOwn) => seen(nextInk, nextOwn, veils, at + 1));
 }
 
-const keeps = (ink: Rgb, grounds: readonly Rgb[], veils: readonly Veil[]) =>
-  grounds.every((own) => seen(ink, own, veils, 0) >= GROUNDS_FLOOR);
+const keeps = (ink: Rgb, grounds: readonly Rgb[], veils: readonly Veil[], floor: number) =>
+  grounds.every((own) => seen(ink, own, veils, 0) >= floor);
+
+const FIXED_SLACK = 0.1;
+
+const floorOf = (input: Settle, veils: readonly Veil[]) => {
+  if (input.look === undefined) return GROUNDS_FLOOR;
+  return veils.length === 0 ? TEXT_CONTRAST : TEXT_CONTRAST + FIXED_SLACK;
+};
 
 function scrimFill(level: number, dark: boolean): StyleFill {
   const channel = String(dark ? 0 : 255);
@@ -187,17 +194,20 @@ function verify(input: Settle, probe: Probe): Settled | undefined {
       ? [veilOf(fade, input.back), ...input.veils]
       : input.veils;
   const fixed = input.look !== undefined;
-  if (!fixed && !PURE_INKS.some((ink) => keeps(ink, grounds, veils))) return undefined;
+  const floor = floorOf(input, veils);
+  if (!fixed && !PURE_INKS.some((ink) => keeps(ink, grounds, veils, floor))) return undefined;
   const { palette: look, readable } = input.look
     ? { palette: input.look, readable: true }
     : paletteOf(grounds, input.accent);
   const inks = [look.fg, look.muted, look.accentText].map((ink) => toneOf(ink).rgb);
   const pairsHold =
     veils.length === 0 ||
-    input.pairs.every((pair) => seen(pair.ink, pair.own, veils, 0) >= TEXT_CONTRAST);
-  if (!readable || !pairsHold || !inks.every((ink) => keeps(ink, grounds, veils))) return undefined;
+    input.pairs.every((pair) => seen(pair.ink, pair.own, veils, 0) >= TEXT_CONTRAST + FIXED_SLACK);
+  if (!readable || !pairsHold || !inks.every((ink) => keeps(ink, grounds, veils, floor))) {
+    return undefined;
+  }
   const finer = groundsOf(input, { ...probe, painted: paintFor(input, fills, level, FINE) }, FINE);
-  if (!inks.every((ink) => keeps(ink, finer, veils))) return undefined;
+  if (!inks.every((ink) => keeps(ink, finer, veils, floor))) return undefined;
   const glass =
     level === undefined
       ? undefined

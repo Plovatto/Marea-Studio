@@ -254,6 +254,7 @@ export {
   STYLE_MAX_CONTINUOUS,
   STYLE_RADIAL_SHAPES,
   STYLE_RANGES,
+  STYLE_SHADOW_REACH,
   STYLE_TARGETS,
   styleColor,
   type AnimationPreset,

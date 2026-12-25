@@ -43,7 +43,7 @@ function shadows({ shadow, glow }: CustomStyle): string | undefined {
   return layers.length === 0 ? undefined : layers.join(', ');
 }
 
-function cardInks(paint: Paint | undefined, accent: string) {
+function cardInks(paint: Paint | undefined, accent: string): Record<string, string> {
   if (paint === undefined) return {};
   const [ground = paint.ink] = paint.grounds;
   return {
@@ -73,9 +73,21 @@ function styleVariables(
   );
 }
 
-export function customCardGrounds(site: Pick<Site, 'theme' | 'customStyles'>) {
+export function customInks(site: Pick<Site, 'theme' | 'customStyles'>) {
+  const button = chosenStyle(site, 'buttons');
   const card = chosenStyle(site, 'cards');
-  return (card && painted(card, undefined)?.grounds) ?? [];
+  const buttonPaint = button && painted(button, site.theme.accent);
+  const cardPaint = card && painted(card, undefined);
+  const inks = cardInks(cardPaint, site.theme.accent);
+  return {
+    cardFills: cardPaint?.grounds ?? [],
+    button: buttonPaint ? [{ ink: buttonPaint.ink, grounds: buttonPaint.grounds }] : [],
+    card: cardPaint
+      ? [cardPaint.ink, inks.muted, inks.accent]
+          .filter((ink) => ink !== undefined)
+          .map((ink) => ({ ink, grounds: cardPaint.grounds }))
+      : [],
+  };
 }
 
 export function customLooks(site: Pick<Site, 'theme' | 'customStyles'>) {

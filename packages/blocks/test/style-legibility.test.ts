@@ -1,12 +1,12 @@
 import { contrast, presetAnimation, sectionSchema, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { sectionPalette } from '../src/colors.ts';
+import { onColor, sectionPalette } from '../src/colors.ts';
 import { compileSectionStyle, newStyleBudget, scopeOf } from '../src/style-css.ts';
 import { hexOf, mixRgb, rgbOf, toneOf, type Rgb } from '../src/style-tone.ts';
 import { navPalette } from '../src/nav-palette.ts';
 import type { Section } from '../src/types.ts';
 import { compileSiteStyles } from '../src/style-css.ts';
-import { CARD_BUTTONS, matchedElements } from '../src/style-match.ts';
+import { CARD_BUTTONS, holdsButtons, matchedElements } from '../src/style-match.ts';
 import styles from '../src/styles.css?raw';
 import { benefits, faq, hero, html, pricing, site } from './fixtures.ts';
 
@@ -53,7 +53,20 @@ function fillOf(random: Random) {
   return { type: 'conic', angle: whole(random, 0, 360), ...at, stops };
 }
 
-function targetOf(random: Random, floor: number) {
+function shadowOf(random: Random) {
+  const inset = random() < 0.4;
+  const reach = inset ? 1 : 12;
+  return {
+    x: whole(random, -reach, reach),
+    y: whole(random, -reach, reach),
+    blur: inset ? whole(random, 0, 2) : whole(random, 0, 40),
+    spread: inset ? whole(random, -2, 1) : whole(random, -4, 4),
+    color: colorOf(random),
+    inset,
+  };
+}
+
+function targetOf(random: Random, floor: number, rounded: boolean) {
   const target: Record<string, unknown> = {};
   if (random() < 0.75) {
     target.background = Array.from({ length: whole(random, 1, 2) }, () => fillOf(random));
@@ -67,6 +80,10 @@ function targetOf(random: Random, floor: number) {
       highlight: random() < 0.5,
     };
   }
+  if (random() < 0.4) {
+    target.shadows = Array.from({ length: whole(random, 1, 2) }, () => shadowOf(random));
+  }
+  if (rounded && random() < 0.3) target.radius = { topLeft: whole(random, 0, 12), bottomRight: 12 };
   if (random() < 0.4) target.opacity = whole(random, floor, 100);
   return target;
 }
@@ -76,7 +93,8 @@ const TARGETS = ['section', 'background', 'card', 'button', 'title'] as const;
 function styleOf(random: Random) {
   const style: Record<string, unknown> = {};
   for (const name of TARGETS) {
-    if (random() < 0.6) style[name] = targetOf(random, name === 'background' ? 10 : 40);
+    if (random() < 0.6)
+      style[name] = targetOf(random, name === 'background' ? 10 : 40, name !== 'background');
   }
   const sectionOpacity = (style.section as { opacity?: number } | undefined)?.opacity ?? 100;
   for (const name of ['card', 'button', 'title']) {
@@ -226,11 +244,75 @@ function veilOnly(rules: readonly string[], section: Base, part: string): Link {
 const inkOf = (rules: readonly string[], section: Base, part: string, fallback: string) =>
   rgbOf(declaration(readRule(rules, section, part), 'color') ?? fallback);
 
-function sectionInk(rules: readonly string[], section: Base, property: string, fallback: string) {
+const PLAIN_INKS = (palette: ReturnType<typeof sectionPalette>) =>
+  [
+    ['--mb-fg', palette.fg],
+    ['--mb-muted', palette.muted],
+    ['--mb-accent-text', palette.accentText],
+  ] as const;
+
+function sectionValue(rules: readonly string[], section: Base, property: string, fallback: string) {
   const final = rules.find(
     (rule) => rule.startsWith(`${scopeOf(section.id)} {`) && rule.includes('--mb-fg'),
   );
-  return rgbOf(declaration(final, property) ?? fallback);
+  return declaration(final, property) ?? fallback;
+}
+
+const sectionInk = (rules: readonly string[], section: Base, property: string, fallback: string) =>
+  rgbOf(sectionValue(rules, section, property, fallback));
+
+function filled(link: Link, fill: Rgb): Link {
+  const opacity = link.paint?.opacity ?? 1;
+  return { paint: { layers: [], solid: fill, tint: undefined, opacity }, veils: true };
+}
+
+interface Round {
+  rules: readonly string[];
+  section: Base;
+  base: Base;
+  palette: ReturnType<typeof sectionPalette>;
+  shown: Link[];
+  random: Random;
+  check: (links: Link[], ink: Rgb, label: string) => void;
+}
+
+function checkCard({ rules, section, palette, shown, random, check }: Round) {
+  const cardVeil = veilOnly(rules, section, ' .mb-card');
+  if (paintOf(rules, section, ' .mb-card')) {
+    const cardRule = readRule(rules, section, ' .mb-card');
+    for (const property of ['--mb-fg', '--mb-muted', '--mb-accent-text']) {
+      const ink = rgbOf(declaration(cardRule, property) ?? palette.fg);
+      check([...shown, cardVeil], ink, `card ${property}`);
+    }
+    return;
+  }
+  const fill = pick(random, [
+    undefined,
+    rgbOf(sectionValue(rules, section, '--mb-surface', palette.surface)),
+    rgbOf(sectionValue(rules, section, '--mb-tint', palette.tint)),
+  ]);
+  for (const [property, fallback] of PLAIN_INKS(palette)) {
+    const ink = rgbOf(sectionValue(rules, section, property, fallback));
+    check([...shown, fill ? filled(cardVeil, fill) : cardVeil], ink, `plain card ${property}`);
+  }
+}
+
+function checkButton({ rules, section, base, palette, shown, check }: Round, accent: string) {
+  const veil = veilOnly(rules, section, ' .mb-button');
+  const inCard = CARD_BUTTONS.has(base.type) ? [veilOnly(rules, section, ' .mb-card')] : [];
+  if (!paintOf(rules, section, ' .mb-button')) {
+    if (holdsButtons(base)) {
+      check(
+        [...shown, ...inCard, filled(veil, rgbOf(accent))],
+        rgbOf(onColor(accent)),
+        'plain button',
+      );
+    }
+    return;
+  }
+  const ink = inkOf(rules, section, ' .mb-button', palette.fg);
+  check([...shown, veil], ink, 'button on section');
+  if (inCard.length > 0) check([...shown, ...inCard, veil], ink, 'button in card');
 }
 
 function failures(base: Base, style: object, theme: Site['theme'], random: Random) {
@@ -264,30 +346,9 @@ function failures(base: Base, style: object, theme: Site['theme'], random: Rando
       ? inkOf(rules, section, ' .mb-title', palette.fg)
       : sectionInk(rules, section, 'color', palette.fg);
     check([...shown, veilOnly(rules, section, ' .mb-title')], titleInk, 'title');
-    const card = paintOf(rules, section, ' .mb-card');
-    if (card) {
-      const cardRule = readRule(rules, section, ' .mb-card');
-      for (const property of ['--mb-fg', '--mb-muted', '--mb-accent-text']) {
-        const ink = rgbOf(declaration(cardRule, property) ?? palette.fg);
-        check([...shown, veilOnly(rules, section, ' .mb-card')], ink, `card ${property}`);
-      }
-    }
-    const button = paintOf(rules, section, ' .mb-button');
-    if (button) {
-      const buttonInk = inkOf(rules, section, ' .mb-button', palette.fg);
-      check([...shown, veilOnly(rules, section, ' .mb-button')], buttonInk, 'button on section');
-      if (CARD_BUTTONS.has(base.type)) {
-        check(
-          [
-            ...shown,
-            veilOnly(rules, section, ' .mb-card'),
-            veilOnly(rules, section, ' .mb-button'),
-          ],
-          buttonInk,
-          'button in card',
-        );
-      }
-    }
+    const probe: Round = { rules, section, base, palette, shown, random, check };
+    checkCard(probe);
+    checkButton(probe, theme.accent);
   }
   return found;
 }
@@ -419,11 +480,77 @@ describe('legibility holds by construction', () => {
       },
     });
     const text = compileSectionStyle(section, site.theme, newStyleBudget()).rules.join('\n');
-    expect(text).toContain('@media (max-width: 640px) {');
+    expect(text).toContain('@container (max-width: 640px) {');
+    expect(text).not.toContain('@media (max-width: 640px)');
     expect(text).toMatch(/\(max-width: 640px\) \{ [^}]*\.mb-card \{ transform: none \} \}/);
     expect(text).toMatch(
       /\(max-width: 640px\) \{ [^}]*\.mb-title \{ transform: scale\(0\.9\) \} \}/,
     );
+  });
+
+  it('cancels sideways moves and caps the size and tilt of text below a wide container', () => {
+    const section = sectionSchema.parse({
+      ...benefits,
+      style: {
+        card: { transform: { rotate: 15, scale: 120, translateX: 100, translateY: 40 } },
+        title: { transform: { translateX: -100 } },
+        button: { transform: { rotate: 2, scale: 90 } },
+      },
+    });
+    const text = compileSectionStyle(section, site.theme, newStyleBudget()).rules.join('\n');
+    expect(text).toMatch(
+      /\(max-width: 1360px\) \{ [^}]*\.mb-card \{ transform: translate\(0px, 40px\) rotate\(5deg\) scale\(1\) \} \}/,
+    );
+    expect(text).toMatch(/\(max-width: 1360px\) \{ [^}]*\.mb-title \{ transform: none \} \}/);
+    expect(text).not.toMatch(/\(max-width: 1360px\) \{ [^}]*\.mb-button/);
+    expect(text.indexOf('(max-width: 1360px)')).toBeLessThan(text.indexOf('(max-width: 640px)'));
+  });
+
+  it('caps the corners of a bare card at the room above its first line', () => {
+    const section = sectionSchema.parse({
+      ...benefits,
+      variant: 'limpo',
+      style: { card: { radius: { topLeft: 40, topRight: 30 } } },
+    });
+    const rule = readRule(
+      compileSectionStyle(section, site.theme, newStyleBudget()).rules,
+      section,
+      ' .mb-card',
+    );
+    expect(declaration(rule, 'border-top-left-radius')).toBe('12px');
+  });
+
+  it('never fades a section that carries free elements', () => {
+    const star = {
+      id: 'freestar001',
+      kind: 'estrela',
+      spin: false,
+      x: 100,
+      y: 40,
+      w: 200,
+      rot: 0,
+      z: 1,
+      opacity: 100,
+    };
+    const styled = (free: object[]) =>
+      sectionSchema.parse({ ...hero, free, style: { section: { opacity: 50 } } });
+    const opacityOf = (section: Base) =>
+      declaration(
+        readRule(compileSectionStyle(section, site.theme, newStyleBudget()).rules, section, ''),
+        'opacity',
+      );
+    expect(opacityOf(styled([]))).toBeDefined();
+    expect(opacityOf(styled([star]))).toBeUndefined();
+  });
+
+  it('judges a faded button against the ink and fill of the own button style', () => {
+    const custom = { cardFills: [], button: [{ ink: '#111111', grounds: ['#FFD400'] }], card: [] };
+    const section = sectionSchema.parse({ ...hero, style: { button: { opacity: 40 } } });
+    const rules = compileSectionStyle(section, DARK_PAGE, newStyleBudget(), custom).rules;
+    const opacity = Number(declaration(readRule(rules, section, ' .mb-button'), 'opacity') ?? 1);
+    const page = rgbOf(DARK_PAGE.pageBg);
+    const shown = (color: string) => hexOf(mixRgb(page, rgbOf(color), opacity));
+    expect(contrast(shown('#111111'), shown('#FFD400'))).toBeGreaterThanOrEqual(FLOOR);
   });
 
   it('hands the settled palette of a styled section to the menu and to the section', () => {

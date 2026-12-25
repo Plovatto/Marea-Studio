@@ -10,6 +10,7 @@ import {
   STYLE_BLEND_MODES,
   STYLE_BORDER_STYLES,
   STYLE_RANGES,
+  STYLE_SHADOW_REACH,
   STYLE_TARGETS,
 } from '../src/index.ts';
 
@@ -33,7 +34,7 @@ const rich = {
     { x: 0, y: 1, blur: 0, spread: 0, color: '#FFFFFF', inset: true },
   ],
   border: { width: 1, style: 'solid', color: 'rgba(255, 255, 255, 0.4)' },
-  radius: { topLeft: 24, topRight: 'pill', bottomRight: 0, bottomLeft: 64 },
+  radius: { topLeft: 24, topRight: 12, bottomRight: 0, bottomLeft: 64 },
   opacity: 90,
   transform: { rotate: -2, scale: 102, translateX: 4, translateY: -4 },
   animation: { preset: 'float', duration: 6000 },
@@ -163,6 +164,8 @@ describe('colors', () => {
   });
 });
 
+const soft = { ...rich.shadows[0], blur: 200 };
+
 type Case = readonly [string, (value: unknown) => unknown, number, number];
 
 const cases: readonly Case[] = [
@@ -179,10 +182,10 @@ const cases: readonly Case[] = [
     STYLE_RANGES.glassOpacity.min,
     STYLE_RANGES.glassOpacity.max,
   ],
-  ['shadow x', (x) => onCard({ shadows: [{ ...rich.shadows[0], x }] }), -100, 100],
-  ['shadow y', (y) => onCard({ shadows: [{ ...rich.shadows[0], y }] }), -100, 100],
+  ['shadow x', (x) => onCard({ shadows: [{ ...soft, x }] }), -100, 100],
+  ['shadow y', (y) => onCard({ shadows: [{ ...soft, y }] }), -100, 100],
   ['shadow blur', (blur) => onCard({ shadows: [{ ...rich.shadows[0], blur }] }), 0, 200],
-  ['shadow spread', (spread) => onCard({ shadows: [{ ...rich.shadows[0], spread }] }), -50, 50],
+  ['shadow spread', (spread) => onCard({ shadows: [{ ...soft, spread }] }), -50, 50],
   ['border width', (width) => onCard({ border: { ...rich.border, width } }), 0, 8],
   ['corner radius', (topLeft) => onCard({ radius: { topLeft } }), 0, 64],
   ['card opacity', (opacity) => onCard({ opacity }), STYLE_RANGES.contentOpacity.min, 100],
@@ -452,6 +455,67 @@ describe('content that must stay readable', () => {
   });
 });
 
+describe('legibility by construction', () => {
+  const shadow = { x: 0, y: 0, blur: 0, spread: 0, color: '#FFFFFF', inset: false };
+  const reaching = (change: object) => ({ shadows: [{ ...shadow, ...change }] });
+
+  it.each(['card', 'button', 'title', 'section', 'background'])(
+    'keeps the hard edge of an outer shadow of %s near the element',
+    (target) => {
+      const { outer } = STYLE_SHADOW_REACH;
+      expect(accepts({ [target]: reaching({ y: outer }) })).toBe(true);
+      expect(accepts({ [target]: reaching({ y: outer + 1 }) })).toBe(false);
+      expect(accepts({ [target]: reaching({ y: -100 }) })).toBe(false);
+      expect(accepts({ [target]: reaching({ x: 20, spread: outer }) })).toBe(false);
+      expect(accepts({ [target]: reaching({ y: -100, blur: 100 }) })).toBe(true);
+    },
+  );
+
+  it.each(['card', 'button', 'title', 'section', 'background'])(
+    'keeps an inset shadow of %s from reaching the text',
+    (target) => {
+      const { inset } = STYLE_SHADOW_REACH;
+      expect(accepts({ [target]: reaching({ inset: true, y: 1, blur: inset - 1 }) })).toBe(true);
+      expect(accepts({ [target]: reaching({ inset: true, y: 1, blur: inset }) })).toBe(false);
+      expect(accepts({ [target]: reaching({ inset: true, spread: 1, blur: inset }) })).toBe(false);
+      expect(accepts({ [target]: reaching({ inset: true, x: 50, spread: -50 }) })).toBe(true);
+      expect(accepts({ [target]: reaching({ inset: true, blur: 40, spread: -50 }) })).toBe(true);
+    },
+  );
+
+  it('lets an image keep a deep inset shadow, because it holds no text', () => {
+    expect(accepts({ image: reaching({ inset: true, blur: 40 }) })).toBe(true);
+    expect(accepts({ image: reaching({ y: -100 }) })).toBe(false);
+  });
+
+  it('allows a pill corner on the button and the image only', () => {
+    const pill = { radius: { topLeft: 'pill' } };
+    expect(accepts({ button: pill })).toBe(true);
+    expect(accepts({ image: pill })).toBe(true);
+    for (const target of ['card', 'title', 'section']) {
+      expect(accepts({ [target]: pill })).toBe(false);
+    }
+  });
+
+  it('keeps the corners of a title at 12 pixels and of a card or section at 64', () => {
+    expect(accepts({ title: { radius: { topLeft: 12 } } })).toBe(true);
+    expect(accepts({ title: { radius: { topLeft: 13 } } })).toBe(false);
+    for (const target of ['card', 'section', 'button', 'image']) {
+      expect(accepts({ [target]: { radius: { topLeft: 64 } } })).toBe(true);
+      expect(accepts({ [target]: { radius: { topLeft: 65 } } })).toBe(false);
+    }
+  });
+
+  it('keeps an image in place: no translation, and no enlarging once it is rotated', () => {
+    expect(accepts({ image: { transform: { translateX: 1 } } })).toBe(false);
+    expect(accepts({ image: { transform: { translateY: -1 } } })).toBe(false);
+    expect(accepts({ image: { transform: { rotate: 15, scale: 100 } } })).toBe(true);
+    expect(accepts({ image: { transform: { rotate: 5, scale: 80 } } })).toBe(true);
+    expect(accepts({ image: { transform: { rotate: 5, scale: 101 } } })).toBe(false);
+    expect(accepts({ image: { transform: { scale: 120 } } })).toBe(true);
+  });
+});
+
 describe('size budget', () => {
   const heavy = (copies: number) => ({
     background: [
@@ -492,7 +556,7 @@ describe('size budget', () => {
       border: { width: 8, style: 'dashed', color: 'rgba(255, 255, 255, 0.999)' },
       radius: { topLeft: 'pill', topRight: 'pill', bottomRight: 'pill', bottomLeft: 'pill' },
       filter: { blur: 20, brightness: 150, contrast: 150, saturate: 200, grayscale: 100 },
-      transform: { rotate: -15, scale: 120, translateX: -100, translateY: -100 },
+      transform: { rotate: -15, scale: 100 },
       glass: { blur: 24, saturation: 200, tint: '#FFFFFF', opacity: 90, highlight: true },
       animation: { preset: 'gradient_shift', duration: 30_000 },
       blend: 'color-dodge',
