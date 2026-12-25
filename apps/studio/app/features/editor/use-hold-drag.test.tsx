@@ -92,7 +92,7 @@ describe('hand a held finger to the move handle', () => {
     view.container.querySelector('[data-move-handle]')?.addEventListener('pointerdown', down);
     act(() => {
       drag.hand({ id: 3, x: 0, y: 0 });
-      window.dispatchEvent(new Event('pointerup'));
+      window.dispatchEvent(new FakePointerEvent('pointerup', { pointerId: 3 }));
       flush();
     });
     expect(down).not.toHaveBeenCalled();
@@ -111,10 +111,22 @@ describe('hand a held finger to the move handle', () => {
     frame.dispatchEvent(held);
     expect(held.defaultPrevented).toBe(true);
     act(() => {
-      window.dispatchEvent(new Event('pointercancel'));
+      window.dispatchEvent(new FakePointerEvent('pointercancel', { pointerId: 3 }));
     });
     const after = new Event('touchmove', { bubbles: true, cancelable: true });
     frame.dispatchEvent(after);
     expect(after.defaultPrevented).toBe(false);
+  });
+
+  it('keeps blocking the scroll when another finger lifts', () => {
+    const view = render(<Page withHandle />);
+    const frame = view.getByTestId('frame');
+    act(() => {
+      drag.hand({ id: 3, x: 0, y: 0 });
+      window.dispatchEvent(new FakePointerEvent('pointerup', { pointerId: 9 }));
+    });
+    const held = new Event('touchmove', { bubbles: true, cancelable: true });
+    frame.dispatchEvent(held);
+    expect(held.defaultPrevented).toBe(true);
   });
 });

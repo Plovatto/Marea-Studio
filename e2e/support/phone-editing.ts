@@ -59,6 +59,14 @@ async function removeFreeElements(page: Page) {
   }
 }
 
+async function reopenWithFree(page: Page, reopen: () => Promise<void>) {
+  await reopen();
+  await page.setViewportSize(SIZES[0]);
+  await removeFreeElements(page);
+  await addFreeElement(page);
+  return { start: await spotOf(page), at: await centerOf(free(page)) };
+}
+
 const fits = async (page: Page, scope: string) => {
   await expect.poll(() => overflow(page)).toMatchObject({ page: 0, canvas: 0 });
   expect(await smallTargets(page, scope)).toEqual([]);
@@ -230,12 +238,7 @@ export function phoneEditingTests(shared: () => Page, reopen: () => Promise<void
   });
 
   test('a finger on a free element scrolls the page and does not drag it outside the move mode', async () => {
-    await reopen();
-    await page.setViewportSize(SIZES[0]);
-    await removeFreeElements(page);
-    await addFreeElement(page);
-    const start = await spotOf(page);
-    const at = await centerOf(free(page));
+    const { start, at } = await reopenWithFree(page, reopen);
     expect(await free(page).evaluate((node) => getComputedStyle(node).touchAction)).toBe('auto');
     const before = await canvas(page).evaluate((node) => node.scrollTop);
     await finger(page, line(at, { x: at.x, y: at.y - 200 }, 20), 0, 100, 16);
@@ -280,6 +283,26 @@ export function phoneEditingTests(shared: () => Page, reopen: () => Promise<void
         .toBeLessThanOrEqual(1);
     });
   }
+
+  test('a long press with a little finger jitter then a drag moves a free element', async () => {
+    const { start, at } = await reopenWithFree(page, reopen);
+    await finger(
+      page,
+      [at, { x: at.x + 1, y: at.y + 2 }, { x: at.x - 30, y: at.y + 20 }],
+      0,
+      100,
+      700,
+    );
+    await expect(moveBar(page)).toBeVisible();
+    const after = await spotOf(page);
+    expect(
+      Math.abs((after?.x ?? 0) - (start?.x ?? 0)) + Math.abs((after?.y ?? 0) - (start?.y ?? 0)),
+    ).toBeGreaterThan(8);
+    await moveBar(page)
+      .getByRole('button', { name: p('moveCancel'), exact: true })
+      .click();
+    await removeFreeElements(page);
+  });
 
   test('the move mode and the hints fit in German at 320 px', async () => {
     const send = (locale: string) =>

@@ -10,7 +10,8 @@ export function useHoldDrag(frame: RefObject<HTMLElement | null>, enabled: boole
   useEffect(() => {
     if (!enabled) return undefined;
     const host = frame.current;
-    const release = () => {
+    const release = (event: PointerEvent) => {
+      if (live.current?.id !== event.pointerId) return;
       live.current = null;
     };
     const block = (event: TouchEvent) => {

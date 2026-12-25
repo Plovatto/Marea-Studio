@@ -22,6 +22,7 @@ import { measureBox, type Box } from './use-part-box.ts';
 type Mode = 'move' | 'size';
 
 interface Drag {
+  capture: Element;
   ref: FreeRef;
   mode: Mode;
   pointer: number;
@@ -133,6 +134,7 @@ export function useFreeEdit({
     drag.current = {
       ref,
       mode,
+      capture: target,
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
@@ -186,11 +188,18 @@ export function useFreeEdit({
     if (current?.pointer === event.pointerId) stop(current, false);
   };
 
+  const onLostCapture = (event: PointerEvent<HTMLElement>) => {
+    const current = drag.current;
+    if (current?.pointer === event.pointerId && event.target === current.capture) {
+      stop(current, false);
+    }
+  };
+
   const pointer = {
     onPointerMove,
     onPointerUp,
     onPointerCancel,
-    onLostPointerCapture: onPointerCancel,
+    onLostPointerCapture: onLostCapture,
   };
 
   const grab = (event: PointerEvent<HTMLElement>, ref: FreeRef, target: Element) => {
