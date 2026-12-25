@@ -2,6 +2,7 @@ import { ImageRoot } from '@marea/blocks';
 import {
   apps,
   assistant,
+  chrome,
   contact as contactCatalog,
   createTranslator,
   location as locationCatalog,
@@ -11,21 +12,27 @@ import {
   type Locale,
 } from '@marea/i18n';
 import {
+  APP_IDS,
   hostsSection,
   roomForMare,
   type AnimationPart,
   type AppId,
   type Site,
 } from '@marea/schema';
-import { Button } from '@marea/ui';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
-import { numberFormat } from '../../lib/number-format.ts';
 import { purposeOf, setPurpose } from '../../lib/purpose.ts';
 import { createSection, newSectionId, type Section } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AiMeter, type AiUsage } from './ai-meter.tsx';
+import { cardOf } from './apps-panel.tsx';
+import { DesktopBar } from './desktop-bar.tsx';
+import { GuidePanel, type GuideStep } from './guide-panel.tsx';
+import { OptionSearch, type SearchOption } from './option-search.tsx';
+import { PreviewFrame } from './preview-frame.tsx';
+import { SitePanel } from './site-panel.tsx';
+import { VersionsMenu } from './versions-menu.tsx';
 import type { Assist } from './assist.ts';
 import { AssistantPanel } from './assistant-panel.tsx';
 import { useAssistant } from './use-assistant.ts';
@@ -92,14 +99,15 @@ import {
   APPEARANCE_ICON,
   APPS_ICON,
   ASSISTANT_ICON,
-  DeviceSwitch,
   PAGE_ICON,
+  SITE_ICON,
   ThemeToggle,
 } from './view-controls.tsx';
 
 const t = createTranslator(studio);
 const tAssistant = createTranslator(assistant);
 const tApps = createTranslator(apps);
+const tChrome = createTranslator(chrome);
 
 interface SectionView {
   sectionId: string;
@@ -196,6 +204,8 @@ export function Editor(props: Readonly<EditorProps>) {
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
   const [openApp, setOpenApp] = useState<AppId | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set(['page']));
   const ai = useAssistant({
     store,
     locale,
@@ -319,6 +329,15 @@ export function Editor(props: Readonly<EditorProps>) {
     remove: (id) => {
       change((current) => removeSection(current, id));
       if (id === selectedId) select(null);
+    },
+    reveal: (id) => {
+      const target = Array.from(frame.current?.querySelectorAll('section') ?? []).find(
+        (element) => element.id === id,
+      );
+      if (target && typeof target.scrollIntoView === 'function') {
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+      }
     },
   });
 
@@ -448,15 +467,106 @@ export function Editor(props: Readonly<EditorProps>) {
 
   const label = statusText(locale, status);
 
+  useEffect(() => {
+    setVisited((current) => (current.has(tab) ? current : new Set(current).add(tab)));
+  }, [tab]);
+
+  const showPanel = (id: string) => {
+    if (id !== tab) setOpenApp(null);
+    setTab(id);
+    panel.setOpen(true);
+  };
+  const showApp = (app: AppId) => {
+    setTab('apps');
+    setOpenApp(app);
+    panel.setOpen(true);
+  };
+  const togglePreview = () => {
+    if (!previewing) select(null);
+    setPreviewing((current) => !current);
+  };
+  const tabNames = {
+    page: t(locale, 'tabPage'),
+    add: t(locale, 'tabAdd'),
+    appearance: t(locale, 'tabAppearance'),
+    apps: tApps(locale, 'tabLabel'),
+    site: tChrome(locale, 'tabSite'),
+    assistant: tAssistant(locale, 'tabLabel'),
+  };
+  const searchOptions: SearchOption[] = [
+    ...Object.entries(tabNames).map(([id, name]) => ({
+      id,
+      label: name,
+      where: t(locale, 'panels'),
+      go: () => {
+        showPanel(id);
+      },
+    })),
+    ...APP_IDS.map((app) => ({
+      id: app,
+      label: cardOf(locale, app).name,
+      where: tabNames.apps,
+      go: () => {
+        showApp(app);
+      },
+    })),
+  ];
+  const guideSteps: GuideStep[] = [
+    {
+      id: 'colors',
+      label: tChrome(locale, 'guideColors'),
+      done: visited.has('appearance'),
+      go: () => {
+        showPanel('appearance');
+      },
+    },
+    {
+      id: 'add',
+      label: tChrome(locale, 'guideAdd'),
+      done: visited.has('add'),
+      go: () => {
+        showPanel('add');
+      },
+    },
+    {
+      id: 'apps',
+      label: tChrome(locale, 'guideApps'),
+      done: APP_IDS.some((app) => site.apps[app]?.enabled),
+      go: () => {
+        showPanel('apps');
+      },
+    },
+    {
+      id: 'site',
+      label: tChrome(locale, 'guideSite'),
+      done: visited.has('site'),
+      go: () => {
+        showPanel('site');
+      },
+    },
+    {
+      id: 'publish',
+      label: tChrome(locale, 'guidePublish'),
+      done: publishState.state === 'published',
+      go: () => {
+        document.querySelector<HTMLElement>('[data-publish]')?.focus();
+      },
+    },
+  ];
+
   const panels = {
     page: (
-      <SectionList
-        locale={locale}
-        sections={site.sections}
-        selectedId={selectedId}
-        actions={actions}
-      />
+      <div className="grid content-start gap-2.5">
+        <GuidePanel locale={locale} steps={guideSteps} />
+        <SectionList
+          locale={locale}
+          sections={site.sections}
+          selectedId={selectedId}
+          actions={actions}
+        />
+      </div>
     ),
+    site: <SitePanel locale={locale} site={site} onOpen={showApp} />,
     add: (
       <FreeCatalog
         locale={locale}
@@ -621,143 +731,148 @@ export function Editor(props: Readonly<EditorProps>) {
   return (
     <ImageRoot value={imageRoot}>
       <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink">
-        <header className="flex min-h-[61px] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line bg-surface px-3.5 py-[9px]">
-          <div className="flex min-w-[14rem] flex-[1_1_16rem] items-center gap-2.5">
-            <a href="/" className="shrink-0 whitespace-nowrap underline">
-              {t(locale, 'backToSites')}
-            </a>
-            <span aria-hidden="true" className="h-[22px] w-px bg-line" />
-            <h1 title={name} className="min-w-12 flex-1 truncate text-[13.5px] font-medium">
-              {name}
-            </h1>
-            <p role="status" title={label ?? undefined} className="w-28 shrink-0 truncate text-sm">
-              {label}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-nowrap items-center justify-center gap-2.5 whitespace-nowrap">
-            <DeviceSwitch locale={locale} device={device} onChange={setDevice} />
-            <span className="text-xs text-muted tabular-nums">
-              {numberFormat(locale, { style: 'percent' }).format(Math.round(zoom * 100) / 100)}
-            </span>
-          </div>
-          <div className="flex min-w-0 flex-[0_1_auto] flex-wrap items-center justify-end gap-1.5">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={history.pastStates.length === 0}
-              onClick={() => {
-                history.undo();
+        <DesktopBar
+          locale={locale}
+          name={name}
+          status={label}
+          device={device}
+          onDevice={setDevice}
+          zoom={zoom}
+          canUndo={history.pastStates.length > 0}
+          canRedo={history.futureStates.length > 0}
+          onUndo={() => {
+            history.undo();
+          }}
+          onRedo={() => {
+            history.redo();
+          }}
+          previewing={previewing}
+          onPreview={togglePreview}
+          search={<OptionSearch locale={locale} options={searchOptions} />}
+          versions={
+            <VersionsMenu
+              locale={locale}
+              count={history.pastStates.length}
+              onBack={(steps) => {
+                history.undo(steps);
               }}
-            >
-              {t(locale, 'undo')}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={history.futureStates.length === 0}
-              onClick={() => {
-                history.redo();
-              }}
-            >
-              {t(locale, 'redo')}
-            </Button>
-            <AiMeter locale={locale} usage={ai.usage} keyConnected={aiKeyConnected} />
-            <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
-            {publishControls}
-          </div>
-        </header>
+            />
+          }
+          tools={
+            <>
+              <AiMeter locale={locale} usage={ai.usage} keyConnected={aiKeyConnected} />
+              <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
+            </>
+          }
+          publish={publishControls}
+        />
         <StatusAlerts locale={locale} status={status} full={full} />
         <div className="flex min-h-0">
-          <PanelTabs
-            label={t(locale, 'panels')}
-            closeLabel={t(locale, 'closePanel')}
-            selected={tab}
-            onSelect={(id) => {
-              if (id !== tab) setOpenApp(null);
-              setTab(id);
-            }}
-            open={panel.open}
-            onOpenChange={panel.setOpen}
-            style={sizes.left}
-            tabs={[
-              {
-                id: 'page',
-                label: t(locale, 'tabPage'),
-                hint: t(locale, 'tabPageHint'),
-                icon: PAGE_ICON,
-                content: panels.page,
-              },
-              {
-                id: 'add',
-                label: t(locale, 'tabAdd'),
-                hint: t(locale, 'tabAddHint'),
-                icon: ADD_ICON,
-                content: panels.add,
-              },
-              {
-                id: 'appearance',
-                label: t(locale, 'tabAppearance'),
-                hint: t(locale, 'tabAppearanceHint'),
-                icon: APPEARANCE_ICON,
-                content: panels.appearance,
-              },
-              {
-                id: 'apps',
-                label: tApps(locale, 'tabLabel'),
-                hint: tApps(locale, 'tabHint'),
-                icon: APPS_ICON,
-                content: panels.apps,
-              },
-              {
-                id: 'assistant',
-                label: tAssistant(locale, 'tabLabel'),
-                hint: tAssistant(locale, 'tabHint'),
-                icon: ASSISTANT_ICON,
-                content: panels.assistant,
-              },
-            ]}
-          />
-          {panel.open ? (
-            <PanelResizer
-              label={t(locale, 'panelWidth')}
-              range={LEFT_PANEL}
-              width={left.width}
-              side="left"
-              onResize={left.setWidth}
-              onReset={left.reset}
-            />
-          ) : null}
-          <div
-            style={{ minWidth: CANVAS_MIN }}
-            className="relative flex flex-[999_1_560px] flex-col"
-          >
-            {panel.open ? null : (
-              <span className="absolute top-4 left-4 z-[12] rounded-[9px] bg-surface/94 px-2.5 py-1.5 text-xs text-muted">
-                {t(locale, 'pickTool')}
-              </span>
-            )}
-            {canvasNode}
-            <Toast message={toast.message} />
-          </div>
-          {inspecting ? (
+          {previewing ? (
+            <PreviewFrame locale={locale} site={site} device={device} />
+          ) : (
             <>
-              <PanelResizer
-                label={t(locale, 'inspectorWidth')}
-                range={RIGHT_PANEL}
-                width={right.width}
-                side="right"
-                onResize={right.setWidth}
-                onReset={right.reset}
+              <PanelTabs
+                label={t(locale, 'panels')}
+                closeLabel={t(locale, 'closePanel')}
+                selected={tab}
+                onSelect={(id) => {
+                  if (id !== tab) setOpenApp(null);
+                  setTab(id);
+                }}
+                open={panel.open}
+                onOpenChange={panel.setOpen}
+                style={sizes.left}
+                tabs={[
+                  {
+                    id: 'page',
+                    label: t(locale, 'tabPage'),
+                    hint: t(locale, 'tabPageHint'),
+                    icon: PAGE_ICON,
+                    content: panels.page,
+                  },
+                  {
+                    id: 'add',
+                    label: t(locale, 'tabAdd'),
+                    hint: t(locale, 'tabAddHint'),
+                    icon: ADD_ICON,
+                    content: panels.add,
+                  },
+                  {
+                    id: 'apps',
+                    label: tApps(locale, 'tabLabel'),
+                    hint: tApps(locale, 'tabHint'),
+                    icon: APPS_ICON,
+                    content: panels.apps,
+                  },
+                  {
+                    id: 'appearance',
+                    label: t(locale, 'tabAppearance'),
+                    hint: t(locale, 'tabAppearanceHint'),
+                    icon: APPEARANCE_ICON,
+                    content: panels.appearance,
+                  },
+                  {
+                    id: 'site',
+                    label: tChrome(locale, 'tabSite'),
+                    hint: tChrome(locale, 'tabSiteHint'),
+                    icon: SITE_ICON,
+                    content: panels.site,
+                  },
+                  {
+                    id: 'assistant',
+                    label: tAssistant(locale, 'tabLabel'),
+                    hint: tAssistant(locale, 'tabHint'),
+                    icon: ASSISTANT_ICON,
+                    content: panels.assistant,
+                    end: true,
+                  },
+                ]}
               />
-              <aside
-                data-inspector
-                style={sizes.right}
-                className="relative min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
+              {panel.open ? (
+                <PanelResizer
+                  label={t(locale, 'panelWidth')}
+                  range={LEFT_PANEL}
+                  width={left.width}
+                  side="left"
+                  onResize={left.setWidth}
+                  onReset={left.reset}
+                />
+              ) : null}
+              <div
+                style={{ minWidth: CANVAS_MIN }}
+                className="relative flex flex-[999_1_560px] flex-col"
               >
-                {inspectorPanel()}
-              </aside>
+                {panel.open ? null : (
+                  <span className="absolute top-4 left-4 z-[12] rounded-[9px] bg-surface/94 px-2.5 py-1.5 text-xs text-muted">
+                    {t(locale, 'pickTool')}
+                  </span>
+                )}
+                {canvasNode}
+                <Toast message={toast.message} />
+              </div>
+              {inspecting ? (
+                <>
+                  <PanelResizer
+                    label={t(locale, 'inspectorWidth')}
+                    range={RIGHT_PANEL}
+                    width={right.width}
+                    side="right"
+                    onResize={right.setWidth}
+                    onReset={right.reset}
+                  />
+                  <aside
+                    data-inspector
+                    data-editor-chrome
+                    style={sizes.right}
+                    className="relative min-h-0 overflow-x-hidden overflow-y-auto border-l border-line bg-panel p-4"
+                  >
+                    {inspectorPanel()}
+                  </aside>
+                </>
+              ) : null}
             </>
-          ) : null}
+          )}
         </div>
         <p aria-live="polite" className="sr-only">
           {announcement}

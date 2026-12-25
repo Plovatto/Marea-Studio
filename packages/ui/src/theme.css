@@ -153,3 +153,19 @@
     outline-offset: 2px;
   }
 }
+
+[data-editor-chrome],
+[data-editor-chrome] * {
+  scrollbar-color: var(--marea-line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+[data-editor-chrome]
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+    select,
+    textarea
+  ) {
+  border-radius: 10px;
+  font-size: 13.5px;
+}

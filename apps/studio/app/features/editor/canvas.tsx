@@ -540,7 +540,7 @@ export function Canvas({
       onPointerOver={items.handlers.onPointerOver}
       onPointerLeave={items.handlers.onPointerLeave}
       onFocusCapture={onFocus}
-      className={`relative flex min-h-0 overflow-auto ${rootClass(compact)} [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE} ${compact ? '' : HIDE_EDITING}`}
+      className={`relative flex min-h-0 overflow-auto [scrollbar-color:var(--marea-line-strong)_transparent] [scrollbar-width:thin] ${rootClass(compact)} [&_[data-selected]]:-outline-offset-2 [&_[data-selected]]:outline-2 [&_[data-selected]]:outline-[#0e6e78] [&_[data-selected]]:outline-solid ${PART_OUTLINE} ${FREE_OUTLINE} ${compact ? '' : HIDE_EDITING}`}
     >
       <span id={hintId} className="sr-only">
         {t(locale, 'partHint')}

@@ -11,7 +11,7 @@ interface PreviewFrameProps {
   locale: Locale;
   site: Site;
   device: Device;
-  onDevice: (device: Device) => void;
+  onDevice?: ((device: Device) => void) | undefined;
 }
 
 export function PreviewFrame({ locale, site, device, onDevice }: Readonly<PreviewFrameProps>) {
@@ -38,9 +38,11 @@ export function PreviewFrame({ locale, site, device, onDevice }: Readonly<Previe
       aria-label={t(locale, 'preview')}
       className="flex min-h-0 flex-1 flex-col [&_label]:min-h-11"
     >
-      <div className="flex-none border-b border-line bg-surface px-3 py-2">
-        <DeviceSwitch locale={locale} device={device} onChange={onDevice} />
-      </div>
+      {onDevice ? (
+        <div className="flex-none border-b border-line bg-surface px-3 py-2">
+          <DeviceSwitch locale={locale} device={device} onChange={onDevice} />
+        </div>
+      ) : null}
       <div ref={holder} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-cv">
         <div
           data-testid="preview-frame"

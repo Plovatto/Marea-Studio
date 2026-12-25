@@ -79,7 +79,8 @@ export function PublishControls({
       )}
       <Button
         ref={publishButton}
-        size="sm"
+        data-publish
+        size="bar"
         disabled={busy || blocker !== undefined}
         aria-describedby={blocker ? reasonId : undefined}
         onClick={() => void run()}
