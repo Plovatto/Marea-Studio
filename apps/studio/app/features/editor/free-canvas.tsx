@@ -279,6 +279,7 @@ export function useFreeCanvas({
       const node = target.closest(`[data-free-id]`);
       if (!ref || !node || typing) return;
       choose(ref);
+      if (compact && event.pointerType === 'touch' && !moving) return;
       edit.grab(event, ref, node);
     },
     ...edit.pointer,

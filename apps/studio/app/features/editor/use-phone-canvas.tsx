@@ -29,7 +29,8 @@ import type { Box } from './use-part-box.ts';
 import { phoneActions, type PartSheet } from './phone-actions.ts';
 import type { MoveMode } from './phone-context.ts';
 import { freeName } from './use-free-actions.ts';
-import { useLongPress } from './use-long-press.ts';
+import { useHoldDrag } from './use-hold-drag.ts';
+import { useLongPress, type HeldPointer } from './use-long-press.ts';
 import type { ItemMove } from './use-item-move.tsx';
 import type { PartMoveState } from './use-part-move.ts';
 
@@ -113,30 +114,38 @@ export function usePhoneCanvas({
 
   const startPart = (ref: PartRef) => {
     const owner = site.sections.find((entry) => entry.id === ref.sectionId);
-    if (!move || !targetOf(owner, ref)) return;
+    if (!move || !targetOf(owner, ref)) return false;
     move.start('part');
+    return true;
   };
 
-  const hold = (target: Element) => {
-    if (!move) return;
+  const startHold = (target: Element) => {
+    if (!move) return false;
     const freeRef = readFree(target);
     if (freeRef) {
       free.pick(freeRef);
       move.start('free');
-      return;
+      return true;
     }
     const card = items.at(target);
-    const element = closestPart(target);
-    const ref = element ? readPart(element) : undefined;
     if (card) {
       if (card.sectionId !== selectedId) onSelect(card.sectionId);
       items.openBar(target);
       move.start('item');
-    } else if (ref) {
-      if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
-      choose(ref);
-      startPart(ref);
+      return true;
     }
+    const element = closestPart(target);
+    const ref = element ? readPart(element) : undefined;
+    if (!ref) return false;
+    if (ref.sectionId !== selectedId) onSelect(ref.sectionId);
+    choose(ref);
+    return startPart(ref);
+  };
+
+  const drag = useHoldDrag(frame, move !== null);
+
+  const hold = (target: Element, pointer: HeldPointer) => {
+    if (startHold(target)) drag.hand(pointer);
   };
 
   const press = useLongPress(move !== null && kind === null, hold);
@@ -177,7 +186,7 @@ export function usePhoneCanvas({
   useEffect(() => {
     if (kind !== 'free' || !free.picked) return undefined;
     const element = frame.current?.querySelector<HTMLElement>(freeSelector(free.picked));
-    element?.style.setProperty('touch-action', 'none');
+    element?.style.setProperty('touch-action', 'none', 'important');
     return () => {
       element?.style.removeProperty('touch-action');
     };

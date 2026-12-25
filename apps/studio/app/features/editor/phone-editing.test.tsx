@@ -143,6 +143,14 @@ describe('the actions of the picked item', () => {
     expect(screen.getByRole('button', { name: 'Desfazer' })).toHaveProperty('disabled', false);
   });
 
+  it('keeps the context menu for pasting in the text sheet, and hides it on the page', async () => {
+    const user = open();
+    expect(fireEvent.contextMenu(heading())).toBe(false);
+    await user.dblClick(heading());
+    const dialog = screen.getByRole('dialog', { name: 'Editar Título' });
+    expect(fireEvent.contextMenu(within(dialog).getByRole('textbox'))).toBe(true);
+  });
+
   it('lists what a free element can do and names its layers', async () => {
     const user = open();
     await pickFreeElement(user);
@@ -170,6 +178,21 @@ describe('move mode', () => {
       document.activeElement,
     );
     expect(document.querySelector('[data-action]')).toBeNull();
+  });
+
+  it('does not undo or redo from the keyboard while the mode is on', async () => {
+    const user = open();
+    await pickFreeElement(user);
+    await user.click(found(action('move')));
+    const before = document.querySelector('[data-free-id]');
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true });
+    expect(moveBar()).not.toBeNull();
+    expect(document.querySelector('[data-free-id]')).toBe(before);
+    await user.click(
+      within(found(moveBar())).getByRole('button', { name: tPhone('pt-BR', 'moveCancel') }),
+    );
+    expect(moveBar()).toBeNull();
   });
 
   it('ends with Done and with Cancel, and gives the bottom bar back', async () => {

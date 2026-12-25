@@ -77,7 +77,8 @@ const FREE_OUTLINE =
 
 const HIDE_EDITING = '[&_[data-free-picked=editing]]:invisible [&_[data-picked=editing]]:invisible';
 
-const COMPACT_FRAME = 'select-none [-webkit-touch-callout:none]';
+const COMPACT_FRAME =
+  'select-none [-webkit-touch-callout:none] [&_.mb-free[data-free-id]]:touch-auto!';
 
 const DESKTOP_ROOT =
   'bg-cv bg-[radial-gradient(var(--marea-dot)_1px,transparent_1px)] bg-[length:18px_18px] px-6 pt-[26px] pb-[130px] [&_.mb-dock]:bottom-[calc(-130px/var(--frame-zoom,1))]!';

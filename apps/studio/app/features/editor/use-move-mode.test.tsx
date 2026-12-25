@@ -14,7 +14,10 @@ const renamed = (value: Site, name: string): Site => ({
 function setup() {
   const store = createEditorStore(site);
   const announce = vi.fn();
-  const hook = renderHook(() => useMoveMode({ store, locale: 'en', announce }));
+  const hook = renderHook(
+    ({ compact }) => useMoveMode({ store, locale: 'en', announce, compact }),
+    { initialProps: { compact: true } },
+  );
   const change = hook.result.current.wrapChange(store.getState().change);
   const past = () => store.temporal.getState().pastStates;
   const future = () => store.temporal.getState().futureStates;
@@ -123,6 +126,39 @@ describe('move mode', () => {
     expect(store.getState().site).toBe(site);
     expect(announce).toHaveBeenCalledWith('Move mode on.');
     expect(announce).toHaveBeenLastCalledWith('Move mode off.');
+  });
+
+  it('keeps the moved page and leaves the mode when the layout stops being a phone', () => {
+    const { store, hook, change, past } = setup();
+    const before = past().length;
+    act(() => {
+      hook.result.current.start('item');
+    });
+    act(() => {
+      change((current) => renamed(current, 'moved'));
+    });
+    act(() => {
+      hook.rerender({ compact: false });
+    });
+    expect(hook.result.current.kind).toBeNull();
+    expect(store.getState().site.meta.title).toBe('moved');
+    expect(past()).toHaveLength(before + 1);
+    act(() => {
+      store.getState().change((current) => renamed(current, 'after'));
+      store.getState().endEdit();
+    });
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(store.getState().site.meta.title).toBe('after');
+  });
+
+  it('does nothing when the layout changes while the mode is off', () => {
+    const { announce, hook } = setup();
+    act(() => {
+      hook.rerender({ compact: false });
+    });
+    expect(announce).not.toHaveBeenCalled();
   });
 
   it('ignores a stop when it is off', () => {

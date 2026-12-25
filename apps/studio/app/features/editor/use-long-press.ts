@@ -13,7 +13,16 @@ interface Press {
   timer: number;
 }
 
-export function useLongPress(enabled: boolean, onHold: (target: Element) => void) {
+export interface HeldPointer {
+  id: number;
+  x: number;
+  y: number;
+}
+
+export function useLongPress(
+  enabled: boolean,
+  onHold: (target: Element, pointer: HeldPointer) => void,
+) {
   const hold = useLatest(onHold);
   const press = useRef<Press | null>(null);
   const swallow = useRef(0);
@@ -35,7 +44,7 @@ export function useLongPress(enabled: boolean, onHold: (target: Element) => void
     const timer = window.setTimeout(() => {
       press.current = null;
       swallow.current = Date.now();
-      hold.current(target);
+      hold.current(target, { id: event.pointerId, x: event.clientX, y: event.clientY });
     }, HOLD_MS);
     press.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, target, timer };
   };
@@ -61,7 +70,7 @@ export function useLongPress(enabled: boolean, onHold: (target: Element) => void
   };
 
   const onContextMenu = (event: MouseEvent) => {
-    if (enabled) event.preventDefault();
+    if (enabled && !(event.target as Element).closest('[data-edit-ui]')) event.preventDefault();
   };
 
   return {

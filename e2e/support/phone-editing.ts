@@ -150,6 +150,7 @@ export function phoneEditingTests(shared: () => Page, reopen: () => Promise<void
     const size = await grip.boundingBox();
     expect(size?.width).toBeGreaterThanOrEqual(43.5);
     expect(size?.height).toBeGreaterThanOrEqual(43.5);
+    expect(await free(page).evaluate((node) => getComputedStyle(node).touchAction)).toBe('none');
     const canvasBefore = await canvas(page).evaluate((node) => node.scrollTop);
     const from = await centerOf(grip);
     await finger(page, line(from, { x: from.x - 30, y: from.y + 20 }));
@@ -228,6 +229,58 @@ export function phoneEditingTests(shared: () => Page, reopen: () => Promise<void
     await removeFreeElements(page);
   });
 
+  test('a finger on a free element scrolls the page and does not drag it outside the move mode', async () => {
+    await reopen();
+    await page.setViewportSize(SIZES[0]);
+    await removeFreeElements(page);
+    await addFreeElement(page);
+    const start = await spotOf(page);
+    const at = await centerOf(free(page));
+    expect(await free(page).evaluate((node) => getComputedStyle(node).touchAction)).toBe('auto');
+    const before = await canvas(page).evaluate((node) => node.scrollTop);
+    await finger(page, line(at, { x: at.x, y: at.y - 200 }, 20), 0, 100, 16);
+    await expect(moveBar(page)).toBeHidden();
+    expect(await spotOf(page)).toEqual(start);
+    expect(await canvas(page).evaluate((node) => node.scrollTop)).toBeGreaterThan(before);
+    await removeFreeElements(page);
+  });
+
+  for (const kind of ['text', 'card'] as const) {
+    test(`a long press then a drag in the same touch moves a ${kind}`, async () => {
+      await reopen();
+      await page.setViewportSize(SIZES[0]);
+      await removeFreeElements(page);
+      const frame = page.getByTestId('frame');
+      const target =
+        kind === 'text'
+          ? frame.getByRole('heading', { level: 1 }).first()
+          : frame.locator('.mb-grid > li').first();
+      await target.scrollIntoViewIfNeeded();
+      const place = async () => {
+        const inner = await target.boundingBox();
+        const outer = await frame.boundingBox();
+        return { x: (inner?.x ?? 0) - (outer?.x ?? 0), y: (inner?.y ?? 0) - (outer?.y ?? 0) };
+      };
+      const before = await place();
+      const at = await centerOf(target);
+      await finger(page, line(at, { x: at.x - 20, y: at.y + 30 }), 700, 100);
+      await expect(moveBar(page)).toBeVisible();
+      const after = await place();
+      expect(Math.abs(after.x - before.x) + Math.abs(after.y - before.y)).toBeGreaterThan(8);
+      await moveBar(page)
+        .getByRole('button', { name: p('moveDone'), exact: true })
+        .click();
+      await expect(undo(page)).toBeEnabled();
+      await undo(page).click();
+      await expect
+        .poll(async () => {
+          const now = await place();
+          return Math.abs(now.x - before.x) + Math.abs(now.y - before.y);
+        })
+        .toBeLessThanOrEqual(1);
+    });
+  }
+
   test('the move mode and the hints fit in German at 320 px', async () => {
     const send = (locale: string) =>
       page.request.post(`${STUDIO}/idioma`, {
@@ -245,6 +298,7 @@ export function phoneEditingTests(shared: () => Page, reopen: () => Promise<void
       await expect(hints).toBeVisible();
       await fits(page, '[data-hints]');
       await hints.getByRole('button', { name: pd('close'), exact: true }).click();
+      await removeFreeElements(page);
       await page.getByTestId('frame').getByRole('heading', { level: 1 }).first().click();
       const move = page.locator('[data-action^="move"]').first();
       await expect(move).toBeVisible();

@@ -14,7 +14,7 @@ export const line = (from: Point, to: Point, steps = 8): Point[] =>
 const pause = (page: Page, ms: number) =>
   page.evaluate((delay) => new Promise<void>((done) => setTimeout(done, delay)), ms);
 
-export async function finger(page: Page, path: readonly Point[], hold = 0, rest = 0) {
+export async function finger(page: Page, path: readonly Point[], hold = 0, rest = 0, pace = 0) {
   const [start, ...moves] = path;
   if (!start) return;
   const cdp = await page.context().newCDPSession(page);
@@ -23,6 +23,7 @@ export async function finger(page: Page, path: readonly Point[], hold = 0, rest 
   if (hold > 0) await pause(page, hold);
   for (const point of moves) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    if (pace > 0) await pause(page, pace);
   }
   if (rest > 0) await pause(page, rest);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });

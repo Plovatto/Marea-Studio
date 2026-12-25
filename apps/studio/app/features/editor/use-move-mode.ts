@@ -10,12 +10,13 @@ const t = createTranslator(phone);
 export const MOVE_EDIT = 'phone.move';
 
 interface MoveModeOptions {
+  compact: boolean;
   store: EditorStore;
   locale: Locale;
   announce: (message: string) => void;
 }
 
-export function useMoveMode({ store, locale, announce }: MoveModeOptions): MoveMode {
+export function useMoveMode({ store, locale, announce, compact }: MoveModeOptions): MoveMode {
   const [kind, setKind] = useState<MoveKind | null>(null);
   const live = useRef(false);
   const saved = useRef<Snapshot | null>(null);
@@ -47,6 +48,10 @@ export function useMoveMode({ store, locale, announce }: MoveModeOptions): MoveM
     },
     [store, locale, announce],
   );
+
+  useEffect(() => {
+    if (!compact) stop(true);
+  }, [compact, stop]);
 
   const wrapChange = useCallback(
     (change: Change): Change =>

@@ -217,7 +217,7 @@ export function Editor(props: Readonly<EditorProps>) {
   const [device, setDevice] = useState<Device>('desktop');
   const { width: viewport, compact } = useViewport();
   const phoneSheets = usePhoneSheets(compact, inspecting, translating.previewing !== null);
-  const moveMode = useMoveMode({ store, locale, announce: setAnnouncement });
+  const moveMode = useMoveMode({ store, locale, announce: setAnnouncement, compact });
   const hints = useHints(compact);
   const drawnWidth = frameWidthOf(compact, device, viewport);
   const [zoom, setZoom] = useState(1);
@@ -322,10 +322,10 @@ export function Editor(props: Readonly<EditorProps>) {
 
   useShortcuts({
     undo: () => {
-      history.undo();
+      if (moveMode.kind === null) history.undo();
     },
     redo: () => {
-      history.redo();
+      if (moveMode.kind === null) history.redo();
     },
     move: (delta) => {
       const index = site.sections.findIndex((section) => section.id === selectedId);
