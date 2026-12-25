@@ -1,4 +1,4 @@
-import { consumeLimit } from '@marea/db';
+import { consumeDailyLimit, consumeLimit, dailyCap } from '@marea/db';
 import { appEnv } from '../auth/services.server.ts';
 
 const MINUTE_MS = 60_000;
@@ -27,3 +27,21 @@ const INVITATIONS_PER_HOUR = 20;
 
 export const allowInvitation = (siteId: string) =>
   within(`team:invite:${siteId}`, INVITATIONS_PER_HOUR, HOUR_MS);
+
+const MEMBER_QUESTIONS_PER_DAY = 20;
+
+const memberQuestions = (siteId: string) => ({
+  key: `panel-ai:${siteId}`,
+  max: MEMBER_QUESTIONS_PER_DAY,
+  now: Date.now(),
+});
+
+export const memberQuestionsReached = (siteId: string) =>
+  dailyCap(appEnv().DB, memberQuestions(siteId)).reached();
+
+export const takeMemberQuestion = (siteId: string) =>
+  consumeDailyLimit(appEnv().DB, memberQuestions(siteId));
+
+export const allowPanelQuestion = async (userId: string) =>
+  (await within(`panel-ai:minute:${userId}`, AI_RUNS_PER_MINUTE, MINUTE_MS)) &&
+  (await within(`panel-ai:hour:${userId}`, AI_RUNS_PER_HOUR, HOUR_MS));

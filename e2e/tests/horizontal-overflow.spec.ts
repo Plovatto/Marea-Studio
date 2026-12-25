@@ -1,6 +1,6 @@
 import { createTranslator, templates } from '@marea/i18n';
 import { expect, test, type Page } from '@playwright/test';
-import { createSite, editNewestSite, signIn, ui } from '../support/studio.ts';
+import { createSite, signIn, ui } from '../support/studio.ts';
 
 const templateText = createTranslator(templates);
 
@@ -40,7 +40,7 @@ test('the site list and the editor never scroll sideways', async ({ page }) => {
   await expectNoHorizontalScroll(page, 375);
   await expectNoHorizontalScroll(page, 1280);
 
-  await editNewestSite(page);
+  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
   await expect(page.getByTestId('frame')).toBeVisible();
   await expectNoHorizontalScroll(page, 1280);
 
@@ -64,7 +64,7 @@ test('the part position controls fit the settings panel at its default and narro
 
   await signIn(page, `e2e-place-${run}@example.com`);
   await createSite(page, LONG_WORD, `e2e-place-${run}`);
-  await editNewestSite(page);
+  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByTestId('frame').getByRole('heading', { level: 1 }).click();
   const controls = page
@@ -92,7 +92,7 @@ test('the free element panel fits the settings panel at its default and narrowes
 
   await signIn(page, `e2e-free-${run}@example.com`);
   await createSite(page, LONG_WORD, `e2e-free-${run}`);
-  await editNewestSite(page);
+  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole('tab', { name: ui('tabAdd') }).click();
   const panel = page.locator('aside[data-inspector]');
