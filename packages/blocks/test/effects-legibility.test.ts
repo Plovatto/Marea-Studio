@@ -85,18 +85,22 @@ describe('effects over every section type', () => {
   it('hold on cards, buttons and titles for every intensity on light and dark theme presets', () => {
     const random = seeded(1_618_033);
     for (const base of [hero, benefits]) {
-      for (const id of EFFECT_IDS) {
+      EFFECT_IDS.forEach((id, position) => {
         for (const intensity of EFFECT_INTENSITIES) {
           const [accent, accent2] = pick(random, ACCENTS);
-          const theme = themeOf(pick(random, PAGES), accent, accent2);
-          const outcome = applyEffect(undefined, { id, intensity }, colorsOf(theme));
-          if (!outcome.ok) throw new Error(`${id} was refused: ${outcome.reason}`);
-          expect(
-            failures(base, outcome.style, theme, random),
-            `${base.type} ${id} ${intensity} ${theme.pageBg}`,
-          ).toEqual([]);
+          const start =
+            ((position + EFFECT_INTENSITIES.indexOf(intensity)) % (PAGES.length / 2)) * 2;
+          for (const pageBg of PAGES.slice(start, start + 2)) {
+            const theme = themeOf(pageBg, accent, accent2);
+            const outcome = applyEffect(undefined, { id, intensity }, colorsOf(theme));
+            if (!outcome.ok) throw new Error(`${id} was refused: ${outcome.reason}`);
+            expect(
+              failures(base, outcome.style, theme, random),
+              `${base.type} ${id} ${intensity} ${pageBg}`,
+            ).toEqual([]);
+          }
         }
-      }
+      });
     }
   }, 600_000);
 

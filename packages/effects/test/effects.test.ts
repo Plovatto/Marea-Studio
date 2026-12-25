@@ -250,6 +250,15 @@ describe('the request and the colors are strict', () => {
     }
   });
 
+  it('reports colors that are not hex colors from applyEffect instead of throwing', () => {
+    expect(
+      applyEffect(undefined, { id: 'aurora', intensity: 'soft' }, { ...NEUTRAL, ink: 'url(x)' }),
+    ).toEqual({
+      ok: false,
+      reason: 'colors',
+    });
+  });
+
   it('accepts lowercase hex and writes uppercase hex', () => {
     const style = expandEffect(
       { id: 'btn-3d', intensity: 'soft' },

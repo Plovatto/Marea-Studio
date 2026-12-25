@@ -1,6 +1,6 @@
 import {
   colorSchema,
-  STYLE_ANIMATIONS,
+  isContinuous,
   sectionStyleSchema,
   STYLE_TARGETS,
   type AnimationPreset,
@@ -26,11 +26,7 @@ export const effectRequest = z.strictObject({
 export type EffectRequest = z.infer<typeof effectRequest>;
 
 export type Applied =
-  { ok: true; style: SectionStyle } | { ok: false; reason: 'request' | 'style' };
-
-const CONTINUOUS: readonly AnimationPreset[] = STYLE_ANIMATIONS.continuous;
-
-const isContinuous = (preset: AnimationPreset) => CONTINUOUS.includes(preset);
+  { ok: true; style: SectionStyle } | { ok: false; reason: 'request' | 'colors' | 'style' };
 
 interface Moving {
   animation?: { preset: AnimationPreset } | undefined;
@@ -59,6 +55,7 @@ export function applyEffect(
 ): Applied {
   const parsed = effectRequest.safeParse(request);
   if (!parsed.success) return { ok: false, reason: 'request' };
+  if (!effectColors.safeParse(colors).success) return { ok: false, reason: 'colors' };
   const patch = expandEffect(parsed.data, colors);
   const owned = targetsOf(patch);
   const still = keepsMotion(current ?? {}, owned);
