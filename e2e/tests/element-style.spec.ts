@@ -21,6 +21,7 @@ const STEPS = 'steps00001';
 const OWN_CARD = 'ownstyle01';
 const THROTTLE = 4;
 const THROTTLED_BOUND_MS = 30_000;
+const DRAWN_LIMIT_MS = 60_000;
 const TEXT_CONTRAST = 4.5;
 const PHONES = [320, 390];
 
@@ -204,6 +205,29 @@ async function expectStyled(page: Page, exact: boolean) {
   expect(rules.filter((text) => text.includes(`[id="${HERO}"]`)).length).toBeGreaterThan(3);
 }
 
+interface Drawn {
+  sections: number;
+  sheets: number;
+  rules: number;
+  ready: boolean;
+  waited: number;
+}
+
+const measureDrawn = (expected: number) => {
+  const sections = document.querySelectorAll('.mb-section').length;
+  const sheets = document.adoptedStyleSheets.length;
+  const rules = document.adoptedStyleSheets.reduce((sum, sheet) => sum + sheet.cssRules.length, 0);
+  return { sections, sheets, rules, ready: sections >= expected && rules > 0 };
+};
+
+async function drawnState(page: Page, count: number, started: number): Promise<Drawn> {
+  await expect
+    .poll(() => page.evaluate(measureDrawn, count), { timeout: DRAWN_LIMIT_MS })
+    .toMatchObject({ ready: true })
+    .catch(() => undefined);
+  return { ...(await page.evaluate(measureDrawn, count)), waited: Date.now() - started };
+}
+
 test('a styled page draws in the editor and on the published page under a strict style policy', async ({
   page,
 }) => {
@@ -261,17 +285,8 @@ test('a styled page draws in the editor and on the published page under a strict
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
   const started = Date.now();
   await page.goto(address);
-  await expect
-    .poll(
-      () =>
-        page.evaluate((count) => {
-          const sections = document.querySelectorAll('.mb-section').length;
-          const sheets = document.adoptedStyleSheets.length;
-          return { sections, sheets, ready: sections >= count && sheets > 0 };
-        }, example.sections.length),
-      { timeout: THROTTLED_BOUND_MS },
-    )
-    .toMatchObject({ ready: true });
+  const drawn = await drawnState(page, example.sections.length, started);
+  expect(drawn, JSON.stringify(drawn)).toMatchObject({ ready: true });
   const elapsed = Date.now() - started;
   test.info().annotations.push({ type: 'throttled-4x-ms', description: String(elapsed) });
   expect(elapsed).toBeLessThan(THROTTLED_BOUND_MS);
