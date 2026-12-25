@@ -97,7 +97,9 @@ export default function AdminTestimonials({ loaderData }: Route.ComponentProps) 
                     fields={{ ...keep, action: 'refuse' }}
                     submit="testimonialRefuse"
                   >
-                    {entry.status === 'approved' ? <Confirm text="actConfirmRefuseLive" /> : null}
+                    {entry.status === 'approved' ? (
+                      <Confirm text="actConfirmRefuseLive" field="live" />
+                    ) : null}
                   </ActionForm>
                 )}
                 <ActionForm
@@ -105,7 +107,11 @@ export default function AdminTestimonials({ loaderData }: Route.ComponentProps) 
                   fields={{ ...keep, action: 'delete' }}
                   submit="testimonialDelete"
                 >
-                  <Confirm text="actConfirmDelete" />
+                  {entry.status === 'pending' ? (
+                    <Confirm text="actConfirmDelete" />
+                  ) : (
+                    <Confirm text="actConfirmRefuseLive" field="live" />
+                  )}
                 </ActionForm>
               </div>
             </Item>

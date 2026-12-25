@@ -1,4 +1,10 @@
-import { contactSend, createTranslator, testimonialSend, type Locale } from '@marea/i18n';
+import {
+  contactSend,
+  createTranslator,
+  testimonialFormText,
+  testimonialSend,
+  type Locale,
+} from '@marea/i18n';
 import { plainText, testimonialFieldsSchema, type TestimonialError } from '@marea/schema';
 import { useState, type SyntheticEvent } from 'react';
 import {
@@ -102,15 +108,16 @@ export function TestimonialLive({ section, lang, frame, theme }: Readonly<LivePr
     const problems = problemsOf(values, lang);
     setWrong(problems);
     const first = FIELD_ORDER.find((field) => problems[field] !== undefined);
-    if (first !== undefined) {
-      document.getElementById(controlId(id, first))?.focus();
+    const parsed = testimonialFieldsSchema.safeParse(cleaned(values));
+    if (first !== undefined || !parsed.success) {
+      if (first !== undefined) document.getElementById(controlId(id, first))?.focus();
       return;
     }
     await form.deliver(JSON.stringify(values), (requestId) =>
       submitTestimonial(frame, {
-        ...cleaned(values),
+        ...parsed.data,
         showName: values.choice === 'show',
-        legend: texts.legend,
+        formText: testimonialFormText(lang),
         requestId,
         token: secret,
         lang,

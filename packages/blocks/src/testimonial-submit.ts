@@ -13,17 +13,17 @@ interface TestimonialOrder {
   role: string;
   text: string;
   showName: boolean;
-  legend: string;
+  formText: string;
   requestId: string;
   token: string;
   lang: string;
 }
 
 export async function submitTestimonial(frame: string, order: TestimonialOrder) {
-  const { legend, requestId, token, lang, ...answers } = order;
+  const { formText, requestId, token, lang, ...answers } = order;
   const posted = await postVisitor(frame, TESTIMONIAL_PATH, {
     requestId,
-    form: consentVersion(legend),
+    form: consentVersion(formText),
     lang,
     ...answers,
     turnstile: token,

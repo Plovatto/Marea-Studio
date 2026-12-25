@@ -236,13 +236,30 @@ describe('the state machine', () => {
     return rowId(0);
   };
 
-  it('moves a waiting testimonial to approved and then to refused', async () => {
+  it('moves a waiting testimonial to approved', async () => {
     const { id } = await create(ana(), 'ana-site');
     const target = await stored(id);
 
     expect(await setTestimonialStatus(scope(), id, target, 'approved')).toBe('changed');
     expect(await statusOf(target)).toBe('approved');
-    expect(await setTestimonialStatus(scope(), id, target, 'refused')).toBe('changed');
+  });
+
+  it('refuses an approved testimonial only when the move was confirmed', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const target = await stored(id, 'approved');
+
+    expect(await setTestimonialStatus(scope(), id, target, 'refused')).toBe('conflict');
+    expect(await statusOf(target)).toBe('approved');
+    expect(await setTestimonialStatus(scope(), id, target, 'refused', true)).toBe('changed');
+    expect(await statusOf(target)).toBe('refused');
+  });
+
+  it('refuses a testimonial that changed under a stale page and never approves a refused one', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const target = await stored(id, 'refused');
+
+    expect(await setTestimonialStatus(scope(), id, target, 'approved')).toBe('conflict');
+    expect(await setTestimonialStatus(scope(), id, target, 'approved', true)).toBe('conflict');
     expect(await statusOf(target)).toBe('refused');
   });
 
@@ -257,8 +274,8 @@ describe('the state machine', () => {
     const { id } = await create(ana(), 'ana-site');
     const target = await stored(id, 'refused');
 
-    expect(await setTestimonialStatus(scope(), id, target, 'approved')).toBe('unchanged');
     expect(await setTestimonialStatus(scope(), id, target, 'refused')).toBe('unchanged');
+    expect(await setTestimonialStatus(scope(), id, target, 'refused', true)).toBe('unchanged');
     expect(await statusOf(target)).toBe('refused');
   });
 
@@ -335,11 +352,29 @@ describe('reading and removing', () => {
     await seed(id, 3, 'pending', 110);
     await seed(id, 2, 'refused', 113);
 
-    const approved = await listApprovedTestimonials(scope(), id);
+    const { testimonials: approved, more } = await listApprovedTestimonials(scope(), id);
 
     expect(approved).toHaveLength(LIMITS.testimonialApprovedList);
+    expect(more).toBe(true);
     expect(approved.every((row) => row.status === 'approved')).toBe(true);
     expect(await countTestimonials(scope(), id)).toEqual({ pending: 3, approved: 110, refused: 2 });
+  });
+
+  it('leaves out the ones already added and says only when more are waiting after the limit', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await seed(id, LIMITS.testimonialApprovedList + 2, 'approved');
+    const itemId = (index: number) => rowId(index).replaceAll('-', '').slice(12);
+    const added = [LIMITS.testimonialApprovedList + 1, LIMITS.testimonialApprovedList].map(itemId);
+
+    const { testimonials, more } = await listApprovedTestimonials(scope(), id, added);
+
+    expect(more).toBe(false);
+    expect(testimonials).toHaveLength(LIMITS.testimonialApprovedList);
+    expect(testimonials.map((row) => row.id)).not.toContain(
+      rowId(LIMITS.testimonialApprovedList + 1),
+    );
+    expect(testimonials[0]?.id).toBe(rowId(LIMITS.testimonialApprovedList - 1));
+    expect(testimonials.at(-1)?.id).toBe(rowId(0));
   });
 
   it('never lists, counts or removes the testimonials of another site', async () => {
@@ -348,7 +383,10 @@ describe('reading and removing', () => {
     await seed(second.id, 3, 'approved');
 
     expect((await listTestimonials(scope(), first.id, { size: 5 })).testimonials).toEqual([]);
-    expect(await listApprovedTestimonials(scope(), first.id)).toEqual([]);
+    expect(await listApprovedTestimonials(scope(), first.id)).toEqual({
+      testimonials: [],
+      more: false,
+    });
     expect(await countTestimonials(scope(), first.id)).toEqual({
       pending: 0,
       approved: 0,
@@ -356,17 +394,25 @@ describe('reading and removing', () => {
     });
     expect(await hasTestimonials(scope(), first.id)).toBe(false);
     expect(await hasTestimonials(scope(), second.id)).toBe(true);
-    expect(await deleteTestimonial(scope(), first.id, rowId(0))).toBe(false);
+    expect(await deleteTestimonial(scope(), first.id, rowId(0))).toBe('missing');
+    expect(await deleteTestimonial(scope(), first.id, rowId(0), true)).toBe('missing');
     expect(await total(second.id)).toBe(3);
   });
 
-  it('removes one testimonial and says whether anything was removed', async () => {
+  it('removes a waiting testimonial, and an approved or refused one only when confirmed', async () => {
     const { id } = await create(ana(), 'ana-site');
-    await seed(id, 2, 'approved');
+    await seed(id, 1, 'pending');
+    await seed(id, 1, 'approved', 1);
+    await seed(id, 1, 'refused', 2);
 
-    expect(await deleteTestimonial(scope(), id, rowId(1))).toBe(true);
-    expect(await deleteTestimonial(scope(), id, rowId(1))).toBe(false);
-    expect(await total()).toBe(1);
+    expect(await deleteTestimonial(scope(), id, rowId(0))).toBe('deleted');
+    expect(await deleteTestimonial(scope(), id, rowId(0))).toBe('missing');
+    expect(await deleteTestimonial(scope(), id, rowId(1))).toBe('conflict');
+    expect(await deleteTestimonial(scope(), id, rowId(2))).toBe('conflict');
+    expect(await total()).toBe(2);
+    expect(await deleteTestimonial(scope(), id, rowId(1), true)).toBe('deleted');
+    expect(await deleteTestimonial(scope(), id, rowId(2), true)).toBe('deleted');
+    expect(await total()).toBe(0);
   });
 
   it('reads the list, the approved ones and the counts through the keys of the site, never a full scan', async () => {
@@ -376,10 +422,11 @@ describe('reading and removing', () => {
 
     await listTestimonials(counted, id, { size: 5 });
     await listApprovedTestimonials(counted, id);
+    await listApprovedTestimonials(counted, id, ['abc']);
     await countTestimonials(counted, id);
     await hasTestimonials(counted, id);
 
-    expect(queries).toHaveLength(4);
+    expect(queries).toHaveLength(5);
     const plans = await Promise.all(
       queries.map((query) =>
         planDetails(query, (marks) => [id, ...Array.from({ length: marks - 1 }, () => 5)]),

@@ -1,10 +1,11 @@
 import {
   LIMITS,
+  TESTIMONIAL_MOVES,
   testimonialFieldsSchema,
   testimonialRequestSchema,
   type TestimonialStatus,
 } from '@marea/schema';
-import { and, count, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SiteScope } from '../context.ts';
 import { siteIdSchema, uuidv7 } from '../ids.ts';
@@ -39,10 +40,10 @@ export async function storeTestimonial(
   return insertOnce(scope, insert, present);
 }
 
-const SETTABLE_FROM = {
-  approved: ['pending'],
-  refused: ['pending', 'approved'],
-} as const satisfies Record<'approved' | 'refused', readonly TestimonialStatus[]>;
+const fromOf = (target: 'approved' | 'refused', confirmed: boolean) =>
+  TESTIMONIAL_MOVES.filter((move) => move.endsWith(`>${target}`))
+    .map((move): string => move.split('>')[0] ?? '')
+    .filter((from) => confirmed || from === 'pending');
 
 const targetSchema = z.enum(['approved', 'refused']);
 
@@ -82,14 +83,29 @@ export async function listTestimonials(
   return { testimonials: page.map(readable), next };
 }
 
-export async function listApprovedTestimonials(scope: SiteScope, siteId: string) {
+const ITEM_ID_FROM = 13;
+
+export async function listApprovedTestimonials(
+  scope: SiteScope,
+  siteId: string,
+  alreadyAdded: readonly string[] = [],
+) {
+  const copied =
+    alreadyAdded.length === 0
+      ? undefined
+      : notInArray(sql`substr(replace(${testimonialSubmissions.id}, '-', ''), ${ITEM_ID_FROM})`, [
+          ...alreadyAdded,
+        ]);
   const rows = await scope.db
     .select(publicColumns)
     .from(testimonialSubmissions)
-    .where(and(inSite(siteId), eq(testimonialSubmissions.status, 'approved')))
+    .where(and(inSite(siteId), eq(testimonialSubmissions.status, 'approved'), copied))
     .orderBy(desc(testimonialSubmissions.id))
-    .limit(LIMITS.testimonialApprovedList);
-  return rows.map(readable);
+    .limit(LIMITS.testimonialApprovedList + 1);
+  return {
+    testimonials: rows.slice(0, LIMITS.testimonialApprovedList).map(readable),
+    more: rows.length > LIMITS.testimonialApprovedList,
+  };
 }
 
 export async function countTestimonials(scope: SiteScope, siteId: string) {
@@ -117,28 +133,49 @@ export async function setTestimonialStatus(
   siteId: string,
   submissionId: string,
   status: z.input<typeof targetSchema>,
-): Promise<'changed' | 'unchanged' | 'missing'> {
+  confirmed = false,
+): Promise<'changed' | 'unchanged' | 'conflict' | 'missing'> {
   const target = targetSchema.parse(status);
   const changed = await scope.db
     .update(testimonialSubmissions)
     .set({ status: target, updatedAt: scope.now() })
     .where(
-      and(one(siteId, submissionId), inArray(testimonialSubmissions.status, SETTABLE_FROM[target])),
+      and(
+        one(siteId, submissionId),
+        inArray(testimonialSubmissions.status, fromOf(target, confirmed)),
+      ),
     )
     .run();
   if (changed.meta.changes > 0) return 'changed';
+  const present = await scope.db
+    .select({ status: testimonialSubmissions.status })
+    .from(testimonialSubmissions)
+    .where(one(siteId, submissionId))
+    .get();
+  if (!present) return 'missing';
+  return present.status === target ? 'unchanged' : 'conflict';
+}
+
+export async function deleteTestimonial(
+  scope: SiteScope,
+  siteId: string,
+  submissionId: string,
+  confirmed = false,
+): Promise<'deleted' | 'conflict' | 'missing'> {
+  const result = await scope.db
+    .delete(testimonialSubmissions)
+    .where(
+      and(
+        one(siteId, submissionId),
+        confirmed ? undefined : eq(testimonialSubmissions.status, 'pending'),
+      ),
+    )
+    .run();
+  if (result.meta.changes > 0) return 'deleted';
   const present = await scope.db
     .select({ id: testimonialSubmissions.id })
     .from(testimonialSubmissions)
     .where(one(siteId, submissionId))
     .get();
-  return present ? 'unchanged' : 'missing';
-}
-
-export async function deleteTestimonial(scope: SiteScope, siteId: string, submissionId: string) {
-  const result = await scope.db
-    .delete(testimonialSubmissions)
-    .where(one(siteId, submissionId))
-    .run();
-  return result.meta.changes > 0;
+  return present ? 'conflict' : 'missing';
 }

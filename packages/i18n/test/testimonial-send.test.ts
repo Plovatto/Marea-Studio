@@ -1,6 +1,6 @@
-import { LANGUAGES, TESTIMONIAL_ERRORS } from '@marea/schema';
+import { LANGUAGES, LIMITS, TESTIMONIAL_ERRORS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { ERROR_CODES } from '../src';
+import { ERROR_CODES, testimonialFormText } from '../src';
 import { errors, testimonialSend } from '../src/catalogs';
 
 const wordsOf = (
@@ -37,4 +37,15 @@ describe('testimonial form messages', () => {
 
     expect(new Set(questions).size).toBe(LANGUAGES.length);
   });
+
+  it.each(LANGUAGES)(
+    'keeps the question and both choices of %s within the stored limit',
+    (lang) => {
+      const own = wordsOf(testimonialSend, lang);
+      const text = testimonialFormText(lang);
+
+      expect(text).toBe([own.permissionLegend, own.showName, own.hideName].join('\n'));
+      expect(text.length).toBeLessThanOrEqual(LIMITS.newsletterConsent);
+    },
+  );
 });

@@ -8,13 +8,16 @@ export const testimonialAction = z.discriminatedUnion('action', [
   z.strictObject({
     action: z.literal('refuse'),
     testimonialId: messageIdSchema,
-    confirm: z.literal(true).optional(),
+    live: z.literal(true).optional(),
   }),
-  z.strictObject({
-    action: z.literal('delete'),
-    testimonialId: messageIdSchema,
-    confirm: z.literal(true),
-  }),
+  z
+    .strictObject({
+      action: z.literal('delete'),
+      testimonialId: messageIdSchema,
+      confirm: z.literal(true).optional(),
+      live: z.literal(true).optional(),
+    })
+    .refine((action) => action.confirm === true || action.live === true),
 ]);
 
 export const publishedTestimonialForm = (published: unknown): boolean =>
@@ -29,6 +32,7 @@ export interface ApprovedTestimonial {
 }
 
 export const approvedTestimonialsAnswer = z.object({
+  more: z.boolean(),
   testimonials: z.array(
     z.strictObject({
       id: messageIdSchema,

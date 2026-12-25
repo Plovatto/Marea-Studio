@@ -1,5 +1,5 @@
 import { publishedTestimonialForm } from '@marea/apps-kit';
-import { createTranslator, testimonialSend } from '@marea/i18n';
+import { testimonialFormText } from '@marea/i18n';
 import { openSiteScope, storeTestimonial } from '@marea/db';
 import { consentVersion, testimonialFieldsSchema, testimonialRequestSchema } from '@marea/schema';
 import { refuse } from './public-response.server.ts';
@@ -12,8 +12,6 @@ import {
 } from './public-visitor.server.ts';
 
 const MAX_BODY_BYTES = 8192;
-
-const t = createTranslator(testimonialSend);
 
 const RULES = {
   scope: 'testimonial',
@@ -29,7 +27,7 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps) 
   const admitted = await admitOnPage(request, visitor, deps, RULES, LIVE);
   if (admitted instanceof Response) return admitted;
   const { input } = admitted;
-  const consentText = t(input.lang, 'permissionLegend');
+  const consentText = testimonialFormText(input.lang);
   const version = consentVersion(consentText);
   if (input.form !== version) return refuse(409, 'testimonial.stale');
   const fields = testimonialFieldsSchema.safeParse({

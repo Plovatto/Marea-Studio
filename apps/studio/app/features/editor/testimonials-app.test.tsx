@@ -24,10 +24,39 @@ const approved = (
   ...patch,
 });
 
-const answer = (testimonials: readonly ApprovedTestimonial[], status = 200) =>
+const answer = (testimonials: readonly ApprovedTestimonial[], status = 200, more = false) =>
   vi.fn<typeof fetch>(() =>
-    Promise.resolve(new Response(JSON.stringify({ testimonials }), { status })),
+    Promise.resolve(new Response(JSON.stringify({ more, testimonials }), { status })),
   );
+
+const slowFetch = () => {
+  const pending: ((response: Response) => void)[] = [];
+  const slow = vi.fn<typeof fetch>(
+    () =>
+      new Promise<Response>((resolve) => {
+        pending.push(resolve);
+      }),
+  );
+  return { slow, pending };
+};
+
+const body = (testimonials: readonly ApprovedTestimonial[]) =>
+  new Response(JSON.stringify({ more: false, testimonials }));
+
+const itemIdsOf = (target: typeof hosted) =>
+  target.sections
+    .flatMap((entry) =>
+      entry.id === 'testimsec1' && entry.type === 'testimonials'
+        ? entry.items.map((item) => item.id)
+        : [],
+    )
+    .join(',');
+
+const urlOf = (call: Parameters<typeof fetch> | undefined) =>
+  typeof call?.[0] === 'string' ? call[0] : '';
+
+const addedIdsOf = (call: Parameters<typeof fetch> | undefined) =>
+  new URL(urlOf(call), 'http://studio.test').searchParams.get('ja');
 
 const form = () => document.querySelector<HTMLElement>('.mb-testimonial-form');
 const quotes = () =>
@@ -41,14 +70,19 @@ async function openApp(target = withManual) {
   return user;
 }
 
-async function openPicker(list: readonly ApprovedTestimonial[], target = hosted) {
-  const fetcher = answer(list);
+const PICKER = 'Adicionar depoimentos aprovados';
+
+async function openPicker(
+  list: readonly ApprovedTestimonial[],
+  target = hosted,
+  fetcher = answer(list),
+) {
   vi.stubGlobal('fetch', fetcher);
   const user = open({ site: target });
   const sections = within(found(document.querySelector('aside')));
   await user.click(sections.getByRole('button', { name: 'Depoimentos' }));
   await user.click(screen.getByRole('tab', { name: 'Itens' }));
-  await user.click(screen.getByRole('button', { name: 'Adicionar depoimentos aprovados' }));
+  await user.click(screen.getByRole('button', { name: PICKER }));
   return { user, fetcher };
 }
 
@@ -114,7 +148,8 @@ describe('adding approved testimonials to the section', () => {
   it('lists the approved ones with their name choice, then adds the chosen ones', async () => {
     const { user, fetcher } = await openPicker([approved(1), approved(2, { showName: false })]);
 
-    expect(fetcher.mock.calls[0]?.[0]).toBe('/editar/site-1/depoimentos');
+    expect(urlOf(fetcher.mock.calls[0])).toMatch(/^\/editar\/site-1\/depoimentos\?ja=/u);
+    expect(addedIdsOf(fetcher.mock.calls[0])).toBe(itemIdsOf(hosted));
     expect(document.activeElement?.textContent).toBe('Depoimentos aprovados');
     expect(screen.getByText('Nome liberado')).toBeTruthy();
     expect(screen.getByText('Anônimo')).toBeTruthy();
@@ -148,8 +183,9 @@ describe('adding approved testimonials to the section', () => {
       ),
     };
 
-    await openPicker([approved(1), approved(2)], copied);
+    const { fetcher } = await openPicker([approved(1), approved(2)], copied);
 
+    expect(addedIdsOf(fetcher.mock.calls[0])).toContain(testimonialItemId(ID(1)));
     expect(screen.queryByRole('checkbox', { name: /Texto 1/u })).toBeNull();
     expect(screen.getByRole('checkbox', { name: /Texto 2/u })).toBeTruthy();
   });
@@ -181,11 +217,73 @@ describe('adding approved testimonials to the section', () => {
     expect(screen.queryByText('Não há depoimentos aprovados para adicionar.')).toBeNull();
 
     vi.stubGlobal('fetch', answer([], 500));
-    await user.click(screen.getByRole('button', { name: 'Adicionar depoimentos aprovados' }));
+    await user.click(screen.getByRole('button', { name: PICKER }));
     const alert = await screen.findByRole('alert');
     await waitFor(() => {
       expect(document.activeElement).toBe(alert);
     });
     expect(alert.textContent).toMatch(/Não foi possível carregar/u);
+  });
+
+  it('tries again when the button is pressed after a failure, instead of closing', async () => {
+    const { user } = await openPicker([], hosted, answer([], 500));
+    await screen.findByRole('alert');
+
+    vi.stubGlobal('fetch', answer([approved(1)]));
+    await user.click(screen.getByRole('button', { name: PICKER }));
+
+    expect(await screen.findByRole('checkbox', { name: /Texto 1/u })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('ignores an answer that arrives after the panel was closed', async () => {
+    const { slow, pending } = slowFetch();
+    const { user } = await openPicker([], hosted, slow);
+    expect(screen.getByText('Carregando…')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: PICKER }));
+    expect(screen.queryByText('Carregando…')).toBeNull();
+    const trigger = screen.getByRole('button', { name: PICKER });
+    trigger.focus();
+    pending[0]?.(body([approved(1)]));
+    await waitFor(() => {
+      expect(slow).toHaveBeenCalledTimes(1);
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+
+    expect(screen.queryByRole('heading', { name: 'Depoimentos aprovados' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Texto 1/u })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('uses only the newest request when the panel is closed and opened again while loading', async () => {
+    const { slow, pending } = slowFetch();
+    const { user } = await openPicker([], hosted, slow);
+    await user.click(screen.getByRole('button', { name: PICKER }));
+    await user.click(screen.getByRole('button', { name: PICKER }));
+
+    pending[1]?.(body([approved(2)]));
+    expect(await screen.findByRole('checkbox', { name: /Texto 2/u })).toBeTruthy();
+    pending[0]?.(body([approved(1)]));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+
+    expect(screen.queryByRole('checkbox', { name: /Texto 1/u })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Texto 2/u })).toBeTruthy();
+  });
+
+  it('says when more approved testimonials wait beyond the list', async () => {
+    await openPicker([], hosted, answer([approved(1)], 200, true));
+
+    expect(await screen.findByText(/Há mais depoimentos aprovados/u)).toBeTruthy();
+  });
+
+  it('does not say that more wait when the list is complete', async () => {
+    await openPicker([approved(1)]);
+
+    expect(screen.queryByText(/Há mais depoimentos aprovados/u)).toBeNull();
   });
 });

@@ -59,6 +59,7 @@ export const ERROR_CODES = [
   'testimonial.unavailable',
   'testimonial.stale',
   'testimonial.full',
+  'testimonial.changed',
   'translation.output_invalid',
   'translation.language_incomplete',
   'translation.batch_limit',

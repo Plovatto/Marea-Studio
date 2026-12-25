@@ -1,4 +1,4 @@
-import { contactSend, testimonialSend } from '@marea/i18n';
+import { contactSend, testimonialFormText, testimonialSend } from '@marea/i18n';
 import { consentVersion, LIMITS, siteSchema, TESTIMONIAL_ERRORS, type Site } from '@marea/schema';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -100,7 +100,7 @@ describe('sending a testimonial', () => {
     expect(new Headers(init?.headers).get('content-type')).toBe('text/plain;charset=UTF-8');
     expect(body).toEqual({
       requestId: expect.stringMatching(/^[0-9a-f-]{36}$/u) as string,
-      form: consentVersion(EN.permissionLegend),
+      form: consentVersion(testimonialFormText('en')),
       lang: 'en',
       author: 'Ana Núñez 😀',
       role: 'Owner',
@@ -119,6 +119,26 @@ describe('sending a testimonial', () => {
     expect(requestOf(fetcher).body.showName).toBe(false);
   });
 
+  it('sends the trimmed words that it checked, not what was typed', async () => {
+    const user = userEvent.setup();
+    page();
+    act(() => {
+      author().focus();
+    });
+    giveToken('token-1');
+    await user.type(author(), '   Ana   ');
+    await user.type(words(), '  Great service{Enter}{Enter}  ');
+    await user.click(choice(EN.showName));
+
+    await user.click(submit());
+
+    expect(requestOf(fetcher).body).toMatchObject({
+      author: 'Ana',
+      role: '',
+      text: 'Great service',
+    });
+  });
+
   it('posts the question of the language of the page, not the editor one', async () => {
     const user = userEvent.setup();
     page(withApp(), 'pt-BR');
@@ -133,7 +153,10 @@ describe('sending a testimonial', () => {
     await user.click(screen.getByRole('button', { name: PT.button }));
 
     const { body } = requestOf(fetcher);
-    expect(body).toMatchObject({ lang: 'pt-BR', form: consentVersion(PT.permissionLegend) });
+    expect(body).toMatchObject({
+      lang: 'pt-BR',
+      form: consentVersion(testimonialFormText('pt-BR')),
+    });
   });
 
   it('refuses a missing choice and puts the focus on the first radio, without calling the service', async () => {

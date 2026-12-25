@@ -122,13 +122,15 @@ export function ActionForm({
 
 export function Confirm({
   text,
+  field = 'confirm',
 }: Readonly<{
   text: 'actConfirmCancel' | 'actConfirmRefund' | 'actConfirmDelete' | 'actConfirmRefuseLive';
+  field?: 'confirm' | 'live';
 }>) {
   const locale = useLocale();
   return (
     <label className="flex min-h-11 items-center gap-2 text-sm">
-      <input type="checkbox" name="confirm" value="yes" required className="size-5" />
+      <input type="checkbox" name={field} value="yes" required className="size-5" />
       {t(locale, text)}
     </label>
   );

@@ -82,6 +82,8 @@ export const errors = defineCatalog({
         'A resposta da IA não pôde ser usada e nada foi alterado. Tente de novo ou edite à mão.',
       'testimonial.unavailable': 'Este site não está recebendo depoimentos agora.',
       'testimonial.stale': 'O formulário mudou. Recarregue a página e tente de novo.',
+      'testimonial.changed':
+        'Este depoimento mudou desde que você abriu a lista. Recarregue a página e confira.',
       'testimonial.full':
         'Há muitos depoimentos aguardando revisão neste site. Tente de novo mais tarde.',
       'newsletter.unavailable': 'Este site não está aceitando inscrições agora.',
@@ -188,6 +190,8 @@ export const errors = defineCatalog({
         'The AI answer could not be used and nothing was changed. Try again or edit by hand.',
       'testimonial.unavailable': 'This site is not accepting testimonials right now.',
       'testimonial.stale': 'The form has changed. Reload the page and try again.',
+      'testimonial.changed':
+        'This testimonial changed since you opened the list. Reload the page and check it.',
       'testimonial.full': 'This site has many testimonials waiting for review. Try again later.',
       'newsletter.unavailable': 'This site is not accepting sign-ups right now.',
       'newsletter.stale': 'The sign-up form has changed. Reload the page and try again.',
@@ -291,6 +295,8 @@ export const errors = defineCatalog({
         'No se pudo usar la respuesta de la IA y no se cambió nada. Inténtalo de nuevo o edita a mano.',
       'testimonial.unavailable': 'Este sitio no recibe testimonios ahora.',
       'testimonial.stale': 'El formulario cambió. Recarga la página e inténtalo de nuevo.',
+      'testimonial.changed':
+        'Este testimonio cambió desde que abriste la lista. Recarga la página y revísalo.',
       'testimonial.full':
         'Este sitio tiene muchos testimonios en espera de revisión. Inténtalo más tarde.',
       'newsletter.unavailable': 'Este sitio no acepta suscripciones ahora.',
@@ -406,6 +412,8 @@ export const errors = defineCatalog({
         'La réponse de l’IA n’a pas pu être utilisée et rien n’a été modifié. Réessayez ou modifiez à la main.',
       'testimonial.unavailable': 'Ce site n’accepte pas de témoignages pour le moment.',
       'testimonial.stale': 'Le formulaire a changé. Rechargez la page et réessayez.',
+      'testimonial.changed':
+        'Ce témoignage a changé depuis l’ouverture de la liste. Rechargez la page et vérifiez.',
       'testimonial.full':
         'Ce site a beaucoup de témoignages en attente de relecture. Réessayez plus tard.',
       'newsletter.unavailable': 'Ce site n’accepte pas d’inscriptions pour le moment.',
@@ -532,6 +540,8 @@ export const errors = defineCatalog({
       'testimonial.unavailable': 'Diese Seite nimmt gerade keine Testimonials an.',
       'testimonial.stale':
         'Das Formular hat sich geändert. Lade die Seite neu und versuche es erneut.',
+      'testimonial.changed':
+        'Dieses Testimonial hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe es.',
       'testimonial.full':
         'Auf dieser Seite warten viele Testimonials auf Prüfung. Versuche es später noch einmal.',
       'newsletter.unavailable': 'Diese Seite nimmt gerade keine Anmeldungen an.',
@@ -651,6 +661,8 @@ export const errors = defineCatalog({
         'La risposta dell’IA non è utilizzabile e non è stato modificato nulla. Riprova o modifica a mano.',
       'testimonial.unavailable': 'Questo sito non accetta testimonianze in questo momento.',
       'testimonial.stale': 'Il modulo è cambiato. Ricarica la pagina e riprova.',
+      'testimonial.changed':
+        'Questa testimonianza è cambiata da quando hai aperto l’elenco. Ricarica la pagina e controlla.',
       'testimonial.full':
         'Questo sito ha molte testimonianze in attesa di revisione. Riprova più tardi.',
       'newsletter.unavailable': 'Questo sito non accetta iscrizioni in questo momento.',
@@ -772,6 +784,8 @@ export const errors = defineCatalog({
       'testimonial.unavailable': 'Deze site accepteert nu geen getuigenissen.',
       'testimonial.stale':
         'Het formulier is veranderd. Laad de pagina opnieuw en probeer het nog eens.',
+      'testimonial.changed':
+        'Deze getuigenis is veranderd sinds je de lijst opende. Laad de pagina opnieuw en controleer.',
       'testimonial.full':
         'Deze site heeft veel getuigenissen die op controle wachten. Probeer het later opnieuw.',
       'newsletter.unavailable': 'Deze site accepteert nu geen aanmeldingen.',
@@ -883,6 +897,8 @@ export const errors = defineCatalog({
         'Odpowiedzi AI nie dało się użyć i nic nie zostało zmienione. Spróbuj ponownie lub edytuj ręcznie.',
       'testimonial.unavailable': 'Ta strona nie przyjmuje teraz opinii.',
       'testimonial.stale': 'Formularz się zmienił. Odśwież stronę i spróbuj ponownie.',
+      'testimonial.changed':
+        'Ta opinia zmieniła się od otwarcia listy. Odśwież stronę i sprawdź ją.',
       'testimonial.full':
         'Na tej stronie czeka wiele opinii na sprawdzenie. Spróbuj ponownie później.',
       'newsletter.unavailable': 'Ta strona nie przyjmuje teraz zapisów.',
@@ -992,6 +1008,8 @@ export const errors = defineCatalog({
         'Yapay zekâ yanıtı kullanılamadı ve hiçbir şey değişmedi. Tekrar deneyin veya elle düzenleyin.',
       'testimonial.unavailable': 'Bu site şu anda yorum kabul etmiyor.',
       'testimonial.stale': 'Form değişti. Sayfayı yenileyip tekrar deneyin.',
+      'testimonial.changed':
+        'Bu yorum, listeyi açtığınızdan beri değişti. Sayfayı yenileyip kontrol edin.',
       'testimonial.full':
         'Bu sitede incelenmeyi bekleyen çok yorum var. Daha sonra tekrar deneyin.',
       'newsletter.unavailable': 'Bu site şu anda kayıt kabul etmiyor.',
@@ -1104,6 +1122,8 @@ export const errors = defineCatalog({
       'testimonial.unavailable': 'このサイトは現在、お客様の声を受け付けていません。',
       'testimonial.stale':
         'フォームが変更されました。ページを再読み込みして、もう一度お試しください。',
+      'testimonial.changed':
+        'リストを開いてからこの投稿が変更されました。ページを再読み込みして確認してください。',
       'testimonial.full':
         'このサイトでは確認待ちの投稿が多くなっています。しばらくしてからもう一度お試しください。',
       'newsletter.unavailable': 'このサイトは現在、登録を受け付けていません。',
@@ -1211,6 +1231,7 @@ export const errors = defineCatalog({
         'AI 답변을 사용할 수 없어 아무것도 바뀌지 않았습니다. 다시 시도하거나 직접 편집하세요.',
       'testimonial.unavailable': '이 사이트는 지금 후기를 받지 않습니다.',
       'testimonial.stale': '양식이 변경되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
+      'testimonial.changed': '목록을 연 뒤 이 후기가 바뀌었습니다. 페이지를 새로고침해 확인하세요.',
       'testimonial.full': '이 사이트에는 검토 대기 중인 후기가 많습니다. 나중에 다시 시도하세요.',
       'newsletter.unavailable': '이 사이트는 지금 가입을 받지 않습니다.',
       'newsletter.stale': '가입 양식이 변경되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
@@ -1301,6 +1322,7 @@ export const errors = defineCatalog({
       'ai.answer_invalid': '无法使用 AI 的回答，未做任何更改。请重试或手动编辑。',
       'testimonial.unavailable': '该网站目前不接受评价。',
       'testimonial.stale': '表单已更改。请刷新页面后重试。',
+      'testimonial.changed': '自你打开列表后，这条评价已发生变化。请刷新页面后再确认。',
       'testimonial.full': '该网站有许多评价正在等待审核。请稍后再试。',
       'newsletter.unavailable': '该网站目前不接受订阅。',
       'newsletter.stale': '订阅表单已更改。请刷新页面后重试。',

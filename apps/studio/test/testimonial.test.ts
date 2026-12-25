@@ -1,4 +1,4 @@
-import { createTranslator, testimonialSend } from '@marea/i18n';
+import { createTranslator, testimonialFormText, testimonialSend } from '@marea/i18n';
 import {
   consentVersion,
   LIMITS,
@@ -64,7 +64,7 @@ let serial = 0;
 
 const body = (patch: object = {}, lang: 'en' | 'pt-BR' = 'en') => ({
   requestId: `request-${String(++serial).padStart(10, '0')}`,
-  form: consentVersion(t(lang, 'permissionLegend')),
+  form: consentVersion(testimonialFormText(lang)),
   lang,
   author: SECRET,
   role: 'Owner, Loja',
@@ -155,8 +155,8 @@ describe('sending a testimonial', () => {
       role: 'Owner',
       show_name: 1,
       lang: 'en',
-      consent_text: t('en', 'permissionLegend'),
-      consent_version: consentVersion(t('en', 'permissionLegend')),
+      consent_text: testimonialFormText('en'),
+      consent_version: consentVersion(testimonialFormText('en')),
       created_at: NOW,
     });
   });
@@ -226,6 +226,13 @@ describe('the form of the page', () => {
     expect(await total()).toBe(1);
   });
 
+  it('answers stale for the hash of the question alone, so a change of the choice labels is noticed', async () => {
+    const questionOnly = await send(body({ form: consentVersion(t('en', 'permissionLegend')) }));
+
+    expect(await errorOf(questionOnly)).toBe('testimonial.stale');
+    expect(await total()).toBe(0);
+  });
+
   it('answers unavailable once the app was turned off and works again after a new publish', async () => {
     await publishPage(SITE, pageJson({ enabled: false }));
     const off = await send();
@@ -262,8 +269,8 @@ describe('a page in another language', () => {
     expect(await rows()).toMatchObject([
       {
         lang: 'pt-BR',
-        consent_text: t('pt-BR', 'permissionLegend'),
-        consent_version: consentVersion(t('pt-BR', 'permissionLegend')),
+        consent_text: testimonialFormText('pt-BR'),
+        consent_version: consentVersion(testimonialFormText('pt-BR')),
       },
     ]);
   });
@@ -271,9 +278,7 @@ describe('a page in another language', () => {
   it('answers stale for the version of another language', async () => {
     await publishLanguage();
 
-    const response = await send(
-      body({ form: consentVersion(t('en', 'permissionLegend')) }, 'pt-BR'),
-    );
+    const response = await send(body({ form: consentVersion(testimonialFormText('en')) }, 'pt-BR'));
 
     expect(await errorOf(response)).toBe('testimonial.stale');
     expect(await total()).toBe(0);

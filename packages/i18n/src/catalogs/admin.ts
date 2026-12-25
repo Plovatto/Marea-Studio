@@ -81,7 +81,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'Aguardando aprovação',
       homeTestimonialsApproved: 'Aprovados',
       testimonialsNote:
-        'Nada vai para o site sozinho: depois de aprovar, adicione o depoimento à seção no editor e publique de novo. Cada envio guarda se a pessoa liberou o nome.',
+        'Nada vai para o site sozinho: depois de aprovar, adicione o depoimento à seção no editor e publique de novo. Cada envio guarda se a pessoa liberou o nome. Apagar ou recusar aqui não tira o texto já publicado: ele fica no site até você removê-lo no editor e publicar de novo.',
       testimonialsEmpty: 'Ninguém enviou depoimento ainda.',
       testimonialReceived: 'Recebido em',
       testimonialPending: 'Aguardando',
@@ -209,7 +209,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'Waiting for approval',
       homeTestimonialsApproved: 'Approved',
       testimonialsNote:
-        'Nothing goes to your site by itself: after approving, add the testimonial to the section in the editor and publish again. Each submission keeps whether the person allowed their name.',
+        'Nothing goes to your site by itself: after approving, add the testimonial to the section in the editor and publish again. Each submission keeps whether the person allowed their name. Deleting or refusing here does not remove text that is already published: it stays on your site until you remove it in the editor and publish again.',
       testimonialsEmpty: 'Nobody has sent a testimonial yet.',
       testimonialReceived: 'Received',
       testimonialPending: 'Waiting',
@@ -337,7 +337,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'Esperando aprobación',
       homeTestimonialsApproved: 'Aprobados',
       testimonialsNote:
-        'Nada llega al sitio por sí solo: tras aprobar, añade el testimonio a la sección en el editor y publica de nuevo. Cada envío guarda si la persona permitió mostrar su nombre.',
+        'Nada llega al sitio por sí solo: tras aprobar, añade el testimonio a la sección en el editor y publica de nuevo. Cada envío guarda si la persona permitió mostrar su nombre. Borrar o rechazar aquí no quita el texto ya publicado: sigue en el sitio hasta que lo quites en el editor y publiques de nuevo.',
       testimonialsEmpty: 'Nadie ha enviado un testimonio todavía.',
       testimonialReceived: 'Recibido el',
       testimonialPending: 'En espera',
@@ -465,7 +465,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'En attente de validation',
       homeTestimonialsApproved: 'Validés',
       testimonialsNote:
-        'Rien n’arrive seul sur le site : après validation, ajoutez le témoignage à la section dans l’éditeur et publiez à nouveau. Chaque envoi conserve si la personne a autorisé son nom.',
+        'Rien n’arrive seul sur le site : après validation, ajoutez le témoignage à la section dans l’éditeur et publiez à nouveau. Chaque envoi conserve si la personne a autorisé son nom. Supprimer ou refuser ici ne retire pas le texte déjà publié : il reste sur le site jusqu’à ce que vous l’enleviez dans l’éditeur et republiez.',
       testimonialsEmpty: 'Personne n’a encore envoyé de témoignage.',
       testimonialReceived: 'Reçu le',
       testimonialPending: 'En attente',
@@ -595,7 +595,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'Wartet auf Freigabe',
       homeTestimonialsApproved: 'Freigegeben',
       testimonialsNote:
-        'Nichts gelangt von selbst auf deine Seite: Füge das Testimonial nach der Freigabe im Editor dem Abschnitt hinzu und veröffentliche erneut. Jede Einsendung speichert, ob die Person ihren Namen erlaubt hat.',
+        'Nichts gelangt von selbst auf deine Seite: Füge das Testimonial nach der Freigabe im Editor dem Abschnitt hinzu und veröffentliche erneut. Jede Einsendung speichert, ob die Person ihren Namen erlaubt hat. Löschen oder Ablehnen entfernt bereits veröffentlichten Text nicht: Er bleibt auf deiner Seite, bis du ihn im Editor entfernst und erneut veröffentlichst.',
       testimonialsEmpty: 'Noch hat niemand ein Testimonial gesendet.',
       testimonialReceived: 'Eingegangen am',
       testimonialPending: 'Wartet',
@@ -723,7 +723,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'In attesa di approvazione',
       homeTestimonialsApproved: 'Approvate',
       testimonialsNote:
-        'Niente arriva da solo sul sito: dopo l’approvazione, aggiungi la testimonianza alla sezione nell’editor e pubblica di nuovo. Ogni invio conserva se la persona ha consentito il nome.',
+        'Niente arriva da solo sul sito: dopo l’approvazione, aggiungi la testimonianza alla sezione nell’editor e pubblica di nuovo. Ogni invio conserva se la persona ha consentito il nome. Eliminare o rifiutare qui non toglie il testo già pubblicato: resta sul sito finché non lo rimuovi nell’editor e pubblichi di nuovo.',
       testimonialsEmpty: 'Nessuno ha ancora inviato una testimonianza.',
       testimonialReceived: 'Ricevuta il',
       testimonialPending: 'In attesa',
@@ -851,7 +851,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'Wacht op goedkeuring',
       homeTestimonialsApproved: 'Goedgekeurd',
       testimonialsNote:
-        'Niets komt vanzelf op je site: voeg de getuigenis na goedkeuring in de editor toe aan het blok en publiceer opnieuw. Elke inzending bewaart of de persoon de naam heeft toegestaan.',
+        'Niets komt vanzelf op je site: voeg de getuigenis na goedkeuring in de editor toe aan het blok en publiceer opnieuw. Elke inzending bewaart of de persoon de naam heeft toegestaan. Verwijderen of weigeren haalt al gepubliceerde tekst niet weg: die blijft op je site staan tot je hem in de editor verwijdert en opnieuw publiceert.',
       testimonialsEmpty: 'Niemand heeft nog een getuigenis gestuurd.',
       testimonialReceived: 'Ontvangen op',
       testimonialPending: 'Wacht',
@@ -980,7 +980,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'Czeka na zatwierdzenie',
       homeTestimonialsApproved: 'Zatwierdzone',
       testimonialsNote:
-        'Nic nie trafia na stronę samo: po zatwierdzeniu dodaj opinię do sekcji w edytorze i opublikuj ponownie. Każde zgłoszenie zapamiętuje, czy osoba zgodziła się na pokazanie imienia i nazwiska.',
+        'Nic nie trafia na stronę samo: po zatwierdzeniu dodaj opinię do sekcji w edytorze i opublikuj ponownie. Każde zgłoszenie zapamiętuje, czy osoba zgodziła się na pokazanie imienia i nazwiska. Usunięcie lub odrzucenie tutaj nie usuwa tekstu już opublikowanego: zostaje na stronie, dopóki nie usuniesz go w edytorze i nie opublikujesz ponownie.',
       testimonialsEmpty: 'Nikt jeszcze nie wysłał opinii.',
       testimonialReceived: 'Otrzymano',
       testimonialPending: 'Czeka',
@@ -1108,7 +1108,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'Onay bekliyor',
       homeTestimonialsApproved: 'Onaylı',
       testimonialsNote:
-        'Hiçbir şey kendiliğinden siteye gitmez: onayladıktan sonra yorumu düzenleyicide bölüme ekleyin ve yeniden yayınlayın. Her gönderim, kişinin adına izin verip vermediğini saklar.',
+        'Hiçbir şey kendiliğinden siteye gitmez: onayladıktan sonra yorumu düzenleyicide bölüme ekleyin ve yeniden yayınlayın. Her gönderim, kişinin adına izin verip vermediğini saklar. Burada silmek veya reddetmek yayımlanmış metni kaldırmaz: düzenleyicide kaldırıp yeniden yayınlayana kadar sitenizde kalır.',
       testimonialsEmpty: 'Henüz kimse yorum göndermedi.',
       testimonialReceived: 'Alındığı tarih',
       testimonialPending: 'Bekliyor',
@@ -1236,7 +1236,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: '承認待ち',
       homeTestimonialsApproved: '承認済み',
       testimonialsNote:
-        '自動ではサイトに載りません。承認後、エディタでセクションに追加し、もう一度公開してください。投稿ごとに、名前の表示を許可したかどうかを保存します。',
+        '自動ではサイトに載りません。承認後、エディタでセクションに追加し、もう一度公開してください。投稿ごとに、名前の表示を許可したかどうかを保存します。 ここで削除や拒否をしても、すでに公開された文章は消えません。エディタで削除してもう一度公開するまでサイトに残ります。',
       testimonialsEmpty: 'まだ投稿はありません。',
       testimonialReceived: '受信日時',
       testimonialPending: '承認待ち',
@@ -1363,7 +1363,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: '승인 대기',
       homeTestimonialsApproved: '승인됨',
       testimonialsNote:
-        '후기가 저절로 사이트에 올라가지 않습니다. 승인한 뒤 편집기에서 섹션에 추가하고 다시 게시하세요. 각 후기에는 이름 표시를 허용했는지가 함께 저장됩니다.',
+        '후기가 저절로 사이트에 올라가지 않습니다. 승인한 뒤 편집기에서 섹션에 추가하고 다시 게시하세요. 각 후기에는 이름 표시를 허용했는지가 함께 저장됩니다. 여기서 삭제하거나 거절해도 이미 게시된 글은 사라지지 않습니다. 편집기에서 지우고 다시 게시할 때까지 사이트에 남아 있습니다.',
       testimonialsEmpty: '아직 후기가 없습니다.',
       testimonialReceived: '받은 시각',
       testimonialPending: '대기 중',
@@ -1490,7 +1490,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: '等待审核',
       homeTestimonialsApproved: '已通过',
       testimonialsNote:
-        '评价不会自动出现在网站上：通过后，请在编辑器中把它添加到区块并重新发布。每条提交都会记录对方是否允许显示姓名。',
+        '评价不会自动出现在网站上：通过后，请在编辑器中把它添加到区块并重新发布。每条提交都会记录对方是否允许显示姓名。在此删除或拒绝不会移除已发布的文字：在编辑器中删除并重新发布之前，它会一直留在网站上。',
       testimonialsEmpty: '还没有人提交评价。',
       testimonialReceived: '收到时间',
       testimonialPending: '等待中',

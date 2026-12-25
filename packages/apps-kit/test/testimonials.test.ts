@@ -170,8 +170,7 @@ describe('the actions of the panel', () => {
       true,
     );
     expect(
-      testimonialAction.safeParse({ action: 'refuse', testimonialId: ID(1), confirm: true })
-        .success,
+      testimonialAction.safeParse({ action: 'refuse', testimonialId: ID(1), live: true }).success,
     ).toBe(true);
     expect(testimonialAction.safeParse({ action: 'delete', testimonialId: ID(1) }).success).toBe(
       false,
@@ -179,6 +178,9 @@ describe('the actions of the panel', () => {
     expect(
       testimonialAction.safeParse({ action: 'delete', testimonialId: ID(1), confirm: true })
         .success,
+    ).toBe(true);
+    expect(
+      testimonialAction.safeParse({ action: 'delete', testimonialId: ID(1), live: true }).success,
     ).toBe(true);
   });
 
@@ -190,6 +192,9 @@ describe('the actions of the panel', () => {
     ['an unknown action', { action: 'publish', testimonialId: ID(1) }],
     ['an extra field', { action: 'approve', testimonialId: ID(1), status: 'approved' }],
     ['a confirmation on approve', { action: 'approve', testimonialId: ID(1), confirm: true }],
+    ['the live warning on approve', { action: 'approve', testimonialId: ID(1), live: true }],
+    ['the plain confirmation on refuse', { action: 'refuse', testimonialId: ID(1), confirm: true }],
+    ['a live warning that is not true', { action: 'delete', testimonialId: ID(1), live: false }],
   ])('refuses %s', (_label, input) => {
     expect(testimonialAction.safeParse(input).success).toBe(false);
   });
@@ -197,11 +202,17 @@ describe('the actions of the panel', () => {
 
 describe('the answer to the editor', () => {
   it('takes a list of approved testimonials and refuses an id that is not version 7', () => {
-    expect(approvedTestimonialsAnswer.safeParse({ testimonials: [approved(1)] }).success).toBe(
-      true,
-    );
     expect(
-      approvedTestimonialsAnswer.safeParse({ testimonials: [{ ...approved(1), id: 'x' }] }).success,
+      approvedTestimonialsAnswer.safeParse({ more: false, testimonials: [approved(1)] }).success,
+    ).toBe(true);
+    expect(
+      approvedTestimonialsAnswer.safeParse({
+        more: false,
+        testimonials: [{ ...approved(1), id: 'x' }],
+      }).success,
     ).toBe(false);
+    expect(approvedTestimonialsAnswer.safeParse({ testimonials: [approved(1)] }).success).toBe(
+      false,
+    );
   });
 });

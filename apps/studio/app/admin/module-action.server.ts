@@ -18,12 +18,13 @@ type RunAction = (
 
 export const moduleActionRoute = (page: string, run: RunAction) =>
   guarded('authenticated', async ({ request, params }: ActionFunctionArgs, session) => {
-    const { antes, confirm, ...fields }: Record<string, unknown> = Object.fromEntries(
+    const { antes, confirm, live, ...fields }: Record<string, unknown> = Object.fromEntries(
       await request.formData(),
     );
     const result = await run(session.user.id, params.siteId, {
       ...fields,
       ...(confirm === 'yes' ? { confirm: true } : {}),
+      ...(live === 'yes' ? { live: true } : {}),
     });
     const cursor = messageIdSchema.safeParse(antes).data;
     const home = adminPath(ownedSiteId(params.siteId));

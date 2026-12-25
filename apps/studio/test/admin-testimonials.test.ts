@@ -177,8 +177,48 @@ describe('approving, refusing and deleting', () => {
     const { cookie, id } = await setup();
     await seed(id, 1, { status: 'refused' });
 
-    await decide(cookie, id, 'approve', 1);
+    const answer = await decide(cookie, id, 'approve', 1);
 
+    expect(where(answer)).toContain('erro=testimonial.changed');
+    expect(where(answer)).not.toContain('feito=1');
+    expect(await statusOf(1)).toBe('refused');
+  });
+
+  it('keeps an approved testimonial approved when a stale page refuses it without the warning', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { status: 'approved' });
+
+    const stale = await decide(cookie, id, 'refuse', 1);
+    const again = await decide(cookie, id, 'approve', 1);
+
+    expect(where(stale)).toContain('erro=testimonial.changed');
+    expect(where(again)).toBe(`${PAGE(id)}?feito=1`);
+    expect(await statusOf(1)).toBe('approved');
+  });
+
+  it('keeps an approved or refused testimonial when a delete comes with only the plain confirmation', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { status: 'approved' });
+    await seed(id, 2, { status: 'refused' });
+
+    const approved = await decide(cookie, id, 'delete', 1, { confirm: 'yes' });
+    const refused = await decide(cookie, id, 'delete', 2, { confirm: 'yes' });
+
+    expect(where(approved)).toContain('erro=testimonial.changed');
+    expect(where(refused)).toContain('erro=testimonial.changed');
+    expect(await statusOf(1)).toBe('approved');
+    expect(await statusOf(2)).toBe('refused');
+  });
+
+  it('takes the refusal of an approved testimonial only with the warning that it may still be live', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { status: 'approved' });
+
+    const plain = await decide(cookie, id, 'refuse', 1, { confirm: 'yes' });
+    const warned = await decide(cookie, id, 'refuse', 1, { live: 'yes' });
+
+    expect(where(plain)).toContain('erro=request.invalid');
+    expect(where(warned)).toBe(`${PAGE(id)}?feito=1`);
     expect(await statusOf(1)).toBe('refused');
   });
 
@@ -188,11 +228,27 @@ describe('approving, refusing and deleting', () => {
     await seed(id, 2, { status: 'pending' });
 
     const html = await (await get(PAGE(id), cookie)).text();
-    const refuse = await decide(cookie, id, 'refuse', 1, { confirm: 'yes' });
+    const refuse = await decide(cookie, id, 'refuse', 1, { live: 'yes' });
 
-    expect(html.match(/name="confirm"/g)).toHaveLength(3);
+    expect(html.match(/name="confirm"/g)).toHaveLength(1);
+    expect(html.match(/name="live"/g)).toHaveLength(2);
     expect(html).toContain('I understand that if it is already on the published page');
     expect(where(refuse)).toBe(`${PAGE(id)}?feito=1`);
+    expect(await statusOf(1)).toBe('refused');
+  });
+
+  it('warns with the live wording before deleting an approved or a refused testimonial', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { status: 'refused' });
+    await seed(id, 2, { status: 'approved' });
+
+    const html = await (await get(PAGE(id), cookie)).text();
+    const gone = await decide(cookie, id, 'delete', 2, { live: 'yes' });
+
+    expect(html.match(/name="live"/g)).toHaveLength(3);
+    expect(html.match(/name="confirm"/g)).toBeNull();
+    expect(where(gone)).toBe(`${PAGE(id)}?feito=1`);
+    expect(await statusOf(2)).toBeUndefined();
     expect(await statusOf(1)).toBe('refused');
   });
 

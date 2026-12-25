@@ -6,6 +6,7 @@ import {
   setTestimonialStatus,
 } from '@marea/db';
 import { LIMITS } from '@marea/schema';
+import type { z } from 'zod';
 import { refused } from './module-action.server.ts';
 import { moduleStaysOpen, openPanel, scopeOf } from './panel.server.ts';
 
@@ -31,6 +32,26 @@ export async function panelTestimonials(
 
 const notFound = () => new Response(null, { status: 404 });
 
+const STATUS_OF = { approve: 'approved', refuse: 'refused' } as const;
+
+function applied(
+  scope: ReturnType<typeof scopeOf>,
+  siteId: string,
+  action: z.infer<typeof testimonialAction>,
+) {
+  if (action.action === 'delete') {
+    return deleteTestimonial(scope, siteId, action.testimonialId, action.live === true);
+  }
+  const confirmed = action.action === 'refuse' && action.live === true;
+  return setTestimonialStatus(
+    scope,
+    siteId,
+    action.testimonialId,
+    STATUS_OF[action.action],
+    confirmed,
+  );
+}
+
 export async function runTestimonialAction(
   userId: string,
   rawSiteId: string | undefined,
@@ -41,12 +62,8 @@ export async function runTestimonialAction(
   if (!parsed.success) return refused('request.invalid');
   const action = parsed.data;
   const scope = scopeOf();
-  if (action.action === 'delete') {
-    if (!(await deleteTestimonial(scope, panel.siteId, action.testimonialId))) throw notFound();
-  } else {
-    const status = action.action === 'approve' ? 'approved' : 'refused';
-    const outcome = await setTestimonialStatus(scope, panel.siteId, action.testimonialId, status);
-    if (outcome === 'missing') throw notFound();
-  }
+  const outcome = await applied(scope, panel.siteId, action);
+  if (outcome === 'missing') throw notFound();
+  if (outcome === 'conflict') return refused('testimonial.changed');
   return { ok: true, open: await moduleStaysOpen(userId, rawSiteId, 'testimonials') } as const;
 }

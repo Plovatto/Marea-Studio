@@ -22,7 +22,7 @@ type Phase =
   | { name: 'closed' }
   | { name: 'loading' }
   | { name: 'failed' }
-  | { name: 'ready'; list: readonly ApprovedTestimonial[] };
+  | { name: 'ready'; list: readonly ApprovedTestimonial[]; more: boolean };
 
 interface ApprovedProps {
   locale: Locale;
@@ -32,13 +32,14 @@ interface ApprovedProps {
   announce: (message: string) => void;
 }
 
-async function loadApproved(siteId: string): Promise<readonly ApprovedTestimonial[] | undefined> {
+async function loadApproved(siteId: string, added: readonly string[]) {
   try {
-    const response = await fetch(`/editar/${siteId}/depoimentos`, {
-      headers: { accept: 'application/json' },
-    });
+    const response = await fetch(
+      `/editar/${siteId}/depoimentos?ja=${encodeURIComponent(added.join(','))}`,
+      { headers: { accept: 'application/json' } },
+    );
     const body = approvedTestimonialsAnswer.safeParse(await response.json());
-    return response.ok && body.success ? body.data.testimonials : undefined;
+    return response.ok && body.success ? body.data : undefined;
   } catch {
     return undefined;
   }
@@ -54,6 +55,7 @@ export function ApprovedTestimonials({
   const [phase, setPhase] = useState<Phase>({ name: 'closed' });
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const trigger = useRef<HTMLButtonElement>(null);
+  const request = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const titleId = useId();
@@ -67,11 +69,19 @@ export function ApprovedTestimonials({
   const open = async () => {
     setChosen(new Set());
     setPhase({ name: 'loading' });
-    const list = await loadApproved(source.siteId);
-    setPhase(list ? { name: 'ready', list } : { name: 'failed' });
+    const turn = ++request.current;
+    const answer = await loadApproved(
+      source.siteId,
+      section.items.map((item) => item.id),
+    );
+    if (turn !== request.current) return;
+    setPhase(
+      answer ? { name: 'ready', list: answer.testimonials, more: answer.more } : { name: 'failed' },
+    );
   };
 
   const close = () => {
+    request.current += 1;
     setPhase({ name: 'closed' });
     queueMicrotask(() => trigger.current?.focus());
   };
@@ -100,7 +110,7 @@ export function ApprovedTestimonials({
         variant="secondary"
         aria-expanded={phase.name !== 'closed'}
         onClick={() => {
-          if (phase.name === 'closed') void open();
+          if (phase.name === 'closed' || phase.name === 'failed') void open();
           else close();
         }}
       >
@@ -118,6 +128,7 @@ export function ApprovedTestimonials({
           titleId={titleId}
           heading={heading}
           list={phase.list.filter((entry) => !isTestimonialAdded(section.items, entry.id))}
+          more={phase.more}
           chosen={chosen}
           room={room}
           onToggle={toggle}
@@ -134,6 +145,7 @@ interface ReadyProps {
   titleId: string;
   heading: React.RefObject<HTMLHeadingElement | null>;
   list: readonly ApprovedTestimonial[];
+  more: boolean;
   chosen: ReadonlySet<string>;
   room: number;
   onToggle: (id: string) => void;
@@ -146,6 +158,7 @@ function ReadyList({
   titleId,
   heading,
   list,
+  more,
   chosen,
   room,
   onToggle,
@@ -161,6 +174,7 @@ function ReadyList({
       {full ? <p>{t(locale, 'full', { max: LIMITS.testimonials })}</p> : null}
       {!full && list.length === 0 ? <p>{t(locale, 'empty')}</p> : null}
       {!full && list.length > 0 ? <p>{t(locale, 'room', { count: room })}</p> : null}
+      {!full && more ? <p>{t(locale, 'more')}</p> : null}
       {full ? null : (
         <ul className="grid gap-1">
           {list.map((entry) => (
