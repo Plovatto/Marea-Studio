@@ -1,5 +1,5 @@
 import type { Site } from '@marea/schema';
-import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, lte, notLike, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, ownedSite, type Context } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
@@ -15,7 +15,11 @@ import {
   usedOf,
 } from './ai-credits.ts';
 
+export const PANEL_RUN_PREFIX = 'panel-';
+
 const RESULT_MAX_CHARS = 32_768;
+
+const PANEL_PATTERN = `${PANEL_RUN_PREFIX}%`;
 
 const startSchema = z.strictObject({
   requestId: requestIdSchema,
@@ -25,11 +29,13 @@ const startSchema = z.strictObject({
   fallbackQuota: quotaValue,
   liveSince: z.int().min(0),
   action: z.enum(AI_RUN_ACTIONS).default('create_page'),
+  exclusive: z.boolean().default(true),
 });
 
 const completeSchema = z.strictObject({
   requestId: requestIdSchema,
   result: z.string().min(2).max(RESULT_MAX_CHARS),
+  keepOthers: z.boolean().default(false),
 });
 
 const failSchema = z.strictObject({
@@ -82,6 +88,7 @@ async function whyNotStarted(
           eq(aiPageRuns.userId, userId),
           eq(aiPageRuns.status, 'running'),
           gt(aiPageRuns.startedAt, input.liveSince),
+          notLike(aiPageRuns.requestId, PANEL_PATTERN),
         ),
       )
       .get(),
@@ -93,7 +100,7 @@ async function whyNotStarted(
   ]);
   if (run) return { kind: 'repeat', run };
   if (!site) return { kind: 'missing' };
-  if (live) return { kind: 'busy' };
+  if (live && input.exclusive) return { kind: 'busy' };
   return { kind: ledger ? 'conflict' : 'quota' };
 }
 
@@ -102,15 +109,19 @@ export async function startPageRun(
   input: z.input<typeof startSchema>,
 ): Promise<PageRunStart> {
   const parsed = startSchema.parse(input);
-  const { requestId, siteId, day, credits, fallbackQuota, liveSince, action } = parsed;
+  const { requestId, siteId, day, credits, fallbackQuota, liveSince, action, exclusive } = parsed;
   const { userId } = context;
   const now = context.now();
+  const slotFree = exclusive
+    ? sql`and not exists (select 1 from ai_page_runs
+        where user_id = ${userId} and status = 'running' and started_at > ${liveSince}
+          and request_id not like ${PANEL_PATTERN})`
+    : sql``;
   const insert = sql`insert or ignore into ai_page_runs
       (user_id, request_id, site_id, day, status, charged, refunded, started_at, action)
     select ${userId}, ${requestId}, ${siteId}, ${day}, 'running', ${credits}, 0, ${now}, ${action}
     where exists (select 1 from sites where id = ${siteId} and owner_user_id = ${userId})
-      and not exists (select 1 from ai_page_runs
-        where user_id = ${userId} and status = 'running' and started_at > ${liveSince})
+      ${slotFree}
       and not exists (select 1 from ai_ledger where user_id = ${userId} and request_id = ${requestId})
       and (${credits} = 0 or ${usedOf(userId, day)} + ${credits} <= ${quotaOf(day, fallbackQuota)})`;
   const charge = { userId, day, requestId, action, credits, now };
@@ -146,13 +157,17 @@ export async function savePageRun(
 }
 
 export async function completePageRun(context: Context, input: z.input<typeof completeSchema>) {
-  const { requestId, result } = completeSchema.parse(input);
+  const { requestId, result, keepOthers } = completeSchema.parse(input);
   const { userId } = context;
   const [completed] = await batch(context, [
     sql`update ai_page_runs set status = 'created', result = ${result}, finished_at = ${context.now()}
       where user_id = ${userId} and request_id = ${requestId} and status = 'running'`,
-    sql`update ai_page_runs set result = null
+    ...(keepOthers
+      ? []
+      : [
+          sql`update ai_page_runs set result = null
       where user_id = ${userId} and request_id <> ${requestId} and result is not null and changes() > 0`,
+        ]),
   ]);
   return (completed?.meta.changes ?? 0) > 0;
 }
@@ -186,7 +201,8 @@ export async function failPageRun(context: Context, input: z.input<typeof failSc
   const [failed, refunded] = await batch(context, [
     sql`update ai_page_runs set status = 'failed', error = ${error}, finished_at = ${context.now()},
         refunded = (charged > 0 and (select count(*) from ai_page_runs as other
-          where other.user_id = ${userId} and other.day = ai_page_runs.day and other.refunded = 1)
+          where other.user_id = ${userId} and other.day = ai_page_runs.day and other.refunded = 1
+            and (other.request_id like ${PANEL_PATTERN}) = (ai_page_runs.request_id like ${PANEL_PATTERN}))
           < ${refundLimit})
       where ${thisRun} and status = 'running'`,
     sql`delete from ai_ledger where ${thisRun} and changes() > 0

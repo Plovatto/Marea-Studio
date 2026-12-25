@@ -1,7 +1,7 @@
 import { admin, createTranslator } from '@marea/i18n';
 import { expect, test, type Page } from '@playwright/test';
-import { seedPanel } from '../support/panel-seed.ts';
-import { createSite, signIn, ui } from '../support/studio.ts';
+import { openSeededPanel } from '../support/panel-seed.ts';
+import { openClientPanel, sideways } from '../support/studio.ts';
 
 const adminText = createTranslator(admin);
 
@@ -9,23 +9,9 @@ test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
 const WIDTHS = [320, 390, 768, 1440] as const;
 
-const sideways = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-
-async function openPanel(page: Page, run: string) {
-  await signIn(page, `e2e-panel-${run}@example.com`);
-  await createSite(page, 'Panel layout', `e2e-panel-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
-  await expect(page.getByTestId('frame')).toBeVisible();
-  const siteId = new URL(page.url()).pathname.split('/').pop() ?? '';
-  await page.goto(`http://localhost:5173/admin/${siteId}`);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  return siteId;
-}
-
 test('the client panel fits every width and keeps its controls reachable', async ({ page }) => {
   const run = Date.now().toString(36);
-  const siteId = await openPanel(page, run);
+  const siteId = await openClientPanel(page, run);
   const nav = page.getByRole('navigation', { name: adminText('en', 'adminTitle') });
   const home = nav.getByRole('link', { name: adminText('en', 'panelNavHome') });
   const theme = page.getByRole('button', { name: adminText('en', 'panelThemeToDark') });
@@ -93,14 +79,7 @@ for (const lang of ['en', 'de'] as const) {
     test('every page fits, focus stays clear of the bars and the logo follows the app theme', async ({
       page,
     }) => {
-      const run = `${lang}${Date.now().toString(36)}`;
-      const siteId = await openPanel(page, run);
-      seedPanel(siteId);
-      const saved = await page.request.post('http://localhost:5173/idioma', {
-        form: { locale: lang },
-        headers: { origin: 'http://localhost:5173' },
-      });
-      expect(saved.ok()).toBe(true);
+      const siteId = await openSeededPanel(page, lang);
 
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 800 });

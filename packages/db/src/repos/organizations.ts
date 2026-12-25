@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/d1';
 import type { Context } from '../context.ts';
 import { uuidv7 } from '../ids.ts';
 import { invitation, member, organization, user } from '../schema/index.ts';
+import { forgetAssistantNotice } from './panel-assistant.ts';
 import { getSite } from './sites.ts';
 
 export async function ensureSiteOrganization(context: Context, siteId: string) {
@@ -75,7 +76,9 @@ export async function removeTeamMember(context: Context, siteId: string, memberI
     .where(
       and(eq(member.organizationId, siteId), eq(member.id, memberId), ne(member.role, 'owner')),
     )
-    .returning({ id: member.id });
+    .returning({ id: member.id, userId: member.userId });
+  const [gone] = removed;
+  if (gone) await forgetAssistantNotice(context, siteId, gone.userId);
   return removed.length > 0;
 }
 
