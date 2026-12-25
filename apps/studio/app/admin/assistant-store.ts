@@ -1,4 +1,8 @@
-import { assistantAnswerSchema, type AssistantAnswer } from '@marea/apps-kit';
+import {
+  ASSISTANT_REQUEST_PREFIX,
+  assistantAnswerSchema,
+  type AssistantAnswer,
+} from '@marea/apps-kit';
 import type { ErrorCode } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import { useSyncExternalStore } from 'react';
@@ -68,8 +72,25 @@ export const takeFocusRequest = () => {
   return requested;
 };
 
+let mainFocusPath: string | null = null;
+
+export const closeForNavigation = (siteId: string, path: string) => {
+  mainFocusPath = path;
+  focusRequested = false;
+  change(siteId, { open: false });
+};
+
+export const wantsMainFocus = () => mainFocusPath !== null;
+
+export const takeMainFocus = (path: string) => {
+  const wanted = mainFocusPath === path;
+  if (wanted) mainFocusPath = null;
+  return wanted;
+};
+
 export const setOpen = (siteId: string, open: boolean) => {
   focusRequested = open;
+  mainFocusPath = null;
   change(siteId, { open });
 };
 
@@ -111,15 +132,27 @@ const requestIdFor = (siteId: string, text: string) => {
   const requestId =
     unanswered?.siteId === siteId && unanswered.text === text
       ? unanswered.requestId
-      : crypto.randomUUID();
+      : `${ASSISTANT_REQUEST_PREFIX}${crypto.randomUUID()}`;
   unanswered = { siteId, text, requestId };
   return requestId;
 };
 
-export async function ask(siteId: string, text: string) {
+type Failure = Exclude<Awaited<ReturnType<typeof postJson<unknown>>>, { type: 'ok' }>;
+
+function answerFailed(siteId: string, text: string, typed: boolean, result: Failure) {
+  const error = result.type === 'signedOut' ? 'request.forbidden' : result.error;
+  const kept = result.type === 'refused' && (result.unanswered === true || error === 'ai.busy');
+  if (!kept) unanswered = null;
+  if (typed) change(siteId, { draft: text });
+  if (error === 'assistant.notice_required') change(siteId, { accepted: false });
+  const refunded = result.type === 'refused' && result.params?.refunded === 1;
+  append(siteId, { who: 'ai', error, refunded });
+}
+
+export async function ask(siteId: string, text: string, typed = false) {
   if (read(siteId).busy) return;
   append(siteId, { who: 'me', text });
-  change(siteId, { busy: true, draft: '' });
+  change(siteId, typed ? { busy: true, draft: '' } : { busy: true });
   const result = await postJson<unknown>(endpoint(siteId), {
     kind: 'ask',
     requestId: requestIdFor(siteId, text),
@@ -131,13 +164,7 @@ export async function ask(siteId: string, text: string) {
     if (answer.success) append(siteId, { who: 'ai', answer: answer.data });
     else append(siteId, { who: 'ai', error: 'error.unexpected', refunded: false });
   } else {
-    const error = result.type === 'signedOut' ? 'request.forbidden' : result.error;
-    const kept = result.type === 'refused' && (result.unanswered === true || error === 'ai.busy');
-    if (!kept) unanswered = null;
-    else change(siteId, { draft: text });
-    if (error === 'assistant.notice_required') change(siteId, { accepted: false });
-    const refunded = result.type === 'refused' && result.params?.refunded === 1;
-    append(siteId, { who: 'ai', error, refunded });
+    answerFailed(siteId, text, typed, result);
   }
   change(siteId, { busy: false });
 }

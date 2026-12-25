@@ -1,9 +1,11 @@
-import { askPanel, messageSchema } from '@marea/ai';
+import { askPanel, creditsFor, messageSchema, QUOTA_MINIMUM } from '@marea/ai';
 import {
   answerIntent,
+  ASSISTANT_NOTICE_VERSION,
+  ASSISTANT_REQUEST_PREFIX,
   assistantChoices,
   assistantIntentSchema,
-  totalsForModel,
+  modulesForModel,
   type AssistantIntent,
   type PanelTotals,
 } from '@marea/apps-kit';
@@ -20,17 +22,37 @@ import {
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { z } from 'zod';
-import { allowMemberQuestion } from '../ai/limits.server.ts';
+import { creditUsage } from '../ai/credits.server.ts';
+import { resolveGeminiKey } from '../ai/key.server.ts';
+import {
+  allowPanelQuestion,
+  memberQuestionsReached,
+  takeMemberQuestion,
+} from '../ai/limits.server.ts';
 import { modelAccess, runAiTaskOn, type AiRun, type GeminiKey } from '../ai/run.server.ts';
+import { contextFor } from '../sites/context.server.ts';
 import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
 import { openPanel, scopeOf } from './panel.server.ts';
 import { panelCards } from './plans-panel.server.ts';
 
 const MAX_BODY_BYTES = 8 * 1024;
 
+const OWNER_RESERVE = QUOTA_MINIMUM;
+
+const OWNER_ONLY_ERRORS: readonly ErrorCode[] = [
+  'ai.key_rejected',
+  'ai.own_key_exhausted',
+  'ai.exhausted',
+  'ai.quota_reached',
+];
+
 const bodySchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('accept') }),
-  z.strictObject({ kind: z.literal('ask'), requestId: requestIdSchema, message: messageSchema }),
+  z.strictObject({
+    kind: z.literal('ask'),
+    requestId: z.string().startsWith(ASSISTANT_REQUEST_PREFIX).pipe(requestIdSchema),
+    message: messageSchema,
+  }),
 ]);
 
 const storedSchema = z.strictObject({ intent: assistantIntentSchema });
@@ -38,6 +60,13 @@ const storedSchema = z.strictObject({ intent: assistantIntentSchema });
 const unclear = 'assistant.not_understood';
 
 type Asked = { ok: true; intent: AssistantIntent } | { ok: false; error: ErrorCode };
+
+interface Question {
+  message: string;
+  totals: PanelTotals;
+  siteId: string;
+  role: string;
+}
 
 async function openedPanel(userId: string, rawSiteId: string | undefined) {
   try {
@@ -65,7 +94,7 @@ async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promis
     const result = await askPanel({
       message,
       choices: assistantChoices(),
-      totals: totalsForModel(totals),
+      modules: modulesForModel(totals),
       ...modelAccess(key),
     });
     if (!result.ok) {
@@ -79,12 +108,17 @@ async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promis
   }
 }
 
-async function answerAndStore(run: AiRun, message: string, totals: PanelTotals, key: GeminiKey) {
+async function answerAndStore(run: AiRun, question: Question, key: GeminiKey) {
+  const { message, totals, siteId, role } = question;
+  if (role !== 'owner' && !(await takeMemberQuestion(siteId))) {
+    return run.fail('assistant.daily_limit');
+  }
   const asked = await ask(message, totals, key);
   if (!asked.ok) return run.fail(asked.error);
   const stored = await completePageRun(run.context, {
     requestId: run.requestId,
     result: JSON.stringify({ intent: asked.intent }),
+    keepOthers: true,
   });
   return stored ? respond(asked.intent, totals) : run.replay();
 }
@@ -94,11 +128,32 @@ function replay({ result }: PageRun, totals: PanelTotals) {
   return stored.success ? respond(stored.data.intent, totals) : refuse(409, 'ai.request_conflict');
 }
 
+async function memberRefusal(ownerId: string, siteId: string): Promise<ErrorCode | undefined> {
+  if (await memberQuestionsReached(siteId)) return 'assistant.daily_limit';
+  const key = await resolveGeminiKey(ownerId);
+  if (key?.source !== 'platform') return undefined;
+  const { used, quota } = await creditUsage(contextFor(ownerId), Date.now());
+  return quota - used - creditsFor('adjust') < OWNER_RESERVE ? 'ai.quota_reached' : undefined;
+}
+
+async function neutralForMembers(response: Response, role: string) {
+  if (role === 'owner' || response.ok) return response;
+  const { error, params } = await response.clone().json<{
+    error: ErrorCode;
+    params?: Record<string, number>;
+  }>();
+  return OWNER_ONLY_ERRORS.includes(error)
+    ? refuse(response.status, 'assistant.owner_unavailable', params)
+    : response;
+}
+
+const noticeAccepted = (siteId: string, userId: string) =>
+  hasAcceptedAssistantNotice(scopeOf(), siteId, userId, ASSISTANT_NOTICE_VERSION);
+
 export async function assistantState(userId: string, rawSiteId: string | undefined) {
   const panel = await openedPanel(userId, rawSiteId);
   if (!panel) return refuse(404, 'site.not_found');
-  const accepted = await hasAcceptedAssistantNotice(scopeOf(), panel.siteId, userId);
-  return Response.json({ accepted });
+  return Response.json({ accepted: await noticeAccepted(panel.siteId, userId) });
 }
 
 export async function assistantFromRequest(
@@ -110,32 +165,37 @@ export async function assistantFromRequest(
   if (parsed instanceof Response) return parsed;
   const panel = await openedPanel(userId, parsed.siteId);
   if (!panel) return refuse(404, 'site.not_found');
-  const scope = scopeOf();
   const { data } = parsed;
   if (data.kind === 'accept') {
-    const saved = await acceptAssistantNotice(scope, panel.siteId, userId);
+    const saved = await acceptAssistantNotice(
+      scopeOf(),
+      panel.siteId,
+      userId,
+      ASSISTANT_NOTICE_VERSION,
+    );
     return saved ? Response.json({ accepted: true }) : refuse(404, 'site.not_found');
   }
-  if (!(await hasAcceptedAssistantNotice(scope, panel.siteId, userId))) {
+  if (!(await noticeAccepted(panel.siteId, userId))) {
     return refuse(403, 'assistant.notice_required');
   }
-  const ownerId = await readSiteOwnerId(scope, panel.siteId);
+  const ownerId = await readSiteOwnerId(scopeOf(), panel.siteId);
   if (!ownerId) return refuse(404, 'site.not_found');
   const totals = await panelCards(panel);
-  const mayAsk = async (): Promise<ErrorCode | undefined> =>
-    panel.role === 'owner' || (await allowMemberQuestion(panel.siteId))
-      ? undefined
-      : 'assistant.daily_limit';
-  return runAiTaskOn(
+  const { siteId, role } = panel;
+  const response = await runAiTaskOn(
     ownerId,
     {
       action: 'adjust',
       requestId: data.requestId,
-      siteId: panel.siteId,
+      siteId,
+      exclusive: false,
+      allow: () => allowPanelQuestion(userId),
       done: (run) => replay(run, totals),
-      refusal: mayAsk,
-      execute: (run, _site, key) => answerAndStore(run, data.message, totals, key),
+      refusal: () => (role === 'owner' ? undefined : memberRefusal(ownerId, siteId)),
+      execute: (run, _site, key) =>
+        answerAndStore(run, { message: data.message, totals, siteId, role }, key),
     },
     readSiteOf,
   );
+  return neutralForMembers(response, role);
 }

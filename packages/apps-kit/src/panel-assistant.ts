@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import type { PanelModuleId } from './panel-modules.ts';
+import { PANEL_MODULE_IDS, type PanelModuleId } from './panel-modules.ts';
+
+export const ASSISTANT_REQUEST_PREFIX = 'panel-';
+
+export const ASSISTANT_NOTICE_VERSION = 2;
 
 export interface PanelTotals {
   plans?:
@@ -155,20 +159,6 @@ export function answerIntent(intent: AssistantIntent, totals: PanelTotals): Assi
   return { intent, available, value: value ? value(complete(totals)) : null };
 }
 
-export function totalsForModel(totals: PanelTotals) {
-  const { plans, contact, mailing } = totals;
-  return {
-    ...(plans && {
-      plans: {
-        activeSubscribers: plans.byStatus.active ?? 0,
-        trialSubscribers: plans.byStatus.trial ?? 0,
-        pastDueSubscribers: plans.byStatus.past_due ?? 0,
-        monthlyRevenueMinor: plans.monthlyMinor,
-        overdueCharges: plans.overdueCharges,
-        pendingCharges: plans.pendingCharges,
-      },
-    }),
-    ...(contact && { contact: { newMessages: contact.unread, totalMessages: contact.total } }),
-    ...(mailing !== undefined && { mailing: { contacts: mailing } }),
-  };
+export function modulesForModel(totals: PanelTotals): PanelModuleId[] {
+  return PANEL_MODULE_IDS.filter((id) => totals[id] !== undefined);
 }

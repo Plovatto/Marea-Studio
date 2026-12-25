@@ -10,15 +10,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-beforeEach(() => {
+const stubLayout = (drawer: boolean) => {
   vi.stubGlobal(
     'matchMedia',
     vi.fn(() => ({
-      matches: false,
+      matches: drawer,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     })),
   );
+};
+
+beforeEach(() => {
+  stubLayout(false);
 });
 
 let counter = 0;
@@ -111,7 +115,7 @@ describe('panel assistant: notice', () => {
       expect(document.activeElement).toBe(accept);
     });
     expect(screen.getByRole('heading', { name: 'Before you use it' })).toBeTruthy();
-    expect(screen.getByText(/never names, e-mails or messages/u)).toBeTruthy();
+    expect(screen.getByText(/never numbers, names, e-mails or messages/u)).toBeTruthy();
     expect(screen.queryByLabelText('Your question')).toBeNull();
 
     await user.click(accept);
@@ -152,7 +156,7 @@ describe('panel assistant: asking', () => {
     expect(await screen.findAllByText('Subscribers with a late payment: 3.')).not.toHaveLength(0);
     expect(posts).toHaveLength(1);
     expect(posts[0]).toMatchObject({ kind: 'ask', message: 'How many are late?' });
-    expect(posts[0]?.requestId).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(posts[0]?.requestId).toMatch(/^panel-[0-9a-f-]{36}$/u);
     expect(screen.getByRole('link', { name: 'Open: Subscribers' }).getAttribute('href')).toBe(
       `/admin/${siteId}/assinantes`,
     );
@@ -200,6 +204,34 @@ describe('panel assistant: asking', () => {
     );
     expect(document.querySelector('a[href^="https://evil"]')).toBeNull();
     expect(document.body.textContent).not.toContain('<b>x</b>');
+  });
+
+  it.each([
+    ['assistant.not_understood', 422],
+    ['assistant.daily_limit', 429],
+    ['ai.quota_reached', 429],
+    ['request.rate_limited', 429],
+  ])('puts the typed question back after the refusal %s', async (code, status) => {
+    serve(true, refusal(code, status));
+    const user = await open(nextSite());
+
+    await askQuestion(user, 'How many are late?');
+
+    await waitFor(() => {
+      expect(input().value).toBe('How many are late?');
+    });
+  });
+
+  it('keeps the typed question for after the notice when the server asks for it again', async () => {
+    serve(true, refusal('assistant.notice_required', 403));
+    const user = await open(nextSite());
+
+    await askQuestion(user, 'How many are late?');
+    await user.click(await screen.findByRole('button', { name: 'I understand, continue' }));
+
+    expect((await screen.findByLabelText<HTMLTextAreaElement>('Your question')).value).toBe(
+      'How many are late?',
+    );
   });
 
   it.each([
@@ -274,6 +306,51 @@ describe('panel assistant: asking', () => {
 
     await screen.findAllByText('People on your mailing list: 4.');
     expect(posts[0]).toMatchObject({ message: 'How many people are on my list?' });
+    expect(screen.queryByRole('list', { name: 'Suggested questions' })).toBeNull();
+  });
+
+  it('does not touch a half typed question when a suggestion is used', async () => {
+    const { posts } = serve(true, answer('plans_past_due', 2));
+    const user = await open(nextSite());
+
+    await user.type(input(), 'half typed');
+    await user.click(screen.getByRole('button', { name: 'How many subscribers are late?' }));
+
+    await screen.findAllByText('Subscribers with a late payment: 2.');
+    expect(posts[0]).toMatchObject({ message: 'How many subscribers are late?' });
+    expect(input().value).toBe('half typed');
+  });
+
+  it('shows the suggestions inside the scrolling area, before the first question only', async () => {
+    serve(true, answer('plans_active', 1));
+    const user = await open(nextSite());
+    const area = document.querySelector('#panel-assistant .overflow-y-auto');
+
+    expect(area?.contains(screen.getByRole('list', { name: 'Suggested questions' }))).toBe(true);
+    expect(area?.contains(input())).toBe(false);
+    await askQuestion(user);
+    await screen.findAllByText('Active subscribers: 1.');
+
+    expect(screen.queryByRole('list', { name: 'Suggested questions' })).toBeNull();
+  });
+
+  it('scrolls to the newest entry', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+      configurable: true,
+      get: () => 900,
+    });
+    try {
+      serve(true, answer('plans_active', 1));
+      const user = await open(nextSite());
+      const area = document.querySelector<HTMLElement>('#panel-assistant .overflow-y-auto');
+
+      await askQuestion(user);
+      await screen.findAllByText('Active subscribers: 1.');
+
+      expect(area?.scrollTop).toBe(900);
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
+    }
   });
 
   it('ignores a second request while one is running', async () => {
@@ -329,7 +406,55 @@ describe('panel assistant: limits as the server counts them', () => {
   });
 });
 
+describe('panel assistant: opening a screen from an answer', () => {
+  it('closes the drawer and moves focus to the page, so the new screen is not covered', async () => {
+    stubLayout(true);
+    const siteId = nextSite();
+    serve(true, answer('plans_past_due', 3));
+    const user = await open(siteId);
+    await askQuestion(user);
+
+    await user.click(await screen.findByRole('link', { name: 'Open: Subscribers' }));
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Your question')).toBeNull();
+    });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(document.querySelector('main'));
+    });
+  });
+
+  it('keeps the side panel open on wide screens', async () => {
+    serve(true, answer('plans_past_due', 3));
+    const user = await open(nextSite());
+    await askQuestion(user);
+
+    await user.click(await screen.findByRole('link', { name: 'Open: Subscribers' }));
+
+    expect(screen.getByLabelText('Your question')).toBeTruthy();
+  });
+});
+
 describe('panel assistant: layout and keyboard', () => {
+  it('keeps focus inside the panel while the notice loads, so Escape still closes it', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+    const user = await show(nextSite());
+    await user.click(toggle());
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(document.getElementById('panel-assistant'));
+    });
+    await user.keyboard('{Escape}');
+
+    expect(document.getElementById('panel-assistant')).toBeNull();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(toggle());
+    });
+  });
+
   it('keeps the history in memory while the panel is closed and reopened, and stores nothing', async () => {
     const siteId = nextSite();
     serve(true, answer('plans_active', 1));

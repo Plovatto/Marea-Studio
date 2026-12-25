@@ -80,6 +80,8 @@ export interface AiTask<Held = OwnedDraft> {
   action: CreditAction;
   requestId: string;
   siteId: string;
+  exclusive?: boolean;
+  allow?: () => Promise<boolean>;
   done(run: PageRun): Response | Promise<Response>;
   refusal(held: Held): ErrorCode | undefined | Promise<ErrorCode | undefined>;
   execute(run: AiRun, held: Held, key: GeminiKey): Promise<Response>;
@@ -170,7 +172,8 @@ export async function runAiTaskOn<Held>(
   if (refused) return answer(refused);
   const key = await resolveGeminiKey(userId);
   if (!key) return answer('ai.unavailable');
-  if (!(await allowAiRun(userId))) return answer('request.rate_limited');
+  const allowed = task.allow ? await task.allow() : await allowAiRun(userId);
+  if (!allowed) return answer('request.rate_limited');
   const own = key.source === 'own';
   if (!own) await refreshDailyQuota(now);
   await expireStaleRuns(context, { liveSince, refundLimit: REFUNDS_PER_DAY });
@@ -182,6 +185,7 @@ export async function runAiTaskOn<Held>(
     credits: own ? 0 : creditsFor(action),
     fallbackQuota: QUOTA_MINIMUM,
     liveSince,
+    exclusive: task.exclusive ?? true,
   });
   if (start.kind === 'repeat') return repeat(run, task, start.run, liveSince);
   if (start.kind !== 'started') return answer(NOT_STARTED[start.kind]);

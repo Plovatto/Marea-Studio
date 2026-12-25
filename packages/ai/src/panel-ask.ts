@@ -15,7 +15,7 @@ export type PanelAskResult =
 export interface PanelAskOptions {
   message: string;
   choices: readonly PanelChoice[];
-  totals: Readonly<Record<string, unknown>>;
+  modules: readonly string[];
   call: ModelCaller;
   store: ExhaustionStore;
   signal?: AbortSignal | undefined;
@@ -29,7 +29,10 @@ function panelRequest(options: PanelAskOptions, message: string): ModelRequest {
     contents: [
       {
         role: 'user',
-        parts: [modelText('Totals', JSON.stringify(options.totals)), modelText('Request', message)],
+        parts: [
+          modelText('Modules', JSON.stringify(options.modules)),
+          modelText('Request', message),
+        ],
       },
     ],
     tools: [

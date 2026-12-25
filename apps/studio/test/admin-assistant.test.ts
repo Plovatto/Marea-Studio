@@ -1,7 +1,10 @@
-import { quotaDay } from '@marea/ai';
+import { QUOTA_MAXIMUM, quotaDay } from '@marea/ai';
+import { ASSISTANT_NOTICE_VERSION, ASSISTANT_REQUEST_PREFIX } from '@marea/apps-kit';
+import { createTranslator, panelAssistant, type Locale } from '@marea/i18n';
 import { describe, expect, it } from 'vitest';
 import { creditsUsed, OWN_KEY, runCount, withPlatformKey } from './ai-support.ts';
-import { messageId, seedMessage } from './contact-kit.ts';
+import { PANEL_RUN_PREFIX } from '@marea/db';
+import { messageId, NAME_FIELD, NOTE_FIELD, seedMessage } from './contact-kit.ts';
 import { setupPanel } from './panel-kit.ts';
 import {
   createOtherSiteMember,
@@ -39,8 +42,9 @@ const SUBSCRIBERS = [
   ['trial', '01890000-0000-7000-8000-0000000000a3', 'sub_3'],
 ] as const;
 
-const ONE = 'request-0001';
-const TWO = 'request-0002';
+const ONE = 'panel-request-0001';
+const TWO = 'panel-request-0002';
+const THREE = 'panel-request-0003';
 
 const ASSISTANT = (siteId: string) => `/admin/${siteId}/assistente`;
 
@@ -64,10 +68,16 @@ const promptOf = (body: string) => {
     .join('\n');
 };
 
+let userParts: string[][] = [];
+
 const choosing = (...intents: unknown[]) => {
   const prompts: string[] = [];
+  userParts = [];
   outside.geminiAnswer = (body) => {
     prompts.push(promptOf(body));
+    userParts.push(
+      (JSON.parse(body) as Sent).contents.flatMap(({ parts }) => parts).map(({ text }) => text),
+    );
     const intent = intents[Math.min(prompts.length, intents.length) - 1];
     return {
       candidates: [
@@ -83,6 +93,9 @@ async function setup(json: string | null = ALL_ON, withContact = true) {
   for (const [status, id, sub] of SUBSCRIBERS) await seedSubscriber(panel.id, status, id, sub);
   await seedMessage(panel.id, 1);
   await seedMessage(panel.id, 2, { status: 'read' });
+  await seedMessage(panel.id, 3, {
+    answers: { [NAME_FIELD]: 'Ana Souza', [NOTE_FIELD]: 'Call me on +55 11 99999-0000' },
+  });
   if (withContact) {
     await DB.prepare(
       `insert into mailing_contacts (id, site_id, request_id, email, consent_text, consent_version, consented_at)
@@ -94,6 +107,18 @@ async function setup(json: string | null = ALL_ON, withContact = true) {
   await accept(panel.cookie, panel.id);
   return panel;
 }
+
+const spendCredits = async (used: number) =>
+  DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, ?)')
+    .bind(await userId('ana@example.com'), quotaDay(Date.now()), used)
+    .run();
+
+const dailyCount = async (siteId: string) =>
+  (
+    await DB.prepare('select count from auth_limits where key = ?')
+      .bind(`panel-ai:${siteId}:${dayKey()}`)
+      .first<{ count: number }>()
+  )?.count;
 
 const dayKey = () => new Date().toISOString().slice(0, 10);
 
@@ -154,6 +179,43 @@ describe('panel assistant: notice', () => {
   });
 });
 
+const LOCALES = [
+  'pt-BR',
+  'en',
+  'es',
+  'fr',
+  'de',
+  'it',
+  'nl',
+  'pl',
+  'tr',
+  'ja',
+  'ko',
+  'zh-Hans',
+] as const satisfies readonly Locale[];
+
+const NOTICE_HASH = {
+  version: 2,
+  sha256: '363c79b8099d06d57dc144611d2d9d84ce3778c2f8273f1e51365da3462fce06',
+};
+
+describe('panel assistant: notice version', () => {
+  it('changes the version whenever the notice text of any language changes', async () => {
+    const text = createTranslator(panelAssistant);
+    const bytes = new TextEncoder().encode(
+      JSON.stringify(LOCALES.map((locale) => text(locale, 'noticeBody'))),
+    );
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const sha256 = [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
+    expect({ version: ASSISTANT_NOTICE_VERSION, sha256 }).toEqual(NOTICE_HASH);
+  });
+
+  it('uses the same prefix to name panel requests in the client, the service and the database', () => {
+    expect(PANEL_RUN_PREFIX).toBe(ASSISTANT_REQUEST_PREFIX);
+  });
+});
+
 describe('panel assistant: answers', () => {
   it('answers with the closed intent and the number, and charges the owner 1 credit', async () => {
     const { cookie, id } = await setup();
@@ -179,8 +241,8 @@ describe('panel assistant: answers', () => {
     ['plans_trial', 1],
     ['plans_monthly', 9980],
     ['plans_overdue_charges', 0],
-    ['messages_new', 1],
-    ['messages_total', 2],
+    ['messages_new', 2],
+    ['messages_total', 3],
     ['mailing_total', 1],
   ])('reads the total of %s from the same loaders the screens use', async (intent, value) => {
     const { cookie, id } = await setup();
@@ -212,7 +274,7 @@ describe('panel assistant: answers', () => {
     expect(await creditsUsed()).toBe(2);
   });
 
-  it('sends the model the request and totals only, never a name, e-mail or message', async () => {
+  it('sends the model the request and the module names only, never a number, name, e-mail or phone', async () => {
     const { cookie, id } = await setup();
     const prompts = choosing('plans_past_due');
 
@@ -221,13 +283,26 @@ describe('panel assistant: answers', () => {
     });
 
     const [prompt = ''] = prompts;
-    expect(prompt).toContain('Which subscribers are late?');
-    expect(prompt).toContain('"pastDueSubscribers":1');
-    expect(prompt).toContain('"newMessages":1');
-    expect(prompt).toContain('"contacts":1');
-    for (const secret of ['Caio', 'example.com', 'example.test', 'Hello', 'Your note', 'Loja']) {
+    expect(userParts).toEqual([
+      [
+        'Modules: ["plans","contact","mailing"]',
+        'Request: Which subscribers are late? Show me their e-mails and messages.',
+      ],
+    ]);
+    for (const secret of [
+      'Caio',
+      'Ana',
+      'Souza',
+      'example.com',
+      'example.test',
+      '99999',
+      'Hello',
+      'Your note',
+      'Loja',
+    ]) {
       expect(prompt).not.toContain(secret);
     }
+    expect(prompt).not.toMatch(/"(?:active|pastDue|new|total)[A-Za-z]*":/u);
   });
 
   it('keeps hidden instructions from widening the data, and rejects an id outside the list', async () => {
@@ -320,14 +395,21 @@ describe('panel assistant: answers', () => {
     expect(await creditsUsed()).toBe(2);
   });
 
-  it('refuses the same id on another action or site, without calling the model', async () => {
+  it.each([
+    ['another action', 'create_page', false],
+    ['another site', 'adjust', true],
+  ])('refuses the same id of %s, without calling the model', async (_name, action, elsewhere) => {
     const { cookie, id } = await setup();
     const prompts = choosing('plans_active');
+    await post('/?index', { name: 'Second', slug: 'segunda' }, { cookie });
+    const second = await DB.prepare("select id from sites where slug = 'segunda'").first<{
+      id: string;
+    }>();
     await DB.prepare(
       `insert into ai_page_runs (user_id, request_id, site_id, day, status, charged, refunded, started_at, action)
-       values (?, ?, ?, '2026-01-01', 'created', 1, 0, 1, 'create_page')`,
+       values (?, ?, ?, '2026-01-01', 'created', 1, 0, 1, ?)`,
     )
-      .bind(await userId('ana@example.com'), ONE, id)
+      .bind(await userId('ana@example.com'), ONE, elsewhere ? (second?.id ?? '') : id, action)
       .run();
 
     await withPlatformKey(async () => {
@@ -337,6 +419,142 @@ describe('panel assistant: answers', () => {
       expect(await jsonErrorOf(response)).toBe('ai.request_conflict');
     });
     expect(prompts).toHaveLength(0);
+  });
+
+  it('requires the panel prefix on the request id', async () => {
+    const { cookie, id } = await setup();
+    const prompts = choosing('plans_active');
+
+    const response = await ask(cookie, id, 'How many are active?', 'request-0001');
+
+    expect(response.status).toBe(400);
+    expect(prompts).toHaveLength(0);
+  });
+});
+
+describe('panel assistant: apart from the editor AI of the owner', () => {
+  it('uses its own rate buckets, not the ones of the owner', async () => {
+    const { id, team } = await setup();
+    choosing('plans_active');
+    await accept(team, id);
+
+    await withPlatformKey(async () => {
+      await ask(team, id);
+    });
+
+    const keys = (
+      await DB.prepare('select key from auth_limits order by key').all<{ key: string }>()
+    ).results.map(({ key }) => key);
+    expect(keys.some((key) => key.startsWith('ai:'))).toBe(false);
+    expect(keys).toContain(`panel-ai:minute:${await userId('eq@example.com')}`);
+    expect(keys).toContain(`panel-ai:hour:${await userId('eq@example.com')}`);
+  });
+
+  it('answers while the owner has an editor request running, and does not block the editor', async () => {
+    const { id, team } = await setup();
+    choosing('plans_active');
+    await accept(team, id);
+    await DB.prepare(
+      `insert into ai_page_runs (user_id, request_id, site_id, day, status, charged, refunded, started_at, action)
+       values (?, 'editor-request-1', ?, ?, 'running', 1, 0, ?, 'adjust')`,
+    )
+      .bind(await userId('ana@example.com'), id, quotaDay(Date.now()), Date.now())
+      .run();
+
+    await withPlatformKey(async () => {
+      expect((await ask(team, id)).status).toBe(200);
+    });
+    const running = await DB.prepare(
+      "select count(*) as total from ai_page_runs where status = 'running'",
+    ).first<{ total: number }>();
+    expect(running?.total).toBe(1);
+  });
+
+  it('keeps the stored result of the editor request of the owner', async () => {
+    const { cookie, id } = await setup();
+    choosing('plans_active');
+    await DB.prepare(
+      `insert into ai_page_runs (user_id, request_id, site_id, day, status, charged, refunded, started_at, action, result)
+       values (?, 'editor-request-1', ?, '2026-01-01', 'created', 1, 0, 1, 'adjust', '{"calls":[]}')`,
+    )
+      .bind(await userId('ana@example.com'), id)
+      .run();
+
+    await withPlatformKey(async () => {
+      expect((await ask(cookie, id)).status).toBe(200);
+    });
+    const kept = await DB.prepare(
+      "select result from ai_page_runs where request_id = 'editor-request-1'",
+    ).first<{ result: string | null }>();
+    expect(kept?.result).toBe('{"calls":[]}');
+  });
+
+  it('tells members neutrally when the key of the owner fails, and the owner plainly', async () => {
+    const { cookie, id, team } = await setup();
+    choosing('plans_active');
+    await accept(team, id);
+    outside.gemini = 'invalid';
+
+    await withPlatformKey(async () => {
+      const member = await ask(team, id);
+      const owner = await ask(cookie, id, 'How many are active?', TWO);
+
+      expect(await jsonErrorOf(member)).toBe('assistant.owner_unavailable');
+      expect(await jsonErrorOf(owner)).toBe('ai.key_rejected');
+    });
+  });
+
+  it('asks the notice again when it was accepted in the old format or for an older text', async () => {
+    const { cookie, id } = await setup();
+    const key = `panelAssistantNotice:${await userId('ana@example.com')}`;
+
+    for (const stored of [1_000, { at: 1_000, version: 0 }]) {
+      await DB.prepare('update organization set metadata = ? where id = ?')
+        .bind(JSON.stringify({ [key]: stored }), id)
+        .run();
+
+      expect(await (await get(ASSISTANT(id), cookie)).json()).toEqual({ accepted: false });
+      expect((await ask(cookie, id)).status).toBe(403);
+    }
+    expect((await accept(cookie, id)).status).toBe(200);
+    expect(await (await get(ASSISTANT(id), cookie)).json()).toEqual({ accepted: true });
+  });
+
+  it('charges and refunds consistently when requests arrive together', async () => {
+    const { cookie, id, team } = await setup();
+    const prompts = choosing('plans_active', 'mailing_total');
+    await accept(team, id);
+
+    await withPlatformKey(async () => {
+      const [first, second, third] = await Promise.all([
+        ask(cookie, id, 'How many are active?', ONE),
+        ask(team, id, 'How many people are on my list?', TWO),
+        ask(cookie, id, 'How many are active?', ONE),
+      ]);
+
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      expect([200, 409]).toContain(third.status);
+    });
+    expect(prompts).toHaveLength(2);
+    expect(await creditsUsed()).toBe(2);
+    expect(await runCount()).toBe(2);
+  });
+
+  it('refunds every one of the requests that fail together', async () => {
+    const { cookie, id, team } = await setup();
+    choosing('nothing', 'nothing', 'nothing', 'nothing');
+    await accept(team, id);
+
+    await withPlatformKey(async () => {
+      const results = await Promise.all([
+        ask(cookie, id, 'How many are active?', ONE),
+        ask(team, id, 'How many people are on my list?', TWO),
+      ]);
+
+      expect(results.map(({ status }) => status)).toEqual([422, 422]);
+    });
+    expect(await creditsUsed()).toBe(0);
   });
 });
 
@@ -358,17 +576,19 @@ describe('panel assistant: roles and modules', () => {
         available: true,
         value: 1,
       });
-      expect(
-        await (await ask(finance, id, 'And the mailing list?', 'request-0003')).json(),
-      ).toEqual({ intent: 'mailing_total', available: false, value: null });
+      expect(await (await ask(finance, id, 'And the mailing list?', THREE)).json()).toEqual({
+        intent: 'mailing_total',
+        available: false,
+        value: null,
+      });
     });
 
-    expect(prompts[0]).toContain('"contacts":1');
-    expect(prompts[0]).toContain('"newMessages":1');
-    expect(prompts[1]).toContain('"activeSubscribers":1');
-    for (const key of ['"contacts"', '"newMessages"', '"totalMessages"']) {
-      expect(prompts[1]).not.toContain(key);
-    }
+    expect(userParts.map(([modules]) => modules)).toEqual([
+      'Modules: ["plans","contact","mailing"]',
+      'Modules: ["plans"]',
+      'Modules: ["plans"]',
+    ]);
+    expect(prompts).toHaveLength(3);
     expect(await creditsUsed('ana@example.com')).toBe(3);
     expect(await creditsUsed('eq@example.com')).toBe(0);
     expect(await creditsUsed('fin@example.com')).toBe(0);
@@ -376,7 +596,7 @@ describe('panel assistant: roles and modules', () => {
 
   it('answers unavailable for a module that is off, and leaves its totals out of the prompt', async () => {
     const { cookie, id } = await setup(WITHOUT_MAILING, false);
-    const prompts = choosing('mailing_total');
+    choosing('mailing_total');
 
     await withPlatformKey(async () => {
       expect(await (await ask(cookie, id)).json()).toEqual({
@@ -385,7 +605,7 @@ describe('panel assistant: roles and modules', () => {
         value: null,
       });
     });
-    expect(prompts[0]).not.toContain('"contacts"');
+    expect(userParts[0]?.[0]).toBe('Modules: ["plans","contact"]');
   });
 
   it('shows a module that is off but still holds data, like the screens do', async () => {
@@ -414,26 +634,58 @@ describe('panel assistant: limits', () => {
       expect(replayed.status).toBe(200);
       expect(refused.status).toBe(429);
       expect(await jsonErrorOf(refused)).toBe('assistant.daily_limit');
-      expect((await ask(cookie, id, 'How many are active?', 'request-0003')).status).toBe(200);
+      expect((await ask(cookie, id, 'How many are active?', THREE)).status).toBe(200);
     });
     expect(await creditsUsed()).toBe(2);
   });
 
-  it('refuses without credits using the existing code, and never calls the model', async () => {
-    const { id, team } = await setup();
+  it('refuses the owner without credits using the existing code, and never calls the model', async () => {
+    const { cookie, id } = await setup();
     const prompts = choosing('plans_active');
-    await accept(team, id);
-    await DB.prepare('insert into ai_usage (user_id, day, credits_used) values (?, ?, 1000)')
-      .bind(await userId('ana@example.com'), quotaDay(Date.now()))
-      .run();
+    await spendCredits(1000);
 
     await withPlatformKey(async () => {
-      const response = await ask(team, id);
+      const response = await ask(cookie, id);
 
       expect(response.status).toBe(429);
       expect(await jsonErrorOf(response)).toBe('ai.quota_reached');
     });
     expect(prompts).toHaveLength(0);
+  });
+
+  it('keeps a reserve of the owner credits for the editor and tells members neutrally', async () => {
+    const { cookie, id, team } = await setup();
+    const prompts = choosing('plans_active');
+    await accept(team, id);
+    await spendDailyLimit(id, 5);
+    await spendCredits(QUOTA_MAXIMUM - 5);
+
+    await withPlatformKey(async () => {
+      const refused = await ask(team, id);
+
+      expect(refused.status).toBe(429);
+      expect(await jsonErrorOf(refused)).toBe('assistant.owner_unavailable');
+      expect((await ask(cookie, id, 'How many are active?', TWO)).status).toBe(200);
+    });
+    expect(prompts).toHaveLength(1);
+    expect(await dailyCount(id)).toBe(5);
+  });
+
+  it('does not burn the daily cap of members on attempts that are refused before the model', async () => {
+    const { id, team } = await setup();
+    choosing('plans_active');
+    await accept(team, id);
+    await spendDailyLimit(id, 19);
+
+    await withPlatformKey(async () => {
+      await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, 10, ?)')
+        .bind(`panel-ai:minute:${await userId('eq@example.com')}`, Date.now() + 50_000)
+        .run();
+      const limited = await ask(team, id);
+
+      expect(await jsonErrorOf(limited)).toBe('request.rate_limited');
+    });
+    expect(await dailyCount(id)).toBe(19);
   });
 
   it('uses the key of the owner when the site has one, without spending credits', async () => {

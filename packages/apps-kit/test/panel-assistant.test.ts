@@ -5,7 +5,9 @@ import {
   assistantChoices,
   assistantIntentSchema,
   assistantPath,
-  totalsForModel,
+  modulesForModel,
+  ASSISTANT_NOTICE_VERSION,
+  ASSISTANT_REQUEST_PREFIX,
   type AssistantIntent,
   type PanelTotals,
 } from '../src/index.ts';
@@ -102,22 +104,18 @@ describe('panel assistant intents', () => {
     ).toBe(false);
   });
 
-  it('gives the model counts and sums only, and nothing for modules that are not visible', () => {
-    expect(totalsForModel(totals)).toEqual({
-      plans: {
-        activeSubscribers: 7,
-        trialSubscribers: 3,
-        pastDueSubscribers: 2,
-        monthlyRevenueMinor: 123_400,
-        overdueCharges: 4,
-        pendingCharges: 5,
-      },
-      contact: { newMessages: 6, totalMessages: 12 },
-      mailing: { contacts: 31 },
-    });
-    expect(totalsForModel({ mailing: 0 })).toEqual({ mailing: { contacts: 0 } });
-    expect(totalsForModel({})).toEqual({});
-    const values = JSON.stringify(totalsForModel(totals)).match(/"[^"]*":("[^"]*"|[^,}]*)/g) ?? [];
-    for (const pair of values) expect(pair).not.toMatch(/:"/);
+  it('gives the model only the names of the modules that are on, never a number', () => {
+    expect(modulesForModel(totals)).toEqual(['plans', 'contact', 'mailing']);
+    expect(modulesForModel({ mailing: 0 })).toEqual(['mailing']);
+    expect(modulesForModel({ plans: undefined, contact: { total: 0, unread: 0 } })).toEqual([
+      'contact',
+    ]);
+    expect(modulesForModel({})).toEqual([]);
+    expect(JSON.stringify(modulesForModel(totals))).not.toMatch(/\d/);
+  });
+
+  it('marks the requests of the panel with the prefix the database keeps apart', () => {
+    expect(ASSISTANT_REQUEST_PREFIX).toBe('panel-');
+    expect(ASSISTANT_NOTICE_VERSION).toBeGreaterThan(0);
   });
 });

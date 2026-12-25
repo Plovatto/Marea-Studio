@@ -2,13 +2,14 @@ import type { PanelModuleId } from '@marea/apps-kit';
 import { ERROR_CODES, translateError } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useSearchParams } from 'react-router';
 import { useLocale } from '../components/use-locale.ts';
 import { useUiTheme, useUiThemeChoice } from '../components/use-ui-theme.ts';
 import { AssistantPanel, AssistantToggle } from './assistant-panel.tsx';
-import { useAssistantState } from './assistant-store.ts';
+import { takeMainFocus, useAssistantState, wantsMainFocus } from './assistant-store.ts';
 import { t } from './panel-ui.tsx';
+import { useDrawerLayout } from './use-drawer-layout.ts';
 
 type IconId = 'home' | 'subscribers' | 'charges' | 'settings' | 'messages' | 'mailing';
 
@@ -112,23 +113,6 @@ function ThemeButton() {
   );
 }
 
-const DRAWER_QUERY = '(max-width: 1023px)';
-
-const watchDrawer = (notify: () => void) => {
-  const query = window.matchMedia(DRAWER_QUERY);
-  query.addEventListener('change', notify);
-  return () => {
-    query.removeEventListener('change', notify);
-  };
-};
-
-const useDrawerLayout = () =>
-  useSyncExternalStore(
-    watchDrawer,
-    () => window.matchMedia(DRAWER_QUERY).matches,
-    () => false,
-  );
-
 function Outcome() {
   const locale = useLocale();
   const [params] = useSearchParams();
@@ -170,10 +154,13 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
   const wasOpen = useRef(false);
   const covered = useDrawerLayout() && open && modules.length > 0;
 
+  const main = useRef<HTMLElement>(null);
+
   useEffect(() => {
-    if (wasOpen.current && !open) toggle.current?.focus();
+    if (takeMainFocus(pathname)) main.current?.focus();
+    else if (wasOpen.current && !open && !wantsMainFocus()) toggle.current?.focus();
     wasOpen.current = open;
-  }, [open]);
+  }, [open, pathname]);
 
   return (
     <div data-panel-shell="" className="min-h-dvh bg-canvas text-ink lg:flex">
@@ -213,7 +200,11 @@ export function PanelShell({ siteId, name, modules, children }: Readonly<ShellPr
           {modules.length > 0 ? <AssistantToggle siteId={siteId} toggleRef={toggle} /> : null}
           <ThemeButton />
         </header>
-        <main className="grid min-w-0 content-start gap-4 p-4 pb-28 sm:p-7 sm:pb-28 lg:pb-7">
+        <main
+          ref={main}
+          tabIndex={-1}
+          className="grid min-w-0 content-start gap-4 p-4 pb-28 sm:p-7 sm:pb-28 lg:pb-7 outline-none"
+        >
           <Outcome />
           {children}
           <Link to="/" className="inline-flex min-h-11 items-center font-semibold underline">

@@ -8,6 +8,7 @@ import { useLocale } from '../components/use-locale.ts';
 import {
   acceptNotice,
   ask,
+  closeForNavigation,
   loadNotice,
   setDraft,
   setOpen,
@@ -16,6 +17,7 @@ import {
   type Entry,
 } from './assistant-store.ts';
 import { formatMoney, t } from './panel-ui.tsx';
+import { useDrawerLayout } from './use-drawer-layout.ts';
 
 const ta = createTranslator(panelAssistant);
 
@@ -111,14 +113,19 @@ function OpenLink({
   answer,
   locale,
 }: Readonly<{ siteId: string; answer: AssistantAnswer; locale: Locale }>) {
+  const drawer = useDrawerLayout();
   const path = assistantPath(answer.intent);
   const label = Object.entries(SCREEN_LABELS).find(([known]) => known === path)?.[1];
   if (!answer.available || path === null || label === undefined) return null;
   const screen = t(locale, label);
+  const target = `${adminPath(siteId)}${path}`;
   return (
     <Link
-      to={`${adminPath(siteId)}${path}`}
+      to={target}
       className="mt-1 inline-flex min-h-11 items-center font-semibold underline"
+      onClick={() => {
+        if (drawer) closeForNavigation(siteId, target);
+      }}
     >
       {ta(locale, 'openScreen', { screen })}
     </Link>
@@ -198,7 +205,7 @@ function Composer({
 
   const submit = () => {
     if (busy || !valid) return;
-    void ask(siteId, draft.trim());
+    void ask(siteId, draft.trim(), true);
   };
 
   return (
@@ -210,13 +217,16 @@ function Composer({
         submit();
       }}
     >
-      <label htmlFor="assistant-input" className="text-sm font-medium">
+      <label
+        htmlFor="assistant-input"
+        className="text-sm font-medium [@media(max-height:30rem)]:sr-only"
+      >
         {ta(locale, 'inputLabel')}
       </label>
       <textarea
         id="assistant-input"
         ref={input}
-        rows={3}
+        rows={2}
         value={draft}
         readOnly={busy}
         aria-invalid={problem ? true : undefined}
@@ -236,7 +246,9 @@ function Composer({
       <div id="assistant-hint" className="grid gap-0.5 text-[13px] text-text-2">
         <p>{ta(locale, 'counter', { count: lengthOf(draft), max: MESSAGE_MAX })}</p>
         {problem ? <p className="font-semibold text-er wrap-anywhere">{problem}</p> : null}
-        <p className="wrap-anywhere">{ta(locale, 'cost', { credits: creditsFor('adjust') })}</p>
+        <p className="wrap-anywhere [@media(max-height:30rem)]:hidden">
+          {ta(locale, 'cost', { credits: creditsFor('adjust') })}
+        </p>
       </div>
       <button ref={send} type="submit" aria-disabled={busy || !valid} className={PRIMARY}>
         {ta(locale, 'send')}
@@ -286,15 +298,25 @@ interface PanelProps {
 export function AssistantPanel({ siteId, modules }: Readonly<PanelProps>) {
   const locale = useLocale();
   const { accepted, noticeError, busy, draft, entries } = useAssistantState(siteId);
+  const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void loadNotice(siteId);
   }, [siteId]);
 
   useEffect(() => {
-    if (accepted === null || !takeFocusRequest()) return;
+    if (accepted === null) {
+      document.getElementById('panel-assistant')?.focus();
+      return;
+    }
+    if (!takeFocusRequest()) return;
     document.getElementById(accepted ? 'assistant-input' : 'assistant-accept')?.focus();
   }, [accepted]);
+
+  useEffect(() => {
+    const area = scroller.current;
+    if (area) area.scrollTop = area.scrollHeight;
+  }, [entries.length, busy, accepted]);
 
   const close = () => {
     setOpen(siteId, false);
@@ -304,7 +326,8 @@ export function AssistantPanel({ siteId, modules }: Readonly<PanelProps>) {
     <aside
       id="panel-assistant"
       aria-labelledby="assistant-title"
-      className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[22.5rem] flex-col border-l border-line bg-surface shadow-2xl lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-[22.5rem] lg:max-w-none lg:shrink-0 lg:shadow-none"
+      tabIndex={-1}
+      className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[22.5rem] flex-col border-l border-line bg-surface shadow-2xl lg:sticky lg:top-0 lg:z-auto lg:h-dvh lg:w-[22.5rem] lg:max-w-none lg:shrink-0 lg:shadow-none outline-none"
       onKeyDown={(event) => {
         if (event.key === 'Escape') close();
       }}
@@ -333,7 +356,10 @@ export function AssistantPanel({ siteId, modules }: Readonly<PanelProps>) {
           </svg>
         </button>
       </div>
-      <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4 text-sm">
+      <div
+        ref={scroller}
+        className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4 text-sm"
+      >
         {accepted === false ? (
           <Notice
             siteId={siteId}
@@ -342,7 +368,12 @@ export function AssistantPanel({ siteId, modules }: Readonly<PanelProps>) {
         ) : null}
         {accepted === true ? (
           <>
-            <p className="text-text-2 wrap-anywhere">{ta(locale, 'intro')}</p>
+            {entries.length === 0 ? (
+              <>
+                <p className="text-text-2 wrap-anywhere">{ta(locale, 'intro')}</p>
+                <Suggestions siteId={siteId} modules={modules} busy={busy} />
+              </>
+            ) : null}
             <Messages siteId={siteId} entries={entries} />
             {busy ? (
               <p aria-hidden="true" className="me-auto rounded-2xl bg-s2 px-3 py-2">
@@ -357,8 +388,7 @@ export function AssistantPanel({ siteId, modules }: Readonly<PanelProps>) {
         </p>
       </div>
       {accepted === true ? (
-        <div className="grid gap-3 border-t border-line p-4">
-          <Suggestions siteId={siteId} modules={modules} busy={busy} />
+        <div className="shrink-0 border-t border-line p-4 [@media(max-height:30rem)]:py-2">
           <Composer siteId={siteId} draft={draft} busy={busy} />
         </div>
       ) : null}

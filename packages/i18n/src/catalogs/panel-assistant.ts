@@ -10,7 +10,7 @@ export const panelAssistant = defineCatalog({
         'Pergunte sobre os números do seu painel e eu abro a tela certa. Eu só vejo totais, nunca nomes, e-mails ou mensagens dos seus clientes.',
       noticeTitle: 'Antes de usar',
       noticeBody:
-        'Sua pergunta é enviada a um serviço de IA junto com totais deste painel (só contagens e somas, nunca nomes, e-mails ou mensagens). Não escreva dados pessoais na pergunta. Cada pergunta usa 1 crédito de IA do dono do site.',
+        'Sua pergunta é enviada a um serviço de IA junto com a lista dos módulos que você vê neste painel (nunca números, nomes, e-mails ou mensagens). Não escreva dados pessoais na pergunta. Cada pergunta usa 1 crédito de IA do dono do site.',
       noticeAccept: 'Entendi, continuar',
       inputLabel: 'Sua pergunta',
       inputPlaceholder: 'Exemplo: quantos assinantes estão atrasados?',
@@ -57,7 +57,7 @@ export const panelAssistant = defineCatalog({
         'Ask about the numbers in your panel and I will open the right screen. I only see totals, never the names, e-mails or messages of your customers.',
       noticeTitle: 'Before you use it',
       noticeBody:
-        'Your question is sent to an AI service together with totals of this panel (counts and sums only, never names, e-mails or messages). Do not type personal data in your question. Each question uses 1 AI credit of the site owner.',
+        'Your question is sent to an AI service together with the list of the modules you see in this panel (never numbers, names, e-mails or messages). Do not type personal data in your question. Each question uses 1 AI credit of the site owner.',
       noticeAccept: 'I understand, continue',
       inputLabel: 'Your question',
       inputPlaceholder: 'Example: how many subscribers are late?',
@@ -104,7 +104,7 @@ export const panelAssistant = defineCatalog({
         'Pregunta por los números de tu panel y abro la pantalla correcta. Solo veo totales, nunca nombres, correos ni mensajes de tus clientes.',
       noticeTitle: 'Antes de usarlo',
       noticeBody:
-        'Tu pregunta se envía a un servicio de IA junto con totales de este panel (solo recuentos y sumas, nunca nombres, correos ni mensajes). No escribas datos personales en la pregunta. Cada pregunta usa 1 crédito de IA del dueño del sitio.',
+        'Tu pregunta se envía a un servicio de IA junto con la lista de los módulos que ves en este panel (nunca números, nombres, correos ni mensajes). No escribas datos personales en la pregunta. Cada pregunta usa 1 crédito de IA del dueño del sitio.',
       noticeAccept: 'Entendido, continuar',
       inputLabel: 'Tu pregunta',
       inputPlaceholder: 'Ejemplo: ¿cuántos suscriptores van atrasados?',
@@ -151,7 +151,7 @@ export const panelAssistant = defineCatalog({
         "Posez une question sur les chiffres de votre panneau et j'ouvre le bon écran. Je ne vois que des totaux, jamais les noms, e-mails ou messages de vos clients.",
       noticeTitle: 'Avant de commencer',
       noticeBody:
-        "Votre question est envoyée à un service d'IA avec les totaux de ce panneau (seulement des comptes et des sommes, jamais de noms, d'e-mails ni de messages). N'écrivez pas de données personnelles dans la question. Chaque question utilise 1 crédit d'IA du propriétaire du site.",
+        "Votre question est envoyée à un service d'IA avec la liste des modules que vous voyez dans ce panneau (jamais de chiffres, de noms, d'e-mails ni de messages). N'écrivez pas de données personnelles dans la question. Chaque question utilise 1 crédit d'IA du propriétaire du site.",
       noticeAccept: "J'ai compris, continuer",
       inputLabel: 'Votre question',
       inputPlaceholder: "Exemple : combien d'abonnés sont en retard ?",
@@ -199,7 +199,7 @@ export const panelAssistant = defineCatalog({
         'Fragen Sie nach den Zahlen in Ihrem Bereich, und ich öffne die passende Seite. Ich sehe nur Summen, nie Namen, E-Mails oder Nachrichten Ihrer Kunden.',
       noticeTitle: 'Bevor Sie starten',
       noticeBody:
-        'Ihre Frage wird zusammen mit Summen dieses Bereichs (nur Anzahlen und Beträge, nie Namen, E-Mails oder Nachrichten) an einen KI-Dienst gesendet. Schreiben Sie keine persönlichen Daten in die Frage. Jede Frage verbraucht 1 KI-Guthaben des Website-Inhabers.',
+        'Ihre Frage wird zusammen mit der Liste der Module, die Sie in diesem Bereich sehen (nie Zahlen, Namen, E-Mails oder Nachrichten) an einen KI-Dienst gesendet. Schreiben Sie keine persönlichen Daten in die Frage. Jede Frage verbraucht 1 KI-Guthaben des Website-Inhabers.',
       noticeAccept: 'Verstanden, weiter',
       inputLabel: 'Ihre Frage',
       inputPlaceholder: 'Beispiel: Wie viele Abonnenten sind im Rückstand?',
@@ -246,7 +246,7 @@ export const panelAssistant = defineCatalog({
         'Chiedi dei numeri del tuo pannello e apro la schermata giusta. Vedo solo totali, mai nomi, e-mail o messaggi dei tuoi clienti.',
       noticeTitle: 'Prima di usarlo',
       noticeBody:
-        'La tua domanda viene inviata a un servizio di IA insieme ai totali di questo pannello (solo conteggi e somme, mai nomi, e-mail o messaggi). Non scrivere dati personali nella domanda. Ogni domanda usa 1 credito IA del proprietario del sito.',
+        'La tua domanda viene inviata a un servizio di IA insieme alla lista dei moduli che vedi in questo pannello (mai numeri, nomi, e-mail o messaggi). Non scrivere dati personali nella domanda. Ogni domanda usa 1 credito IA del proprietario del sito.',
       noticeAccept: 'Ho capito, continua',
       inputLabel: 'La tua domanda',
       inputPlaceholder: 'Esempio: quanti abbonati sono in ritardo?',
@@ -293,7 +293,7 @@ export const panelAssistant = defineCatalog({
         'Vraag naar de cijfers in je paneel en ik open het juiste scherm. Ik zie alleen totalen, nooit namen, e-mails of berichten van je klanten.',
       noticeTitle: 'Voordat je begint',
       noticeBody:
-        'Je vraag wordt samen met totalen van dit paneel (alleen aantallen en sommen, nooit namen, e-mails of berichten) naar een AI-dienst gestuurd. Schrijf geen persoonlijke gegevens in je vraag. Elke vraag gebruikt 1 AI-tegoed van de eigenaar van de site.',
+        'Je vraag wordt samen met de lijst van de modules die je in dit paneel ziet (nooit cijfers, namen, e-mails of berichten) naar een AI-dienst gestuurd. Schrijf geen persoonlijke gegevens in je vraag. Elke vraag gebruikt 1 AI-tegoed van de eigenaar van de site.',
       noticeAccept: 'Begrepen, doorgaan',
       inputLabel: 'Je vraag',
       inputPlaceholder: 'Voorbeeld: hoeveel abonnees zijn te laat?',
@@ -340,7 +340,7 @@ export const panelAssistant = defineCatalog({
         'Zapytaj o liczby w panelu, a otworzę właściwy ekran. Widzę tylko sumy, nigdy imion, e-maili ani wiadomości Twoich klientów.',
       noticeTitle: 'Zanim zaczniesz',
       noticeBody:
-        'Twoje pytanie jest wysyłane do usługi AI razem z sumami z tego panelu (tylko liczby i kwoty, nigdy imiona, e-maile ani wiadomości). Nie wpisuj w pytaniu danych osobowych. Każde pytanie zużywa 1 kredyt AI właściciela strony.',
+        'Twoje pytanie jest wysyłane do usługi AI razem z listą modułów widocznych w tym panelu (nigdy liczby, imiona, e-maile ani wiadomości). Nie wpisuj w pytaniu danych osobowych. Każde pytanie zużywa 1 kredyt AI właściciela strony.',
       noticeAccept: 'Rozumiem, kontynuuj',
       inputLabel: 'Twoje pytanie',
       inputPlaceholder: 'Przykład: ilu subskrybentów ma zaległość?',
@@ -387,7 +387,7 @@ export const panelAssistant = defineCatalog({
         'Panelinizdeki sayıları sorun, doğru ekranı açayım. Yalnızca toplamları görürüm, müşterilerinizin adlarını, e-postalarını veya mesajlarını asla görmem.',
       noticeTitle: 'Kullanmadan önce',
       noticeBody:
-        'Sorunuz, bu panelin toplamlarıyla (yalnızca sayılar ve tutarlar, asla ad, e-posta veya mesaj değil) birlikte bir yapay zeka hizmetine gönderilir. Soruya kişisel veri yazmayın. Her soru, site sahibinin 1 yapay zeka kredisini kullanır.',
+        'Sorunuz, bu panelde gördüğünüz modüllerin listesiyle (asla sayı, ad, e-posta veya mesaj değil) birlikte bir yapay zeka hizmetine gönderilir. Soruya kişisel veri yazmayın. Her soru, site sahibinin 1 yapay zeka kredisini kullanır.',
       noticeAccept: 'Anladım, devam et',
       inputLabel: 'Sorunuz',
       inputPlaceholder: 'Örnek: kaç abonenin ödemesi gecikti?',
@@ -434,7 +434,7 @@ export const panelAssistant = defineCatalog({
         'パネルの数字について質問すると、適切な画面を開きます。見えるのは合計だけで、お客様の名前、メールアドレス、メッセージは見えません。',
       noticeTitle: 'ご利用の前に',
       noticeBody:
-        '質問は、このパネルの合計（件数と金額のみで、名前、メールアドレス、メッセージは含みません）とともに AI サービスに送られます。質問に個人情報を書かないでください。質問ごとにサイト所有者の AI クレジットを 1 使います。',
+        '質問は、このパネルで表示されるモジュールの一覧（数値、名前、メールアドレス、メッセージは含みません）とともに AI サービスに送られます。質問に個人情報を書かないでください。質問ごとにサイト所有者の AI クレジットを 1 使います。',
       noticeAccept: '理解しました。続ける',
       inputLabel: '質問',
       inputPlaceholder: '例: 支払いが遅れている購読者は何人ですか？',
@@ -481,7 +481,7 @@ export const panelAssistant = defineCatalog({
         '패널의 숫자에 대해 물어보면 알맞은 화면을 열어 드립니다. 저는 합계만 볼 수 있으며, 고객의 이름, 이메일, 메시지는 볼 수 없습니다.',
       noticeTitle: '사용하기 전에',
       noticeBody:
-        '질문은 이 패널의 합계(건수와 금액만, 이름, 이메일, 메시지는 제외)와 함께 AI 서비스로 전송됩니다. 질문에 개인 정보를 쓰지 마세요. 질문 한 번에 사이트 소유자의 AI 크레딧 1개가 사용됩니다.',
+        '질문은 이 패널에서 보이는 모듈 목록(숫자, 이름, 이메일, 메시지는 제외)와 함께 AI 서비스로 전송됩니다. 질문에 개인 정보를 쓰지 마세요. 질문 한 번에 사이트 소유자의 AI 크레딧 1개가 사용됩니다.',
       noticeAccept: '이해했습니다. 계속',
       inputLabel: '질문',
       inputPlaceholder: '예: 결제가 늦은 구독자는 몇 명인가요?',
@@ -527,7 +527,7 @@ export const panelAssistant = defineCatalog({
       intro: '询问面板里的数字，我会打开对应的页面。我只能看到合计，看不到客户的姓名、邮箱或消息。',
       noticeTitle: '使用之前',
       noticeBody:
-        '您的问题会连同此面板的合计（只有数量和金额，不含姓名、邮箱或消息）一起发送给 AI 服务。请勿在问题中填写个人信息。每个问题会使用网站所有者的 1 个 AI 额度。',
+        '您的问题会连同此面板中可见的模块列表（不含数字、姓名、邮箱或消息）一起发送给 AI 服务。请勿在问题中填写个人信息。每个问题会使用网站所有者的 1 个 AI 额度。',
       noticeAccept: '我已了解，继续',
       inputLabel: '您的问题',
       inputPlaceholder: '例如：有多少订阅者逾期未付？',

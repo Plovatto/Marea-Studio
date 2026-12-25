@@ -108,6 +108,8 @@ export const errors = defineCatalog({
         'Sua equipe chegou ao limite do assistente por hoje. Tente de novo amanhã.',
       'assistant.not_understood':
         'Não consegui entender. Tente perguntar sobre assinantes, cobranças, mensagens ou a lista de contatos.',
+      'assistant.owner_unavailable':
+        'O assistente não pode responder agora por causa dos limites de IA do site. Fale com o dono do site.',
     },
     en: {
       'email.invalid': 'Enter a valid e-mail.',
@@ -215,6 +217,8 @@ export const errors = defineCatalog({
         'Your team reached the assistant limit for today. Try again tomorrow.',
       'assistant.not_understood':
         'I could not understand that. Try asking about subscribers, charges, messages or the mailing list.',
+      'assistant.owner_unavailable':
+        "The assistant cannot answer right now because of the site's AI limits. Ask the site owner.",
     },
     es: {
       'email.invalid': 'Escribe un correo válido.',
@@ -321,6 +325,8 @@ export const errors = defineCatalog({
         'Tu equipo alcanzó el límite del asistente por hoy. Inténtalo de nuevo mañana.',
       'assistant.not_understood':
         'No pude entenderlo. Prueba a preguntar por suscriptores, cobros, mensajes o la lista de contactos.',
+      'assistant.owner_unavailable':
+        'El asistente no puede responder ahora por los límites de IA del sitio. Habla con el dueño del sitio.',
     },
     fr: {
       'email.invalid': 'Saisissez un e-mail valide.',
@@ -437,6 +443,8 @@ export const errors = defineCatalog({
         "Votre équipe a atteint la limite de l'assistant pour aujourd'hui. Réessayez demain.",
       'assistant.not_understood':
         "Je n'ai pas compris. Essayez de poser une question sur les abonnés, les paiements, les messages ou la liste de contacts.",
+      'assistant.owner_unavailable':
+        "L'assistant ne peut pas répondre maintenant à cause des limites d'IA du site. Contactez le propriétaire du site.",
     },
     de: {
       'email.invalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
@@ -570,6 +578,8 @@ export const errors = defineCatalog({
         'Ihr Team hat das Limit des Assistenten für heute erreicht. Versuchen Sie es morgen erneut.',
       'assistant.not_understood':
         'Das habe ich nicht verstanden. Fragen Sie nach Abonnenten, Zahlungen, Nachrichten oder der Kontaktliste.',
+      'assistant.owner_unavailable':
+        'Der Assistent kann wegen der KI-Grenzen der Website gerade nicht antworten. Fragen Sie den Website-Inhaber.',
     },
     it: {
       'email.invalid': 'Inserisci una e-mail valida.',
@@ -684,6 +694,8 @@ export const errors = defineCatalog({
         "Il tuo team ha raggiunto il limite dell'assistente per oggi. Riprova domani.",
       'assistant.not_understood':
         'Non ho capito. Prova a chiedere di abbonati, addebiti, messaggi o elenco contatti.',
+      'assistant.owner_unavailable':
+        "L'assistente non può rispondere ora a causa dei limiti di IA del sito. Contatta il proprietario del sito.",
     },
     nl: {
       'email.invalid': 'Vul een geldig e-mailadres in.',
@@ -809,6 +821,8 @@ export const errors = defineCatalog({
         'Je team heeft de limiet van de assistent voor vandaag bereikt. Probeer het morgen opnieuw.',
       'assistant.not_understood':
         'Ik begreep dat niet. Vraag naar abonnees, betalingen, berichten of de contactlijst.',
+      'assistant.owner_unavailable':
+        'De assistent kan nu niet antwoorden vanwege de AI-limieten van de site. Vraag het aan de eigenaar van de site.',
     },
     pl: {
       'email.invalid': 'Podaj poprawny adres e-mail.',
@@ -917,6 +931,8 @@ export const errors = defineCatalog({
         'Twój zespół osiągnął dzisiejszy limit asystenta. Spróbuj ponownie jutro.',
       'assistant.not_understood':
         'Nie zrozumiałem. Zapytaj o subskrybentów, płatności, wiadomości lub listę kontaktów.',
+      'assistant.owner_unavailable':
+        'Asystent nie może teraz odpowiedzieć z powodu limitów AI strony. Skontaktuj się z właścicielem strony.',
     },
     tr: {
       'email.invalid': 'Geçerli bir e-posta girin.',
@@ -1025,6 +1041,8 @@ export const errors = defineCatalog({
       'assistant.daily_limit': 'Ekibiniz bugünkü asistan sınırına ulaştı. Yarın tekrar deneyin.',
       'assistant.not_understood':
         'Bunu anlayamadım. Aboneler, tahsilatlar, mesajlar veya kişi listesi hakkında sormayı deneyin.',
+      'assistant.owner_unavailable':
+        'Sitenin yapay zeka sınırları nedeniyle asistan şu anda yanıt veremiyor. Site sahibine danışın.',
     },
     ja: {
       'email.invalid': '有効なメールアドレスを入力してください。',
@@ -1140,6 +1158,8 @@ export const errors = defineCatalog({
         'チームの本日のアシスタント利用上限に達しました。明日もう一度お試しください。',
       'assistant.not_understood':
         '理解できませんでした。購読者、請求、メッセージ、連絡先リストについて聞いてみてください。',
+      'assistant.owner_unavailable':
+        'サイトの AI の上限のため、アシスタントは今は答えられません。サイトの所有者にご連絡ください。',
     },
     ko: {
       'email.invalid': '올바른 이메일을 입력하세요.',
@@ -1245,6 +1265,8 @@ export const errors = defineCatalog({
         '팀의 오늘 어시스턴트 사용 한도에 도달했습니다. 내일 다시 시도해 주세요.',
       'assistant.not_understood':
         '이해하지 못했습니다. 구독자, 청구, 메시지, 연락처 목록에 대해 물어보세요.',
+      'assistant.owner_unavailable':
+        '사이트의 AI 한도 때문에 지금은 어시스턴트가 답할 수 없습니다. 사이트 소유자에게 문의하세요.',
     },
     'zh-Hans': {
       'email.invalid': '请输入有效的邮箱地址。',
@@ -1334,6 +1356,7 @@ export const errors = defineCatalog({
       'assistant.notice_required': '使用助手前，请先阅读并接受提示。',
       'assistant.daily_limit': '您的团队今天已达到助手的使用上限。请明天再试。',
       'assistant.not_understood': '我没能理解。请试着询问订阅者、扣款、消息或联系人名单。',
+      'assistant.owner_unavailable': '由于网站的 AI 限额，助手现在无法回答。请联系网站所有者。',
     },
   },
 });
