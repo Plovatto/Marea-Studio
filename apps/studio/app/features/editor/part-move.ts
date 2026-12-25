@@ -107,9 +107,21 @@ const DIRECTIONS: Partial<Record<string, Offset>> = {
   ArrowDown: { x: 0, y: 1 },
 };
 
-export function keyOffset(current: Offset, key: string, far: boolean): Offset | undefined {
+export interface Steps {
+  near: number;
+  far: number;
+}
+
+const PART_STEPS: Steps = { near: STEP, far: BIG_STEP };
+
+export function keyOffset(
+  current: Offset,
+  key: string,
+  far: boolean,
+  steps: Steps = PART_STEPS,
+): Offset | undefined {
   const direction = DIRECTIONS[key];
   if (!direction) return undefined;
-  const step = far ? BIG_STEP : STEP;
+  const step = far ? steps.far : steps.near;
   return { ...current, x: current.x + direction.x * step, y: current.y + direction.y * step };
 }

@@ -25,11 +25,13 @@ export interface MoveTarget {
 
 export type Change = (operation: (site: Site) => Site, editing?: string) => boolean;
 
-interface Measured {
+export interface Measured {
   element: HTMLElement;
   range: MoveRange;
   zoom: number;
   scale: number;
+  rect: DOMRect;
+  holder: DOMRect;
 }
 
 interface Placer {
@@ -61,23 +63,33 @@ export function stillRect(element: HTMLElement) {
   return rect;
 }
 
-export function measureMove(host: HTMLElement, width: number, target: MoveTarget): Measured | null {
-  const element = host.querySelector<HTMLElement>(partSelector(target.ref));
-  const holder = element?.closest('section.mb-section');
-  if (!element || !holder) return null;
+export function measureElement(
+  host: HTMLElement,
+  width: number,
+  element: HTMLElement,
+  start: Offset,
+): Measured | null {
+  const holder = element.closest('section.mb-section');
+  if (!holder) return null;
   const zoom = host.getBoundingClientRect().width / width || 1;
   const scale = offsetScale(width);
   const rect = stillRect(element);
+  const holderRect = holder.getBoundingClientRect();
   const centered = holder.getAttribute('data-align') !== 'left';
   const range = moveRange(
-    target.start,
+    start,
     rect,
-    holder.getBoundingClientRect(),
+    holderRect,
     zoom,
     scale,
     sideRoom(rect.width / zoom, centered, width),
   );
-  return { element, range, zoom, scale };
+  return { element, range, zoom, scale, rect, holder: holderRect };
+}
+
+export function measureMove(host: HTMLElement, width: number, target: MoveTarget): Measured | null {
+  const element = host.querySelector<HTMLElement>(partSelector(target.ref));
+  return element ? measureElement(host, width, element, target.start) : null;
 }
 
 export const placeKey = (target: MoveTarget) => `${target.ref.sectionId}.offsets.${target.part}`;
