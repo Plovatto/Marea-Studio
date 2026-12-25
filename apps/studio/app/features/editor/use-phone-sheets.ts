@@ -8,6 +8,7 @@ export type AddView = 'elements' | 'apps';
 export function usePhoneSheets(compact: boolean, inspecting: boolean) {
   const [overlay, setOverlay] = useState<Overlay | null>(null);
   const [addView, setAddView] = useState<AddView>('elements');
+  const [opener, setOpener] = useState<Element | null>(null);
   const history = useSheetHistory(() => {
     setOverlay(null);
   });
@@ -16,9 +17,10 @@ export function usePhoneSheets(compact: boolean, inspecting: boolean) {
   const show = useCallback(
     (next: Overlay) => {
       enter();
+      if (overlay === null) setOpener(document.activeElement);
       setOverlay(next);
     },
-    [enter],
+    [enter, overlay],
   );
 
   const hide = useCallback(() => {
@@ -32,6 +34,7 @@ export function usePhoneSheets(compact: boolean, inspecting: boolean) {
 
   return {
     overlay,
+    opener,
     addView,
     setAddView,
     show,

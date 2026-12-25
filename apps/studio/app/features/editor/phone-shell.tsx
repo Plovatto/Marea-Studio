@@ -94,7 +94,13 @@ function OverlaySheet({ locale, sheets, panels, settingsLabel }: Readonly<Overla
     settings: settingsLabel,
   };
   return (
-    <Sheet locale={locale} label={titles[overlay]} onClose={hide} peek={PEEKING.has(overlay)}>
+    <Sheet
+      locale={locale}
+      label={titles[overlay]}
+      onClose={hide}
+      peek={PEEKING.has(overlay)}
+      returnTo={sheets.opener}
+    >
       {bodies[overlay]}
     </Sheet>
   );
@@ -210,6 +216,7 @@ export function PhoneShell({
         label={sheetLabel(locale, 'publish')}
         open={overlay === 'publish'}
         onClose={hide}
+        returnTo={sheets.opener}
       >
         {panels.publish}
       </Sheet>

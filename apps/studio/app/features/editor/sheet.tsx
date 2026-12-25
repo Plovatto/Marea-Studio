@@ -20,7 +20,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const SHEET_TARGETS =
-  '[&_button]:min-h-11 [&_button]:min-w-11 [&_summary]:min-h-11 [&_label:has(input[type=radio])]:min-h-11 [&_select]:min-h-11 [&_textarea]:min-h-11 [&_input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color])]:min-h-11';
+  '[&_button]:min-h-11 [&_button]:min-w-11 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_summary]:min-h-11 [&_label:has(input[type=radio])]:min-h-11 [&_select]:min-h-11 [&_textarea]:min-h-11 [&_input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color])]:min-h-11';
 
 const ratioOf = (peek: boolean) => (peek ? PEEK_RATIO : SHEET_RATIO);
 
@@ -57,6 +57,7 @@ interface SheetProps {
   onClose: () => void;
   peek?: boolean;
   open?: boolean;
+  returnTo?: Element | null;
   children: ReactNode;
 }
 
@@ -66,6 +67,7 @@ export function Sheet({
   onClose,
   peek = false,
   open = true,
+  returnTo = null,
   children,
 }: Readonly<SheetProps>) {
   const dialog = useRef<HTMLDivElement>(null);
@@ -76,14 +78,14 @@ export function Sheet({
 
   useEffect(() => {
     if (!open) return undefined;
-    const before = document.activeElement;
+    const before = returnTo;
     const node = dialog.current;
     (node?.querySelector<HTMLElement>('[data-autofocus]') ?? node)?.focus({ preventScroll: true });
     return () => {
       if (before instanceof HTMLElement && before.isConnected)
         before.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, returnTo]);
 
   useEffect(() => {
     const active = document.activeElement;
