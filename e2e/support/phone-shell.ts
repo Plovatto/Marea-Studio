@@ -2,11 +2,16 @@ import { apps, createTranslator, phone, studio } from '@marea/i18n';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { exhaustAiCredits } from './panel-seed.ts';
 import { STUDIO, ui } from './studio.ts';
+import { finger, line, type Point } from './touch.ts';
 
 const phoneText = createTranslator(phone);
-const p = (key: Parameters<typeof phoneText>[1]) => phoneText('en', key);
+type PhoneMessages = (typeof phone)['messages']['pt-BR'];
+type PlainKey = {
+  [K in keyof PhoneMessages]: PhoneMessages[K] extends `${string}{${string}` ? never : K;
+}[keyof PhoneMessages];
+export const p = (key: PlainKey) => phoneText('en', key);
 const appsLabel = createTranslator(apps)('en', 'tabLabel');
-const pd = (key: Parameters<typeof phoneText>[1]) => phoneText('de', key);
+export const pd = (key: PlainKey) => phoneText('de', key);
 const sd = createTranslator(studio);
 
 const SIZES = [
@@ -15,11 +20,12 @@ const SIZES = [
   { width: 768, height: 1024 },
 ] as const;
 
-const bar = (page: Page) => page.getByRole('navigation', { name: p('barLabel') });
-const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
+export const bar = (page: Page) => page.getByRole('navigation', { name: p('barLabel') });
+export const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
 const top = (page: Page) => page.getByRole('banner', { name: p('topLabel') });
-const tool = (name: string) => (page: Page) => bar(page).getByRole('button', { name, exact: true });
-const more = (page: Page) => top(page).getByRole('button', { name: p('more'), exact: true });
+export const tool = (name: string) => (page: Page) =>
+  bar(page).getByRole('button', { name, exact: true });
+export const more = (page: Page) => top(page).getByRole('button', { name: p('more'), exact: true });
 const settings = (page: Page) => page.getByRole('button', { name: p('settings'), exact: true });
 
 interface SheetCase {
@@ -28,7 +34,7 @@ interface SheetCase {
   open: (page: Page) => Promise<void>;
 }
 
-const viewOf = (page: Page, name: string, view: string) =>
+export const viewOf = (page: Page, name: string, view: string) =>
   dialog(page, name).locator('label').filter({ hasText: view }).first().click();
 
 const sheetOf = (name: string, opener: SheetCase['opener'], view?: string): SheetCase => ({
@@ -82,7 +88,7 @@ const NEEDS_SELECTION = [
   },
 ] as const;
 
-const overflow = (page: Page) =>
+export const overflow = (page: Page) =>
   page.evaluate(() => {
     const root = document.documentElement;
     const wide = (element: Element | null) =>
@@ -151,7 +157,7 @@ const unreachable = async (page: Page, selector: string) => [
   ...(await smallInputs(page, selector)),
 ];
 
-const smallTargets = (page: Page, selector: string) =>
+export const smallTargets = (page: Page, selector: string) =>
   page.evaluate((scope) => {
     const found: string[] = [];
     const controls =
@@ -171,25 +177,7 @@ const smallTargets = (page: Page, selector: string) =>
     return found;
   }, selector);
 
-async function fingerDrag(
-  page: Page,
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-  for (let step = 1; step <= 8; step += 1) {
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [
-        { x: from.x + ((to.x - from.x) * step) / 8, y: from.y + ((to.y - from.y) * step) / 8 },
-      ],
-    });
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await cdp.detach();
-}
+const fingerDrag = (page: Page, from: Point, to: Point) => finger(page, line(from, to));
 
 export function phoneShellTests(shared: () => Page, reopen: () => Promise<void>) {
   let page!: Page;

@@ -1,14 +1,18 @@
 import { apps, createTranslator, phone, studio, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { Segmented } from '@marea/ui';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import type { Free, FreeRef } from './free-ops.ts';
 import type { Device } from './layout-prefs.ts';
+import { MoveBar } from './move-bar.tsx';
 import { BottomBar, sheetLabel, TopBar, type SheetId } from './phone-bars.tsx';
+import { PhoneContext, type MoveMode } from './phone-context.ts';
+import { Hints } from './phone-hints.tsx';
 import { PreviewFrame } from './preview-frame.tsx';
 import { Sheet } from './sheet.tsx';
 import { Toast } from './toast.tsx';
+import type { Hints as HintsState } from './use-hints.ts';
 import type { PhoneSheets } from './use-phone-sheets.ts';
 import { freeName } from './use-free-actions.ts';
 
@@ -133,6 +137,8 @@ interface PhoneShellProps {
   canvas: ReactNode;
   panels: Panels;
   context: { label: string; settingsLabel: string } | null;
+  move: MoveMode;
+  hints: HintsState;
 }
 
 export function PhoneShell({
@@ -151,95 +157,114 @@ export function PhoneShell({
   canvas,
   panels,
   context,
+  move,
+  hints,
 }: Readonly<PhoneShellProps>) {
   const { overlay, show, hide } = sheets;
   const [previewing, setPreviewing] = useState(false);
   const [device, setDevice] = useState<Device>('phone');
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const editing = useMemo(() => ({ slot, move }), [slot, move]);
+  const moving = move.kind !== null;
   const notice = <div className="flex-none [&_button]:min-h-11">{alerts}</div>;
   const toastNode = <Toast message={toast} />;
 
   return (
-    <div className="flex h-dvh flex-col bg-cv text-ink">
-      <div inert={overlay !== null} className="flex min-h-0 flex-1 flex-col">
-        <TopBar
-          locale={locale}
-          name={name}
-          status={status}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          previewing={previewing}
-          onUndo={onUndo}
-          onRedo={onRedo}
-          onPreview={() => {
-            setPreviewing((current) => !current);
-          }}
-          onMore={() => {
-            show('menu');
-          }}
-        />
-        {notice}
-        {previewing ? (
-          <>
-            <PreviewFrame locale={locale} site={site} device={device} onDevice={setDevice} />
-            <div className="flex-none border-t border-line bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewing(false);
-                }}
-                className="min-h-11 w-full rounded-[11px] bg-action px-4 text-sm font-semibold text-on-action focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                {t(locale, 'editing')}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            {context ? (
-              <div className="flex flex-none items-center gap-2 border-b border-line bg-surface py-1 pr-2 pl-3.5 text-[13px]">
-                <p className="min-w-0 flex-1 truncate font-medium">{context.label}</p>
+    <PhoneContext.Provider value={editing}>
+      <div className="flex h-dvh flex-col bg-cv text-ink">
+        <div inert={overlay !== null} className="flex min-h-0 flex-1 flex-col">
+          <div inert={moving} className="flex-none">
+            <TopBar
+              locale={locale}
+              name={name}
+              status={status}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              previewing={previewing}
+              onUndo={onUndo}
+              onRedo={onRedo}
+              onPreview={() => {
+                setPreviewing((current) => !current);
+              }}
+              onMore={() => {
+                show('menu');
+              }}
+            />
+          </div>
+          {notice}
+          {previewing ? (
+            <>
+              <PreviewFrame locale={locale} site={site} device={device} onDevice={setDevice} />
+              <div className="flex-none border-t border-line bg-surface p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
-                  aria-haspopup="dialog"
                   onClick={() => {
-                    show('settings');
+                    setPreviewing(false);
                   }}
-                  className="min-h-11 flex-none rounded-[11px] border border-line bg-panel px-3.5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="min-h-11 w-full rounded-[11px] bg-action px-4 text-sm font-semibold text-on-action focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
-                  {context.settingsLabel}
+                  {t(locale, 'editing')}
                 </button>
               </div>
-            ) : null}
-            <div className="relative flex min-h-0 flex-1 flex-col">
-              {canvas}
-              {toastNode}
-            </div>
-            <BottomBar locale={locale} active={overlay} onOpen={show} />
-          </>
-        )}
+            </>
+          ) : (
+            <>
+              <div className="relative flex min-h-0 flex-1 flex-col">
+                {canvas}
+                {toastNode}
+              </div>
+              {context && !moving ? (
+                <div className="flex max-h-[44dvh] flex-none flex-col overflow-y-auto border-t border-line bg-surface">
+                  <div className="flex flex-none items-center gap-2 bg-surface py-1 pr-2 pl-3.5 text-[13px]">
+                    <p className="min-w-0 flex-1 truncate font-medium">{context.label}</p>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        show('settings');
+                      }}
+                      className="min-h-11 flex-none rounded-[11px] border border-line bg-panel px-3.5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      {context.settingsLabel}
+                    </button>
+                  </div>
+                  <div ref={setSlot} />
+                </div>
+              ) : null}
+              {hints.open && !moving && !context ? (
+                <Hints locale={locale} onDone={hints.dismiss} />
+              ) : null}
+              {moving ? (
+                <MoveBar locale={locale} move={move} />
+              ) : (
+                <BottomBar locale={locale} active={overlay} onOpen={show} />
+              )}
+            </>
+          )}
+        </div>
+        <OverlaySheet
+          locale={locale}
+          sheets={sheets}
+          panels={panels}
+          settingsLabel={context?.settingsLabel ?? ''}
+          notice={notice}
+          toast={toastNode}
+        />
+        <Sheet
+          locale={locale}
+          label={sheetLabel(locale, 'publish')}
+          open={overlay === 'publish'}
+          onClose={hide}
+          returnTo={sheets.opener}
+          notice={notice}
+          toast={toastNode}
+        >
+          {panels.publish}
+        </Sheet>
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
       </div>
-      <OverlaySheet
-        locale={locale}
-        sheets={sheets}
-        panels={panels}
-        settingsLabel={context?.settingsLabel ?? ''}
-        notice={notice}
-        toast={toastNode}
-      />
-      <Sheet
-        locale={locale}
-        label={sheetLabel(locale, 'publish')}
-        open={overlay === 'publish'}
-        onClose={hide}
-        returnTo={sheets.opener}
-        notice={notice}
-        toast={toastNode}
-      >
-        {panels.publish}
-      </Sheet>
-      <p aria-live="polite" className="sr-only">
-        {announcement}
-      </p>
-    </div>
+    </PhoneContext.Provider>
   );
 }
