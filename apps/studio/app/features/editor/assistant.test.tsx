@@ -418,3 +418,65 @@ describe('editor assistant', () => {
     expect(screen.queryByRole('button', { name: 'Desfazer tudo' })).toBeNull();
   });
 });
+
+describe('editor assistant with styles', () => {
+  const effect = (id: string) => ({
+    name: 'apply_effect',
+    args: { sectionId: HERO, effect: id, intensity: 'medium' },
+  });
+
+  const effects = (...ids: string[]) => ({
+    type: 'ok' as const,
+    status: 200,
+    body: {
+      calls: ids.map(effect),
+      reply: null,
+      limited: false,
+      talk: null,
+      usage: { used: 19, quota: 30 },
+    },
+  });
+
+  it('weighs a redesign higher and sends it with the request', async () => {
+    const assist = vi.fn<Assist>(() => Promise.resolve(answer(['Novo'])));
+    const user = open({ assist });
+    await user.click(screen.getByRole('tab', { name: 'Assistente' }));
+
+    await user.click(screen.getByRole('switch', { name: /Refazer o visual inteiro/ }));
+
+    expect(screen.getByText('Créditos por pedido: 3')).toBeTruthy();
+    await user.type(screen.getByLabelText('O que você quer mudar?'), 'Deixe tudo mais elegante');
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await called(assist, 1);
+    expect(assist.mock.calls[0]?.[0]).toMatchObject({ depth: 'redesign' });
+  });
+
+  it('sends no depth for a small change', async () => {
+    const assist = vi.fn<Assist>(() => Promise.resolve(answer(['Novo'])));
+
+    await ask(assist);
+
+    await called(assist, 1);
+    expect(assist.mock.calls[0]?.[0]).not.toHaveProperty('depth');
+  });
+
+  it('tells which parts an effect replaced and undoes the whole answer at once', async () => {
+    const user = await ask(() => Promise.resolve(effects('btn-neon', 'btn-sheen')));
+
+    await listed(2, 2);
+    const notes = await screen.findAllByText(/trocou o estilo que já existia em: Botões/, {}, WAIT);
+    expect(notes.length).toBeGreaterThan(0);
+
+    await user.click(await screen.findByRole('button', { name: 'Desfazer tudo' }, WAIT));
+
+    expect(screen.queryAllByText(/trocou o estilo que já existia/)).toEqual([]);
+  }, 20_000);
+
+  it('says nothing about replaced parts the first time', async () => {
+    await ask(() => Promise.resolve(effects('btn-neon')));
+
+    await listed(1, 1);
+    await screen.findByRole('button', { name: 'Desfazer tudo' }, WAIT);
+    expect(screen.queryAllByText(/trocou o estilo que já existia/)).toEqual([]);
+  });
+});

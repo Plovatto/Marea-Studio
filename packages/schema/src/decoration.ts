@@ -541,5 +541,7 @@ const dataChars = (node: Record<string, unknown>) =>
 export const decorationDataTotal = (sections: readonly Decorated[]) =>
   decorationsOf(sections).reduce((total, entry) => total + sumTree(entry.art, 0, dataChars), 0);
 
+export const decorationShapes = (entry: Decoration) => sumTree(entry.art, 0, () => 1);
+
 export const decorationNodeTotal = (sections: readonly Decorated[]) =>
-  decorationsOf(sections).reduce((total, entry) => total + sumTree(entry.art, 0, () => 1), 0);
+  decorationsOf(sections).reduce((total, entry) => total + decorationShapes(entry), 0);

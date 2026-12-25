@@ -1,7 +1,7 @@
-import { creditsFor, MESSAGE_MAX, MESSAGE_MIN } from '@marea/ai/browser';
+import { assistCredits, creditsFor, MESSAGE_MAX, MESSAGE_MIN } from '@marea/ai/browser';
 import { assistant, createTranslator, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
-import { Button, TextArea } from '@marea/ui';
+import { Button, Switch, TextArea } from '@marea/ui';
 import { useEffect, useRef } from 'react';
 import { KeyOffer } from '../../components/connect-key.tsx';
 import { TalkMessage } from './talk-message.tsx';
@@ -28,7 +28,7 @@ export function AssistantPanel({
   const wasBusy = useRef(ai.busy);
   const cost = keyConnected
     ? t(locale, 'costOwnKey')
-    : t(locale, 'cost', { credits: creditsFor('adjust') });
+    : t(locale, 'cost', { credits: assistCredits(ai.depth) });
   const canUndo = !ai.busy && ai.applied === site;
 
   useEffect(() => {
@@ -60,6 +60,13 @@ export function AssistantPanel({
           value={ai.message}
           onChange={(event) => {
             ai.setMessage(event.target.value);
+          }}
+        />
+        <Switch
+          label={t(locale, 'redesign')}
+          checked={ai.depth === 'redesign'}
+          onChange={(checked) => {
+            ai.setDepth(checked ? 'redesign' : 'tweak');
           }}
         />
         <div className="flex flex-wrap gap-2">

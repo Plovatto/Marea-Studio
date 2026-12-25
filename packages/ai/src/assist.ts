@@ -2,11 +2,12 @@ import { z } from 'zod';
 import type { Locale } from '@marea/i18n';
 import type { CustomStyleKind, Site } from '@marea/schema';
 import type { ChainResult } from './chain.ts';
+import type { AssistDepth } from './credits.ts';
 import { messageSchema } from './message.ts';
 import { modelText } from './model-text.ts';
 import { toolCalls, type ModelCaller, type ModelRequest, type Part } from './model.ts';
 import { lookForModel, OWN_STYLE_TOOL, ownStyleTools } from './own-style.ts';
-import { GENERATION_PROFILES } from './profiles.ts';
+import { GENERATION_PROFILES, type ModelTask } from './profiles.ts';
 import { assistSystem } from './prompts/assist.ts';
 import { pageForModel } from './prompts/build.ts';
 import { ownStyleSystem } from './prompts/own-style.ts';
@@ -15,7 +16,7 @@ import { askWithRepair, type Judgement } from './repair.ts';
 import type { ExhaustionStore } from './store.ts';
 import { splitTalk, talkTools } from './talk/read.ts';
 import { talkSchema, type Clarified, type TalkTool } from './talk/schemas.ts';
-import { callProblems } from './tools/hints.ts';
+import { callProblems, ruleProblems } from './tools/hints.ts';
 import { findTool, toolDeclarations } from './tools/registry.ts';
 import type { ToolCall } from './tools/types.ts';
 import { MAX_TOOL_CALLS } from './tools/run.ts';
@@ -48,6 +49,8 @@ export interface AssistOptions {
   locale: Locale;
   style?: CustomStyleKind | undefined;
   clarified?: Clarified | undefined;
+  depth?: AssistDepth | undefined;
+  siteId?: string | undefined;
   call: ModelCaller;
   store: ExhaustionStore;
   signal?: AbortSignal | undefined;
@@ -59,6 +62,11 @@ function wantedCalls(calls: ToolCall[], style: CustomStyleKind | undefined) {
   return calls
     .filter((call) => call.name === OWN_STYLE_TOOL && args.safeParse(call.args).success)
     .slice(0, 1);
+}
+
+function taskOf({ style, depth }: AssistOptions): ModelTask {
+  if (style !== undefined) return 'own_style';
+  return depth === 'redesign' ? 'restyle' : 'assist';
 }
 
 function offeredTalk({ style, clarified }: AssistOptions) {
@@ -82,7 +90,7 @@ function assistRequest(options: AssistOptions, message: string): ModelRequest {
   if (style !== undefined) {
     const look = modelText('Current look', lookForModel(site, style));
     return {
-      task: 'own_style',
+      task: taskOf(options),
       system: ownStyleSystem(style),
       contents: [{ role: 'user', parts: [look, ...purposeParts(site), request] }],
       tools: [...ownStyleTools(style), ...talk],
@@ -90,7 +98,7 @@ function assistRequest(options: AssistOptions, message: string): ModelRequest {
   }
   const page = modelText('Current page', pageForModel(site));
   return {
-    task: 'assist',
+    task: taskOf(options),
     system: assistSystem(site.i18n.main, locale),
     contents: [{ role: 'user', parts: [page, ...purposeParts(site), request] }],
     tools: [...toolDeclarations(), ...talk],
@@ -138,14 +146,18 @@ function judgeAnswer(options: AssistOptions, parts: readonly Part[]): Judgement<
     return { problems: ['the answer was too long'] };
   }
   const refused = answer.calls.flatMap((call) => callProblems(site, call));
-  return { value: { answer }, problems: [...problems, ...refused] };
+  const broken =
+    refused.length === 0 && options.siteId !== undefined
+      ? ruleProblems(site, answer.calls, options.siteId)
+      : [];
+  return { value: { answer }, problems: [...problems, ...refused, ...broken] };
 }
 
 export async function assist(options: AssistOptions): Promise<AssistResult> {
   const message = messageSchema.safeParse(options.message);
   if (!message.success) return { ok: false, error: 'ai.answer_invalid' };
   const request = assistRequest(options, message.data);
-  const { chain } = GENERATION_PROFILES[options.style === undefined ? 'assist' : 'own_style'];
+  const { chain } = GENERATION_PROFILES[taskOf(options)];
   const result = await askWithRepair(
     { kind: chain, call: options.call, store: options.store, signal: options.signal },
     request,

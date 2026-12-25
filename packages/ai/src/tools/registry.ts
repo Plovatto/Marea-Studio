@@ -11,6 +11,9 @@ import {
   updateText,
 } from './section-tools.ts';
 import { setMeta, setTheme } from './site-tools.ts';
+import { addDecoration, applyEffectTool, removeDecoration, setStyle } from './style-tools.ts';
+
+const STYLE_TOOLS: readonly Tool[] = [applyEffectTool, setStyle, addDecoration, removeDecoration];
 
 export const TOOLS: readonly Tool[] = [
   setTheme,
@@ -26,6 +29,7 @@ export const TOOLS: readonly Tool[] = [
   setBackground,
   setAnimation,
   createCustomStyle,
+  ...STYLE_TOOLS,
 ];
 
 const BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
@@ -33,3 +37,6 @@ const BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]));
 export const findTool = (name: string) => BY_NAME.get(name);
 
 export const toolDeclarations = (): readonly ToolDeclaration[] => declarations;
+
+export const pageToolDeclarations = (): readonly ToolDeclaration[] =>
+  declarations.filter((entry) => !STYLE_TOOLS.some((tool) => tool.name === entry.name));

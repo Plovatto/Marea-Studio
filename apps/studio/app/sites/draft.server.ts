@@ -1,6 +1,6 @@
 import { DbError, getSite, readDraft, revSchema, saveDraft, type Context } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { fitsLimits, LIMITS, type Site } from '@marea/schema';
+import { fitsLimits, LIMITS, styleOverBudget, type Site } from '@marea/schema';
 import { migrate, SiteError, type SiteErrorCode } from '@marea/schema/migrations';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
@@ -27,11 +27,16 @@ const REFUSALS: Record<SiteErrorCode, [number, ErrorCode]> = {
   INVALID: [400, 'request.invalid'],
 };
 
+const refusalOf = (code: SiteErrorCode, input: unknown) =>
+  code === 'INVALID' && styleOverBudget(input)
+    ? refuse(413, 'draft.style_too_large')
+    : refuse(...REFUSALS[code]);
+
 function upgraded(input: unknown) {
   try {
     return { site: migrate(input) };
   } catch (error) {
-    if (error instanceof SiteError) return { refusal: refuse(...REFUSALS[error.code]) };
+    if (error instanceof SiteError) return { refusal: refusalOf(error.code, input) };
     throw error;
   }
 }

@@ -355,3 +355,15 @@ const styleBytes = (section: Styled) =>
 
 export const styleBytesTotal = (sections: readonly Styled[]) =>
   sections.reduce((total, section) => total + styleBytes(section), 0);
+
+const styleOf = (section: unknown) =>
+  typeof section === 'object' && section !== null && 'style' in section ? section.style : undefined;
+
+export function styleOverBudget(site: unknown): boolean {
+  if (typeof site !== 'object' || site === null || !('sections' in site)) return false;
+  if (!Array.isArray(site.sections)) return false;
+  const total = site.sections
+    .map(styleOf)
+    .reduce<number>((sum, style) => sum + (style === undefined ? 0 : jsonBytes(style)), 0);
+  return total > LIMITS.styleBytes;
+}

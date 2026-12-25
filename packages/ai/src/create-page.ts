@@ -13,7 +13,7 @@ import { talkTools } from './talk/read.ts';
 import { TALK_TOOLS, type PageBrief, type TalkTool } from './talk/schemas.ts';
 import { callProblems, issueHints } from './tools/hints.ts';
 import { createCustomStyle } from './tools/look-tools.ts';
-import { findTool, toolDeclarations } from './tools/registry.ts';
+import { findTool, pageToolDeclarations } from './tools/registry.ts';
 import { PAGE_TOOL_CALLS } from './tools/run.ts';
 import { setMeta, setTheme } from './tools/site-tools.ts';
 import type { ToolCall, ToolContext } from './tools/types.ts';
@@ -67,7 +67,7 @@ function pageRequest(base: Site, description: string): ModelRequest {
         ],
       },
     ],
-    tools: [...toolDeclarations(), ...talkTools(...PAGE_TALK)],
+    tools: [...pageToolDeclarations(), ...talkTools(...PAGE_TALK)],
   };
 }
 
