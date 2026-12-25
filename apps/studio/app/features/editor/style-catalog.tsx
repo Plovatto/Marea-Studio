@@ -96,6 +96,7 @@ export function StyleCatalog<Value extends string>({
     overlay: (
       <button
         type="button"
+        data-reach
         aria-label={t(locale, 'removeOwn', { name: style.name })}
         title={t(locale, 'removeOwn', { name: style.name })}
         className="absolute top-1 right-1 grid size-[22px] place-items-center rounded-full bg-ink text-xs leading-none text-surface"

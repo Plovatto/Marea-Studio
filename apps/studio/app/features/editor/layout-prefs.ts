@@ -142,3 +142,11 @@ export function writeStored(key: string, value: string) {
     return;
   }
 }
+
+export const frameWidthOf = (compact: boolean, device: Device, viewport: number) =>
+  compact ? viewport : DEVICE_WIDTHS[device];
+
+const PREVIEW_GUTTER = 48;
+
+export const previewWidthOf = (compact: boolean, device: Device, viewport: number) =>
+  compact ? viewport - PREVIEW_GUTTER : DEVICE_WIDTHS[device];

@@ -1,12 +1,3 @@
-import {
-  disableApp,
-  enableApp,
-  enableSiteWide,
-  setContactFormConfig,
-  setLocationConfig,
-  setPlansConfig,
-  setSiteWideConfig,
-} from '@marea/apps-kit';
 import { ImageRoot } from '@marea/blocks';
 import {
   apps,
@@ -16,14 +7,10 @@ import {
   location as locationCatalog,
   newsletter as newsletterCatalog,
   studio,
-  translateError,
   type Locale,
 } from '@marea/i18n';
 import {
-  APP_SECTION_TYPES,
   hostsSection,
-  isHostedApp,
-  isSiteWideApp,
   roomForMare,
   type AnimationPart,
   type AppId,
@@ -42,7 +29,7 @@ import type { Assist } from './assist.ts';
 import { AssistantPanel } from './assistant-panel.tsx';
 import { useAssistant } from './use-assistant.ts';
 import { AppearancePanel } from './appearance-panel.tsx';
-import { AppsPanel } from './apps-panel.tsx';
+import { EditorApps } from './editor-apps.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
 import { FreeCatalog } from './free-catalog.tsx';
@@ -63,8 +50,9 @@ import {
 } from './ops.ts';
 import {
   CANVAS_MIN,
-  DEVICE_WIDTHS,
+  frameWidthOf,
   LEFT_PANEL,
+  previewWidthOf,
   panelStyles,
   RIGHT_PANEL,
   type Device,
@@ -84,13 +72,18 @@ import type { OwnCatalog } from './style-catalog.tsx';
 import { Toast, useToast } from './toast.tsx';
 import { TranslationPreview } from './translation-preview.tsx';
 import { useAutosave } from './use-autosave.ts';
+import { usePublishState } from './use-publish-state.ts';
 import { useTranslation } from './use-translation.ts';
-import { whatsappTexts } from './whatsapp-panel.tsx';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
 import { useStableHandlers } from './use-latest.ts';
 import { useUiTheme } from '../../components/use-ui-theme.ts';
 import { useOpenGroups, usePanelOpen, usePanelWidth } from './use-layout.ts';
 import { useShortcuts } from './use-shortcuts.ts';
+import { useViewport } from './use-compact.ts';
+import { usePhoneSheets } from './use-phone-sheets.ts';
+import { PhoneMenu } from './phone-menu.tsx';
+import { contextOf, PhoneShell } from './phone-shell.tsx';
+import { StatusAlerts, statusText } from './status-alerts.tsx';
 import {
   ADD_ICON,
   APPEARANCE_ICON,
@@ -104,15 +97,6 @@ import {
 const t = createTranslator(studio);
 const tAssistant = createTranslator(assistant);
 const tApps = createTranslator(apps);
-
-const STATUS_KEYS = {
-  saved: 'saved',
-  unsaved: 'unsaved',
-  saving: 'saving',
-  offline: 'offline',
-  failed: 'saveFailed',
-  signedOut: 'signedOutNotice',
-} as const;
 
 interface SectionView {
   sectionId: string;
@@ -191,6 +175,20 @@ export function Editor(props: Readonly<EditorProps>) {
   const history = useStore(store.temporal);
   const { status, settle, hold, adopt } = useAutosave(store, rev, send);
   const translating = useTranslation({ store, site, change, adopt });
+  const publishState = usePublishState({
+    site,
+    publication,
+    publish,
+    unpublish,
+    deleteSite,
+    onDeleted,
+    settle,
+    latest: () => store.getState().site,
+    hold,
+    onPublished: translating.onPublished,
+    onBusy: translating.onBusy,
+    runRef: translating.runRef,
+  });
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState('page');
   const [openApp, setOpenApp] = useState<AppId | null>(null);
@@ -215,10 +213,13 @@ export function Editor(props: Readonly<EditorProps>) {
   const groups = useOpenGroups();
   const uiTheme = useUiTheme(props.uiTheme);
   const [device, setDevice] = useState<Device>('desktop');
+  const { width: viewport, compact } = useViewport();
+  const phoneSheets = usePhoneSheets(compact, inspecting, translating.previewing !== null);
+  const drawnWidth = frameWidthOf(compact, device, viewport);
   const [zoom, setZoom] = useState(1);
   const frame = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<PartRef | null>(null);
-  const placing = placingOf(selected, picked, frame, DEVICE_WIDTHS[device]);
+  const placing = placingOf(selected, picked, frame, drawnWidth);
   const [tabFor, setTabFor] = useState<SectionView>({ sectionId: '', tab: 'texts' });
   const toast = useToast();
   const catalog: OwnCatalog = {
@@ -235,6 +236,10 @@ export function Editor(props: Readonly<EditorProps>) {
   const motionPart = tabFor.sectionId === selectedId ? tabFor.part : undefined;
   const showTab = (sectionId: string, tab: string, part?: AnimationPart) => {
     setTabFor((current) => viewOf(current, sectionId, tab, part));
+  };
+  const openTab = (sectionId: string, nextTab: string, part?: AnimationPart) => {
+    showTab(sectionId, nextTab, part);
+    phoneSheets.openSettings();
   };
   const freeActions = useFreeActions({
     locale,
@@ -268,9 +273,11 @@ export function Editor(props: Readonly<EditorProps>) {
     onStyle: () => {
       showFreeTab('element');
       document.querySelector<HTMLElement>(INSPECTOR_TAB)?.focus();
+      phoneSheets.openSettings();
     },
     onAnimate: () => {
       showFreeTab('animation');
+      phoneSheets.openSettings();
     },
   };
 
@@ -333,9 +340,11 @@ export function Editor(props: Readonly<EditorProps>) {
     return {
       texts,
       onOpen: () => {
-        setTab('apps');
         setOpenApp(app);
-        panel.setOpen(true);
+        phoneSheets.openApps(() => {
+          setTab('apps');
+          panel.setOpen(true);
+        });
       },
     };
   };
@@ -354,7 +363,7 @@ export function Editor(props: Readonly<EditorProps>) {
           element={freeElement}
           name={freeName(locale, freeElement)}
           frame={frame}
-          width={DEVICE_WIDTHS[device]}
+          width={drawnWidth}
           change={change}
           onDone={endEdit}
           onClose={() => {
@@ -431,14 +440,173 @@ export function Editor(props: Readonly<EditorProps>) {
     );
   };
 
-  const statusText = status === 'conflict' ? null : t(locale, STATUS_KEYS[status]);
+  const label = statusText(locale, status);
 
-  const showAlerts = status === 'conflict' || status === 'failed' || status === 'signedOut' || full;
+  const panels = {
+    page: (
+      <SectionList
+        locale={locale}
+        sections={site.sections}
+        selectedId={selectedId}
+        actions={actions}
+      />
+    ),
+    add: (
+      <FreeCatalog
+        locale={locale}
+        onAdd={(kind) => {
+          phoneSheets.afterAdd(free.add(kind));
+        }}
+      />
+    ),
+    appearance: (
+      <div className="flex flex-col gap-2.5">
+        <PurposePanel
+          locale={locale}
+          purpose={purposeOf(site)}
+          open={groups.groups.purpose}
+          onToggle={() => {
+            groups.toggle('purpose');
+          }}
+          onChange={(purpose) => {
+            change((current) => setPurpose(current, purpose));
+          }}
+        />
+        <AppearancePanel
+          locale={locale}
+          theme={site.theme}
+          customStyles={site.customStyles}
+          catalog={catalog}
+          i18n={site.i18n}
+          groups={groups.groups}
+          onToggleGroup={groups.toggle}
+          onChange={(key, value, editing) => {
+            change((current) => setTheme(current, key, value), editing);
+          }}
+          onFonts={(heading, body, weight) => {
+            change((current) => setFonts(current, heading, body, weight));
+          }}
+          onReadyStyle={(id) => {
+            change((current) => applyReadyStyle(current, id));
+          }}
+          onDone={endEdit}
+        />
+      </div>
+    ),
+    apps: (
+      <EditorApps
+        locale={locale}
+        site={site}
+        siteId={siteId}
+        open={openApp}
+        onOpenChange={setOpenApp}
+        change={change}
+        endEdit={endEdit}
+        translation={translating.state}
+      />
+    ),
+    assistant: (
+      <AssistantPanel
+        locale={locale}
+        siteId={siteId}
+        site={site}
+        keyConnected={aiKeyConnected}
+        assistant={ai}
+      />
+    ),
+  };
+
+  const publishControls = (
+    <PublishControls
+      locale={locale}
+      name={name}
+      site={site}
+      address={address}
+      controls={publishState}
+    />
+  );
+
+  const canvasNode = translating.previewing ? (
+    <TranslationPreview
+      locale={locale}
+      site={site}
+      language={translating.previewing}
+      width={previewWidthOf(compact, device, viewport)}
+      onBack={translating.back}
+    />
+  ) : (
+    <Canvas
+      locale={locale}
+      site={site}
+      selectedId={selectedId}
+      onSelect={select}
+      device={device}
+      onZoom={onZoom}
+      change={change}
+      endEdit={endEdit}
+      cancelEdit={cancelEdit}
+      announce={setAnnouncement}
+      flash={toast.flash}
+      onTab={openTab}
+      onPick={(sectionId, tab, part) => {
+        setTabFor((current) => viewOf(current, sectionId, keptTab(current, tab), part));
+      }}
+      frame={frame}
+      picked={picked}
+      onPicked={setPicked}
+      free={free}
+      compact={compact}
+    />
+  );
+
+  if (compact) {
+    return (
+      <ImageRoot value={imageRoot}>
+        <PhoneShell
+          locale={locale}
+          name={name}
+          site={site}
+          status={label}
+          alerts={<StatusAlerts locale={locale} status={status} full={full} />}
+          announcement={announcement}
+          toast={toast.message}
+          canUndo={history.pastStates.length > 0}
+          canRedo={history.futureStates.length > 0}
+          onUndo={() => {
+            history.undo();
+          }}
+          onRedo={() => {
+            history.redo();
+          }}
+          sheets={phoneSheets}
+          canvas={canvasNode}
+          context={contextOf({ locale, selected, freeElement, freePicked, menuSelected })}
+          panels={{
+            sections: panels.page,
+            elements: panels.add,
+            apps: panels.apps,
+            style: panels.appearance,
+            ai: panels.assistant,
+            publish: publishControls,
+            menu: (
+              <PhoneMenu
+                locale={locale}
+                usage={ai.usage}
+                keyConnected={aiKeyConnected}
+                theme={uiTheme.theme}
+                onToggle={uiTheme.toggle}
+              />
+            ),
+            settings: inspectorPanel,
+          }}
+        />
+      </ImageRoot>
+    );
+  }
 
   return (
     <ImageRoot value={imageRoot}>
-      <p className="p-8 lg:hidden">{t(locale, 'openOnComputer')}</p>
-      <div className="hidden h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink lg:grid">
+      <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink">
         <header className="flex min-h-[61px] flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-line bg-surface px-3.5 py-[9px]">
           <div className="flex min-w-[14rem] flex-[1_1_16rem] items-center gap-2.5">
             <a href="/" className="shrink-0 whitespace-nowrap underline">
@@ -448,12 +616,8 @@ export function Editor(props: Readonly<EditorProps>) {
             <h1 title={name} className="min-w-12 flex-1 truncate text-[13.5px] font-medium">
               {name}
             </h1>
-            <p
-              role="status"
-              title={statusText ?? undefined}
-              className="w-28 shrink-0 truncate text-sm"
-            >
-              {statusText}
+            <p role="status" title={label ?? undefined} className="w-28 shrink-0 truncate text-sm">
+              {label}
             </p>
           </div>
           <div className="flex shrink-0 flex-nowrap items-center justify-center gap-2.5 whitespace-nowrap">
@@ -485,52 +649,10 @@ export function Editor(props: Readonly<EditorProps>) {
             </Button>
             <AiMeter locale={locale} usage={ai.usage} keyConnected={aiKeyConnected} />
             <ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />
-            <PublishControls
-              locale={locale}
-              name={name}
-              site={site}
-              address={address}
-              publication={publication}
-              publish={publish}
-              unpublish={unpublish}
-              deleteSite={deleteSite}
-              onDeleted={onDeleted}
-              settle={settle}
-              latest={() => store.getState().site}
-              hold={hold}
-              onPublished={translating.onPublished}
-              onBusy={translating.onBusy}
-              runRef={translating.runRef}
-            />
+            {publishControls}
           </div>
         </header>
-        <div className={showAlerts ? 'grid gap-2 border-b border-line bg-surface p-3' : 'hidden'}>
-          {status === 'conflict' || status === 'failed' || status === 'signedOut' ? (
-            <div
-              role="alert"
-              className="flex items-center gap-3 rounded-lg border-2 border-ink p-3"
-            >
-              <p className="flex-1 text-sm">
-                {status === 'conflict'
-                  ? translateError(locale, 'draft.conflict')
-                  : t(locale, STATUS_KEYS[status])}
-              </p>
-              <Button
-                size="sm"
-                onClick={() => {
-                  window.location.reload();
-                }}
-              >
-                {t(locale, 'reload')}
-              </Button>
-            </div>
-          ) : null}
-          {full ? (
-            <p role="alert" className="rounded-lg border-2 border-ink p-3 text-sm">
-              {t(locale, 'siteFull')}
-            </p>
-          ) : null}
-        </div>
+        <StatusAlerts locale={locale} status={status} full={full} />
         <div className="flex min-h-0">
           <PanelTabs
             label={t(locale, 'panels')}
@@ -549,120 +671,35 @@ export function Editor(props: Readonly<EditorProps>) {
                 label: t(locale, 'tabPage'),
                 hint: t(locale, 'tabPageHint'),
                 icon: PAGE_ICON,
-                content: (
-                  <SectionList
-                    locale={locale}
-                    sections={site.sections}
-                    selectedId={selectedId}
-                    actions={actions}
-                  />
-                ),
+                content: panels.page,
               },
               {
                 id: 'add',
                 label: t(locale, 'tabAdd'),
                 hint: t(locale, 'tabAddHint'),
                 icon: ADD_ICON,
-                content: <FreeCatalog locale={locale} onAdd={free.add} />,
+                content: panels.add,
               },
               {
                 id: 'appearance',
                 label: t(locale, 'tabAppearance'),
                 hint: t(locale, 'tabAppearanceHint'),
                 icon: APPEARANCE_ICON,
-                content: (
-                  <div className="flex flex-col gap-2.5">
-                    <PurposePanel
-                      locale={locale}
-                      purpose={purposeOf(site)}
-                      open={groups.groups.purpose}
-                      onToggle={() => {
-                        groups.toggle('purpose');
-                      }}
-                      onChange={(purpose) => {
-                        change((current) => setPurpose(current, purpose));
-                      }}
-                    />
-                    <AppearancePanel
-                      locale={locale}
-                      theme={site.theme}
-                      customStyles={site.customStyles}
-                      catalog={catalog}
-                      i18n={site.i18n}
-                      groups={groups.groups}
-                      onToggleGroup={groups.toggle}
-                      onChange={(key, value, editing) => {
-                        change((current) => setTheme(current, key, value), editing);
-                      }}
-                      onFonts={(heading, body, weight) => {
-                        change((current) => setFonts(current, heading, body, weight));
-                      }}
-                      onReadyStyle={(id) => {
-                        change((current) => applyReadyStyle(current, id));
-                      }}
-                      onDone={endEdit}
-                    />
-                  </div>
-                ),
+                content: panels.appearance,
               },
               {
                 id: 'apps',
                 label: tApps(locale, 'tabLabel'),
                 hint: tApps(locale, 'tabHint'),
                 icon: APPS_ICON,
-                content: (
-                  <AppsPanel
-                    open={openApp}
-                    onOpenChange={setOpenApp}
-                    locale={locale}
-                    site={site}
-                    siteId={siteId}
-                    onEnable={(app) => {
-                      const section = createSection(
-                        APP_SECTION_TYPES[isHostedApp(app) ? app : 'plans'],
-                        newSectionId(),
-                        site.i18n.main,
-                      );
-                      change((current) =>
-                        isSiteWideApp(app)
-                          ? enableSiteWide(current, app, whatsappTexts(current.i18n.main))
-                          : enableApp(current, app, section),
-                      );
-                    }}
-                    onDisable={(app) => {
-                      change((current) => disableApp(current, app));
-                    }}
-                    onPlansChange={(settings) => {
-                      change((current) => setPlansConfig(current, settings));
-                    }}
-                    onContactFormChange={(settings) => {
-                      change((current) => setContactFormConfig(current, settings));
-                    }}
-                    onLocationChange={(settings, editing) => {
-                      change((current) => setLocationConfig(current, settings), editing);
-                    }}
-                    onSiteWideChange={(app, config, editing) => {
-                      change((current) => setSiteWideConfig(current, app, config), editing);
-                    }}
-                    onEditDone={endEdit}
-                    translation={translating.state}
-                  />
-                ),
+                content: panels.apps,
               },
               {
                 id: 'assistant',
                 label: tAssistant(locale, 'tabLabel'),
                 hint: tAssistant(locale, 'tabHint'),
                 icon: ASSISTANT_ICON,
-                content: (
-                  <AssistantPanel
-                    locale={locale}
-                    siteId={siteId}
-                    site={site}
-                    keyConnected={aiKeyConnected}
-                    assistant={ai}
-                  />
-                ),
+                content: panels.assistant,
               },
             ]}
           />
@@ -685,37 +722,7 @@ export function Editor(props: Readonly<EditorProps>) {
                 {t(locale, 'pickTool')}
               </span>
             )}
-            {translating.previewing ? (
-              <TranslationPreview
-                locale={locale}
-                site={site}
-                language={translating.previewing}
-                width={DEVICE_WIDTHS[device]}
-                onBack={translating.back}
-              />
-            ) : (
-              <Canvas
-                locale={locale}
-                site={site}
-                selectedId={selectedId}
-                onSelect={select}
-                device={device}
-                onZoom={onZoom}
-                change={change}
-                endEdit={endEdit}
-                cancelEdit={cancelEdit}
-                announce={setAnnouncement}
-                flash={toast.flash}
-                onTab={showTab}
-                onPick={(sectionId, tab, part) => {
-                  setTabFor((current) => viewOf(current, sectionId, keptTab(current, tab), part));
-                }}
-                frame={frame}
-                picked={picked}
-                onPicked={setPicked}
-                free={free}
-              />
-            )}
+            {canvasNode}
             <Toast message={toast.message} />
           </div>
           {inspecting ? (
