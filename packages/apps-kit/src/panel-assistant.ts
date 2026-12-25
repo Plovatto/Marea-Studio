@@ -33,16 +33,14 @@ interface IntentSpec {
   value?: (totals: FullTotals) => number;
 }
 
-const ACTIONS = {
-  action_extra_days: 'extra_days',
-  action_change_plan: 'change_plan',
-  action_charge_again: 'charge_again',
-  action_cancel: 'cancel',
-} as const;
+export const actionIntentSchema = z.enum([
+  'action_extra_days',
+  'action_change_plan',
+  'action_charge_again',
+  'action_cancel',
+]);
 
-export type ActionIntent = keyof typeof ACTIONS;
-
-export const actionIntentSchema = z.enum(Object.keys(ACTIONS) as [ActionIntent, ...ActionIntent[]]);
+export type ActionIntent = z.infer<typeof actionIntentSchema>;
 
 const status = (name: string) => (totals: FullTotals) => totals.plans.byStatus[name] ?? 0;
 
@@ -173,7 +171,7 @@ const personSchema = z.strictObject({ id: z.uuid(), name: z.string(), email: z.s
 export type PreparedPerson = z.infer<typeof personSchema>;
 
 export const preparedSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('missing') }),
+  z.strictObject({ kind: z.literal('missing'), searched: z.int().positive().optional() }),
   z.strictObject({ kind: z.literal('crowded') }),
   z.strictObject({ kind: z.literal('forbidden') }),
   z.strictObject({ kind: z.literal('nothing'), person: personSchema }),
@@ -220,7 +218,7 @@ export type AssistantAnswer = z.infer<typeof assistantAnswerSchema>;
 const specOf = (intent: AssistantIntent): IntentSpec => INTENTS[intent];
 
 export const isActionIntent = (intent: AssistantIntent): intent is ActionIntent =>
-  Object.hasOwn(ACTIONS, intent);
+  actionIntentSchema.safeParse(intent).success;
 
 export const assistantPath = (intent: AssistantIntent) => specOf(intent).path;
 

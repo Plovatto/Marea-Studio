@@ -140,14 +140,22 @@ const requestIdFor = (siteId: string, text: string) => {
 
 type Failure = Exclude<Awaited<ReturnType<typeof postJson<unknown>>>, { type: 'ok' }>;
 
-function answerFailed(siteId: string, text: string, typed: boolean, result: Failure) {
-  const error = result.type === 'signedOut' ? 'request.forbidden' : result.error;
-  const kept = result.type === 'refused' && (result.unanswered === true || error === 'ai.busy');
-  if (!kept) unanswered = null;
-  if (typed) change(siteId, { draft: text });
+const failureError = (result: Failure) =>
+  result.type === 'signedOut' ? 'request.forbidden' : result.error;
+
+function appendFailure(siteId: string, result: Failure) {
+  const error = failureError(result);
   if (error === 'assistant.notice_required') change(siteId, { accepted: false });
   const refunded = result.type === 'refused' && result.params?.refunded === 1;
   append(siteId, { who: 'ai', error, refunded });
+}
+
+function answerFailed(siteId: string, text: string, typed: boolean, result: Failure) {
+  const error = failureError(result);
+  const kept = result.type === 'refused' && (result.unanswered === true || error === 'ai.busy');
+  if (!kept) unanswered = null;
+  if (typed) change(siteId, { draft: text });
+  appendFailure(siteId, result);
 }
 
 function received(siteId: string, body: unknown) {
@@ -183,6 +191,6 @@ export async function prepare(siteId: string, intent: ActionIntent, subscriberId
     subscriberId,
   });
   if (result.type === 'ok') received(siteId, result.body);
-  else answerFailed(siteId, '', false, result);
+  else appendFailure(siteId, result);
   change(siteId, { busy: false });
 }

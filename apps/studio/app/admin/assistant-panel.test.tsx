@@ -544,6 +544,7 @@ describe('panel assistant: prepared actions', () => {
     await askQuestion(user, 'Give Ana extra days');
 
     expect(await screen.findAllByText(/Ready for Ana Souza · ana@x\.test/u)).not.toHaveLength(0);
+    expect(screen.getAllByText(/The days count from Mar 1, 2026\./u)).not.toHaveLength(0);
     const form = actionForm();
     expect(form?.getAttribute('method')).toBe('post');
     expect(form?.getAttribute('action')).toBe(`/admin/${siteId}/acao`);
@@ -620,10 +621,45 @@ describe('panel assistant: prepared actions', () => {
     expect(hidden(actionForm())).toMatchObject({ subscriberId: other.id });
   });
 
+  it('keeps the request id of an unanswered question when a prepare request fails', async () => {
+    const other = { ...PERSON, id: '01890000-0000-7000-8000-0000000000b2', name: 'Ana Lima' };
+    const { posts } = serve(
+      true,
+      prepared('action_cancel', { kind: 'choose', people: [PERSON, other] }),
+      refusal('ai.busy', 409),
+      refusal('site.not_found', 404),
+      answer('plans_active', 2),
+    );
+    const user = await open(nextSite());
+
+    await askQuestion(user, 'Cancel Ana');
+    const choice = await screen.findByRole('button', { name: /Ana Lima/u });
+    await user.type(input(), 'How many are active?');
+    await user.click(sendButton());
+    await waitFor(() => {
+      expect(posts).toHaveLength(2);
+      expect(input().value).toBe('How many are active?');
+    });
+    await user.click(choice);
+    await waitFor(() => {
+      expect(posts).toHaveLength(3);
+      expect(sendButton().getAttribute('aria-disabled')).not.toBe('true');
+    });
+    await user.click(sendButton());
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(4);
+    });
+    expect(posts.map(({ kind }) => kind)).toEqual(['ask', 'ask', 'prepare', 'ask']);
+    expect(posts[1]?.requestId).toBeDefined();
+    expect(posts[3]?.requestId).toBe(posts[1]?.requestId);
+  });
+
   it.each([
     [{ kind: 'missing' }, 'I did not find any subscriber with that name.'],
     [{ kind: 'crowded' }, 'Too many subscribers match that name'],
     [{ kind: 'forbidden' }, 'Your role does not allow changing subscriptions.'],
+    [{ kind: 'missing', searched: 1000 }, 'among the 1,000 newest subscribers'],
     [{ kind: 'nothing', person: PERSON }, 'this action is not possible right now.'],
   ])('shows only text, with no form, for %j', async (card, text) => {
     serve(true, prepared('action_cancel', card));

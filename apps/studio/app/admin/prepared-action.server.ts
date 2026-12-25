@@ -50,25 +50,27 @@ async function cardFor(
 export async function findPersonIds(
   { siteId, role }: PreparingPanel,
   search: string | undefined,
-): Promise<string[]> {
-  if (!mayManagePlans(role)) return [];
+): Promise<{ ids: string[]; capped: boolean }> {
+  if (!mayManagePlans(role)) return { ids: [], capped: false };
   const rows = await listPanelSubscribers(scopeOf(), siteId, SEARCH_ROWS);
-  return matchPeople(rows, search ?? '')
+  const ids = matchPeople(rows, search ?? '')
     .slice(0, MAX_CHOICES + 1)
     .map(({ id }) => id);
+  return { ids, capped: ids.length === 0 && rows.length >= SEARCH_ROWS };
 }
 
 export async function prepareFor(
   panel: PreparingPanel,
   intent: ActionIntent,
   ids: readonly string[],
+  capped = false,
 ): Promise<Prepared> {
   if (!mayManagePlans(panel.role)) return { kind: 'forbidden' };
   if (ids.length > MAX_CHOICES) return { kind: 'crowded' };
   const found = await Promise.all(ids.map((id) => readPanelPerson(scopeOf(), panel.siteId, id)));
   const rows = found.filter((row) => row !== undefined);
   const [only] = rows;
-  if (!only) return { kind: 'missing' };
+  if (!only) return capped ? { kind: 'missing', searched: SEARCH_ROWS } : { kind: 'missing' };
   if (rows.length > 1) return { kind: 'choose', people: rows.map(personOf) };
   return cardFor(panel, intent, only);
 }

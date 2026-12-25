@@ -987,6 +987,10 @@ describe('panel assistant: prepared actions', () => {
 
       expect(answer).toEqual({ intent: 'action_cancel', available: false, value: null });
     });
+    const stored = await DB.prepare('select result from ai_page_runs where request_id = ?')
+      .bind(ONE)
+      .first<{ result: string }>();
+    expect(stored?.result).toBe(JSON.stringify({ intent: 'action_cancel' }));
     const direct = await answerOf(await prepare(cookie, id));
     expect(direct).toEqual({ intent: 'action_cancel', available: false, value: null });
   });
@@ -1114,5 +1118,59 @@ describe('panel assistant: prepared actions', () => {
       expect(await jsonErrorOf(response)).toBe('assistant.daily_limit');
     });
     expect(await creditsUsed()).toBe(0);
+  });
+
+  it('refuses the extra days click when the open due date changed after the card was shown', async () => {
+    const { cookie, id } = await setupPeople();
+    await post(`/editar/${id}/asaas`, { apiKey: KEY, environment: 'sandbox' }, { cookie });
+    await seedOverdue(id, ANA, 'pay_1', 'pending');
+    choosing({ intent: 'action_extra_days', search: 'ana' });
+    await withPlatformKey(async () => {
+      expect((await answerOf(await ask(cookie, id))).prepared).toMatchObject({
+        kind: 'extra_days',
+        from: FAR,
+      });
+    });
+    await DB.prepare("update charges set status = 'paid' where asaas_payment_id = 'pay_1'").run();
+    outside.asaasCalls.length = 0;
+
+    const stale = await act(cookie, id, {
+      action: 'extra_days',
+      subscriberId: ANA,
+      from: FAR,
+      days: '5',
+    });
+    expect(stale.headers.get('location')).toContain('erro=panel.due_date_changed');
+    expect(outside.asaasCalls).toEqual([]);
+    const fresh = await act(cookie, id, {
+      action: 'extra_days',
+      subscriberId: ANA,
+      from: firstDueDate(Date.now(), 0),
+      days: '5',
+    });
+    expect(fresh.headers.get('location')).toContain('feito=1');
+    expect(outside.asaasCalls).toHaveLength(1);
+  });
+
+  it('says so when the search reached the 1000 newest subscribers without a match', async () => {
+    const { cookie, id } = await setupPeople(ALL_ON, 0);
+    await DB.prepare(
+      `with recursive n(i) as (select 1 union all select i + 1 from n where i < 1000)
+       insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+         status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       select printf('01890000-0000-7000-8000-%012d', i), ?, 'basic00001', 'month', 4990, 'BRL',
+         'Person ' || i, 'p' || i || '@example.com', 'active', 0, 'cus_1', 'sub_p' || i, 1, 1 from n`,
+    )
+      .bind(id)
+      .run();
+    choosing({ intent: 'action_cancel', search: 'zed' });
+
+    await withPlatformKey(async () => {
+      const first = await ask(cookie, id, 'Cancel Zed', ONE);
+      const replayed = await ask(cookie, id, 'Cancel Zed', ONE);
+
+      expect((await answerOf(first)).prepared).toEqual({ kind: 'missing', searched: 1000 });
+      expect((await answerOf(replayed)).prepared).toEqual({ kind: 'missing', searched: 1000 });
+    });
   });
 });

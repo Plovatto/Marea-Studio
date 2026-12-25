@@ -158,6 +158,7 @@ describe('panel assistant prepared actions', () => {
 
   it.each([
     { kind: 'missing' },
+    { kind: 'missing', searched: 1000 },
     { kind: 'crowded' },
     { kind: 'forbidden' },
     { kind: 'nothing', person },
@@ -184,6 +185,7 @@ describe('panel assistant prepared actions', () => {
 
   it.each([
     ['an unknown kind', { kind: 'refund', person }],
+    ['a zero search size', { kind: 'missing', searched: 0 }],
     ['an unknown field', { kind: 'cancel', person, confirm: true }],
     ['an unknown field on the person', { kind: 'cancel', person: { ...person, phone: '1' } }],
     ['a person without an id', { kind: 'cancel', person: { name: 'Ana', email: 'a@x.test' } }],
@@ -205,6 +207,37 @@ describe('panel assistant prepared actions', () => {
     expect(matchPeople(people, 'ÁLVARO silva')).toEqual([{ name: 'José Álvaro Silva' }]);
     expect(matchPeople(people, 'silva ana')).toEqual([{ name: 'Ana Silva' }]);
     expect(matchPeople(people, 'zeca')).toEqual([]);
+  });
+
+  it('matches word prefixes, so a short name is not found inside longer names', () => {
+    const people = [
+      { name: 'Mariana Costa' },
+      { name: 'Luana Dias' },
+      { name: 'Juliana Reis' },
+      { name: 'Ana Souza' },
+    ];
+
+    expect(matchPeople(people, 'Ana')).toEqual([{ name: 'Ana Souza' }]);
+    expect(matchPeople(people, 'ana so')).toEqual([{ name: 'Ana Souza' }]);
+    expect(matchPeople(people, 'mari')).toEqual([{ name: 'Mariana Costa' }]);
+    expect(matchPeople(people, 'iana')).toEqual([]);
+  });
+
+  it('puts the exact full name first, then the other matches in their order', () => {
+    const people = [
+      { name: 'Ana Lima' },
+      { name: 'Ana Souza' },
+      { name: 'ANA' },
+      { name: 'Anabel' },
+    ];
+
+    expect(matchPeople(people, 'ana')).toEqual([
+      { name: 'ANA' },
+      { name: 'Ana Lima' },
+      { name: 'Ana Souza' },
+      { name: 'Anabel' },
+    ]);
+    expect(matchPeople(people, 'ana souza')).toEqual([{ name: 'Ana Souza' }]);
   });
 
   it('matches nobody for an empty search, so it never lists everyone', () => {

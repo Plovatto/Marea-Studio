@@ -168,6 +168,7 @@ export async function readPanelSubscriber(scope: SiteScope, siteId: string, subs
       cycle: subscribers.cycle,
       amountMinor: subscribers.amountMinor,
       asaasSubscriptionId: subscribers.asaasSubscriptionId,
+      openDueDate: subscriberColumns.openDueDate,
     })
     .from(subscribers)
     .where(linkedSubscriber(siteId, subscriberId))
