@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { mareOverlay, sectionPalette } from './colors.ts';
+import { hasAnchored, SectionDecorations } from './decoration-layer.tsx';
 import { useLook } from './section-looks.ts';
 import { FreeLayer } from './free-layer.tsx';
 import { MareLayer } from './mare-layer.tsx';
@@ -63,6 +64,7 @@ export function SectionFrame({
       data-lead-cel={lead.cel || undefined}
       data-divider={divider}
       data-selected={selected || undefined}
+      data-decorated={hasAnchored(section) || undefined}
     >
       {section.background.type === 'imagem' ? <PhotoLayer background={section.background} /> : null}
       {section.background.type === 'mare' ? (
@@ -72,6 +74,7 @@ export function SectionFrame({
           overlay={mareOverlay(section.background, theme.accent)}
         />
       ) : null}
+      <SectionDecorations section={section} theme={theme} />
       <div className="mb-inner">{children}</div>
       <FreeLayer section={section} site={site} palette={palette} />
       {next && divider ? (

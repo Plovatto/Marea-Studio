@@ -116,7 +116,7 @@ describe('draft saving', () => {
   it('refuses a body written by a newer version and keeps the draft', async () => {
     const { cookie, id } = await owner();
 
-    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 5 }));
+    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 6 }));
 
     expect(response.status).toBe(409);
     expect(await errorOf(response)).toBe('site.update_required');
@@ -173,7 +173,7 @@ describe('draft saving', () => {
 
   it('tells the owner to update, in the page language, when the draft is newer than this editor', async () => {
     const { cookie, id } = await owner();
-    await store(id, { ...site, schemaVersion: 5 });
+    await store(id, { ...site, schemaVersion: 6 });
 
     const response = await get(`/editar/${id}`, cookie, 'en');
 

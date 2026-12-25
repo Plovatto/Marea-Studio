@@ -20,6 +20,7 @@ import { CookieNotice } from './cookie-notice.tsx';
 import { CouponPopup, couponVersion } from './coupon-popup.tsx';
 import { armCoupon } from './coupon-trigger.ts';
 import { Cta } from './cta.tsx';
+import { SeamDecorations } from './decoration-layer.tsx';
 import { Faq } from './faq.tsx';
 import { GravityTags } from './gravity-tags.tsx';
 import { Hero } from './hero.tsx';
@@ -180,7 +181,12 @@ const SectionView = memo(function SectionView({
       {content(section, site, lang)}
     </SectionFrame>
   );
-  return marks ? <MarksContext value={marks}>{frame}</MarksContext> : frame;
+  return (
+    <>
+      {marks ? <MarksContext value={marks}>{frame}</MarksContext> : frame}
+      {next ? <SeamDecorations section={section} theme={site.theme} /> : null}
+    </>
+  );
 }, unchanged);
 
 const linkKey = (section: Section) =>

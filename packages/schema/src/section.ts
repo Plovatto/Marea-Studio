@@ -20,6 +20,7 @@ import {
   PERIODS,
   SHOW_ON,
 } from './enums.ts';
+import { decorations } from './decoration.ts';
 import { color, id, imageKey, line, minuteInstant, paragraph, uniqueIds } from './fields.ts';
 import { freeElements } from './free.ts';
 import { LIMITS } from './limits.ts';
@@ -203,6 +204,7 @@ function section<
     offsets: offsetMap,
     partStyles: notYet,
     style: sectionStyle.optional(),
+    decorations: decorations.optional(),
     background,
     animation: animationOf(ANIMATION_PARTS[type], ITEM_MOTION[type]),
     free: freeElements,

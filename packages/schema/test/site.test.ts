@@ -418,7 +418,7 @@ describe('migrate', () => {
     expect(errorCode(siteWith(['schemaVersion', version]))).toBe('UNSUPPORTED_VERSION');
   });
 
-  it.each([5, 99])('tells a newer schema version %s apart from a broken one', (version) => {
+  it.each([6, 99])('tells a newer schema version %s apart from a broken one', (version) => {
     expect(errorCode(siteWith(['schemaVersion', version]))).toBe('NEWER_VERSION');
   });
 

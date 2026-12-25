@@ -242,6 +242,22 @@ export {
   plainText,
   type TextRule,
 } from './fields.ts';
+export {
+  decoration as decorationSchema,
+  DECORATION_ANCHORS,
+  DECORATION_COLORS,
+  DECORATION_TAGS,
+  decorationArt as decorationArtSchema,
+  decorationAttributeHolds,
+  decorationCanContain,
+  decorations as decorationsSchema,
+  isDecorationTag,
+  type Decoration,
+  type DecorationAnchor,
+  type DecorationColor,
+  type DecorationNode,
+  type DecorationTag,
+} from './decoration.ts';
 export { freeForm, sectionForm, type FormField, type FreeKind, type SectionForm } from './form.ts';
 export * from './enums.ts';
 export * from './font-glyphs.ts';
