@@ -246,7 +246,7 @@ describe('top menu contrast', () => {
         theme: { ...site.theme, pageBg, accent },
         nav: { ...site.nav, style },
       };
-      const { fg, backdrops, dim } = navPalette(candidate, first(background));
+      const { fg, backdrops, dim } = navPalette(candidate, first(background), new Map());
       for (const backdrop of backdrops) {
         expect(contrast(fg, backdrop)).toBeGreaterThanOrEqual(4.5);
       }
@@ -256,8 +256,8 @@ describe('top menu contrast', () => {
   );
 
   it('takes the text color from the first section for a see-through menu', () => {
-    const dark = navPalette(site, first({ type: 'cor', color: '#000000' }));
-    const light = navPalette(site, first({ type: 'cor', color: '#FFFFFF' }));
+    const dark = navPalette(site, first({ type: 'cor', color: '#000000' }), new Map());
+    const light = navPalette(site, first({ type: 'cor', color: '#FFFFFF' }), new Map());
     expect(contrast(dark.fg, '#000000')).toBeGreaterThan(contrast(dark.fg, '#FFFFFF'));
     expect(contrast(light.fg, '#FFFFFF')).toBeGreaterThan(contrast(light.fg, '#000000'));
   });

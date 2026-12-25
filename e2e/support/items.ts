@@ -1,20 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { createSite, signIn, ui } from './studio.ts';
 
 export const TARGETS = [
   { name: 'benefit card', selector: '#benefits01 .mb-grid > li' },
   { name: 'plan card', selector: '#pricing0001 .mb-grid > li' },
   { name: 'FAQ item', selector: '#faq0000001 .mb-grid > li' },
 ] as const;
-
-export async function openEditor(page: Page, label: string) {
-  const run = Date.now().toString(36);
-
-  await signIn(page, `e2e-${label}-${run}@example.com`);
-  await createSite(page, label, `e2e-${label}-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
-  await expect(page.getByTestId('frame')).toBeVisible();
-}
 
 export async function centerOf(locator: Locator) {
   await locator.scrollIntoViewIfNeeded();

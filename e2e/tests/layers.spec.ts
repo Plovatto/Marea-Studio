@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { createSite, signIn, STUDIO, ui } from '../support/studio.ts';
+import { saveDraft } from '../support/draft.ts';
+import { openEditor } from '../support/studio.ts';
 
 interface Draft {
   sections: { id: string; offsets: Record<string, unknown> }[];
@@ -29,8 +30,6 @@ const TARGETS = {
   heroButton: `#${HERO} .mb-actions a`,
 };
 
-const revs = new Map<string, number>();
-
 function draftWith(offsets: Record<string, Record<string, unknown>>) {
   return {
     ...example,
@@ -41,21 +40,8 @@ function draftWith(offsets: Record<string, Record<string, unknown>>) {
   };
 }
 
-async function seed(page: Page, siteId: string, offsets: Record<string, Record<string, unknown>>) {
-  let rev = revs.get(siteId) ?? 1;
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const response = await page.request.post(`${STUDIO}/editar/${siteId}/rascunho`, {
-      data: { rev, site: draftWith(offsets) },
-      headers: { origin: new URL(page.url()).origin },
-    });
-    rev += 1;
-    if (response.ok()) {
-      revs.set(siteId, rev);
-      return;
-    }
-  }
-  throw new Error('the draft could not be saved');
-}
+const seed = (page: Page, siteId: string, offsets: Record<string, Record<string, unknown>>) =>
+  saveDraft(page, siteId, draftWith(offsets));
 
 const heroLayer = (layer: number) => ({
   [HERO]: { botoes: { x: 1, y: 0, layer } },
@@ -77,14 +63,7 @@ const takesTheClick = (page: Page, selector: string) =>
 test('every layer keeps cards, buttons and questions clickable and ordered in the editor', async ({
   page,
 }) => {
-  const run = Date.now().toString(36);
-
-  await signIn(page, `e2e-layers-${run}@example.com`);
-  await createSite(page, 'Layers', `e2e-layers-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
-  await expect(page.getByTestId('frame')).toBeVisible();
-  const siteId = /\/editar\/([^/?#]+)/.exec(page.url())?.[1] ?? '';
-  expect(siteId).not.toBe('');
+  const { siteId } = await openEditor(page, 'layers', 'Layers');
 
   for (const layer of LAYERS) {
     await seed(page, siteId, heroLayer(layer));
@@ -124,13 +103,7 @@ const cardAt = (page: Page, probe: number) =>
   );
 
 test('a lower layer goes under the card it overlaps and a higher one over it', async ({ page }) => {
-  const run = Date.now().toString(36);
-
-  await signIn(page, `e2e-layers-order-${run}@example.com`);
-  await createSite(page, 'Layers order', `e2e-layers-order-${run}`);
-  await page.getByRole('link', { name: ui('editSite'), exact: true }).click();
-  await expect(page.getByTestId('frame')).toBeVisible();
-  const siteId = /\/editar\/([^/?#]+)/.exec(page.url())?.[1] ?? '';
+  const { siteId } = await openEditor(page, 'layers-order', 'Layers order');
 
   const place = async (x: number, layer: number) => {
     await seed(page, siteId, { [TILT]: { [TILT_CARD]: { x, y: 0, layer } } });
