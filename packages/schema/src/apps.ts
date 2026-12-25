@@ -140,14 +140,19 @@ export const isStandingFormApp = (app: string): app is (typeof STANDING_FORM_APP
 interface AppSectionView {
   id: string;
   type: string;
-  hide?: { itens?: boolean | undefined };
+  hide?: object;
 }
 
 export const isDeadAppSection = (apps: Apps, section: AppSectionView): boolean => {
   const app = appOfSection(section.type);
   if (app === undefined) return false;
   if (!hostsSection(apps, app, section.id)) return true;
-  return isStandingFormApp(app) && section.hide?.itens === true;
+  return (
+    isStandingFormApp(app) &&
+    section.hide !== undefined &&
+    'itens' in section.hide &&
+    section.hide.itens === true
+  );
 };
 
 export const hostsLiveForm = (site: Hosted, app: HostedAppId): boolean => {
