@@ -8,6 +8,7 @@ import {
 import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
+import { BookingBlock } from './booking-block.tsx';
 import { CardDeck } from './card-deck.tsx';
 import { CardFan } from './card-fan.tsx';
 import { Carousel } from './carousel.tsx';
@@ -80,6 +81,8 @@ function content(section: Section, site: BlockSite, lang: Site['i18n']['main']) 
       return <ContactBlock section={section} site={site} lang={lang} />;
     case 'newsletter':
       return <NewsletterBlock section={section} site={site} lang={lang} />;
+    case 'booking':
+      return <BookingBlock section={section} site={site} lang={lang} />;
     case 'card_stack':
       return <CardDeck section={section} site={site} lang={lang} />;
     case 'card_fan':
@@ -137,6 +140,7 @@ const unchanged = (before: SectionViewProps, after: SectionViewProps) =>
   before.site.apps?.contact_form === after.site.apps?.contact_form &&
   before.site.apps?.mailing_list === after.site.apps?.mailing_list &&
   before.site.apps?.testimonial_requests === after.site.apps?.testimonial_requests &&
+  before.site.apps?.booking === after.site.apps?.booking &&
   before.links === after.links &&
   before.lang === after.lang &&
   before.lead.pc === after.lead.pc &&

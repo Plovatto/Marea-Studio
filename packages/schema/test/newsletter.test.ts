@@ -28,7 +28,9 @@ const HOST = 'newslettr01';
 
 const base = siteSchema.parse({
   ...example,
-  sections: example.sections.filter((entry) => entry.type !== 'contact'),
+  sections: example.sections.filter(
+    (entry) => entry.type !== 'contact' && entry.type !== 'booking',
+  ),
 });
 
 const section = base.sections.find((entry) => entry.id === HOST);

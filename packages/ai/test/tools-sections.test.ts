@@ -145,6 +145,16 @@ describe('add_section', () => {
     );
   });
 
+  it('keeps no items for a booking section and takes its texts', () => {
+    const next = applied(site, 'add_section', {
+      type: 'booking',
+      texts: { title: 'Book now' },
+      items: [{ title: 'Name', text: 'Your name' }],
+    }).sections.at(-1);
+
+    expect(next).toMatchObject({ type: 'booking', content: { title: 'Book now' }, items: [] });
+  });
+
   it('never lets the assistant write the consent text of a newsletter section', () => {
     expectRefused(
       site,

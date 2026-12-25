@@ -1,5 +1,6 @@
 import {
   APP_SECTION_TYPES,
+  type BookingConfig,
   type ContactFormConfig,
   type HostedAppId,
   type LocationConfig,
@@ -43,6 +44,21 @@ const mailingList: AppDefinition<'mailing_list', MailingListConfig> = {
   defaultConfig: (sectionId) => ({ sectionId }),
 };
 
+const booking: AppDefinition<'booking', BookingConfig> = {
+  id: 'booking',
+  sectionType: APP_SECTION_TYPES.booking,
+  defaultConfig: (sectionId) => ({
+    sectionId,
+    services: [{ id: sectionId, name: 'Appointment', minutes: 60, price: { type: 'on_request' } }],
+    days: [1, 2, 3, 4, 5],
+    opens: 540,
+    closes: 1080,
+    step: 30,
+    timeZone: 'America/Sao_Paulo',
+    confirm: 'approval',
+  }),
+};
+
 const testimonialRequests: AppDefinition<'testimonial_requests', TestimonialRequestConfig> = {
   id: 'testimonial_requests',
   sectionType: APP_SECTION_TYPES.testimonial_requests,
@@ -55,4 +71,5 @@ export const APPS = {
   contact_form: contactForm,
   mailing_list: mailingList,
   testimonial_requests: testimonialRequests,
+  booking,
 } as const;

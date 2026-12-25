@@ -76,6 +76,7 @@ const FILLERS = {
     content: { button: 'Sign me up', consent: 'I agree to receive e-mails.' },
     items: [],
   },
+  booking: { variant: 'padrao', content: { button: 'Book' }, items: [] },
   cta: { variant: 'padrao', content: { button: 'Go' }, items: [] },
   tilt_cards: { variant: 'padrao', content: {}, items: [1, 2].map(titled) },
   card_stack: {

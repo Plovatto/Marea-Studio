@@ -42,7 +42,7 @@ describe('Translation app card and switch', () => {
     await user.click(screen.getByRole('tab', { name: 'Apps' }));
 
     expect(screen.getByText('Tradução do site')).toBeTruthy();
-    expect(screen.getAllByText('Desligado')).toHaveLength(10);
+    expect(screen.getAllByText('Desligado')).toHaveLength(11);
 
     await user.click(screen.getByRole('button', { name: 'Abrir: Tradução do site' }));
 

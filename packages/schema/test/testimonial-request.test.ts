@@ -33,7 +33,7 @@ const withApp = (patch: Partial<Site['apps']> = {}, edit: (section: object) => o
   siteSchema.parse({
     ...example,
     sections: example.sections
-      .filter((section) => section.type !== 'newsletter')
+      .filter((section) => section.type !== 'newsletter' && section.type !== 'booking')
       .map((section) => (section.id === HOST ? edit(section) : section)),
     apps: {
       contact_form: { enabled: true, config: { sectionId: 'contactsec01', notify: true } },
