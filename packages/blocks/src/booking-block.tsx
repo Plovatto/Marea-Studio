@@ -1,9 +1,9 @@
 import type { Locale } from '@marea/i18n';
 import { hostsSection } from '@marea/schema';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
-import { BookingLive } from './booking-live.tsx';
 import { minutesText } from './booking-format.ts';
 import { translate } from './labels.ts';
+import { BookingLive } from './parts.tsx';
 import type { BlockProps } from './types.ts';
 
 type BookingProps = Readonly<BlockProps<'booking'> & { lang: Locale }>;

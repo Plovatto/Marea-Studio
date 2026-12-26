@@ -3,7 +3,7 @@ import { hostsSection } from '@marea/schema';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
 import { translate } from './labels.ts';
 import { NewsletterFields } from './newsletter-fields.tsx';
-import { NewsletterLive } from './newsletter-live.tsx';
+import { NewsletterLive } from './parts.tsx';
 import type { BlockProps } from './types.ts';
 
 const t = createSiteTranslator('newsletterSend');

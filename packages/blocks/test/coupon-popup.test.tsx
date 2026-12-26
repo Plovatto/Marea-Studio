@@ -1,7 +1,7 @@
 import { LANGUAGES, siteSchema, type CouponConfig, type Site } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { couponVersion } from '../src/coupon-popup.tsx';
+import { couponVersion } from '../src/coupon-version.ts';
 import { renderSite } from '../src/index.ts';
 import styles from '../src/styles.css?raw';
 import { rule, site } from './fixtures.ts';

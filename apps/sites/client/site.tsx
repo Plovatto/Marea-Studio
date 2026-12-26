@@ -3,6 +3,7 @@ import {
   frameOfPage,
   mareEngineFrom,
   MareLoader,
+  preloadParts,
   renderSite,
   startStatistics,
   SubscribeFrame,
@@ -27,15 +28,17 @@ if (data && texts && container) {
     import(library).then(() => mareEngineFrom(Reflect.get(globalThis, MARE_LIBRARY)));
   const frame = frameOfPage(document);
   const root = createRoot(container);
-  flushSync(() => {
-    root.render(
-      <SubscribeFrame value={frame}>
-        <MareLoader value={loadMare}>
-          {renderSite(site, site.i18n.main, undefined, switcher)}
-        </MareLoader>
-      </SubscribeFrame>,
-    );
+  void preloadParts(site.apps).then(() => {
+    flushSync(() => {
+      root.render(
+        <SubscribeFrame value={frame}>
+          <MareLoader value={loadMare}>
+            {renderSite(site, site.i18n.main, undefined, switcher)}
+          </MareLoader>
+        </SubscribeFrame>,
+      );
+    });
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    startStatistics(site, frame, document);
   });
-  document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  startStatistics(site, frame, document);
 }

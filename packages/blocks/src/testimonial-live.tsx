@@ -6,7 +6,7 @@ import {
   controlId,
   LIMIT_OF,
   TestimonialFields,
-  type TestimonialTexts,
+  textsOf,
   type TestimonialValues,
   type Wrong,
 } from './testimonial-fields.tsx';
@@ -29,15 +29,6 @@ const isOwn = (problem: TestimonialProblem): problem is (typeof OWN_PROBLEMS)[nu
 
 const sayProblem = (lang: Locale, problem: TestimonialProblem) =>
   isOwn(problem) ? tOwn(lang, problem) : tShared(lang, problem);
-
-export const textsOf = (lang: Locale): TestimonialTexts => ({
-  nameLabel: tOwn(lang, 'nameLabel'),
-  roleLabel: tOwn(lang, 'roleLabel'),
-  textLabel: tOwn(lang, 'textLabel'),
-  legend: tOwn(lang, 'permissionLegend'),
-  showName: tOwn(lang, 'showName'),
-  hideName: tOwn(lang, 'hideName'),
-});
 
 const EMPTY: TestimonialValues = { author: '', role: '', text: '', choice: null };
 

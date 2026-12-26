@@ -2,8 +2,8 @@ import { createSiteTranslator, type Locale } from '@marea/i18n';
 import { useContext } from 'react';
 import { ActionLink } from './action-link.tsx';
 import { translate } from './labels.ts';
-import { TestimonialFields } from './testimonial-fields.tsx';
-import { TestimonialLive, textsOf } from './testimonial-live.tsx';
+import { TestimonialFields, textsOf } from './testimonial-fields.tsx';
+import { TestimonialLive } from './parts.tsx';
 import { SubscribeFrame } from './subscribe-frame.ts';
 import type { BlockProps } from './types.ts';
 
