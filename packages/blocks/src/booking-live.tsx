@@ -1,4 +1,4 @@
-import { bookingSend, contactSend, createTranslator, type Locale } from '@marea/i18n';
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import {
   bookableDays,
   bookingGuestSchema,
@@ -25,9 +25,9 @@ import { BookingTimes, type TimesState } from './booking-times.tsx';
 import type { BlockProps } from './types.ts';
 import { useVisitorForm, VisitorFormShell } from './visitor-form.tsx';
 
-const own = createTranslator(bookingSend);
+const own = createSiteTranslator('bookingSend');
 
-const shared = createTranslator(contactSend);
+const shared = createSiteTranslator('contactSend');
 
 const OWN_PROBLEMS = [
   'booking.unavailable',

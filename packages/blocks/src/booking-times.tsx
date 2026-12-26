@@ -1,9 +1,9 @@
-import { bookingSend, createTranslator, type Locale } from '@marea/i18n';
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import type { BookingTimeZone } from '@marea/schema';
 import { timeTexts } from './booking-format.ts';
 import type { BookingProblem } from './booking-submit.ts';
 
-const t = createTranslator(bookingSend);
+const t = createSiteTranslator('bookingSend');
 
 export type TimesState =
   | { phase: 'loading' }

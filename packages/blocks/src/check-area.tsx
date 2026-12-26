@@ -1,8 +1,8 @@
-import { createTranslator, subscribe, type Locale } from '@marea/i18n';
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import type { RefObject } from 'react';
 import type { CheckPhase } from './use-visitor-check.ts';
 
-const t = createTranslator(subscribe);
+const t = createSiteTranslator('subscribe');
 
 const CHECK_TEXT = {
   loading: 'checking',

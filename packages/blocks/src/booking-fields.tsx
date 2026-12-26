@@ -1,9 +1,9 @@
-import { bookingSend, createTranslator, type Locale } from '@marea/i18n';
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import { LIMITS, SUBSCRIBER_LIMITS, type BookingService, type PhoneCountry } from '@marea/schema';
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { countryOptions, dayText, serviceText } from './booking-format.ts';
 
-const t = createTranslator(bookingSend);
+const t = createSiteTranslator('bookingSend');
 
 export type GuestField = 'name' | 'phone' | 'email';
 

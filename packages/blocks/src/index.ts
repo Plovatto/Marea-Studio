@@ -1,11 +1,11 @@
 export { BackgroundPreview } from './background-preview.tsx';
 export { decorationInks, drawDecoration, type DecorationInks } from './decoration-draw.ts';
-export { fontStylesheet } from './fonts.ts';
 export { luminance, mareOverlay, mareSwatch } from './colors.ts';
 export { ImageRoot } from './images.ts';
 export { CONTROL, DRAGGED } from './interaction.ts';
 export { mareEngineFrom, MareLoader, type MareEngine } from './mare.ts';
 export { OverlayHost, type OverlayEntry } from './overlay-host.tsx';
+export { preloadEveryPart, preloadParts } from './parts.tsx';
 export { frameOfPage, mountVisitorCheck, type VisitorCheck } from './visitor-check.ts';
 export { offsetScale, paintOffset, sideRoom, type Span } from './offsets.ts';
 export { renderSite, UnknownSectionError, type EditorView } from './render-site.tsx';

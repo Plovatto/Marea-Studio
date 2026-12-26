@@ -8,6 +8,7 @@
     "./fonts": "./src/fonts.ts",
     "./assets": "./src/assets.ts",
     "./mare-library": "./src/mare-library.ts",
+    "./part-names": "./src/part-names.ts",
     "./style-css": "./src/style-css.ts"
   },
   "scripts": {
