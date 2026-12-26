@@ -18,7 +18,6 @@ import { LIMITS } from './limits.ts';
 import { isPhone } from './location.ts';
 import { consentVersion, formVersion, newsletterEmail } from './newsletter.ts';
 import { price } from './section.ts';
-import { phoneDigits, whatsappChatLink } from './whatsapp.ts';
 
 const HOUR_MS = 3_600_000;
 
@@ -131,14 +130,6 @@ export const BOOKING_TIME_ZONES = [
 ] as const;
 
 export type BookingTimeZone = (typeof BOOKING_TIME_ZONES)[number];
-
-export function guestChatLink(typed: string, message = ''): string | undefined {
-  const text = typed.trim();
-  const digits = phoneDigits(text);
-  if (text.startsWith('+')) return whatsappChatLink(digits, message);
-  if (text.startsWith('00')) return whatsappChatLink(digits.slice(2), message);
-  return undefined;
-}
 
 export const BOOKING_STATUSES = [
   'pending',

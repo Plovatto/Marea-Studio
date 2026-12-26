@@ -1,5 +1,6 @@
 import type { BookingTimeZone } from './booking.ts';
 import type { PhoneCountry } from './booking-phone.ts';
+import { phoneDigits, whatsappChatLink } from './whatsapp.ts';
 
 const ZONE_COUNTRY: Readonly<Record<BookingTimeZone, PhoneCountry>> = {
   UTC: 'BR',
@@ -90,3 +91,20 @@ const ZONE_COUNTRY: Readonly<Record<BookingTimeZone, PhoneCountry>> = {
 };
 
 export const phoneCountryOfZone = (zone: BookingTimeZone): PhoneCountry => ZONE_COUNTRY[zone];
+
+const BRAZIL_LOCAL_NUMBER = /^[1-9]\d{9,10}$/u;
+
+export function guestChatLink(
+  typed: string,
+  zone: BookingTimeZone | undefined,
+  message = '',
+): string | undefined {
+  const text = typed.trim();
+  const digits = phoneDigits(text);
+  if (text.startsWith('+')) return whatsappChatLink(digits, message);
+  if (text.startsWith('00')) return whatsappChatLink(digits.slice(2), message);
+  const brazilian = zone !== undefined && phoneCountryOfZone(zone) === 'BR' && zone !== 'UTC';
+  if (brazilian && BRAZIL_LOCAL_NUMBER.test(digits))
+    return whatsappChatLink(`55${digits}`, message);
+  return undefined;
+}

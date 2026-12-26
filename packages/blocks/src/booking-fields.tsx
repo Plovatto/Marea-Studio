@@ -206,6 +206,7 @@ export function GuestFields({
                 }}
               />
             </Labelled>
+            {field === 'phone' ? <p className="mb-contact-note">{t(lang, 'phoneHint')}</p> : null}
           </Fragment>
         );
       })}

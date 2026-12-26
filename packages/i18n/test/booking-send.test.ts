@@ -23,6 +23,7 @@ const STATES = [
   'nameLabel',
   'phoneLabel',
   'countryLabel',
+  'phoneHint',
   'emailLabel',
   'contactHint',
   'nameMissing',

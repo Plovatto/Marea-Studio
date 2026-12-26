@@ -3,12 +3,77 @@ import {
   BOOKING_TIME_ZONES,
   canonicalPhone,
   guestChatLink,
-  LIMITS,
   PHONE_COUNTRY_IDS,
   PHONE_DIAL,
   phoneCountryOfZone,
   type PhoneCountry,
 } from '../src/index.ts';
+
+const SAMPLES: Record<PhoneCountry, string> = {
+  BR: '11988887777',
+  PT: '912345678',
+  AO: '923456789',
+  MZ: '841234567',
+  US: '4155550132',
+  CA: '4165550123',
+  MX: '5512345678',
+  AR: '91112345678',
+  CL: '912345678',
+  CO: '3001234567',
+  PE: '912345678',
+  UY: '99123456',
+  PY: '981123456',
+  BO: '71234567',
+  EC: '991234567',
+  VE: '4121234567',
+  CR: '83123456',
+  PA: '61234567',
+  GT: '51234567',
+  DO: '8095550123',
+  PR: '7875550123',
+  CU: '51234567',
+  ES: '612345678',
+  FR: '612345678',
+  DE: '15112345678',
+  IT: '06123456789',
+  NL: '612345678',
+  BE: '470123456',
+  CH: '791234567',
+  AT: '664123456789',
+  GB: '7911123456',
+  IE: '8512345678',
+  PL: '512345678',
+  CZ: '601234567',
+  SE: '7012345678',
+  FI: '40123456789',
+  GR: '6912345678',
+  RO: '712345678',
+  TR: '5321234567',
+  RU: '9161234567',
+  IL: '521234567',
+  AE: '501234567',
+  SA: '512345678',
+  IR: '9121234567',
+  EG: '1001234567',
+  ZA: '821234567',
+  NG: '8021234567',
+  KE: '712345678',
+  IN: '9876543210',
+  PK: '3001234567',
+  BD: '1712345678',
+  NP: '9841234567',
+  JP: '9012345678',
+  KR: '1012345678',
+  CN: '13800138000',
+  HK: '51234567',
+  TW: '912345678',
+  SG: '81234567',
+  ID: '812345678901',
+  TH: '812345678',
+  PH: '9171234567',
+  AU: '412345678',
+  NZ: '2112345678',
+};
 
 describe('the countries of the phone field', () => {
   it('lists each country once, with a dial code of digits and no leading zero', () => {
@@ -17,6 +82,22 @@ describe('the countries of the phone field', () => {
     for (const country of PHONE_COUNTRY_IDS) {
       expect(country).toMatch(/^[A-Z]{2}$/u);
       expect(PHONE_DIAL[country].dial).toMatch(/^[1-9]\d{0,2}$/u);
+    }
+  });
+
+  it('gives every country a national length range of at least 7 digits, and a trunk prefix of one digit or none', () => {
+    for (const country of PHONE_COUNTRY_IDS) {
+      const { min, max, trunk } = PHONE_DIAL[country];
+      expect(min).toBeGreaterThanOrEqual(7);
+      expect(max).toBeGreaterThanOrEqual(min);
+      expect(trunk).toMatch(/^\d?$/u);
+    }
+  });
+
+  it('has a sample number of the longest national length for every country', () => {
+    expect(new Set(Object.keys(SAMPLES))).toEqual(new Set(PHONE_COUNTRY_IDS));
+    for (const country of PHONE_COUNTRY_IDS) {
+      expect(SAMPLES[country]).toHaveLength(PHONE_DIAL[country].max);
     }
   });
 
@@ -41,49 +122,144 @@ describe('the countries of the phone field', () => {
   });
 });
 
-describe('the canonical phone', () => {
+describe('the canonical phone of every country', () => {
+  const variants = (country: PhoneCountry) => {
+    const { dial, trunk } = PHONE_DIAL[country];
+    const nsn = SAMPLES[country];
+    const typed = [
+      nsn,
+      `${nsn.slice(0, 2)} ${nsn.slice(2)}`,
+      `(${nsn.slice(0, 2)}) ${nsn.slice(2)}`,
+      `${dial}${nsn}`,
+      `${dial} ${nsn}`,
+      `+${dial}${nsn}`,
+      `+${dial} ${nsn.slice(0, 2)} ${nsn.slice(2)}`,
+      `00${dial}${nsn}`,
+      `00 ${dial} ${nsn}`,
+    ];
+    if (trunk !== '') {
+      typed.push(
+        `${trunk}${nsn}`,
+        `${trunk} ${nsn.slice(0, 2)} ${nsn.slice(2)}`,
+        `${dial}${trunk}${nsn}`,
+        `+${dial} ${trunk}${nsn}`,
+        `00${dial}${trunk}${nsn}`,
+      );
+    }
+    if (trunk === '0') typed.push(`+${dial} (0)${nsn}`, `+${dial} (0) ${nsn}`);
+    return typed;
+  };
+
+  it.each(PHONE_COUNTRY_IDS)('writes every typing of a %s number as one text', (country) => {
+    const expected = `+${PHONE_DIAL[country].dial}${SAMPLES[country]}`;
+    for (const typed of variants(country)) {
+      expect(canonicalPhone(country, typed), `${country}: ${typed}`).toBe(expected);
+    }
+  });
+
+  it.each(PHONE_COUNTRY_IDS)(
+    'takes a %s number with a plus whatever country is picked',
+    (country) => {
+      const expected = `+${PHONE_DIAL[country].dial}${SAMPLES[country]}`;
+      for (const picked of ['BR', 'US', 'JP'] as const) {
+        expect(canonicalPhone(picked, expected)).toBe(expected);
+        expect(canonicalPhone(picked, `00${expected.slice(1)}`)).toBe(expected);
+      }
+    },
+  );
+
+  it.each(PHONE_COUNTRY_IDS)('refuses a %s number that is too short or too long', (country) => {
+    const { dial, min } = PHONE_DIAL[country];
+    const nsn = SAMPLES[country];
+    expect(canonicalPhone(country, nsn.slice(0, min - 1)), `${country} short`).toBeUndefined();
+    expect(canonicalPhone(country, `+${dial}${nsn.slice(0, min - 1)}`)).toBeUndefined();
+    expect(canonicalPhone(country, `${nsn}9`), `${country} long`).toBeUndefined();
+    expect(canonicalPhone(country, `+${dial}${nsn}9`)).toBeUndefined();
+    expect(canonicalPhone(country, `${dial}${nsn}9`)).toBeUndefined();
+  });
+
+  it.each(PHONE_COUNTRY_IDS)('takes the shortest national length of %s', (country) => {
+    const { dial, min } = PHONE_DIAL[country];
+    const shortest = SAMPLES[country].slice(0, min);
+    expect(canonicalPhone(country, shortest)).toBe(`+${dial}${shortest}`);
+  });
+
+  it('is the same again when written twice, so a retry does not change the guest', () => {
+    for (const country of PHONE_COUNTRY_IDS) {
+      const once = canonicalPhone(country, SAMPLES[country]);
+      expect(once).toBeDefined();
+      expect(canonicalPhone(country, once ?? '')).toBe(once);
+    }
+  });
+});
+
+describe('the canonical phone, the cases that went wrong', () => {
   it.each([
-    ['BR', '(11) 98888-7777'],
-    ['BR', '11 98888-7777'],
-    ['BR', '011 98888-7777'],
-    ['BR', '55 11 98888-7777'],
-    ['BR', '+55 11 98888-7777'],
-    ['BR', '+55 (11) 98888-7777'],
-    ['BR', '0055 11 98888-7777'],
-    ['BR', '  +5511988887777  '],
-    ['PT', '+55 11 98888-7777'],
-    ['US', '0055 11 98888-7777'],
-  ] as const)('writes %s %s as one form', (country, typed) => {
-    expect(canonicalPhone(country, typed)).toBe('+5511988887777');
+    ['MX', '52 55 1234 5678', '+525512345678'],
+    ['MX', '+52 55 1234 5678', '+525512345678'],
+    ['CO', '57 300 123 4567', '+573001234567'],
+    ['CL', '56 9 1234 5678', '+56912345678'],
+    ['AR', '54 9 11 1234-5678', '+5491112345678'],
+    ['AR', '011 1234-5678', '+541112345678'],
+    ['DE', '49 151 12345678', '+4915112345678'],
+    ['DE', '0151 12345678', '+4915112345678'],
+    ['RU', '7 916 123-45-67', '+79161234567'],
+    ['RU', '8 916 123-45-67', '+79161234567'],
+    ['RU', '+7 916 123-45-67', '+79161234567'],
+    ['RU', '8 800 555 35 35', '+78005553535'],
+    ['RU', '800 555 35 35', '+78005553535'],
+    ['RU', '+7 800 555 35 35', '+78005553535'],
+    ['UY', '099 123 456', '+59899123456'],
+    ['UY', '+598 99 123 456', '+59899123456'],
+    ['PE', '(01) 234 5678', '+5112345678'],
+    ['PE', '912 345 678', '+51912345678'],
+    ['CN', '0755 1234 5678', '+8675512345678'],
+    ['CN', '138 0013 8000', '+8613800138000'],
+    ['GB', '+44 (0)20 7946 0958', '+442079460958'],
+    ['GB', '020 7946 0958', '+442079460958'],
+    ['BR', '+55 011 98888-7777', '+5511988887777'],
+    ['BR', '55 011 8888-7777', '+551188887777'],
+    ['BR', '(11) 98888-7777', '+5511988887777'],
+    ['BR', '(55) 99999-8888', '+5555999998888'],
+    ['BR', '55 55 99999-8888', '+5555999998888'],
+    ['IT', '06 1234 5678', '+390612345678'],
+    ['IT', '+39 06 1234 5678', '+390612345678'],
+    ['US', '1 415 555 0132', '+14155550132'],
+    ['US', '(415) 555-0132', '+14155550132'],
+    ['PT', '351 912 345 678', '+351912345678'],
+    ['PT', '912 345 678', '+351912345678'],
+  ] as const)('writes %s %s as %s', (country, typed, expected) => {
+    expect(canonicalPhone(country, typed)).toBe(expected);
   });
 
-  it('writes a number typed with the country of the field and one typed with a plus the same', () => {
-    expect(canonicalPhone('PT', '912 345 678')).toBe('+351912345678');
-    expect(canonicalPhone('PT', '351 912 345 678')).toBe('+351912345678');
-    expect(canonicalPhone('PT', '+351 912 345 678')).toBe('+351912345678');
-    expect(canonicalPhone('PT', '00351 912 345 678')).toBe('+351912345678');
-    expect(canonicalPhone('GB', '07911 123456')).toBe('+447911123456');
-    expect(canonicalPhone('GB', '+44 7911 123456')).toBe('+447911123456');
-    expect(canonicalPhone('US', '(415) 555-0132')).toBe('+14155550132');
-    expect(canonicalPhone('US', '1 415 555 0132')).toBe('+14155550132');
-    expect(canonicalPhone('CA', '+1 415 555 0132')).toBe('+14155550132');
-    expect(canonicalPhone('JP', '090-1234-5678')).toBe('+819012345678');
+  it.each([
+    ['BR', '98888-7777'],
+    ['BR', '988887777'],
+    ['BR', '3888-7777'],
+    ['BR', '11 98888 77770 1'],
+    ['BR', '+55 98888-7777'],
+    ['PT', '812 345 678 9'],
+    ['US', '9 415 555 0132'],
+    ['MX', '1234 5678'],
+    ['UY', '123456'],
+    ['DE', '49 30'],
+    ['RU', '916 123-45-6'],
+  ] as const)('refuses %s %s, because it could be the wrong number', (country, typed) => {
+    expect(canonicalPhone(country, typed)).toBeUndefined();
   });
 
-  it('keeps a local number whose first digits look like the country code', () => {
-    expect(canonicalPhone('BR', '(55) 99999-8888')).toBe('+5555999998888');
-    expect(canonicalPhone('BR', '55 99999-8888')).toBe('+5555999998888');
-    expect(canonicalPhone('BR', '55 55 99999-8888')).toBe('+5555999998888');
+  it('keeps the zero of Italy and drops the trunk zero of Brazil, whatever the code is typed with', () => {
+    expect(canonicalPhone('IT', '+39 0612345678')).toBe('+390612345678');
+    expect(canonicalPhone('BR', '+55 0 11 98888-7777')).toBe('+5511988887777');
   });
 
-  it('keeps the zero of a country that does not drop it', () => {
-    expect(canonicalPhone('IT', '06 1234 5678')).toBe('+390612345678');
-    expect(canonicalPhone('IT', '+39 06 1234 5678')).toBe('+390612345678');
-  });
-
-  it('takes a number from another country than the one of the field when it has a plus or 00', () => {
-    expect(canonicalPhone('BR', '+351 912 345 678')).toBe('+351912345678');
-    expect(canonicalPhone('BR', '00351 912 345 678')).toBe('+351912345678');
+  it('takes a number from a country that is not on the list when it has a plus or 00 and 8 to 15 digits', () => {
+    expect(canonicalPhone('BR', '+380 44 123 4567')).toBe('+380441234567');
+    expect(canonicalPhone('BR', '00380 44 123 4567')).toBe('+380441234567');
+    expect(canonicalPhone('BR', '+998 12345')).toBe('+99812345');
+    expect(canonicalPhone('BR', '+998 1234')).toBeUndefined();
+    expect(canonicalPhone('BR', `+${'9'.repeat(15)}`)).toBe(`+${'9'.repeat(15)}`);
+    expect(canonicalPhone('BR', `+${'9'.repeat(16)}`)).toBeUndefined();
   });
 
   it('gives an empty phone back as empty, so an e-mail alone still works', () => {
@@ -94,45 +270,20 @@ describe('the canonical phone', () => {
   it.each([
     ['letters', 'call me'],
     ['a script', 'javascript:alert(1)'],
-    ['too few digits', '1234567'],
-    ['a number with no digits after the code', '+55'],
-    ['a plus with too few digits', '+123'],
-    ['a plus with too many digits', `+${'1'.repeat(16)}`],
-    ['a national number that is too long and has no country code', '11 98888 77770 1'],
+    ['a plus with nothing after the code', '+55'],
     ['the double zero alone', '00'],
-    ['the double zero and a short number', '00 123'],
     ['a first digit of zero after the plus', '+0 11 98888 7777'],
-    ['a number above the typed bound', `+55${'1'.repeat(LIMITS.bookingPhoneInput)}`],
+    ['a number above the typed bound', `+55${'1'.repeat(40)}`],
     ['a newline', '+55 11\n98888-7777'],
+    ['a plus in the middle', '11 +98888-7777'],
   ])('refuses %s', (_label, typed) => {
     expect(canonicalPhone('BR', typed)).toBeUndefined();
   });
 
-  it('refuses a national number that is too long when no country code starts it', () => {
-    expect(canonicalPhone('PT', '812 345 678 9')).toBeUndefined();
-    expect(canonicalPhone('US', '9 415 555 0132')).toBeUndefined();
-  });
-
-  it('accepts the 8 to 15 digits of a chat number and nothing outside them', () => {
-    expect(canonicalPhone('BR', '+1 234 567 8')).toBe('+12345678');
-    expect(canonicalPhone('BR', '+1 234 567')).toBeUndefined();
-    expect(canonicalPhone('BR', `+${'1'.repeat(15)}`)).toBe(`+${'1'.repeat(15)}`);
-  });
-
-  it('is the same again when written twice, so a retry does not change the guest', () => {
+  it('always gives a link to the number it wrote', () => {
     for (const country of PHONE_COUNTRY_IDS) {
-      const once = canonicalPhone(country, '0 11 98888-7777');
-      if (once === undefined) continue;
-      expect(canonicalPhone(country, once)).toBe(once);
-    }
-  });
-
-  it('always gives a link to the number it wrote, the same number whatever the country of the field', () => {
-    const countries: PhoneCountry[] = ['BR', 'PT', 'US'];
-    for (const country of countries) {
-      const written = canonicalPhone(country, '+55 11 98888-7777');
-      expect(written).toBeDefined();
-      expect(guestChatLink(written ?? '')).toBe('https://wa.me/5511988887777');
+      const written = canonicalPhone(country, SAMPLES[country]) ?? '';
+      expect(guestChatLink(written, undefined)).toBe(`https://wa.me/${written.slice(1)}`);
     }
   });
 });

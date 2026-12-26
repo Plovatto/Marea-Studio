@@ -3,7 +3,7 @@ import { id, line, paragraph } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import { phoneDigits } from './whatsapp.ts';
 
-const PHONE_TEXT = /^\+?[\d(][\d ().-]*\d$/u;
+export const PHONE_TEXT = /^\+?[\d(][\d ().-]*\d$/u;
 
 export const isPhone = (value: string) => {
   if (value === '') return true;

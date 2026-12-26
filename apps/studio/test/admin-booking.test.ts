@@ -293,16 +293,29 @@ describe('talking to the client', () => {
     expect(html).toMatch(/target="_blank"/u);
   });
 
-  it('links the number the form saved with its country code, and guesses no code for a local number', async () => {
+  it('links the number the form saved with its country code', async () => {
     const { cookie, id } = await setup();
     await seed(id, 1, { phone: '+5511988887777' });
-    await seed(id, 2, { phone: '(11) 98888-7777', start: NOW + 7 * HOUR });
 
     const html = await (await get(PAGE(id), cookie)).text();
 
     expect(link(html)).toMatch(/^https:\/\/wa\.me\/5511988887777\?text=/u);
-    expect(new Set(html.match(/wa\.me\/\d+/gu))).toEqual(new Set(['wa.me/5511988887777']));
-    expect(html).toContain('(11) 98888-7777');
+    expect(html).toContain('+5511988887777');
+  });
+
+  it('still adds 55 to a local Brazilian number saved before the country field, only on a Brazilian agenda', async () => {
+    const brazil = await setup();
+    await seed(brazil.id, 1, { phone: '(11) 98888-7777' });
+    const peru = await createOtherSiteMember();
+    await publishPage(peru.other.id, published(true, { timeZone: 'America/Lima' }));
+    await seed(peru.other.id, 2, { phone: '(51) 98765-4321' });
+
+    const inBrazil = await (await get(PAGE(brazil.id), brazil.cookie)).text();
+    const inPeru = await (await get(PAGE(peru.other.id), peru.other.cookie)).text();
+
+    expect(link(inBrazil)).toMatch(/^https:\/\/wa\.me\/5511988887777\?text=/u);
+    expect(inPeru).not.toContain('wa.me');
+    expect(inPeru).toContain('(51) 98765-4321');
   });
 
   it('links a number with a plus or 00 whatever the zone is', async () => {
