@@ -1,4 +1,4 @@
-import { createTranslator, subscribe, type Locale } from '@marea/i18n';
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import {
   documentDigits,
   SUBSCRIBER_LIMITS,
@@ -31,7 +31,7 @@ import {
 } from './subscribe-submit.ts';
 import { useVisitorCheck } from './use-visitor-check.ts';
 
-const t = createTranslator(subscribe);
+const t = createSiteTranslator('subscribe');
 
 interface CycleOption {
   cycle: SubscriptionCycle;

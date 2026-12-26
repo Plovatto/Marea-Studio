@@ -1,4 +1,4 @@
-import { createTranslator, contactSend, newsletterSend, type Locale } from '@marea/i18n';
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import { newsletterEmailSchema } from '@marea/schema';
 import { useState, type SyntheticEvent } from 'react';
 import { consentControlId, emailControlId, NewsletterFields } from './newsletter-fields.tsx';
@@ -6,9 +6,9 @@ import { submitNewsletter, type NewsletterProblem } from './newsletter-submit.ts
 import type { BlockProps } from './types.ts';
 import { useVisitorForm, VisitorFormShell } from './visitor-form.tsx';
 
-const tOwn = createTranslator(newsletterSend);
+const tOwn = createSiteTranslator('newsletterSend');
 
-const tShared = createTranslator(contactSend);
+const tShared = createSiteTranslator('contactSend');
 
 const OWN_PROBLEMS = ['newsletter.unavailable', 'newsletter.stale', 'newsletter.full'] as const;
 

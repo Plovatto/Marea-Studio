@@ -4,5 +4,10 @@ import { createTranslator } from './translator.ts';
 
 const t = createTranslator(testimonialSend);
 
+type FormTextKey = 'permissionLegend' | 'showName' | 'hideName';
+
+export const testimonialFormTextFrom = (read: (key: FormTextKey) => string): string =>
+  [read('permissionLegend'), read('showName'), read('hideName')].join('\n');
+
 export const testimonialFormText = (lang: Locale): string =>
-  [t(lang, 'permissionLegend'), t(lang, 'showName'), t(lang, 'hideName')].join('\n');
+  testimonialFormTextFrom((key) => t(lang, key));

@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { siteMessagesOf } from '@marea/i18n';
 import { hostRedirect } from '@marea/schema';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it } from 'vitest';
@@ -168,6 +169,16 @@ describe('translated page', () => {
     expect(await chinese.text()).toContain('<html lang="zh-Hans">');
     expect((await at('minusc', '/pt-BR/')).status).toBe(404);
     expect((await at('minusc', '/ZH-HANS/')).status).toBe(404);
+  });
+
+  it('sends the texts of the translated language, not the main one', async () => {
+    await publish('textos');
+
+    const html = await (await at('textos', '/es/')).text();
+    const texts = /id="site-texts">(.*?)<\/script>/s.exec(html)?.[1] ?? '';
+
+    expect(JSON.parse(texts)).toEqual(siteMessagesOf('es'));
+    expect(texts).not.toContain(siteMessagesOf('en').blocks['notice.accept']);
   });
 
   it('renders translated text as data, never as markup', async () => {

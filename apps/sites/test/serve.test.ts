@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { SITE_CATALOG_KEYS, siteMessagesOf, type Locale } from '@marea/i18n';
 import { hostRedirect, LIMITS } from '@marea/schema';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -25,6 +26,11 @@ const request = (url: string, headers: Record<string, string> = {}, method = 'GE
 const visit = (slug: string, headers?: Record<string, string>) =>
   request(`https://${slug}.plovatto.dev/`, headers);
 
+const textsOf = (html: string) =>
+  JSON.parse(
+    /<script type="application\/json" id="site-texts">(.*?)<\/script>/s.exec(html)?.[1] ?? 'null',
+  ) as Record<string, Record<string, string>>;
+
 const dataOf = (html: string) =>
   /<script type="application\/json" id="site-data">(.*?)<\/script>/s.exec(html)?.[1] ?? '';
 
@@ -50,6 +56,16 @@ describe('published site', () => {
     expect(root).toContain('mare');
     expect(html).not.toContain(`src="${root}"`);
     expect(html).not.toContain(`href="${root}"`);
+  });
+
+  it('sends the texts of the page language only', async () => {
+    const html = await (await visit('loja')).text();
+    const texts = textsOf(html);
+    const catalogs = Object.keys(texts);
+
+    expect(catalogs).toEqual(SITE_CATALOG_KEYS);
+    expect(texts).toEqual(siteMessagesOf(example.i18n.main as Locale));
+    expect(html).not.toContain(siteMessagesOf('ja').blocks['notice.accept']);
   });
 
   it('keeps hostile content as data and escapes the head', async () => {
