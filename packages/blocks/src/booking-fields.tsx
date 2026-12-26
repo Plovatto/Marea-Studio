@@ -1,6 +1,7 @@
 import { createSiteTranslator, type Locale } from '@marea/i18n';
-import { LIMITS, SUBSCRIBER_LIMITS, type BookingService } from '@marea/schema';
-import type { ReactNode } from 'react';
+import { LIMITS, SUBSCRIBER_LIMITS, type BookingService, type PhoneCountry } from '@marea/schema';
+import { Fragment, useMemo, type ReactNode } from 'react';
+import { countryOptions } from './booking-countries.ts';
 import { dayText, serviceText } from './booking-format.ts';
 
 const t = createSiteTranslator('bookingSend');
@@ -11,7 +12,8 @@ export type Field = 'day' | 'time' | GuestField;
 
 export type Wrong = Partial<Record<Field, string | undefined>>;
 
-export const fieldId = (sectionId: string, field: Field | 'service') => `${sectionId}-${field}`;
+export const fieldId = (sectionId: string, field: Field | 'service' | 'country') =>
+  `${sectionId}-${field}`;
 
 const invalidOf = (id: string, error: string | undefined) => ({
   'aria-invalid': error === undefined ? undefined : (true as const),
@@ -118,8 +120,10 @@ interface GuestProps {
   sectionId: string;
   lang: Locale;
   values: Readonly<Record<GuestField, string>>;
+  country: PhoneCountry;
   wrong: Wrong;
   onChange: (field: GuestField, value: string) => void;
+  onCountry: (country: PhoneCountry) => void;
 }
 
 const GUEST_CONTROLS = {
@@ -135,27 +139,76 @@ const GUEST_CONTROLS = {
 
 const GUEST_ORDER = ['name', 'phone', 'email'] as const;
 
-export function GuestFields({ sectionId, lang, values, wrong, onChange }: Readonly<GuestProps>) {
+function CountryField({
+  sectionId,
+  lang,
+  country,
+  onCountry,
+}: Readonly<Pick<GuestProps, 'sectionId' | 'lang' | 'country' | 'onCountry'>>) {
+  const id = fieldId(sectionId, 'country');
+  const options = useMemo(() => countryOptions(lang), [lang]);
+  return (
+    <Labelled id={id} label={t(lang, 'countryLabel')} error={undefined}>
+      <select
+        id={id}
+        className="mb-contact-input"
+        autoComplete="country"
+        value={country}
+        onChange={(event) => {
+          const chosen = options.find((option) => option.id === event.target.value);
+          if (chosen) onCountry(chosen.id);
+        }}
+      >
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.text}
+          </option>
+        ))}
+      </select>
+    </Labelled>
+  );
+}
+
+export function GuestFields({
+  sectionId,
+  lang,
+  values,
+  country,
+  wrong,
+  onChange,
+  onCountry,
+}: Readonly<GuestProps>) {
   return (
     <>
       {GUEST_ORDER.map((field) => {
         const control = GUEST_CONTROLS[field];
         const id = fieldId(sectionId, field);
         return (
-          <Labelled key={field} id={id} label={t(lang, control.label)} error={wrong[field]}>
-            <input
-              id={id}
-              className="mb-contact-input"
-              type={control.type}
-              autoComplete={control.autoComplete}
-              maxLength={control.max}
-              value={values[field]}
-              {...invalidOf(id, wrong[field])}
-              onChange={(event) => {
-                onChange(field, event.target.value);
-              }}
-            />
-          </Labelled>
+          <Fragment key={field}>
+            {field === 'phone' ? (
+              <CountryField
+                sectionId={sectionId}
+                lang={lang}
+                country={country}
+                onCountry={onCountry}
+              />
+            ) : null}
+            <Labelled id={id} label={t(lang, control.label)} error={wrong[field]}>
+              <input
+                id={id}
+                className="mb-contact-input"
+                type={control.type}
+                autoComplete={control.autoComplete}
+                maxLength={control.max}
+                value={values[field]}
+                {...invalidOf(id, wrong[field])}
+                onChange={(event) => {
+                  onChange(field, event.target.value);
+                }}
+              />
+            </Labelled>
+            {field === 'phone' ? <p className="mb-contact-note">{t(lang, 'phoneHint')}</p> : null}
+          </Fragment>
         );
       })}
       <p className="mb-contact-note">{t(lang, 'contactHint')}</p>

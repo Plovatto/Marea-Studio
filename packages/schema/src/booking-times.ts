@@ -8,6 +8,8 @@ export const BOOKING_DAY_MINUTES = 1440;
 
 const DAY_KEY_LENGTH = 10;
 
+const SEARCH_SPAN_MS = 15 * 3_600_000;
+
 const SECOND_MS = 1000;
 
 const BOOKING_CELL_MS = LIMITS.bookingCellMinutes * BOOKING_MINUTE_MS;
@@ -94,14 +96,39 @@ export const dayOfNumber = (number: number): string =>
 
 export const weekdayOf = (day: number): number => new Date(day * DAY_MS).getUTCDay();
 
-export function instantOfLocal(timeZone: string, day: number, minuteOfDay: number): number {
+function localReadings(timeZone: string, day: number, minuteOfDay: number) {
   const guess = day * DAY_MS + minuteOfDay * BOOKING_MINUTE_MS;
   const before = offsetMinutes(timeZone, guess - DAY_MS);
   const after = offsetMinutes(timeZone, guess + DAY_MS);
   const valid = [...new Set([before, after])]
     .map((offset) => guess - offset * BOOKING_MINUTE_MS)
     .filter((instant) => offsetMinutes(timeZone, instant) * BOOKING_MINUTE_MS === guess - instant);
+  return { guess, before, valid };
+}
+
+const wallAt = (timeZone: string, instant: number): number =>
+  instant + offsetMinutes(timeZone, instant) * BOOKING_MINUTE_MS;
+
+function firstInstantReading(timeZone: string, wall: number): number {
+  let low = wall - SEARCH_SPAN_MS;
+  let high = wall + SEARCH_SPAN_MS;
+  while (high - low > BOOKING_MINUTE_MS) {
+    const middle = low + Math.floor((high - low) / BOOKING_MINUTE_MS / 2) * BOOKING_MINUTE_MS;
+    if (wallAt(timeZone, middle) >= wall) high = middle;
+    else low = middle;
+  }
+  return high;
+}
+
+export function instantOfLocal(timeZone: string, day: number, minuteOfDay: number): number {
+  const { guess, before, valid } = localReadings(timeZone, day, minuteOfDay);
   if (valid.length === 0) return guess - before * BOOKING_MINUTE_MS;
+  return Math.min(...valid);
+}
+
+export function closingInstantOfLocal(timeZone: string, day: number, minuteOfDay: number): number {
+  const { guess, valid } = localReadings(timeZone, day, minuteOfDay);
+  if (valid.length === 0) return firstInstantReading(timeZone, guess);
   return Math.min(...valid);
 }
 

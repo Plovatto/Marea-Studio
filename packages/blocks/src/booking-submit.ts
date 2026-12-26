@@ -4,6 +4,7 @@ import {
   bookingAnswerSchema,
   bookingBusyReplySchema,
   type BookingError,
+  type PhoneCountry,
 } from '@marea/schema';
 import { getVisitor, postVisitor, settle, type TransportProblem } from './visitor-post.ts';
 
@@ -15,6 +16,7 @@ interface BookingOrder {
   serviceId: string;
   start: number;
   name: string;
+  phoneCountry: PhoneCountry;
   phone: string;
   email: string;
   token: string;

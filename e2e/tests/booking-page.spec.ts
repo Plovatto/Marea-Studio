@@ -68,7 +68,7 @@ test('a visitor books a time on the published page and meets a time that was jus
   await page.keyboard.press('Space');
   await expect(radios.first()).toBeChecked();
   await form.getByLabel(sendText(LANG, 'nameLabel')).fill('Ana Núñez');
-  await form.getByLabel(sendText(LANG, 'phoneLabel')).fill('+55 11 91234-5678');
+  await form.getByLabel(sendText(LANG, 'phoneLabel'), { exact: true }).fill('(11) 91234-5678');
   await expect.poll(() => agenda.frames()).toBeGreaterThan(0);
 
   const sent = page.getByText(sendText(LANG, 'pendingTitle'), { exact: true });
@@ -76,7 +76,11 @@ test('a visitor books a time on the published page and meets a time that was jus
 
   await expect(page.locator(':focus')).toContainText(sendText(LANG, 'pendingTitle'));
   expect(agenda.posted).toHaveLength(1);
-  expect(agenda.posted[0]).toMatchObject({ name: 'Ana Núñez', phone: '+55 11 91234-5678' });
+  expect(agenda.posted[0]).toMatchObject({
+    name: 'Ana Núñez',
+    phone: '+5511912345678',
+    phoneCountry: 'BR',
+  });
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await expect.poll(() => sideways(page)).toBe(0);

@@ -12,6 +12,7 @@ import {
   type BookingStatus,
   LIMITS,
 } from '@marea/schema';
+import { canonicalPhone } from '@marea/schema/booking-phone';
 import { refuse } from './public-response.server.ts';
 import {
   admitReady,
@@ -75,7 +76,7 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps):
     if (input.form !== bookingVersion(config)) return refuse(409, 'booking.stale');
     const guest = bookingGuestSchema.safeParse({
       name: input.name,
-      phone: input.phone,
+      phone: canonicalPhone(input.phoneCountry, input.phone),
       email: input.email,
     });
     const service = config.services.find((candidate) => candidate.id === input.serviceId);
