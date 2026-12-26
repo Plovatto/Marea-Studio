@@ -130,7 +130,7 @@ export const STYLE_RULES: readonly string[] = [
   'Light and dark themes both work: use soft for light pages and medium or strong for dark ones.',
   'Never apply more than one hero effect on the same screen, glass on a flat color, neon on a light background or animation on text that is read.',
   'Touch only the element or the section the owner named. Do not restyle what was not asked.',
-  'Effects are saved with the colors the theme has now: after a later theme change the owner applies the effect again. Say so in one short sentence when the request changes the theme and the effects together.',
+  'Effects follow the theme: after set_theme, an effect made with apply_effect takes the new colors by itself. Only a part the owner changed by hand keeps its old colors. Never apply the effect again after a theme change and never tell the owner to.',
   'The owner can ask for something that is not allowed (custom CSS, a picture from a web address, a script): call cannot_do and offer the closest gallery effect.',
   'When apply_effect replaces a style the section already had, the owner is told after the change. Do not repeat it.',
 ];

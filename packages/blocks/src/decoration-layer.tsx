@@ -1,7 +1,7 @@
 import type { Decoration } from '@marea/schema';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { decorationInks, drawDecoration, type DecorationInks } from './decoration-draw.ts';
-import { legibleOpacities, opaqueTextGrounds, type Reading } from './decoration-legible.ts';
+import { drawnOpacities, opaqueTextGrounds, type Reading } from './decoration-legible.ts';
 import type { Variables } from './theme.ts';
 import type { BlockSite, Section } from './types.ts';
 
@@ -25,7 +25,7 @@ type Entries = readonly Decoration[] | undefined;
 
 const seamsOf = (entries: Entries) => entries?.filter((entry) => entry.anchor === SEAM) ?? [];
 
-const placedIn = (own: Entries, above: Entries): Placed[] => [
+export const placedIn = (own: Entries, above: Entries): Placed[] => [
   ...(own ?? []).map(whole),
   ...seamsOf(above).map(lower),
 ];
@@ -88,13 +88,12 @@ export function SectionDecorations({
   );
   const opacities = useMemo(
     () =>
-      allowed
-        ? legibleOpacities(
-            list.map((placed) => placed.entry),
-            { fg, muted, accentText, stops: grounds.split('|') },
-            inks,
-          )
-        : list.map(() => 0),
+      drawnOpacities(
+        allowed,
+        list.map((placed) => placed.entry),
+        { fg, muted, accentText, stops: grounds.split('|') },
+        inks,
+      ),
     [allowed, list, fg, muted, accentText, grounds, inks],
   );
   return list.map((placed, index) => (

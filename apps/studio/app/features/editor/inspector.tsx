@@ -64,6 +64,7 @@ interface InspectorProps {
   upload: UploadImage;
   placing: Placing | undefined;
   glassFull: boolean;
+  above: Section | undefined;
 }
 
 const itemName = (item: Item) => {
@@ -96,6 +97,7 @@ export function Inspector({
   upload,
   placing,
   glassFull,
+  above,
 }: Readonly<InspectorProps>) {
   const form = sectionForm(section.type);
   const items: readonly Item[] = section.items;
@@ -322,6 +324,7 @@ export function Inspector({
           theme={theme}
           section={section}
           glassFull={glassFull}
+          above={above}
           change={change}
           onDone={onDone}
         />

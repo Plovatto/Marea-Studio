@@ -16,6 +16,7 @@
     "@marea/blocks": "workspace:*",
     "@marea/crypto": "workspace:*",
     "@marea/db": "workspace:*",
+    "@marea/effects": "workspace:*",
     "@marea/email": "workspace:*",
     "@marea/http": "workspace:*",
     "@marea/i18n": "workspace:*",

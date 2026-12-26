@@ -15,6 +15,12 @@ import { fixtureSite } from './tools-fixture.ts';
 const text = assistSystem('pt-BR', 'pt-BR');
 
 describe('the style part of the assistant prompt', () => {
+  it('says effects follow the theme and never asks to apply them again', () => {
+    expect(text).toContain('Effects follow the theme');
+    expect(text).toContain('Never apply the effect again after a theme change');
+    expect(text).not.toContain('the owner applies the effect again');
+  });
+
   it('lists every effect it offers, one by one, and none that was held back', () => {
     for (const id of OFFERED_EFFECT_IDS) expect(text, id).toContain(`${id} (`);
     const offered: readonly string[] = OFFERED_EFFECT_IDS;

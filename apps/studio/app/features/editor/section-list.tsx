@@ -1,6 +1,7 @@
 import {
   chrome,
   createTranslator,
+  elementStyle,
   SECTION_NAME_KEYS,
   studio,
   templates,
@@ -17,6 +18,7 @@ import { NAV_ID } from './nav-selection.ts';
 const t = createTranslator(studio);
 const tChrome = createTranslator(chrome);
 const sectionName = createTranslator(templates);
+const tStyle = createTranslator(elementStyle);
 
 export interface SectionActions {
   add: (type: SectionType) => void;
@@ -25,6 +27,7 @@ export interface SectionActions {
   rename: (id: string, name: string) => void;
   toggle: (id: string) => void;
   remove: (id: string) => void;
+  duplicate: (id: string) => void;
   reveal: (id: string) => void;
 }
 
@@ -224,6 +227,15 @@ export const SectionList = memo(function SectionList({
                     actions.move(section.id, to);
                   }}
                 />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    actions.duplicate(section.id);
+                  }}
+                >
+                  {tStyle(locale, 'duplicateSection')}
+                </Button>
                 <Button
                   size="sm"
                   variant="secondary"
