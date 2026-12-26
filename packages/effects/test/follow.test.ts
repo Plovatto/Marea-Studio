@@ -113,7 +113,7 @@ describe('followTheme', () => {
     const best = (value: Site) => {
       followTheme(value, theme);
       return Math.min(
-        ...Array.from({ length: 5 }, () => {
+        ...Array.from({ length: 25 }, () => {
           const start = performance.now();
           followTheme(value, theme);
           return performance.now() - start;
@@ -122,7 +122,7 @@ describe('followTheme', () => {
     };
     const one = best(withSections(1));
     const many = best(withSections(30));
-    expect(many).toBeLessThan(one * 10 + 5);
+    expect(many).toBeLessThan(one * 15);
     const next = followTheme(withSections(30), theme);
     expect(next.sections.every((section) => section.style?.title !== style.title)).toBe(true);
   });
