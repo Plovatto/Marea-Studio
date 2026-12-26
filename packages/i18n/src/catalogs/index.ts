@@ -21,6 +21,7 @@ export { newsletterSend } from './newsletter-send.ts';
 export { panelAssistant } from './panel-assistant.ts';
 export { phone } from './phone.ts';
 export { purpose } from './purpose.ts';
+export { seo } from './seo.ts';
 export { sites } from './sites.ts';
 export { statistics } from './statistics.ts';
 export { studio } from './studio.ts';

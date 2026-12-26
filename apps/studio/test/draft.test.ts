@@ -50,6 +50,10 @@ const foreignFree = {
   ),
 };
 
+const withMeta = (meta: Record<string, unknown>) => ({ ...site, meta: { ...site.meta, ...meta } });
+
+const foreignKey = 'sites/another-site/img/abcdefghij12.webp';
+
 const payload = (value: unknown = changed, rev: unknown = 1) =>
   JSON.stringify({ rev, site: value });
 
@@ -67,6 +71,22 @@ describe('draft saving', () => {
       expect(await response.json()).toEqual({ rev: 2 });
     }
     expect(await storedRev()).toBe(2);
+  });
+
+  it('saves the title, description, noindex and share image of its own site', async () => {
+    const { cookie, id } = await owner();
+    const meta = {
+      title: 'Café 😀',
+      description: 'Bolos e doces',
+      noindex: true,
+      ogImage: `sites/${id}/img/abcdefghij12.webp`,
+    };
+
+    const response = await save(id, cookie, payload(withMeta(meta)));
+
+    expect(response.status).toBe(200);
+    const stored = await DB.prepare('select json from site_drafts').first<{ json: string }>();
+    expect(JSON.parse(stored?.json ?? '{}')).toMatchObject({ meta });
   });
 
   it('refuses a stale rev', async () => {
@@ -107,6 +127,14 @@ describe('draft saving', () => {
     ['an invalid site', payload({ ...changed, sections: 'none' })],
     ['a rev below one', payload(changed, 0)],
     ['a free image of another site', payload(foreignFree)],
+    ['a share image of another site', payload(withMeta({ ogImage: foreignKey }))],
+    ['a noindex that is not a boolean', payload(withMeta({ noindex: 'yes' }))],
+    ['a title over 70 characters', payload(withMeta({ title: 'x'.repeat(LIMITS.metaTitle + 1) }))],
+    ['an empty title', payload(withMeta({ title: '' }))],
+    [
+      'a description over 160 characters',
+      payload(withMeta({ description: 'x'.repeat(LIMITS.metaDescription + 1) })),
+    ],
   ])('refuses %s', async (_case, body) => {
     const { cookie, id } = await owner();
 
@@ -142,7 +170,7 @@ describe('draft saving', () => {
   it('refuses a body written by a newer version and keeps the draft', async () => {
     const { cookie, id } = await owner();
 
-    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 6 }));
+    const response = await save(id, cookie, payload({ ...changed, schemaVersion: 7 }));
 
     expect(response.status).toBe(409);
     expect(await errorOf(response)).toBe('site.update_required');
@@ -230,7 +258,7 @@ describe('draft saving', () => {
 
   it('tells the owner to update, in the page language, when the draft is newer than this editor', async () => {
     const { cookie, id } = await owner();
-    await store(id, { ...site, schemaVersion: 6 });
+    await store(id, { ...site, schemaVersion: 7 });
 
     const response = await get(`/editar/${id}`, cookie, 'en');
 

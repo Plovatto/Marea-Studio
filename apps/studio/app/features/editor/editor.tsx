@@ -32,6 +32,7 @@ import { DesktopBar } from './desktop-bar.tsx';
 import { GuidePanel, type GuideStep } from './guide-panel.tsx';
 import { OptionSearch, type SearchOption } from './option-search.tsx';
 import { PreviewFrame } from './preview-frame.tsx';
+import { SeoPanel } from './seo-panel.tsx';
 import { SitePanel } from './site-panel.tsx';
 import { VersionsMenu } from './versions-menu.tsx';
 import type { Assist } from './assist.ts';
@@ -584,7 +585,19 @@ export function Editor(props: Readonly<EditorProps>) {
         />
       </div>
     ),
-    site: <SitePanel locale={locale} site={site} onOpen={showApp} />,
+    site: (
+      <div className="grid content-start gap-2.5">
+        <SeoPanel
+          locale={locale}
+          site={site}
+          change={change}
+          onDone={endEdit}
+          announce={setAnnouncement}
+          upload={upload}
+        />
+        <SitePanel locale={locale} site={site} onOpen={showApp} />
+      </div>
+    ),
     add: (
       <FreeCatalog
         locale={locale}

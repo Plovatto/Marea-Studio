@@ -17,15 +17,9 @@ import {
 import { SiteError } from '@marea/schema/migrations';
 import { sha256Hex } from '@marea/worker-kit';
 import { parseEnv } from '../../workers/env.ts';
-import {
-  CHECK_HEADER,
-  hasCheckFrame,
-  messagePage,
-  sitePage,
-  translatedPage,
-  type PageLanguages,
-} from './documents.ts';
-import { languagesOf, preferredLanguage } from './languages.ts';
+import { CHECK_HEADER, hasCheckFrame, messagePage, sitePage, translatedPage } from './documents.ts';
+import { languagesOf, preferredLanguage, type PageLanguages } from './languages.ts';
+import { robotsTxt, ROBOTS_PATH, SITEMAP_PATH, sitemapXml } from './seo.ts';
 
 const TTL_SECONDS = 30;
 const KV_TTL_SECONDS = 60;
@@ -110,6 +104,35 @@ async function renderLanguage(address: string, language: Language, path: string)
   return pageResponse(html);
 }
 
+const CRAWL_FILES = {
+  robots: { path: ROBOTS_PATH, type: 'text/plain; charset=utf-8' },
+  sitemap: { path: SITEMAP_PATH, type: 'application/xml; charset=utf-8' },
+} as const;
+
+type CrawlFile = keyof typeof CRAWL_FILES;
+
+async function crawlFile(address: string, kind: CrawlFile) {
+  const target = await hostAt(address);
+  if (!target) return undefined;
+  const { path, type } = CRAWL_FILES[kind];
+  if (target.redirectTo !== undefined) return moved(target.redirectTo, path);
+  const published = await parseEnv(env).BUCKET.head(publishedKey(target.siteId));
+  if (!published) return undefined;
+  const indexable = published.customMetadata?.noindex !== '1';
+  if (kind === 'sitemap' && !indexable) return undefined;
+  const body =
+    kind === 'robots'
+      ? robotsTxt(address, indexable)
+      : sitemapXml(address, languagesOf(published.customMetadata), published.uploaded);
+  return new Response(body, {
+    headers: {
+      'content-type': type,
+      'cache-control': shortCache,
+      etag: `"${await sha256Hex(body)}"`,
+    },
+  });
+}
+
 async function isPublic(address: string, language: Language) {
   const target = await hostAt(address);
   if (!target || target.redirectTo !== undefined) return false;
@@ -184,6 +207,8 @@ async function toPanel(address: string) {
 
 function routeOf({ pathname }: URL) {
   if (pathname === '/') return { kind: 'root' } as const;
+  if (pathname === ROBOTS_PATH) return { kind: 'robots' } as const;
+  if (pathname === SITEMAP_PATH) return { kind: 'sitemap' } as const;
   if (pathname === ADMIN_PATH || pathname === `${ADMIN_PATH}/`) return { kind: 'admin' } as const;
   const [, segment = '', ...rest] = pathname.split('/');
   const language = languageOfSegment(segment);
@@ -207,6 +232,13 @@ export async function servePage(request: Request) {
     const address = addressOf(slug);
     if (route.kind === 'admin')
       return answer(request, (await toPanel(address)) ?? message(request, 404));
+    if (route.kind === 'robots' || route.kind === 'sitemap') {
+      const { kind } = route;
+      const file = await fromCache(`https://${address}${url.pathname}`, () =>
+        crawlFile(address, kind),
+      );
+      return answer(request, file ?? message(request, 404));
+    }
     const page = await fromCache(`https://${address}${url.pathname}`, () =>
       route.kind === 'language'
         ? renderLanguage(address, route.language, url.pathname)
