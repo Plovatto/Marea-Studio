@@ -25,6 +25,7 @@ export {
   CHARGE_MOVES,
   CHARGE_STATUSES,
   HOSTED_APP_IDS,
+  hostsLiveForm,
   hostsSection,
   isDeadAppSection,
   isHostedApp,

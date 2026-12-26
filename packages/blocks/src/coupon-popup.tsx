@@ -2,6 +2,17 @@ import type { CouponConfig, Language } from '@marea/schema';
 import { useId, useRef, useState } from 'react';
 import { translate } from './labels.ts';
 
+const FNV_OFFSET = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+
+export function couponVersion({ percent, code, trigger }: CouponConfig): string {
+  let hash = FNV_OFFSET;
+  for (const char of `${String(percent)}|${code}|${trigger}`) {
+    hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), FNV_PRIME);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 const formatPercent = (lang: Language, percent: number) =>
   new Intl.NumberFormat(lang, { style: 'percent' }).format(percent / 100);
 

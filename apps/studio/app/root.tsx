@@ -6,7 +6,6 @@ import { guarded } from './auth/guard.server.ts';
 import { useLocale } from './components/use-locale.ts';
 import { useUiThemeChoice } from './components/use-ui-theme.ts';
 import { resolveLocale } from './i18n/locale.server.ts';
-import './i18n/site-messages.ts';
 import { keepOnSamePage } from './lib/same-page.ts';
 import { chosenUiTheme } from './lib/ui-theme.ts';
 

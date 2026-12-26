@@ -14,7 +14,8 @@ import { ContactBlock } from './contact-form.tsx';
 import { NewsletterBlock } from './newsletter-form.tsx';
 import { Countdown } from './countdown.tsx';
 import { customInks, customLooks } from './custom-style.ts';
-import { couponVersion } from './coupon-version.ts';
+import { CookieNotice } from './cookie-notice.tsx';
+import { CouponPopup, couponVersion } from './coupon-popup.tsx';
 import { armCoupon } from './coupon-trigger.ts';
 import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
@@ -22,16 +23,7 @@ import { Hero } from './hero.tsx';
 import { LanguageSwitcher } from './language-switcher.tsx';
 import { MapBlock } from './map-block.tsx';
 import { OverlayHost, type OverlayEntry } from './overlay-host.tsx';
-import {
-  CardDeck,
-  CardFan,
-  Carousel,
-  CookieNotice,
-  CouponPopup,
-  GravityTags,
-  PrizeWheel,
-  ScratchCard,
-} from './parts.tsx';
+import { CardDeck, CardFan, Carousel, GravityTags, PrizeWheel, ScratchCard } from './parts.tsx';
 import { WhatsappButton } from './whatsapp-button.tsx';
 import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';

@@ -1,12 +1,21 @@
-import type { ReactElement } from 'react';
+import type { Site } from '@marea/schema';
+import { createElement, type ComponentType, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cardFan, cardStack, hero } from './fixtures.ts';
 
 const mocked = (name: string) => () => <i>{name}</i>;
 
-async function freshParts() {
+const withSections = (...sections: Site['sections']): Pick<Site, 'apps' | 'sections'> => ({
+  apps: {},
+  sections: [hero, ...sections],
+});
+
+async function freshParts(
+  deck: () => object | Promise<object> = () => ({ CardDeck: mocked('deck') }),
+) {
   vi.resetModules();
-  vi.doMock('../src/card-deck.tsx', () => ({ CardDeck: mocked('deck') }));
+  vi.doMock('../src/card-deck.tsx', deck);
   vi.doMock('../src/card-fan.tsx', () => ({ CardFan: mocked('fan') }));
   vi.doMock('../src/carousel.tsx', () => ({ Carousel: mocked('carousel') }));
   vi.doMock('../src/scratch-card.tsx', () => ({ ScratchCard: mocked('scratch') }));
@@ -17,71 +26,43 @@ async function freshParts() {
   vi.doMock('../src/newsletter-live.tsx', () => ({ NewsletterLive: mocked('newsletter') }));
   vi.doMock('../src/testimonial-live.tsx', () => ({ TestimonialLive: mocked('testimonial') }));
   vi.doMock('../src/subscribe-dialog.tsx', () => ({ SubscribeDialog: mocked('dialog') }));
-  vi.doMock('../src/cookie-notice.tsx', () => ({ CookieNotice: mocked('notice') }));
-  vi.doMock('../src/coupon-popup.tsx', () => ({ CouponPopup: mocked('popup') }));
   return import('../src/parts.tsx');
 }
 
-const NO_PROPS = {} as never;
-
-const markup = (Part: (props: never) => ReactElement) => renderToStaticMarkup(Part(NO_PROPS));
+const markup = (Part: (props: never) => ReactElement) =>
+  renderToStaticMarkup(createElement(Part as ComponentType));
 
 describe('parts loaded on demand', () => {
   beforeEach(() => {
     vi.resetModules();
+    vi.useRealTimers();
   });
 
-  it('loads only the parts of the apps that are on', async () => {
+  it('loads the parts of the sections the page has and no other', async () => {
     const parts = await freshParts();
 
-    await parts.preloadParts({
-      apps: { contact_form: { enabled: true }, booking: { enabled: false } },
-      sections: [{ type: 'hero' }],
-    });
+    await parts.preloadParts(withSections(cardStack));
 
-    expect(markup(parts.ContactLive)).toBe('<i>contact</i>');
-    expect(markup(parts.BookingLive)).toBe('');
-    expect(markup(parts.NewsletterLive)).toBe('');
+    expect(markup(parts.CardDeck)).toBe('<i>deck</i>');
+    expect(markup(parts.CardFan)).toBe('');
+    expect(markup(parts.PrizeWheel)).toBe('');
   });
 
-  it.each([
-    ['booking', 'BookingLive', 'booking'],
-    ['contact_form', 'ContactLive', 'contact'],
-    ['mailing_list', 'NewsletterLive', 'newsletter'],
-    ['testimonial_requests', 'TestimonialLive', 'testimonial'],
-    ['plans', 'SubscribeDialog', 'dialog'],
-    ['cookie_notice', 'CookieNotice', 'notice'],
-    ['coupon', 'CouponPopup', 'popup'],
-  ] as const)('loads the part of %s', async (app, part, text) => {
+  it('does not load the part of a hidden section', async () => {
     const parts = await freshParts();
 
-    await parts.preloadParts({ apps: { [app]: { enabled: true } }, sections: [] });
+    await parts.preloadParts(withSections({ ...cardStack, hidden: true }, cardFan));
 
-    expect(markup(parts[part])).toBe(`<i>${text}</i>`);
+    expect(markup(parts.CardDeck)).toBe('');
+    expect(markup(parts.CardFan)).toBe('<i>fan</i>');
   });
 
-  it.each([
-    ['card_stack', 'CardDeck', 'deck'],
-    ['card_fan', 'CardFan', 'fan'],
-    ['carousel', 'Carousel', 'carousel'],
-    ['scratch_card', 'ScratchCard', 'scratch'],
-    ['prize_wheel', 'PrizeWheel', 'wheel'],
-    ['gravity_tags', 'GravityTags', 'tags'],
-  ] as const)('loads the part of a %s section and no other', async (type, part, text) => {
+  it('loads nothing for a page without parts', async () => {
     const parts = await freshParts();
 
-    await parts.preloadParts({ apps: {}, sections: [{ type: 'hero' }, { type }] });
+    await parts.preloadParts(withSections());
 
-    expect(markup(parts[part])).toBe(`<i>${text}</i>`);
-    expect(markup(parts.CardFan)).toBe(type === 'card_fan' ? '<i>fan</i>' : '');
-  });
-
-  it('loads nothing for a site without apps', async () => {
-    const parts = await freshParts();
-
-    await parts.preloadParts({ apps: {}, sections: [{ type: 'hero' }, { type: 'faq' }] });
-
-    expect(markup(parts.ContactLive)).toBe('');
+    expect(markup(parts.CardDeck)).toBe('');
   });
 
   it('loads every part when asked, for the editor and the tests', async () => {
@@ -89,8 +70,24 @@ describe('parts loaded on demand', () => {
 
     await parts.preloadEveryPart();
 
-    expect(markup(parts.CouponPopup)).toBe('<i>popup</i>');
     expect(markup(parts.PrizeWheel)).toBe('<i>wheel</i>');
+    expect(markup(parts.SubscribeDialog)).toBe('<i>dialog</i>');
     expect(markup(parts.TestimonialLive)).toBe('<i>testimonial</i>');
+  });
+
+  it('stops waiting for a slow part so the page is not held back', async () => {
+    vi.useFakeTimers();
+    const parts = await freshParts(() => new Promise<object>(() => undefined));
+    let done = false;
+
+    const waiting = parts.preloadParts(withSections(cardStack)).then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(1400);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    await waiting;
+
+    expect(done).toBe(true);
   });
 });

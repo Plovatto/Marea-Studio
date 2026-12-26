@@ -1,5 +1,6 @@
-import type { Apps, Site } from '@marea/schema';
+import type { Site } from '@marea/schema';
 import { deferred, type Deferred } from './deferred.tsx';
+import { PART_NAMES, partNamesOf, type PartName } from './part-names.ts';
 
 const deck = deferred(() => import('./card-deck.tsx').then((module) => module.CardDeck));
 const fan = deferred(() => import('./card-fan.tsx').then((module) => module.CardFan));
@@ -18,8 +19,6 @@ const testimonial = deferred(() =>
 const subscription = deferred(() =>
   import('./subscribe-dialog.tsx').then((module) => module.SubscribeDialog),
 );
-const notice = deferred(() => import('./cookie-notice.tsx').then((module) => module.CookieNotice));
-const popup = deferred(() => import('./coupon-popup.tsx').then((module) => module.CouponPopup));
 
 export const CardDeck = deck.Part;
 export const CardFan = fan.Part;
@@ -32,47 +31,33 @@ export const ContactLive = contact.Part;
 export const NewsletterLive = newsletter.Part;
 export const TestimonialLive = testimonial.Part;
 export const SubscribeDialog = subscription.Part;
-export const CookieNotice = notice.Part;
-export const CouponPopup = popup.Part;
 
-type Preloadable = Pick<Deferred<object>, 'preload'>;
+const PARTS = {
+  'booking-live': booking,
+  'contact-live': contact,
+  'newsletter-live': newsletter,
+  'testimonial-live': testimonial,
+  'subscribe-dialog': subscription,
+  'card-deck': deck,
+  'card-fan': fan,
+  carousel,
+  'scratch-card': scratch,
+  'prize-wheel': wheel,
+  'gravity-tags': tags,
+} as const satisfies Record<PartName, Pick<Deferred<never>, 'preload'>>;
 
-const PARTS_OF_APP = [
-  ['booking', booking],
-  ['contact_form', contact],
-  ['mailing_list', newsletter],
-  ['testimonial_requests', testimonial],
-  ['plans', subscription],
-  ['cookie_notice', notice],
-  ['coupon', popup],
-] as const satisfies readonly (readonly [keyof Apps, Preloadable])[];
+const WAIT_MS = 1500;
 
-const PARTS_OF_SECTION = [
-  ['card_stack', deck],
-  ['card_fan', fan],
-  ['carousel', carousel],
-  ['scratch_card', scratch],
-  ['prize_wheel', wheel],
-  ['gravity_tags', tags],
-] as const satisfies readonly (readonly [Site['sections'][number]['type'], Preloadable])[];
-
-type EnabledApps = Partial<Record<keyof Apps, Readonly<{ enabled: boolean }> | undefined>>;
-
-interface PageParts {
-  apps: EnabledApps;
-  sections: readonly Readonly<{ type: string }>[];
-}
-
-export async function preloadParts({ apps, sections }: Readonly<PageParts>) {
-  const types = new Set(sections.map((section) => section.type));
-  await Promise.all([
-    ...PARTS_OF_APP.filter(([app]) => apps[app]?.enabled === true).map(([, part]) =>
-      part.preload(),
-    ),
-    ...PARTS_OF_SECTION.filter(([type]) => types.has(type)).map(([, part]) => part.preload()),
-  ]);
+export async function preloadParts(site: Pick<Site, 'apps' | 'sections'>) {
+  const loaded = Promise.all(partNamesOf(site).map((name) => PARTS[name].preload()));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const patience = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, WAIT_MS);
+  });
+  await Promise.race([loaded, patience]);
+  clearTimeout(timer);
 }
 
 export async function preloadEveryPart() {
-  await Promise.all([...PARTS_OF_APP, ...PARTS_OF_SECTION].map(([, part]) => part.preload()));
+  await Promise.all(PART_NAMES.map((name) => PARTS[name].preload()));
 }
