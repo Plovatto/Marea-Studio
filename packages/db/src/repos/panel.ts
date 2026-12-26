@@ -7,6 +7,12 @@ import { charges, MAX_SUBSCRIPTION_MINOR, subscribers } from '../schema/index.ts
 
 const LIST_LIMIT = 200;
 
+const MAX_SEARCH_WORDS = 10;
+
+const MAX_SEARCH_ROWS = 100;
+
+const searchSchema = z.array(z.string().min(1).max(100)).min(1).max(MAX_SEARCH_WORDS);
+
 const planChangeSchema = z.strictObject({
   planId: z.string().min(1).max(64),
   cycle: z.enum(SUBSCRIPTION_CYCLES),
@@ -94,6 +100,23 @@ export async function listPanelSubscribers(scope: SiteScope, siteId: string, lim
     .where(and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), linked))
     .orderBy(desc(subscribers.createdAt), subscribers.id)
     .limit(limit);
+}
+
+export async function findPanelPeople(
+  scope: SiteScope,
+  siteId: string,
+  words: z.input<typeof searchSchema>,
+  limit: number,
+) {
+  const matches = searchSchema
+    .parse(words)
+    .map((word) => sql`instr(' ' || ${subscribers.nameKey}, ${' '.concat(word)}) > 0`);
+  return scope.db
+    .select({ id: subscribers.id, nameKey: subscribers.nameKey })
+    .from(subscribers)
+    .where(and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), linked, ...matches))
+    .orderBy(subscribers.nameKey, subscribers.id)
+    .limit(z.int().min(1).max(MAX_SEARCH_ROWS).parse(limit));
 }
 
 const linkedSubscriber = (siteId: string, subscriberId: string) =>

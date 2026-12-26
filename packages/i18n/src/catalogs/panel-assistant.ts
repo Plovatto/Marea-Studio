@@ -46,8 +46,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'Pessoas na sua lista de contatos: {count}.',
       answerMailingOpen: 'Esta é a sua lista de contatos.',
       preparedMissing: 'Não encontrei nenhum assinante com esse nome.',
-      preparedMissingCapped:
-        'Não encontrei esse nome entre os {count} assinantes mais recentes. Assinantes mais antigos não são buscados aqui: use a tela de assinantes.',
       preparedCrowded:
         'Muitos assinantes combinam com esse nome. Escreva mais do nome e tente de novo.',
       preparedForbidden: 'O seu papel não permite mudar assinaturas.',
@@ -109,8 +107,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'People on your mailing list: {count}.',
       answerMailingOpen: 'This is your mailing list.',
       preparedMissing: 'I did not find any subscriber with that name.',
-      preparedMissingCapped:
-        'I did not find that name among the {count} newest subscribers. Older subscribers are not searched here: use the subscribers screen.',
       preparedCrowded: 'Too many subscribers match that name. Type more of the name and try again.',
       preparedForbidden: 'Your role does not allow changing subscriptions.',
       preparedChoose: 'More than one subscriber matches. Pick one:',
@@ -171,8 +167,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'Personas en tu lista de contactos: {count}.',
       answerMailingOpen: 'Esta es tu lista de contactos.',
       preparedMissing: 'No encontré ningún suscriptor con ese nombre.',
-      preparedMissingCapped:
-        'No encontré ese nombre entre los {count} suscriptores más recientes. Aquí no se buscan los más antiguos: usa la pantalla de suscriptores.',
       preparedCrowded:
         'Demasiados suscriptores coinciden con ese nombre. Escribe más del nombre e inténtalo de nuevo.',
       preparedForbidden: 'Tu rol no permite cambiar suscripciones.',
@@ -235,8 +229,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'Personnes dans votre liste de contacts : {count}.',
       answerMailingOpen: 'Voici votre liste de contacts.',
       preparedMissing: 'Je n’ai trouvé aucun abonné avec ce nom.',
-      preparedMissingCapped:
-        'Je n’ai pas trouvé ce nom parmi les {count} abonnés les plus récents. Les abonnés plus anciens ne sont pas cherchés ici : utilisez l’écran des abonnés.',
       preparedCrowded: 'Trop d’abonnés correspondent à ce nom. Écrivez plus du nom et réessayez.',
       preparedForbidden: 'Votre rôle ne permet pas de modifier les abonnements.',
       preparedChoose: 'Plusieurs abonnés correspondent. Choisissez-en un :',
@@ -297,8 +289,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'Personen in Ihrer Kontaktliste: {count}.',
       answerMailingOpen: 'Das ist Ihre Kontaktliste.',
       preparedMissing: 'Ich habe keinen Abonnenten mit diesem Namen gefunden.',
-      preparedMissingCapped:
-        'Ich habe diesen Namen unter den {count} neuesten Abonnenten nicht gefunden. Ältere Abonnenten werden hier nicht durchsucht: Nutzen Sie die Abonnentenseite.',
       preparedCrowded:
         'Zu viele Abonnenten passen zu diesem Namen. Geben Sie mehr vom Namen ein und versuchen Sie es erneut.',
       preparedForbidden: 'Ihre Rolle erlaubt keine Änderungen an Abonnements.',
@@ -360,8 +350,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'Persone nel tuo elenco contatti: {count}.',
       answerMailingOpen: 'Questo è il tuo elenco contatti.',
       preparedMissing: 'Non ho trovato nessun abbonato con quel nome.',
-      preparedMissingCapped:
-        'Non ho trovato quel nome tra i {count} abbonati più recenti. Gli abbonati più vecchi non vengono cercati qui: usa la schermata degli abbonati.',
       preparedCrowded: 'Troppi abbonati corrispondono a quel nome. Scrivi più del nome e riprova.',
       preparedForbidden: 'Il tuo ruolo non permette di modificare gli abbonamenti.',
       preparedChoose: 'Più di un abbonato corrisponde. Scegline uno:',
@@ -422,8 +410,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'Mensen op je contactlijst: {count}.',
       answerMailingOpen: 'Dit is je contactlijst.',
       preparedMissing: 'Ik heb geen abonnee met die naam gevonden.',
-      preparedMissingCapped:
-        'Ik heb die naam niet gevonden onder de {count} nieuwste abonnees. Oudere abonnees worden hier niet doorzocht: gebruik het abonneescherm.',
       preparedCrowded:
         'Te veel abonnees passen bij die naam. Typ meer van de naam en probeer het opnieuw.',
       preparedForbidden: 'Je rol staat het wijzigen van abonnementen niet toe.',
@@ -485,8 +471,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'Osoby na Twojej liście kontaktów: {count}.',
       answerMailingOpen: 'To Twoja lista kontaktów.',
       preparedMissing: 'Nie znalazłem subskrybenta o tym imieniu.',
-      preparedMissingCapped:
-        'Nie znalazłem tego imienia wśród {count} najnowszych subskrybentów. Starsi subskrybenci nie są tu przeszukiwani: użyj ekranu subskrybentów.',
       preparedCrowded:
         'Zbyt wielu subskrybentów pasuje do tego imienia. Wpisz więcej i spróbuj ponownie.',
       preparedForbidden: 'Twoja rola nie pozwala zmieniać subskrypcji.',
@@ -548,8 +532,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: 'Kişi listenizdeki kişiler: {count}.',
       answerMailingOpen: 'Bu, kişi listenizdir.',
       preparedMissing: 'Bu adla hiçbir abone bulamadım.',
-      preparedMissingCapped:
-        'Bu adı en yeni {count} abone arasında bulamadım. Daha eski aboneler burada aranmaz: aboneler ekranını kullanın.',
       preparedCrowded: 'Bu ada çok fazla abone uyuyor. Adın daha fazlasını yazıp tekrar deneyin.',
       preparedForbidden: 'Rolünüz abonelikleri değiştirmeye izin vermiyor.',
       preparedChoose: 'Birden fazla abone uyuyor. Birini seçin:',
@@ -610,8 +592,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: '連絡先リストの人数: {count}。',
       answerMailingOpen: '連絡先リストです。',
       preparedMissing: 'その名前の購読者は見つかりませんでした。',
-      preparedMissingCapped:
-        'その名前は最新の {count} 人の購読者の中に見つかりませんでした。それより古い購読者はここでは検索されません。購読者の画面をご利用ください。',
       preparedCrowded:
         'その名前に当てはまる購読者が多すぎます。名前をもっと入力してもう一度お試しください。',
       preparedForbidden: 'お客様のロールでは購読を変更できません。',
@@ -673,8 +653,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: '연락처 목록의 사람 수: {count}.',
       answerMailingOpen: '연락처 목록입니다.',
       preparedMissing: '그 이름의 구독자를 찾지 못했습니다.',
-      preparedMissingCapped:
-        '최신 구독자 {count}명 중에서 그 이름을 찾지 못했습니다. 더 오래된 구독자는 여기서 검색하지 않습니다. 구독자 화면을 이용하세요.',
       preparedCrowded: '그 이름에 맞는 구독자가 너무 많습니다. 이름을 더 입력하고 다시 시도하세요.',
       preparedForbidden: '회원님의 역할로는 구독을 변경할 수 없습니다.',
       preparedChoose: '맞는 구독자가 여러 명입니다. 한 명을 선택하세요.',
@@ -735,8 +713,6 @@ export const panelAssistant = defineCatalog({
       answerMailingTotal: '联系人名单中的人数：{count}。',
       answerMailingOpen: '这是您的联系人名单。',
       preparedMissing: '没有找到使用该姓名的订阅者。',
-      preparedMissingCapped:
-        '在最新的 {count} 位订阅者中没有找到该姓名。这里不会搜索更早的订阅者，请使用订阅者页面。',
       preparedCrowded: '符合该姓名的订阅者太多。请多输入一些姓名后重试。',
       preparedForbidden: '您的角色不允许更改订阅。',
       preparedChoose: '有多位订阅者符合。请选择一位：',

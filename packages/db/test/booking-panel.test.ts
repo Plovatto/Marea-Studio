@@ -8,7 +8,7 @@ import {
   readPanelBooking,
 } from '../src/index.ts';
 import { SEED_NOW as NOW, seedBooking as seed } from './booking-kit.ts';
-import { ana, bia, create, rowId, scope, useDatabase } from './setup.ts';
+import { ana, bia, create, DB, rowId, scope, useDatabase } from './setup.ts';
 
 useDatabase();
 
@@ -176,6 +176,29 @@ describe('counting and presence', () => {
     await seed(id, 2, { status: 'confirmed', start: NOW + 59 * 24 * HOUR, minutes: 15 });
 
     expect(await countBookings(scope(), id, NOW)).toEqual({ pending: 0, upcoming: 1 });
+  });
+
+  it('stops counting each kind at the cap, in the site only', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const other = await create(bia(), 'bia-site');
+    const insert = (site: string, from: number, status: string, count: number) =>
+      DB.prepare(
+        `with recursive n(i) as (select 1 union all select i + 1 from n where i < ?)
+         insert into bookings (id, site_id, request_id, service_id, service_name, minutes, start_at,
+           status, name, phone, email, created_at, updated_at)
+         select printf('01890000-0000-7000-8000-%012d', ? + i), ?, printf('request-%08d', ? + i),
+           'service001a', 'Consulta', 15, ? + i * ?, ?, 'Ana', '+55 11 91234-5678', '', ?, ? from n`,
+      )
+        .bind(count, from, site, from, NOW + 2 * HOUR, QUARTER, status, NOW - HOUR, NOW - HOUR)
+        .run();
+    await insert(id, 1000, 'pending', 120);
+    await insert(id, 2000, 'confirmed', 130);
+    await insert(id, 3000, 'canceled', 150);
+    await insert(other.id, 4000, 'confirmed', 140);
+
+    expect(await countBookings(scope(), id, NOW, 100)).toEqual({ pending: 100, upcoming: 100 });
+    expect(await countBookings(scope(), id, NOW)).toEqual({ pending: 120, upcoming: 130 });
+    await expect(countBookings(scope(), id, NOW, 0)).rejects.toThrow();
   });
 
   it('counts zero for a site with no bookings', async () => {

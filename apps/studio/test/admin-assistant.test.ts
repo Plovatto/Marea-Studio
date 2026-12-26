@@ -923,7 +923,7 @@ describe('panel assistant: prepared actions', () => {
 
       expect(asked.prepared).toEqual({
         kind: 'choose',
-        people: [personOf(ANA, 'Ana Souza'), personOf(BIA, 'Ana Lima')],
+        people: [personOf(BIA, 'Ana Lima'), personOf(ANA, 'Ana Souza')],
       });
       const chosen = await answerOf(await prepare(cookie, id, { subscriberId: BIA }));
 
@@ -1152,25 +1152,65 @@ describe('panel assistant: prepared actions', () => {
     expect(outside.asaasCalls).toHaveLength(1);
   });
 
-  it('says so when the search reached the 1000 newest subscribers without a match', async () => {
+  it('treats pattern and SQL characters in the typed name as plain text', async () => {
+    const { cookie, id } = await setupPeople();
+    const searches = ['*', '[a-z]', 'a?a', '%', "ana'; drop table subscribers; --"];
+
+    await withPlatformKey(async () => {
+      for (const [index, search] of searches.entries()) {
+        choosing({ intent: 'action_cancel', search });
+        const answer = await answerOf(
+          await ask(cookie, id, 'Cancel it', `panel-request-90${String(index)}`),
+        );
+        expect(answer.prepared).toEqual({ kind: 'missing' });
+      }
+    });
+    expect(
+      (await DB.prepare('select count(*) as total from subscribers').first<{ total: number }>())
+        ?.total,
+    ).toBe(3);
+  });
+
+  it('finds a subscriber older than the 1200 newest, ignoring accents and case, and says when nobody matches', async () => {
     const { cookie, id } = await setupPeople(ALL_ON, 0);
     await DB.prepare(
-      `with recursive n(i) as (select 1 union all select i + 1 from n where i < 1000)
+      `with recursive n(i) as (select 1 union all select i + 1 from n where i < 1200)
        insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
          status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
        select printf('01890000-0000-7000-8000-%012d', i), ?, 'basic00001', 'month', 4990, 'BRL',
-         'Person ' || i, 'p' || i || '@example.com', 'active', 0, 'cus_1', 'sub_p' || i, 1, 1 from n`,
+         'Person ' || i, 'p' || i || '@example.com', 'active', 0, 'cus_1', 'sub_p' || i, 5, 5 from n`,
     )
       .bind(id)
       .run();
-    choosing({ intent: 'action_cancel', search: 'zed' });
+    await DB.prepare(
+      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+         status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       values ('01890000-0000-7000-8000-00000000abcd', ?, 'basic00001', 'month', 4990, 'BRL',
+         'Zélia Antiga', 'zelia@example.com', 'active', 0, 'cus_1', 'sub_zelia', 1, 1)`,
+    )
+      .bind(id)
+      .run();
 
     await withPlatformKey(async () => {
-      const first = await ask(cookie, id, 'Cancel Zed', ONE);
-      const replayed = await ask(cookie, id, 'Cancel Zed', ONE);
+      choosing({ intent: 'action_cancel', search: 'ZELIA' });
+      const found = await answerOf(await ask(cookie, id, 'Cancel Zelia', ONE));
+      choosing({ intent: 'action_cancel', search: 'zed' });
+      const none = await answerOf(await ask(cookie, id, 'Cancel Zed', TWO));
+      const noneAgain = await answerOf(await ask(cookie, id, 'Cancel Zed', TWO));
+      choosing({ intent: 'action_cancel', search: 'person' });
+      const many = await answerOf(await ask(cookie, id, 'Cancel Person', THREE));
 
-      expect((await answerOf(first)).prepared).toEqual({ kind: 'missing', searched: 1000 });
-      expect((await answerOf(replayed)).prepared).toEqual({ kind: 'missing', searched: 1000 });
+      expect(found.prepared).toEqual({
+        kind: 'cancel',
+        person: {
+          id: '01890000-0000-7000-8000-00000000abcd',
+          name: 'Zélia Antiga',
+          email: 'zelia@example.com',
+        },
+      });
+      expect(none.prepared).toEqual({ kind: 'missing' });
+      expect(noneAgain.prepared).toEqual({ kind: 'missing' });
+      expect(many.prepared).toEqual({ kind: 'crowded' });
     });
   });
 });

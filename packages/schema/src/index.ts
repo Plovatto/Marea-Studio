@@ -380,6 +380,7 @@ export {
   type CheckMessage,
   type CheckTheme,
 } from './visitor-check.ts';
+export { NAME_FOLD_PAIRS, nameWords } from './name-fold.ts';
 export {
   documentDigits,
   isValidDocument,

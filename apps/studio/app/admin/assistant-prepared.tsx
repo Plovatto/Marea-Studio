@@ -22,11 +22,7 @@ const whoIs = ({ name, email }: Readonly<{ name: string; email: string }>) => `$
 export function preparedText(locale: Locale, prepared: Prepared) {
   switch (prepared.kind) {
     case 'missing':
-      return prepared.searched === undefined
-        ? ta(locale, 'preparedMissing')
-        : ta(locale, 'preparedMissingCapped', {
-            count: new Intl.NumberFormat(locale).format(prepared.searched),
-          });
+      return ta(locale, 'preparedMissing');
     case 'crowded':
       return ta(locale, 'preparedCrowded');
     case 'forbidden':

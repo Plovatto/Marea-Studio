@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import { findPanelPeople, openSiteScope } from '../src/index.ts';
+import {
+  ana,
+  bia,
+  clock,
+  countingDatabase,
+  create,
+  DB,
+  planDetails,
+  rowId,
+  useDatabase,
+} from './setup.ts';
+
+useDatabase();
+
+const scope = () => openSiteScope({ d1: DB, now: () => clock.now });
+
+const seed = (siteId: string, index: number, name: string, subscription: string | null = 'sub') =>
+  DB.prepare(
+    `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+       status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+     values (?, ?, 'basic00001', 'month', 4990, 'BRL', ?, ?, 'active', 0, 'cus_1', ?, 1, 1)`,
+  )
+    .bind(
+      rowId(index),
+      siteId,
+      name,
+      `s${String(index)}@example.test`,
+      subscription === null ? null : `${subscription}_${String(index)}`,
+    )
+    .run();
+
+describe('panel people search', () => {
+  it('matches the start of the name or of any word of it, in the site only', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const other = await create(bia(), 'bia-site');
+    await seed(id, 1, 'Ana Souza');
+    await seed(id, 2, 'Maria Ana Lima');
+    await seed(id, 3, 'Mariana Costa');
+    await seed(other.id, 4, 'Ana Rocha');
+
+    const rows = await findPanelPeople(scope(), id, ['ana'], 10);
+
+    expect(rows.map(({ nameKey }) => nameKey)).toEqual(['ana souza', 'maria ana lima']);
+    expect(await findPanelPeople(scope(), other.id, ['ana'], 10)).toEqual([
+      { id: rowId(4), nameKey: 'ana rocha' },
+    ]);
+  });
+
+  it('needs every word to match, and leaves out people without a linked subscription', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await seed(id, 1, 'Ana Souza');
+    await seed(id, 2, 'Ana Lima');
+    await seed(id, 3, 'Ana Souza Pinto', null);
+
+    const rows = await findPanelPeople(scope(), id, ['ana', 'sou'], 10);
+
+    expect(rows).toEqual([{ id: rowId(1), nameKey: 'ana souza' }]);
+  });
+
+  it('finds the person among more than 1,000 subscribers and stops at the limit', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await DB.prepare(
+      `with recursive n(i) as (select 1 union all select i + 1 from n where i < 1200)
+       insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+         status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       select printf('01890000-0000-7000-8000-%012d', i + 100), ?, 'basic00001', 'month', 4990, 'BRL',
+         'Person ' || i, 'p' || i || '@example.com', 'active', 0, 'cus_1', 'sub_p' || i, 9, 9 from n`,
+    )
+      .bind(id)
+      .run();
+    await seed(id, 1, 'Zed Oldest');
+
+    expect(await findPanelPeople(scope(), id, ['zed'], 10)).toEqual([
+      { id: rowId(1), nameKey: 'zed oldest' },
+    ]);
+    expect(await findPanelPeople(scope(), id, ['person'], 7)).toHaveLength(7);
+  });
+
+  it('treats the typed characters as text, never as pattern or SQL', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await seed(id, 1, 'Ana Souza');
+    await seed(id, 2, 'A*a Star');
+
+    const literal = await findPanelPeople(scope(), id, ['a*'], 10);
+    const wildcards = await Promise.all(
+      ['*', '%', '_', '?', '[a-z]', "x' or 1=1 --"].map((word) =>
+        findPanelPeople(scope(), id, [word], 10),
+      ),
+    );
+
+    expect(literal).toEqual([{ id: rowId(2), nameKey: 'a*a star' }]);
+    expect(wildcards).toEqual([[], [], [], [], [], []]);
+    expect(await DB.prepare('select count(*) as total from subscribers').first()).toEqual({
+      total: 2,
+    });
+  });
+
+  it('ignores case and accents of the stored name and of the typed word', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await seed(id, 1, 'JOSÉ Álvaro');
+    await seed(id, 2, 'Zoë  Müller');
+    await seed(id, 3, 'Łukasz Çelik');
+
+    const found = (words: string[]) =>
+      findPanelPeople(scope(), id, words, 10).then((rows) => rows.map(({ id: found }) => found));
+
+    expect(await found(['jose'])).toEqual([rowId(1)]);
+    expect(await found(['alvaro', 'jos'])).toEqual([rowId(1)]);
+    expect(await found(['muller'])).toEqual([rowId(2)]);
+    expect(await found(['zoe', 'mul'])).toEqual([rowId(2)]);
+    expect(await found(['celik'])).toEqual([rowId(3)]);
+    expect(await found(['łukasz'])).toEqual([rowId(3)]);
+    expect(await found(['ukasz'])).toEqual([]);
+  });
+
+  it.each([
+    ['no word', []],
+    ['an empty word', ['']],
+    ['too many words', Array.from({ length: 11 }, () => 'a')],
+    ['a word that is too long', ['a'.repeat(101)]],
+  ])('rejects %s', async (_name, words) => {
+    const { id } = await create(ana(), 'ana-site');
+
+    await expect(findPanelPeople(scope(), id, words, 5)).rejects.toThrow();
+  });
+
+  it.each([0, 101, 1.5])('rejects the limit %s', async (limit) => {
+    const { id } = await create(ana(), 'ana-site');
+
+    await expect(findPanelPeople(scope(), id, ['a'], limit)).rejects.toThrow();
+  });
+
+  it('reads through the name index of the site, never scanning the table', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const queries: string[] = [];
+
+    await findPanelPeople(
+      openSiteScope({ d1: countingDatabase(queries), now: () => clock.now }),
+      id,
+      ['a'],
+      5,
+    );
+    const details = await planDetails(queries[0] ?? '', (marks) =>
+      Array.from({ length: marks }, (_, index) => (index === 0 ? id : ' a')),
+    );
+
+    expect(details).toMatch(/SEARCH subscribers USING INDEX subscribers_site_name_key_idx/);
+    expect(details).not.toMatch(/SCAN subscribers/);
+  });
+});

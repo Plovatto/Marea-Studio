@@ -37,6 +37,7 @@ import {
   type SiteScope,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
+import { LIMITS } from '@marea/schema';
 import { productFormsClosed } from '../apps/visitor-limits.server.ts';
 import { appEnv } from '../auth/services.server.ts';
 import { masterKey } from '../auth/master-key.server.ts';
@@ -55,16 +56,16 @@ export async function panelCards(panel: Readonly<{ siteId: string; modules: Pane
       ? await readPanelHome(scopeOf(), panel.siteId)
       : undefined,
     contact: panel.modules.includes('contact')
-      ? await readFormMessageCounts(scopeOf(), panel.siteId)
+      ? await readFormMessageCounts(scopeOf(), panel.siteId, LIMITS.panelHomeCount)
       : undefined,
     mailing: panel.modules.includes('mailing')
-      ? await countMailingContacts(scopeOf(), panel.siteId)
+      ? await countMailingContacts(scopeOf(), panel.siteId, LIMITS.panelHomeCount)
       : undefined,
     testimonials: panel.modules.includes('testimonials')
-      ? await countTestimonials(scopeOf(), panel.siteId)
+      ? await countTestimonials(scopeOf(), panel.siteId, LIMITS.panelHomeCount)
       : undefined,
     booking: panel.modules.includes('booking')
-      ? await countBookings(scopeOf(), panel.siteId, Date.now())
+      ? await countBookings(scopeOf(), panel.siteId, Date.now(), LIMITS.panelHomeCount)
       : undefined,
     statistics: panel.modules.includes('statistics')
       ? await homeStatistics(panel.siteId)

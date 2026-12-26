@@ -1,9 +1,10 @@
 import { contactMessageBytes, contactRequestSchema, LIMITS } from '@marea/schema';
-import { and, count, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, type SiteScope } from '../context.ts';
 import { siteIdSchema, uuidv7, uuidv7Floor } from '../ids.ts';
 import { formMessages } from '../schema/index.ts';
+import { countUpTo } from './count-up-to.ts';
 import { insertOnce, type InsertOutcome } from './insert-outcome.ts';
 import { pageOf, pageQuery } from './paging.ts';
 
@@ -81,17 +82,13 @@ export async function listFormMessages(
   return { messages: page, next };
 }
 
-export async function readFormMessageCounts(scope: SiteScope, siteId: string) {
-  const site = siteIdSchema.parse(siteId);
-  const rows = await scope.db
-    .select({ status: formMessages.status, total: count() })
-    .from(formMessages)
-    .where(eq(formMessages.siteId, site))
-    .groupBy(formMessages.status);
-  return {
-    total: rows.reduce((sum, row) => sum + row.total, 0),
-    unread: rows.find((row) => row.status === 'new')?.total ?? 0,
-  };
+export async function readFormMessageCounts(scope: SiteScope, siteId: string, cap?: number) {
+  const site = eq(formMessages.siteId, siteIdSchema.parse(siteId));
+  const [total, unread] = await Promise.all([
+    countUpTo(scope, formMessages, site, cap),
+    countUpTo(scope, formMessages, and(site, eq(formMessages.status, 'new')), cap),
+  ]);
+  return { total, unread };
 }
 
 export async function hasFormMessages(scope: SiteScope, siteId: string) {

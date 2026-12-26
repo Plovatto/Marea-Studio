@@ -87,6 +87,22 @@ describe('mailing list module', () => {
     expect(html).toMatch(/People on the list<\/dt><dd[^>]*>2</);
   });
 
+  it('shows a capped count with a plus sign when the list is longer than the home counts', async () => {
+    const { cookie, id } = await setup();
+    await DB.prepare(
+      `with recursive n(i) as (select 1 union all select i + 1 from n where i < ?)
+       insert into mailing_contacts (id, site_id, request_id, email, consent_text, consent_version, consented_at)
+       select printf('01890000-0000-7000-8000-%012d', i), ?, printf('seeded-%010d', i),
+         'p' || i || '@example.test', 'Yes', '0123456789abcdef', 1 from n`,
+    )
+      .bind(LIMITS.panelHomeCount + 20, id)
+      .run();
+
+    const html = await (await get(`/admin/${id}`, cookie)).text();
+
+    expect(html).toMatch(/People on the list<\/dt><dd[^>]*>100\+</);
+  });
+
   it('hides the module from finance and from a site without the app', async () => {
     const { cookie, id, finance } = await setup();
     await seed(id, 1);

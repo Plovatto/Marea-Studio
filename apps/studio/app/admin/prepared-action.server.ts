@@ -7,10 +7,13 @@ import {
   type ActionIntent,
   type Prepared,
 } from '@marea/apps-kit';
-import { listOverdueChargesOf, listPanelSubscribers, readPanelPerson } from '@marea/db';
+import { findPanelPeople, listOverdueChargesOf, readPanelPerson } from '@marea/db';
+import { nameWords } from '@marea/schema';
 import { scopeOf } from './panel.server.ts';
 
-const SEARCH_ROWS = 1000;
+const CANDIDATES = 50;
+
+const MAX_WORDS = 10;
 
 export interface PreparingPanel {
   siteId: string;
@@ -50,27 +53,30 @@ async function cardFor(
 export async function findPersonIds(
   { siteId, role }: PreparingPanel,
   search: string | undefined,
-): Promise<{ ids: string[]; capped: boolean }> {
-  if (!mayManagePlans(role)) return { ids: [], capped: false };
-  const rows = await listPanelSubscribers(scopeOf(), siteId, SEARCH_ROWS);
-  const ids = matchPeople(rows, search ?? '')
+): Promise<string[]> {
+  const typed = search ?? '';
+  const words = nameWords(typed).slice(0, MAX_WORDS);
+  if (!mayManagePlans(role) || words.length === 0) return [];
+  const rows = await findPanelPeople(scopeOf(), siteId, words, CANDIDATES);
+  return matchPeople(
+    rows.map(({ id, nameKey }) => ({ id, name: nameKey ?? '' })),
+    typed,
+  )
     .slice(0, MAX_CHOICES + 1)
     .map(({ id }) => id);
-  return { ids, capped: ids.length === 0 && rows.length >= SEARCH_ROWS };
 }
 
 export async function prepareFor(
   panel: PreparingPanel,
   intent: ActionIntent,
   ids: readonly string[],
-  capped = false,
 ): Promise<Prepared> {
   if (!mayManagePlans(panel.role)) return { kind: 'forbidden' };
   if (ids.length > MAX_CHOICES) return { kind: 'crowded' };
   const found = await Promise.all(ids.map((id) => readPanelPerson(scopeOf(), panel.siteId, id)));
   const rows = found.filter((row) => row !== undefined);
   const [only] = rows;
-  if (!only) return capped ? { kind: 'missing', searched: SEARCH_ROWS } : { kind: 'missing' };
+  if (!only) return { kind: 'missing' };
   if (rows.length > 1) return { kind: 'choose', people: rows.map(personOf) };
   return cardFor(panel, intent, only);
 }
