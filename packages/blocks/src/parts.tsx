@@ -48,14 +48,23 @@ const PARTS = {
 
 const WAIT_MS = 1500;
 
-export async function preloadParts(site: Pick<Site, 'apps' | 'sections'>) {
-  const loaded = Promise.all(partNamesOf(site).map((name) => PARTS[name].preload()));
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const patience = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, WAIT_MS);
+interface PartsLoading {
+  ready: Promise<void>;
+  settled: Promise<void>;
+}
+
+export function preloadParts(site: Pick<Site, 'apps' | 'sections'>): PartsLoading {
+  const settled = Promise.all(partNamesOf(site).map((name) => PARTS[name].preload())).then(
+    () => undefined,
+  );
+  const ready = new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, WAIT_MS);
+    void settled.then(() => {
+      clearTimeout(timer);
+      resolve();
+    });
   });
-  await Promise.race([loaded, patience]);
-  clearTimeout(timer);
+  return { ready, settled };
 }
 
 export async function preloadEveryPart() {

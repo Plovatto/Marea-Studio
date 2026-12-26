@@ -41,6 +41,9 @@ describe('a part of the page that fails to load', () => {
       expect(loads.mock.calls.length).toBeGreaterThan(calls);
     });
     expect(await screen.findByRole('alert', {}, SLOW)).toBeTruthy();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Try again' }));
+    });
   });
 
   it('uses the language of the page, not the language of the editor', async () => {

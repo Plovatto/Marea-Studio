@@ -13,8 +13,18 @@ const withSections = (...sections: Site['sections']): Pick<Site, 'apps' | 'secti
 
 async function freshParts(
   deck: () => object | Promise<object> = () => ({ CardDeck: mocked('deck') }),
+  hosted = false,
 ) {
   vi.resetModules();
+  if (hosted) {
+    vi.doMock('@marea/schema', async (original) => ({
+      ...(await original<object>()),
+      hostsLiveForm: (
+        site: { apps: Record<string, { enabled: boolean } | undefined> },
+        app: string,
+      ) => site.apps[app]?.enabled === true,
+    }));
+  }
   vi.doMock('../src/card-deck.tsx', deck);
   vi.doMock('../src/card-fan.tsx', () => ({ CardFan: mocked('fan') }));
   vi.doMock('../src/carousel.tsx', () => ({ Carousel: mocked('carousel') }));
@@ -41,7 +51,7 @@ describe('parts loaded on demand', () => {
   it('loads the parts of the sections the page has and no other', async () => {
     const parts = await freshParts();
 
-    await parts.preloadParts(withSections(cardStack));
+    await parts.preloadParts(withSections(cardStack)).settled;
 
     expect(markup(parts.CardDeck)).toBe('<i>deck</i>');
     expect(markup(parts.CardFan)).toBe('');
@@ -51,16 +61,40 @@ describe('parts loaded on demand', () => {
   it('does not load the part of a hidden section', async () => {
     const parts = await freshParts();
 
-    await parts.preloadParts(withSections({ ...cardStack, hidden: true }, cardFan));
+    await parts.preloadParts(withSections({ ...cardStack, hidden: true }, cardFan)).settled;
 
     expect(markup(parts.CardDeck)).toBe('');
     expect(markup(parts.CardFan)).toBe('<i>fan</i>');
   });
 
+  it.each([
+    ['booking', 'BookingLive', 'booking'],
+    ['contact_form', 'ContactLive', 'contact'],
+    ['mailing_list', 'NewsletterLive', 'newsletter'],
+    ['testimonial_requests', 'TestimonialLive', 'testimonial'],
+    ['plans', 'SubscribeDialog', 'dialog'],
+  ] as const)('loads the part of the %s app, and only that one', async (app, part, text) => {
+    const parts = await freshParts(undefined, true);
+
+    await parts.preloadParts({ apps: { [app]: { enabled: true } }, sections: [hero] }).settled;
+
+    expect(markup(parts[part])).toBe(`<i>${text}</i>`);
+    expect(markup(parts.CardDeck)).toBe('');
+  });
+
+  it('loads nothing for an app that is off', async () => {
+    const parts = await freshParts(undefined, true);
+
+    await parts.preloadParts({ apps: { booking: { enabled: false } } as never, sections: [hero] })
+      .settled;
+
+    expect(markup(parts.BookingLive)).toBe('');
+  });
+
   it('loads nothing for a page without parts', async () => {
     const parts = await freshParts();
 
-    await parts.preloadParts(withSections());
+    await parts.preloadParts(withSections()).settled;
 
     expect(markup(parts.CardDeck)).toBe('');
   });
@@ -80,7 +114,7 @@ describe('parts loaded on demand', () => {
     const parts = await freshParts(() => new Promise<object>(() => undefined));
     let done = false;
 
-    const waiting = parts.preloadParts(withSections(cardStack)).then(() => {
+    const waiting = parts.preloadParts(withSections(cardStack)).ready.then(() => {
       done = true;
     });
     await vi.advanceTimersByTimeAsync(1400);

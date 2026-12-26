@@ -56,6 +56,15 @@ export function parseSiteMessages(json: string): SiteMessages | undefined {
   }
 }
 
+const reported = new Set<string>();
+
+function reportMissing(catalog: string, key: string, locale: Locale) {
+  const id = `${locale}:${catalog}.${key}`;
+  if (reported.has(id)) return;
+  reported.add(id);
+  console.warn(`site text missing: ${id}`);
+}
+
 export function createSiteTranslator<K extends SiteCatalogKey>(catalog: K) {
   return <Key extends keyof Defaults<K> & string>(
     locale: Locale,
@@ -65,6 +74,8 @@ export function createSiteTranslator<K extends SiteCatalogKey>(catalog: K) {
     const own: Readonly<Record<string, string>> | undefined = provided.get(locale)?.[catalog];
     const fallback: Readonly<Record<string, string>> | undefined =
       provided.get(DEFAULT_LOCALE)?.[catalog];
-    return fill(own?.[key] ?? fallback?.[key] ?? key, params);
+    const found = own?.[key];
+    if (found === undefined) reportMissing(catalog, key, locale);
+    return fill(found ?? fallback?.[key] ?? key, params);
   };
 }

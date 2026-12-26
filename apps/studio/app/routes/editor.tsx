@@ -10,7 +10,6 @@ import {
   type LoaderFunctionArgs,
 } from 'react-router';
 import { guarded } from '../auth/guard.server.ts';
-import '../i18n/site-messages.ts';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { useUiThemeChoice } from '../components/use-ui-theme.ts';

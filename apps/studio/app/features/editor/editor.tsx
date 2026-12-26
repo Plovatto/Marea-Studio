@@ -20,6 +20,7 @@ import {
   type Site,
 } from '@marea/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import '../../i18n/site-messages.ts';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { purposeOf, setPurpose } from '../../lib/purpose.ts';

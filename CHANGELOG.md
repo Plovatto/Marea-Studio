@@ -6,7 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
-- Smaller published page (`apps/sites`, `packages/blocks`, `packages/i18n`, F5-02): the page script went from 637,671 to about 460,000 bytes (gzip 190,918 to about 144,000). The Worker sends only the texts of the page language (`site-texts`, checked on the client, with the default language as a fallback); the visitor forms, the subscribe dialog and the interactive blocks are separate files, preloaded with `modulepreload` links for the sections the page really has (hidden ones are skipped), the first drawing waits for them for at most 1.5 s, a part that fails to load is tried twice and then shows a translated message with a retry button in the 12 languages; the font file list stays on the server. The size of the script and of each part is limited by a test.
+- Smaller published page (`apps/sites`, `packages/blocks`, `packages/i18n`, F5-02): the page script went from 637,671 to about 460,000 bytes (gzip 190,918 to about 144,000). The Worker sends only the texts of the page language (`site-texts`, checked on the client; a missing text shows its key and is logged once by id, never a blank page); the visitor forms, the subscribe dialog and the interactive blocks are separate files, preloaded with `modulepreload` links for the sections the page really has (hidden ones are skipped), the first drawing waits for them for at most 1.5 s, a part that fails to load is tried twice and then shows a translated message with a styled retry button (focus is kept) in the 12 languages; the `#section` scroll is repeated once when late parts arrive; the font file list stays on the server. The size of the script and of each part is limited by a test.
 
 ### Fixed
 

@@ -2,11 +2,14 @@ import {
   createElement,
   Suspense,
   use,
+  useEffect,
+  useRef,
   useState,
   type ComponentType,
   type ReactElement,
 } from 'react';
 import type { Locale } from '@marea/i18n';
+import { FOCUSABLE } from './overlay-host.tsx';
 import { translate } from './labels.ts';
 
 type Outcome<P> = { component: ComponentType<P> } | { failed: true };
@@ -16,14 +19,37 @@ export interface Deferred<P extends { lang: Locale }> {
   preload: () => Promise<void>;
 }
 
-function PartFailed({ lang, onRetry }: Readonly<{ lang: Locale; onRetry: () => void }>) {
+interface PartFailedProps {
+  lang: Locale;
+  retried: boolean;
+  onRetry: () => void;
+}
+
+function PartFailed({ lang, retried, onRetry }: Readonly<PartFailedProps>) {
+  const retry = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (retried) retry.current?.focus();
+  }, [retried]);
   return (
     <p className="mb-part-failed" role="alert">
-      {translate(lang, 'part.failed')}{' '}
-      <button type="button" onClick={onRetry}>
+      {translate(lang, 'part.failed')}
+      <button ref={retry} type="button" onClick={onRetry}>
         {translate(lang, 'part.retry')}
       </button>
     </p>
+  );
+}
+
+function FocusAfterRetry({ children }: Readonly<{ children: ReactElement }>) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = box.current?.querySelector<HTMLElement>(FOCUSABLE) ?? box.current;
+    target?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div ref={box} className="mb-part-retried" tabIndex={-1}>
+      {children}
+    </div>
   );
 }
 
@@ -57,10 +83,16 @@ export function deferred<P extends { lang: Locale }>(
     loading = undefined;
   };
 
-  function Body({ props, onRetry }: Readonly<{ props: P; onRetry: () => void }>) {
+  function Body({
+    props,
+    retried,
+    onRetry,
+  }: Readonly<{ props: P; retried: boolean; onRetry: () => void }>) {
     const result = outcome ?? use(fetchPart());
-    if ('failed' in result) return <PartFailed lang={props.lang} onRetry={onRetry} />;
-    return createElement(result.component, props);
+    if ('failed' in result)
+      return <PartFailed lang={props.lang} retried={retried} onRetry={onRetry} />;
+    const part = createElement(result.component, props);
+    return retried ? <FocusAfterRetry>{part}</FocusAfterRetry> : part;
   }
 
   function Part(props: P) {
@@ -71,7 +103,7 @@ export function deferred<P extends { lang: Locale }>(
     };
     return (
       <Suspense fallback={null}>
-        <Body key={tries} props={props} onRetry={retry} />
+        <Body key={tries} props={props} retried={tries > 0} onRetry={retry} />
       </Suspense>
     );
   }

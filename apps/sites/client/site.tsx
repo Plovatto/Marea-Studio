@@ -30,7 +30,9 @@ if (data && container) {
     import(library).then(() => mareEngineFrom(Reflect.get(globalThis, MARE_LIBRARY)));
   const frame = frameOfPage(document);
   const root = createRoot(container);
-  void preloadParts(site).then(() => {
+  const parts = preloadParts(site);
+  const goToHash = () => document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  void parts.ready.then(() => {
     flushSync(() => {
       root.render(
         <SubscribeFrame value={frame}>
@@ -40,7 +42,15 @@ if (data && container) {
         </SubscribeFrame>,
       );
     });
-    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    goToHash();
     startStatistics(site, frame, document);
+    const placed = window.scrollY;
+    void parts.settled.then(() => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (window.scrollY === placed) goToHash();
+        });
+      });
+    });
   });
 }

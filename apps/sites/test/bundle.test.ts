@@ -80,7 +80,7 @@ describe('published sites bundle', () => {
     const paths = Object.keys(bundle);
     const names = [...pageScript().matchAll(SCRIPT_LINK)].map((match) => match[1] ?? '');
 
-    expect(names.length).toBeGreaterThanOrEqual(9);
+    expect(names.length).toBeGreaterThanOrEqual(PART_NAMES.length);
     for (const name of names) {
       expect(
         paths.some((path) => path.endsWith(`/client/assets/${name}`)),
@@ -100,7 +100,7 @@ describe('published sites bundle', () => {
       files: new RegExp(`${name}=([\\w.,-]+)`).exec(server)?.[1]?.split(',') ?? [],
     })).filter((part) => part.files.length > 0);
 
-    expect(found.length).toBeGreaterThanOrEqual(9);
+    expect(found).toHaveLength(PART_NAMES.length);
     for (const { name, files } of found) {
       expect(files[0], name).toMatch(new RegExp(`^${name}-[\\w-]{8}\\.js$`));
       for (const file of files) {
@@ -118,7 +118,7 @@ describe('published sites bundle', () => {
     );
     const sizes = [...files].map((file) => bytesOf(partFile(file) ?? ''));
 
-    expect(sizes.length).toBeGreaterThanOrEqual(9);
+    expect(sizes.length).toBeGreaterThanOrEqual(PART_NAMES.length);
     expect(Math.max(...sizes)).toBeLessThan(MAX_PART_BYTES);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(MAX_PARTS_BYTES);
   });

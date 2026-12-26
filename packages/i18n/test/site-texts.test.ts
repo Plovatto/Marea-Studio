@@ -50,6 +50,22 @@ describe('site texts', () => {
     );
   });
 
+  it('reports a missing text once, with ids only, and never a found one', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fresh = await import('../src/site-texts');
+    fresh.provideSiteMessages('en', siteMessagesOf('en'));
+    const translate = fresh.createSiteTranslator('blocks');
+
+    translate('en', 'notice.accept');
+    expect(warn).not.toHaveBeenCalled();
+    translate('de', 'notice.accept');
+    translate('de', 'notice.accept');
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith('site text missing: de:blocks.notice.accept');
+    warn.mockRestore();
+  });
+
   it('fills the placeholders literally', () => {
     provideSiteMessages('en', siteMessagesOf('en'));
 
