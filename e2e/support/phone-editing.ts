@@ -259,6 +259,16 @@ export function phoneEditingTests(shared: () => Page, reopen: () => Promise<void
           ? frame.getByRole('heading', { level: 1 }).first()
           : frame.locator('.mb-grid > li').first();
       await target.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          target.evaluate(
+            (node) =>
+              node
+                .getAnimations()
+                .filter((run) => run.effect?.getComputedTiming().iterations !== Infinity).length,
+          ),
+        )
+        .toBe(0);
       const place = async () => {
         const inner = await target.boundingBox();
         const outer = await frame.boundingBox();
