@@ -398,6 +398,23 @@ describe('retention', () => {
     expect((await rows()).map((row) => row.day)).toEqual([KEPT, TODAY]);
   });
 
+  it('keeps day 189 and day 190 and removes day 191, at any hour of the UTC day', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    clock.now = Date.UTC(2026, 6, 10, 23, 59, 59, 999);
+    const day = (age: number) => new Date(clock.now - age * 86_400_000).toISOString().slice(0, 10);
+    const [old, edge, near] = [day(191), day(190), day(189)];
+    await seed(id, old, 'visit', '', 1);
+    await seed(id, edge, 'visit', '', 1);
+    await seed(id, near, 'visit', '', 1);
+
+    expect(await purgeSiteStats(DB, { now: clock.now, size: 10 })).toBe(1);
+    expect(await purgeSiteStats(DB, { now: clock.now, size: 10 })).toBe(0);
+    expect((await rows()).map((row) => row.day)).toEqual([edge, near]);
+    clock.now = Date.UTC(2026, 6, 11);
+    expect(await purgeSiteStats(DB, { now: clock.now, size: 10 })).toBe(1);
+    expect((await rows()).map((row) => row.day)).toEqual([near]);
+  });
+
   it('refuses a batch size outside 1 to 500', async () => {
     await expect(purgeSiteStats(DB, { now: START, size: 0 })).rejects.toThrow();
     await expect(purgeSiteStats(DB, { now: START, size: 501 })).rejects.toThrow();

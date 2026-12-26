@@ -71,6 +71,13 @@ export {
 export { bookingStore, expireBookings, purgeBookings } from './repos/bookings.ts';
 export { visitorRequestSeen, type VisitorForm } from './repos/visitor-requests.ts';
 export {
+  deleteVisitorData,
+  findVisitorData,
+  VISITOR_LIST_CAP,
+  visitorLookupSchema,
+  type VisitorData,
+} from './repos/visitor-data.ts';
+export {
   claimNotice,
   confirmNotice,
   failNotice,

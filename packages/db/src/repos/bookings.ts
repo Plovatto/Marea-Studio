@@ -23,6 +23,7 @@ import { batch, type SiteScope } from '../context.ts';
 import { startOfUtcDay, utcDay } from '../day.ts';
 import { DbError, isMissingSite, isTakenSlot } from '../errors.ts';
 import { siteIdSchema } from '../ids.ts';
+import { withoutPhoneSeparators } from '../phone-sql.ts';
 import { bookings } from '../schema/index.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -39,9 +40,7 @@ const moverSchema = z.enum(['owner', 'system']);
 
 const pendingCut = (now: number) => now - LIMITS.bookingPendingHours * HOUR_MS;
 
-const PHONE_DIGITS = sql.raw(
-  "replace(replace(replace(replace(replace(replace(phone, ' ', ''), '+', ''), '(', ''), ')', ''), '.', ''), '-', '')",
-);
+const PHONE_DIGITS = withoutPhoneSeparators('phone');
 
 const holding = (now: number) =>
   sql`(status = 'confirmed' or (status = 'pending' and created_at > ${pendingCut(now)}))`;

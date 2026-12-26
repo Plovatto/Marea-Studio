@@ -1,0 +1,624 @@
+import { defineCatalog } from '../catalog.ts';
+
+export const legal = defineCatalog({
+  locales: ['pt-BR', 'en', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'ko', 'zh-Hans'],
+  messages: {
+    'pt-BR': {
+      termsLink: 'Termos de uso',
+      privacyLink: 'Política de privacidade',
+      back: 'Voltar',
+      contactTitle: 'Contato',
+      contactBody: 'E-mail de contato: [a definir pela dona do produto antes da publicação].',
+      termsTitle: 'Termos de uso',
+      terms1Title: 'O serviço e a sua conta',
+      terms1Body:
+        'O Marea Studio permite criar e publicar uma página sem código. Você entra com um código enviado ao seu e-mail ou com uma conta Google e responde pelo que acontece na sua conta e por manter seu e-mail seguro. Ao entrar, você aceita estes termos.',
+      terms2Title: 'O seu conteúdo',
+      terms2Body:
+        'Os textos, as imagens e os dados que você coloca no seu site são seus. Você autoriza o Marea Studio a guardar, tratar e publicar esse conteúdo apenas para prestar o serviço a você. Você precisa ter o direito de usar tudo o que adiciona e não pode publicar nada ilegal, enganoso ou que viole direitos de outras pessoas.',
+      terms3Title: 'Dados dos visitantes',
+      terms3Body:
+        'Se o seu site coleta dados de visitantes (formulário de contato, lista de e-mails, agenda, depoimentos), você é o controlador desses dados e o Marea Studio é o operador que os guarda para você, como descreve a política de privacidade. Você deve informar seus visitantes sobre o que faz com os dados e atender aos pedidos deles; o painel tem ferramentas para exportar e apagar esses dados.',
+      terms4Title: 'Inteligência artificial',
+      terms4Body:
+        'Os recursos de IA usam o Gemini, do Google. No plano grátis do Google, o conteúdo enviado pode ser usado pelo Google para melhorar os produtos dele; por isso, não coloque segredos nem dados pessoais de outras pessoas nos pedidos à IA. Você pode ligar a sua própria chave, que passa a seguir os termos do Google.',
+      terms5Title: 'Serviço grátis e limites',
+      terms5Body:
+        'O serviço é grátis e tem limites de uso, como sites publicados, créditos de IA e mensagens e agendamentos guardados. Limites e recursos podem mudar, e o serviço é oferecido como está, sem promessa de funcionar sem interrupções.',
+      terms6Title: 'Encerramento e mudanças',
+      terms6Body:
+        'Você pode apagar o seu site ou deixar de usar o serviço quando quiser; apagar um site remove os dados dele. Contas que descumprirem estes termos podem ser suspensas. Estes termos podem mudar, e a versão em vigor fica sempre nesta página.',
+      privacyTitle: 'Política de privacidade',
+      privacy1Title: 'Quem é o responsável',
+      privacy1Body:
+        'O Marea Studio é o controlador dos dados de quem cria uma conta. Nos dados que visitantes enviam por um site publicado, o controlador é o dono do site e o Marea Studio é o operador, que os trata só para manter o site do dono funcionando.',
+      privacy2Title: 'Dados da sua conta',
+      privacy2Body:
+        'Guardamos seu e-mail, seu nome e sua foto se você entrar com o Google, seu idioma, seus sites e as versões deles, as imagens que você envia, sua equipe, contadores de uso como créditos de IA e limites, e registros de segurança como tentativas de entrada. Usamos esses dados para prestar o serviço, mantê-lo seguro e cumprir obrigações legais.',
+      privacy3Title: 'Dados dos visitantes',
+      privacy3Body:
+        'Só quando o dono liga o app, um site publicado pode guardar mensagens de contato, e-mails da lista com o texto e o momento do consentimento, agendamentos com nome, telefone ou e-mail, e depoimentos com nome, cargo e texto. As estatísticas de visitas são contadores por dia, sem cookie, sem endereço IP e sem identificador do visitante.',
+      privacy4Title: 'Por quanto tempo guardamos',
+      privacy4Body:
+        'As mensagens de contato ficam 180 dias. Os agendamentos ficam 180 dias depois da data marcada. As estatísticas de visitas ficam 190 dias. Os e-mails da lista e os depoimentos ficam até o dono removê-los. Tudo é apagado junto com o site. Os dados da conta ficam enquanto a conta existir.',
+      privacy5Title: 'IA e Google',
+      privacy5Body:
+        'Quando você usa os recursos de IA, o texto que você digita e o conteúdo da página necessário para a resposta são enviados à API do Gemini, do Google. No plano grátis do Google, o Google pode usar esse conteúdo para melhorar os produtos dele. Mensagens de visitantes, listas de e-mails e agendamentos não são enviados à IA. Se você ligar a sua própria chave, valem os termos do Google para essa chave.',
+      privacy6Title: 'Cookies e armazenamento',
+      privacy6Body:
+        'O estúdio usa um cookie de sessão para manter você conectado e um cookie com o seu idioma. Os sites publicados guardam a escolha de idioma do visitante em um cookie e, no armazenamento local do navegador, se um aviso (cookies, cupom) foi dispensado. As estatísticas de visitas não usam nenhum dos dois.',
+      privacy7Title: 'Com quem os dados passam',
+      privacy7Body:
+        'Usamos a Cloudflare para hospedar o estúdio e os sites e para guardar dados e imagens, o Google para entrar e para a IA, o Resend para enviar e-mails e o Cloudflare Turnstile para barrar robôs nos formulários. Os pagamentos dos planos de um site passam pela conta Asaas do próprio dono, não pela nossa.',
+      privacy8Title: 'Seus direitos',
+      privacy8Body:
+        'Pela LGPD e por leis parecidas, você pode pedir a confirmação, o acesso, a correção, a exclusão e a portabilidade dos seus dados, se opor ao uso deles e retirar o consentimento. Visitantes de um site publicado devem pedir ao dono do site, que tem ferramentas no painel para exportar e apagar os dados deles. Para a sua conta, use o contato abaixo.',
+    },
+    en: {
+      termsLink: 'Terms of use',
+      privacyLink: 'Privacy policy',
+      back: 'Back',
+      contactTitle: 'Contact',
+      contactBody: 'Contact e-mail: [to be defined by the product owner before publication].',
+      termsTitle: 'Terms of use',
+      terms1Title: 'The service and your account',
+      terms1Body:
+        'Marea Studio lets you build and publish a page without code. You sign in with a code sent to your e-mail or with a Google account, and you are responsible for what happens in your account and for keeping your e-mail safe. By signing in you accept these terms.',
+      terms2Title: 'Your content',
+      terms2Body:
+        'The texts, images and data you add to your site are yours. You allow Marea Studio to store, process and publish that content only to provide the service to you. You must have the right to use everything you add and must not publish anything illegal, misleading or that violates the rights of others.',
+      terms3Title: 'Visitor data',
+      terms3Body:
+        'If your site collects data from visitors (contact form, e-mail list, bookings, testimonials), you are the controller of that data and Marea Studio is the operator that stores it for you, as the privacy policy describes. You must tell your visitors what you do with their data and answer their requests; the panel has tools to export and delete that data.',
+      terms4Title: 'Artificial intelligence',
+      terms4Body:
+        "The AI features use Google's Gemini. On Google's free plan the content sent may be used by Google to improve its products, so do not put secrets or other people's personal data in AI requests. You may connect your own key, which then follows Google's terms.",
+      terms5Title: 'Free service and limits',
+      terms5Body:
+        'The service is free and has usage limits, such as published sites, AI credits and stored messages and bookings. Limits and features may change, and the service is offered as it is, with no promise of uninterrupted availability.',
+      terms6Title: 'Ending and changes',
+      terms6Body:
+        'You can delete your site or stop using the service at any time; deleting a site removes its data. Accounts that break these terms may be suspended. These terms may change, and the current version is always on this page.',
+      privacyTitle: 'Privacy policy',
+      privacy1Title: 'Who is responsible',
+      privacy1Body:
+        "Marea Studio is the controller of the data of people who create an account. For data that visitors send through a published site, the site owner is the controller and Marea Studio is the operator, which processes it only to keep the owner's site running.",
+      privacy2Title: 'Data of your account',
+      privacy2Body:
+        'We store your e-mail, your name and picture if you sign in with Google, your language, your sites and their versions, the images you upload, your team, usage counters such as AI credits and limits, and security records such as sign-in attempts. We use this data to provide the service, keep it safe and meet legal duties.',
+      privacy3Title: 'Data of visitors',
+      privacy3Body:
+        'Only when the owner turns the app on, a published site can store contact messages, e-mail list entries with the consent text and time, bookings with name, phone or e-mail, and testimonials with name, role and text. Visit statistics are daily counters with no cookie, no IP address and no visitor identifier.',
+      privacy4Title: 'How long we keep it',
+      privacy4Body:
+        'Contact messages are kept for 180 days. Bookings are kept for 180 days after their date. Visit statistics are kept for 190 days. E-mail list entries and testimonials are kept until the owner removes them. Everything is deleted together with the site. Account data stays while the account exists.',
+      privacy5Title: 'AI and Google',
+      privacy5Body:
+        "When you use the AI features, the text you type and the page content needed for the answer are sent to Google's Gemini API. On Google's free plan Google may use that content to improve its products. Visitor messages, e-mail lists and bookings are not sent to AI. If you connect your own key, Google's terms for that key apply.",
+      privacy6Title: 'Cookies and storage',
+      privacy6Body:
+        "The studio uses a session cookie to keep you signed in and a cookie for your language. Published sites keep a visitor's language choice in a cookie and, in the browser's local storage, whether a notice (cookies, coupon) was dismissed. Visit statistics use neither.",
+      privacy7Title: 'Who the data passes through',
+      privacy7Body:
+        "We use Cloudflare to host the studio and the sites and to store data and images, Google for sign-in and AI, Resend to send e-mails and Cloudflare Turnstile to block bots in forms. Payments for a site's plans go through the owner's own Asaas account, not ours.",
+      privacy8Title: 'Your rights',
+      privacy8Body:
+        'Under the LGPD and similar laws you may ask to confirm, access, correct, delete or port your data, object to its use and withdraw consent. Visitors of a published site should ask the site owner, who has tools in the panel to export and delete their data. For your account, use the contact below.',
+    },
+    es: {
+      termsLink: 'Términos de uso',
+      privacyLink: 'Política de privacidad',
+      back: 'Volver',
+      contactTitle: 'Contacto',
+      contactBody: 'Correo de contacto: [por definir por la dueña del producto antes de publicar].',
+      termsTitle: 'Términos de uso',
+      terms1Title: 'El servicio y tu cuenta',
+      terms1Body:
+        'Marea Studio te permite crear y publicar una página sin código. Entras con un código enviado a tu correo o con una cuenta de Google y eres responsable de lo que ocurra en tu cuenta y de mantener seguro tu correo. Al entrar aceptas estos términos.',
+      terms2Title: 'Tu contenido',
+      terms2Body:
+        'Los textos, las imágenes y los datos que añades a tu sitio son tuyos. Autorizas a Marea Studio a guardar, tratar y publicar ese contenido solo para prestarte el servicio. Debes tener derecho a usar todo lo que añades y no puedes publicar nada ilegal, engañoso o que vulnere derechos de otras personas.',
+      terms3Title: 'Datos de los visitantes',
+      terms3Body:
+        'Si tu sitio recoge datos de visitantes (formulario de contacto, lista de correos, reservas, testimonios), eres el responsable de esos datos y Marea Studio es el encargado que los guarda por ti, como describe la política de privacidad. Debes informar a tus visitantes de lo que haces con sus datos y atender sus solicitudes; el panel tiene herramientas para exportar y borrar esos datos.',
+      terms4Title: 'Inteligencia artificial',
+      terms4Body:
+        'Las funciones de IA usan Gemini, de Google. En el plan gratuito de Google, el contenido enviado puede ser usado por Google para mejorar sus productos; por eso no pongas secretos ni datos personales de otras personas en las solicitudes a la IA. Puedes conectar tu propia clave, que pasa a seguir los términos de Google.',
+      terms5Title: 'Servicio gratuito y límites',
+      terms5Body:
+        'El servicio es gratuito y tiene límites de uso, como sitios publicados, créditos de IA y mensajes y reservas guardados. Los límites y las funciones pueden cambiar, y el servicio se ofrece tal como está, sin promesa de funcionar sin interrupciones.',
+      terms6Title: 'Fin del servicio y cambios',
+      terms6Body:
+        'Puedes borrar tu sitio o dejar de usar el servicio cuando quieras; borrar un sitio elimina sus datos. Las cuentas que incumplan estos términos pueden ser suspendidas. Estos términos pueden cambiar, y la versión vigente está siempre en esta página.',
+      privacyTitle: 'Política de privacidad',
+      privacy1Title: 'Quién es el responsable',
+      privacy1Body:
+        'Marea Studio es el responsable de los datos de quien crea una cuenta. En los datos que los visitantes envían por un sitio publicado, el responsable es el dueño del sitio y Marea Studio es el encargado, que los trata solo para mantener en funcionamiento el sitio del dueño.',
+      privacy2Title: 'Datos de tu cuenta',
+      privacy2Body:
+        'Guardamos tu correo, tu nombre y tu foto si entras con Google, tu idioma, tus sitios y sus versiones, las imágenes que subes, tu equipo, contadores de uso como créditos de IA y límites, y registros de seguridad como los intentos de entrada. Usamos estos datos para prestar el servicio, mantenerlo seguro y cumplir obligaciones legales.',
+      privacy3Title: 'Datos de los visitantes',
+      privacy3Body:
+        'Solo cuando el dueño activa la app, un sitio publicado puede guardar mensajes de contacto, correos de la lista con el texto y el momento del consentimiento, reservas con nombre, teléfono o correo, y testimonios con nombre, cargo y texto. Las estadísticas de visitas son contadores por día, sin cookie, sin dirección IP y sin identificador del visitante.',
+      privacy4Title: 'Cuánto tiempo los guardamos',
+      privacy4Body:
+        'Los mensajes de contacto se guardan 180 días. Las reservas se guardan 180 días después de su fecha. Las estadísticas de visitas se guardan 190 días. Los correos de la lista y los testimonios se guardan hasta que el dueño los quite. Todo se borra junto con el sitio. Los datos de la cuenta permanecen mientras la cuenta exista.',
+      privacy5Title: 'IA y Google',
+      privacy5Body:
+        'Cuando usas las funciones de IA, el texto que escribes y el contenido de la página necesario para la respuesta se envían a la API de Gemini, de Google. En el plan gratuito de Google, Google puede usar ese contenido para mejorar sus productos. Los mensajes de visitantes, las listas de correos y las reservas no se envían a la IA. Si conectas tu propia clave, valen los términos de Google para esa clave.',
+      privacy6Title: 'Cookies y almacenamiento',
+      privacy6Body:
+        'El estudio usa una cookie de sesión para mantenerte conectado y una cookie con tu idioma. Los sitios publicados guardan la elección de idioma del visitante en una cookie y, en el almacenamiento local del navegador, si se descartó un aviso (cookies, cupón). Las estadísticas de visitas no usan ninguno de los dos.',
+      privacy7Title: 'Por dónde pasan los datos',
+      privacy7Body:
+        'Usamos Cloudflare para alojar el estudio y los sitios y para guardar datos e imágenes, Google para entrar y para la IA, Resend para enviar correos y Cloudflare Turnstile para frenar robots en los formularios. Los pagos de los planes de un sitio pasan por la cuenta Asaas del propio dueño, no por la nuestra.',
+      privacy8Title: 'Tus derechos',
+      privacy8Body:
+        'Según la LGPD y leyes parecidas, puedes pedir la confirmación, el acceso, la corrección, la eliminación y la portabilidad de tus datos, oponerte a su uso y retirar el consentimiento. Los visitantes de un sitio publicado deben pedirlo al dueño del sitio, que tiene herramientas en el panel para exportar y borrar sus datos. Para tu cuenta, usa el contacto de abajo.',
+    },
+    fr: {
+      termsLink: "Conditions d'utilisation",
+      privacyLink: 'Politique de confidentialité',
+      back: 'Retour',
+      contactTitle: 'Contact',
+      contactBody:
+        'E-mail de contact : [à définir par la propriétaire du produit avant la publication].',
+      termsTitle: "Conditions d'utilisation",
+      terms1Title: 'Le service et votre compte',
+      terms1Body:
+        'Marea Studio vous permet de créer et publier une page sans code. Vous vous connectez avec un code envoyé à votre e-mail ou avec un compte Google, et vous êtes responsable de ce qui se passe dans votre compte et de la sécurité de votre e-mail. En vous connectant, vous acceptez ces conditions.',
+      terms2Title: 'Votre contenu',
+      terms2Body:
+        "Les textes, images et données que vous ajoutez à votre site sont les vôtres. Vous autorisez Marea Studio à stocker, traiter et publier ce contenu uniquement pour vous fournir le service. Vous devez avoir le droit d'utiliser tout ce que vous ajoutez et ne devez rien publier d'illégal, de trompeur ou qui viole les droits d'autrui.",
+      terms3Title: 'Données des visiteurs',
+      terms3Body:
+        "Si votre site collecte des données de visiteurs (formulaire de contact, liste d'e-mails, réservations, témoignages), vous êtes le responsable de traitement de ces données et Marea Studio est le sous-traitant qui les conserve pour vous, comme le décrit la politique de confidentialité. Vous devez informer vos visiteurs de ce que vous faites de leurs données et répondre à leurs demandes ; le panneau offre des outils pour exporter et supprimer ces données.",
+      terms4Title: 'Intelligence artificielle',
+      terms4Body:
+        "Les fonctions d'IA utilisent Gemini, de Google. Avec l'offre gratuite de Google, le contenu envoyé peut être utilisé par Google pour améliorer ses produits ; ne mettez donc ni secrets ni données personnelles d'autres personnes dans les demandes à l'IA. Vous pouvez connecter votre propre clé, qui suit alors les conditions de Google.",
+      terms5Title: 'Service gratuit et limites',
+      terms5Body:
+        "Le service est gratuit et comporte des limites d'utilisation, comme les sites publiés, les crédits d'IA et les messages et réservations conservés. Les limites et les fonctions peuvent changer, et le service est fourni tel quel, sans promesse de disponibilité continue.",
+      terms6Title: 'Fin du service et modifications',
+      terms6Body:
+        "Vous pouvez supprimer votre site ou cesser d'utiliser le service à tout moment ; supprimer un site supprime ses données. Les comptes qui ne respectent pas ces conditions peuvent être suspendus. Ces conditions peuvent changer, et la version en vigueur est toujours sur cette page.",
+      privacyTitle: 'Politique de confidentialité',
+      privacy1Title: 'Qui est responsable',
+      privacy1Body:
+        'Marea Studio est le responsable de traitement des données des personnes qui créent un compte. Pour les données que les visiteurs envoient par un site publié, le responsable est le propriétaire du site et Marea Studio est le sous-traitant, qui les traite uniquement pour faire fonctionner le site du propriétaire.',
+      privacy2Title: 'Données de votre compte',
+      privacy2Body:
+        "Nous conservons votre e-mail, votre nom et votre photo si vous vous connectez avec Google, votre langue, vos sites et leurs versions, les images que vous envoyez, votre équipe, des compteurs d'usage comme les crédits d'IA et les limites, et des journaux de sécurité comme les tentatives de connexion. Nous les utilisons pour fournir le service, le sécuriser et respecter nos obligations légales.",
+      privacy3Title: 'Données des visiteurs',
+      privacy3Body:
+        "Seulement lorsque le propriétaire active l'app, un site publié peut conserver des messages de contact, des e-mails de la liste avec le texte et le moment du consentement, des réservations avec nom, téléphone ou e-mail, et des témoignages avec nom, fonction et texte. Les statistiques de visites sont des compteurs par jour, sans cookie, sans adresse IP et sans identifiant du visiteur.",
+      privacy4Title: 'Durée de conservation',
+      privacy4Body:
+        "Les messages de contact sont conservés 180 jours. Les réservations sont conservées 180 jours après leur date. Les statistiques de visites sont conservées 190 jours. Les e-mails de la liste et les témoignages sont conservés jusqu'à ce que le propriétaire les retire. Tout est supprimé avec le site. Les données du compte restent tant que le compte existe.",
+      privacy5Title: 'IA et Google',
+      privacy5Body:
+        "Lorsque vous utilisez les fonctions d'IA, le texte que vous saisissez et le contenu de la page nécessaire à la réponse sont envoyés à l'API Gemini de Google. Avec l'offre gratuite de Google, Google peut utiliser ce contenu pour améliorer ses produits. Les messages des visiteurs, les listes d'e-mails et les réservations ne sont pas envoyés à l'IA. Si vous connectez votre propre clé, les conditions de Google pour cette clé s'appliquent.",
+      privacy6Title: 'Cookies et stockage',
+      privacy6Body:
+        "Le studio utilise un cookie de session pour vous garder connecté et un cookie pour votre langue. Les sites publiés conservent le choix de langue du visiteur dans un cookie et, dans le stockage local du navigateur, l'information qu'un avis (cookies, coupon) a été fermé. Les statistiques de visites n'utilisent ni l'un ni l'autre.",
+      privacy7Title: 'Par où passent les données',
+      privacy7Body:
+        "Nous utilisons Cloudflare pour héberger le studio et les sites et conserver données et images, Google pour la connexion et l'IA, Resend pour envoyer les e-mails et Cloudflare Turnstile pour bloquer les robots dans les formulaires. Les paiements des offres d'un site passent par le compte Asaas du propriétaire, pas par le nôtre.",
+      privacy8Title: 'Vos droits',
+      privacy8Body:
+        "Selon la LGPD et des lois similaires, vous pouvez demander la confirmation, l'accès, la correction, la suppression et la portabilité de vos données, vous opposer à leur usage et retirer votre consentement. Les visiteurs d'un site publié doivent s'adresser au propriétaire du site, qui dispose d'outils dans le panneau pour exporter et supprimer leurs données. Pour votre compte, utilisez le contact ci-dessous.",
+    },
+    de: {
+      termsLink: 'Nutzungsbedingungen',
+      privacyLink: 'Datenschutzerklärung',
+      back: 'Zurück',
+      contactTitle: 'Kontakt',
+      contactBody:
+        'Kontakt-E-Mail: [vor der Veröffentlichung von der Produktinhaberin festzulegen].',
+      termsTitle: 'Nutzungsbedingungen',
+      terms1Title: 'Der Dienst und Ihr Konto',
+      terms1Body:
+        'Mit Marea Studio erstellen und veröffentlichen Sie eine Seite ohne Code. Sie melden sich mit einem an Ihre E-Mail gesendeten Code oder mit einem Google-Konto an und sind für alles verantwortlich, was in Ihrem Konto geschieht, sowie dafür, Ihre E-Mail sicher zu halten. Mit der Anmeldung akzeptieren Sie diese Bedingungen.',
+      terms2Title: 'Ihre Inhalte',
+      terms2Body:
+        'Die Texte, Bilder und Daten, die Sie Ihrer Website hinzufügen, gehören Ihnen. Sie erlauben Marea Studio, diese Inhalte nur zur Erbringung des Dienstes für Sie zu speichern, zu verarbeiten und zu veröffentlichen. Sie müssen das Recht haben, alles zu nutzen, was Sie hinzufügen, und dürfen nichts Rechtswidriges, Irreführendes oder die Rechte anderer Verletzendes veröffentlichen.',
+      terms3Title: 'Besucherdaten',
+      terms3Body:
+        'Wenn Ihre Website Daten von Besuchern erhebt (Kontaktformular, E-Mail-Liste, Buchungen, Erfahrungsberichte), sind Sie der Verantwortliche für diese Daten und Marea Studio ist der Auftragsverarbeiter, der sie für Sie speichert, wie die Datenschutzerklärung beschreibt. Sie müssen Ihre Besucher informieren, was Sie mit ihren Daten tun, und ihre Anfragen beantworten; das Panel bietet Werkzeuge zum Exportieren und Löschen dieser Daten.',
+      terms4Title: 'Künstliche Intelligenz',
+      terms4Body:
+        'Die KI-Funktionen nutzen Gemini von Google. Im kostenlosen Tarif von Google dürfen die gesendeten Inhalte von Google zur Verbesserung seiner Produkte verwendet werden; geben Sie deshalb keine Geheimnisse oder personenbezogenen Daten anderer Personen in KI-Anfragen ein. Sie können Ihren eigenen Schlüssel verbinden, für den dann die Bedingungen von Google gelten.',
+      terms5Title: 'Kostenloser Dienst und Grenzen',
+      terms5Body:
+        'Der Dienst ist kostenlos und hat Nutzungsgrenzen, etwa für veröffentlichte Websites, KI-Guthaben sowie gespeicherte Nachrichten und Buchungen. Grenzen und Funktionen können sich ändern, und der Dienst wird so angeboten, wie er ist, ohne Zusage einer unterbrechungsfreien Verfügbarkeit.',
+      terms6Title: 'Beendigung und Änderungen',
+      terms6Body:
+        'Sie können Ihre Website löschen oder den Dienst jederzeit nicht mehr nutzen; mit dem Löschen einer Website werden ihre Daten entfernt. Konten, die gegen diese Bedingungen verstoßen, können gesperrt werden. Diese Bedingungen können sich ändern; die gültige Fassung steht immer auf dieser Seite.',
+      privacyTitle: 'Datenschutzerklärung',
+      privacy1Title: 'Wer verantwortlich ist',
+      privacy1Body:
+        'Marea Studio ist der Verantwortliche für die Daten von Personen, die ein Konto anlegen. Für Daten, die Besucher über eine veröffentlichte Website senden, ist der Websitebesitzer der Verantwortliche und Marea Studio der Auftragsverarbeiter, der sie nur verarbeitet, damit die Website des Besitzers funktioniert.',
+      privacy2Title: 'Daten Ihres Kontos',
+      privacy2Body:
+        'Wir speichern Ihre E-Mail, bei Anmeldung mit Google Ihren Namen und Ihr Bild, Ihre Sprache, Ihre Websites und deren Versionen, die von Ihnen hochgeladenen Bilder, Ihr Team, Nutzungszähler wie KI-Guthaben und Grenzen sowie Sicherheitsprotokolle wie Anmeldeversuche. Wir nutzen diese Daten, um den Dienst zu erbringen, ihn sicher zu halten und gesetzliche Pflichten zu erfüllen.',
+      privacy3Title: 'Daten der Besucher',
+      privacy3Body:
+        'Nur wenn der Besitzer die App einschaltet, kann eine veröffentlichte Website Kontaktnachrichten, Einträge der E-Mail-Liste mit Einwilligungstext und -zeitpunkt, Buchungen mit Name, Telefon oder E-Mail sowie Erfahrungsberichte mit Name, Funktion und Text speichern. Besuchsstatistiken sind Tageszähler ohne Cookie, ohne IP-Adresse und ohne Besucherkennung.',
+      privacy4Title: 'Wie lange wir speichern',
+      privacy4Body:
+        'Kontaktnachrichten werden 180 Tage gespeichert. Buchungen werden 180 Tage nach ihrem Datum gespeichert. Besuchsstatistiken werden 190 Tage gespeichert. Einträge der E-Mail-Liste und Erfahrungsberichte bleiben, bis der Besitzer sie entfernt. Alles wird zusammen mit der Website gelöscht. Kontodaten bleiben, solange das Konto besteht.',
+      privacy5Title: 'KI und Google',
+      privacy5Body:
+        'Wenn Sie die KI-Funktionen nutzen, werden der von Ihnen eingegebene Text und der für die Antwort nötige Seiteninhalt an die Gemini-API von Google gesendet. Im kostenlosen Tarif von Google darf Google diese Inhalte zur Verbesserung seiner Produkte verwenden. Besuchernachrichten, E-Mail-Listen und Buchungen werden nicht an die KI gesendet. Wenn Sie Ihren eigenen Schlüssel verbinden, gelten für diesen Schlüssel die Bedingungen von Google.',
+      privacy6Title: 'Cookies und Speicher',
+      privacy6Body:
+        'Das Studio verwendet ein Sitzungs-Cookie, um Sie angemeldet zu halten, und ein Cookie für Ihre Sprache. Veröffentlichte Websites speichern die Sprachwahl des Besuchers in einem Cookie und im lokalen Speicher des Browsers, ob ein Hinweis (Cookies, Gutschein) geschlossen wurde. Besuchsstatistiken verwenden keines von beiden.',
+      privacy7Title: 'Über wen die Daten laufen',
+      privacy7Body:
+        'Wir nutzen Cloudflare, um das Studio und die Websites zu hosten und Daten und Bilder zu speichern, Google für Anmeldung und KI, Resend zum Versand von E-Mails und Cloudflare Turnstile, um Bots in Formularen abzuwehren. Zahlungen für die Tarife einer Website laufen über das eigene Asaas-Konto des Besitzers, nicht über unseres.',
+      privacy8Title: 'Ihre Rechte',
+      privacy8Body:
+        'Nach der LGPD und ähnlichen Gesetzen können Sie Bestätigung, Auskunft, Berichtigung, Löschung und Übertragbarkeit Ihrer Daten verlangen, der Nutzung widersprechen und die Einwilligung widerrufen. Besucher einer veröffentlichten Website wenden sich an den Websitebesitzer, der im Panel Werkzeuge zum Exportieren und Löschen ihrer Daten hat. Für Ihr Konto nutzen Sie den Kontakt unten.',
+    },
+    it: {
+      termsLink: "Termini d'uso",
+      privacyLink: 'Informativa sulla privacy',
+      back: 'Indietro',
+      contactTitle: 'Contatto',
+      contactBody:
+        'E-mail di contatto: [da definire dalla titolare del prodotto prima della pubblicazione].',
+      termsTitle: "Termini d'uso",
+      terms1Title: 'Il servizio e il tuo account',
+      terms1Body:
+        'Marea Studio ti permette di creare e pubblicare una pagina senza codice. Accedi con un codice inviato alla tua e-mail o con un account Google e sei responsabile di ciò che accade nel tuo account e di mantenere sicura la tua e-mail. Accedendo accetti questi termini.',
+      terms2Title: 'I tuoi contenuti',
+      terms2Body:
+        'I testi, le immagini e i dati che aggiungi al tuo sito sono tuoi. Autorizzi Marea Studio a conservare, trattare e pubblicare quei contenuti solo per fornirti il servizio. Devi avere il diritto di usare tutto ciò che aggiungi e non puoi pubblicare nulla di illegale, ingannevole o che violi i diritti di altri.',
+      terms3Title: 'Dati dei visitatori',
+      terms3Body:
+        "Se il tuo sito raccoglie dati dei visitatori (modulo di contatto, elenco e-mail, prenotazioni, testimonianze), sei il titolare di quei dati e Marea Studio è il responsabile che li conserva per te, come descrive l'informativa sulla privacy. Devi informare i tuoi visitatori su ciò che fai con i loro dati e rispondere alle loro richieste; il pannello offre strumenti per esportare ed eliminare quei dati.",
+      terms4Title: 'Intelligenza artificiale',
+      terms4Body:
+        "Le funzioni di IA usano Gemini di Google. Nel piano gratuito di Google, i contenuti inviati possono essere usati da Google per migliorare i suoi prodotti; perciò non inserire segreti né dati personali di altre persone nelle richieste all'IA. Puoi collegare la tua chiave, che seguirà i termini di Google.",
+      terms5Title: 'Servizio gratuito e limiti',
+      terms5Body:
+        "Il servizio è gratuito e ha limiti d'uso, come siti pubblicati, crediti IA e messaggi e prenotazioni conservati. Limiti e funzioni possono cambiare, e il servizio è offerto così com'è, senza promessa di disponibilità continua.",
+      terms6Title: 'Chiusura e modifiche',
+      terms6Body:
+        'Puoi eliminare il tuo sito o smettere di usare il servizio quando vuoi; eliminare un sito ne rimuove i dati. Gli account che violano questi termini possono essere sospesi. Questi termini possono cambiare, e la versione in vigore è sempre in questa pagina.',
+      privacyTitle: 'Informativa sulla privacy',
+      privacy1Title: 'Chi è responsabile',
+      privacy1Body:
+        'Marea Studio è il titolare dei dati di chi crea un account. Per i dati che i visitatori inviano tramite un sito pubblicato, il titolare è il proprietario del sito e Marea Studio è il responsabile, che li tratta solo per far funzionare il sito del proprietario.',
+      privacy2Title: 'Dati del tuo account',
+      privacy2Body:
+        "Conserviamo la tua e-mail, il tuo nome e la tua foto se accedi con Google, la tua lingua, i tuoi siti e le loro versioni, le immagini che carichi, il tuo team, contatori d'uso come crediti IA e limiti, e registri di sicurezza come i tentativi di accesso. Usiamo questi dati per fornire il servizio, mantenerlo sicuro e rispettare gli obblighi di legge.",
+      privacy3Title: 'Dati dei visitatori',
+      privacy3Body:
+        "Solo quando il proprietario attiva l'app, un sito pubblicato può conservare messaggi di contatto, e-mail dell'elenco con il testo e il momento del consenso, prenotazioni con nome, telefono o e-mail, e testimonianze con nome, ruolo e testo. Le statistiche delle visite sono contatori giornalieri, senza cookie, senza indirizzo IP e senza identificativo del visitatore.",
+      privacy4Title: 'Per quanto tempo conserviamo',
+      privacy4Body:
+        "I messaggi di contatto restano 180 giorni. Le prenotazioni restano 180 giorni dopo la data. Le statistiche delle visite restano 190 giorni. Le e-mail dell'elenco e le testimonianze restano finché il proprietario non le rimuove. Tutto viene eliminato insieme al sito. I dati dell'account restano finché l'account esiste.",
+      privacy5Title: 'IA e Google',
+      privacy5Body:
+        "Quando usi le funzioni di IA, il testo che digiti e il contenuto della pagina necessario per la risposta vengono inviati all'API Gemini di Google. Nel piano gratuito di Google, Google può usare quei contenuti per migliorare i suoi prodotti. I messaggi dei visitatori, gli elenchi e-mail e le prenotazioni non vengono inviati all'IA. Se colleghi la tua chiave, valgono i termini di Google per quella chiave.",
+      privacy6Title: 'Cookie e archiviazione',
+      privacy6Body:
+        "Lo studio usa un cookie di sessione per mantenerti connesso e un cookie con la tua lingua. I siti pubblicati conservano la scelta della lingua del visitatore in un cookie e, nell'archiviazione locale del browser, se un avviso (cookie, coupon) è stato chiuso. Le statistiche delle visite non usano nessuno dei due.",
+      privacy7Title: 'Chi tratta i dati',
+      privacy7Body:
+        "Usiamo Cloudflare per ospitare lo studio e i siti e conservare dati e immagini, Google per l'accesso e l'IA, Resend per inviare e-mail e Cloudflare Turnstile per bloccare i bot nei moduli. I pagamenti dei piani di un sito passano per l'account Asaas del proprietario, non per il nostro.",
+      privacy8Title: 'I tuoi diritti',
+      privacy8Body:
+        'Secondo la LGPD e leggi simili, puoi chiedere conferma, accesso, correzione, cancellazione e portabilità dei tuoi dati, opporti al loro uso e revocare il consenso. I visitatori di un sito pubblicato devono rivolgersi al proprietario del sito, che ha strumenti nel pannello per esportare ed eliminare i loro dati. Per il tuo account usa il contatto qui sotto.',
+    },
+    nl: {
+      termsLink: 'Gebruiksvoorwaarden',
+      privacyLink: 'Privacybeleid',
+      back: 'Terug',
+      contactTitle: 'Contact',
+      contactBody:
+        'Contact-e-mail: [door de eigenaar van het product vast te stellen vóór publicatie].',
+      termsTitle: 'Gebruiksvoorwaarden',
+      terms1Title: 'De dienst en uw account',
+      terms1Body:
+        'Met Marea Studio maakt en publiceert u een pagina zonder code. U meldt zich aan met een code die naar uw e-mail is gestuurd of met een Google-account en u bent verantwoordelijk voor wat er in uw account gebeurt en voor de veiligheid van uw e-mail. Door u aan te melden accepteert u deze voorwaarden.',
+      terms2Title: 'Uw inhoud',
+      terms2Body:
+        'De teksten, afbeeldingen en gegevens die u aan uw site toevoegt, zijn van u. U staat Marea Studio toe die inhoud alleen op te slaan, te verwerken en te publiceren om de dienst aan u te leveren. U moet het recht hebben alles te gebruiken wat u toevoegt en mag niets publiceren wat illegaal of misleidend is of de rechten van anderen schendt.',
+      terms3Title: 'Bezoekersgegevens',
+      terms3Body:
+        'Als uw site gegevens van bezoekers verzamelt (contactformulier, e-maillijst, boekingen, getuigenissen), bent u de verwerkingsverantwoordelijke van die gegevens en is Marea Studio de verwerker die ze voor u bewaart, zoals het privacybeleid beschrijft. U moet uw bezoekers vertellen wat u met hun gegevens doet en hun verzoeken beantwoorden; het paneel heeft hulpmiddelen om die gegevens te exporteren en te verwijderen.',
+      terms4Title: 'Kunstmatige intelligentie',
+      terms4Body:
+        'De AI-functies gebruiken Gemini van Google. In het gratis abonnement van Google mag Google de verzonden inhoud gebruiken om zijn producten te verbeteren; zet dus geen geheimen of persoonsgegevens van anderen in AI-verzoeken. U kunt uw eigen sleutel koppelen, waarvoor dan de voorwaarden van Google gelden.',
+      terms5Title: 'Gratis dienst en limieten',
+      terms5Body:
+        'De dienst is gratis en heeft gebruikslimieten, zoals gepubliceerde sites, AI-tegoed en bewaarde berichten en boekingen. Limieten en functies kunnen veranderen en de dienst wordt aangeboden zoals hij is, zonder belofte van ononderbroken beschikbaarheid.',
+      terms6Title: 'Beëindiging en wijzigingen',
+      terms6Body:
+        'U kunt uw site verwijderen of de dienst op elk moment niet meer gebruiken; het verwijderen van een site verwijdert ook de gegevens ervan. Accounts die deze voorwaarden schenden, kunnen worden geschorst. Deze voorwaarden kunnen veranderen; de geldende versie staat altijd op deze pagina.',
+      privacyTitle: 'Privacybeleid',
+      privacy1Title: 'Wie verantwoordelijk is',
+      privacy1Body:
+        'Marea Studio is de verwerkingsverantwoordelijke voor de gegevens van mensen die een account maken. Voor gegevens die bezoekers via een gepubliceerde site sturen, is de eigenaar van de site de verantwoordelijke en is Marea Studio de verwerker, die ze alleen verwerkt om de site van de eigenaar draaiend te houden.',
+      privacy2Title: 'Gegevens van uw account',
+      privacy2Body:
+        'Wij bewaren uw e-mail, uw naam en foto als u zich met Google aanmeldt, uw taal, uw sites en hun versies, de afbeeldingen die u uploadt, uw team, gebruiksteller zoals AI-tegoed en limieten, en beveiligingsgegevens zoals aanmeldpogingen. Wij gebruiken die gegevens om de dienst te leveren, veilig te houden en aan wettelijke verplichtingen te voldoen.',
+      privacy3Title: 'Gegevens van bezoekers',
+      privacy3Body:
+        'Alleen wanneer de eigenaar de app inschakelt, kan een gepubliceerde site contactberichten, vermeldingen op de e-maillijst met toestemmingstekst en -tijdstip, boekingen met naam, telefoon of e-mail en getuigenissen met naam, functie en tekst bewaren. Bezoekstatistieken zijn dagelijkse tellers zonder cookie, zonder IP-adres en zonder bezoekers-ID.',
+      privacy4Title: 'Hoe lang wij het bewaren',
+      privacy4Body:
+        'Contactberichten worden 180 dagen bewaard. Boekingen worden 180 dagen na hun datum bewaard. Bezoekstatistieken worden 190 dagen bewaard. Vermeldingen op de e-maillijst en getuigenissen blijven tot de eigenaar ze verwijdert. Alles wordt samen met de site verwijderd. Accountgegevens blijven zolang het account bestaat.',
+      privacy5Title: 'AI en Google',
+      privacy5Body:
+        'Wanneer u de AI-functies gebruikt, worden de tekst die u typt en de paginainhoud die nodig is voor het antwoord naar de Gemini-API van Google gestuurd. In het gratis abonnement van Google mag Google die inhoud gebruiken om zijn producten te verbeteren. Berichten van bezoekers, e-maillijsten en boekingen worden niet naar AI gestuurd. Als u uw eigen sleutel koppelt, gelden de voorwaarden van Google voor die sleutel.',
+      privacy6Title: 'Cookies en opslag',
+      privacy6Body:
+        'De studio gebruikt een sessiecookie om u aangemeld te houden en een cookie voor uw taal. Gepubliceerde sites bewaren de taalkeuze van de bezoeker in een cookie en in de lokale opslag van de browser of een melding (cookies, kortingsbon) is weggeklikt. Bezoekstatistieken gebruiken geen van beide.',
+      privacy7Title: 'Via wie de gegevens lopen',
+      privacy7Body:
+        'Wij gebruiken Cloudflare om de studio en de sites te hosten en gegevens en afbeeldingen op te slaan, Google voor aanmelden en AI, Resend om e-mails te versturen en Cloudflare Turnstile om bots in formulieren te blokkeren. Betalingen voor de abonnementen van een site lopen via het eigen Asaas-account van de eigenaar, niet via het onze.',
+      privacy8Title: 'Uw rechten',
+      privacy8Body:
+        'Op grond van de LGPD en vergelijkbare wetten kunt u vragen om bevestiging, inzage, correctie, verwijdering en overdraagbaarheid van uw gegevens, bezwaar maken tegen het gebruik ervan en uw toestemming intrekken. Bezoekers van een gepubliceerde site wenden zich tot de eigenaar van de site, die in het paneel hulpmiddelen heeft om hun gegevens te exporteren en te verwijderen. Gebruik voor uw account het contact hieronder.',
+    },
+    pl: {
+      termsLink: 'Regulamin',
+      privacyLink: 'Polityka prywatności',
+      back: 'Wstecz',
+      contactTitle: 'Kontakt',
+      contactBody:
+        'E-mail kontaktowy: [do ustalenia przez właścicielkę produktu przed publikacją].',
+      termsTitle: 'Regulamin',
+      terms1Title: 'Usługa i Twoje konto',
+      terms1Body:
+        'Marea Studio pozwala tworzyć i publikować stronę bez kodu. Logujesz się kodem wysłanym na Twój e-mail albo kontem Google i odpowiadasz za to, co dzieje się na Twoim koncie, oraz za bezpieczeństwo swojego e-maila. Logując się, akceptujesz ten regulamin.',
+      terms2Title: 'Twoje treści',
+      terms2Body:
+        'Teksty, obrazy i dane, które dodajesz do swojej strony, należą do Ciebie. Zezwalasz Marea Studio na przechowywanie, przetwarzanie i publikowanie tych treści wyłącznie w celu świadczenia Ci usługi. Musisz mieć prawo do wszystkiego, co dodajesz, i nie możesz publikować niczego nielegalnego, wprowadzającego w błąd ani naruszającego prawa innych osób.',
+      terms3Title: 'Dane odwiedzających',
+      terms3Body:
+        'Jeśli Twoja strona zbiera dane odwiedzających (formularz kontaktowy, lista e-mail, rezerwacje, opinie), jesteś administratorem tych danych, a Marea Studio jest podmiotem przetwarzającym, który przechowuje je dla Ciebie, jak opisuje polityka prywatności. Musisz informować odwiedzających, co robisz z ich danymi, i odpowiadać na ich prośby; panel ma narzędzia do eksportu i usuwania tych danych.',
+      terms4Title: 'Sztuczna inteligencja',
+      terms4Body:
+        'Funkcje AI korzystają z Gemini od Google. W darmowym planie Google wysłane treści mogą być używane przez Google do ulepszania jego produktów, dlatego nie wpisuj w zapytaniach do AI sekretów ani danych osobowych innych osób. Możesz podłączyć własny klucz, do którego wtedy stosuje się warunki Google.',
+      terms5Title: 'Darmowa usługa i limity',
+      terms5Body:
+        'Usługa jest darmowa i ma limity użycia, takie jak opublikowane strony, kredyty AI oraz przechowywane wiadomości i rezerwacje. Limity i funkcje mogą się zmieniać, a usługa jest oferowana w stanie, w jakim jest, bez obietnicy nieprzerwanej dostępności.',
+      terms6Title: 'Zakończenie i zmiany',
+      terms6Body:
+        'Możesz w każdej chwili usunąć swoją stronę lub przestać korzystać z usługi; usunięcie strony usuwa jej dane. Konta naruszające ten regulamin mogą zostać zawieszone. Regulamin może się zmieniać, a obowiązująca wersja jest zawsze na tej stronie.',
+      privacyTitle: 'Polityka prywatności',
+      privacy1Title: 'Kto odpowiada',
+      privacy1Body:
+        'Marea Studio jest administratorem danych osób zakładających konto. W przypadku danych, które odwiedzający wysyłają przez opublikowaną stronę, administratorem jest właściciel strony, a Marea Studio jest podmiotem przetwarzającym, który przetwarza je tylko po to, by strona właściciela działała.',
+      privacy2Title: 'Dane Twojego konta',
+      privacy2Body:
+        'Przechowujemy Twój e-mail, imię i zdjęcie, jeśli logujesz się przez Google, Twój język, Twoje strony i ich wersje, wgrane obrazy, Twój zespół, liczniki użycia, takie jak kredyty AI i limity, oraz zapisy bezpieczeństwa, takie jak próby logowania. Używamy tych danych, aby świadczyć usługę, dbać o jej bezpieczeństwo i spełniać obowiązki prawne.',
+      privacy3Title: 'Dane odwiedzających',
+      privacy3Body:
+        'Tylko gdy właściciel włączy aplikację, opublikowana strona może przechowywać wiadomości kontaktowe, wpisy listy e-mail z tekstem i czasem zgody, rezerwacje z imieniem, telefonem lub e-mailem oraz opinie z imieniem, stanowiskiem i tekstem. Statystyki odwiedzin to dzienne liczniki bez plików cookie, bez adresu IP i bez identyfikatora odwiedzającego.',
+      privacy4Title: 'Jak długo przechowujemy',
+      privacy4Body:
+        'Wiadomości kontaktowe są przechowywane 180 dni. Rezerwacje są przechowywane 180 dni po ich terminie. Statystyki odwiedzin są przechowywane 190 dni. Wpisy listy e-mail i opinie są przechowywane, dopóki właściciel ich nie usunie. Wszystko jest usuwane razem ze stroną. Dane konta pozostają, dopóki konto istnieje.',
+      privacy5Title: 'AI i Google',
+      privacy5Body:
+        'Gdy korzystasz z funkcji AI, wpisany przez Ciebie tekst i treść strony potrzebna do odpowiedzi są wysyłane do API Gemini od Google. W darmowym planie Google może używać tych treści do ulepszania swoich produktów. Wiadomości odwiedzających, listy e-mail i rezerwacje nie są wysyłane do AI. Jeśli podłączysz własny klucz, dla tego klucza obowiązują warunki Google.',
+      privacy6Title: 'Pliki cookie i pamięć',
+      privacy6Body:
+        'Studio używa pliku cookie sesji, aby utrzymać Cię zalogowanym, oraz pliku cookie z Twoim językiem. Opublikowane strony zapamiętują wybór języka odwiedzającego w pliku cookie, a w pamięci lokalnej przeglądarki to, czy zamknięto komunikat (cookie, kupon). Statystyki odwiedzin nie używają żadnego z nich.',
+      privacy7Title: 'Przez kogo przechodzą dane',
+      privacy7Body:
+        'Używamy Cloudflare do hostowania studia i stron oraz przechowywania danych i obrazów, Google do logowania i AI, Resend do wysyłania e-maili oraz Cloudflare Turnstile do blokowania botów w formularzach. Płatności za plany strony przechodzą przez własne konto Asaas właściciela, a nie przez nasze.',
+      privacy8Title: 'Twoje prawa',
+      privacy8Body:
+        'Zgodnie z LGPD i podobnymi przepisami możesz żądać potwierdzenia, dostępu, sprostowania, usunięcia i przenoszenia swoich danych, sprzeciwić się ich wykorzystaniu i wycofać zgodę. Odwiedzający opublikowanej strony powinni zwrócić się do właściciela strony, który ma w panelu narzędzia do eksportu i usuwania ich danych. W sprawie konta skorzystaj z kontaktu poniżej.',
+    },
+    tr: {
+      termsLink: 'Kullanım koşulları',
+      privacyLink: 'Gizlilik politikası',
+      back: 'Geri',
+      contactTitle: 'İletişim',
+      contactBody: 'İletişim e-postası: [yayından önce ürün sahibi tarafından belirlenecek].',
+      termsTitle: 'Kullanım koşulları',
+      terms1Title: 'Hizmet ve hesabınız',
+      terms1Body:
+        'Marea Studio, kod yazmadan bir sayfa oluşturmanızı ve yayımlamanızı sağlar. E-postanıza gönderilen bir kodla veya bir Google hesabıyla giriş yaparsınız; hesabınızda olanlardan ve e-postanızın güvenliğinden siz sorumlusunuz. Giriş yaparak bu koşulları kabul edersiniz.',
+      terms2Title: 'İçeriğiniz',
+      terms2Body:
+        'Sitenize eklediğiniz metinler, görseller ve veriler size aittir. Marea Studio’nun bu içeriği yalnızca size hizmet sunmak için saklamasına, işlemesine ve yayımlamasına izin verirsiniz. Eklediğiniz her şeyi kullanma hakkına sahip olmalısınız; yasa dışı, yanıltıcı veya başkalarının haklarını ihlal eden hiçbir şey yayımlayamazsınız.',
+      terms3Title: 'Ziyaretçi verileri',
+      terms3Body:
+        'Siteniz ziyaretçilerden veri topluyorsa (iletişim formu, e-posta listesi, randevular, referanslar), bu verilerin sorumlusu sizsiniz ve Marea Studio, gizlilik politikasında anlatıldığı gibi onları sizin için saklayan veri işleyendir. Ziyaretçilerinize verileriyle ne yaptığınızı bildirmeli ve taleplerini yanıtlamalısınız; panelde bu verileri dışa aktarma ve silme araçları vardır.',
+      terms4Title: 'Yapay zekâ',
+      terms4Body:
+        'Yapay zekâ özellikleri Google’ın Gemini’sini kullanır. Google’ın ücretsiz planında gönderilen içerik, Google tarafından ürünlerini geliştirmek için kullanılabilir; bu yüzden yapay zekâ isteklerine sırlarınızı veya başkalarının kişisel verilerini koymayın. Kendi anahtarınızı bağlayabilirsiniz; bu durumda Google’ın koşulları geçerli olur.',
+      terms5Title: 'Ücretsiz hizmet ve sınırlar',
+      terms5Body:
+        'Hizmet ücretsizdir ve yayımlanan siteler, yapay zekâ kredileri ile saklanan mesajlar ve randevular gibi kullanım sınırları vardır. Sınırlar ve özellikler değişebilir; hizmet olduğu gibi sunulur ve kesintisiz erişim sözü verilmez.',
+      terms6Title: 'Sona erme ve değişiklikler',
+      terms6Body:
+        'Sitenizi istediğiniz zaman silebilir veya hizmeti kullanmayı bırakabilirsiniz; bir siteyi silmek verilerini de kaldırır. Bu koşulları ihlal eden hesaplar askıya alınabilir. Bu koşullar değişebilir; yürürlükteki sürüm her zaman bu sayfadadır.',
+      privacyTitle: 'Gizlilik politikası',
+      privacy1Title: 'Sorumlu kim',
+      privacy1Body:
+        'Marea Studio, hesap oluşturan kişilerin verilerinin sorumlusudur. Ziyaretçilerin yayımlanmış bir site üzerinden gönderdiği verilerde sorumlu site sahibidir; Marea Studio ise bu verileri yalnızca site sahibinin sitesini çalışır tutmak için işleyen veri işleyendir.',
+      privacy2Title: 'Hesap verileriniz',
+      privacy2Body:
+        'E-postanızı, Google ile girerseniz adınızı ve fotoğrafınızı, dilinizi, sitelerinizi ve sürümlerini, yüklediğiniz görselleri, ekibinizi, yapay zekâ kredileri ve sınırlar gibi kullanım sayaçlarını ve giriş denemeleri gibi güvenlik kayıtlarını saklarız. Bu verileri hizmeti sunmak, güvende tutmak ve yasal yükümlülükleri yerine getirmek için kullanırız.',
+      privacy3Title: 'Ziyaretçi verileri',
+      privacy3Body:
+        'Yalnızca site sahibi uygulamayı açtığında, yayımlanmış bir site iletişim mesajlarını, onay metni ve zamanıyla e-posta listesi kayıtlarını, ad, telefon veya e-postalı randevuları ve ad, unvan ve metinli referansları saklayabilir. Ziyaret istatistikleri; çerezsiz, IP adresisiz ve ziyaretçi kimliksiz günlük sayaçlardır.',
+      privacy4Title: 'Ne kadar saklıyoruz',
+      privacy4Body:
+        'İletişim mesajları 180 gün saklanır. Randevular tarihlerinden sonra 180 gün saklanır. Ziyaret istatistikleri 190 gün saklanır. E-posta listesi kayıtları ve referanslar, site sahibi kaldırana kadar saklanır. Her şey site ile birlikte silinir. Hesap verileri hesap var olduğu sürece kalır.',
+      privacy5Title: 'Yapay zekâ ve Google',
+      privacy5Body:
+        'Yapay zekâ özelliklerini kullandığınızda, yazdığınız metin ve yanıt için gereken sayfa içeriği Google’ın Gemini API’sine gönderilir. Google’ın ücretsiz planında Google bu içeriği ürünlerini geliştirmek için kullanabilir. Ziyaretçi mesajları, e-posta listeleri ve randevular yapay zekâya gönderilmez. Kendi anahtarınızı bağlarsanız, o anahtar için Google’ın koşulları geçerlidir.',
+      privacy6Title: 'Çerezler ve depolama',
+      privacy6Body:
+        'Stüdyo, sizi oturumda tutmak için bir oturum çerezi ve diliniz için bir çerez kullanır. Yayımlanmış siteler ziyaretçinin dil seçimini bir çerezde, bir bildirimin (çerezler, kupon) kapatılıp kapatılmadığını ise tarayıcının yerel depolamasında saklar. Ziyaret istatistikleri ikisini de kullanmaz.',
+      privacy7Title: 'Veriler kimlerden geçer',
+      privacy7Body:
+        'Stüdyoyu ve siteleri barındırmak, veri ve görselleri saklamak için Cloudflare’i, giriş ve yapay zekâ için Google’ı, e-posta göndermek için Resend’i ve formlarda botları engellemek için Cloudflare Turnstile’ı kullanırız. Bir sitenin planlarının ödemeleri bizim değil, site sahibinin kendi Asaas hesabı üzerinden geçer.',
+      privacy8Title: 'Haklarınız',
+      privacy8Body:
+        'LGPD ve benzeri yasalar uyarınca verilerinizin doğrulanmasını, erişimini, düzeltilmesini, silinmesini ve taşınabilirliğini isteyebilir, kullanımına itiraz edebilir ve onayınızı geri çekebilirsiniz. Yayımlanmış bir sitenin ziyaretçileri site sahibine başvurmalıdır; site sahibinin panelde verilerini dışa aktarma ve silme araçları vardır. Hesabınız için aşağıdaki iletişimi kullanın.',
+    },
+    ja: {
+      termsLink: '利用規約',
+      privacyLink: 'プライバシーポリシー',
+      back: '戻る',
+      contactTitle: 'お問い合わせ',
+      contactBody: '連絡先メール: [公開前にプロダクトの所有者が決定します]。',
+      termsTitle: '利用規約',
+      terms1Title: 'サービスとアカウント',
+      terms1Body:
+        'Marea Studioでは、コードを書かずにページを作成して公開できます。メールに届くコードまたはGoogleアカウントでログインし、アカウント内で起きることとメールの安全管理はご自身の責任となります。ログインすることで、この規約に同意したものとみなします。',
+      terms2Title: 'あなたのコンテンツ',
+      terms2Body:
+        'サイトに追加したテキスト、画像、データはあなたのものです。あなたは、サービスを提供する目的に限り、Marea Studioがそのコンテンツを保管、処理、公開することを許可します。追加するすべてのものを使用する権利を持っている必要があり、違法なもの、誤解を招くもの、他人の権利を侵害するものを公開してはいけません。',
+      terms3Title: '訪問者のデータ',
+      terms3Body:
+        'サイトが訪問者のデータ（問い合わせフォーム、メールリスト、予約、お客様の声）を収集する場合、そのデータの管理者はあなたであり、Marea Studioはプライバシーポリシーに記載のとおり、あなたに代わって保管する処理者です。訪問者にデータの扱いを伝え、その請求に対応する必要があります。パネルにはデータの書き出しと削除のツールがあります。',
+      terms4Title: '人工知能',
+      terms4Body:
+        'AI機能はGoogleのGeminiを使います。Googleの無料プランでは、送信した内容がGoogleの製品改善に使われることがあります。そのため、AIへの依頼に秘密情報や他人の個人データを入れないでください。ご自身のキーを接続することもでき、その場合はGoogleの規約が適用されます。',
+      terms5Title: '無料サービスと上限',
+      terms5Body:
+        'サービスは無料で、公開サイト数、AIクレジット、保管されるメッセージや予約などに利用上限があります。上限や機能は変更されることがあり、サービスは現状のまま提供され、中断のない提供を約束するものではありません。',
+      terms6Title: '終了と変更',
+      terms6Body:
+        'サイトの削除やサービスの利用停止はいつでもできます。サイトを削除すると、そのデータも削除されます。この規約に違反したアカウントは停止されることがあります。この規約は変更されることがあり、有効な版は常にこのページにあります。',
+      privacyTitle: 'プライバシーポリシー',
+      privacy1Title: '責任者',
+      privacy1Body:
+        'Marea Studioは、アカウントを作成する人のデータの管理者です。訪問者が公開サイトを通じて送るデータについては、サイトの所有者が管理者で、Marea Studioは所有者のサイトを動かすためだけにそれを処理する処理者です。',
+      privacy2Title: 'アカウントのデータ',
+      privacy2Body:
+        'メールアドレス、Googleでログインした場合の名前と写真、言語、サイトとそのバージョン、アップロードした画像、チーム、AIクレジットや上限などの利用カウンター、ログイン試行などのセキュリティ記録を保管します。これらは、サービスの提供、安全の維持、法的義務の遵守のために使います。',
+      privacy3Title: '訪問者のデータ',
+      privacy3Body:
+        '所有者がアプリをオンにした場合に限り、公開サイトは、問い合わせメッセージ、同意の文面と日時つきのメールリスト、氏名と電話またはメールつきの予約、氏名・肩書・本文つきのお客様の声を保管できます。訪問統計は、Cookie、IPアドレス、訪問者IDを使わない日別のカウンターです。',
+      privacy4Title: '保管期間',
+      privacy4Body:
+        '問い合わせメッセージは180日間保管されます。予約は日付から180日間保管されます。訪問統計は190日間保管されます。メールリストとお客様の声は、所有者が削除するまで保管されます。すべてはサイトとともに削除されます。アカウントのデータはアカウントがある間保管されます。',
+      privacy5Title: 'AIとGoogle',
+      privacy5Body:
+        'AI機能を使うと、入力したテキストと回答に必要なページの内容がGoogleのGemini APIに送られます。Googleの無料プランでは、Googleがその内容を製品改善に使うことがあります。訪問者のメッセージ、メールリスト、予約はAIに送られません。ご自身のキーを接続した場合、そのキーにはGoogleの規約が適用されます。',
+      privacy6Title: 'Cookieと保存領域',
+      privacy6Body:
+        'スタジオは、ログイン状態を保つセッションCookieと、言語のCookieを使います。公開サイトは、訪問者の言語の選択をCookieに、通知（Cookie、クーポン）を閉じたかどうかをブラウザのローカルストレージに保存します。訪問統計はどちらも使いません。',
+      privacy7Title: 'データを扱う事業者',
+      privacy7Body:
+        'スタジオとサイトのホスティング、データと画像の保管にはCloudflare、ログインとAIにはGoogle、メール送信にはResend、フォームのボット対策にはCloudflare Turnstileを使います。サイトのプランの支払いは、当社ではなく所有者ご自身のAsaasアカウントを通ります。',
+      privacy8Title: 'あなたの権利',
+      privacy8Body:
+        'LGPDなどの法律に基づき、データの確認、開示、訂正、削除、持ち運びを求め、利用に異議を唱え、同意を撤回できます。公開サイトの訪問者はサイトの所有者に請求してください。所有者はパネルでそのデータを書き出し・削除できます。アカウントについては下記の連絡先をご利用ください。',
+    },
+    ko: {
+      termsLink: '이용약관',
+      privacyLink: '개인정보 처리방침',
+      back: '뒤로',
+      contactTitle: '문의',
+      contactBody: '문의 이메일: [게시 전에 제품 소유자가 정합니다].',
+      termsTitle: '이용약관',
+      terms1Title: '서비스와 내 계정',
+      terms1Body:
+        'Marea Studio로 코드 없이 페이지를 만들고 게시할 수 있습니다. 이메일로 받은 코드 또는 Google 계정으로 로그인하며, 계정에서 일어나는 일과 이메일 보안은 본인의 책임입니다. 로그인하면 이 약관에 동의한 것으로 봅니다.',
+      terms2Title: '내 콘텐츠',
+      terms2Body:
+        '사이트에 추가한 텍스트, 이미지, 데이터는 본인의 것입니다. 본인에게 서비스를 제공하기 위한 목적으로만 Marea Studio가 그 콘텐츠를 저장, 처리, 게시하도록 허용합니다. 추가하는 모든 것을 사용할 권리가 있어야 하며, 불법적이거나 오해를 부르거나 타인의 권리를 침해하는 것을 게시해서는 안 됩니다.',
+      terms3Title: '방문자 데이터',
+      terms3Body:
+        '사이트가 방문자 데이터(문의 양식, 이메일 목록, 예약, 후기)를 수집하면, 그 데이터의 관리자는 본인이고 Marea Studio는 개인정보 처리방침에 설명된 대로 본인을 대신해 보관하는 수탁자입니다. 방문자에게 데이터로 무엇을 하는지 알리고 요청에 응해야 하며, 패널에는 그 데이터를 내보내고 삭제하는 도구가 있습니다.',
+      terms4Title: '인공지능',
+      terms4Body:
+        'AI 기능은 Google의 Gemini를 사용합니다. Google 무료 요금제에서는 전송한 내용을 Google이 제품 개선에 사용할 수 있으므로, AI 요청에 비밀 정보나 타인의 개인 데이터를 넣지 마세요. 본인의 키를 연결할 수 있으며, 이 경우 Google의 약관이 적용됩니다.',
+      terms5Title: '무료 서비스와 한도',
+      terms5Body:
+        '서비스는 무료이며 게시한 사이트, AI 크레딧, 저장되는 메시지와 예약 등에 사용 한도가 있습니다. 한도와 기능은 바뀔 수 있고, 서비스는 있는 그대로 제공되며 중단 없는 이용을 약속하지 않습니다.',
+      terms6Title: '종료와 변경',
+      terms6Body:
+        '언제든지 사이트를 삭제하거나 서비스 이용을 중단할 수 있으며, 사이트를 삭제하면 그 데이터도 삭제됩니다. 이 약관을 위반한 계정은 정지될 수 있습니다. 이 약관은 바뀔 수 있으며, 현재 버전은 항상 이 페이지에 있습니다.',
+      privacyTitle: '개인정보 처리방침',
+      privacy1Title: '책임 주체',
+      privacy1Body:
+        'Marea Studio는 계정을 만드는 사람의 데이터 관리자입니다. 방문자가 게시된 사이트를 통해 보내는 데이터의 관리자는 사이트 소유자이며, Marea Studio는 소유자의 사이트를 운영하기 위해서만 그 데이터를 처리하는 수탁자입니다.',
+      privacy2Title: '계정 데이터',
+      privacy2Body:
+        '이메일, Google로 로그인한 경우 이름과 사진, 언어, 사이트와 그 버전, 업로드한 이미지, 팀, AI 크레딧과 한도 같은 사용 카운터, 로그인 시도 같은 보안 기록을 저장합니다. 이 데이터는 서비스 제공, 안전 유지, 법적 의무 이행에 사용합니다.',
+      privacy3Title: '방문자 데이터',
+      privacy3Body:
+        '소유자가 앱을 켠 경우에만 게시된 사이트가 문의 메시지, 동의 문구와 시각이 있는 이메일 목록, 이름과 전화 또는 이메일이 있는 예약, 이름·직함·내용이 있는 후기를 저장할 수 있습니다. 방문 통계는 쿠키, IP 주소, 방문자 식별자가 없는 일별 카운터입니다.',
+      privacy4Title: '보관 기간',
+      privacy4Body:
+        '문의 메시지는 180일간 보관됩니다. 예약은 날짜로부터 180일간 보관됩니다. 방문 통계는 190일간 보관됩니다. 이메일 목록과 후기는 소유자가 삭제할 때까지 보관됩니다. 모든 것은 사이트와 함께 삭제됩니다. 계정 데이터는 계정이 있는 동안 유지됩니다.',
+      privacy5Title: 'AI와 Google',
+      privacy5Body:
+        'AI 기능을 사용하면 입력한 텍스트와 답변에 필요한 페이지 내용이 Google의 Gemini API로 전송됩니다. Google 무료 요금제에서는 Google이 그 내용을 제품 개선에 사용할 수 있습니다. 방문자 메시지, 이메일 목록, 예약은 AI로 보내지 않습니다. 본인의 키를 연결하면 그 키에는 Google의 약관이 적용됩니다.',
+      privacy6Title: '쿠키와 저장소',
+      privacy6Body:
+        '스튜디오는 로그인 상태를 유지하는 세션 쿠키와 언어 쿠키를 사용합니다. 게시된 사이트는 방문자의 언어 선택을 쿠키에, 알림(쿠키, 쿠폰)을 닫았는지 여부를 브라우저 로컬 저장소에 보관합니다. 방문 통계는 둘 다 사용하지 않습니다.',
+      privacy7Title: '데이터가 거치는 곳',
+      privacy7Body:
+        '스튜디오와 사이트 호스팅, 데이터와 이미지 저장에는 Cloudflare, 로그인과 AI에는 Google, 이메일 발송에는 Resend, 양식의 봇 차단에는 Cloudflare Turnstile을 사용합니다. 사이트 요금제의 결제는 저희가 아닌 소유자 본인의 Asaas 계정을 거칩니다.',
+      privacy8Title: '내 권리',
+      privacy8Body:
+        'LGPD와 유사한 법에 따라 데이터의 확인, 열람, 정정, 삭제, 이동을 요청하고, 사용에 반대하고, 동의를 철회할 수 있습니다. 게시된 사이트의 방문자는 사이트 소유자에게 요청해야 하며, 소유자는 패널에서 그 데이터를 내보내고 삭제할 수 있습니다. 계정에 관해서는 아래 연락처를 이용하세요.',
+    },
+    'zh-Hans': {
+      termsLink: '使用条款',
+      privacyLink: '隐私政策',
+      back: '返回',
+      contactTitle: '联系方式',
+      contactBody: '联系邮箱：[发布前由产品所有者确定]。',
+      termsTitle: '使用条款',
+      terms1Title: '服务与您的账户',
+      terms1Body:
+        'Marea Studio 让您无需代码即可创建并发布页面。您通过发送到邮箱的验证码或 Google 账户登录，并对账户中发生的事情以及邮箱的安全负责。登录即表示您接受这些条款。',
+      terms2Title: '您的内容',
+      terms2Body:
+        '您添加到网站的文字、图片和数据属于您。您仅为向您提供服务之目的，允许 Marea Studio 存储、处理和发布这些内容。您必须有权使用所添加的一切内容，不得发布任何违法、误导或侵犯他人权利的内容。',
+      terms3Title: '访客数据',
+      terms3Body:
+        '如果您的网站收集访客数据（联系表单、邮件列表、预约、评价），您是这些数据的控制者，Marea Studio 是按隐私政策所述为您保存数据的处理者。您必须告知访客您如何处理其数据并回应其请求；面板提供导出和删除这些数据的工具。',
+      terms4Title: '人工智能',
+      terms4Body:
+        'AI 功能使用 Google 的 Gemini。在 Google 的免费方案中，发送的内容可能被 Google 用于改进其产品，因此请勿在 AI 请求中放入机密或他人的个人数据。您可以连接自己的密钥，此时适用 Google 的条款。',
+      terms5Title: '免费服务与限额',
+      terms5Body:
+        '服务免费，并设有使用限额，例如已发布的网站、AI 额度以及保存的消息和预约。限额和功能可能变化，服务按现状提供，不承诺不间断可用。',
+      terms6Title: '终止与变更',
+      terms6Body:
+        '您可以随时删除网站或停止使用服务；删除网站会同时删除其数据。违反这些条款的账户可能被暂停。这些条款可能变更，现行版本始终在此页面。',
+      privacyTitle: '隐私政策',
+      privacy1Title: '谁来负责',
+      privacy1Body:
+        'Marea Studio 是创建账户者数据的控制者。对于访客通过已发布网站发送的数据，控制者是网站所有者，Marea Studio 是仅为维持所有者网站运行而处理这些数据的处理者。',
+      privacy2Title: '您的账户数据',
+      privacy2Body:
+        '我们保存您的邮箱、使用 Google 登录时的姓名和头像、您的语言、您的网站及其版本、您上传的图片、您的团队、AI 额度和限额等使用计数，以及登录尝试等安全记录。我们使用这些数据来提供服务、保障安全并履行法律义务。',
+      privacy3Title: '访客数据',
+      privacy3Body:
+        '只有当所有者开启应用时，已发布的网站才可能保存联系消息、带有同意文本和时间的邮件列表条目、带有姓名及电话或邮箱的预约，以及带有姓名、职位和内容的评价。访问统计是按日计数，不使用 Cookie、IP 地址或访客标识。',
+      privacy4Title: '保存多久',
+      privacy4Body:
+        '联系消息保存 180 天。预约在其日期后保存 180 天。访问统计保存 190 天。邮件列表条目和评价保存到所有者删除为止。所有数据会随网站一起删除。账户数据在账户存在期间保留。',
+      privacy5Title: 'AI 与 Google',
+      privacy5Body:
+        '使用 AI 功能时，您输入的文字和回答所需的页面内容会发送到 Google 的 Gemini API。在 Google 的免费方案中，Google 可能将这些内容用于改进其产品。访客消息、邮件列表和预约不会发送给 AI。如果您连接自己的密钥，该密钥适用 Google 的条款。',
+      privacy6Title: 'Cookie 与存储',
+      privacy6Body:
+        '工作室使用会话 Cookie 保持您的登录状态，并使用一个语言 Cookie。已发布的网站将访客的语言选择保存在 Cookie 中，并在浏览器本地存储中记录某个提示（Cookie、优惠券）是否已关闭。访问统计两者都不使用。',
+      privacy7Title: '数据经过哪些服务商',
+      privacy7Body:
+        '我们使用 Cloudflare 托管工作室和网站并存储数据和图片，使用 Google 进行登录和 AI，使用 Resend 发送邮件，使用 Cloudflare Turnstile 拦截表单中的机器人。网站方案的付款通过所有者自己的 Asaas 账户，而不是我们的账户。',
+      privacy8Title: '您的权利',
+      privacy8Body:
+        '根据 LGPD 及类似法律，您可以请求确认、访问、更正、删除和转移您的数据，反对其使用，并撤回同意。已发布网站的访客应向网站所有者提出请求，所有者可在面板中导出和删除其数据。关于您的账户，请使用下方的联系方式。',
+    },
+  },
+});

@@ -169,16 +169,23 @@ interface ShellProps {
   siteId: string;
   name: string;
   modules: readonly PanelModuleId[];
+  title?: string;
   children: ReactNode;
 }
 
-export function PanelShell({ siteId, name, modules, children }: Readonly<ShellProps>) {
+export function PanelShell({
+  siteId,
+  name,
+  modules,
+  title: heading,
+  children,
+}: Readonly<ShellProps>) {
   const locale = useLocale();
   const { pathname } = useLocation();
   const base = adminPath(siteId);
   const tabs: readonly Tab[] = [HOME_TAB, ...modules.flatMap((id) => [...MODULE_TABS[id]])];
   const current = tabs.find((tab) => tab.path !== '' && pathname.startsWith(`${base}${tab.path}`));
-  const title = t(locale, (current ?? HOME_TAB).label);
+  const title = heading ?? t(locale, (current ?? HOME_TAB).label);
   const { open } = useAssistantState(siteId);
   const toggle = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
