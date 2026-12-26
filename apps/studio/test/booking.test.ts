@@ -15,6 +15,7 @@ import { bookingStore, openSiteScope } from '@marea/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readBusy } from '../app/apps/booking-busy.server.ts';
 import { sendBooking } from '../app/apps/booking.server.ts';
+import { createBrake } from '../app/apps/statistics-brake.server.ts';
 import { createSection } from '../app/lib/sections.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import { resetTables } from './setup.ts';
@@ -127,10 +128,21 @@ const deps = (
 const send = (payload: unknown = body(), headers: Record<string, string> = {}) =>
   sendBooking(request(payload, headers), deps());
 
-const askBusy = (query: string, patch: Partial<ReturnType<typeof visitorDeps>['env']> = {}) =>
+const askBusy = (
+  query: string,
+  patch: Partial<ReturnType<typeof visitorDeps>['env']> = {},
+  brake = createBrake(),
+  ip = '203.0.113.9',
+) =>
   readBusy(
-    visitorRequest(`${BOOKING_BUSY_PATH}?${query}`, ORIGIN, null, {}, 'GET'),
-    deps({}, patch),
+    visitorRequest(
+      `${BOOKING_BUSY_PATH}?${query}`,
+      ORIGIN,
+      null,
+      { 'cf-connecting-ip': ip },
+      'GET',
+    ),
+    { ...deps({}, patch), brake },
   );
 
 const busyQuery = (day = WEDNESDAY) => `form=${state.form}&day=${day}`;
@@ -801,6 +813,27 @@ describe('reading the busy times of a day', () => {
     expect([far.status, past.status, closed.status]).toEqual([400, 400, 200]);
     expect(await closed.json()).toEqual({ busy: [] });
     expect(queries).toEqual([]);
+  });
+
+  it('lets one network read 30 days a minute and then answers 429 before reading anything', async () => {
+    const brake = createBrake();
+    const queries: string[] = [];
+    const from = (ip: string) => askBusy(busyQuery(), { DB: countingDb(queries) }, brake, ip);
+    for (let index = 0; index < 30; index += 1) {
+      expect((await from(`2001:db8:1:2::${String(index + 1)}`)).status).toBe(200);
+    }
+    const reads = vi.spyOn(test.BUCKET, 'get');
+    queries.length = 0;
+
+    const over = await from('2001:db8:1:2::ffff');
+    const read = reads.mock.calls.length;
+    const elsewhere = await from('2001:db8:1:3::1');
+
+    await expectAnswer(over, 429, 'request.rate_limited');
+    expect(over.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+    expect(read).toBe(0);
+    expect(elsewhere.status).toBe(200);
+    expect(queries).toHaveLength(1);
   });
 
   it('reads once for an open day', async () => {

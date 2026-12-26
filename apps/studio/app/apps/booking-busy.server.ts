@@ -16,6 +16,14 @@ import {
   type PublishedDeps,
   type Visitor,
 } from './public-visitor.server.ts';
+import { createBrake, type Brake } from './statistics-brake.server.ts';
+import { ipOf, sourceOf } from './visitor-source.server.ts';
+
+const busyBrake = createBrake();
+
+export interface BusyDeps extends PublishedDeps {
+  brake?: Brake;
+}
 
 const answerBusy = (busy: number[]) =>
   Response.json({ busy }, { headers: { 'cache-control': 'no-store' } });
@@ -28,13 +36,17 @@ function queryOf(request: Request) {
   return parsed.success ? parsed.data : undefined;
 }
 
-async function read(request: Request, visitor: Visitor, deps: PublishedDeps): Promise<Response> {
+async function read(request: Request, visitor: Visitor, deps: BusyDeps): Promise<Response> {
   const query = queryOf(request);
   if (!query) return refuse(400, 'request.invalid');
+  const now = deps.now();
+  const brake = deps.brake ?? busyBrake;
+  if (!brake.allow(visitor.siteId, sourceOf(ipOf(request)), now)) {
+    return refuse(429, 'request.rate_limited');
+  }
   const config = publishedBookingConfig(await readPublishedJson(deps, visitor.siteId));
   if (!config) return refuse(409, 'booking.unavailable');
   if (query.form !== bookingVersion(config)) return refuse(409, 'booking.stale');
-  const now = deps.now();
   const today = dayNumber(localDay(config.timeZone, now));
   const day = dayNumber(query.day);
   if (today === undefined || day === undefined) return refuse(400, 'request.invalid');
@@ -51,5 +63,5 @@ async function read(request: Request, visitor: Visitor, deps: PublishedDeps): Pr
   );
 }
 
-export const readBusy = (request: Request, deps: PublishedDeps): Promise<Response> =>
+export const readBusy = (request: Request, deps: BusyDeps): Promise<Response> =>
   answerVisitor(request, deps, (visitor) => read(request, visitor, deps));

@@ -9,6 +9,7 @@ import {
   type Visitor,
 } from './public-visitor.server.ts';
 import { sharedBrake, type Brake } from './statistics-brake.server.ts';
+import { ipOf, sourceOf } from './visitor-source.server.ts';
 
 const MAX_BODY_BYTES = 256;
 
@@ -30,7 +31,7 @@ async function receive(request: Request, visitor: Visitor, deps: StatisticsDeps)
   const day = utcDay(now);
   const { siteId } = visitor;
   if (brake.isClosed(siteId, day)) return refuse(429, 'request.rate_limited');
-  const source = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const source = sourceOf(ipOf(request));
   if (!brake.allow(siteId, source, now)) return refuse(429, 'request.rate_limited');
   const published = await readPublishedJson(deps, siteId);
   if (!acceptsStatistics(published, input.data)) return refuse(409, 'statistics.unavailable');

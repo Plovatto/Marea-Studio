@@ -331,6 +331,18 @@ describe('the brakes kept in memory', () => {
     expect((await rows())[0]?.count).toBe(30);
   });
 
+  it('takes the addresses of one IPv6 network as one source', async () => {
+    for (let index = 0; index < 30; index += 1) {
+      const ip = `2001:db8:0:7::${String(index + 1)}`;
+      expect((await send({ kind: 'visit' }, { 'cf-connecting-ip': ip })).status).toBe(202);
+    }
+
+    const over = await send({ kind: 'visit' }, { 'cf-connecting-ip': '2001:db8:0:7:1::' });
+    const elsewhere = await send({ kind: 'visit' }, { 'cf-connecting-ip': '2001:db8:0:8::' });
+
+    expect([over.status, elsewhere.status]).toEqual([429, 202]);
+  });
+
   it('keeps one source apart from another source and from another site, and gives the tokens back with time', async () => {
     for (let index = 0; index < 31; index += 1) await send();
 

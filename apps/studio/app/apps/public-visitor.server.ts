@@ -13,6 +13,7 @@ import {
 import type { ErrorCode } from '@marea/i18n';
 import type { z } from 'zod';
 import { parseJson, readBody, refuse } from './public-response.server.ts';
+import { ipOf, sourceOf } from './visitor-source.server.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -121,12 +122,12 @@ export async function admitVisitor<Input>(
   if (body === 'too_large') return refuse(413, 'request.invalid');
   const input = rules.schema.safeParse(body);
   if (!input.success) return refuse(400, 'request.invalid');
-  const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+  const ip = ipOf(request);
   const check = { token: rules.tokenOf(input.data), ip, siteId: visitor.siteId };
   if (!(await passesVisitorCheck(deps, check))) return refuse(400, 'captcha.failed');
   const now = deps.now();
   const perIp = {
-    key: `${rules.scope}:ip:${ip}`,
+    key: `${rules.scope}:ip:${sourceOf(ip)}`,
     max: rules.perIpPerHour,
     windowMs: HOUR_MS,
     now,

@@ -93,6 +93,18 @@ export function visitorSuite(e: VisitorEndpoint) {
       expect(elsewhere.status).toBe(201);
     });
 
+    it('counts the addresses of one IPv6 network as one visitor', async () => {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const ip = `2001:db8:0:7::${String(attempt + 1)}`;
+        expect((await send(e.body(), { 'cf-connecting-ip': ip })).status).toBe(201);
+      }
+
+      const over = await send(e.body(), { 'cf-connecting-ip': '2001:db8:0:7:ffff::1' });
+      const elsewhere = await send(e.body(), { 'cf-connecting-ip': '2001:db8:0:8::1' });
+
+      expect([over.status, elsewhere.status]).toEqual([429, 201]);
+    });
+
     it('allows 100 a day per site and then answers 429 to any IP', async () => {
       const day = new Date(e.now).toISOString().slice(0, 10);
       await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
