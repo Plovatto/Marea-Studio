@@ -43,7 +43,7 @@ function observationOf(result: HostnameResult): ProviderHostname {
   return { providerId: result.id, state: active ? 'active' : 'pending' };
 }
 
-const refused: ProviderHostname = { state: 'error', reason: 'provider' };
+const refused: ProviderHostname = { providerId: null, state: 'error', reason: 'provider' };
 
 export function createCloudflareHostnames(
   http: HttpClient,

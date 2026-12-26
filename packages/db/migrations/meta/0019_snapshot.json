@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "653d4571-c253-4d10-ae4a-a69e6f60052c",
+  "id": "ce92f4b9-a3cd-40e2-a0e1-2a7c4938e5ee",
   "prevId": "e66979c3-73bf-401f-ac4d-f44da6fd9c32",
   "tables": {
     "ai_ledger": {
@@ -2839,14 +2839,20 @@
         }
       },
       "indexes": {
-        "domains_hostname_unique": {
-          "name": "domains_hostname_unique",
+        "domains_hostname_proved_unique": {
+          "name": "domains_hostname_proved_unique",
           "columns": ["hostname"],
+          "isUnique": true,
+          "where": "verified_at is not null"
+        },
+        "domains_site_hostname_unique": {
+          "name": "domains_site_hostname_unique",
+          "columns": ["site_id", "hostname"],
           "isUnique": true
         },
-        "domains_site_idx": {
-          "name": "domains_site_idx",
-          "columns": ["site_id"],
+        "domains_hostname_idx": {
+          "name": "domains_hostname_idx",
+          "columns": ["hostname"],
           "isUnique": false
         },
         "domains_check_idx": {
@@ -2887,7 +2893,7 @@
         },
         "domains_hostname_check": {
           "name": "domains_hostname_check",
-          "value": "\"domains\".\"hostname\" = lower(\"domains\".\"hostname\") and length(\"domains\".\"hostname\") between 4 and 253"
+          "value": "\"domains\".\"hostname\" = lower(\"domains\".\"hostname\") and length(\"domains\".\"hostname\") between 4 and 236"
         }
       }
     }

@@ -8,7 +8,7 @@ export const DOMAIN_REASONS = ['dns', 'ssl', 'provider'] as const;
 
 export type DomainReason = (typeof DOMAIN_REASONS)[number];
 
-export const DOMAIN_LIMITS = { total: 100, perSite: 3, hostnameMax: 253, dailyAdds: 20 } as const;
+export const DOMAIN_LIMITS = { total: 100, perSite: 3, hostnameMax: 236, dailyAdds: 20 } as const;
 
 export const DOMAIN_CNAME_TARGET = addressOf('sites');
 

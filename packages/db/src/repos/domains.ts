@@ -4,7 +4,7 @@ import {
   type DomainReason,
   type DomainState,
 } from '@marea/schema';
-import { and, asc, count, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { consumeDailyLimit } from '../auth.ts';
 import { batch, inOwnedSite, ownedSite, type Context, type SiteScope } from '../context.ts';
 import { DbError } from '../errors.ts';
@@ -16,7 +16,7 @@ export type DomainRow = typeof domains.$inferSelect;
 export interface DomainObservation {
   state: DomainState;
   reason?: DomainReason | undefined;
-  providerId?: string | undefined;
+  providerId?: string | null | undefined;
 }
 
 async function assertOwned(context: Context, siteId: string) {
@@ -50,8 +50,12 @@ export async function readDomain(context: Context, siteId: string, domainId: str
   return row;
 }
 
-export async function countDomains(scope: Pick<SiteScope, 'db'>) {
-  const row = await scope.db.select({ total: count() }).from(domains).get();
+export async function countProvedDomains(scope: Pick<SiteScope, 'db'>) {
+  const row = await scope.db
+    .select({ total: count() })
+    .from(domains)
+    .where(isNotNull(domains.verifiedAt))
+    .get();
   return row?.total ?? 0;
 }
 
@@ -63,16 +67,14 @@ async function insertDomain(context: Context, siteId: string, hostname: string) 
     sql`insert into domains (id, site_id, hostname, state, challenge, created_at, updated_at)
       select ${id}, ${siteId}, ${hostname}, 'pending', ${challenge}, ${now}, ${now}
       where exists (select 1 from sites where id = ${siteId} and owner_user_id = ${context.userId})
-      and (select count(*) from domains) < ${DOMAIN_LIMITS.total}
       and (select count(*) from domains where site_id = ${siteId}) < ${DOMAIN_LIMITS.perSite}
-      on conflict (hostname) do nothing`,
-    sql`select (select count(*) from domains) as total,
-      (select count(*) from domains where site_id = ${siteId}) as mine`,
+      on conflict (site_id, hostname) do nothing`,
+    sql`select (select count(*) from domains where site_id = ${siteId}) as mine`,
   ]);
   return {
     id,
     created: (inserted?.meta.changes ?? 0) > 0,
-    counts: counts?.results[0] as { total: number; mine: number } | undefined,
+    mine: (counts?.results[0] as { mine: number } | undefined)?.mine ?? 0,
   };
 }
 
@@ -81,31 +83,27 @@ export async function addDomain(context: Context, siteId: string, hostname: stri
   const existing = await context.db
     .select()
     .from(domains)
-    .where(eq(domains.hostname, hostname))
+    .where(and(eq(domains.siteId, siteId), eq(domains.hostname, hostname)))
     .get();
-  if (existing) {
-    if (existing.siteId !== siteId) throw new DbError('DOMAIN_TAKEN');
-    return { domain: existing, created: false };
-  }
+  if (existing) return { domain: existing, created: false };
   const allowed = await consumeDailyLimit(context.d1, {
     key: `domain:${context.userId}`,
     max: DOMAIN_LIMITS.dailyAdds,
     now: context.now(),
   });
   if (!allowed) throw new DbError('DOMAIN_DAILY_LIMIT');
-  const { id, created, counts } = await insertDomain(context, siteId, hostname);
+  const { id, created, mine } = await insertDomain(context, siteId, hostname);
   const row = await context.db
     .select()
     .from(domains)
-    .where(created ? eq(domains.id, id) : eq(domains.hostname, hostname))
+    .where(
+      created
+        ? eq(domains.id, id)
+        : and(eq(domains.siteId, siteId), eq(domains.hostname, hostname)),
+    )
     .get();
-  if (created && row) return { domain: row, created };
-  if (row) {
-    if (row.siteId !== siteId) throw new DbError('DOMAIN_TAKEN');
-    return { domain: row, created: false };
-  }
-  if ((counts?.mine ?? 0) >= DOMAIN_LIMITS.perSite) throw new DbError('DOMAIN_SITE_LIMIT');
-  if ((counts?.total ?? 0) >= DOMAIN_LIMITS.total) throw new DbError('DOMAIN_FULL');
+  if (row) return { domain: row, created };
+  if (mine >= DOMAIN_LIMITS.perSite) throw new DbError('DOMAIN_SITE_LIMIT');
   throw new DbError('NOT_FOUND');
 }
 
@@ -188,12 +186,43 @@ export async function observeDomain(
 }
 
 export async function verifyDomain(scope: SiteScope, domainId: string) {
-  const [row] = await scope.db
-    .update(domains)
-    .set({ verifiedAt: scope.now() })
-    .where(and(eq(domains.id, domainId), isNull(domains.verifiedAt)))
-    .returning();
-  return row ?? (await findDomain(scope, domainId));
+  const row = await findDomain(scope, domainId);
+  if (!row) return undefined;
+  if (row.verifiedAt !== null) return { row, evicted: [] };
+  const evicted = await scope.db
+    .select()
+    .from(domains)
+    .where(and(eq(domains.hostname, row.hostname), ne(domains.id, row.id)));
+  const now = scope.now();
+  const open = sql`(select count(*) from domains where verified_at is not null and hostname <> ${row.hostname}) < ${DOMAIN_LIMITS.total}`;
+  await batch(scope, [
+    sql`delete from domains where hostname = ${row.hostname} and id <> ${row.id} and ${open}
+      and exists (select 1 from domains where id = ${row.id} and verified_at is null)`,
+    sql`update domains set verified_at = ${now}, updated_at = ${now}
+      where id = ${row.id} and verified_at is null and ${open}`,
+  ]);
+  const after = await findDomain(scope, row.id);
+  if (!after) return undefined;
+  if (after.verifiedAt === null) throw new DbError('DOMAIN_FULL');
+  return { row: after, evicted };
+}
+
+export async function hasProofElsewhere(
+  scope: Pick<SiteScope, 'db'>,
+  row: Pick<DomainRow, 'id' | 'hostname'>,
+) {
+  const other = await scope.db
+    .select({ id: domains.id })
+    .from(domains)
+    .where(
+      and(
+        eq(domains.hostname, row.hostname),
+        ne(domains.id, row.id),
+        isNotNull(domains.verifiedAt),
+      ),
+    )
+    .get();
+  return other !== undefined;
 }
 
 export function findDomain(scope: Pick<SiteScope, 'db'>, domainId: string) {

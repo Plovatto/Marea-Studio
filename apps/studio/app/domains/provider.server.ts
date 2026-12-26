@@ -1,7 +1,7 @@
 import type { DomainReason, DomainState } from '@marea/schema';
 
 export interface ProviderHostname {
-  providerId?: string | undefined;
+  providerId?: string | null | undefined;
   state: DomainState;
   reason?: DomainReason | undefined;
 }

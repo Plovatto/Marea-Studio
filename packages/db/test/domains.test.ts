@@ -5,7 +5,7 @@ import {
   beginDeletion,
   claimDomainCheck,
   claimDomainsToCheck,
-  countDomains,
+  countProvedDomains,
   DbError,
   finishDeletion,
   dropDomain,
@@ -41,6 +41,9 @@ const scope = () => openSiteScope({ d1: DB, now: () => clock.now });
 
 const stored = (hostname: string) =>
   DB.prepare('select * from domains where hostname = ?').bind(hostname).first();
+
+const total = async () =>
+  (await DB.prepare('select count(*) as total from domains').first<{ total: number }>())?.total;
 
 let counter = 0;
 
@@ -89,24 +92,91 @@ describe('adding a domain', () => {
 
     expect(again.created).toBe(false);
     expect(again.domain.id).toBe(first.domain.id);
-    expect(await countDomains(scope())).toBe(1);
+    expect(await total()).toBe(1);
   });
 
-  it('refuses a hostname that another site already holds, as taken', async () => {
+  it('lets two sites hold the same hostname while neither has proved it', async () => {
     const mine = await siteOf();
     const theirs = await siteOf(bia(), 'outra');
+
     await addDomain(bia(), theirs, HOST);
+    const second = await addDomain(ana(), mine, HOST);
 
-    expect(await codeOf(() => addDomain(ana(), mine, HOST))).toBe('DOMAIN_TAKEN');
-    expect(await countDomains(scope())).toBe(1);
+    expect(second.created).toBe(true);
+    expect(await total()).toBe(2);
   });
 
-  it('refuses a hostname held by another site even when it is an error domain', async () => {
+  it('keeps a domain of another site that is not proved out of the way of the real owner', async () => {
     const mine = await siteOf();
     const theirs = await siteOf(bia(), 'outra');
-    await seed(theirs, 'error', HOST);
+    const squatter = await addDomain(bia(), theirs, HOST);
+    const owner = await addDomain(ana(), mine, HOST);
 
-    expect(await codeOf(() => addDomain(ana(), mine, HOST))).toBe('DOMAIN_TAKEN');
+    const result = await verifyDomain(scope(), owner.domain.id);
+
+    expect(result?.row.verifiedAt).toBe(START);
+    expect(result?.evicted.map((row) => row.id)).toEqual([squatter.domain.id]);
+    expect(await stored(HOST)).toMatchObject({ site_id: mine });
+    expect(await total()).toBe(1);
+  });
+
+  it('lets the newest proof win over an older one and reports who was evicted', async () => {
+    const mine = await siteOf();
+    const theirs = await siteOf(bia(), 'outra');
+    const first = await addDomain(bia(), theirs, HOST);
+    await verifyDomain(scope(), first.domain.id);
+    clock.now += 1000;
+    const second = await addDomain(ana(), mine, HOST);
+
+    const result = await verifyDomain(scope(), second.domain.id);
+
+    expect(result?.evicted.map((row) => row.siteId)).toEqual([theirs]);
+    expect(result?.evicted.every((row) => row.verifiedAt === START)).toBe(true);
+    expect(await findDomain(scope(), first.domain.id)).toBeUndefined();
+    expect(await findActiveDomainSite(scope(), HOST)).toBeUndefined();
+    expect(await stored(HOST)).toMatchObject({ site_id: mine, verified_at: START + 1000 });
+  });
+
+  it('counts only proved domains against the 100 of the product', async () => {
+    const holder = await siteOf(bia(), 'outra');
+    for (let index = 0; index < DOMAIN_LIMITS.total; index += 1)
+      await seed(holder, 'pending', '', false);
+    const siteId = await siteOf();
+
+    const { domain } = await addDomain(ana(), siteId, HOST);
+
+    expect((await verifyDomain(scope(), domain.id))?.row.verifiedAt).toBe(START);
+    expect(await countProvedDomains(scope())).toBe(1);
+  });
+
+  it('refuses the proof that would be the 101st and leaves the domain unproved', async () => {
+    const holder = await siteOf(bia(), 'outra');
+    for (let index = 0; index < DOMAIN_LIMITS.total; index += 1) await seed(holder);
+    const siteId = await siteOf();
+    const { domain } = await addDomain(ana(), siteId, HOST);
+    await addDomain(ana(), siteId, 'second.example.com');
+
+    expect(await codeOf(() => verifyDomain(scope(), domain.id))).toBe('DOMAIN_FULL');
+
+    expect(await stored(HOST)).toMatchObject({ verified_at: null });
+    expect(await countProvedDomains(scope())).toBe(DOMAIN_LIMITS.total);
+  });
+
+  it('takes the last free place at 99 and replaces a rival of the same hostname at 100', async () => {
+    const holder = await siteOf(bia(), 'outra');
+    for (let index = 0; index < DOMAIN_LIMITS.total - 2; index += 1) await seed(holder);
+    const siteId = await siteOf();
+    const { domain } = await addDomain(ana(), siteId, HOST);
+    const rival = await siteOf(bia(), 'terceira');
+    const old = await seed(rival, 'pending', 'rival.example.com');
+    const next = await addDomain(ana(), siteId, 'rival.example.com');
+
+    expect((await verifyDomain(scope(), domain.id))?.row.verifiedAt).toBe(START);
+    expect(await countProvedDomains(scope())).toBe(DOMAIN_LIMITS.total);
+    expect((await verifyDomain(scope(), next.domain.id))?.evicted.map((row) => row.id)).toEqual([
+      old,
+    ]);
+    expect(await countProvedDomains(scope())).toBe(DOMAIN_LIMITS.total);
   });
 
   it("answers NOT_FOUND for another owner's site and for a missing site", async () => {
@@ -116,7 +186,7 @@ describe('adding a domain', () => {
     expect(await codeOf(() => addDomain(ana(), '01890000-0000-7000-8000-000000000000', HOST))).toBe(
       'NOT_FOUND',
     );
-    expect(await countDomains(scope())).toBe(0);
+    expect(await total()).toBe(0);
   });
 
   it('allows a few domains per site and no more', async () => {
@@ -130,27 +200,6 @@ describe('adding a domain', () => {
     );
     const again = await addDomain(ana(), siteId, 'd0.example.com');
     expect(again.created).toBe(false);
-  });
-
-  it('stops at 100 domains in the product, including error ones', async () => {
-    const holder = await siteOf(bia(), 'outra');
-    for (let index = 0; index < DOMAIN_LIMITS.total; index += 1) {
-      await seed(holder, index % 2 === 0 ? 'pending' : 'error');
-    }
-    const siteId = await siteOf();
-
-    expect(await codeOf(() => addDomain(ana(), siteId, HOST))).toBe('DOMAIN_FULL');
-    expect(await countDomains(scope())).toBe(DOMAIN_LIMITS.total);
-  });
-
-  it('takes the last free slot at 99 and refuses the next one', async () => {
-    const holder = await siteOf(bia(), 'outra');
-    for (let index = 0; index < DOMAIN_LIMITS.total - 1; index += 1) await seed(holder);
-    const siteId = await siteOf();
-
-    expect((await addDomain(ana(), siteId, HOST)).created).toBe(true);
-    expect(await codeOf(() => addDomain(ana(), siteId, 'other.example.com'))).toBe('DOMAIN_FULL');
-    expect(await countDomains(scope())).toBe(DOMAIN_LIMITS.total);
   });
 
   it('limits how many domains one user connects per day and resets the next day', async () => {
@@ -179,12 +228,16 @@ describe('adding a domain', () => {
 });
 
 describe('what the database enforces by itself', () => {
-  it('has a unique index on the hostname', async () => {
+  it('has a unique index on a proved hostname and one on a hostname per site', async () => {
     const mine = await siteOf();
     const theirs = await siteOf(bia(), 'outra');
     await seed(mine, 'pending', HOST);
 
     await expect(seed(theirs, 'pending', HOST)).rejects.toThrow(/UNIQUE constraint failed/);
+    await expect(seed(mine, 'pending', HOST, false)).rejects.toThrow(/UNIQUE constraint failed/);
+    await seed(theirs, 'pending', HOST, false);
+    await seed(theirs, 'pending', 'other.example.com', false);
+    expect(await total()).toBe(3);
   });
 
   it.each([
@@ -222,7 +275,7 @@ describe('what the database enforces by itself', () => {
     await beginDeletion(ana(), siteId, 'loja');
     await finishDeletion(ana(), siteId);
 
-    expect(await countDomains(scope())).toBe(0);
+    expect(await total()).toBe(0);
   });
 });
 
@@ -288,9 +341,20 @@ describe('proving the domain', () => {
     clock.now += 1000;
     const again = await verifyDomain(scope(), domain.id);
 
-    expect(first?.verifiedAt).toBe(START);
-    expect(again?.verifiedAt).toBe(START);
+    expect(first?.row).toMatchObject({ verifiedAt: START, updatedAt: START });
+    expect(again?.row).toMatchObject({ verifiedAt: START, updatedAt: START });
+    expect(again?.evicted).toEqual([]);
     expect(await verifyDomain(scope(), 'missing')).toBeUndefined();
+  });
+
+  it('moves the change time when the proof is recorded', async () => {
+    const siteId = await siteOf();
+    const { domain } = await addDomain(ana(), siteId, HOST);
+    clock.now += 5000;
+
+    const result = await verifyDomain(scope(), domain.id);
+
+    expect(result?.row).toMatchObject({ verifiedAt: START + 5000, updatedAt: START + 5000 });
   });
 
   it('refuses an active row without a proof in the database itself', async () => {

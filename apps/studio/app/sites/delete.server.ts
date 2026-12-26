@@ -9,7 +9,7 @@ import type { ErrorCode } from '@marea/i18n';
 import { addressOf, hostKey, readHost, siteStoragePrefix } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
-import { domainDeps, releaseSiteDomains } from '../domains/domains.server.ts';
+import { domainDeps, releaseSiteDomains, unmapReleasedDomains } from '../domains/domains.server.ts';
 import { ProviderUnavailable } from '../domains/provider.server.ts';
 import { contextFor } from './context.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
@@ -62,9 +62,10 @@ export async function deleteFromRequest(
     const context = contextFor(userId);
     const begun = await beginDeletion(context, siteId, data.confirm);
     if (begun.state === 'ready') {
-      await releaseSiteDomains(userId, domainDeps(), siteId);
+      const released = await releaseSiteDomains(userId, domainDeps(), siteId);
       if (!(await emptyStorage(siteId, FIRST_SWEEP_ROUNDS))) return unfinished();
       await finishDeletion(context, siteId);
+      await unmapReleasedDomains(released);
     }
     if (!(await emptyStorage(siteId, LAST_SWEEP_ROUNDS))) return unfinished();
     await releaseHosts(siteId, begun.slugs);

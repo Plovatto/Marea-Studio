@@ -21,8 +21,11 @@ export const domains = sqliteTable(
     checkedAt: integer('checked_at'),
   },
   (table) => [
-    uniqueIndex('domains_hostname_unique').on(table.hostname),
-    index('domains_site_idx').on(table.siteId),
+    uniqueIndex('domains_hostname_proved_unique')
+      .on(table.hostname)
+      .where(sql`verified_at is not null`),
+    uniqueIndex('domains_site_hostname_unique').on(table.siteId, table.hostname),
+    index('domains_hostname_idx').on(table.hostname),
     index('domains_check_idx').on(table.checkedAt),
     check('domains_state_check', sql`${table.state} in (${list(DOMAIN_STATES)})`),
     check(

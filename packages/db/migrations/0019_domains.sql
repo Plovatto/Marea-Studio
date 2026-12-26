@@ -15,9 +15,10 @@ CREATE TABLE `domains` (
 	CONSTRAINT "domains_reason_check" CHECK(("domains"."state" = 'error' and "domains"."reason" is not null and "domains"."reason" in ('dns', 'ssl', 'provider')) or ("domains"."state" <> 'error' and "domains"."reason" is null)),
 	CONSTRAINT "domains_challenge_check" CHECK(length("domains"."challenge") between 16 and 64),
 	CONSTRAINT "domains_active_check" CHECK("domains"."state" <> 'active' or "domains"."verified_at" is not null),
-	CONSTRAINT "domains_hostname_check" CHECK("domains"."hostname" = lower("domains"."hostname") and length("domains"."hostname") between 4 and 253)
+	CONSTRAINT "domains_hostname_check" CHECK("domains"."hostname" = lower("domains"."hostname") and length("domains"."hostname") between 4 and 236)
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `domains_hostname_unique` ON `domains` (`hostname`);--> statement-breakpoint
-CREATE INDEX `domains_site_idx` ON `domains` (`site_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `domains_hostname_proved_unique` ON `domains` (`hostname`) WHERE verified_at is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX `domains_site_hostname_unique` ON `domains` (`site_id`,`hostname`);--> statement-breakpoint
+CREATE INDEX `domains_hostname_idx` ON `domains` (`hostname`);--> statement-breakpoint
 CREATE INDEX `domains_check_idx` ON `domains` (`checked_at`);

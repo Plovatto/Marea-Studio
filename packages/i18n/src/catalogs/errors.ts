@@ -133,7 +133,6 @@ export const errors = defineCatalog({
         'O assistente não pode responder agora por causa dos limites de IA do site. Fale com o dono do site.',
       'domain.invalid':
         'Informe só o endereço do domínio, como www.minhaloja.com.br, sem https:// nem barras.',
-      'domain.taken': 'Este domínio já está em uso.',
       'domain.limit_site': 'Cada site pode ter até {max} domínios próprios.',
       'domain.limit_full': 'As vagas para domínio próprio esgotaram. Use o endereço grátis.',
       'domain.daily_limit': 'Você já conectou {max} domínios hoje. Tente de novo amanhã.',
@@ -271,7 +270,6 @@ export const errors = defineCatalog({
         "The assistant cannot answer right now because of the site's AI limits. Ask the site owner.",
       'domain.invalid':
         'Enter only the domain name, like www.mystore.com, without https:// or slashes.',
-      'domain.taken': 'This domain is already in use.',
       'domain.limit_site': 'Each site can have up to {max} custom domains.',
       'domain.limit_full': 'Custom domain slots are full. Use the free address.',
       'domain.daily_limit': 'You already connected {max} domains today. Try again tomorrow.',
@@ -409,7 +407,6 @@ export const errors = defineCatalog({
         'El asistente no puede responder ahora por los límites de IA del sitio. Habla con el dueño del sitio.',
       'domain.invalid':
         'Escribe solo el nombre del dominio, como www.mitienda.com, sin https:// ni barras.',
-      'domain.taken': 'Este dominio ya está en uso.',
       'domain.limit_site': 'Cada sitio puede tener hasta {max} dominios propios.',
       'domain.limit_full': 'Se agotaron los cupos de dominio propio. Usa la dirección gratuita.',
       'domain.daily_limit': 'Ya conectaste {max} dominios hoy. Inténtalo de nuevo mañana.',
@@ -558,7 +555,6 @@ export const errors = defineCatalog({
         "L'assistant ne peut pas répondre maintenant à cause des limites d'IA du site. Contactez le propriétaire du site.",
       'domain.invalid':
         'Saisissez uniquement le nom de domaine, comme www.maboutique.com, sans https:// ni barres obliques.',
-      'domain.taken': 'Ce domaine est déjà utilisé.',
       'domain.limit_site': 'Chaque site peut avoir jusqu’à {max} domaines personnalisés.',
       'domain.limit_full':
         'Les places de domaine personnalisé sont épuisées. Utilisez l’adresse gratuite.',
@@ -727,7 +723,6 @@ export const errors = defineCatalog({
         'Der Assistent kann wegen der KI-Grenzen der Website gerade nicht antworten. Fragen Sie den Website-Inhaber.',
       'domain.invalid':
         'Gib nur den Domainnamen ein, etwa www.meinshop.de, ohne https:// und ohne Schrägstriche.',
-      'domain.taken': 'Diese Domain wird bereits verwendet.',
       'domain.limit_site': 'Jede Website kann bis zu {max} eigene Domains haben.',
       'domain.limit_full':
         'Die Plätze für eigene Domains sind belegt. Nutze die kostenlose Adresse.',
@@ -875,7 +870,6 @@ export const errors = defineCatalog({
         "L'assistente non può rispondere ora a causa dei limiti di IA del sito. Contatta il proprietario del sito.",
       'domain.invalid':
         'Inserisci solo il nome del dominio, come www.mionegozio.it, senza https:// né barre.',
-      'domain.taken': 'Questo dominio è già in uso.',
       'domain.limit_site': 'Ogni sito può avere fino a {max} domini personalizzati.',
       'domain.limit_full':
         'I posti per i domini personalizzati sono esauriti. Usa l’indirizzo gratuito.',
@@ -1036,7 +1030,6 @@ export const errors = defineCatalog({
         'De assistent kan nu niet antwoorden vanwege de AI-limieten van de site. Vraag het aan de eigenaar van de site.',
       'domain.invalid':
         'Vul alleen de domeinnaam in, zoals www.mijnwinkel.nl, zonder https:// of schuine strepen.',
-      'domain.taken': 'Dit domein is al in gebruik.',
       'domain.limit_site': 'Elke site kan maximaal {max} eigen domeinen hebben.',
       'domain.limit_full': 'De plekken voor eigen domeinen zijn vol. Gebruik het gratis adres.',
       'domain.daily_limit':
@@ -1176,7 +1169,6 @@ export const errors = defineCatalog({
         'Asystent nie może teraz odpowiedzieć z powodu limitów AI strony. Skontaktuj się z właścicielem strony.',
       'domain.invalid':
         'Wpisz tylko nazwę domeny, na przykład www.mojsklep.pl, bez https:// i ukośników.',
-      'domain.taken': 'Ta domena jest już używana.',
       'domain.limit_site': 'Każda strona może mieć do {max} własnych domen.',
       'domain.limit_full': 'Miejsca na własne domeny się skończyły. Użyj darmowego adresu.',
       'domain.daily_limit': 'Dziś podłączono już {max} domen. Spróbuj ponownie jutro.',
@@ -1315,7 +1307,6 @@ export const errors = defineCatalog({
         'Sitenin yapay zeka sınırları nedeniyle asistan şu anda yanıt veremiyor. Site sahibine danışın.',
       'domain.invalid':
         'Yalnızca alan adını yazın, örneğin www.magazam.com; https:// ve eğik çizgi olmadan.',
-      'domain.taken': 'Bu alan adı zaten kullanılıyor.',
       'domain.limit_site': 'Her site en fazla {max} özel alan adına sahip olabilir.',
       'domain.limit_full': 'Özel alan adı kontenjanı doldu. Ücretsiz adresi kullanın.',
       'domain.daily_limit': 'Bugün zaten {max} alan adı bağladınız. Yarın tekrar deneyin.',
@@ -1463,7 +1454,6 @@ export const errors = defineCatalog({
         'サイトの AI の上限のため、アシスタントは今は答えられません。サイトの所有者にご連絡ください。',
       'domain.invalid':
         'https:// やスラッシュを付けず、www.mystore.com のようにドメイン名だけを入力してください。',
-      'domain.taken': 'このドメインはすでに使われています。',
       'domain.limit_site': '1つのサイトに接続できる独自ドメインは最大{max}件です。',
       'domain.limit_full': '独自ドメインの空きがなくなりました。無料のアドレスをご利用ください。',
       'domain.daily_limit':
@@ -1597,7 +1587,6 @@ export const errors = defineCatalog({
       'assistant.owner_unavailable':
         '사이트의 AI 한도 때문에 지금은 어시스턴트가 답할 수 없습니다. 사이트 소유자에게 문의하세요.',
       'domain.invalid': 'https://나 슬래시 없이 www.mystore.com처럼 도메인 이름만 입력하세요.',
-      'domain.taken': '이 도메인은 이미 사용 중입니다.',
       'domain.limit_site': '사이트마다 사용자 도메인을 최대 {max}개까지 연결할 수 있습니다.',
       'domain.limit_full': '사용자 도메인 자리가 모두 찼습니다. 무료 주소를 사용하세요.',
       'domain.daily_limit': '오늘 이미 도메인을 {max}개 연결했습니다. 내일 다시 시도하세요.',
@@ -1708,7 +1697,6 @@ export const errors = defineCatalog({
       'assistant.not_understood': '我没能理解。请试着询问订阅者、扣款、消息或联系人名单。',
       'assistant.owner_unavailable': '由于网站的 AI 限额，助手现在无法回答。请联系网站所有者。',
       'domain.invalid': '只需填写域名，例如 www.mystore.com，不要带 https:// 或斜杠。',
-      'domain.taken': '此域名已被使用。',
       'domain.limit_site': '每个网站最多可绑定 {max} 个自有域名。',
       'domain.limit_full': '自有域名名额已满，请使用免费地址。',
       'domain.daily_limit': '你今天已经绑定了 {max} 个域名，请明天再试。',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canMoveDomain,
+  DOMAIN_CHALLENGE_LABEL,
   DOMAIN_CNAME_TARGET,
   DOMAIN_LIMITS,
   DOMAIN_STATES,
@@ -71,6 +72,18 @@ describe('custom hostname', () => {
 
   it('keeps a hostname that only ends like the platform domain', () => {
     expect(parseCustomHostname('notplovatto.dev')).toBe('notplovatto.dev');
+  });
+
+  it('keeps the challenge name under the 253 characters of a DNS name', () => {
+    const labels = (last: number) =>
+      [63, 63, 63, last].map((length) => 'a'.repeat(length)).join('.');
+    const fits = `${labels(40)}.com`;
+    const over = `${labels(41)}.com`;
+
+    expect(fits).toHaveLength(DOMAIN_LIMITS.hostnameMax);
+    expect(parseCustomHostname(fits)).toBe(fits);
+    expect(parseCustomHostname(over)).toBeUndefined();
+    expect(`${DOMAIN_CHALLENGE_LABEL}.${fits}`.length).toBeLessThanOrEqual(253);
   });
 
   it('is idempotent on an accepted hostname', () => {

@@ -13,7 +13,7 @@ const answer = z.looseObject({
     .optional(),
 });
 
-const unquoted = (data: string) => data.replaceAll('"', '').trim();
+const unquoted = (data: string) => data.replaceAll('"', '').replaceAll(' ', '');
 
 export async function hasChallenge(http: HttpClient, hostname: string, token: string) {
   const query = new URLSearchParams({ name: challengeNameOf(hostname), type: 'TXT' });

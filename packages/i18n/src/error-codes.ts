@@ -96,7 +96,6 @@ export const ERROR_CODES = [
   'assistant.not_understood',
   'assistant.owner_unavailable',
   'domain.invalid',
-  'domain.taken',
   'domain.limit_site',
   'domain.limit_full',
   'domain.daily_limit',
