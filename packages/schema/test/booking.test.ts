@@ -502,6 +502,79 @@ describe('the days, the time zones and the calendar', () => {
     expect(freeStarts({ ...input, day: '2027-03-28' })).toEqual([at(3, 28, 7)]);
   });
 
+  describe('the closing time on a day the clocks change', () => {
+    const SHORT = [{ id: 'service0001', name: 'Cut', minutes: 15, price: { type: 'on_request' } }];
+
+    const startsOn = (patch: object, day: string, now: number, serviceMinutes = 15) =>
+      freeStarts({
+        config: parsed({
+          days: allDays,
+          services: SHORT.map((service) => ({ ...service, minutes: serviceMinutes })),
+          ...patch,
+        }),
+        serviceId: 'service0001',
+        day,
+        now,
+        busy: [],
+      });
+
+    it('closes when the clocks jump over a closing time that does not exist, in New York', () => {
+      const starts = startsOn(
+        { timeZone: 'America/New_York', opens: 60, closes: 150, step: 15 },
+        '2027-03-14',
+        at(3, 1),
+      );
+      expect(starts).toEqual([at(3, 14, 6), at(3, 14, 6, 15), at(3, 14, 6, 30), at(3, 14, 6, 45)]);
+    });
+
+    it('closes when the clocks jump over a closing time that does not exist, in Berlin', () => {
+      const starts = startsOn(
+        { timeZone: 'Europe/Berlin', opens: 0, closes: 165, step: 60 },
+        '2027-03-28',
+        at(3, 20),
+      );
+      expect(starts).toEqual([at(3, 27, 23), at(3, 28, 0)]);
+    });
+
+    it('closes when the clocks jump in the southern spring, in Sydney', () => {
+      const starts = startsOn(
+        { timeZone: 'Australia/Sydney', opens: 60, closes: 150, step: 30 },
+        '2027-10-03',
+        at(9, 20),
+      );
+      expect(starts).toEqual([at(10, 2, 15), at(10, 2, 15, 30)]);
+    });
+
+    it('closes at the first time the clock shows when the closing hour repeats in autumn', () => {
+      const starts = startsOn(
+        { timeZone: 'America/New_York', opens: 30, closes: 90, step: 15 },
+        '2027-11-07',
+        at(10, 25),
+      );
+      expect(starts).toEqual([at(11, 7, 4, 30), at(11, 7, 4, 45), at(11, 7, 5), at(11, 7, 5, 15)]);
+    });
+
+    it('closes at the end of the day when the next midnight does not exist, in Havana', () => {
+      const starts = startsOn(
+        { timeZone: 'America/Havana', opens: 1320, closes: 1440, step: 30 },
+        '2027-03-13',
+        at(3, 1),
+        60,
+      );
+      expect(starts).toEqual([at(3, 14, 3), at(3, 14, 3, 30), at(3, 14, 4)]);
+    });
+
+    it('keeps a closing time that exists exactly as written on an ordinary day', () => {
+      const starts = startsOn(
+        { timeZone: 'America/New_York', opens: 60, closes: 150, step: 15 },
+        '2027-03-15',
+        at(3, 1),
+      );
+      expect(starts[0]).toBe(at(3, 15, 5));
+      expect(starts.at(-1)).toBe(at(3, 15, 6, 15));
+    });
+  });
+
   it('works for half-hour and 45-minute offsets', () => {
     const kathmandu = parsed({ timeZone: 'Asia/Kathmandu', days: allDays });
     const starts = freeStarts({
@@ -569,6 +642,7 @@ describe('the booking request', () => {
     serviceId: 'service0001',
     start: at(3, 1, 13),
     name: 'Ana',
+    phoneCountry: 'BR',
     phone: '+55 11 91234-5678',
     email: '',
     turnstile: 'token',
@@ -590,6 +664,9 @@ describe('the booking request', () => {
     ['a version of the wrong size', { form: 'abc' }],
     ['a short request id', { requestId: 'short' }],
     ['a name above the raw bound', { name: 'a'.repeat(LIMITS.bookingName * 2 + 1) }],
+    ['a country that is not on the list', { phoneCountry: 'XX' }],
+    ['a country in lower case', { phoneCountry: 'br' }],
+    ['a missing country', { phoneCountry: undefined }],
     ['a phone above the bound', { phone: '1'.repeat(LIMITS.bookingPhoneInput + 1) }],
     ['an e-mail above the bound', { email: 'a'.repeat(LIMITS.newsletterEmailInput + 1) }],
     ['a missing check token', { turnstile: undefined }],
@@ -862,40 +939,33 @@ describe('the booking section and app on a site', () => {
 });
 
 describe('guestChatLink', () => {
-  const link = (typed: string, zone?: (typeof BOOKING_TIME_ZONES)[number], text = '') =>
-    guestChatLink(typed, zone, text);
-
   it.each([
-    ['+55 (11) 98888-7777', undefined, 'https://wa.me/5511988887777'],
-    ['+51 987 654 321', 'America/Sao_Paulo', 'https://wa.me/51987654321'],
-    ['+1 202 555 0100', 'UTC', 'https://wa.me/12025550100'],
-    ['0055 11 98888-7777', 'UTC', 'https://wa.me/5511988887777'],
-    ['(11) 98888-7777', 'America/Sao_Paulo', 'https://wa.me/5511988887777'],
-    ['11 98888-7777', 'America/Manaus', 'https://wa.me/5511988887777'],
-    ['(11) 3888-7777', 'America/Noronha', 'https://wa.me/551138887777'],
-  ] as const)('links %s in %s to %s', (typed, zone, expected) => {
-    expect(link(typed, zone)).toBe(expected);
+    ['+5511988887777', 'https://wa.me/5511988887777'],
+    ['+55 (11) 98888-7777', 'https://wa.me/5511988887777'],
+    ['+51 987 654 321', 'https://wa.me/51987654321'],
+    ['+1 202 555 0100', 'https://wa.me/12025550100'],
+    ['0055 11 98888-7777', 'https://wa.me/5511988887777'],
+  ])('links %s to %s', (typed, expected) => {
+    expect(guestChatLink(typed)).toBe(expected);
   });
 
   it.each([
-    ['(51) 98765-4321', 'America/Lima'],
-    ['(51) 98765-4321', 'UTC'],
-    ['(51) 98765-4321', undefined],
-    ['11 98888-7777', 'America/Argentina/Buenos_Aires'],
-    ['98888-7777', 'America/Sao_Paulo'],
-    ['011 98888-7777', 'America/Sao_Paulo'],
-    ['55 11 98888-7777', 'America/Sao_Paulo'],
-    ['1'.repeat(12), 'America/Sao_Paulo'],
-    ['+123', 'America/Sao_Paulo'],
-    ['00', 'America/Sao_Paulo'],
-    ['', 'America/Sao_Paulo'],
-    ['javascript:alert(1)', 'America/Sao_Paulo'],
-  ] as const)('shows %s in %s without a link', (typed, zone) => {
-    expect(link(typed, zone)).toBeUndefined();
+    '(11) 98888-7777',
+    '11 98888-7777',
+    '011 98888-7777',
+    '55 11 98888-7777',
+    '98888-7777',
+    '1'.repeat(12),
+    '+123',
+    '00',
+    '',
+    'javascript:alert(1)',
+  ])('shows %s without a link, because no country code is known', (typed) => {
+    expect(guestChatLink(typed)).toBeUndefined();
   });
 
   it('encodes the message', () => {
-    expect(link('+55 11 98888-7777', undefined, 'Oi & "x"')).toBe(
+    expect(guestChatLink('+55 11 98888-7777', 'Oi & "x"')).toBe(
       'https://wa.me/5511988887777?text=Oi%20%26%20%22x%22',
     );
   });

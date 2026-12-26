@@ -8,6 +8,7 @@ import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   allAppsSite,
+  BOOKED_PHONE,
   GUEST_EMAIL,
   GUEST_PHONE,
   PRIVATE,
@@ -105,7 +106,7 @@ describe('one site with every app on', () => {
     expect(messages).toContain(PRIVATE);
     expect(list).toContain(GUEST_EMAIL);
     expect(testimonials).toContain('They answered the same day.');
-    expect(agenda).toContain(GUEST_PHONE);
+    expect(agenda).toContain(BOOKED_PHONE);
     expect(statistics).not.toContain(PRIVATE);
     expect(statistics).not.toContain(GUEST_EMAIL);
     expect(printed(logs)).not.toMatch(/Private|private\.guest|91234/u);

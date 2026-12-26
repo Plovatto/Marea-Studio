@@ -76,7 +76,7 @@ function Contact({ entry, locale, zone }: Readonly<{ entry: Entry; locale: Local
         when: whenFormat(locale, zone.name).format(entry.start),
       })
     : tBooking(locale, 'whatsappHelloNoTime', { name: entry.name, service: entry.serviceName });
-  const link = guestChatLink(entry.phone, zone.known ? zone.name : undefined, greeting);
+  const link = guestChatLink(entry.phone, greeting);
   return (
     <>
       {entry.phone === '' ? null : (

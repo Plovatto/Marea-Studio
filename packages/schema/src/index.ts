@@ -163,6 +163,13 @@ export {
   type FreeTimesInput,
 } from './booking.ts';
 export {
+  canonicalPhone,
+  PHONE_COUNTRY_IDS,
+  PHONE_DIAL,
+  type PhoneCountry,
+} from './booking-phone.ts';
+export { phoneCountryOfZone } from './booking-zone-country.ts';
+export {
   bookingCells,
   dayNumber,
   dayOfNumber,

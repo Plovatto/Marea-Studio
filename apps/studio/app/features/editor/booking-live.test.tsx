@@ -73,6 +73,12 @@ const page = (
   frame: string | null = FRAME,
 ) => renderOnPage(target, lang, frame);
 
+const COST = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  trailingZeroDisplay: 'stripIfInteger',
+}).format(50);
+
 const SENT = { ...contactSend.messages['pt-BR'], ...bookingSend.messages['pt-BR'] };
 
 const text = createTranslator(bookingSend);
@@ -89,6 +95,12 @@ const dayValue = () => {
 };
 const nameInput = () => screen.getByLabelText<HTMLInputElement>(SENT.nameLabel);
 const phoneInput = () => screen.getByLabelText<HTMLInputElement>(SENT.phoneLabel);
+const countrySelect = () => screen.getByRole('combobox', { name: SENT.countryLabel });
+const countryField = () => {
+  const found = countrySelect();
+  if (!(found instanceof HTMLSelectElement)) throw new Error('no country field');
+  return found;
+};
 const emailInput = () => screen.getByLabelText<HTMLInputElement>(SENT.emailLabel);
 const submit = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: booking.content.button });
@@ -500,6 +512,12 @@ describe('the guest and the choice are checked before anything is sent', () => {
     ['no phone and no e-mail', { phone: '' }, phoneInput, SENT.contactMissing],
     ['a phone that is not one', { phone: 'abc' }, phoneInput, SENT.contactInvalid],
     [
+      'a national number too long for the country',
+      { phone: '11 98888 77770 1' },
+      phoneInput,
+      SENT.contactInvalid,
+    ],
+    [
       'an e-mail that is not one',
       { phone: '', email: 'not an e-mail' },
       emailInput,
@@ -557,6 +575,7 @@ describe('sending a request', () => {
       'form',
       'name',
       'phone',
+      'phoneCountry',
       'requestId',
       'serviceId',
       'start',
@@ -566,12 +585,110 @@ describe('sending a request', () => {
       serviceId: 'service0001',
       start: saoPaulo(1, 9),
       name: 'Ana Souza',
-      phone: '+55 11 91234-5678',
+      phone: '+5511912345678',
+      phoneCountry: 'BR',
       email: '',
       form: versionOf(withApp()),
       turnstile: 'token-1',
     });
     expect(body.requestId).toMatch(/^[A-Za-z0-9_-]{16,64}$/u);
+  });
+
+  it('draws the country of the phone before the phone, set to the country of the agenda zone', () => {
+    page();
+
+    expect(countryField().value).toBe('BR');
+    expect(countryField().getAttribute('autocomplete')).toBe('country');
+    const labels = Array.from(countryField().options, (option) => option.text);
+    expect(labels).toContain('Brasil (+55)');
+    expect(labels).toContain('Portugal (+351)');
+    expect(labels).toEqual([...labels].sort((left, right) => left.localeCompare(right, 'pt-BR')));
+    expect(
+      countrySelect().compareDocumentPosition(phoneInput()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    cleanup();
+    page(withApp({ timeZone: 'Europe/Lisbon' }));
+    expect(countryField().value).toBe('PT');
+  });
+
+  it('sends the phone with its country code written in full, whatever way it was typed', async () => {
+    const user = userEvent.setup();
+    page();
+    engage();
+    giveToken('token-1');
+    await pickTime(user);
+    await fillGuest(user, { phone: '(11) 91234-5678' });
+
+    await sendAndSettle(user);
+
+    expect(posts()[0]?.body).toMatchObject({ phone: '+5511912345678', phoneCountry: 'BR' });
+  });
+
+  it('uses the country the visitor picked', async () => {
+    const user = userEvent.setup();
+    page();
+    engage();
+    giveToken('token-1');
+    await pickTime(user);
+    await user.selectOptions(countrySelect(), 'PT');
+    await fillGuest(user, { phone: '912 345 678' });
+
+    await sendAndSettle(user);
+
+    expect(posts()[0]?.body).toMatchObject({ phone: '+351912345678', phoneCountry: 'PT' });
+  });
+
+  it('keeps a number typed with 00 whatever country is picked', async () => {
+    const user = userEvent.setup();
+    page();
+    engage();
+    giveToken('token-1');
+    await pickTime(user);
+    await user.selectOptions(countrySelect(), 'US');
+    await fillGuest(user, { phone: '0055 11 91234-5678' });
+
+    await sendAndSettle(user);
+
+    expect(posts()[0]?.body).toMatchObject({ phone: '+5511912345678', phoneCountry: 'US' });
+  });
+
+  it('refuses a number that fits no country, sends nothing and clears the message on a new country', async () => {
+    const user = userEvent.setup();
+    page();
+    engage();
+    giveToken('token-1');
+    await pickTime(user);
+    await fillGuest(user, { phone: '912 345 678 9' });
+    await user.selectOptions(countrySelect(), 'PT');
+
+    await user.click(submit());
+
+    expect(posts()).toHaveLength(0);
+    expect(screen.getByText(SENT.contactInvalid)).toBeTruthy();
+    await user.selectOptions(countrySelect(), 'BR');
+    expect(screen.queryByText(SENT.contactInvalid)).toBeNull();
+  });
+
+  it('shows the price of the service next to it on the form and again in the confirmation', async () => {
+    const user = await ready();
+
+    const line = document.querySelector('.mb-booking-service')?.textContent ?? '';
+    expect(line.replaceAll(/\s/gu, ' ')).toBe(`Corte · 60 min · ${COST}`.replaceAll(/\s/gu, ' '));
+    await sendAndSettle(user);
+
+    const notice = screen.getByText(SENT.pendingTitle).closest('[role="status"]');
+    expect(notice?.textContent).toContain(`Corte (${COST}), `);
+  });
+
+  it('writes a service that is priced on request without a number in the confirmation', async () => {
+    serve({ post: () => answerWith({ ok: true, status: 'pending', serviceName: 'Barba' }, 201) });
+    const barba = { id: 'service0001', name: 'Barba', minutes: 30, price: { type: 'on_request' } };
+    const user = await ready(withApp({ services: [barba] }));
+
+    await sendAndSettle(user);
+
+    const notice = screen.getByText(SENT.pendingTitle).closest('[role="status"]');
+    expect(notice?.textContent).toContain('Barba (Sob consulta), ');
   });
 
   it('says the request is pending with the service, the day in the zone of the site and the hold time', async () => {
@@ -587,7 +704,11 @@ describe('sending a request', () => {
     const notice = screen.getByText(SENT.pendingTitle).closest<HTMLElement>('[role="status"]');
     if (!notice) throw new Error('no notice');
     expect(notice.textContent).toContain(
-      text('pt-BR', 'pendingText', { service: 'Corte', when, hours: LIMITS.bookingPendingHours }),
+      text('pt-BR', 'pendingText', {
+        service: `Corte (${COST})`,
+        when,
+        hours: LIMITS.bookingPendingHours,
+      }),
     );
     expect(document.activeElement).toBe(notice);
   });
@@ -611,7 +732,7 @@ describe('sending a request', () => {
     await user.click(submit());
 
     const notice = (await screen.findByText(SENT.pendingTitle)).closest('[role="status"]');
-    expect(notice?.textContent).toContain('Retorno,');
+    expect(notice?.textContent).toContain(`Retorno (${COST}),`);
     expect(notice?.textContent).not.toContain('Corte');
   });
 

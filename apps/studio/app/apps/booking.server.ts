@@ -5,6 +5,7 @@ import {
   bookingGuestSchema,
   bookingRequestSchema,
   bookingVersion,
+  canonicalPhone,
   checkBooking,
   initialBookingStatus,
   type BookingCreateResult,
@@ -75,7 +76,7 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps):
     if (input.form !== bookingVersion(config)) return refuse(409, 'booking.stale');
     const guest = bookingGuestSchema.safeParse({
       name: input.name,
-      phone: input.phone,
+      phone: canonicalPhone(input.phoneCountry, input.phone),
       email: input.email,
     });
     const service = config.services.find((candidate) => candidate.id === input.serviceId);

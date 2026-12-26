@@ -1,5 +1,11 @@
 import type { Locale } from '@marea/i18n';
-import type { BookingService, BookingTimeZone } from '@marea/schema';
+import {
+  PHONE_COUNTRY_IDS,
+  PHONE_DIAL,
+  type BookingService,
+  type BookingTimeZone,
+  type PhoneCountry,
+} from '@marea/schema';
 import { translate } from './labels.ts';
 import { formatMinor } from './money.ts';
 
@@ -8,13 +14,23 @@ export const minutesText = (lang: Locale, minutes: number) =>
     minutes,
   );
 
+export function costText({ price }: Pick<BookingService, 'price'>, lang: Locale) {
+  return price.type === 'amount'
+    ? formatMinor(price.amount_minor, price.currency, lang)
+    : translate(lang, 'pricing.onRequest');
+}
+
 export function serviceText(service: BookingService, lang: Locale) {
-  const { price } = service;
-  const cost =
-    price.type === 'amount'
-      ? formatMinor(price.amount_minor, price.currency, lang)
-      : translate(lang, 'pricing.onRequest');
-  return `${service.name} · ${minutesText(lang, service.minutes)} · ${cost}`;
+  return `${service.name} · ${minutesText(lang, service.minutes)} · ${costText(service, lang)}`;
+}
+
+export function countryOptions(lang: Locale): { id: PhoneCountry; text: string }[] {
+  const names = new Intl.DisplayNames(lang, { type: 'region' });
+  const collator = new Intl.Collator(lang);
+  return PHONE_COUNTRY_IDS.map((id) => ({
+    id,
+    text: `${names.of(id) ?? id} (+${PHONE_DIAL[id].dial})`,
+  })).sort((left, right) => collator.compare(left.text, right.text));
 }
 
 export const dayText = (lang: Locale, day: string) =>
