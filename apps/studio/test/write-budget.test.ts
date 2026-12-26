@@ -1,3 +1,4 @@
+import { findPanelPeople, listPersonNames, openSiteScope } from '@marea/db';
 import { LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FORM_LIMITS } from '../app/apps/public-visitor.server.ts';
@@ -28,22 +29,22 @@ const ROWS_WRITTEN = {
   newsletter: 7,
   testimonialFirst: 11,
   testimonial: 7,
-  bookingFirst: 35,
-  booking: 27,
+  bookingFirst: 36,
+  booking: 28,
   bookingTaken: 4,
   busy: 0,
   visitFirst: 5,
   visit: 2,
   markRead: 1,
-  confirmBooking: 1,
+  confirmBooking: 2,
   approve: 2,
-  subscribe: 12,
+  subscribe: 13,
   payment: 5,
   saveAndPublish: 6,
   signIn: 34,
   idleCron: 0,
   noticeCron: 6,
-  purgeCron: 25,
+  purgeCron: 26,
 };
 
 const ROWS_READ = {
@@ -54,8 +55,16 @@ const ROWS_READ = {
   bookingOver: 6022,
   busy: 48,
   visit: 130,
-  panelHome: 7075,
+  panelHome: 681,
   cron: 1225,
+};
+
+const SEARCHED_SUBSCRIBERS = 2000;
+
+const ROWS_READ_SEARCH = {
+  nobody: SEARCHED_SUBSCRIBERS,
+  firstCandidates: 50,
+  recentNames: 4 * (SEARCHED_SUBSCRIBERS / 2),
 };
 
 type Cost = Awaited<ReturnType<typeof metered>>;
@@ -256,5 +265,29 @@ describe('rows read from the database', () => {
     ).toBeLessThan(DAILY_READS);
     const bookingDay = FORMS * rows.bookingOver;
     expect(Math.floor(DAILY_READS / bookingDay)).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('rows read by the assistant search', () => {
+  it('reads about one index entry per subscriber of the site and stops at the candidates', async () => {
+    const { id } = await createOwnedSite();
+    await DB.prepare(
+      `${numbers(SEARCHED_SUBSCRIBERS)} insert into subscribers
+        (id, site_id, plan_id, cycle, amount_minor, currency, name, email, status, status_at,
+          asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+        select ${ROW_ID}, ?, 'basic00001', 'month', 4990, 'BRL', 'Person ' || i,
+          'p' || i || '@example.test', 'active', 0, 'cus_1', 'sub_p' || i, 1, 1 from n`,
+    )
+      .bind(id)
+      .run();
+    const scope = openSiteScope({ d1: DB, now: () => NOW });
+    const search = (word: string) => metered(() => findPanelPeople(scope, id, [word], 50));
+    const costs = {
+      nobody: await search('zed'),
+      firstCandidates: await search('person'),
+      recentNames: await metered(() => listPersonNames(scope, id, 1000)),
+    };
+
+    expect(overBudget(costs, ROWS_READ_SEARCH, 'read')).toEqual([]);
   });
 });

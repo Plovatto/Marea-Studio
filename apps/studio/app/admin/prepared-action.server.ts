@@ -7,10 +7,15 @@ import {
   type ActionIntent,
   type Prepared,
 } from '@marea/apps-kit';
-import { listOverdueChargesOf, listPanelSubscribers, readPanelPerson } from '@marea/db';
+import { findPanelPeople, listOverdueChargesOf, listPersonNames, readPanelPerson } from '@marea/db';
+import { NAME_SEARCH_WORD_MAX, nameKeyWords } from '@marea/schema';
 import { scopeOf } from './panel.server.ts';
 
-const SEARCH_ROWS = 1000;
+const CANDIDATES = 50;
+
+const MAX_WORDS = 10;
+
+const RECENT_ROWS = 1000;
 
 export interface PreparingPanel {
   siteId: string;
@@ -47,30 +52,42 @@ async function cardFor(
   }
 }
 
+const rankedIds = (people: readonly { id: string; name: string }[], typed: string) =>
+  matchPeople(people, typed)
+    .slice(0, MAX_CHOICES + 1)
+    .map(({ id }) => id);
+
 export async function findPersonIds(
   { siteId, role }: PreparingPanel,
   search: string | undefined,
-): Promise<{ ids: string[]; capped: boolean }> {
-  if (!mayManagePlans(role)) return { ids: [], capped: false };
-  const rows = await listPanelSubscribers(scopeOf(), siteId, SEARCH_ROWS);
-  const ids = matchPeople(rows, search ?? '')
-    .slice(0, MAX_CHOICES + 1)
-    .map(({ id }) => id);
-  return { ids, capped: ids.length === 0 && rows.length >= SEARCH_ROWS };
+): Promise<string[]> {
+  const typed = search ?? '';
+  const words = nameKeyWords(typed).slice(0, MAX_WORDS);
+  if (!mayManagePlans(role) || words.length === 0) return [];
+  if (words.some((word) => word.length > NAME_SEARCH_WORD_MAX)) return [];
+  const scope = scopeOf();
+  const [indexed, recent] = await Promise.all([
+    findPanelPeople(scope, siteId, words, CANDIDATES),
+    listPersonNames(scope, siteId, RECENT_ROWS),
+  ]);
+  const known = new Set(recent.map(({ id }) => id));
+  const extra = indexed
+    .filter(({ id }) => !known.has(id))
+    .map(({ id, nameKey }) => ({ id, name: nameKey ?? '' }));
+  return rankedIds([...recent, ...extra], typed);
 }
 
 export async function prepareFor(
   panel: PreparingPanel,
   intent: ActionIntent,
   ids: readonly string[],
-  capped = false,
 ): Promise<Prepared> {
   if (!mayManagePlans(panel.role)) return { kind: 'forbidden' };
   if (ids.length > MAX_CHOICES) return { kind: 'crowded' };
   const found = await Promise.all(ids.map((id) => readPanelPerson(scopeOf(), panel.siteId, id)));
   const rows = found.filter((row) => row !== undefined);
   const [only] = rows;
-  if (!only) return capped ? { kind: 'missing', searched: SEARCH_ROWS } : { kind: 'missing' };
+  if (!only) return { kind: 'missing' };
   if (rows.length > 1) return { kind: 'choose', people: rows.map(personOf) };
   return cardFor(panel, intent, only);
 }

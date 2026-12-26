@@ -267,6 +267,19 @@ describe('reading the list', () => {
     expect(await countMailingContacts(scope(), id)).toBe(7);
   });
 
+  it('stops counting at the cap and never counts another site', async () => {
+    const first = await create(ana(), 'ana-site');
+    const second = await create(bia(), 'bia-site');
+    await seed(first.id, 130);
+    await seed(second.id, 150);
+
+    expect(await countMailingContacts(scope(), first.id, 100)).toBe(101);
+    expect(await countMailingContacts(scope(), second.id, 150)).toBe(150);
+    expect(await countMailingContacts(scope(), first.id, 130)).toBe(130);
+    expect(await countMailingContacts(scope(), first.id)).toBe(130);
+    await expect(countMailingContacts(scope(), first.id, -1)).rejects.toThrow();
+  });
+
   it('never lists, counts or exports the contacts of another site', async () => {
     const first = await create(ana(), 'ana-site');
     const second = await create(bia(), 'bia-site');

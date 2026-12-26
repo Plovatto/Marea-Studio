@@ -1152,25 +1152,152 @@ describe('panel assistant: prepared actions', () => {
     expect(outside.asaasCalls).toHaveLength(1);
   });
 
-  it('says so when the search reached the 1000 newest subscribers without a match', async () => {
+  it('treats pattern and SQL characters in the typed name as plain text', async () => {
+    const { cookie, id } = await setupPeople();
+    const searches = ['*', '[a-z]', 'a?a', '%', "ana'; drop table subscribers; --"];
+
+    await withPlatformKey(async () => {
+      for (const [index, search] of searches.entries()) {
+        choosing({ intent: 'action_cancel', search });
+        const answer = await answerOf(
+          await ask(cookie, id, 'Cancel it', `panel-request-90${String(index)}`),
+        );
+        expect(answer.prepared).toEqual({ kind: 'missing' });
+      }
+    });
+    expect(
+      (await DB.prepare('select count(*) as total from subscribers').first<{ total: number }>())
+        ?.total,
+    ).toBe(3);
+  });
+
+  it('finds a subscriber older than the 1200 newest, ignoring accents and case, and says when nobody matches', async () => {
     const { cookie, id } = await setupPeople(ALL_ON, 0);
     await DB.prepare(
-      `with recursive n(i) as (select 1 union all select i + 1 from n where i < 1000)
+      `with recursive n(i) as (select 1 union all select i + 1 from n where i < 1200)
        insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
          status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
        select printf('01890000-0000-7000-8000-%012d', i), ?, 'basic00001', 'month', 4990, 'BRL',
-         'Person ' || i, 'p' || i || '@example.com', 'active', 0, 'cus_1', 'sub_p' || i, 1, 1 from n`,
+         'Person ' || i, 'p' || i || '@example.com', 'active', 0, 'cus_1', 'sub_p' || i, 5, 5 from n`,
     )
       .bind(id)
       .run();
-    choosing({ intent: 'action_cancel', search: 'zed' });
+    await DB.prepare(
+      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+         status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       values ('01890000-0000-7000-8000-00000000abcd', ?, 'basic00001', 'month', 4990, 'BRL',
+         'Zélia Antiga', 'zelia@example.com', 'active', 0, 'cus_1', 'sub_zelia', 1, 1)`,
+    )
+      .bind(id)
+      .run();
 
     await withPlatformKey(async () => {
-      const first = await ask(cookie, id, 'Cancel Zed', ONE);
-      const replayed = await ask(cookie, id, 'Cancel Zed', ONE);
+      choosing({ intent: 'action_cancel', search: 'ZELIA' });
+      const found = await answerOf(await ask(cookie, id, 'Cancel Zelia', ONE));
+      choosing({ intent: 'action_cancel', search: 'zed' });
+      const none = await answerOf(await ask(cookie, id, 'Cancel Zed', TWO));
+      const noneAgain = await answerOf(await ask(cookie, id, 'Cancel Zed', TWO));
+      choosing({ intent: 'action_cancel', search: 'person' });
+      const many = await answerOf(await ask(cookie, id, 'Cancel Person', THREE));
 
-      expect((await answerOf(first)).prepared).toEqual({ kind: 'missing', searched: 1000 });
-      expect((await answerOf(replayed)).prepared).toEqual({ kind: 'missing', searched: 1000 });
+      expect(found.prepared).toEqual({
+        kind: 'cancel',
+        person: {
+          id: '01890000-0000-7000-8000-00000000abcd',
+          name: 'Zélia Antiga',
+          email: 'zelia@example.com',
+        },
+      });
+      expect(none.prepared).toEqual({ kind: 'missing' });
+      expect(noneAgain.prepared).toEqual({ kind: 'missing' });
+      expect(many.prepared).toEqual({ kind: 'crowded' });
+    });
+  });
+});
+
+describe('panel assistant: totals above the home cap', () => {
+  it('answers the exact number of people on the list, not the home cap', async () => {
+    const { cookie, id } = await setup(ALL_ON, false);
+    await DB.prepare(
+      `with recursive n(i) as (select 1 union all select i + 1 from n where i < 450)
+       insert into mailing_contacts (id, site_id, request_id, email, consent_text, consent_version, consented_at)
+       select printf('01890000-0000-7000-8000-%012d', i), ?, printf('seeded-%010d', i),
+         'p' || i || '@example.test', 'Yes', '0123456789abcdef', 1 from n`,
+    )
+      .bind(id)
+      .run();
+    choosing('mailing_total');
+
+    await withPlatformKey(async () => {
+      expect(await (await ask(cookie, id)).json()).toMatchObject({
+        intent: 'mailing_total',
+        value: 450,
+      });
+    });
+  });
+});
+
+describe('panel assistant: names the database key does not fold', () => {
+  const TILDE = String.fromCodePoint(0x303);
+  const person = '01890000-0000-7000-8000-00000000cafe';
+  const second = '01890000-0000-7000-8000-00000000cafd';
+
+  const insertPerson = (siteId: string, subscriberId: string, name: string, tag: string) =>
+    DB.prepare(
+      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+         status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       values (?, ?, 'basic00001', 'month', 4990, 'BRL', ?, ?, 'active', 0, 'cus_1', ?, 1, 1)`,
+    )
+      .bind(subscriberId, siteId, name, `${tag}@example.com`, `sub_${tag}`)
+      .run();
+
+  it.each([
+    ['Иван Петров', 'иван'],
+    ['Γιώργος Νίκου', 'γιωργος'],
+    ['Nguyễn Văn An', 'nguyen van'],
+    ['Șerban Ionescu', 'serban'],
+    [`Joa${TILDE}o Silva`, 'joão'],
+    ['김민수', '김민수'],
+    ['がくと', 'がくと'],
+  ])('finds %s typed as %s', async (name, typed) => {
+    const { cookie, id } = await setupPeople(ALL_ON, 0);
+    await insertPerson(id, person, name, 'who');
+    choosing({ intent: 'action_cancel', search: typed });
+
+    await withPlatformKey(async () => {
+      const answer = await answerOf(await ask(cookie, id, 'Cancel them', ONE));
+
+      expect(answer.prepared).toMatchObject({ kind: 'cancel', person: { id: person } });
+    });
+  });
+
+  it('offers the choice when a name is stored both composed and decomposed', async () => {
+    const { cookie, id } = await setupPeople(ALL_ON, 0);
+    await insertPerson(id, person, 'João Silva', 'one');
+    await insertPerson(id, second, `Joa${TILDE}o Silva`, 'two');
+    choosing({ intent: 'action_cancel', search: 'joão' });
+
+    await withPlatformKey(async () => {
+      const answer = await answerOf(await ask(cookie, id, 'Cancel João', ONE));
+
+      expect(answer.prepared).toMatchObject({
+        kind: 'choose',
+        people: expect.arrayContaining([
+          expect.objectContaining({ id: person }),
+          expect.objectContaining({ id: second }),
+        ]) as unknown,
+      });
+    });
+  });
+
+  it('answers that nobody matches for a word longer than a name can be, without failing', async () => {
+    const { cookie, id } = await setupPeople();
+    choosing({ intent: 'action_cancel', search: String.fromCodePoint(0x1f600).repeat(51) });
+
+    await withPlatformKey(async () => {
+      const answer = await answerOf(await ask(cookie, id, 'Cancel them', ONE));
+
+      expect(answer.prepared).toEqual({ kind: 'missing' });
     });
   });
 });

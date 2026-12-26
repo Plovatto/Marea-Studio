@@ -1,4 +1,4 @@
-import { SUBSCRIPTION_CYCLES, type SubscriptionCycle } from '@marea/schema';
+import { NAME_SEARCH_WORD_MAX, SUBSCRIPTION_CYCLES, type SubscriptionCycle } from '@marea/schema';
 import { and, count, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SiteScope } from '../context.ts';
@@ -6,6 +6,17 @@ import { siteIdSchema } from '../ids.ts';
 import { charges, MAX_SUBSCRIPTION_MINOR, subscribers } from '../schema/index.ts';
 
 const LIST_LIMIT = 200;
+
+const MAX_SEARCH_WORDS = 10;
+
+const MAX_SEARCH_ROWS = 100;
+
+const MAX_NAMES_LISTED = 1000;
+
+const searchSchema = z
+  .array(z.string().min(1).max(NAME_SEARCH_WORD_MAX))
+  .min(1)
+  .max(MAX_SEARCH_WORDS);
 
 const planChangeSchema = z.strictObject({
   planId: z.string().min(1).max(64),
@@ -94,6 +105,32 @@ export async function listPanelSubscribers(scope: SiteScope, siteId: string, lim
     .where(and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), linked))
     .orderBy(desc(subscribers.createdAt), subscribers.id)
     .limit(limit);
+}
+
+export async function findPanelPeople(
+  scope: SiteScope,
+  siteId: string,
+  words: z.input<typeof searchSchema>,
+  limit: number,
+) {
+  const matches = searchSchema
+    .parse(words)
+    .map((word) => sql`instr(' ' || ${subscribers.nameKey}, ${' '.concat(word)}) > 0`);
+  return scope.db
+    .select({ id: subscribers.id, nameKey: subscribers.nameKey })
+    .from(subscribers)
+    .where(and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), linked, ...matches))
+    .orderBy(subscribers.nameKey, subscribers.id)
+    .limit(z.int().min(1).max(MAX_SEARCH_ROWS).parse(limit));
+}
+
+export async function listPersonNames(scope: SiteScope, siteId: string, limit: number) {
+  return scope.db
+    .select({ id: subscribers.id, name: subscribers.name })
+    .from(subscribers)
+    .where(and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), linked))
+    .orderBy(desc(subscribers.createdAt), subscribers.id)
+    .limit(z.int().min(1).max(MAX_NAMES_LISTED).parse(limit));
 }
 
 const linkedSubscriber = (siteId: string, subscriberId: string) =>

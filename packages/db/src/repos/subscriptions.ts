@@ -26,7 +26,7 @@ const newSubscriberSchema = z.strictObject({
   planId: z.string().min(1).max(64),
   cycle: z.enum(SUBSCRIPTION_CYCLES),
   amountMinor: z.int().min(1).max(MAX_SUBSCRIPTION_MINOR),
-  name: z.string().trim().min(1).max(100),
+  name: z.string().trim().normalize('NFC').min(1).max(100),
   email: z.email().max(254).toLowerCase(),
   trialDays: z.int().min(0).max(LIMITS.trialDays),
 });
