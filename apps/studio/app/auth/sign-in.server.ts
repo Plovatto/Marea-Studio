@@ -5,6 +5,7 @@ import { codeFor, failure, type Failure } from '@marea/worker-kit';
 import { data, redirect } from 'react-router';
 import { z } from 'zod';
 import { cookiesOf, getAuth, issueSignInCode, SIGN_IN_PATH } from './auth.server.ts';
+import { ipOf, sourceKeyOf } from '../apps/visitor-source.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
 import { appEnv, emailSender, passesTurnstile } from './services.server.ts';
 
@@ -40,15 +41,13 @@ function consume(key: string, max: number, windowMs: number) {
   return consumeLimit(appEnv().DB, { key, max, windowMs, now: Date.now() });
 }
 
-const clientIp = (request: Request) => request.headers.get('cf-connecting-ip') ?? 'unknown';
-
 async function sendCode(request: Request, address: string, token: string) {
-  const ip = clientIp(request);
-  if (!(await passesTurnstile(token, ip))) return failure(400, { error: 'captcha.failed' });
+  if (!(await passesTurnstile(token, ipOf(request))))
+    return failure(400, { error: 'captcha.failed' });
 
   const who = await digest(address);
   const allowed =
-    (await consume(`code:ip:${await digest(ip)}`, 20, HOUR)) &&
+    (await consume(`code:ip:${await sourceKeyOf(request)}`, 20, HOUR)) &&
     (await consume(`code:cooldown:${who}`, 1, MINUTE)) &&
     (await consume(`code:hour:${who}`, 5, HOUR));
   if (!allowed) return failure(429, { error: 'request.rate_limited' });
@@ -89,7 +88,7 @@ async function verifyCode(request: Request, address: string, code: string) {
 }
 
 async function startGoogle(request: Request) {
-  const allowed = await consume(`google:ip:${await digest(clientIp(request))}`, 20, HOUR);
+  const allowed = await consume(`google:ip:${await sourceKeyOf(request)}`, 20, HOUR);
   if (!allowed) return failure(429, { error: 'request.rate_limited' });
 
   const response = await getAuth().api.signInSocial({

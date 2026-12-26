@@ -397,9 +397,35 @@ describe('the brakes kept in memory', () => {
     const small = createBrake();
     for (let index = 0; index < 5000; index += 1) {
       small.allow(SITE, `198.51.100.${String(index)}`, NOW);
+      small.allowAcrossSites(`198.51.100.${String(index)}`, NOW);
       small.close(`site-${String(index)}`, 'site', '2026-02-01');
     }
 
-    expect(small.size()).toBeLessThanOrEqual(4000);
+    expect(small.size()).toBeLessThanOrEqual(6000);
+  });
+
+  it('lets one source send 90 events a minute across all sites, then gives the tokens back with time', () => {
+    const across = createBrake();
+    const sites = ['site-a', 'site-b', 'site-c', 'site-d'];
+    const sent = (source: string, now: number) =>
+      Array.from({ length: 100 }, (_, index) => {
+        const site = sites[index % sites.length] ?? 'site-a';
+        return across.allow(site, source, now) && across.allowAcrossSites(source, now);
+      }).filter(Boolean).length;
+
+    expect(sent('198.51.100.1', NOW)).toBe(90);
+    expect(sent('198.51.100.2', NOW)).toBe(90);
+    expect(sent('198.51.100.1', NOW + 60_000)).toBe(90);
+  });
+
+  it('answers 429 to a source that spent its events across sites even where it is new', async () => {
+    const ip = { 'cf-connecting-ip': '198.51.100.9' };
+    for (let index = 0; index < 90; index += 1) brake.allowAcrossSites('198.51.100.9', NOW);
+
+    const first = await send({ kind: 'visit' }, ip);
+    const otherSite = await send({ kind: 'visit' }, ip, OTHER_ORIGIN, OTHER);
+    const elsewhere = await send({ kind: 'visit' }, { 'cf-connecting-ip': '198.51.100.10' });
+
+    expect([first.status, otherSite.status, elsewhere.status]).toEqual([429, 429, 202]);
   });
 });

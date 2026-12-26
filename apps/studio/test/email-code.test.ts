@@ -160,6 +160,28 @@ describe('sending limits', () => {
     expect((await askCode('last@example.com', '203.0.113.2')).status).toBe(200);
   });
 
+  it('counts the addresses of one IPv6 network as one IP for the codes', async () => {
+    for (let index = 0; index < 20; index += 1) {
+      await askCode(`p${String(index)}@example.com`, `2001:db8:0:7::${String(index + 1)}`);
+    }
+
+    const sameNetwork = await askCode('last@example.com', '2001:db8:0:7:ffff::1');
+    const otherNetwork = await askCode('last@example.com', '2001:db8:0:8::1');
+
+    expect(await errorOf(sameNetwork)).toBe('request.rate_limited');
+    expect(otherNetwork.status).toBe(200);
+  });
+
+  it('keeps no IP address in the keys of the limits', async () => {
+    await askCode('ana@example.com', '203.0.113.1');
+    await askCode('bia@example.com', '2001:db8:0:7::1');
+
+    const keys = (await DB.prepare('select key from auth_limits').all<{ key: string }>()).results;
+
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.map((row) => row.key).join('|')).not.toMatch(/203\.0\.113|2001|db8/u);
+  });
+
   it('suggests Google after ninety codes in a day', async () => {
     for (let index = 0; index < 90; index += 1) {
       await askCode(`p${String(index)}@example.com`, `198.51.100.${String(index)}`);

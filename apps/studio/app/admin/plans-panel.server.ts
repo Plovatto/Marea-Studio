@@ -37,6 +37,8 @@ import {
   type SiteScope,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
+import { productFormsClosed } from '../apps/visitor-limits.server.ts';
+import { appEnv } from '../auth/services.server.ts';
 import { masterKey } from '../auth/master-key.server.ts';
 import { openPanel, scopeOf } from './panel.server.ts';
 import { homeStatistics } from './statistics-panel.server.ts';
@@ -70,9 +72,25 @@ export async function panelCards(panel: Readonly<{ siteId: string; modules: Pane
   } satisfies Record<PanelModuleId, unknown>;
 }
 
+const VISITOR_FORM_MODULES: readonly PanelModuleId[] = [
+  'contact',
+  'mailing',
+  'testimonials',
+  'booking',
+];
+
+const formsClosedFor = (modules: readonly PanelModuleId[]) =>
+  modules.some((module) => VISITOR_FORM_MODULES.includes(module))
+    ? productFormsClosed(appEnv().DB, Date.now())
+    : Promise.resolve(false);
+
 export async function panelHome(userId: string, rawSiteId: string | undefined) {
   const { panel } = await openPanel(userId, rawSiteId);
-  return { ...panel, cards: await panelCards(panel) };
+  const [cards, formsClosed] = await Promise.all([
+    panelCards(panel),
+    formsClosedFor(panel.modules),
+  ]);
+  return { ...panel, cards, formsClosed };
 }
 
 export async function panelSubscribers(userId: string, rawSiteId: string | undefined) {

@@ -20,15 +20,15 @@ const DAILY_READS = 5_000_000;
 const FORMS = FORM_LIMITS.perSitePerDay;
 
 const ROWS_WRITTEN = {
-  contactFirst: 10,
-  contact: 6,
-  newsletterFirst: 10,
-  newsletter: 6,
-  testimonialFirst: 10,
-  testimonial: 6,
-  bookingFirst: 31,
-  booking: 25,
-  bookingTaken: 2,
+  contactFirst: 13,
+  contact: 7,
+  newsletterFirst: 11,
+  newsletter: 7,
+  testimonialFirst: 11,
+  testimonial: 7,
+  bookingFirst: 35,
+  booking: 27,
+  bookingTaken: 4,
   busy: 0,
   visitFirst: 5,
   visit: 2,
@@ -45,13 +45,13 @@ const ROWS_WRITTEN = {
 };
 
 const ROWS_READ = {
-  contact: 506,
-  newsletter: 2005,
-  testimonial: 1205,
-  booking: 16,
+  contact: 508,
+  newsletter: 2009,
+  testimonial: 1209,
+  booking: 23,
   busy: 16,
   visit: 130,
-  panelHome: 4072,
+  panelHome: 4073,
   cron: 1225,
 };
 
@@ -163,6 +163,15 @@ describe('rows written to the database', () => {
       LIMITS.statisticsPerSitePerDay * rows.visit;
     expect(siteDay).toBeLessThan(DAILY_WRITES / 5);
     expect(LIMITS.statisticsPerDay * rows.visit).toBeLessThanOrEqual(DAILY_WRITES / 5);
+    const dearestForm = Math.max(
+      rows.contact,
+      rows.newsletter,
+      rows.testimonial,
+      rows.booking + rows.confirmBooking,
+    );
+    expect(
+      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visit,
+    ).toBeLessThan(DAILY_WRITES);
     expect(24 * rows.idleCron).toBeLessThan(DAILY_WRITES / 100);
   });
 });
@@ -218,5 +227,9 @@ describe('rows read from the database', () => {
       LIMITS.statisticsPerSitePerDay * rows.visit;
     expect(siteDay).toBeLessThan(DAILY_READS / 5);
     expect(LIMITS.statisticsPerDay * rows.visit).toBeLessThan((DAILY_READS * 3) / 10);
+    const dearestForm = Math.max(rows.contact, rows.newsletter, rows.testimonial, rows.booking);
+    expect(
+      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visit,
+    ).toBeLessThan(DAILY_READS);
   });
 });

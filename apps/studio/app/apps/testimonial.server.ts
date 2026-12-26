@@ -7,6 +7,7 @@ import {
   admitOnPage,
   answerVisitor,
   FORM_LIMITS,
+  onceBy,
   type PublishedDeps,
   type Visitor,
 } from './public-visitor.server.ts';
@@ -19,6 +20,7 @@ const RULES = {
   tokenOf: (input: { turnstile: string }) => input.turnstile,
   maxBodyBytes: MAX_BODY_BYTES,
   ...FORM_LIMITS,
+  once: onceBy('testimonial'),
 };
 
 const LIVE = { check: publishedTestimonialForm, error: 'testimonial.unavailable' } as const;

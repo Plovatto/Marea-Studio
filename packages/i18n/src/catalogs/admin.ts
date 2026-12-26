@@ -33,6 +33,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Mudar para o tema escuro',
       homeAttentionTitle: 'Precisa da sua atenção',
       homeAttentionNone: 'Tudo em dia.',
+      homeFormsClosedTitle: 'Formulários dos visitantes pausados por hoje',
+      homeFormsClosedBody:
+        'O Marea Studio atingiu o limite diário de envios dos formulários dos visitantes (contato, lista de e-mails, depoimentos e agenda). Eles voltam a funcionar no início do próximo dia UTC. Quem tentar enviar agora verá um aviso para tentar de novo mais tarde.',
       homeAttentionPastDue: 'Assinantes em atraso',
       modulePlans: 'Planos e assinaturas',
       homeEmptyTitle: 'Nenhum módulo ativo',
@@ -171,6 +174,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Switch to the dark theme',
       homeAttentionTitle: 'Needs your attention',
       homeAttentionNone: 'All caught up.',
+      homeFormsClosedTitle: 'Visitor forms are paused for today',
+      homeFormsClosedBody:
+        'Marea Studio reached its daily limit of visitor form sends (contact, mailing list, testimonials and bookings). They work again at the start of the next UTC day. Visitors who try now are asked to try again later.',
       homeAttentionPastDue: 'Subscribers past due',
       modulePlans: 'Plans and subscriptions',
       homeEmptyTitle: 'No module is on',
@@ -309,6 +315,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Cambiar al tema oscuro',
       homeAttentionTitle: 'Necesita tu atención',
       homeAttentionNone: 'Todo al día.',
+      homeFormsClosedTitle: 'Los formularios de visitantes están en pausa por hoy',
+      homeFormsClosedBody:
+        'Marea Studio alcanzó el límite diario de envíos de los formularios de visitantes (contacto, lista de correo, testimonios y reservas). Vuelven a funcionar al empezar el próximo día UTC. Quien intente enviar ahora verá un aviso para volver a intentarlo más tarde.',
       homeAttentionPastDue: 'Suscriptores con pago atrasado',
       modulePlans: 'Planes y suscripciones',
       homeEmptyTitle: 'Ningún módulo activo',
@@ -447,6 +456,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Passer au thème sombre',
       homeAttentionTitle: 'À traiter',
       homeAttentionNone: 'Tout est à jour.',
+      homeFormsClosedTitle: 'Les formulaires des visiteurs sont en pause pour aujourd’hui',
+      homeFormsClosedBody:
+        'Marea Studio a atteint sa limite quotidienne d’envois des formulaires des visiteurs (contact, liste d’e-mails, témoignages et réservations). Ils refonctionnent au début du prochain jour UTC. Les visiteurs qui essaient maintenant sont invités à réessayer plus tard.',
       homeAttentionPastDue: 'Abonnés en retard',
       modulePlans: 'Offres et abonnements',
       homeEmptyTitle: 'Aucun module actif',
@@ -587,6 +599,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Zum dunklen Design wechseln',
       homeAttentionTitle: 'Braucht Ihre Aufmerksamkeit',
       homeAttentionNone: 'Alles erledigt.',
+      homeFormsClosedTitle: 'Besucherformulare sind für heute pausiert',
+      homeFormsClosedBody:
+        'Marea Studio hat das Tageslimit für Formulareinsendungen von Besuchern erreicht (Kontakt, Mailingliste, Referenzen und Buchungen). Sie funktionieren zu Beginn des nächsten UTC-Tages wieder. Besucher, die es jetzt versuchen, werden gebeten, es später erneut zu versuchen.',
       homeAttentionPastDue: 'Abonnenten im Rückstand',
       modulePlans: 'Tarife und Abos',
       homeEmptyTitle: 'Kein Modul aktiv',
@@ -725,6 +740,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Passa al tema scuro',
       homeAttentionTitle: 'Richiede la tua attenzione',
       homeAttentionNone: 'Tutto in ordine.',
+      homeFormsClosedTitle: 'I moduli dei visitatori sono in pausa per oggi',
+      homeFormsClosedBody:
+        'Marea Studio ha raggiunto il limite giornaliero di invii dei moduli dei visitatori (contatto, lista e-mail, testimonianze e prenotazioni). Torneranno a funzionare all’inizio del prossimo giorno UTC. Chi prova a inviare ora vedrà l’invito a riprovare più tardi.',
       homeAttentionPastDue: 'Abbonati in ritardo',
       modulePlans: 'Piani e abbonamenti',
       homeEmptyTitle: 'Nessun modulo attivo',
@@ -863,6 +881,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Naar het donkere thema',
       homeAttentionTitle: 'Heeft je aandacht nodig',
       homeAttentionNone: 'Alles bijgewerkt.',
+      homeFormsClosedTitle: 'Bezoekersformulieren staan vandaag op pauze',
+      homeFormsClosedBody:
+        'Marea Studio heeft de dagelijkse limiet voor verzendingen van bezoekersformulieren bereikt (contact, mailinglijst, getuigenissen en boekingen). Ze werken weer aan het begin van de volgende UTC-dag. Bezoekers die het nu proberen, krijgen het verzoek het later opnieuw te proberen.',
       homeAttentionPastDue: 'Abonnees met achterstand',
       modulePlans: 'Pakketten en abonnementen',
       homeEmptyTitle: 'Geen module actief',
@@ -1002,6 +1023,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Przełącz na ciemny motyw',
       homeAttentionTitle: 'Wymaga Twojej uwagi',
       homeAttentionNone: 'Wszystko na bieżąco.',
+      homeFormsClosedTitle: 'Formularze dla odwiedzających są dziś wstrzymane',
+      homeFormsClosedBody:
+        'Marea Studio osiągnęło dzienny limit wysyłek z formularzy odwiedzających (kontakt, lista mailingowa, opinie i rezerwacje). Wrócą do działania na początku następnego dnia UTC. Odwiedzający, którzy spróbują teraz, zobaczą prośbę o ponowną próbę później.',
       homeAttentionPastDue: 'Subskrybenci z zaległością',
       modulePlans: 'Plany i subskrypcje',
       homeEmptyTitle: 'Brak aktywnych modułów',
@@ -1140,6 +1164,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'Koyu temaya geç',
       homeAttentionTitle: 'Dikkatinizi bekleyenler',
       homeAttentionNone: 'Her şey güncel.',
+      homeFormsClosedTitle: 'Ziyaretçi formları bugünlük duraklatıldı',
+      homeFormsClosedBody:
+        'Marea Studio, ziyaretçi formları (iletişim, e-posta listesi, referanslar ve randevular) için günlük gönderim sınırına ulaştı. Formlar bir sonraki UTC gününün başında yeniden çalışır. Şimdi deneyen ziyaretçilerden daha sonra tekrar denemeleri istenir.',
       homeAttentionPastDue: 'Gecikmiş aboneler',
       modulePlans: 'Planlar ve abonelikler',
       homeEmptyTitle: 'Etkin modül yok',
@@ -1278,6 +1305,9 @@ export const admin = defineCatalog({
       panelThemeToDark: 'ダークテーマに切り替え',
       homeAttentionTitle: 'ご確認ください',
       homeAttentionNone: 'すべて対応済みです。',
+      homeFormsClosedTitle: '訪問者向けフォームは本日一時停止中です',
+      homeFormsClosedBody:
+        'Marea Studioは訪問者向けフォーム（お問い合わせ、メールリスト、お客様の声、予約）の1日あたりの送信上限に達しました。次のUTC日の始まりに再開します。今送信しようとした訪問者には、後でもう一度お試しくださいと表示されます。',
       homeAttentionPastDue: '支払いが遅れている購読者',
       modulePlans: 'プランと定期購入',
       homeEmptyTitle: '有効なモジュールはありません',
@@ -1416,6 +1446,9 @@ export const admin = defineCatalog({
       panelThemeToDark: '다크 테마로 전환',
       homeAttentionTitle: '확인이 필요해요',
       homeAttentionNone: '모두 처리했어요.',
+      homeFormsClosedTitle: '방문자 양식이 오늘은 일시 중지되었습니다',
+      homeFormsClosedBody:
+        'Marea Studio가 방문자 양식(문의, 메일 목록, 후기, 예약)의 일일 전송 한도에 도달했습니다. 다음 UTC 날짜가 시작되면 다시 작동합니다. 지금 보내려는 방문자에게는 나중에 다시 시도하라는 안내가 표시됩니다.',
       homeAttentionPastDue: '연체된 구독자',
       modulePlans: '요금제와 구독',
       homeEmptyTitle: '켜진 모듈이 없습니다',
@@ -1553,6 +1586,9 @@ export const admin = defineCatalog({
       panelThemeToDark: '切换到深色主题',
       homeAttentionTitle: '需要你处理',
       homeAttentionNone: '一切都已处理。',
+      homeFormsClosedTitle: '访客表单今天已暂停',
+      homeFormsClosedBody:
+        'Marea Studio 已达到访客表单（联系、邮件列表、客户评价和预约）的每日提交上限。下一个 UTC 日开始时将恢复。此时尝试提交的访客会看到请稍后重试的提示。',
       homeAttentionPastDue: '逾期的订阅者',
       modulePlans: '套餐与订阅',
       homeEmptyTitle: '没有已开启的模块',

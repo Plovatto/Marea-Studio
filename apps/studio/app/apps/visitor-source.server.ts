@@ -1,3 +1,5 @@
+import { sha256Hex } from '@marea/worker-kit';
+
 const GROUPS = 8;
 const NETWORK_GROUPS = 4;
 
@@ -17,3 +19,6 @@ export function sourceOf(ip: string): string {
   const groups = [...start, ...Array.from({ length: gap }, () => '0'), ...end];
   return `${groups.slice(0, NETWORK_GROUPS).map(plain).join(':')}::/64`;
 }
+
+export const sourceKeyOf = (request: Request): Promise<string> =>
+  sha256Hex(sourceOf(ipOf(request)));

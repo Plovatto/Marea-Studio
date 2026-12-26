@@ -12,6 +12,7 @@ import {
   type BookingConfig,
 } from '@marea/schema';
 import { bookingStore, openSiteScope } from '@marea/db';
+import { sha256Hex } from '@marea/worker-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readBusy } from '../app/apps/booking-busy.server.ts';
 import { sendBooking } from '../app/apps/booking.server.ts';
@@ -105,13 +106,15 @@ async function publish(options: PageOptions = {}, siteId = SITE) {
 
 let serial = 0;
 
+const guestPhone = (number: number) => `+55 11 9${String(number).padStart(8, '0')}`;
+
 const body = (patch: object = {}) => ({
   requestId: `request-${String(++serial).padStart(10, '0')}`,
   form: state.form,
   serviceId: SECTION,
   start: TEN,
   name: SECRET,
-  phone: PHONE,
+  phone: guestPhone(serial),
   email: '',
   turnstile: 'token',
   ...patch,
@@ -182,7 +185,7 @@ afterEach(() => {
 
 describe('asking for a booking', () => {
   it('keeps the request waiting for approval with the service as it was shown, and holds the time', async () => {
-    const response = await send(body({ name: '  Ana  ' }));
+    const response = await send(body({ name: '  Ana  ', phone: PHONE }));
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ ok: true, status: 'pending', serviceName: 'Consulta' });
@@ -601,10 +604,87 @@ describe('limits', () => {
     expect(statuses).toEqual([201, 429]);
   });
 
+  it('allows 10 bookings a day per source across hours and then answers 429, another source still passes', async () => {
+    const from = (hours: number, start: number) =>
+      sendBooking(request(body({ start })), visitorDeps(SITE, NOW + hours * HOUR));
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < LIMITS.bookingPerIpPerDay; attempt += 1) {
+      const hours = Math.floor(attempt / LIMITS.bookingPerIpPerHour) * 2;
+      statuses.push(
+        (await from(hours, at(WEDNESDAY, 9 + (attempt % 5)) + Math.floor(attempt / 5) * DAY))
+          .status,
+      );
+    }
+
+    const over = await from(4, at(WEDNESDAY, 15));
+    const elsewhere = await sendBooking(
+      request(body({ start: at(WEDNESDAY, 15) }), { 'cf-connecting-ip': '198.51.100.7' }),
+      visitorDeps(SITE, NOW + 4 * HOUR),
+    );
+
+    expect(statuses).toEqual(Array(LIMITS.bookingPerIpPerDay).fill(201));
+    expect([over.status, await errorOf(over)]).toEqual([429, 'request.rate_limited']);
+    expect(elsewhere.status).toBe(201);
+    expect(await total()).toBe(LIMITS.bookingPerIpPerDay + 1);
+  });
+
+  it('answers a retry of a stored booking when the limits of the source are used up', async () => {
+    const first = body({ start: at(WEDNESDAY, 9) });
+    expect((await send(first)).status).toBe(201);
+    for (let attempt = 1; attempt < LIMITS.bookingPerIpPerHour; attempt += 1) {
+      await send(body({ start: at(WEDNESDAY, 9 + attempt) }));
+    }
+    await expectAnswer(await send(body({ start: at(WEDNESDAY, 15) })), 429, 'request.rate_limited');
+    const before = await countRows('auth_limits');
+
+    const retry = await send(first);
+
+    expect(retry.status).toBe(200);
+    expect(await countRows('auth_limits')).toBe(before);
+    expect(await total()).toBe(LIMITS.bookingPerIpPerHour);
+  });
+
+  it('allows 3 live bookings per phone and answers 429 to the 4th, from any source', async () => {
+    const ask = (index: number, patch: object) =>
+      send(body({ start: at(WEDNESDAY, 9 + 2 * index), ...patch }), {
+        'cf-connecting-ip': `198.51.100.${String(index + 1)}`,
+      });
+    for (const index of [0, 1, 2]) expect((await ask(index, { phone: PHONE })).status).toBe(201);
+
+    const over = await ask(3, { phone: PHONE });
+    const otherPhone = await ask(4, { phone: guestPhone(7) });
+
+    expect([over.status, await errorOf(over)]).toEqual([429, 'request.rate_limited']);
+    expect(otherPhone.status).toBe(201);
+    expect(await total()).toBe(4);
+  });
+
+  it('counts the e-mail of the guest as well, and a retry of a held booking still answers', async () => {
+    const mail = { phone: '', email: 'ana@example.com' };
+    const sent: ReturnType<typeof body>[] = [];
+    for (const index of [0, 1, 2]) {
+      const payload = body({ start: at(WEDNESDAY, 9 + 2 * index), ...mail });
+      sent.push(payload);
+      expect(
+        (await send(payload, { 'cf-connecting-ip': `198.51.100.${String(index + 1)}` })).status,
+      ).toBe(201);
+    }
+
+    const over = await send(
+      body({ start: at(WEDNESDAY, 16), phone: guestPhone(9), email: mail.email }),
+      {
+        'cf-connecting-ip': '198.51.100.9',
+      },
+    );
+    const retry = await send(sent[0], { 'cf-connecting-ip': '198.51.100.9' });
+
+    expect([over.status, retry.status]).toEqual([429, 200]);
+  });
+
   it('keeps its limits apart from the other visitor forms', async () => {
     for (const other of ['contact', 'newsletter', 'subscribe', 'testimonial']) {
       await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
-        .bind(`${other}:ip:203.0.113.9`, 10, NOW + DAY)
+        .bind(`${other}:ip:${await sha256Hex('203.0.113.9')}`, 10, NOW + DAY)
         .run();
     }
 
@@ -687,7 +767,7 @@ describe('what the service keeps private', () => {
   it('logs nothing about a request that was stored or refused', async () => {
     const logs = consoleSpies();
 
-    await send();
+    await send(body({ phone: PHONE }));
     await send(body({ phone: '' }));
     await publish({ enabled: false });
     await send();
@@ -712,8 +792,8 @@ describe('what the service keeps private', () => {
 
   it('never echoes the input in an answer, and an answer has only the status and the service name', async () => {
     const answers = [
-      await send(),
-      await send(),
+      await send(body({ phone: PHONE })),
+      await send(body({ phone: PHONE })),
       await send(body({ name: '' })),
       await send(body({ turnstile: '' })),
     ];
@@ -744,8 +824,8 @@ describe('what the service keeps private', () => {
 
 describe('reading the busy times of a day', () => {
   it('lists the quarters of pending and confirmed bookings and nothing about the guest', async () => {
-    await send();
-    await send(body({ start: at(WEDNESDAY, 14) }));
+    await send(body({ phone: PHONE }));
+    await send(body({ phone: PHONE, start: at(WEDNESDAY, 14) }));
     await test.DB.prepare("update bookings set status = 'confirmed' where start_at = ?")
       .bind(at(WEDNESDAY, 14))
       .run();

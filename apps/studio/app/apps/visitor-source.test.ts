@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readBody } from './public-response.server.ts';
-import { ipOf, sourceOf } from './visitor-source.server.ts';
+import { sha256Hex } from '@marea/worker-kit';
+import { ipOf, sourceKeyOf, sourceOf } from './visitor-source.server.ts';
 
 const URL_OF = 'https://studio.test/api/contato/enviar';
 
@@ -51,6 +52,25 @@ describe('the source that a limit counts', () => {
     expect(
       ipOf(new Request(URL_OF, { headers: { ...headers, 'cf-connecting-ip': '203.0.113.9' } })),
     ).toBe('203.0.113.9');
+  });
+});
+
+describe('the key that a limit stores', () => {
+  const keyOf = (ip?: string) =>
+    sourceKeyOf(
+      new Request(URL_OF, ip === undefined ? {} : { headers: { 'cf-connecting-ip': ip } }),
+    );
+
+  it('is the digest of the source, so the address is never kept', async () => {
+    expect(await keyOf('203.0.113.9')).toBe(await sha256Hex('203.0.113.9'));
+    expect(await keyOf()).toBe(await sha256Hex('unknown'));
+    expect(await keyOf('203.0.113.9')).toMatch(/^[0-9a-f]{64}$/u);
+  });
+
+  it('is the same for one IPv6 network and differs between two networks', async () => {
+    expect(await keyOf('2001:db8:1:2::1')).toBe(await keyOf('2001:db8:1:2:ffff::9'));
+    expect(await keyOf('2001:db8:1:2::1')).not.toBe(await keyOf('2001:db8:1:3::1'));
+    expect(await keyOf('2001:db8:1:2::1')).toBe(await sha256Hex('2001:db8:1:2::/64'));
   });
 });
 

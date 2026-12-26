@@ -702,6 +702,9 @@ describe('the limits of the booking app', () => {
       bookingRetentionDays: 180,
       bookingPerIpPerHour: 5,
       bookingPerSitePerDay: 50,
+      bookingPerIpPerDay: 10,
+      bookingLivePerGuest: 3,
+      formsPerProductPerDay: 1500,
     });
   });
 });

@@ -12,6 +12,7 @@ import {
   admitVisitor,
   answerVisitor,
   FORM_LIMITS,
+  onceBy,
   readPublishedJson,
   type PublishedDeps,
   type Visitor,
@@ -25,6 +26,7 @@ const RULES = {
   tokenOf: (input: { turnstile: string }) => input.turnstile,
   maxBodyBytes: MAX_BODY_BYTES,
   ...FORM_LIMITS,
+  once: onceBy('contact'),
 };
 
 async function receive(request: Request, visitor: Visitor, deps: PublishedDeps): Promise<Response> {

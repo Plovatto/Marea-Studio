@@ -17,6 +17,7 @@ import {
   admitVisitor,
   answerVisitor,
   FORM_LIMITS,
+  onceBy,
   readPublishedJson,
   type PublishedDeps,
   type Visitor,
@@ -31,6 +32,9 @@ const RULES = {
   maxBodyBytes: MAX_BODY_BYTES,
   perIpPerHour: LIMITS.bookingPerIpPerHour,
   perSitePerDay: FORM_LIMITS.perSitePerDay,
+  perIpPerDay: LIMITS.bookingPerIpPerDay,
+  product: FORM_LIMITS.product,
+  once: onceBy('booking'),
 };
 
 const answered = (status: 'pending' | 'confirmed', serviceName: string, http: number) =>
@@ -59,6 +63,7 @@ function answerCreate(
 ) {
   if (result.outcome === 'created') return answered(made.status, made.serviceName, 201);
   if (result.outcome === 'duplicate') return repeated(result.first, asked);
+  if (result.outcome === 'guest_limit') return refuse(429, 'request.rate_limited');
   return refuse(409, result.outcome === 'full' ? 'booking.full' : 'booking.taken');
 }
 

@@ -32,7 +32,9 @@ async function receive(request: Request, visitor: Visitor, deps: StatisticsDeps)
   const { siteId } = visitor;
   if (brake.isClosed(siteId, day)) return refuse(429, 'request.rate_limited');
   const source = sourceOf(ipOf(request));
-  if (!brake.allow(siteId, source, now)) return refuse(429, 'request.rate_limited');
+  if (!brake.allow(siteId, source, now) || !brake.allowAcrossSites(source, now)) {
+    return refuse(429, 'request.rate_limited');
+  }
   const published = await readPublishedJson(deps, siteId);
   if (!acceptsStatistics(published, input.data)) return refuse(409, 'statistics.unavailable');
   const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });

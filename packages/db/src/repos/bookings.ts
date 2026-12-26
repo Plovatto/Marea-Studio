@@ -38,6 +38,9 @@ const moverSchema = z.enum(['owner', 'system']);
 
 const pendingCut = (now: number) => now - LIMITS.bookingPendingHours * HOUR_MS;
 
+const holding = (now: number) =>
+  sql`(status = 'confirmed' or (status = 'pending' and created_at > ${pendingCut(now)}))`;
+
 const recordSchema = z.strictObject({
   id: siteIdSchema,
   requestId: z.string().min(16).max(64),
@@ -62,6 +65,8 @@ const firstSchema = z.strictObject({
   serviceName: z.string(),
   start: z.int(),
 });
+
+const allowedSchema = z.strictObject({ allowed: z.int() });
 
 const busyRowSchema = z.array(z.strictObject({ time: z.int() }));
 
@@ -129,8 +134,12 @@ async function createBooking(
       and booking_id in (
         select id from bookings where site_id = ${site} and status = 'pending' and created_at <= ${pendingCut(now)}
       )`;
+  const guestOpen = sql`(select count(*) from bookings
+    where site_id = ${site} and start_at > ${now} and ${holding(now)}
+      and ((${guest.phone} <> '' and phone = ${guest.phone}) or (${guest.email} <> '' and email = ${guest.email}))
+    ) < ${LIMITS.bookingLivePerGuest}`;
   const spend = sql`insert into auth_limits (key, count, expires_at)
-    select ${key}, 1, ${startOfUtcDay(now) + DAY_MS} where not (${sameRequest})
+    select ${key}, 1, ${startOfUtcDay(now) + DAY_MS} where not (${sameRequest}) and ${guestOpen}
     on conflict (key) do update set count = count + 1 where count < ${LIMITS.bookingPerSitePerDay}`;
   const insert = sql`insert into bookings
       (id, site_id, request_id, service_id, service_name, minutes, start_at, status, name, phone, email, created_at, updated_at)
@@ -146,7 +155,10 @@ async function createBooking(
     const written = results[2]?.meta.changes ?? 0;
     if (written > 0) return { outcome: 'created' };
     const first = z.array(firstSchema).parse(results.at(-1)?.results ?? [])[0];
-    return first ? { outcome: 'duplicate', first } : { outcome: 'full' };
+    if (first) return { outcome: 'duplicate', first };
+    const [read] = await batch(scope, [sql`select ${guestOpen} as allowed`]);
+    const allowed = z.array(allowedSchema).parse(read?.results ?? [])[0]?.allowed === 1;
+    return { outcome: allowed ? 'full' : 'guest_limit' };
   } catch (error) {
     if (isMissingSite(error)) throw new DbError('NOT_FOUND');
     if (!isTakenSlot(error)) throw error;

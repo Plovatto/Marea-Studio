@@ -1,5 +1,11 @@
 import { publishedMainLanguage } from '@marea/apps-kit';
-import { consumeDailyLimit, consumeLimit } from '@marea/db';
+import {
+  consumeDailyLimit,
+  consumeLimit,
+  openSiteScope,
+  visitorRequestSeen,
+  type VisitorForm,
+} from '@marea/db';
 import { createHttpClient, passesTurnstile, TURNSTILE_HOST } from '@marea/http';
 import {
   addressOf,
@@ -13,7 +19,8 @@ import {
 import type { ErrorCode } from '@marea/i18n';
 import type { z } from 'zod';
 import { parseJson, readBody, refuse } from './public-response.server.ts';
-import { ipOf, sourceOf } from './visitor-source.server.ts';
+import { productFormsClosed, spendProductForm } from './visitor-limits.server.ts';
+import { ipOf, sourceKeyOf } from './visitor-source.server.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -31,7 +38,12 @@ export interface VisitorDeps {
   fetcher?: typeof fetch;
 }
 
-export const FORM_LIMITS = { perIpPerHour: 10, perSitePerDay: 100 } as const;
+export const FORM_LIMITS = { perIpPerHour: 10, perSitePerDay: 100, product: true } as const;
+
+export const onceBy = (form: VisitorForm) => ({
+  form,
+  requestId: (input: { requestId: string }) => input.requestId,
+});
 
 interface PublishedEnv extends VisitorEnv {
   BUCKET: Pick<R2Bucket, 'get'>;
@@ -77,6 +89,9 @@ interface VisitorRules<Input> {
   maxBodyBytes: number;
   perIpPerHour: number;
   perSitePerDay: number;
+  perIpPerDay?: number;
+  product?: boolean;
+  once?: { form: VisitorForm; requestId: (input: Input) => string };
 }
 
 export async function siteOfOrigin(
@@ -112,6 +127,36 @@ async function passesVisitorCheck(
   }).catch(() => false);
 }
 
+const limited = () => refuse(429, 'request.rate_limited');
+
+async function spendLimits<Input>(
+  request: Request,
+  visitor: Visitor,
+  deps: VisitorDeps,
+  rules: VisitorRules<Input>,
+  now: number,
+): Promise<Response | undefined> {
+  const { DB } = deps.env;
+  if (rules.product && (await productFormsClosed(DB, now))) return limited();
+  const source = await sourceKeyOf(request);
+  const perIp = {
+    key: `${rules.scope}:ip:${source}`,
+    max: rules.perIpPerHour,
+    windowMs: HOUR_MS,
+    now,
+  };
+  if (!(await consumeLimit(DB, perIp))) return limited();
+  const dayKey = `${rules.scope}:ip-day:${source}`;
+  const dayMax = rules.perIpPerDay;
+  if (dayMax !== undefined && !(await consumeDailyLimit(DB, { key: dayKey, max: dayMax, now }))) {
+    return limited();
+  }
+  const perSite = { key: `${rules.scope}:site:${visitor.siteId}`, max: rules.perSitePerDay, now };
+  if (!(await consumeDailyLimit(DB, perSite))) return limited();
+  if (rules.product && !(await spendProductForm(DB, now))) return limited();
+  return undefined;
+}
+
 export async function admitVisitor<Input>(
   request: Request,
   visitor: Visitor,
@@ -122,24 +167,20 @@ export async function admitVisitor<Input>(
   if (body === 'too_large') return refuse(413, 'request.invalid');
   const input = rules.schema.safeParse(body);
   if (!input.success) return refuse(400, 'request.invalid');
-  const ip = ipOf(request);
-  const check = { token: rules.tokenOf(input.data), ip, siteId: visitor.siteId };
+  const check = { token: rules.tokenOf(input.data), ip: ipOf(request), siteId: visitor.siteId };
   if (!(await passesVisitorCheck(deps, check))) return refuse(400, 'captcha.failed');
   const now = deps.now();
-  const perIp = {
-    key: `${rules.scope}:ip:${sourceOf(ip)}`,
-    max: rules.perIpPerHour,
-    windowMs: HOUR_MS,
-    now,
-  };
-  if (!(await consumeLimit(deps.env.DB, perIp))) return refuse(429, 'request.rate_limited');
-  const perSite = {
-    key: `${rules.scope}:site:${visitor.siteId}`,
-    max: rules.perSitePerDay,
-    now,
-  };
-  if (!(await consumeDailyLimit(deps.env.DB, perSite))) return refuse(429, 'request.rate_limited');
-  return { input: input.data, now };
+  const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
+  const repeated =
+    rules.once !== undefined &&
+    (await visitorRequestSeen(
+      scope,
+      rules.once.form,
+      visitor.siteId,
+      rules.once.requestId(input.data),
+    ));
+  const refused = repeated ? undefined : await spendLimits(request, visitor, deps, rules, now);
+  return refused ?? { input: input.data, now };
 }
 
 export async function admitOnPage<Input extends { lang: string }>(
