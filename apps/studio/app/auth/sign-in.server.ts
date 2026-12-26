@@ -1,12 +1,14 @@
 import { consumeDailyLimit, consumeLimit, recordEmail } from '@marea/db';
 import { loginCodeEmail } from '@marea/email';
 import type { ErrorCode } from '@marea/i18n';
+import { LIMITS } from '@marea/schema';
 import { codeFor, failure, type Failure } from '@marea/worker-kit';
 import { data, redirect } from 'react-router';
 import { z } from 'zod';
 import { cookiesOf, getAuth, issueSignInCode, SIGN_IN_PATH } from './auth.server.ts';
 import { ipOf, sourceKeyOf } from '../apps/visitor-source.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
+import { readFormUpTo, refuseLargeForm } from '../lib/read-form.ts';
 import { appEnv, emailSender, passesTurnstile } from './services.server.ts';
 
 const MINUTE = 60_000;
@@ -101,7 +103,9 @@ async function startGoogle(request: Request) {
 }
 
 export async function signIn(request: Request) {
-  const parsed = form.safeParse(Object.fromEntries(await request.formData()));
+  const fields = await readFormUpTo(request, LIMITS.signInFormBytes);
+  if (!fields) return refuseLargeForm();
+  const parsed = form.safeParse(fields);
   if (!parsed.success) {
     return failure(400, { error: codeFor(parsed.error.issues, { email: 'email.invalid' }) });
   }

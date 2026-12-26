@@ -1,5 +1,5 @@
 import { admin, createTranslator, studio, translateError } from '@marea/i18n';
-import { adminPath, INVITE_ROLES } from '@marea/schema';
+import { adminPath, INVITE_ROLES, LIMITS } from '@marea/schema';
 import { Button, Field } from '@marea/ui';
 import {
   data,
@@ -20,6 +20,7 @@ import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { ownedSiteId } from '../sites/json.server.ts';
 import { pageTitle } from '../lib/page-title.ts';
+import { readFormUpTo, refuseLargeForm } from '../lib/read-form.ts';
 import type { Route } from './+types/team.ts';
 
 const t = createTranslator(admin);
@@ -51,7 +52,8 @@ function runIntent(
 export const action = guarded(
   'authenticated',
   async ({ request, params }: ActionFunctionArgs, session) => {
-    const fields = Object.fromEntries(await request.formData());
+    const fields = await readFormUpTo(request, LIMITS.teamFormBytes);
+    if (!fields) return refuseLargeForm();
     const back = `/editar/${ownedSiteId(params.siteId)}/equipe`;
     const result = await runIntent(request, session.user, params.siteId, fields);
     if (result.ok) return redirect(back);
