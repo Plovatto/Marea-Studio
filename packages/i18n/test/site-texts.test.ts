@@ -36,8 +36,8 @@ describe('site texts', () => {
   it('gives each catalog its own messages', () => {
     provideSiteMessages('en', siteMessagesOf('en'));
 
-    expect(own('en', 'title')).toBe(catalogs.subscribe.messages.en.title);
-    expect(own('en', 'title')).not.toBe(shared('en', 'notice.accept'));
+    expect(own('en', 'title', { plan: 'Pro' })).toBe('Subscribe to Pro');
+    expect(shared('en', 'notice.accept')).toBe(catalogs.blocks.messages.en['notice.accept']);
   });
 });
 

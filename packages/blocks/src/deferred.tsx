@@ -1,13 +1,11 @@
-import { createElement, Suspense, use, type ComponentType } from 'react';
+import { createElement, Suspense, use, type ComponentType, type ReactElement } from 'react';
 
 export interface Deferred<P extends object> {
-  Part: ComponentType<P>;
+  Part: (props: P) => ReactElement;
   preload: () => Promise<void>;
 }
 
-export function deferred<P extends object>(
-  load: () => Promise<ComponentType<P>>,
-): Deferred<P> {
+export function deferred<P extends object>(load: () => Promise<ComponentType<P>>): Deferred<P> {
   let ready: ComponentType<P> | undefined;
   let loading: Promise<ComponentType<P> | undefined> | undefined;
 

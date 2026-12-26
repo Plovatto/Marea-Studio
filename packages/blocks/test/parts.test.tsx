@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,7 +24,7 @@ async function freshParts() {
 
 const NO_PROPS = {} as never;
 
-const markup = (Part: ComponentType<never>) => renderToStaticMarkup(<Part {...NO_PROPS} />);
+const markup = (Part: (props: never) => ReactElement) => renderToStaticMarkup(Part(NO_PROPS));
 
 describe('parts loaded on demand', () => {
   beforeEach(() => {
