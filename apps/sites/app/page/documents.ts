@@ -1,5 +1,5 @@
 import { preloadFont } from '@marea/blocks/fonts';
-import { createTranslator, LOCALE_NAMES, sites, type Locale } from '@marea/i18n';
+import { createTranslator, LOCALE_NAMES, siteMessagesOf, sites, type Locale } from '@marea/i18n';
 import {
   CHECK_META,
   languagePath,
@@ -17,6 +17,16 @@ import { escapeHtml, htmlDocument, jsonForScript } from './html.ts';
 const t = createTranslator(sites);
 
 export const CHECK_HEADER = 'x-mb-check';
+
+const texts = new Map<Locale, string>();
+
+function textsOf(locale: Locale) {
+  const known = texts.get(locale);
+  if (known !== undefined) return known;
+  const json = jsonForScript(JSON.stringify(siteMessagesOf(locale)));
+  texts.set(locale, json);
+  return json;
+}
 
 const CHECK_TAG = `<meta name="${CHECK_META}" content="`;
 
@@ -107,7 +117,7 @@ function page(
     lang,
     title: site.meta.title,
     head: `${meta(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${script}`,
-    body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script>${view}`,
+    body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script><script type="application/json" id="site-texts">${textsOf(lang)}</script>${view}`,
   });
 }
 

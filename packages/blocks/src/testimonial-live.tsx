@@ -1,10 +1,4 @@
-import {
-  contactSend,
-  createTranslator,
-  testimonialFormText,
-  testimonialSend,
-  type Locale,
-} from '@marea/i18n';
+import { createSiteTranslator, testimonialFormTextFrom, type Locale } from '@marea/i18n';
 import { plainText, testimonialFieldsSchema, type TestimonialError } from '@marea/schema';
 import { useState, type SyntheticEvent } from 'react';
 import {
@@ -20,9 +14,9 @@ import { submitTestimonial, type TestimonialProblem } from './testimonial-submit
 import type { BlockProps } from './types.ts';
 import { useVisitorForm, VisitorFormShell } from './visitor-form.tsx';
 
-const tOwn = createTranslator(testimonialSend);
+const tOwn = createSiteTranslator('testimonialSend');
 
-const tShared = createTranslator(contactSend);
+const tShared = createSiteTranslator('contactSend');
 
 const OWN_PROBLEMS = [
   'testimonial.unavailable',
@@ -117,7 +111,7 @@ export function TestimonialLive({ section, lang, frame, theme }: Readonly<LivePr
       submitTestimonial(frame, {
         ...parsed.data,
         showName: values.choice === 'show',
-        formText: testimonialFormText(lang),
+        formText: testimonialFormTextFrom((key) => tOwn(lang, key)),
         requestId,
         token: secret,
         lang,

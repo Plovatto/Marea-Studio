@@ -1,4 +1,4 @@
-import { createTranslator, newsletterSend, type Locale } from '@marea/i18n';
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import { hostsSection } from '@marea/schema';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
 import { translate } from './labels.ts';
@@ -6,7 +6,7 @@ import { NewsletterFields } from './newsletter-fields.tsx';
 import { NewsletterLive } from './newsletter-live.tsx';
 import type { BlockProps } from './types.ts';
 
-const t = createTranslator(newsletterSend);
+const t = createSiteTranslator('newsletterSend');
 
 type NewsletterProps = Readonly<BlockProps<'newsletter'> & { lang: Locale }>;
 

@@ -1,4 +1,4 @@
-import { contactSend, createTranslator, type Locale } from '@marea/i18n';
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import {
   cleanAnswers,
   contactAnswersFit,
@@ -11,7 +11,7 @@ import { submitContact, type ContactProblem } from './contact-submit.ts';
 import type { BlockProps } from './types.ts';
 import { useVisitorForm, VisitorFormShell } from './visitor-form.tsx';
 
-const t = createTranslator(contactSend);
+const t = createSiteTranslator('contactSend');
 
 type ContactSection = BlockProps<'contact'>['section'];
 

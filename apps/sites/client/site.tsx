@@ -7,6 +7,7 @@ import {
   startStatistics,
   SubscribeFrame,
 } from '@marea/blocks';
+import { provideSiteMessages, type SiteMessages } from '@marea/i18n';
 import type { Site, SwitcherView } from '@marea/schema';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -14,10 +15,12 @@ import { MARE_LIBRARY } from './mare-key.ts';
 
 const data = document.getElementById('site-data');
 const container = document.getElementById('root');
+const texts = document.getElementById('site-texts');
 const languages = document.getElementById('site-languages');
 
-if (data && container) {
+if (data && texts && container) {
   const site = JSON.parse(data.textContent) as Site;
+  provideSiteMessages(site.i18n.main, JSON.parse(texts.textContent) as SiteMessages);
   const switcher = languages ? (JSON.parse(languages.textContent) as SwitcherView) : undefined;
   const library = container.dataset.mare ?? '';
   const loadMare = () =>
