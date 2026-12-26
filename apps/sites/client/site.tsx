@@ -28,7 +28,7 @@ if (data && texts && container) {
     import(library).then(() => mareEngineFrom(Reflect.get(globalThis, MARE_LIBRARY)));
   const frame = frameOfPage(document);
   const root = createRoot(container);
-  void preloadParts(site.apps).then(() => {
+  void preloadParts(site).then(() => {
     flushSync(() => {
       root.render(
         <SubscribeFrame value={frame}>

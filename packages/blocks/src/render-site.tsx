@@ -9,9 +9,6 @@ import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
 import { BookingBlock } from './booking-block.tsx';
-import { CardDeck } from './card-deck.tsx';
-import { CardFan } from './card-fan.tsx';
-import { Carousel } from './carousel.tsx';
 import { pagePalette } from './colors.ts';
 import { ContactBlock } from './contact-form.tsx';
 import { NewsletterBlock } from './newsletter-form.tsx';
@@ -21,18 +18,24 @@ import { couponVersion } from './coupon-version.ts';
 import { armCoupon } from './coupon-trigger.ts';
 import { Cta } from './cta.tsx';
 import { Faq } from './faq.tsx';
-import { GravityTags } from './gravity-tags.tsx';
 import { Hero } from './hero.tsx';
 import { LanguageSwitcher } from './language-switcher.tsx';
 import { MapBlock } from './map-block.tsx';
 import { OverlayHost, type OverlayEntry } from './overlay-host.tsx';
-import { CookieNotice, CouponPopup } from './parts.tsx';
+import {
+  CardDeck,
+  CardFan,
+  Carousel,
+  CookieNotice,
+  CouponPopup,
+  GravityTags,
+  PrizeWheel,
+  ScratchCard,
+} from './parts.tsx';
 import { WhatsappButton } from './whatsapp-button.tsx';
 import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
-import { PrizeWheel } from './prize-wheel.tsx';
 import { announcementOn, firstOn } from './nav-palette.ts';
-import { ScratchCard } from './scratch-card.tsx';
 import { SectionFrame } from './section-frame.tsx';
 import { LooksContext } from './section-looks.ts';
 import { compileSiteStyles } from './style-css.ts';

@@ -1,4 +1,4 @@
-import { glassOverflow, ImageRoot } from '@marea/blocks';
+import { glassOverflow, ImageRoot, preloadEveryPart } from '@marea/blocks';
 import {
   apps,
   assistant,
@@ -19,7 +19,7 @@ import {
   type AppId,
   type Site,
 } from '@marea/schema';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { purposeOf, setPurpose } from '../../lib/purpose.ts';
@@ -161,6 +161,9 @@ export interface EditorProps {
 }
 
 export function Editor(props: Readonly<EditorProps>) {
+  useEffect(() => {
+    void preloadEveryPart();
+  }, []);
   const {
     locale,
     name,
