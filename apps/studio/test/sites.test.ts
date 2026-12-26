@@ -109,6 +109,29 @@ describe('site list', () => {
     expect(await total()).toBe(0);
   });
 
+  it('keeps the name.invalid answer and the typed text for the longest name the form accepts', async () => {
+    const name = 'é'.repeat(LIMITS.siteFormField);
+
+    const response = await create(await signInByCode(), 'loja', name);
+
+    expect(response.status).toBe(400);
+    expect(await errorOf(response.clone())).toBe('name.invalid');
+    expect(await response.text()).toContain(name);
+    expect(await total()).toBe(0);
+  });
+
+  it('refuses a name past what the form accepts with request.invalid', async () => {
+    const response = await create(
+      await signInByCode(),
+      'loja',
+      'a'.repeat(LIMITS.siteFormField + 1),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await errorOf(response)).toBe('request.invalid');
+    expect(await total()).toBe(0);
+  });
+
   it('refuses unknown fields', async () => {
     const response = await post(
       '/?index',

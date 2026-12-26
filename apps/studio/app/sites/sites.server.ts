@@ -11,7 +11,9 @@ import { slugError } from './address.ts';
 import { contextFor } from './context.server.ts';
 import { defaultSite } from './default-site.ts';
 
-const form = z.strictObject({ name: z.string().max(500), slug: z.string().max(500) });
+const field = z.string().max(LIMITS.siteFormField);
+
+const form = z.strictObject({ name: field, slug: field });
 
 export interface CreateSiteState extends Failure {
   name: string;

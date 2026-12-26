@@ -90,6 +90,24 @@ describe('reading a form body up to a size', () => {
 
     await expect(readFormUpTo(request, 100)).rejects.toThrow(TypeError);
   });
+
+  it('keeps rejecting a body that has no content type, as request.formData() does', async () => {
+    const init: RequestInit & { duplex: 'half' } = {
+      method: 'POST',
+      duplex: 'half',
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode('a=1'));
+          controller.close();
+        },
+      }),
+    };
+    const request = new Request('https://studio.test/x', init);
+
+    expect(request.headers.get('content-type')).toBeNull();
+    await expect(request.clone().formData()).rejects.toThrow(TypeError);
+    await expect(readFormUpTo(request, 100)).rejects.toThrow(TypeError);
+  });
 });
 
 describe('the refusal of a form that is too large', () => {

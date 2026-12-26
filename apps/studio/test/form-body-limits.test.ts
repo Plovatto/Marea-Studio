@@ -59,6 +59,9 @@ const moduleRoute = (name: string, page: string): Route => ({
   limit: LIMITS.panelFormBytes,
   valid: `antes=${messageId(5)}`,
   refusal: 'redirect',
+  reached: (response) => {
+    expect(response.status).toBe(404);
+  },
 });
 
 const ROUTES: Route[] = [
