@@ -1,5 +1,5 @@
 import type { TitleId } from './ids.ts';
-import { alpha, by, clear, drop, edge, linear, rounded, solid, type Build } from './kit.ts';
+import { alpha, by, clear, drop, edge, linear, radial, rounded, solid, type Build } from './kit.ts';
 
 const MARKER = '#FDE047';
 
@@ -22,13 +22,17 @@ export const TITLES: Record<TitleId, Build> = {
       },
     };
   },
-  'title-glow': (ctx) => ({
-    title: {
-      shadows: [
-        drop(0, 0, by(ctx, [8, 12, 16]), 0, alpha(ctx.colors.accent, by(ctx, [0.3, 0.45, 0.6]))),
-      ],
-    },
-  }),
+  'title-glow': (ctx) => {
+    const glow = ctx.colors.accent;
+    const core = alpha(glow, by(ctx, [0.14, 0.22, 0.3]));
+    return {
+      title: {
+        background: [radial(50, 50, [core, 0], [clear(glow), 72])],
+        shadows: [drop(0, 0, by(ctx, [8, 12, 16]), 0, alpha(glow, by(ctx, [0.18, 0.28, 0.4])))],
+        radius: rounded(12),
+      },
+    };
+  },
   'title-shadow-hard': (ctx) => {
     const offset = by(ctx, [2, 3, 4]);
     return { title: { shadows: [drop(offset, offset, 0, 0, ctx.colors.accent2)] } };

@@ -1,4 +1,5 @@
 import { enableApp } from '@marea/apps-kit';
+import { applyEffect, colorsOf } from '@marea/effects';
 import { LIMITS, siteSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import {
@@ -281,5 +282,34 @@ describe('removeSection with an app', () => {
     expect(removed.apps).toEqual({});
     expect(siteSchema.safeParse(removed).success).toBe(true);
     expect(removeSection(on, 'faq0000001').apps).toEqual(on.apps);
+  });
+});
+
+describe('effects follow the theme', () => {
+  const effect = (theme: typeof site.theme) => {
+    const result = applyEffect(undefined, { id: 'btn-neon', intensity: 'medium' }, colorsOf(theme));
+    if (!result.ok) throw new Error('refused');
+    return result.style;
+  };
+  const glowing = {
+    ...site,
+    sections: site.sections.map((section) =>
+      section.id === 'hero000001' ? { ...section, style: effect(site.theme) } : section,
+    ),
+  };
+
+  it('re-expands an applied effect when a theme color changes', () => {
+    const next = setTheme(glowing, 'accent', '#B91C1C');
+    expect(next.sections[0]?.style).toEqual(effect({ ...site.theme, accent: '#B91C1C' }));
+    expect(siteSchema.safeParse(next).success).toBe(true);
+  });
+
+  it('re-expands an applied effect when a ready style is picked', () => {
+    const next = applyReadyStyle(glowing, 'elegantNight');
+    expect(next.sections[0]?.style).toEqual(effect(next.theme));
+  });
+
+  it('keeps the section as it is when only a font changes', () => {
+    expect(setTheme(glowing, 'fontBody', 'Lora').sections).toBe(glowing.sections);
   });
 });

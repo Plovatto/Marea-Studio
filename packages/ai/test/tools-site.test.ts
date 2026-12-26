@@ -1,10 +1,24 @@
 import { FONTS, LIMITS, RADII } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { applied, expectRefused, fixtureSite } from './tools-fixture.ts';
+import { applied, expectRefused, fixtureSite, HERO } from './tools-fixture.ts';
 
 const site = fixtureSite();
 
 describe('set_theme', () => {
+  it('re-expands an applied effect with the new colors', () => {
+    const glowing = applied(site, 'apply_effect', {
+      sectionId: HERO,
+      effect: 'btn-neon',
+      intensity: 'medium',
+    });
+    const before = glowing.sections.find((section) => section.id === HERO)?.style;
+    const next = applied(glowing, 'set_theme', { accent: '#FF0000' });
+    const after = next.sections.find((section) => section.id === HERO)?.style;
+    expect(before?.button).toBeDefined();
+    expect(JSON.stringify(after?.button)).not.toBe(JSON.stringify(before?.button));
+    expect(JSON.stringify(after?.button)).toMatch(/#FF0000|255, 0, 0/);
+  });
+
   it('changes only the fields sent and normalizes colors', () => {
     const next = applied(site, 'set_theme', { accent: '#ff0000', radius: 32, button: 'solido' });
     expect(next.theme).toEqual({ ...site.theme, accent: '#FF0000', radius: 32 });

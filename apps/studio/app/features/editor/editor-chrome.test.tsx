@@ -1,4 +1,12 @@
-import { apps, assistant, chrome, createTranslator, phone, studio } from '@marea/i18n';
+import {
+  apps,
+  assistant,
+  chrome,
+  createTranslator,
+  elementStyle,
+  phone,
+  studio,
+} from '@marea/i18n';
 import { APP_IDS } from '@marea/schema';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +17,7 @@ const t = createTranslator(studio);
 const tChrome = createTranslator(chrome);
 const tPhone = createTranslator(phone);
 const tApps = createTranslator(apps);
+const tStyle = createTranslator(elementStyle);
 const tAssistant = createTranslator(assistant);
 
 afterEach(() => {
@@ -95,7 +104,8 @@ describe('editor chrome keeps every control of the previous editor', () => {
       expect(view.getByRole('button', { name: t('en', 'moveDown') })).toBeTruthy();
       expect(view.getByRole('button', { name: t('en', 'removeSection') })).toBeTruthy();
       expect(view.getByRole('button', { name: t('en', 'hideSection') })).toBeTruthy();
-      expect(view.getAllByRole('button')).toHaveLength(5);
+      expect(view.getByRole('button', { name: tStyle('en', 'duplicateSection') })).toBeTruthy();
+      expect(view.getAllByRole('button')).toHaveLength(6);
     }
     expect(screen.getByRole('button', { name: t('en', 'navTitle') })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: t('en', 'addSection') })).toBeTruthy();

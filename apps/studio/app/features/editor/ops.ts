@@ -1,20 +1,54 @@
 import { releaseAppSection } from '@marea/apps-kit';
+import { followTheme } from '@marea/effects';
 import {
+  appSectionIds,
   CUSTOM_STYLE_SLOTS,
   LIMITS,
   releaseOwnStyles,
   sameOwnStyles,
   sectionSchema,
+  siteSchema,
   type CustomStyleKind,
   type Site,
 } from '@marea/schema';
-import type { Section } from '../../lib/sections.ts';
+import { newSectionId, type Section } from '../../lib/sections.ts';
 
 export function addSection(site: Site, section: Section, afterId: string | null): Site {
   if (site.sections.length >= LIMITS.sections) return site;
   const after = site.sections.findIndex((entry) => entry.id === afterId);
   const index = after === -1 ? site.sections.length : after + 1;
   return { ...site, sections: site.sections.toSpliced(index, 0, section) };
+}
+
+const idsOf = (site: Site) =>
+  new Set(
+    site.sections.flatMap((section) => [
+      section.id,
+      ...(section.decorations ?? []).map((entry) => entry.id),
+    ]),
+  );
+
+function copyOf(source: Section, id: string, taken: Set<string>): Section {
+  const copy = { ...source, id };
+  if (!source.decorations) return copy;
+  const fresh = () => {
+    let next = newSectionId();
+    while (taken.has(next)) next = newSectionId();
+    taken.add(next);
+    return next;
+  };
+  return { ...copy, decorations: source.decorations.map((entry) => ({ ...entry, id: fresh() })) };
+}
+
+export function duplicateSection(site: Site, id: string, newId: string = newSectionId()): Site {
+  const index = site.sections.findIndex((section) => section.id === id);
+  const source = site.sections[index];
+  if (!source || appSectionIds(site.apps).includes(id) || site.sections.length >= LIMITS.sections) {
+    return site;
+  }
+  const copy = copyOf(source, newId, idsOf(site).add(newId));
+  const next = { ...site, sections: site.sections.toSpliced(index + 1, 0, copy) };
+  return siteSchema.safeParse(next).success ? next : site;
 }
 
 function untarget<T extends { targetSectionId?: string | undefined }>(value: T, id: string): T {
@@ -89,7 +123,9 @@ export function setTheme<Key extends keyof Site['theme']>(
   value: Site['theme'][Key],
 ): Site {
   const theme = releaseOwnStyles({ ...site.theme, [key]: value }, { [key]: value });
-  return site.theme[key] === value && sameOwnStyles(site.theme, theme) ? site : { ...site, theme };
+  return site.theme[key] === value && sameOwnStyles(site.theme, theme)
+    ? site
+    : followTheme(site, theme);
 }
 
 export function removeCustomStyle(site: Site, kind: CustomStyleKind, id: string): Site {

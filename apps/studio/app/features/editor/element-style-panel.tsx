@@ -5,6 +5,7 @@ import { Select } from '@marea/ui';
 import { useState, type ReactNode } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import { AccordionGroup } from './accordion-group.tsx';
+import { DecorationPanel } from './decoration-panel.tsx';
 import { ActionButton, tStyle, type StyleEditor } from './element-style-controls.tsx';
 import { BorderGroup, GlassGroup, ShadowGroup } from './element-style-effects.tsx';
 import { FillGroup } from './element-style-fill-group.tsx';
@@ -61,6 +62,7 @@ interface ElementStylePanelProps {
   theme: Site['theme'];
   section: Section;
   glassFull: boolean;
+  above: Section | undefined;
   change: Change;
   onDone: () => void;
 }
@@ -70,6 +72,7 @@ export function ElementStylePanel({
   theme,
   section,
   glassFull,
+  above,
   change,
   onDone,
 }: Readonly<ElementStylePanelProps>) {
@@ -171,6 +174,13 @@ export function ElementStylePanel({
         onClick={() => {
           edit(() => ({}));
         }}
+      />
+      <DecorationPanel
+        locale={locale}
+        theme={theme}
+        section={section}
+        above={above}
+        change={change}
       />
     </div>
   );

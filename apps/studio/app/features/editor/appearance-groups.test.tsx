@@ -49,6 +49,7 @@ const panelProps = {
   groups: DEFAULT_GROUPS,
   onChange: () => undefined,
   onReadyStyle: () => undefined,
+  onStyle: () => undefined,
   onFonts: () => undefined,
   onDone: () => undefined,
 } as const;
