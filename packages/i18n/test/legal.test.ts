@@ -1,6 +1,7 @@
 import { LIMITS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { legal, visitorData } from '../src';
+import { CONTACT_PENDING_MARK, PENDING_LEGAL_KEY } from '../src/legal-status.ts';
 
 const LOCALES = Object.keys(legal.messages) as (keyof typeof legal.messages)[];
 
@@ -28,5 +29,21 @@ describe('legal texts', () => {
     for (const text of Object.values(legal.messages[locale])) {
       expect(text).not.toMatch(/approved|aprovad|draft|rascunho/iu);
     }
+  });
+
+  it.each(LOCALES)('leaves no marker in %s except the contact e-mail', (locale) => {
+    const marked = Object.entries(legal.messages[locale])
+      .filter(([key, text]) => key !== PENDING_LEGAL_KEY && text.includes(CONTACT_PENDING_MARK))
+      .map(([key]) => key);
+
+    expect(marked).toEqual([]);
+  });
+
+  it('has the contact e-mail filled in every locale (fails until the owner sets it, which blocks the merge)', () => {
+    const pending = LOCALES.filter((locale) =>
+      legal.messages[locale][PENDING_LEGAL_KEY].includes(CONTACT_PENDING_MARK),
+    );
+
+    expect(pending).toEqual([]);
   });
 });

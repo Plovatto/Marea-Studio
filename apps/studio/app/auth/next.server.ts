@@ -1,10 +1,11 @@
 const NEXT_COOKIE = '__Host-marea.next';
 const NEXT_SECONDS = 15 * 60;
-const NEXT_PATH =
-  /^\/admin\/(?:convite\/[A-Za-z0-9_-]{1,64}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/lista\/baixar)$/;
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const INVITATION_PATH = /^\/admin\/convite\/[A-Za-z0-9_-]{1,64}$/;
+const SITE_PATH = new RegExp(`^/admin/${UUID}/(?:lista/baixar|privacidade)$`);
 
 export const safeNext = (path: string | null | undefined) =>
-  path && NEXT_PATH.test(path) ? path : null;
+  path && (INVITATION_PATH.test(path) || SITE_PATH.test(path)) ? path : null;
 
 export const rememberNext = (path: string) =>
   `${NEXT_COOKIE}=${path}; Max-Age=${String(NEXT_SECONDS)}; Path=/; HttpOnly; Secure; SameSite=Lax`;

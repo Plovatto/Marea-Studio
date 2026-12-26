@@ -4,6 +4,7 @@ import {
   findVisitorData,
   storeMailingContact,
   storeTestimonial,
+  VISITOR_KINDS,
   VISITOR_LIST_CAP,
   visitorLookupSchema,
 } from '../src/index.ts';
@@ -48,6 +49,35 @@ const seedMany = (siteId: string, total: number) =>
          values (?, ?, ?, 'service001a', 'Consulta', 15, ?, 'declined', 'Guest', '', 'many@example.com', 0, 0)`,
       ).bind(rowId(index), siteId, request(index), START_AT + index * QUARTER),
     ),
+  );
+
+const subscriber = async (
+  siteId: string,
+  index: number,
+  { name, email, status = 'active' }: { name: string; email: string; status?: string },
+) => {
+  await DB.batch([
+    DB.prepare(
+      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email, status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       values (?, ?, 'basic00001', 'month', 4990, 'BRL', ?, ?, ?, 0, 'cus_1', ?, ?, ?)`,
+    ).bind(rowId(index), siteId, name, email, status, `sub_${String(index)}`, index, index),
+    DB.prepare(
+      `insert into charges (site_id, asaas_payment_id, subscriber_id, status, amount_minor, due_date, event_at, created_at, updated_at)
+       values (?, ?, ?, 'paid', 4990, '2026-06-01', 1, 1, 1)`,
+    ).bind(siteId, `pay_${String(index)}`, rowId(index)),
+  ]);
+};
+
+const everything = (data: Awaited<ReturnType<typeof findVisitorData>>) =>
+  VISITOR_KINDS.flatMap((kind) => data[kind].map((row) => ({ kind, id: row.id })));
+
+const eraseAll = async (siteId: string, lookup: object, page = 0) =>
+  deleteVisitorData(
+    scope(),
+    siteId,
+    lookup,
+    page,
+    everything(await findVisitorData(scope(), siteId, lookup, page)),
   );
 
 const join = (siteId: string, email: string, index: number) =>
@@ -104,7 +134,7 @@ describe('visitor lookup', () => {
     expect(visitorLookupSchema.parse({ email: ' Ana@Example.com ', phone: '' })).toEqual({
       email: 'ana@example.com',
     });
-    expect(visitorLookupSchema.parse({ name: ' Ana Silva ' })).toEqual({ name: 'ana silva' });
+    expect(visitorLookupSchema.parse({ name: ' Ana Silva ' })).toEqual({ name: 'Ana Silva' });
   });
 
   it('keeps only the digits of a phone and refuses a short, long or odd one', () => {
@@ -182,7 +212,9 @@ describe('finding the data of a visitor', () => {
       bookings: [],
       messages: [],
       testimonials: [],
+      subscribers: [],
       more: false,
+      scanLimited: false,
     });
     expect(
       (await findVisitorData(scope(), other, { email: 'visitor@example.com' })).mailing,
@@ -208,14 +240,152 @@ describe('finding the data of a visitor', () => {
   });
 });
 
-describe('deleting the data of a visitor', () => {
-  it('removes only the rows of that visitor in that site, with the booking quarters', async () => {
+describe('subscribers of the plans', () => {
+  it('finds a subscriber by e-mail or by name with the charges, in that site only', async () => {
     const { mine, other } = await seedVisitor();
+    await subscriber(mine, 1, { name: 'Maria Souza', email: 'maria@example.test' });
+    await subscriber(other, 2, { name: 'Maria Souza', email: 'maria@example.test' });
 
-    const result = await deleteVisitorData(scope(), mine, { email: 'visitor@example.com' });
+    const byEmail = await findVisitorData(scope(), mine, { email: 'MARIA@example.test' });
+    const byName = await findVisitorData(scope(), mine, { name: 'maria souza' });
+
+    expect(byEmail.subscribers.map((row) => row.id)).toEqual([rowId(1)]);
+    expect(byEmail.subscribers[0]?.charges).toEqual([
+      { asaasPaymentId: 'pay_1', status: 'paid', amountMinor: 4990, dueDate: '2026-06-01' },
+    ]);
+    expect(byName.subscribers.map((row) => row.id)).toEqual([rowId(1)]);
+  });
+
+  it('refuses to delete a subscriber that is not canceled and keeps the charges', async () => {
+    const { mine } = await seedVisitor();
+    await subscriber(mine, 1, { name: 'Maria Souza', email: 'maria@example.test' });
+    const result = await eraseAll(mine, { email: 'maria@example.test' });
+
+    expect(result.removed.subscribers).toBe(0);
+    expect(result.refused).toBe(1);
+    expect(await count('subscribers', mine)).toBe(1);
+    expect(await count('charges', mine)).toBe(1);
+  });
+
+  it('deletes a canceled subscriber with the charges and nothing of another person', async () => {
+    const { mine } = await seedVisitor();
+    await subscriber(mine, 1, {
+      name: 'Maria Souza',
+      email: 'maria@example.test',
+      status: 'canceled',
+    });
+    await subscriber(mine, 2, {
+      name: 'Other Person',
+      email: 'other@example.test',
+      status: 'canceled',
+    });
+    const result = await eraseAll(mine, { email: 'maria@example.test' });
+
+    expect(result.removed.subscribers).toBe(1);
+    expect(result.refused).toBe(0);
+    expect(await count('subscribers', mine)).toBe(1);
+    expect(await count('charges', mine)).toBe(1);
+  });
+});
+
+describe('names with accents, capitals and other scripts', () => {
+  it.each([
+    ['Érica Lima', 'erica lima'],
+    ['ÂNGELA', 'Ângela'],
+    ['João da Silva', 'JOÃO DA SILVA'],
+    ['Иван Петров', 'ИВАН ПЕТРОВ'],
+    ['Владимир', 'владимир'],
+    ['김민준', '김민준'],
+    ['ŁUKASZ', 'Łukasz'],
+  ])('finds a testimonial of %s typed as %s', async (author, typed) => {
+    const { id } = await create(ana(), 'ana-site');
+    await praise(id, author, 1);
+    await praise(id, 'Someone Else', 2);
+
+    const data = await findVisitorData(scope(), id, { name: typed });
+
+    expect(data.testimonials.map((row) => row.author)).toEqual([author]);
+  });
+
+  it('finds a subscriber by the folded name and not by a part of it', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await subscriber(id, 1, { name: 'Ângela Maria', email: 'a@example.test' });
+    await subscriber(id, 2, { name: 'Иван', email: 'i@example.test' });
+
+    expect((await findVisitorData(scope(), id, { name: 'angela maria' })).subscribers).toHaveLength(
+      1,
+    );
+    expect((await findVisitorData(scope(), id, { name: 'ИВАН' })).subscribers).toHaveLength(1);
+    expect((await findVisitorData(scope(), id, { name: 'angela' })).subscribers).toHaveLength(0);
+  });
+});
+
+describe('phones in local and international form', () => {
+  it('finds a booking stored with the country code by the local number', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await guest(id, 1, { phone: '+5511912345678' });
+    await guest(id, 2, { phone: '+5511999990000' });
+
+    const data = await findVisitorData(scope(), id, { phone: '(11) 91234-5678' });
+
+    expect(data.bookings.map((row) => row.id)).toEqual([rowId(1)]);
+  });
+
+  it('finds a message typed in local form by the number with the country code', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await message(id, 1, { phone: '(11) 91234-5678' });
+    await message(id, 2, { phone: '(11) 99999-0000' });
+
+    const data = await findVisitorData(scope(), id, { phone: '+55 11 91234-5678' });
+
+    expect(data.messages.map((row) => row.id)).toEqual([rowId(1)]);
+  });
+
+  it('does not match two different numbers that share only the end', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await guest(id, 1, { phone: '+5511912345678' });
+
+    expect((await findVisitorData(scope(), id, { phone: '21912345678' })).bookings).toHaveLength(0);
+    expect((await findVisitorData(scope(), id, { phone: '11912345679' })).bookings).toHaveLength(0);
+    expect((await findVisitorData(scope(), id, { phone: '11912345678' })).bookings).toHaveLength(1);
+  });
+});
+
+describe('pages of a search', () => {
+  it('reaches the rows past the first hundred on the next page', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await seedMany(id, VISITOR_LIST_CAP + 5);
+
+    const first = await findVisitorData(scope(), id, { email: 'many@example.com' }, 0);
+    const second = await findVisitorData(scope(), id, { email: 'many@example.com' }, 1);
+
+    expect(first.bookings).toHaveLength(VISITOR_LIST_CAP);
+    expect(first.more).toBe(true);
+    expect(second.bookings).toHaveLength(5);
+    expect(second.more).toBe(false);
+    expect(new Set([...first.bookings, ...second.bookings].map((row) => row.id)).size).toBe(
+      VISITOR_LIST_CAP + 5,
+    );
+    await expect(findVisitorData(scope(), id, { email: 'many@example.com' }, 99)).rejects.toThrow();
+  });
+});
+
+describe('deleting the data of a visitor', () => {
+  it('removes only the rows that were picked, in that site, with the booking quarters', async () => {
+    const { mine, other } = await seedVisitor();
+    const data = await findVisitorData(scope(), mine, { email: 'visitor@example.com' });
+
+    const result = await deleteVisitorData(
+      scope(),
+      mine,
+      { email: 'visitor@example.com' },
+      0,
+      everything(data),
+    );
 
     expect(result).toEqual({
-      removed: { mailing: 1, bookings: 1, messages: 1, testimonials: 0 },
+      removed: { mailing: 1, bookings: 1, messages: 1, testimonials: 0, subscribers: 0 },
+      refused: 0,
       more: false,
     });
     expect(await count('mailing_contacts', mine)).toBe(1);
@@ -229,43 +399,102 @@ describe('deleting the data of a visitor', () => {
     expect(await count('testimonial_submissions', other)).toBe(1);
   });
 
+  it('deletes nothing that was not picked, even if the search finds it', async () => {
+    const { mine } = await seedVisitor();
+    const data = await findVisitorData(scope(), mine, { email: 'visitor@example.com' });
+
+    const result = await deleteVisitorData(scope(), mine, { email: 'visitor@example.com' }, 0, [
+      { kind: 'bookings', id: data.bookings[0]?.id ?? '' },
+    ]);
+
+    expect(result.removed).toEqual({
+      mailing: 0,
+      bookings: 1,
+      messages: 0,
+      testimonials: 0,
+      subscribers: 0,
+    });
+    expect(await count('mailing_contacts', mine)).toBe(2);
+    expect(await count('form_messages', mine)).toBe(3);
+  });
+
+  it('ignores a pick that is not in the result: another visitor, another site, a wrong kind', async () => {
+    const { mine, other } = await seedVisitor();
+
+    const result = await deleteVisitorData(scope(), mine, { email: 'visitor@example.com' }, 0, [
+      { kind: 'mailing', id: rowId(2) },
+      { kind: 'bookings', id: rowId(2) },
+      { kind: 'messages', id: rowId(4) },
+      { kind: 'testimonials', id: rowId(1) },
+    ]);
+
+    expect(Object.values(result.removed).reduce((sum, amount) => sum + amount, 0)).toBe(0);
+    expect(await count('mailing_contacts')).toBe(3);
+    expect(await count('form_messages', other)).toBe(1);
+    await expect(
+      deleteVisitorData(scope(), mine, { email: 'visitor@example.com' }, 0, [
+        { kind: 'other', id: 'x' },
+      ]),
+    ).rejects.toThrow();
+  });
+
   it('removes a testimonial by name and a phone in bookings and messages', async () => {
     const { mine } = await seedVisitor();
+    const byName = { name: 'Visitor Name' };
+    const byPhone = { phone: '+5511912345678' };
 
-    const byName = await deleteVisitorData(scope(), mine, { name: 'Visitor Name' });
-    const byPhone = await deleteVisitorData(scope(), mine, { phone: '+5511912345678' });
+    const first = await deleteVisitorData(
+      scope(),
+      mine,
+      byName,
+      0,
+      everything(await findVisitorData(scope(), mine, byName)),
+    );
+    const second = await deleteVisitorData(
+      scope(),
+      mine,
+      byPhone,
+      0,
+      everything(await findVisitorData(scope(), mine, byPhone)),
+    );
 
-    expect(byName.removed.testimonials).toBe(1);
-    expect(byPhone.removed).toEqual({ mailing: 0, bookings: 1, messages: 1, testimonials: 0 });
+    expect(first.removed.testimonials).toBe(1);
+    expect(second.removed).toEqual({
+      mailing: 0,
+      bookings: 1,
+      messages: 1,
+      testimonials: 0,
+      subscribers: 0,
+    });
     expect(await count('testimonial_submissions', mine)).toBe(1);
   });
 
   it('does nothing the second time and in a site that holds nothing', async () => {
     const { mine } = await seedVisitor();
     const empty = await create(ana(), 'ana-empty');
+    const lookup = { email: 'visitor@example.com' };
+    const picks = everything(await findVisitorData(scope(), mine, lookup));
 
-    await deleteVisitorData(scope(), mine, { email: 'visitor@example.com' });
-    const again = await deleteVisitorData(scope(), mine, { email: 'visitor@example.com' });
-    const none = await deleteVisitorData(scope(), empty.id, { email: 'visitor@example.com' });
+    await deleteVisitorData(scope(), mine, lookup, 0, picks);
+    const again = await deleteVisitorData(scope(), mine, lookup, 0, picks);
+    const none = await deleteVisitorData(scope(), empty.id, lookup, 0, picks);
 
-    expect(again.removed).toEqual({ mailing: 0, bookings: 0, messages: 0, testimonials: 0 });
+    expect(Object.values(again.removed).reduce((sum, amount) => sum + amount, 0)).toBe(0);
     expect(none.removed).toEqual(again.removed);
   });
 
-  it('removes more rows than fit in one statement and reports what is left', async () => {
+  it('removes more rows than fit in one statement, page by page', async () => {
     const { id } = await create(ana(), 'ana-site');
-    const total = VISITOR_LIST_CAP + 20;
-    await seedMany(id, total);
+    await seedMany(id, VISITOR_LIST_CAP + 20);
+    const lookup = { email: 'many@example.com' };
 
-    const first = await deleteVisitorData(scope(), id, { email: 'many@example.com' });
-    const second = await deleteVisitorData(scope(), id, { email: 'many@example.com' });
+    const first = await eraseAll(id, lookup);
+    const second = await eraseAll(id, lookup);
 
     expect(first.removed.bookings).toBe(VISITOR_LIST_CAP);
     expect(first.more).toBe(true);
-    expect(second).toEqual({
-      removed: { mailing: 0, bookings: 20, messages: 0, testimonials: 0 },
-      more: false,
-    });
+    expect(second.removed.bookings).toBe(20);
+    expect(second.more).toBe(false);
     expect(await count('bookings')).toBe(0);
   });
 });

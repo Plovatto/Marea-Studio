@@ -34,19 +34,19 @@ export const legal = defineCatalog({
         'O Marea Studio é o controlador dos dados de quem cria uma conta. Nos dados que visitantes enviam por um site publicado, o controlador é o dono do site e o Marea Studio é o operador, que os trata só para manter o site do dono funcionando.',
       privacy2Title: 'Dados da sua conta',
       privacy2Body:
-        'Guardamos seu e-mail, seu nome e sua foto se você entrar com o Google, seu idioma, seus sites e as versões deles, as imagens que você envia, sua equipe, contadores de uso como créditos de IA e limites, e registros de segurança como tentativas de entrada. Usamos esses dados para prestar o serviço, mantê-lo seguro e cumprir obrigações legais.',
+        'Guardamos seu e-mail, seu nome e sua foto se você entrar com o Google, seu idioma e seu tema, seus sites e as versões deles, as imagens que você envia, sua equipe, contadores de uso como créditos de IA e limites, e registros de segurança como tentativas de entrada. Cada sessão de entrada também registra o endereço de rede (IP) e a identificação do navegador de onde veio, e os limites de uso guardam um hash do endereço. Usamos esses dados para prestar o serviço, mantê-lo seguro e cumprir obrigações legais.',
       privacy3Title: 'Dados dos visitantes',
       privacy3Body:
-        'Só quando o dono liga o app, um site publicado pode guardar mensagens de contato, e-mails da lista com o texto e o momento do consentimento, agendamentos com nome, telefone ou e-mail, e depoimentos com nome, cargo e texto. As estatísticas de visitas são contadores por dia, sem cookie, sem endereço IP e sem identificador do visitante.',
+        'Só quando o dono liga o app, um site publicado pode guardar mensagens de contato, e-mails da lista com o texto e o momento do consentimento, agendamentos com nome, telefone ou e-mail, depoimentos com nome, cargo e texto, e assinantes de planos com nome, e-mail, plano e cobranças (o documento fiscal digitado na assinatura é enviado ao Asaas e não é guardado por nós). As estatísticas de visitas são contadores por dia, sem cookie, sem endereço IP e sem identificador do visitante. Quando um visitante envia um formulário, o Cloudflare Turnstile recebe o endereço IP dele para conferir que não é um robô, e um hash do endereço de rede é usado nos limites de uso.',
       privacy4Title: 'Por quanto tempo guardamos',
       privacy4Body:
-        'As mensagens de contato ficam 180 dias. Os agendamentos ficam 180 dias depois da data marcada. As estatísticas de visitas ficam 190 dias. Os e-mails da lista e os depoimentos ficam até o dono removê-los. Tudo é apagado junto com o site. Os dados da conta ficam enquanto a conta existir.',
+        'As mensagens de contato ficam 180 dias. Os agendamentos ficam 180 dias depois da data marcada. As estatísticas de visitas ficam 190 dias. Os e-mails da lista, os depoimentos e os assinantes de planos ficam até o dono removê-los. Quando um site é apagado, os dados dele são apagados, mas cópias nos backups do nosso provedor podem permanecer por um tempo, e o endereço do site fica reservado por 15 dias. Os dados da conta ficam enquanto a conta existir, e pedidos para apagar uma conta são atendidos manualmente pelo contato abaixo.',
       privacy5Title: 'IA e Google',
       privacy5Body:
-        'Quando você usa os recursos de IA, o texto que você digita e o conteúdo da página necessário para a resposta são enviados à API do Gemini, do Google. No plano grátis do Google, o Google pode usar esse conteúdo para melhorar os produtos dele. Mensagens de visitantes, listas de e-mails e agendamentos não são enviados à IA. Se você ligar a sua própria chave, valem os termos do Google para essa chave.',
+        'Quando você usa os recursos de IA, o texto que você digita e o conteúdo da página necessário para a resposta, inclusive depoimentos copiados para a página, são enviados à API do Gemini, do Google; o nome de um assinante digitado no assistente do painel também é enviado. No plano grátis do Google, o Google pode usar esse conteúdo para melhorar os produtos dele. Mensagens de visitantes, listas de e-mails e agendamentos não são enviados à IA. Se você ligar a sua própria chave, valem os termos do Google para essa chave.',
       privacy6Title: 'Cookies e armazenamento',
       privacy6Body:
-        'O estúdio usa um cookie de sessão para manter você conectado e um cookie com o seu idioma. Os sites publicados guardam a escolha de idioma do visitante em um cookie e, no armazenamento local do navegador, se um aviso (cookies, cupom) foi dispensado. As estatísticas de visitas não usam nenhum dos dois.',
+        'O estúdio usa um cookie de sessão para manter você conectado (__Host-marea.session), um cookie com o seu idioma (__Host-marea.locale), um cookie com o seu tema (__Host-marea.theme) e, por 15 minutos, um cookie que lembra para onde voltar depois de entrar (__Host-marea.next). O editor guarda suas preferências de layout no armazenamento local do navegador. Os sites publicados guardam a escolha de idioma do visitante em um cookie e, no armazenamento local, se um aviso (cookies, cupom) foi dispensado. As estatísticas de visitas não usam nenhum dos dois.',
       privacy7Title: 'Com quem os dados passam',
       privacy7Body:
         'Usamos a Cloudflare para hospedar o estúdio e os sites e para guardar dados e imagens, o Google para entrar e para a IA, o Resend para enviar e-mails e o Cloudflare Turnstile para barrar robôs nos formulários. Os pagamentos dos planos de um site passam pela conta Asaas do próprio dono, não pela nossa.',
@@ -85,19 +85,19 @@ export const legal = defineCatalog({
         "Marea Studio is the controller of the data of people who create an account. For data that visitors send through a published site, the site owner is the controller and Marea Studio is the operator, which processes it only to keep the owner's site running.",
       privacy2Title: 'Data of your account',
       privacy2Body:
-        'We store your e-mail, your name and picture if you sign in with Google, your language, your sites and their versions, the images you upload, your team, usage counters such as AI credits and limits, and security records such as sign-in attempts. We use this data to provide the service, keep it safe and meet legal duties.',
+        'We store your e-mail, your name and picture if you sign in with Google, your language and theme, your sites and their versions, the images you upload, your team, usage counters such as AI credits and limits, and security records such as sign-in attempts. Each sign-in session also records the network address (IP) and the browser identification it came from, and rate limits keep a hash of the address. We use this data to provide the service, keep it safe and meet legal duties.',
       privacy3Title: 'Data of visitors',
       privacy3Body:
-        'Only when the owner turns the app on, a published site can store contact messages, e-mail list entries with the consent text and time, bookings with name, phone or e-mail, and testimonials with name, role and text. Visit statistics are daily counters with no cookie, no IP address and no visitor identifier.',
+        "Only when the owner turns the app on, a published site can store contact messages, e-mail list entries with the consent text and time, bookings with name, phone or e-mail, testimonials with name, role and text, and plan subscribers with name, e-mail, plan and charges (the tax document typed in a subscription is sent to Asaas and is not kept by us). Visit statistics are daily counters with no cookie, no IP address and no visitor identifier. When a visitor sends a form, Cloudflare Turnstile receives the visitor's IP address to check that it is not a bot, and a hash of the network address is used for rate limits.",
       privacy4Title: 'How long we keep it',
       privacy4Body:
-        'Contact messages are kept for 180 days. Bookings are kept for 180 days after their date. Visit statistics are kept for 190 days. E-mail list entries and testimonials are kept until the owner removes them. Everything is deleted together with the site. Account data stays while the account exists.',
+        "Contact messages are kept for 180 days. Bookings are kept for 180 days after their date. Visit statistics are kept for 190 days. E-mail list entries, testimonials and plan subscribers are kept until the owner removes them. When a site is deleted its data is deleted, but copies in our provider's backups may remain for a while, and the site address is reserved for 15 days. Account data stays while the account exists, and requests to delete an account are handled by hand through the contact below.",
       privacy5Title: 'AI and Google',
       privacy5Body:
-        "When you use the AI features, the text you type and the page content needed for the answer are sent to Google's Gemini API. On Google's free plan Google may use that content to improve its products. Visitor messages, e-mail lists and bookings are not sent to AI. If you connect your own key, Google's terms for that key apply.",
+        "When you use the AI features, the text you type and the page content needed for the answer, including testimonials copied into the page, are sent to Google's Gemini API; a subscriber name typed into the panel assistant is sent too. On Google's free plan Google may use that content to improve its products. Visitor messages, e-mail lists and bookings are not sent to AI. If you connect your own key, Google's terms for that key apply.",
       privacy6Title: 'Cookies and storage',
       privacy6Body:
-        "The studio uses a session cookie to keep you signed in and a cookie for your language. Published sites keep a visitor's language choice in a cookie and, in the browser's local storage, whether a notice (cookies, coupon) was dismissed. Visit statistics use neither.",
+        "The studio uses a session cookie to keep you signed in (__Host-marea.session), a cookie for your language (__Host-marea.locale), a cookie for your theme (__Host-marea.theme) and, for 15 minutes, a cookie that remembers where to return after signing in (__Host-marea.next). The editor keeps your layout preferences in the browser's local storage. Published sites keep a visitor's language choice in a cookie and, in local storage, whether a notice (cookies, coupon) was dismissed. Visit statistics use neither.",
       privacy7Title: 'Who the data passes through',
       privacy7Body:
         "We use Cloudflare to host the studio and the sites and to store data and images, Google for sign-in and AI, Resend to send e-mails and Cloudflare Turnstile to block bots in forms. Payments for a site's plans go through the owner's own Asaas account, not ours.",
@@ -136,19 +136,19 @@ export const legal = defineCatalog({
         'Marea Studio es el responsable de los datos de quien crea una cuenta. En los datos que los visitantes envían por un sitio publicado, el responsable es el dueño del sitio y Marea Studio es el encargado, que los trata solo para mantener en funcionamiento el sitio del dueño.',
       privacy2Title: 'Datos de tu cuenta',
       privacy2Body:
-        'Guardamos tu correo, tu nombre y tu foto si entras con Google, tu idioma, tus sitios y sus versiones, las imágenes que subes, tu equipo, contadores de uso como créditos de IA y límites, y registros de seguridad como los intentos de entrada. Usamos estos datos para prestar el servicio, mantenerlo seguro y cumplir obligaciones legales.',
+        'Guardamos tu correo, tu nombre y tu foto si entras con Google, tu idioma y tu tema, tus sitios y sus versiones, las imágenes que subes, tu equipo, contadores de uso como créditos de IA y límites, y registros de seguridad como los intentos de entrada. Cada sesión de entrada también registra la dirección de red (IP) y la identificación del navegador de origen, y los límites de uso guardan un hash de la dirección. Usamos estos datos para prestar el servicio, mantenerlo seguro y cumplir obligaciones legales.',
       privacy3Title: 'Datos de los visitantes',
       privacy3Body:
-        'Solo cuando el dueño activa la app, un sitio publicado puede guardar mensajes de contacto, correos de la lista con el texto y el momento del consentimiento, reservas con nombre, teléfono o correo, y testimonios con nombre, cargo y texto. Las estadísticas de visitas son contadores por día, sin cookie, sin dirección IP y sin identificador del visitante.',
+        'Solo cuando el dueño activa la app, un sitio publicado puede guardar mensajes de contacto, correos de la lista con el texto y el momento del consentimiento, reservas con nombre, teléfono o correo, testimonios con nombre, cargo y texto, y suscriptores de planes con nombre, correo, plan y cobros (el documento fiscal escrito en la suscripción se envía a Asaas y nosotros no lo guardamos). Las estadísticas de visitas son contadores por día, sin cookie, sin dirección IP y sin identificador del visitante. Cuando un visitante envía un formulario, Cloudflare Turnstile recibe su dirección IP para comprobar que no es un robot, y un hash de la dirección de red se usa en los límites de uso.',
       privacy4Title: 'Cuánto tiempo los guardamos',
       privacy4Body:
-        'Los mensajes de contacto se guardan 180 días. Las reservas se guardan 180 días después de su fecha. Las estadísticas de visitas se guardan 190 días. Los correos de la lista y los testimonios se guardan hasta que el dueño los quite. Todo se borra junto con el sitio. Los datos de la cuenta permanecen mientras la cuenta exista.',
+        'Los mensajes de contacto se guardan 180 días. Las reservas se guardan 180 días después de su fecha. Las estadísticas de visitas se guardan 190 días. Los correos de la lista, los testimonios y los suscriptores de planes se guardan hasta que el dueño los quite. Cuando se borra un sitio se borran sus datos, pero copias en las copias de seguridad de nuestro proveedor pueden permanecer un tiempo, y la dirección del sitio queda reservada 15 días. Los datos de la cuenta permanecen mientras la cuenta exista, y las solicitudes para borrar una cuenta se atienden a mano mediante el contacto de abajo.',
       privacy5Title: 'IA y Google',
       privacy5Body:
-        'Cuando usas las funciones de IA, el texto que escribes y el contenido de la página necesario para la respuesta se envían a la API de Gemini, de Google. En el plan gratuito de Google, Google puede usar ese contenido para mejorar sus productos. Los mensajes de visitantes, las listas de correos y las reservas no se envían a la IA. Si conectas tu propia clave, valen los términos de Google para esa clave.',
+        'Cuando usas las funciones de IA, el texto que escribes y el contenido de la página necesario para la respuesta, incluidos los testimonios copiados en la página, se envían a la API de Gemini, de Google; el nombre de un suscriptor escrito en el asistente del panel también se envía. En el plan gratuito de Google, Google puede usar ese contenido para mejorar sus productos. Los mensajes de visitantes, las listas de correos y las reservas no se envían a la IA. Si conectas tu propia clave, valen los términos de Google para esa clave.',
       privacy6Title: 'Cookies y almacenamiento',
       privacy6Body:
-        'El estudio usa una cookie de sesión para mantenerte conectado y una cookie con tu idioma. Los sitios publicados guardan la elección de idioma del visitante en una cookie y, en el almacenamiento local del navegador, si se descartó un aviso (cookies, cupón). Las estadísticas de visitas no usan ninguno de los dos.',
+        'El estudio usa una cookie de sesión para mantenerte conectado (__Host-marea.session), una cookie con tu idioma (__Host-marea.locale), una cookie con tu tema (__Host-marea.theme) y, durante 15 minutos, una cookie que recuerda adónde volver después de entrar (__Host-marea.next). El editor guarda tus preferencias de diseño en el almacenamiento local del navegador. Los sitios publicados guardan la elección de idioma del visitante en una cookie y, en el almacenamiento local, si se descartó un aviso (cookies, cupón). Las estadísticas de visitas no usan ninguno de los dos.',
       privacy7Title: 'Por dónde pasan los datos',
       privacy7Body:
         'Usamos Cloudflare para alojar el estudio y los sitios y para guardar datos e imágenes, Google para entrar y para la IA, Resend para enviar correos y Cloudflare Turnstile para frenar robots en los formularios. Los pagos de los planes de un sitio pasan por la cuenta Asaas del propio dueño, no por la nuestra.',
@@ -188,19 +188,19 @@ export const legal = defineCatalog({
         'Marea Studio est le responsable de traitement des données des personnes qui créent un compte. Pour les données que les visiteurs envoient par un site publié, le responsable est le propriétaire du site et Marea Studio est le sous-traitant, qui les traite uniquement pour faire fonctionner le site du propriétaire.',
       privacy2Title: 'Données de votre compte',
       privacy2Body:
-        "Nous conservons votre e-mail, votre nom et votre photo si vous vous connectez avec Google, votre langue, vos sites et leurs versions, les images que vous envoyez, votre équipe, des compteurs d'usage comme les crédits d'IA et les limites, et des journaux de sécurité comme les tentatives de connexion. Nous les utilisons pour fournir le service, le sécuriser et respecter nos obligations légales.",
+        "Nous conservons votre e-mail, votre nom et votre photo si vous vous connectez avec Google, votre langue et votre thème, vos sites et leurs versions, les images que vous envoyez, votre équipe, des compteurs d'usage comme les crédits d'IA et les limites, et des journaux de sécurité comme les tentatives de connexion. Chaque session de connexion enregistre aussi l'adresse réseau (IP) et l'identification du navigateur d'origine, et les limites d'usage conservent un hash de l'adresse. Nous utilisons ces données pour fournir le service, le sécuriser et respecter nos obligations légales.",
       privacy3Title: 'Données des visiteurs',
       privacy3Body:
-        "Seulement lorsque le propriétaire active l'app, un site publié peut conserver des messages de contact, des e-mails de la liste avec le texte et le moment du consentement, des réservations avec nom, téléphone ou e-mail, et des témoignages avec nom, fonction et texte. Les statistiques de visites sont des compteurs par jour, sans cookie, sans adresse IP et sans identifiant du visiteur.",
+        "Seulement lorsque le propriétaire active l'app, un site publié peut conserver des messages de contact, des e-mails de la liste avec le texte et le moment du consentement, des réservations avec nom, téléphone ou e-mail, des témoignages avec nom, fonction et texte, et des abonnés aux offres avec nom, e-mail, offre et paiements (le document fiscal saisi lors de l'abonnement est envoyé à Asaas et n'est pas conservé par nous). Les statistiques de visites sont des compteurs par jour, sans cookie, sans adresse IP et sans identifiant du visiteur. Lorsqu'un visiteur envoie un formulaire, Cloudflare Turnstile reçoit son adresse IP pour vérifier qu'il n'est pas un robot, et un hash de l'adresse réseau sert aux limites d'usage.",
       privacy4Title: 'Durée de conservation',
       privacy4Body:
-        "Les messages de contact sont conservés 180 jours. Les réservations sont conservées 180 jours après leur date. Les statistiques de visites sont conservées 190 jours. Les e-mails de la liste et les témoignages sont conservés jusqu'à ce que le propriétaire les retire. Tout est supprimé avec le site. Les données du compte restent tant que le compte existe.",
+        "Les messages de contact sont conservés 180 jours. Les réservations sont conservées 180 jours après leur date. Les statistiques de visites sont conservées 190 jours. Les e-mails de la liste, les témoignages et les abonnés aux offres sont conservés jusqu'à ce que le propriétaire les retire. Lorsqu'un site est supprimé, ses données sont supprimées, mais des copies dans les sauvegardes de notre prestataire peuvent subsister un temps, et l'adresse du site reste réservée 15 jours. Les données du compte restent tant que le compte existe, et les demandes de suppression de compte sont traitées à la main via le contact ci-dessous.",
       privacy5Title: 'IA et Google',
       privacy5Body:
-        "Lorsque vous utilisez les fonctions d'IA, le texte que vous saisissez et le contenu de la page nécessaire à la réponse sont envoyés à l'API Gemini de Google. Avec l'offre gratuite de Google, Google peut utiliser ce contenu pour améliorer ses produits. Les messages des visiteurs, les listes d'e-mails et les réservations ne sont pas envoyés à l'IA. Si vous connectez votre propre clé, les conditions de Google pour cette clé s'appliquent.",
+        "Lorsque vous utilisez les fonctions d'IA, le texte que vous saisissez et le contenu de la page nécessaire à la réponse, y compris les témoignages copiés dans la page, sont envoyés à l'API Gemini de Google ; le nom d'un abonné saisi dans l'assistant du panneau l'est aussi. Avec l'offre gratuite de Google, Google peut utiliser ce contenu pour améliorer ses produits. Les messages des visiteurs, les listes d'e-mails et les réservations ne sont pas envoyés à l'IA. Si vous connectez votre propre clé, les conditions de Google pour cette clé s'appliquent.",
       privacy6Title: 'Cookies et stockage',
       privacy6Body:
-        "Le studio utilise un cookie de session pour vous garder connecté et un cookie pour votre langue. Les sites publiés conservent le choix de langue du visiteur dans un cookie et, dans le stockage local du navigateur, l'information qu'un avis (cookies, coupon) a été fermé. Les statistiques de visites n'utilisent ni l'un ni l'autre.",
+        "Le studio utilise un cookie de session pour vous garder connecté (__Host-marea.session), un cookie pour votre langue (__Host-marea.locale), un cookie pour votre thème (__Host-marea.theme) et, pendant 15 minutes, un cookie qui retient où revenir après la connexion (__Host-marea.next). L'éditeur conserve vos préférences de disposition dans le stockage local du navigateur. Les sites publiés conservent le choix de langue du visiteur dans un cookie et, dans le stockage local, l'information qu'un avis (cookies, coupon) a été fermé. Les statistiques de visites n'utilisent ni l'un ni l'autre.",
       privacy7Title: 'Par où passent les données',
       privacy7Body:
         "Nous utilisons Cloudflare pour héberger le studio et les sites et conserver données et images, Google pour la connexion et l'IA, Resend pour envoyer les e-mails et Cloudflare Turnstile pour bloquer les robots dans les formulaires. Les paiements des offres d'un site passent par le compte Asaas du propriétaire, pas par le nôtre.",
@@ -240,19 +240,19 @@ export const legal = defineCatalog({
         'Marea Studio ist der Verantwortliche für die Daten von Personen, die ein Konto anlegen. Für Daten, die Besucher über eine veröffentlichte Website senden, ist der Websitebesitzer der Verantwortliche und Marea Studio der Auftragsverarbeiter, der sie nur verarbeitet, damit die Website des Besitzers funktioniert.',
       privacy2Title: 'Daten Ihres Kontos',
       privacy2Body:
-        'Wir speichern Ihre E-Mail, bei Anmeldung mit Google Ihren Namen und Ihr Bild, Ihre Sprache, Ihre Websites und deren Versionen, die von Ihnen hochgeladenen Bilder, Ihr Team, Nutzungszähler wie KI-Guthaben und Grenzen sowie Sicherheitsprotokolle wie Anmeldeversuche. Wir nutzen diese Daten, um den Dienst zu erbringen, ihn sicher zu halten und gesetzliche Pflichten zu erfüllen.',
+        'Wir speichern Ihre E-Mail, bei Anmeldung mit Google Ihren Namen und Ihr Bild, Ihre Sprache und Ihr Farbschema, Ihre Websites und deren Versionen, die von Ihnen hochgeladenen Bilder, Ihr Team, Nutzungszähler wie KI-Guthaben und Grenzen sowie Sicherheitsprotokolle wie Anmeldeversuche. Jede Anmeldesitzung speichert außerdem die Netzwerkadresse (IP) und die Browserkennung, von der sie kam, und die Nutzungsgrenzen speichern einen Hash der Adresse. Wir nutzen diese Daten, um den Dienst zu erbringen, ihn sicher zu halten und gesetzliche Pflichten zu erfüllen.',
       privacy3Title: 'Daten der Besucher',
       privacy3Body:
-        'Nur wenn der Besitzer die App einschaltet, kann eine veröffentlichte Website Kontaktnachrichten, Einträge der E-Mail-Liste mit Einwilligungstext und -zeitpunkt, Buchungen mit Name, Telefon oder E-Mail sowie Erfahrungsberichte mit Name, Funktion und Text speichern. Besuchsstatistiken sind Tageszähler ohne Cookie, ohne IP-Adresse und ohne Besucherkennung.',
+        'Nur wenn der Besitzer die App einschaltet, kann eine veröffentlichte Website Kontaktnachrichten, Einträge der E-Mail-Liste mit Einwilligungstext und -zeitpunkt, Buchungen mit Name, Telefon oder E-Mail, Erfahrungsberichte mit Name, Funktion und Text sowie Tarif-Abonnenten mit Name, E-Mail, Tarif und Zahlungen speichern (das beim Abonnement eingegebene Steuerdokument wird an Asaas gesendet und von uns nicht gespeichert). Besuchsstatistiken sind Tageszähler ohne Cookie, ohne IP-Adresse und ohne Besucherkennung. Wenn ein Besucher ein Formular sendet, erhält Cloudflare Turnstile dessen IP-Adresse, um zu prüfen, dass es kein Bot ist, und ein Hash der Netzwerkadresse dient den Nutzungsgrenzen.',
       privacy4Title: 'Wie lange wir speichern',
       privacy4Body:
-        'Kontaktnachrichten werden 180 Tage gespeichert. Buchungen werden 180 Tage nach ihrem Datum gespeichert. Besuchsstatistiken werden 190 Tage gespeichert. Einträge der E-Mail-Liste und Erfahrungsberichte bleiben, bis der Besitzer sie entfernt. Alles wird zusammen mit der Website gelöscht. Kontodaten bleiben, solange das Konto besteht.',
+        'Kontaktnachrichten werden 180 Tage gespeichert. Buchungen werden 180 Tage nach ihrem Datum gespeichert. Besuchsstatistiken werden 190 Tage gespeichert. Einträge der E-Mail-Liste, Erfahrungsberichte und Tarif-Abonnenten bleiben, bis der Besitzer sie entfernt. Wird eine Website gelöscht, werden ihre Daten gelöscht, doch Kopien in den Backups unseres Anbieters können eine Weile bleiben, und die Website-Adresse bleibt 15 Tage reserviert. Kontodaten bleiben, solange das Konto besteht, und Anfragen zum Löschen eines Kontos werden von Hand über den Kontakt unten bearbeitet.',
       privacy5Title: 'KI und Google',
       privacy5Body:
-        'Wenn Sie die KI-Funktionen nutzen, werden der von Ihnen eingegebene Text und der für die Antwort nötige Seiteninhalt an die Gemini-API von Google gesendet. Im kostenlosen Tarif von Google darf Google diese Inhalte zur Verbesserung seiner Produkte verwenden. Besuchernachrichten, E-Mail-Listen und Buchungen werden nicht an die KI gesendet. Wenn Sie Ihren eigenen Schlüssel verbinden, gelten für diesen Schlüssel die Bedingungen von Google.',
+        'Wenn Sie die KI-Funktionen nutzen, werden der von Ihnen eingegebene Text und der für die Antwort nötige Seiteninhalt, einschließlich in die Seite kopierter Erfahrungsberichte, an die Gemini-API von Google gesendet; auch ein im Assistenten des Panels eingegebener Abonnentenname wird gesendet. Im kostenlosen Tarif von Google darf Google diese Inhalte zur Verbesserung seiner Produkte verwenden. Besuchernachrichten, E-Mail-Listen und Buchungen werden nicht an die KI gesendet. Wenn Sie Ihren eigenen Schlüssel verbinden, gelten für diesen Schlüssel die Bedingungen von Google.',
       privacy6Title: 'Cookies und Speicher',
       privacy6Body:
-        'Das Studio verwendet ein Sitzungs-Cookie, um Sie angemeldet zu halten, und ein Cookie für Ihre Sprache. Veröffentlichte Websites speichern die Sprachwahl des Besuchers in einem Cookie und im lokalen Speicher des Browsers, ob ein Hinweis (Cookies, Gutschein) geschlossen wurde. Besuchsstatistiken verwenden keines von beiden.',
+        'Das Studio verwendet ein Sitzungs-Cookie, um Sie angemeldet zu halten (__Host-marea.session), ein Cookie für Ihre Sprache (__Host-marea.locale), ein Cookie für Ihr Farbschema (__Host-marea.theme) und 15 Minuten lang ein Cookie, das sich merkt, wohin es nach der Anmeldung zurückgeht (__Host-marea.next). Der Editor speichert Ihre Layout-Einstellungen im lokalen Speicher des Browsers. Veröffentlichte Websites speichern die Sprachwahl des Besuchers in einem Cookie und im lokalen Speicher, ob ein Hinweis (Cookies, Gutschein) geschlossen wurde. Besuchsstatistiken verwenden keines von beiden.',
       privacy7Title: 'Über wen die Daten laufen',
       privacy7Body:
         'Wir nutzen Cloudflare, um das Studio und die Websites zu hosten und Daten und Bilder zu speichern, Google für Anmeldung und KI, Resend zum Versand von E-Mails und Cloudflare Turnstile, um Bots in Formularen abzuwehren. Zahlungen für die Tarife einer Website laufen über das eigene Asaas-Konto des Besitzers, nicht über unseres.',
@@ -292,19 +292,19 @@ export const legal = defineCatalog({
         'Marea Studio è il titolare dei dati di chi crea un account. Per i dati che i visitatori inviano tramite un sito pubblicato, il titolare è il proprietario del sito e Marea Studio è il responsabile, che li tratta solo per far funzionare il sito del proprietario.',
       privacy2Title: 'Dati del tuo account',
       privacy2Body:
-        "Conserviamo la tua e-mail, il tuo nome e la tua foto se accedi con Google, la tua lingua, i tuoi siti e le loro versioni, le immagini che carichi, il tuo team, contatori d'uso come crediti IA e limiti, e registri di sicurezza come i tentativi di accesso. Usiamo questi dati per fornire il servizio, mantenerlo sicuro e rispettare gli obblighi di legge.",
+        "Conserviamo la tua e-mail, il tuo nome e la tua foto se accedi con Google, la tua lingua e il tuo tema, i tuoi siti e le loro versioni, le immagini che carichi, il tuo team, contatori d'uso come crediti IA e limiti, e registri di sicurezza come i tentativi di accesso. Ogni sessione di accesso registra anche l'indirizzo di rete (IP) e l'identificazione del browser di provenienza, e i limiti d'uso conservano un hash dell'indirizzo. Usiamo questi dati per fornire il servizio, mantenerlo sicuro e rispettare gli obblighi di legge.",
       privacy3Title: 'Dati dei visitatori',
       privacy3Body:
-        "Solo quando il proprietario attiva l'app, un sito pubblicato può conservare messaggi di contatto, e-mail dell'elenco con il testo e il momento del consenso, prenotazioni con nome, telefono o e-mail, e testimonianze con nome, ruolo e testo. Le statistiche delle visite sono contatori giornalieri, senza cookie, senza indirizzo IP e senza identificativo del visitatore.",
+        "Solo quando il proprietario attiva l'app, un sito pubblicato può conservare messaggi di contatto, e-mail dell'elenco con il testo e il momento del consenso, prenotazioni con nome, telefono o e-mail, testimonianze con nome, ruolo e testo, e abbonati ai piani con nome, e-mail, piano e addebiti (il documento fiscale digitato nell'abbonamento è inviato ad Asaas e non è conservato da noi). Le statistiche delle visite sono contatori giornalieri, senza cookie, senza indirizzo IP e senza identificativo del visitatore. Quando un visitatore invia un modulo, Cloudflare Turnstile riceve il suo indirizzo IP per verificare che non sia un bot, e un hash dell'indirizzo di rete è usato per i limiti d'uso.",
       privacy4Title: 'Per quanto tempo conserviamo',
       privacy4Body:
-        "I messaggi di contatto restano 180 giorni. Le prenotazioni restano 180 giorni dopo la data. Le statistiche delle visite restano 190 giorni. Le e-mail dell'elenco e le testimonianze restano finché il proprietario non le rimuove. Tutto viene eliminato insieme al sito. I dati dell'account restano finché l'account esiste.",
+        "I messaggi di contatto restano 180 giorni. Le prenotazioni restano 180 giorni dopo la data. Le statistiche delle visite restano 190 giorni. Le e-mail dell'elenco, le testimonianze e gli abbonati ai piani restano finché il proprietario non li rimuove. Quando un sito viene eliminato i suoi dati vengono eliminati, ma copie nei backup del nostro fornitore possono restare per un po', e l'indirizzo del sito resta riservato per 15 giorni. I dati dell'account restano finché l'account esiste, e le richieste di eliminare un account sono gestite a mano tramite il contatto qui sotto.",
       privacy5Title: 'IA e Google',
       privacy5Body:
-        "Quando usi le funzioni di IA, il testo che digiti e il contenuto della pagina necessario per la risposta vengono inviati all'API Gemini di Google. Nel piano gratuito di Google, Google può usare quei contenuti per migliorare i suoi prodotti. I messaggi dei visitatori, gli elenchi e-mail e le prenotazioni non vengono inviati all'IA. Se colleghi la tua chiave, valgono i termini di Google per quella chiave.",
+        "Quando usi le funzioni di IA, il testo che digiti e il contenuto della pagina necessario per la risposta, comprese le testimonianze copiate nella pagina, vengono inviati all'API Gemini di Google; anche il nome di un abbonato digitato nell'assistente del pannello viene inviato. Nel piano gratuito di Google, Google può usare quei contenuti per migliorare i suoi prodotti. I messaggi dei visitatori, gli elenchi e-mail e le prenotazioni non vengono inviati all'IA. Se colleghi la tua chiave, valgono i termini di Google per quella chiave.",
       privacy6Title: 'Cookie e archiviazione',
       privacy6Body:
-        "Lo studio usa un cookie di sessione per mantenerti connesso e un cookie con la tua lingua. I siti pubblicati conservano la scelta della lingua del visitatore in un cookie e, nell'archiviazione locale del browser, se un avviso (cookie, coupon) è stato chiuso. Le statistiche delle visite non usano nessuno dei due.",
+        "Lo studio usa un cookie di sessione per mantenerti connesso (__Host-marea.session), un cookie con la tua lingua (__Host-marea.locale), un cookie con il tuo tema (__Host-marea.theme) e, per 15 minuti, un cookie che ricorda dove tornare dopo l'accesso (__Host-marea.next). L'editor conserva le preferenze di layout nell'archiviazione locale del browser. I siti pubblicati conservano la scelta della lingua del visitatore in un cookie e, nell'archiviazione locale, se un avviso (cookie, coupon) è stato chiuso. Le statistiche delle visite non usano nessuno dei due.",
       privacy7Title: 'Chi tratta i dati',
       privacy7Body:
         "Usiamo Cloudflare per ospitare lo studio e i siti e conservare dati e immagini, Google per l'accesso e l'IA, Resend per inviare e-mail e Cloudflare Turnstile per bloccare i bot nei moduli. I pagamenti dei piani di un sito passano per l'account Asaas del proprietario, non per il nostro.",
@@ -344,19 +344,19 @@ export const legal = defineCatalog({
         'Marea Studio is de verwerkingsverantwoordelijke voor de gegevens van mensen die een account maken. Voor gegevens die bezoekers via een gepubliceerde site sturen, is de eigenaar van de site de verantwoordelijke en is Marea Studio de verwerker, die ze alleen verwerkt om de site van de eigenaar draaiend te houden.',
       privacy2Title: 'Gegevens van uw account',
       privacy2Body:
-        'Wij bewaren uw e-mail, uw naam en foto als u zich met Google aanmeldt, uw taal, uw sites en hun versies, de afbeeldingen die u uploadt, uw team, gebruiksteller zoals AI-tegoed en limieten, en beveiligingsgegevens zoals aanmeldpogingen. Wij gebruiken die gegevens om de dienst te leveren, veilig te houden en aan wettelijke verplichtingen te voldoen.',
+        'Wij bewaren uw e-mail, uw naam en foto als u zich met Google aanmeldt, uw taal en thema, uw sites en hun versies, de afbeeldingen die u uploadt, uw team, gebruiksteller zoals AI-tegoed en limieten, en beveiligingsgegevens zoals aanmeldpogingen. Elke aanmeldsessie registreert ook het netwerkadres (IP) en de browseridentificatie waarvandaan ze kwam, en de gebruikslimieten bewaren een hash van het adres. Wij gebruiken die gegevens om de dienst te leveren, veilig te houden en aan wettelijke verplichtingen te voldoen.',
       privacy3Title: 'Gegevens van bezoekers',
       privacy3Body:
-        'Alleen wanneer de eigenaar de app inschakelt, kan een gepubliceerde site contactberichten, vermeldingen op de e-maillijst met toestemmingstekst en -tijdstip, boekingen met naam, telefoon of e-mail en getuigenissen met naam, functie en tekst bewaren. Bezoekstatistieken zijn dagelijkse tellers zonder cookie, zonder IP-adres en zonder bezoekers-ID.',
+        'Alleen wanneer de eigenaar de app inschakelt, kan een gepubliceerde site contactberichten, vermeldingen op de e-maillijst met toestemmingstekst en -tijdstip, boekingen met naam, telefoon of e-mail, getuigenissen met naam, functie en tekst en abonnees van abonnementen met naam, e-mail, abonnement en betalingen bewaren (het belastingdocument dat bij een abonnement is getypt, gaat naar Asaas en wordt door ons niet bewaard). Bezoekstatistieken zijn dagelijkse tellers zonder cookie, zonder IP-adres en zonder bezoekers-ID. Wanneer een bezoeker een formulier verstuurt, ontvangt Cloudflare Turnstile zijn IP-adres om te controleren dat het geen bot is, en een hash van het netwerkadres wordt gebruikt voor gebruikslimieten.',
       privacy4Title: 'Hoe lang wij het bewaren',
       privacy4Body:
-        'Contactberichten worden 180 dagen bewaard. Boekingen worden 180 dagen na hun datum bewaard. Bezoekstatistieken worden 190 dagen bewaard. Vermeldingen op de e-maillijst en getuigenissen blijven tot de eigenaar ze verwijdert. Alles wordt samen met de site verwijderd. Accountgegevens blijven zolang het account bestaat.',
+        'Contactberichten worden 180 dagen bewaard. Boekingen worden 180 dagen na hun datum bewaard. Bezoekstatistieken worden 190 dagen bewaard. Vermeldingen op de e-maillijst, getuigenissen en abonnees van abonnementen blijven tot de eigenaar ze verwijdert. Wanneer een site wordt verwijderd, worden de gegevens ervan verwijderd, maar kopieën in de back-ups van onze provider kunnen nog even blijven, en het siteadres blijft 15 dagen gereserveerd. Accountgegevens blijven zolang het account bestaat, en verzoeken om een account te verwijderen worden met de hand afgehandeld via het contact hieronder.',
       privacy5Title: 'AI en Google',
       privacy5Body:
-        'Wanneer u de AI-functies gebruikt, worden de tekst die u typt en de paginainhoud die nodig is voor het antwoord naar de Gemini-API van Google gestuurd. In het gratis abonnement van Google mag Google die inhoud gebruiken om zijn producten te verbeteren. Berichten van bezoekers, e-maillijsten en boekingen worden niet naar AI gestuurd. Als u uw eigen sleutel koppelt, gelden de voorwaarden van Google voor die sleutel.',
+        'Wanneer u de AI-functies gebruikt, worden de tekst die u typt en de paginainhoud die nodig is voor het antwoord, inclusief in de pagina gekopieerde getuigenissen, naar de Gemini-API van Google gestuurd; ook de naam van een abonnee die in de assistent van het paneel wordt getypt, wordt verstuurd. In het gratis abonnement van Google mag Google die inhoud gebruiken om zijn producten te verbeteren. Berichten van bezoekers, e-maillijsten en boekingen worden niet naar AI gestuurd. Als u uw eigen sleutel koppelt, gelden de voorwaarden van Google voor die sleutel.',
       privacy6Title: 'Cookies en opslag',
       privacy6Body:
-        'De studio gebruikt een sessiecookie om u aangemeld te houden en een cookie voor uw taal. Gepubliceerde sites bewaren de taalkeuze van de bezoeker in een cookie en in de lokale opslag van de browser of een melding (cookies, kortingsbon) is weggeklikt. Bezoekstatistieken gebruiken geen van beide.',
+        'De studio gebruikt een sessiecookie om u aangemeld te houden (__Host-marea.session), een cookie voor uw taal (__Host-marea.locale), een cookie voor uw thema (__Host-marea.theme) en, gedurende 15 minuten, een cookie die onthoudt waarheen u na het aanmelden terugkeert (__Host-marea.next). De editor bewaart uw indelingsvoorkeuren in de lokale opslag van de browser. Gepubliceerde sites bewaren de taalkeuze van de bezoeker in een cookie en in de lokale opslag of een melding (cookies, kortingsbon) is weggeklikt. Bezoekstatistieken gebruiken geen van beide.',
       privacy7Title: 'Via wie de gegevens lopen',
       privacy7Body:
         'Wij gebruiken Cloudflare om de studio en de sites te hosten en gegevens en afbeeldingen op te slaan, Google voor aanmelden en AI, Resend om e-mails te versturen en Cloudflare Turnstile om bots in formulieren te blokkeren. Betalingen voor de abonnementen van een site lopen via het eigen Asaas-account van de eigenaar, niet via het onze.',
@@ -396,19 +396,19 @@ export const legal = defineCatalog({
         'Marea Studio jest administratorem danych osób zakładających konto. W przypadku danych, które odwiedzający wysyłają przez opublikowaną stronę, administratorem jest właściciel strony, a Marea Studio jest podmiotem przetwarzającym, który przetwarza je tylko po to, by strona właściciela działała.',
       privacy2Title: 'Dane Twojego konta',
       privacy2Body:
-        'Przechowujemy Twój e-mail, imię i zdjęcie, jeśli logujesz się przez Google, Twój język, Twoje strony i ich wersje, wgrane obrazy, Twój zespół, liczniki użycia, takie jak kredyty AI i limity, oraz zapisy bezpieczeństwa, takie jak próby logowania. Używamy tych danych, aby świadczyć usługę, dbać o jej bezpieczeństwo i spełniać obowiązki prawne.',
+        'Przechowujemy Twój e-mail, imię i zdjęcie, jeśli logujesz się przez Google, Twój język i motyw, Twoje strony i ich wersje, wgrane obrazy, Twój zespół, liczniki użycia, takie jak kredyty AI i limity, oraz zapisy bezpieczeństwa, takie jak próby logowania. Każda sesja logowania zapisuje też adres sieciowy (IP) i identyfikację przeglądarki, z której pochodziła, a limity użycia przechowują skrót (hash) adresu. Używamy tych danych, aby świadczyć usługę, dbać o jej bezpieczeństwo i spełniać obowiązki prawne.',
       privacy3Title: 'Dane odwiedzających',
       privacy3Body:
-        'Tylko gdy właściciel włączy aplikację, opublikowana strona może przechowywać wiadomości kontaktowe, wpisy listy e-mail z tekstem i czasem zgody, rezerwacje z imieniem, telefonem lub e-mailem oraz opinie z imieniem, stanowiskiem i tekstem. Statystyki odwiedzin to dzienne liczniki bez plików cookie, bez adresu IP i bez identyfikatora odwiedzającego.',
+        'Tylko gdy właściciel włączy aplikację, opublikowana strona może przechowywać wiadomości kontaktowe, wpisy listy e-mail z tekstem i czasem zgody, rezerwacje z imieniem, telefonem lub e-mailem, opinie z imieniem, stanowiskiem i tekstem oraz subskrybentów planów z imieniem, e-mailem, planem i płatnościami (dokument podatkowy wpisany przy subskrypcji jest wysyłany do Asaas i nie jest przez nas przechowywany). Statystyki odwiedzin to dzienne liczniki bez plików cookie, bez adresu IP i bez identyfikatora odwiedzającego. Gdy odwiedzający wysyła formularz, Cloudflare Turnstile otrzymuje jego adres IP, aby sprawdzić, że nie jest botem, a skrót adresu sieciowego służy do limitów użycia.',
       privacy4Title: 'Jak długo przechowujemy',
       privacy4Body:
-        'Wiadomości kontaktowe są przechowywane 180 dni. Rezerwacje są przechowywane 180 dni po ich terminie. Statystyki odwiedzin są przechowywane 190 dni. Wpisy listy e-mail i opinie są przechowywane, dopóki właściciel ich nie usunie. Wszystko jest usuwane razem ze stroną. Dane konta pozostają, dopóki konto istnieje.',
+        'Wiadomości kontaktowe są przechowywane 180 dni. Rezerwacje są przechowywane 180 dni po ich terminie. Statystyki odwiedzin są przechowywane 190 dni. Wpisy listy e-mail, opinie i subskrybenci planów są przechowywani, dopóki właściciel ich nie usunie. Gdy strona zostaje usunięta, jej dane są usuwane, ale kopie w kopiach zapasowych naszego dostawcy mogą pozostać przez pewien czas, a adres strony jest zarezerwowany przez 15 dni. Dane konta pozostają, dopóki konto istnieje, a prośby o usunięcie konta są załatwiane ręcznie przez kontakt poniżej.',
       privacy5Title: 'AI i Google',
       privacy5Body:
-        'Gdy korzystasz z funkcji AI, wpisany przez Ciebie tekst i treść strony potrzebna do odpowiedzi są wysyłane do API Gemini od Google. W darmowym planie Google może używać tych treści do ulepszania swoich produktów. Wiadomości odwiedzających, listy e-mail i rezerwacje nie są wysyłane do AI. Jeśli podłączysz własny klucz, dla tego klucza obowiązują warunki Google.',
+        'Gdy korzystasz z funkcji AI, wpisany przez Ciebie tekst i treść strony potrzebna do odpowiedzi, w tym opinie skopiowane na stronę, są wysyłane do API Gemini od Google; wysyłane jest też imię i nazwisko subskrybenta wpisane w asystencie panelu. W darmowym planie Google może używać tych treści do ulepszania swoich produktów. Wiadomości odwiedzających, listy e-mail i rezerwacje nie są wysyłane do AI. Jeśli podłączysz własny klucz, dla tego klucza obowiązują warunki Google.',
       privacy6Title: 'Pliki cookie i pamięć',
       privacy6Body:
-        'Studio używa pliku cookie sesji, aby utrzymać Cię zalogowanym, oraz pliku cookie z Twoim językiem. Opublikowane strony zapamiętują wybór języka odwiedzającego w pliku cookie, a w pamięci lokalnej przeglądarki to, czy zamknięto komunikat (cookie, kupon). Statystyki odwiedzin nie używają żadnego z nich.',
+        'Studio używa pliku cookie sesji, aby utrzymać Cię zalogowanym (__Host-marea.session), pliku cookie z Twoim językiem (__Host-marea.locale), pliku cookie z Twoim motywem (__Host-marea.theme) oraz, przez 15 minut, pliku cookie, który zapamiętuje, dokąd wrócić po zalogowaniu (__Host-marea.next). Edytor zapisuje Twoje preferencje układu w pamięci lokalnej przeglądarki. Opublikowane strony zapamiętują wybór języka odwiedzającego w pliku cookie, a w pamięci lokalnej to, czy zamknięto komunikat (cookie, kupon). Statystyki odwiedzin nie używają żadnego z nich.',
       privacy7Title: 'Przez kogo przechodzą dane',
       privacy7Body:
         'Używamy Cloudflare do hostowania studia i stron oraz przechowywania danych i obrazów, Google do logowania i AI, Resend do wysyłania e-maili oraz Cloudflare Turnstile do blokowania botów w formularzach. Płatności za plany strony przechodzą przez własne konto Asaas właściciela, a nie przez nasze.',
@@ -447,19 +447,19 @@ export const legal = defineCatalog({
         'Marea Studio, hesap oluşturan kişilerin verilerinin sorumlusudur. Ziyaretçilerin yayımlanmış bir site üzerinden gönderdiği verilerde sorumlu site sahibidir; Marea Studio ise bu verileri yalnızca site sahibinin sitesini çalışır tutmak için işleyen veri işleyendir.',
       privacy2Title: 'Hesap verileriniz',
       privacy2Body:
-        'E-postanızı, Google ile girerseniz adınızı ve fotoğrafınızı, dilinizi, sitelerinizi ve sürümlerini, yüklediğiniz görselleri, ekibinizi, yapay zekâ kredileri ve sınırlar gibi kullanım sayaçlarını ve giriş denemeleri gibi güvenlik kayıtlarını saklarız. Bu verileri hizmeti sunmak, güvende tutmak ve yasal yükümlülükleri yerine getirmek için kullanırız.',
+        'E-postanızı, Google ile girerseniz adınızı ve fotoğrafınızı, dilinizi ve temanızı, sitelerinizi ve sürümlerini, yüklediğiniz görselleri, ekibinizi, yapay zekâ kredileri ve sınırlar gibi kullanım sayaçlarını ve giriş denemeleri gibi güvenlik kayıtlarını saklarız. Her oturum ayrıca geldiği ağ adresini (IP) ve tarayıcı kimliğini kaydeder; kullanım sınırları adresin bir özetini (hash) tutar. Bu verileri hizmeti sunmak, güvende tutmak ve yasal yükümlülükleri yerine getirmek için kullanırız.',
       privacy3Title: 'Ziyaretçi verileri',
       privacy3Body:
-        'Yalnızca site sahibi uygulamayı açtığında, yayımlanmış bir site iletişim mesajlarını, onay metni ve zamanıyla e-posta listesi kayıtlarını, ad, telefon veya e-postalı randevuları ve ad, unvan ve metinli referansları saklayabilir. Ziyaret istatistikleri; çerezsiz, IP adresisiz ve ziyaretçi kimliksiz günlük sayaçlardır.',
+        "Yalnızca site sahibi uygulamayı açtığında, yayımlanmış bir site iletişim mesajlarını, onay metni ve zamanıyla e-posta listesi kayıtlarını, ad, telefon veya e-postalı randevuları, ad, unvan ve metinli referansları ve ad, e-posta, plan ve tahsilatlı plan abonelerini saklayabilir (abonelikte yazılan vergi belgesi Asaas'a gönderilir ve bizde saklanmaz). Ziyaret istatistikleri; çerezsiz, IP adresisiz ve ziyaretçi kimliksiz günlük sayaçlardır. Bir ziyaretçi form gönderdiğinde, Cloudflare Turnstile bot olmadığını denetlemek için IP adresini alır; ağ adresinin bir özeti de kullanım sınırları için kullanılır.",
       privacy4Title: 'Ne kadar saklıyoruz',
       privacy4Body:
-        'İletişim mesajları 180 gün saklanır. Randevular tarihlerinden sonra 180 gün saklanır. Ziyaret istatistikleri 190 gün saklanır. E-posta listesi kayıtları ve referanslar, site sahibi kaldırana kadar saklanır. Her şey site ile birlikte silinir. Hesap verileri hesap var olduğu sürece kalır.',
+        'İletişim mesajları 180 gün saklanır. Randevular tarihlerinden sonra 180 gün saklanır. Ziyaret istatistikleri 190 gün saklanır. E-posta listesi kayıtları, referanslar ve plan aboneleri, site sahibi kaldırana kadar saklanır. Bir site silindiğinde verileri de silinir; ancak sağlayıcımızın yedeklerindeki kopyalar bir süre kalabilir ve site adresi 15 gün ayrılmış tutulur. Hesap verileri hesap var olduğu sürece kalır; hesap silme talepleri aşağıdaki iletişim üzerinden elle karşılanır.',
       privacy5Title: 'Yapay zekâ ve Google',
       privacy5Body:
-        'Yapay zekâ özelliklerini kullandığınızda, yazdığınız metin ve yanıt için gereken sayfa içeriği Google’ın Gemini API’sine gönderilir. Google’ın ücretsiz planında Google bu içeriği ürünlerini geliştirmek için kullanabilir. Ziyaretçi mesajları, e-posta listeleri ve randevular yapay zekâya gönderilmez. Kendi anahtarınızı bağlarsanız, o anahtar için Google’ın koşulları geçerlidir.',
+        "Yapay zekâ özelliklerini kullandığınızda, yazdığınız metin ve yanıt için gereken sayfa içeriği, sayfaya kopyalanmış referanslar dahil, Google'ın Gemini API'sine gönderilir; panel asistanına yazılan bir abone adı da gönderilir. Google'ın ücretsiz planında Google bu içeriği ürünlerini geliştirmek için kullanabilir. Ziyaretçi mesajları, e-posta listeleri ve randevular yapay zekâya gönderilmez. Kendi anahtarınızı bağlarsanız, o anahtar için Google'ın koşulları geçerlidir.",
       privacy6Title: 'Çerezler ve depolama',
       privacy6Body:
-        'Stüdyo, sizi oturumda tutmak için bir oturum çerezi ve diliniz için bir çerez kullanır. Yayımlanmış siteler ziyaretçinin dil seçimini bir çerezde, bir bildirimin (çerezler, kupon) kapatılıp kapatılmadığını ise tarayıcının yerel depolamasında saklar. Ziyaret istatistikleri ikisini de kullanmaz.',
+        'Stüdyo, sizi oturumda tutmak için bir oturum çerezi (__Host-marea.session), diliniz için bir çerez (__Host-marea.locale), temanız için bir çerez (__Host-marea.theme) ve 15 dakika boyunca girişten sonra nereye dönüleceğini hatırlayan bir çerez (__Host-marea.next) kullanır. Düzenleyici, yerleşim tercihlerinizi tarayıcının yerel depolamasında saklar. Yayımlanmış siteler ziyaretçinin dil seçimini bir çerezde, bir bildirimin (çerezler, kupon) kapatılıp kapatılmadığını ise yerel depolamada saklar. Ziyaret istatistikleri ikisini de kullanmaz.',
       privacy7Title: 'Veriler kimlerden geçer',
       privacy7Body:
         'Stüdyoyu ve siteleri barındırmak, veri ve görselleri saklamak için Cloudflare’i, giriş ve yapay zekâ için Google’ı, e-posta göndermek için Resend’i ve formlarda botları engellemek için Cloudflare Turnstile’ı kullanırız. Bir sitenin planlarının ödemeleri bizim değil, site sahibinin kendi Asaas hesabı üzerinden geçer.',
@@ -498,19 +498,19 @@ export const legal = defineCatalog({
         'Marea Studioは、アカウントを作成する人のデータの管理者です。訪問者が公開サイトを通じて送るデータについては、サイトの所有者が管理者で、Marea Studioは所有者のサイトを動かすためだけにそれを処理する処理者です。',
       privacy2Title: 'アカウントのデータ',
       privacy2Body:
-        'メールアドレス、Googleでログインした場合の名前と写真、言語、サイトとそのバージョン、アップロードした画像、チーム、AIクレジットや上限などの利用カウンター、ログイン試行などのセキュリティ記録を保管します。これらは、サービスの提供、安全の維持、法的義務の遵守のために使います。',
+        'メールアドレス、Googleでログインした場合の名前と写真、言語とテーマ、サイトとそのバージョン、アップロードした画像、チーム、AIクレジットや上限などの利用カウンター、ログイン試行などのセキュリティ記録を保管します。ログインセッションごとに、接続元のネットワークアドレス（IP）とブラウザの識別情報も記録し、利用上限のためにアドレスのハッシュを保持します。これらは、サービスの提供、安全の維持、法的義務の遵守のために使います。',
       privacy3Title: '訪問者のデータ',
       privacy3Body:
-        '所有者がアプリをオンにした場合に限り、公開サイトは、問い合わせメッセージ、同意の文面と日時つきのメールリスト、氏名と電話またはメールつきの予約、氏名・肩書・本文つきのお客様の声を保管できます。訪問統計は、Cookie、IPアドレス、訪問者IDを使わない日別のカウンターです。',
+        '所有者がアプリをオンにした場合に限り、公開サイトは、問い合わせメッセージ、同意の文面と日時つきのメールリスト、氏名と電話またはメールつきの予約、氏名・肩書・本文つきのお客様の声、氏名・メール・プラン・請求つきのプラン購読者を保管できます（購読時に入力した税務書類はAsaasに送られ、当社では保管しません）。訪問統計は、Cookie、IPアドレス、訪問者IDを使わない日別のカウンターです。訪問者がフォームを送ると、Cloudflare Turnstileがボットでないことを確認するためにそのIPアドレスを受け取り、ネットワークアドレスのハッシュが利用上限に使われます。',
       privacy4Title: '保管期間',
       privacy4Body:
-        '問い合わせメッセージは180日間保管されます。予約は日付から180日間保管されます。訪問統計は190日間保管されます。メールリストとお客様の声は、所有者が削除するまで保管されます。すべてはサイトとともに削除されます。アカウントのデータはアカウントがある間保管されます。',
+        '問い合わせメッセージは180日間保管されます。予約は日付から180日間保管されます。訪問統計は190日間保管されます。メールリスト、お客様の声、プラン購読者は、所有者が削除するまで保管されます。サイトを削除するとそのデータも削除されますが、プロバイダーのバックアップ内のコピーはしばらく残ることがあり、サイトのアドレスは15日間予約されます。アカウントのデータはアカウントがある間保管され、アカウント削除の依頼は下記の連絡先から手作業で対応します。',
       privacy5Title: 'AIとGoogle',
       privacy5Body:
-        'AI機能を使うと、入力したテキストと回答に必要なページの内容がGoogleのGemini APIに送られます。Googleの無料プランでは、Googleがその内容を製品改善に使うことがあります。訪問者のメッセージ、メールリスト、予約はAIに送られません。ご自身のキーを接続した場合、そのキーにはGoogleの規約が適用されます。',
+        'AI機能を使うと、入力したテキストと回答に必要なページの内容（ページにコピーされたお客様の声を含む）がGoogleのGemini APIに送られます。パネルのアシスタントに入力した購読者の名前も送られます。Googleの無料プランでは、Googleがその内容を製品改善に使うことがあります。訪問者のメッセージ、メールリスト、予約はAIに送られません。ご自身のキーを接続した場合、そのキーにはGoogleの規約が適用されます。',
       privacy6Title: 'Cookieと保存領域',
       privacy6Body:
-        'スタジオは、ログイン状態を保つセッションCookieと、言語のCookieを使います。公開サイトは、訪問者の言語の選択をCookieに、通知（Cookie、クーポン）を閉じたかどうかをブラウザのローカルストレージに保存します。訪問統計はどちらも使いません。',
+        'スタジオは、ログイン状態を保つセッションCookie（__Host-marea.session）、言語のCookie（__Host-marea.locale）、テーマのCookie（__Host-marea.theme）、そしてログイン後の戻り先を15分間覚えるCookie（__Host-marea.next）を使います。エディタはレイアウトの設定をブラウザのローカルストレージに保存します。公開サイトは、訪問者の言語の選択をCookieに、通知（Cookie、クーポン）を閉じたかどうかをローカルストレージに保存します。訪問統計はどちらも使いません。',
       privacy7Title: 'データを扱う事業者',
       privacy7Body:
         'スタジオとサイトのホスティング、データと画像の保管にはCloudflare、ログインとAIにはGoogle、メール送信にはResend、フォームのボット対策にはCloudflare Turnstileを使います。サイトのプランの支払いは、当社ではなく所有者ご自身のAsaasアカウントを通ります。',
@@ -549,19 +549,19 @@ export const legal = defineCatalog({
         'Marea Studio는 계정을 만드는 사람의 데이터 관리자입니다. 방문자가 게시된 사이트를 통해 보내는 데이터의 관리자는 사이트 소유자이며, Marea Studio는 소유자의 사이트를 운영하기 위해서만 그 데이터를 처리하는 수탁자입니다.',
       privacy2Title: '계정 데이터',
       privacy2Body:
-        '이메일, Google로 로그인한 경우 이름과 사진, 언어, 사이트와 그 버전, 업로드한 이미지, 팀, AI 크레딧과 한도 같은 사용 카운터, 로그인 시도 같은 보안 기록을 저장합니다. 이 데이터는 서비스 제공, 안전 유지, 법적 의무 이행에 사용합니다.',
+        '이메일, Google로 로그인한 경우 이름과 사진, 언어와 테마, 사이트와 그 버전, 업로드한 이미지, 팀, AI 크레딧과 한도 같은 사용 카운터, 로그인 시도 같은 보안 기록을 저장합니다. 각 로그인 세션은 접속한 네트워크 주소(IP)와 브라우저 식별 정보도 기록하며, 사용 한도를 위해 주소의 해시를 보관합니다. 이 데이터는 서비스 제공, 안전 유지, 법적 의무 이행에 사용합니다.',
       privacy3Title: '방문자 데이터',
       privacy3Body:
-        '소유자가 앱을 켠 경우에만 게시된 사이트가 문의 메시지, 동의 문구와 시각이 있는 이메일 목록, 이름과 전화 또는 이메일이 있는 예약, 이름·직함·내용이 있는 후기를 저장할 수 있습니다. 방문 통계는 쿠키, IP 주소, 방문자 식별자가 없는 일별 카운터입니다.',
+        '소유자가 앱을 켠 경우에만 게시된 사이트가 문의 메시지, 동의 문구와 시각이 있는 이메일 목록, 이름과 전화 또는 이메일이 있는 예약, 이름·직함·내용이 있는 후기, 이름·이메일·요금제·청구가 있는 요금제 구독자를 저장할 수 있습니다(구독 시 입력한 세금 서류는 Asaas로 전송되며 저희는 보관하지 않습니다). 방문 통계는 쿠키, IP 주소, 방문자 식별자가 없는 일별 카운터입니다. 방문자가 양식을 보내면 Cloudflare Turnstile이 봇이 아닌지 확인하기 위해 그 IP 주소를 받고, 네트워크 주소의 해시는 사용 한도에 쓰입니다.',
       privacy4Title: '보관 기간',
       privacy4Body:
-        '문의 메시지는 180일간 보관됩니다. 예약은 날짜로부터 180일간 보관됩니다. 방문 통계는 190일간 보관됩니다. 이메일 목록과 후기는 소유자가 삭제할 때까지 보관됩니다. 모든 것은 사이트와 함께 삭제됩니다. 계정 데이터는 계정이 있는 동안 유지됩니다.',
+        '문의 메시지는 180일간 보관됩니다. 예약은 날짜로부터 180일간 보관됩니다. 방문 통계는 190일간 보관됩니다. 이메일 목록, 후기, 요금제 구독자는 소유자가 삭제할 때까지 보관됩니다. 사이트를 삭제하면 그 데이터도 삭제되지만, 공급자의 백업에 있는 사본은 한동안 남을 수 있고 사이트 주소는 15일간 예약됩니다. 계정 데이터는 계정이 있는 동안 유지되며, 계정 삭제 요청은 아래 연락처를 통해 수작업으로 처리합니다.',
       privacy5Title: 'AI와 Google',
       privacy5Body:
-        'AI 기능을 사용하면 입력한 텍스트와 답변에 필요한 페이지 내용이 Google의 Gemini API로 전송됩니다. Google 무료 요금제에서는 Google이 그 내용을 제품 개선에 사용할 수 있습니다. 방문자 메시지, 이메일 목록, 예약은 AI로 보내지 않습니다. 본인의 키를 연결하면 그 키에는 Google의 약관이 적용됩니다.',
+        'AI 기능을 사용하면 입력한 텍스트와 답변에 필요한 페이지 내용(페이지에 복사된 후기 포함)이 Google의 Gemini API로 전송되며, 패널 도우미에 입력한 구독자 이름도 전송됩니다. Google 무료 요금제에서는 Google이 그 내용을 제품 개선에 사용할 수 있습니다. 방문자 메시지, 이메일 목록, 예약은 AI로 보내지 않습니다. 본인의 키를 연결하면 그 키에는 Google의 약관이 적용됩니다.',
       privacy6Title: '쿠키와 저장소',
       privacy6Body:
-        '스튜디오는 로그인 상태를 유지하는 세션 쿠키와 언어 쿠키를 사용합니다. 게시된 사이트는 방문자의 언어 선택을 쿠키에, 알림(쿠키, 쿠폰)을 닫았는지 여부를 브라우저 로컬 저장소에 보관합니다. 방문 통계는 둘 다 사용하지 않습니다.',
+        '스튜디오는 로그인 상태를 유지하는 세션 쿠키(__Host-marea.session), 언어 쿠키(__Host-marea.locale), 테마 쿠키(__Host-marea.theme), 그리고 로그인 후 돌아갈 곳을 15분간 기억하는 쿠키(__Host-marea.next)를 사용합니다. 편집기는 레이아웃 설정을 브라우저 로컬 저장소에 보관합니다. 게시된 사이트는 방문자의 언어 선택을 쿠키에, 알림(쿠키, 쿠폰)을 닫았는지 여부를 로컬 저장소에 보관합니다. 방문 통계는 둘 다 사용하지 않습니다.',
       privacy7Title: '데이터가 거치는 곳',
       privacy7Body:
         '스튜디오와 사이트 호스팅, 데이터와 이미지 저장에는 Cloudflare, 로그인과 AI에는 Google, 이메일 발송에는 Resend, 양식의 봇 차단에는 Cloudflare Turnstile을 사용합니다. 사이트 요금제의 결제는 저희가 아닌 소유자 본인의 Asaas 계정을 거칩니다.',
@@ -600,19 +600,19 @@ export const legal = defineCatalog({
         'Marea Studio 是创建账户者数据的控制者。对于访客通过已发布网站发送的数据，控制者是网站所有者，Marea Studio 是仅为维持所有者网站运行而处理这些数据的处理者。',
       privacy2Title: '您的账户数据',
       privacy2Body:
-        '我们保存您的邮箱、使用 Google 登录时的姓名和头像、您的语言、您的网站及其版本、您上传的图片、您的团队、AI 额度和限额等使用计数，以及登录尝试等安全记录。我们使用这些数据来提供服务、保障安全并履行法律义务。',
+        '我们保存您的邮箱、使用 Google 登录时的姓名和头像、您的语言和主题、您的网站及其版本、您上传的图片、您的团队、AI 额度和限额等使用计数，以及登录尝试等安全记录。每次登录会话还会记录其来源的网络地址（IP）和浏览器标识，使用限额会保存该地址的哈希值。我们使用这些数据来提供服务、保障安全并履行法律义务。',
       privacy3Title: '访客数据',
       privacy3Body:
-        '只有当所有者开启应用时，已发布的网站才可能保存联系消息、带有同意文本和时间的邮件列表条目、带有姓名及电话或邮箱的预约，以及带有姓名、职位和内容的评价。访问统计是按日计数，不使用 Cookie、IP 地址或访客标识。',
+        '只有当所有者开启应用时，已发布的网站才可能保存联系消息、带有同意文本和时间的邮件列表条目、带有姓名及电话或邮箱的预约、带有姓名、职位和内容的评价，以及带有姓名、邮箱、方案和扣款的方案订阅者（订阅时填写的税务证件会发送给 Asaas，我们不保存）。访问统计是按日计数，不使用 Cookie、IP 地址或访客标识。访客提交表单时，Cloudflare Turnstile 会收到其 IP 地址以确认不是机器人，网络地址的哈希值用于使用限额。',
       privacy4Title: '保存多久',
       privacy4Body:
-        '联系消息保存 180 天。预约在其日期后保存 180 天。访问统计保存 190 天。邮件列表条目和评价保存到所有者删除为止。所有数据会随网站一起删除。账户数据在账户存在期间保留。',
+        '联系消息保存 180 天。预约在其日期后保存 180 天。访问统计保存 190 天。邮件列表条目、评价和方案订阅者保存到所有者删除为止。删除网站时其数据会被删除，但我们服务商备份中的副本可能会保留一段时间，网站地址会被保留 15 天。账户数据在账户存在期间保留，删除账户的请求通过下方联系方式人工处理。',
       privacy5Title: 'AI 与 Google',
       privacy5Body:
-        '使用 AI 功能时，您输入的文字和回答所需的页面内容会发送到 Google 的 Gemini API。在 Google 的免费方案中，Google 可能将这些内容用于改进其产品。访客消息、邮件列表和预约不会发送给 AI。如果您连接自己的密钥，该密钥适用 Google 的条款。',
+        '使用 AI 功能时，您输入的文字和回答所需的页面内容（包括已复制到页面中的评价）会发送到 Google 的 Gemini API；在面板助手中输入的订阅者姓名也会被发送。在 Google 的免费方案中，Google 可能将这些内容用于改进其产品。访客消息、邮件列表和预约不会发送给 AI。如果您连接自己的密钥，该密钥适用 Google 的条款。',
       privacy6Title: 'Cookie 与存储',
       privacy6Body:
-        '工作室使用会话 Cookie 保持您的登录状态，并使用一个语言 Cookie。已发布的网站将访客的语言选择保存在 Cookie 中，并在浏览器本地存储中记录某个提示（Cookie、优惠券）是否已关闭。访问统计两者都不使用。',
+        '工作室使用会话 Cookie 保持您的登录状态（__Host-marea.session）、语言 Cookie（__Host-marea.locale）、主题 Cookie（__Host-marea.theme），以及在 15 分钟内记住登录后返回位置的 Cookie（__Host-marea.next）。编辑器将您的布局偏好保存在浏览器本地存储中。已发布的网站将访客的语言选择保存在 Cookie 中，并在本地存储中记录某个提示（Cookie、优惠券）是否已关闭。访问统计两者都不使用。',
       privacy7Title: '数据经过哪些服务商',
       privacy7Body:
         '我们使用 Cloudflare 托管工作室和网站并存储数据和图片，使用 Google 进行登录和 AI，使用 Resend 发送邮件，使用 Cloudflare Turnstile 拦截表单中的机器人。网站方案的付款通过所有者自己的 Asaas 账户，而不是我们的账户。',
