@@ -1,5 +1,5 @@
 import { admin, createTranslator, domains, translateError } from '@marea/i18n';
-import { DOMAIN_LIMITS } from '@marea/schema';
+import { DOMAIN_LIMITS, LIMITS } from '@marea/schema';
 import { Button, Field } from '@marea/ui';
 import {
   data,
@@ -21,6 +21,7 @@ import {
   type DomainResult,
 } from '../domains/domains.server.ts';
 import { pageTitle } from '../lib/page-title.ts';
+import { readFormUpTo, refuseLargeForm } from '../lib/read-form.ts';
 import { orNotFound, ownedSiteId } from '../sites/json.server.ts';
 import type { Route } from './+types/domains.ts';
 
@@ -51,7 +52,8 @@ export const action = guarded(
   'recent',
   async ({ request, params }: ActionFunctionArgs, session) => {
     const siteId = ownedSiteId(params.siteId);
-    const fields = Object.fromEntries(await request.formData());
+    const fields = await readFormUpTo(request, LIMITS.domainFormBytes);
+    if (!fields) return refuseLargeForm();
     const result = await runIntent(session.user.id, siteId, fields);
     if (result.ok) return redirect(`/editar/${siteId}/dominios`);
     return data({ error: result.error, params: result.params }, { status: result.status });
@@ -81,7 +83,11 @@ export default function Domains({ loaderData, actionData }: Route.ComponentProps
       {loaderData.full ? <p role="status">{t(locale, 'full')}</p> : null}
       {actionData?.error ? (
         <p role="alert" data-error={actionData.error} className="font-semibold">
-          {translateError(locale, actionData.error, actionData.params)}
+          {translateError(
+            locale,
+            actionData.error,
+            'params' in actionData ? actionData.params : undefined,
+          )}
         </p>
       ) : null}
       <Form method="post" reloadDocument className="grid gap-3">
@@ -111,11 +117,7 @@ export default function Domains({ loaderData, actionData }: Route.ComponentProps
               <span className="font-semibold">{domain.hostname}</span>
               <span>{t(locale, STATE_KEYS[domain.state])}</span>
               {domain.reason ? <span>{t(locale, REASON_KEYS[domain.reason])}</span> : null}
-              {domain.verified ? null : (
-                <p>
-                  {t(locale, 'txtStep', { name: domain.challengeName, value: domain.challenge })}
-                </p>
-              )}
+              <p>{t(locale, 'txtStep', { name: domain.challengeName, value: domain.challenge })}</p>
               {domain.state === 'active' ? null : (
                 <p>
                   {t(locale, 'dnsStep', {

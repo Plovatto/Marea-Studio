@@ -62,10 +62,11 @@ export async function deleteFromRequest(
     const context = contextFor(userId);
     const begun = await beginDeletion(context, siteId, data.confirm);
     if (begun.state === 'ready') {
-      const released = await releaseSiteDomains(userId, domainDeps(), siteId);
+      const deps = domainDeps();
+      const released = await releaseSiteDomains(userId, deps, siteId);
       if (!(await emptyStorage(siteId, FIRST_SWEEP_ROUNDS))) return unfinished();
       await finishDeletion(context, siteId);
-      await unmapReleasedDomains(released);
+      await unmapReleasedDomains(userId, deps, released);
     }
     if (!(await emptyStorage(siteId, LAST_SWEEP_ROUNDS))) return unfinished();
     await releaseHosts(siteId, begun.slugs);

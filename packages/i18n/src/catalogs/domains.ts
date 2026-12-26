@@ -15,14 +15,14 @@ export const domains = defineCatalog({
       stateActive: 'Conectado',
       stateError: 'Com problema',
       reasonDns:
-        'O endereço do seu domínio ainda não aponta para nós. Confira o registro no seu provedor de DNS.',
+        'O domínio não aponta para nós ou o registro TXT de prova não foi encontrado. Confira os dois registros no seu provedor de DNS.',
       reasonSsl: 'Não foi possível emitir o certificado de segurança. Tente verificar de novo.',
       reasonProvider:
         'O serviço de domínios recusou este endereço. Confira se ele está correto e tente verificar de novo.',
       dnsStep:
         'No seu provedor de DNS, crie um registro CNAME com o nome {host} e o valor {target}. Se o provedor não aceitar CNAME na raiz do domínio, use CNAME flattening ou ALIAS. A propagação pode levar de alguns minutos a algumas horas.',
       txtStep:
-        'Crie também um registro TXT com o nome {name} e o valor {value}. Ele prova que o domínio é seu: sem ele o domínio não é ativado.',
+        'Crie também um registro TXT com o nome {name} e o valor {value}. Ele prova que o domínio é seu: sem ele o domínio não é ativado. Mantenha este registro: se você apagá-lo, o domínio deixa de funcionar.',
       check: 'Verificar agora',
       remove: 'Remover',
       unavailable:
@@ -40,14 +40,15 @@ export const domains = defineCatalog({
       statePending: 'Waiting for DNS',
       stateActive: 'Connected',
       stateError: 'Has a problem',
-      reasonDns: 'Your domain does not point to us yet. Check the record at your DNS provider.',
+      reasonDns:
+        'Your domain does not point to us, or the TXT proof record was not found. Check both records at your DNS provider.',
       reasonSsl: 'We could not issue the security certificate. Try checking again.',
       reasonProvider:
         'The domain service refused this address. Check that it is correct and try checking again.',
       dnsStep:
         'At your DNS provider, create a CNAME record with the name {host} and the value {target}. If your provider does not allow a CNAME at the domain root, use CNAME flattening or ALIAS. Propagation can take from a few minutes to a few hours.',
       txtStep:
-        'Also create a TXT record with the name {name} and the value {value}. It proves the domain is yours: without it the domain is not activated.',
+        'Also create a TXT record with the name {name} and the value {value}. It proves the domain is yours: without it the domain is not activated. Keep this record: if you delete it, the domain stops working.',
       check: 'Check now',
       remove: 'Remove',
       unavailable:
@@ -66,14 +67,14 @@ export const domains = defineCatalog({
       stateActive: 'Conectado',
       stateError: 'Con problema',
       reasonDns:
-        'La dirección de tu dominio aún no apunta hacia nosotros. Revisa el registro en tu proveedor de DNS.',
+        'Tu dominio no apunta hacia nosotros o no se encontró el registro TXT de prueba. Revisa ambos registros en tu proveedor de DNS.',
       reasonSsl: 'No se pudo emitir el certificado de seguridad. Intenta verificar de nuevo.',
       reasonProvider:
         'El servicio de dominios rechazó esta dirección. Comprueba que sea correcta e intenta verificar de nuevo.',
       dnsStep:
         'En tu proveedor de DNS, crea un registro CNAME con el nombre {host} y el valor {target}. Si tu proveedor no admite CNAME en la raíz del dominio, usa CNAME flattening o ALIAS. La propagación puede tardar de unos minutos a unas horas.',
       txtStep:
-        'Crea también un registro TXT con el nombre {name} y el valor {value}. Demuestra que el dominio es tuyo: sin él el dominio no se activa.',
+        'Crea también un registro TXT con el nombre {name} y el valor {value}. Demuestra que el dominio es tuyo: sin él el dominio no se activa. Conserva este registro: si lo borras, el dominio deja de funcionar.',
       check: 'Verificar ahora',
       remove: 'Quitar',
       unavailable:
@@ -92,14 +93,14 @@ export const domains = defineCatalog({
       stateActive: 'Connecté',
       stateError: 'Problème détecté',
       reasonDns:
-        'Votre domaine ne pointe pas encore vers nous. Vérifiez l’enregistrement chez votre fournisseur DNS.',
+        'Votre domaine ne pointe pas vers nous, ou l’enregistrement TXT de preuve est introuvable. Vérifiez les deux enregistrements chez votre fournisseur DNS.',
       reasonSsl: 'Impossible d’émettre le certificat de sécurité. Essayez de vérifier à nouveau.',
       reasonProvider:
         'Le service de domaines a refusé cette adresse. Vérifiez qu’elle est correcte et réessayez la vérification.',
       dnsStep:
         'Chez votre fournisseur DNS, créez un enregistrement CNAME avec le nom {host} et la valeur {target}. Si votre fournisseur n’accepte pas de CNAME à la racine du domaine, utilisez le CNAME flattening ou ALIAS. La propagation peut prendre de quelques minutes à quelques heures.',
       txtStep:
-        'Créez aussi un enregistrement TXT avec le nom {name} et la valeur {value}. Il prouve que le domaine est à vous : sans lui, le domaine n’est pas activé.',
+        'Créez aussi un enregistrement TXT avec le nom {name} et la valeur {value}. Il prouve que le domaine est à vous : sans lui, le domaine n’est pas activé. Conservez cet enregistrement : si vous le supprimez, le domaine cesse de fonctionner.',
       check: 'Vérifier maintenant',
       remove: 'Retirer',
       unavailable:
@@ -118,14 +119,14 @@ export const domains = defineCatalog({
       stateActive: 'Verbunden',
       stateError: 'Problem',
       reasonDns:
-        'Deine Domain zeigt noch nicht auf uns. Prüfe den Eintrag bei deinem DNS-Anbieter.',
+        'Deine Domain zeigt nicht auf uns, oder der TXT-Nachweis wurde nicht gefunden. Prüfe beide Einträge bei deinem DNS-Anbieter.',
       reasonSsl: 'Das Sicherheitszertifikat konnte nicht ausgestellt werden. Prüfe erneut.',
       reasonProvider:
         'Der Domain-Dienst hat diese Adresse abgelehnt. Prüfe, ob sie stimmt, und prüfe erneut.',
       dnsStep:
         'Lege bei deinem DNS-Anbieter einen CNAME-Eintrag mit dem Namen {host} und dem Wert {target} an. Erlaubt dein Anbieter keinen CNAME an der Domain-Wurzel, nutze CNAME-Flattening oder ALIAS. Die Verbreitung kann einige Minuten bis einige Stunden dauern.',
       txtStep:
-        'Lege außerdem einen TXT-Eintrag mit dem Namen {name} und dem Wert {value} an. Er belegt, dass die Domain dir gehört: ohne ihn wird die Domain nicht aktiviert.',
+        'Lege außerdem einen TXT-Eintrag mit dem Namen {name} und dem Wert {value} an. Er belegt, dass die Domain dir gehört: ohne ihn wird die Domain nicht aktiviert. Behalte diesen Eintrag: Wenn du ihn löschst, funktioniert die Domain nicht mehr.',
       check: 'Jetzt prüfen',
       remove: 'Entfernen',
       unavailable:
@@ -144,7 +145,7 @@ export const domains = defineCatalog({
       stateActive: 'Collegato',
       stateError: 'Con problemi',
       reasonDns:
-        'Il tuo dominio non punta ancora a noi. Controlla il record presso il tuo provider DNS.',
+        'Il tuo dominio non punta a noi, oppure il record TXT di prova non è stato trovato. Controlla entrambi i record presso il tuo provider DNS.',
       reasonSsl:
         'Non è stato possibile emettere il certificato di sicurezza. Riprova a verificare.',
       reasonProvider:
@@ -152,7 +153,7 @@ export const domains = defineCatalog({
       dnsStep:
         'Presso il tuo provider DNS, crea un record CNAME con il nome {host} e il valore {target}. Se il provider non accetta un CNAME alla radice del dominio, usa il CNAME flattening o ALIAS. La propagazione può richiedere da pochi minuti a qualche ora.',
       txtStep:
-        'Crea anche un record TXT con il nome {name} e il valore {value}. Dimostra che il dominio è tuo: senza di esso il dominio non viene attivato.',
+        'Crea anche un record TXT con il nome {name} e il valore {value}. Dimostra che il dominio è tuo: senza di esso il dominio non viene attivato. Mantieni questo record: se lo elimini, il dominio smette di funzionare.',
       check: 'Verifica ora',
       remove: 'Rimuovi',
       unavailable:
@@ -170,14 +171,15 @@ export const domains = defineCatalog({
       statePending: 'Wacht op DNS',
       stateActive: 'Gekoppeld',
       stateError: 'Probleem',
-      reasonDns: 'Je domein verwijst nog niet naar ons. Controleer het record bij je DNS-provider.',
+      reasonDns:
+        'Je domein verwijst niet naar ons, of het TXT-bewijsrecord is niet gevonden. Controleer beide records bij je DNS-provider.',
       reasonSsl: 'Het beveiligingscertificaat kon niet worden uitgegeven. Controleer opnieuw.',
       reasonProvider:
         'De domeindienst heeft dit adres geweigerd. Controleer of het klopt en controleer opnieuw.',
       dnsStep:
         'Maak bij je DNS-provider een CNAME-record aan met de naam {host} en de waarde {target}. Staat je provider geen CNAME op de root van het domein toe, gebruik dan CNAME-flattening of ALIAS. Doorvoeren kan enkele minuten tot enkele uren duren.',
       txtStep:
-        'Maak ook een TXT-record aan met de naam {name} en de waarde {value}. Het bewijst dat het domein van jou is: zonder dit record wordt het domein niet geactiveerd.',
+        'Maak ook een TXT-record aan met de naam {name} en de waarde {value}. Het bewijst dat het domein van jou is: zonder dit record wordt het domein niet geactiveerd. Bewaar dit record: als je het verwijdert, werkt het domein niet meer.',
       check: 'Nu controleren',
       remove: 'Verwijderen',
       unavailable:
@@ -195,14 +197,15 @@ export const domains = defineCatalog({
       statePending: 'Czeka na DNS',
       stateActive: 'Podłączona',
       stateError: 'Problem',
-      reasonDns: 'Twoja domena jeszcze na nas nie wskazuje. Sprawdź rekord u dostawcy DNS.',
+      reasonDns:
+        'Twoja domena nie wskazuje na nas albo nie znaleziono rekordu TXT z dowodem. Sprawdź oba rekordy u dostawcy DNS.',
       reasonSsl: 'Nie udało się wystawić certyfikatu bezpieczeństwa. Spróbuj sprawdzić ponownie.',
       reasonProvider:
         'Usługa domen odrzuciła ten adres. Sprawdź, czy jest poprawny, i spróbuj ponownie.',
       dnsStep:
         'U dostawcy DNS utwórz rekord CNAME o nazwie {host} i wartości {target}. Jeśli dostawca nie pozwala na CNAME w korzeniu domeny, użyj CNAME flattening lub ALIAS. Propagacja może trwać od kilku minut do kilku godzin.',
       txtStep:
-        'Utwórz też rekord TXT o nazwie {name} i wartości {value}. Dowodzi on, że domena należy do Ciebie: bez niego domena nie zostanie aktywowana.',
+        'Utwórz też rekord TXT o nazwie {name} i wartości {value}. Dowodzi on, że domena należy do Ciebie: bez niego domena nie zostanie aktywowana. Zachowaj ten rekord: jeśli go usuniesz, domena przestanie działać.',
       check: 'Sprawdź teraz',
       remove: 'Usuń',
       unavailable:
@@ -220,14 +223,15 @@ export const domains = defineCatalog({
       statePending: 'DNS bekleniyor',
       stateActive: 'Bağlandı',
       stateError: 'Sorun var',
-      reasonDns: 'Alan adınız henüz bize yönlenmiyor. DNS sağlayıcınızdaki kaydı kontrol edin.',
+      reasonDns:
+        'Alan adınız bize yönlenmiyor ya da kanıt TXT kaydı bulunamadı. DNS sağlayıcınızdaki iki kaydı da kontrol edin.',
       reasonSsl: 'Güvenlik sertifikası düzenlenemedi. Tekrar kontrol etmeyi deneyin.',
       reasonProvider:
         'Alan adı hizmeti bu adresi reddetti. Doğru olduğundan emin olun ve tekrar kontrol edin.',
       dnsStep:
         'DNS sağlayıcınızda adı {host}, değeri {target} olan bir CNAME kaydı oluşturun. Sağlayıcınız alan adının kökünde CNAME kabul etmiyorsa CNAME flattening veya ALIAS kullanın. Yayılma birkaç dakikadan birkaç saate kadar sürebilir.',
       txtStep:
-        'Ayrıca adı {name}, değeri {value} olan bir TXT kaydı oluşturun. Alan adının size ait olduğunu kanıtlar: bu kayıt olmadan alan adı etkinleştirilmez.',
+        'Ayrıca adı {name}, değeri {value} olan bir TXT kaydı oluşturun. Alan adının size ait olduğunu kanıtlar: bu kayıt olmadan alan adı etkinleştirilmez. Bu kaydı silmeyin: silerseniz alan adı çalışmayı durdurur.',
       check: 'Şimdi kontrol et',
       remove: 'Kaldır',
       unavailable:
@@ -246,14 +250,14 @@ export const domains = defineCatalog({
       stateActive: '接続済み',
       stateError: '問題あり',
       reasonDns:
-        'ドメインがまだこちらを指していません。DNSプロバイダーのレコードを確認してください。',
+        'ドメインがこちらを指していないか、証明用のTXTレコードが見つかりません。DNSプロバイダーで両方のレコードを確認してください。',
       reasonSsl: 'セキュリティ証明書を発行できませんでした。もう一度確認してください。',
       reasonProvider:
         'ドメインサービスがこのアドレスを受け付けませんでした。内容を確認して、もう一度確認してください。',
       dnsStep:
         'DNSプロバイダーで、名前を {host}、値を {target} にしたCNAMEレコードを作成してください。ドメインのルートでCNAMEを使えない場合は、CNAME flatteningまたはALIASを使います。反映には数分から数時間かかることがあります。',
       txtStep:
-        '名前を {name}、値を {value} にしたTXTレコードも作成してください。ドメインがあなたのものである証明になります。これがないとドメインは有効になりません。',
+        '名前を {name}、値を {value} にしたTXTレコードも作成してください。ドメインがあなたのものである証明になります。これがないとドメインは有効になりません。このレコードは残しておいてください。削除するとドメインが動作しなくなります。',
       check: '今すぐ確認',
       remove: '削除',
       unavailable:
@@ -271,14 +275,15 @@ export const domains = defineCatalog({
       statePending: 'DNS 대기 중',
       stateActive: '연결됨',
       stateError: '문제 있음',
-      reasonDns: '도메인이 아직 우리 쪽을 가리키지 않습니다. DNS 제공업체의 레코드를 확인하세요.',
+      reasonDns:
+        '도메인이 우리 쪽을 가리키지 않거나 증명용 TXT 레코드를 찾지 못했습니다. DNS 제공업체에서 두 레코드를 모두 확인하세요.',
       reasonSsl: '보안 인증서를 발급하지 못했습니다. 다시 확인해 보세요.',
       reasonProvider:
         '도메인 서비스가 이 주소를 거부했습니다. 주소가 맞는지 확인한 뒤 다시 확인해 보세요.',
       dnsStep:
         'DNS 제공업체에서 이름이 {host}이고 값이 {target}인 CNAME 레코드를 만드세요. 제공업체가 도메인 루트의 CNAME을 지원하지 않으면 CNAME flattening이나 ALIAS를 사용하세요. 반영에는 몇 분에서 몇 시간이 걸릴 수 있습니다.',
       txtStep:
-        '이름이 {name}이고 값이 {value}인 TXT 레코드도 만드세요. 도메인이 내 것임을 증명하며, 없으면 도메인이 활성화되지 않습니다.',
+        '이름이 {name}이고 값이 {value}인 TXT 레코드도 만드세요. 도메인이 내 것임을 증명하며, 없으면 도메인이 활성화되지 않습니다. 이 레코드는 그대로 두세요. 삭제하면 도메인이 작동하지 않습니다.',
       check: '지금 확인',
       remove: '삭제',
       unavailable:
@@ -296,13 +301,14 @@ export const domains = defineCatalog({
       statePending: '等待 DNS 生效',
       stateActive: '已连接',
       stateError: '有问题',
-      reasonDns: '你的域名尚未指向我们。请检查 DNS 服务商处的记录。',
+      reasonDns:
+        '你的域名未指向我们，或未找到用于证明的 TXT 记录。请在 DNS 服务商处检查这两条记录。',
       reasonSsl: '无法签发安全证书。请再检查一次。',
       reasonProvider: '域名服务拒绝了此地址。请确认地址正确后再检查一次。',
       dnsStep:
         '在你的 DNS 服务商处创建一条 CNAME 记录，名称为 {host}，值为 {target}。如果服务商不支持在域名根部使用 CNAME，请使用 CNAME flattening 或 ALIAS。生效可能需要几分钟到几小时。',
       txtStep:
-        '另外请创建一条 TXT 记录，名称为 {name}，值为 {value}。它用于证明该域名属于你，没有它域名不会被激活。',
+        '另外请创建一条 TXT 记录，名称为 {name}，值为 {value}。它用于证明该域名属于你，没有它域名不会被激活。请保留此记录：删除后域名将停止工作。',
       check: '立即检查',
       remove: '移除',
       unavailable: '此服务器尚未启用自有域名。目前请使用免费地址。',

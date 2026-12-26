@@ -212,19 +212,26 @@ describe('connecting a domain', () => {
     expect(html).toContain('data-state="pending"');
   });
 
-  it('shows the TXT proof on the page until the domain is proved', async () => {
+  it('keeps showing the TXT record, asking to keep it, before and after the proof and the activation', async () => {
     const { cookie, id } = await owner();
     await connect(cookie, id);
     const token = (await row())?.challenge ?? '';
+    const page = async () => (await get(pagePath(id), cookie, 'en')).text();
 
-    const before = await (await get(pagePath(id), cookie, 'en')).text();
+    const before = await page();
     await prove();
     await checkNow(cookie, id);
-    const after = await (await get(pagePath(id), cookie, 'en')).text();
+    const proved = await page();
+    setProvider(HOST, 'active');
+    await checkNow(cookie, id);
+    const active = await page();
 
     expect(before).toContain(challengeNameOf(HOST));
-    expect(before).toContain(token);
-    expect(after).not.toContain(token);
+    for (const html of [before, proved, active]) {
+      expect(html).toContain(token);
+      expect(html).toContain('Keep this record');
+    }
+    expect(active).toContain('data-state="active"');
   });
 
   it('answers the same request twice with one domain and one provider call', async () => {
@@ -616,7 +623,11 @@ describe('the hourly sweep', () => {
     await sweep();
 
     expect(await row()).toMatchObject({ state: 'pending' });
-    expect(log).toHaveBeenCalledWith('domain check failed');
+    expect(log).toHaveBeenCalledWith(
+      'domain check failed',
+      'ProviderUnavailable',
+      expect.any(String),
+    );
     cloudflare.calls.length = 0;
     later(11 * MINUTE);
     await withSetting('CF_API_TOKEN', '', async () => {
@@ -922,26 +933,61 @@ describe('the newest proof wins', () => {
     expect(await kv()).toBe(second.id);
   });
 
-  it('does not remove a provider hostname the winner adopted when a late check of the loser ends', async () => {
-    const first = await activeDomain();
-    const second = await owner('bob@example.com', 'outra');
+  const winnerAppearsDuringCheck = (loserSiteId: string, winnerSiteId: string, state: string) => {
     cloudflare.hook = async () => {
       cloudflare.hook = null;
       await DB.prepare('delete from domains where site_id = ? and hostname = ?')
-        .bind(first.id, HOST)
+        .bind(loserSiteId, HOST)
         .run();
       await DB.prepare(
-        "insert into domains (id, site_id, hostname, state, provider_id, challenge, verified_at, created_at, updated_at) values ('winner-1', ?, ?, 'pending', 'cf-1', 'marea-00000000000000000000000000000001', 1, 1, 1)",
+        "insert into domains (id, site_id, hostname, state, provider_id, challenge, verified_at, created_at, updated_at) values ('winner-1', ?, ?, ?, 'cf-1', 'marea-00000000000000000000000000000001', 1, 1, 1)",
       )
-        .bind(second.id, HOST)
+        .bind(winnerSiteId, HOST, state)
         .run();
+      if (state === 'active') await SITE_HOSTS.put(`host:${HOST}`, winnerSiteId);
     };
+  };
+
+  it('does not remove a provider hostname the winner adopted when a late check of the loser ends', async () => {
+    const first = await activeDomain();
+    const second = await owner('bob@example.com', 'outra');
+    winnerAppearsDuringCheck(first.id, second.id, 'pending');
     setProvider(HOST, 'active');
 
     await checkNow(first.cookie, first.id);
 
     expect(providerCalls('DELETE')).toBe(0);
     expect(cloudflare.hostnames.size).toBe(1);
+  });
+
+  it('leaves the mapping of an active winner alone when a late check of the loser ends', async () => {
+    const first = await activeDomain();
+    const second = await owner('bob@example.com', 'outra');
+    winnerAppearsDuringCheck(first.id, second.id, 'active');
+
+    await checkNow(first.cookie, first.id);
+
+    expect(await kv()).toBe(second.id);
+    expect(providerCalls('DELETE')).toBe(0);
+  });
+
+  it('repairs a mapping that was left behind when the storage failed, on the next check', async () => {
+    const first = await activeDomain();
+    const second = await owner('bob@example.com', 'outra');
+    await connect(second.cookie, second.id);
+    await proveFor(second.id);
+    setProvider(HOST, 'pending', 'pending_validation');
+    const unmap = vi.spyOn(SITE_HOSTS, 'delete').mockRejectedValueOnce(new Error('storage down'));
+
+    const failed = await checkRow(second.cookie, second.id);
+
+    expect(failed.status).toBe(500);
+    expect(await rowOf(first.id)).toBeNull();
+    expect(await kv()).toBe(first.id);
+    expect((await checkRow(second.cookie, second.id)).status).toBe(302);
+    expect(await kv()).toBeNull();
+    expect(await rowOf(second.id)).toMatchObject({ state: 'pending' });
+    unmap.mockRestore();
   });
 
   it('does not count unproved domains against the 100 of the product', async () => {
@@ -1132,13 +1178,30 @@ describe('leftovers at the provider', () => {
     expect(await kv()).toBeNull();
   });
 
-  it('does not unmap a hostname that already belongs to another site', async () => {
+  it('keeps the mapping of the site that holds the hostname when another row is removed', async () => {
+    const { cookie, id } = await owner();
+    await connect(cookie, id);
+    const found = await row();
+    const holder = await owner('bob@example.com', 'outra');
+    await DB.prepare(
+      "insert into domains (id, site_id, hostname, state, provider_id, challenge, verified_at, created_at, updated_at) values ('holder-1', ?, ?, 'active', 'cf-9', 'marea-00000000000000000000000000000002', 1, 1, 1)",
+    )
+      .bind(holder.id, HOST)
+      .run();
+    await SITE_HOSTS.put(`host:${HOST}`, holder.id);
+
+    await act(cookie, id, { intent: 'remove', id: found?.id ?? '' });
+
+    expect(await kv()).toBe(holder.id);
+  });
+
+  it('drops a mapping that no active domain backs when a domain is removed', async () => {
     const { cookie, id } = await connected();
     await SITE_HOSTS.put(`host:${HOST}`, 'another-site');
 
     await remove(cookie, id);
 
-    expect(await kv()).toBe('another-site');
+    expect(await kv()).toBeNull();
   });
 });
 

@@ -133,6 +133,17 @@ const ROUTES: Route[] = [
     },
   },
   {
+    name: 'custom domain',
+    path: (id) => `/editar/${id}/dominios`,
+    limit: LIMITS.domainFormBytes,
+    valid: 'intent=connect&hostname=www.loja.com.br',
+    refusal: 'page',
+    effects: count('domains'),
+    reached: (response, id) => {
+      expect([response.status, where(response)]).toEqual([302, `/editar/${id}/dominios`]);
+    },
+  },
+  {
     name: 'admin plans action',
     path: (id) => `/admin/${id}/acao`,
     limit: LIMITS.panelFormBytes,
