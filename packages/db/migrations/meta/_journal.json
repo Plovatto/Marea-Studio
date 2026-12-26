@@ -127,6 +127,13 @@
       "when": 1798224157370,
       "tag": "0017_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798298225909,
+      "tag": "0018_panel_counts_and_search",
+      "breakpoints": true
     }
   ]
 }

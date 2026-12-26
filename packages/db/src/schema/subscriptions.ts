@@ -1,4 +1,10 @@
-import { CHARGE_STATUSES, LIMITS, SUBSCRIBER_STATUSES, SUBSCRIPTION_CYCLES } from '@marea/schema';
+import {
+  CHARGE_STATUSES,
+  LIMITS,
+  nameFoldPairs,
+  SUBSCRIBER_STATUSES,
+  SUBSCRIPTION_CYCLES,
+} from '@marea/schema';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -19,6 +25,16 @@ const oneOf = (column: SQLiteColumn, values: readonly string[]) =>
 
 export const MAX_SUBSCRIPTION_MINOR = LIMITS.priceMinor * 12;
 
+const foldWith = (start: string, pairs: ReturnType<typeof nameFoldPairs>) =>
+  sql.raw(
+    pairs.reduce(
+      (expression, [form, letter]) => `replace(${expression}, '${form}', '${letter}')`,
+      start,
+    ),
+  );
+
+const FOLD_STEP = 58;
+
 export const subscribers = sqliteTable(
   'subscribers',
   {
@@ -29,6 +45,21 @@ export const subscribers = sqliteTable(
     amountMinor: integer('amount_minor').notNull(),
     currency: text('currency').notNull(),
     name: text('name').notNull(),
+    nameFoldA: text('name_fold_a').generatedAlwaysAs(
+      foldWith(
+        "replace(replace(lower(name), char(9), ' '), char(160), ' ')",
+        nameFoldPairs().slice(0, FOLD_STEP),
+      ),
+      { mode: 'virtual' },
+    ),
+    nameFoldB: text('name_fold_b').generatedAlwaysAs(
+      foldWith('name_fold_a', nameFoldPairs().slice(FOLD_STEP, 2 * FOLD_STEP)),
+      { mode: 'virtual' },
+    ),
+    nameKey: text('name_key').generatedAlwaysAs(
+      foldWith('name_fold_b', nameFoldPairs().slice(2 * FOLD_STEP)),
+      { mode: 'virtual' },
+    ),
     email: text('email').notNull(),
     status: text('status').notNull(),
     statusAt: integer('status_at').notNull(),
@@ -42,6 +73,9 @@ export const subscribers = sqliteTable(
       .on(table.siteId, table.email)
       .where(sql`${table.status} <> 'canceled'`),
     uniqueIndex('subscribers_asaas_unique').on(table.siteId, table.asaasSubscriptionId),
+    index('subscribers_site_name_key_idx')
+      .on(table.siteId, table.nameKey, table.id, table.asaasSubscriptionId)
+      .where(sql`${table.asaasSubscriptionId} is not null`),
     check('subscribers_status_check', oneOf(table.status, SUBSCRIBER_STATUSES)),
     check('subscribers_cycle_check', oneOf(table.cycle, SUBSCRIPTION_CYCLES)),
     check('subscribers_currency_check', sql`${table.currency} = 'BRL'`),
