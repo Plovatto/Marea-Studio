@@ -38,6 +38,7 @@ const STEPS: Readonly<Record<number, Step>> = {
   2: (site) => ({ ...site, schemaVersion: 3 }),
   3: (site) => ({ ...site, schemaVersion: 4 }),
   4: (site) => ({ ...site, schemaVersion: 5 }),
+  5: (site) => ({ ...site, schemaVersion: 6 }),
 };
 
 export const isKnownVersion = (version: unknown) =>
