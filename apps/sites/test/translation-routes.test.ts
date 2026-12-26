@@ -7,7 +7,7 @@ import example from '../../../packages/schema/examples/basic-site.json';
 import { translatedPage } from '../app/page/documents.ts';
 import worker from '../workers/app.ts';
 import { largeSite } from './large-site.ts';
-import { stillStorage } from './still-storage.ts';
+import { stillStorage } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 

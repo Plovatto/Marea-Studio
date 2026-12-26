@@ -9,7 +9,7 @@ import { jsonForScript } from '../app/page/html.ts';
 import worker from '../workers/app.ts';
 import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { largeSite } from './large-site.ts';
-import { stillStorage } from './still-storage.ts';
+import { stillStorage } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -241,7 +241,7 @@ describe('site admin address', () => {
   });
 
   it('keeps the redirect out of the page cache and within the CPU budget', async () => {
-    const { hostReads, objectReads } = await stillStorage(
+    const { hostReads, objectReads, objectHeads } = await stillStorage(
       { BUCKET, SITE_HOSTS },
       ['host:painel.plovatto.dev'],
       ['sites/id-painel/published.json'],
@@ -250,6 +250,7 @@ describe('site admin address', () => {
     expect((await request('https://painel.plovatto.dev/admin')).status).toBe(302);
     expect(hostReads).toHaveBeenCalledTimes(1);
     expect(objectReads).not.toHaveBeenCalled();
+    expect(objectHeads).toHaveBeenCalledTimes(1);
     await expect(
       assertCpuBudget(() => request('https://painel.plovatto.dev/admin')),
     ).resolves.toBeUndefined();
