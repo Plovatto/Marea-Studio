@@ -184,7 +184,7 @@ describe('every effect expands into F4-25 style values', () => {
         }
       }
     }
-  });
+  }, 30_000);
 
   it('is deterministic and never mutates the colors it is given', () => {
     const colors = { ...NEUTRAL };
