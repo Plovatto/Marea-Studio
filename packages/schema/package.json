@@ -5,6 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./check-protocol": "./src/check-protocol.ts",
+    "./booking-phone": "./src/booking-phone.ts",
+    "./booking-zone-country": "./src/booking-zone-country.ts",
     "./migrations": "./migrations/index.ts"
   },
   "scripts": {

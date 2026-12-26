@@ -5,7 +5,6 @@ import {
   bookingGuestSchema,
   bookingRequestSchema,
   bookingVersion,
-  canonicalPhone,
   checkBooking,
   initialBookingStatus,
   type BookingCreateResult,
@@ -13,6 +12,7 @@ import {
   type BookingStatus,
   LIMITS,
 } from '@marea/schema';
+import { canonicalPhone } from '@marea/schema/booking-phone';
 import { refuse } from './public-response.server.ts';
 import {
   admitReady,

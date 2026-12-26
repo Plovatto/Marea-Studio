@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BOOKING_TIME_ZONES,
-  canonicalPhone,
-  guestChatLink,
-  PHONE_COUNTRY_IDS,
-  PHONE_DIAL,
-  phoneCountryOfZone,
-  type PhoneCountry,
-} from '../src/index.ts';
+import { BOOKING_TIME_ZONES, PHONE_COUNTRY_IDS, type PhoneCountry } from '../src/index.ts';
+import { canonicalPhone, PHONE_DIAL } from '../src/booking-phone.ts';
+import { guestChatLink, phoneCountryOfZone } from '../src/booking-zone-country.ts';
 
 const SHORTEST: Partial<Record<PhoneCountry, string>> = { CN: '1012345678' };
 

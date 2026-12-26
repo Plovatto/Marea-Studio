@@ -22,7 +22,6 @@ import {
   collectFields,
   dayNumber,
   freeStarts,
-  guestChatLink,
   hasVisibleSection,
   holdsTime,
   initialBookingStatus,
@@ -40,6 +39,7 @@ import {
   type BookingStatus,
   type Site,
 } from '../src/index.ts';
+import { guestChatLink } from '../src/booking-zone-country.ts';
 
 import { englishOf } from './translation-fixture.ts';
 

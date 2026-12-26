@@ -1,5 +1,5 @@
 import type { BookingTimeZone } from './booking.ts';
-import type { PhoneCountry } from './booking-phone.ts';
+import type { PhoneCountry } from './booking-phone-ids.ts';
 import { phoneDigits, whatsappChatLink } from './whatsapp.ts';
 
 const ZONE_COUNTRY: Readonly<Record<BookingTimeZone, PhoneCountry>> = {

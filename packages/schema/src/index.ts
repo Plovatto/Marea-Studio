@@ -162,13 +162,7 @@ export {
   type BookingTimeZone,
   type FreeTimesInput,
 } from './booking.ts';
-export {
-  canonicalPhone,
-  PHONE_COUNTRY_IDS,
-  PHONE_DIAL,
-  type PhoneCountry,
-} from './booking-phone.ts';
-export { guestChatLink, phoneCountryOfZone } from './booking-zone-country.ts';
+export { PHONE_COUNTRY_IDS, type PhoneCountry } from './booking-phone-ids.ts';
 export {
   bookingCells,
   dayNumber,

@@ -3,13 +3,13 @@ import {
   bookableDays,
   bookingGuestSchema,
   bookingVersion,
-  canonicalPhone,
   freeStarts,
   LIMITS,
-  phoneCountryOfZone,
   type BookingConfig,
   type PhoneCountry,
 } from '@marea/schema';
+import { canonicalPhone } from '@marea/schema/booking-phone';
+import { phoneCountryOfZone } from '@marea/schema/booking-zone-country';
 import { useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import {
   fieldId,

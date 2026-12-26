@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PHONE_COUNTRY_IDS } from './booking-phone.ts';
+import { PHONE_COUNTRY_IDS } from './booking-phone-ids.ts';
 import {
   BOOKING_DAY_MINUTES,
   BOOKING_MINUTE_MS,
