@@ -1,6 +1,9 @@
+import { createSiteTranslator, type Locale } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
 
 type Choice = 'show' | 'hide';
+
+const own = createSiteTranslator('testimonialSend');
 
 export interface TestimonialTexts {
   nameLabel: string;
@@ -10,6 +13,15 @@ export interface TestimonialTexts {
   showName: string;
   hideName: string;
 }
+
+export const textsOf = (lang: Locale): TestimonialTexts => ({
+  nameLabel: own(lang, 'nameLabel'),
+  roleLabel: own(lang, 'roleLabel'),
+  textLabel: own(lang, 'textLabel'),
+  legend: own(lang, 'permissionLegend'),
+  showName: own(lang, 'showName'),
+  hideName: own(lang, 'hideName'),
+});
 
 export interface TestimonialValues {
   author: string;

@@ -12,6 +12,7 @@
     "test",
     "react-router.config.ts",
     "vite.config.ts",
+    "vite-parts.ts",
     "vitest.config.ts"
   ]
 }

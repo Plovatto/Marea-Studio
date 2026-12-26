@@ -1,3 +1,3 @@
-import { blocks, createTranslator } from '@marea/i18n';
+import { createSiteTranslator } from '@marea/i18n';
 
-export const translate = createTranslator(blocks);
+export const translate = createSiteTranslator('blocks');
