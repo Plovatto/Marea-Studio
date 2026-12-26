@@ -2,6 +2,7 @@ import { preloadFont } from '@marea/blocks/fonts';
 import { createTranslator, LOCALE_NAMES, siteMessagesOf, sites, type Locale } from '@marea/i18n';
 import {
   CHECK_META,
+  LANGUAGES,
   languagePath,
   siteNeedsVisitorCheck,
   type Language,
@@ -13,10 +14,13 @@ import stylesUrl from '../../client/site.css?url';
 import mareUrl from '../../client/mare.ts?worker&url';
 import clientUrl from '../../client/site.tsx?worker&url';
 import { escapeHtml, htmlDocument, jsonForScript } from './html.ts';
+import { partLinks } from './parts.ts';
 
 const t = createTranslator(sites);
 
 export const CHECK_HEADER = 'x-mb-check';
+
+const clientDirectory = clientUrl.slice(0, clientUrl.lastIndexOf('/') + 1);
 
 const texts = new Map<Locale, string>();
 
@@ -116,7 +120,7 @@ function page(
   return htmlDocument({
     lang,
     title: site.meta.title,
-    head: `${meta(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${script}`,
+    head: `${meta(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${partLinks(site, clientDirectory)}${script}`,
     body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script><script type="application/json" id="site-texts">${textsOf(lang)}</script>${view}`,
   });
 }
@@ -128,6 +132,14 @@ export const sitePage = (
   frame?: string,
 ) => page(migrate(JSON.parse(json)), address, languages, frame);
 
+function hasPageLanguage(value: unknown): boolean {
+  const i18n: unknown =
+    typeof value === 'object' && value !== null ? Reflect.get(value, 'i18n') : undefined;
+  const main: unknown =
+    typeof i18n === 'object' && i18n !== null ? Reflect.get(i18n, 'main') : undefined;
+  return LANGUAGES.some((language) => language === main);
+}
+
 export function translatedPage(
   json: string,
   address: string,
@@ -137,6 +149,7 @@ export function translatedPage(
   const value = JSON.parse(json) as Partial<Site> | null;
   if (isNewer(value?.schemaVersion)) throw new SiteError('NEWER_VERSION');
   if (!isKnownVersion(value?.schemaVersion)) throw new Error('invalid language page');
+  if (!hasPageLanguage(value)) throw new Error('invalid language page');
   return page(value as Site, address, languages, frame);
 }
 

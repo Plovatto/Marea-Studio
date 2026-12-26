@@ -8,7 +8,7 @@ import {
   startStatistics,
   SubscribeFrame,
 } from '@marea/blocks';
-import { provideSiteMessages, type SiteMessages } from '@marea/i18n';
+import { parseSiteMessages, provideSiteMessages } from '@marea/i18n';
 import type { Site, SwitcherView } from '@marea/schema';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -19,9 +19,11 @@ const container = document.getElementById('root');
 const texts = document.getElementById('site-texts');
 const languages = document.getElementById('site-languages');
 
-if (data && texts && container) {
+if (data && container) {
   const site = JSON.parse(data.textContent) as Site;
-  provideSiteMessages(site.i18n.main, JSON.parse(texts.textContent) as SiteMessages);
+  const messages = texts ? parseSiteMessages(texts.textContent) : undefined;
+  if (messages) provideSiteMessages(site.i18n.main, messages);
+  else console.error('the texts of the page are missing or invalid');
   const switcher = languages ? (JSON.parse(languages.textContent) as SwitcherView) : undefined;
   const library = container.dataset.mare ?? '';
   const loadMare = () =>
