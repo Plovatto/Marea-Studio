@@ -19,15 +19,27 @@ describe('assertCpuBudget', () => {
   it('passes for cheap work', async () => {
     const { clock, spend } = virtualTime();
 
-    await expect(assertCpuBudget(() => spend(0.1), clock)).resolves.toBeUndefined();
+    await expect(
+      assertCpuBudget(() => {
+        spend(0.1);
+      }, clock),
+    ).resolves.toBeUndefined();
   });
 
   it('passes just under the budget and fails just over it', async () => {
     const under = virtualTime();
     const over = virtualTime();
 
-    await expect(assertCpuBudget(() => under.spend(6.9), under.clock)).resolves.toBeUndefined();
-    await expect(assertCpuBudget(() => over.spend(7.1), over.clock)).rejects.toThrow(/CPU budget/);
+    await expect(
+      assertCpuBudget(() => {
+        under.spend(6.9);
+      }, under.clock),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertCpuBudget(() => {
+        over.spend(7.1);
+      }, over.clock),
+    ).rejects.toThrow(/CPU budget/);
   });
 
   it('ignores a slow spell that does not last', async () => {
@@ -57,7 +69,11 @@ describe('assertCpuBudget', () => {
   it('fails for work above the budget', async () => {
     const { clock, spend } = virtualTime();
 
-    await expect(assertCpuBudget(() => spend(20), clock)).rejects.toThrow(/CPU budget/);
+    await expect(
+      assertCpuBudget(() => {
+        spend(20);
+      }, clock),
+    ).rejects.toThrow(/CPU budget/);
   });
 
   it('measures with the wall clock when no clock is given', async () => {
