@@ -136,6 +136,7 @@ export {
   findDomain,
   hasProofElsewhere,
   listDomains,
+  makeDomainDue,
   observeDomain,
   readDomain,
   removeDomain,

@@ -11,10 +11,10 @@ import { cloudflare, TOKEN, ZONE } from './cloudflare-fake.ts';
 import { dns } from './dns-fake.ts';
 import * as app from './setup.ts';
 
-const { DB, ORIGIN, errorOf, get, post, useApp, withSetting } = app;
+const { DB, ORIGIN, errorOf, get, post, withApp, withSetting } = app;
 const { createOwnedSite: owner, postBody: send } = app;
 
-useApp();
+withApp();
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -531,6 +531,33 @@ describe('checking a domain', () => {
     await checkNow(cookie, id);
 
     await expectActive(id);
+  });
+
+  it('makes the domain due again soon when the host mapping could not be written, and the sweep repairs it', async () => {
+    const { cookie, id } = await connected();
+    setProvider(HOST, 'active');
+    const write = vi.spyOn(SITE_HOSTS, 'put').mockRejectedValueOnce(new Error('storage down'));
+
+    const failed = await checkNow(cookie, id);
+
+    expect(failed.status).toBe(500);
+    expect(await row()).toMatchObject({ state: 'active', checked_at: 0 });
+    expect(await kv()).toBeNull();
+    await sweep();
+    expect(await kv()).toBe(id);
+    expect((await row())?.checked_at).not.toBe(0);
+    write.mockRestore();
+  });
+
+  it('repairs a missing mapping of an active domain even when the provider briefly says pending', async () => {
+    const { cookie, id } = await activeDomain();
+    await SITE_HOSTS.delete(`host:${HOST}`);
+    setProvider(HOST, 'pending', 'pending_validation');
+
+    await checkNow(cookie, id);
+
+    expect(await row()).toMatchObject({ state: 'active' });
+    expect(await kv()).toBe(id);
   });
 
   it('recreates a hostname the provider lost, then follows it', async () => {

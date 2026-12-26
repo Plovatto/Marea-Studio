@@ -229,6 +229,10 @@ export function findDomain(scope: Pick<SiteScope, 'db'>, domainId: string) {
   return scope.db.select().from(domains).where(eq(domains.id, domainId)).get();
 }
 
+export async function makeDomainDue(scope: Pick<SiteScope, 'db'>, domainId: string) {
+  await scope.db.update(domains).set({ checkedAt: 0 }).where(eq(domains.id, domainId));
+}
+
 export async function dropDomain(scope: Pick<SiteScope, 'db'>, domainId: string) {
   const removed = await scope.db
     .delete(domains)

@@ -9,6 +9,7 @@ import {
   findDomain,
   hasProofElsewhere,
   listDomains,
+  makeDomainDue,
   observeDomain,
   openSiteScope,
   readDomain,
@@ -31,8 +32,8 @@ import {
   type DomainState,
 } from '@marea/schema';
 import { appEnv, http } from '../auth/services.server.ts';
+import { errorName } from '../lib/error-name.ts';
 import { contextFor } from '../sites/context.server.ts';
-import { outdated } from '../sites/hosts.server.ts';
 import { createCloudflareHostnames } from './cloudflare.server.ts';
 import { hasChallenge } from './dns-proof.server.ts';
 import {
@@ -109,39 +110,52 @@ const viewOf = (row: DomainRow): DomainView => ({
 const viewOrNone = (row: DomainRow | undefined): DomainResult =>
   row ? { ok: true, domain: viewOf(row) } : { ok: true };
 
-function errorName(error: unknown) {
-  if (error instanceof DbError) return error.code;
-  return error instanceof Error ? error.name : 'unknown';
-}
-
-function refusal(error: unknown): DomainResult {
+function refusal(error: unknown, ...ids: string[]): DomainResult {
   if (error instanceof ProviderUnavailable) return failed(503, 'domain.unavailable');
   const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
   if (known) return known;
-  console.error('domain request failed', errorName(error));
+  console.error('domain request failed', errorName(error), ...ids);
   return failed(500, 'error.unexpected');
 }
 
-async function holdMapping(scope: SiteScope, deps: DomainDeps, row: DomainRow) {
-  const write = { key: hostKey(row.hostname), siteId: row.siteId, value: row.siteId };
-  const [stale] = await outdated([write]);
-  if (!stale) return false;
+async function holdMapping(
+  scope: SiteScope,
+  deps: DomainDeps,
+  row: DomainRow,
+  seen: ProviderHostname,
+) {
+  if (seen.state !== 'active' || row.state === 'active') return false;
   const { DB } = appEnv();
   return (await reserveSystemKvWrite(DB, scope.now(), deps.kvDailyLimit)) ? true : undefined;
 }
 
-async function reconcileHost(scope: SiteScope, deps: DomainDeps, hostname: string, held: boolean) {
+interface HostSync {
+  held: boolean;
+  force: boolean;
+}
+
+async function reconcileHost(scope: SiteScope, deps: DomainDeps, hostname: string, sync: HostSync) {
   const owner = await findActiveDomainSite(scope, hostname);
   const { DB, SITE_HOSTS } = appEnv();
   const key = hostKey(hostname);
-  const current = await SITE_HOSTS.get(key);
   if (owner === undefined) {
-    if (current !== null) await SITE_HOSTS.delete(key);
+    if (sync.force || (await SITE_HOSTS.get(key)) !== null) await SITE_HOSTS.delete(key);
     return;
   }
-  if (current === owner) return;
-  if (!held && !(await reserveSystemKvWrite(DB, scope.now(), deps.kvDailyLimit))) return;
+  if (!sync.force && (await SITE_HOSTS.get(key)) === owner) return;
+  if (!sync.held && !(await reserveSystemKvWrite(DB, scope.now(), deps.kvDailyLimit))) return;
   await SITE_HOSTS.put(key, owner);
+}
+
+async function reconcileRow(scope: SiteScope, deps: DomainDeps, row: DomainRow, sync: HostSync) {
+  try {
+    await reconcileHost(scope, deps, row.hostname, sync);
+  } catch (error) {
+    await makeDomainDue(scope, row.id).catch(() => {
+      console.error('domain retry mark failed', row.id);
+    });
+    throw error;
+  }
 }
 
 const needsProvider = (row: DomainRow) => row.providerId !== null || row.verifiedAt !== null;
@@ -160,7 +174,7 @@ async function releaseProvider(scope: SiteScope, deps: DomainDeps, row: DomainRo
 async function release(scope: SiteScope, deps: DomainDeps, row: DomainRow) {
   await releaseProvider(scope, deps, row);
   await dropDomain(scope, row.id);
-  await reconcileHost(scope, deps, row.hostname, false);
+  await reconcileHost(scope, deps, row.hostname, { held: false, force: true });
 }
 
 const isExpired = (row: DomainRow, now: number) =>
@@ -187,12 +201,16 @@ async function settle(
   automatic: boolean,
 ): Promise<DomainRow | undefined> {
   if (automatic && row.state === 'error' && seen.state === 'pending') return row;
-  if (!canMoveDomain(row.state, seen.state)) return row;
-  const held = seen.state === 'active' ? await holdMapping(scope, deps, row) : false;
+  if (!canMoveDomain(row.state, seen.state)) {
+    await reconcileRow(scope, deps, row, { held: false, force: false });
+    return row;
+  }
+  const held = await holdMapping(scope, deps, row, seen);
   if (held === undefined) return row;
   const updated = await observeDomain(scope, row.id, row.state, seen);
   const current = updated ?? (await findDomain(scope, row.id));
-  await reconcileHost(scope, deps, row.hostname, held);
+  const force = !current || (updated !== undefined && updated.state !== row.state);
+  await reconcileRow(scope, deps, row, { held, force });
   if (!current) await forgetLost(scope, deps, row, seen);
   return current;
 }
@@ -201,7 +219,9 @@ async function proveFirst(scope: SiteScope, deps: DomainDeps, row: DomainRow) {
   if (!(await deps.proves(row.hostname, row.challenge))) return { proved: false } as const;
   const verified = await verifyDomain(scope, row.id);
   if (!verified) return { proved: true, row: undefined } as const;
-  if (verified.evicted.length > 0) await reconcileHost(scope, deps, row.hostname, false);
+  if (verified.evicted.length > 0) {
+    await reconcileHost(scope, deps, row.hostname, { held: false, force: true });
+  }
   return { proved: true, row: verified.row } as const;
 }
 
@@ -263,7 +283,7 @@ export async function checkDomain(
     if (!claimed) return viewOrNone(await readDomain(context, siteId, domainId));
     return viewOrNone(await inspect(context, deps, claimed, false));
   } catch (error) {
-    return refusal(error);
+    return refusal(error, siteId, domainId);
   }
 }
 
@@ -288,7 +308,7 @@ export async function connectDomain(
     });
     return viewOrNone(settled);
   } catch (error) {
-    return refusal(error);
+    return refusal(error, siteId);
   }
 }
 
@@ -303,10 +323,10 @@ export async function disconnectDomain(
     const row = await readDomain(context, siteId, domainId);
     await releaseProvider(context, deps, row);
     await removeDomain(context, siteId, domainId);
-    await reconcileHost(context, deps, row.hostname, false);
+    await reconcileHost(context, deps, row.hostname, { held: false, force: true });
     return { ok: true };
   } catch (error) {
-    return refusal(error);
+    return refusal(error, siteId, domainId);
   }
 }
 
@@ -323,7 +343,9 @@ export async function unmapReleasedDomains(
   rows: readonly DomainRow[],
 ) {
   const context = contextFor(userId);
-  for (const row of rows) await reconcileHost(context, deps, row.hostname, false);
+  for (const row of rows) {
+    await reconcileHost(context, deps, row.hostname, { held: false, force: true });
+  }
 }
 
 export async function domainsOverview(userId: string, siteId: string) {
