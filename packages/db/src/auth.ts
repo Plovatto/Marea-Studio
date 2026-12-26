@@ -34,6 +34,7 @@ export async function consumeLimit(
       .onConflictDoUpdate({
         target: authLimits.key,
         set: { count: sql`${authLimits.count} + 1` },
+        setWhere: sql`${authLimits.count} < ${limit.max}`,
       })
       .returning({ count: authLimits.count }),
   ]);

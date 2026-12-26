@@ -1,3 +1,5 @@
+import { LIMITS } from '@marea/schema';
+import { sha256Hex } from '@marea/worker-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublishedDeps } from '../app/apps/public-visitor.server.ts';
 import { resetTables } from './setup.ts';
@@ -122,21 +124,134 @@ export function visitorSuite(e: VisitorEndpoint) {
         (n) => n !== e.scope,
       )) {
         await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
-          .bind(`${other}:ip:203.0.113.9`, 10, e.now + DAY)
+          .bind(`${other}:ip:${await sha256Hex('203.0.113.9')}`, 10, e.now + DAY)
           .run();
       }
 
       expect((await send()).status).toBe(201);
     });
 
-    it('writes with six statements at most: three batches, two on its own table', async () => {
+    it('writes with ten statements at most: one read, one check, four batches, three on its own table', async () => {
       const queries: string[] = [];
 
       const response = await e.call(request(), deps({}, { DB: countingDb(queries) }));
 
       expect(response.status).toBe(201);
-      expect(queries).toHaveLength(6);
-      expect(queries.filter((query) => query.includes(e.table))).toHaveLength(2);
+      expect(queries).toHaveLength(10);
+      expect(queries.filter((query) => query.includes(e.table))).toHaveLength(3);
+    });
+  });
+
+  describe(`${e.scope}: limits of the whole product and retries`, () => {
+    const day = new Date(e.now).toISOString().slice(0, 10);
+    const productKey = `forms:product:${day}`;
+    const limitRows = async () =>
+      (
+        await test.DB.prepare('select key, count from auth_limits order by key').all<{
+          key: string;
+          count: number;
+        }>()
+      ).results;
+    const setCount = (key: string, count: number) =>
+      test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+        .bind(key, count, e.now + DAY)
+        .run();
+    const onOther = (headers: Record<string, string>, payload = e.body()) =>
+      e.call(
+        request(payload, { origin: `https://${addressOf(1)}`, ...headers }),
+        deps({ cdata: e.other }),
+      );
+
+    it('stops at 1,500 sends a day in the whole product, for any site and any address', async () => {
+      await setCount(productKey, LIMITS.formsPerProductPerDay - 1);
+
+      const last = await send(e.body(), { 'cf-connecting-ip': '198.51.100.1' });
+      const over = await send(e.body(), { 'cf-connecting-ip': '198.51.100.2' });
+      const otherSite = await onOther({ 'cf-connecting-ip': '198.51.100.3' });
+
+      expect([last.status, over.status, otherSite.status]).toEqual([201, 429, 429]);
+      expect(await errorOf(over)).toBe('request.rate_limited');
+      expect(await errorOf(otherSite)).toBe('request.rate_limited');
+    });
+
+    it('writes nothing once the product is closed, not even the limit of the address', async () => {
+      await setCount(productKey, LIMITS.formsPerProductPerDay);
+      const before = await limitRows();
+
+      const queries: string[] = [];
+      const over = await e.call(request(), deps({}, { DB: countingDb(queries) }));
+
+      expect(over.status).toBe(429);
+      expect(await limitRows()).toEqual(before);
+      expect(
+        queries.some((query) => query.startsWith('insert') || query.startsWith('delete')),
+      ).toBe(false);
+    });
+
+    it('opens again the next day', async () => {
+      await setCount(productKey, LIMITS.formsPerProductPerDay);
+
+      const tomorrow = await e.call(request(), visitorDeps(e.site, e.now + DAY));
+
+      expect(tomorrow.status).toBe(201);
+    });
+
+    it('does not count a send that the limit of the address refused', async () => {
+      for (let attempt = 0; attempt < 10; attempt += 1) await send();
+      await send();
+
+      const spent = (await limitRows()).find((row) => row.key === productKey);
+      expect(spent?.count).toBe(10);
+    });
+
+    it('spends no limit, not even the product counter, on a send that the form refuses late', async () => {
+      await expectAnswer(await send(e.invalid()), 400, 'request.invalid');
+
+      expect(await limitRows()).toEqual([]);
+    });
+
+    it('answers the retry of a stored request without spending any limit', async () => {
+      const payload = e.body();
+      expect((await send(payload)).ok).toBe(true);
+      const before = await limitRows();
+
+      const retry = await send(payload);
+
+      expect(retry.ok).toBe(true);
+      expect(await limitRows()).toEqual(before);
+      expect(await rowsOf(e.table)).toBe(1);
+    });
+
+    it('answers the retry even when the hourly limit of the address is used up', async () => {
+      const payload = e.body();
+      await send(payload);
+      for (let attempt = 0; attempt < 9; attempt += 1) await send();
+      expect((await send()).status).toBe(429);
+
+      const retry = await send(payload);
+      const another = await send();
+
+      expect([retry.ok, another.status]).toEqual([true, 429]);
+    });
+
+    it('spends the limits for a request id that another site stored', async () => {
+      const payload = e.body();
+      expect((await onOther({}, payload)).ok).toBe(true);
+      const before = (await limitRows()).length;
+
+      expect((await send(payload)).ok).toBe(true);
+      expect((await limitRows()).length).toBeGreaterThan(before);
+    });
+
+    it('keeps no address in the keys of its limits', async () => {
+      await send(e.body(), { 'cf-connecting-ip': '198.51.100.7' });
+      await send(e.body(), { 'cf-connecting-ip': '2001:db8:0:7::1' });
+
+      const keys = (await limitRows()).map((row) => row.key);
+
+      expect(keys.join('|')).not.toMatch(/198\.51|2001|db8/u);
+      expect(keys).toContain(`${e.scope}:ip:${await sha256Hex('198.51.100.7')}`);
+      expect(keys).toContain(`${e.scope}:ip:${await sha256Hex('2001:db8:0:7::/64')}`);
     });
   });
 
@@ -149,6 +264,7 @@ export function visitorSuite(e: VisitorEndpoint) {
     ])('refuses a request with %s', async (_label, patch) => {
       await expectAnswer(await send(e.body(patch)), 400, 'request.invalid');
       expect(await rowsOf(e.table)).toBe(0);
+      expect(await rowsOf('auth_limits')).toBe(0);
     });
 
     it.each([
@@ -162,6 +278,7 @@ export function visitorSuite(e: VisitorEndpoint) {
 
       await expectAnswer(await send(), 409, e.unavailable);
       expect(await rowsOf(e.table)).toBe(0);
+      expect(await rowsOf('auth_limits')).toBe(0);
     });
   });
 

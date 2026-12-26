@@ -421,7 +421,8 @@ export interface BookingFirst {
 }
 
 export type BookingCreateResult =
-  { outcome: 'created' | 'taken' | 'full' } | { outcome: 'duplicate'; first: BookingFirst };
+  | { outcome: 'created' | 'taken' | 'full' | 'guest_limit' }
+  | { outcome: 'duplicate'; first: BookingFirst };
 
 export type BookingMoveResult = 'moved' | 'same' | 'refused' | 'not_found';
 

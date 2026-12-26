@@ -176,13 +176,18 @@ export const ErrorBoundary = AdminErrorBoundary;
 
 export default function Admin({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
-  const { cards, modules, siteId } = loaderData;
+  const { cards, formsClosed, modules, siteId } = loaderData;
 
   return (
     <PanelShell siteId={siteId} name={loaderData.name} modules={modules}>
       {modules.length === 0 ? (
         <Card title={t(locale, 'homeEmptyTitle')} titleId="card-empty">
           <p>{t(locale, 'homeEmptyBody')}</p>
+        </Card>
+      ) : null}
+      {formsClosed ? (
+        <Card title={t(locale, 'homeFormsClosedTitle')} titleId="card-forms-closed">
+          <p role="status">{t(locale, 'homeFormsClosedBody')}</p>
         </Card>
       ) : null}
       {cards.plans || cards.contact || cards.testimonials || cards.booking ? (

@@ -9,9 +9,10 @@ import {
 } from '@marea/schema';
 import { refuse } from './public-response.server.ts';
 import {
-  admitVisitor,
+  admitReady,
   answerVisitor,
   FORM_LIMITS,
+  onceBy,
   readPublishedJson,
   type PublishedDeps,
   type Visitor,
@@ -25,18 +26,20 @@ const RULES = {
   tokenOf: (input: { turnstile: string }) => input.turnstile,
   maxBodyBytes: MAX_BODY_BYTES,
   ...FORM_LIMITS,
+  once: onceBy('contact'),
 };
 
 async function receive(request: Request, visitor: Visitor, deps: PublishedDeps): Promise<Response> {
-  const admitted = await admitVisitor(request, visitor, deps, RULES);
-  if (admitted instanceof Response) return admitted;
-  const { input } = admitted;
   const { siteId } = visitor;
-  const fields = publishedContactFields(await readPublishedJson(deps, siteId));
-  if (!fields) return refuse(409, 'contact.unavailable');
-  if (input.form !== contactSignature(fields)) return refuse(409, 'contact.stale');
-  const answers = cleanAnswers(fields, input.answers);
-  if (!answers || !contactAnswersFit(answers)) return refuse(400, 'request.invalid');
+  const admitted = await admitReady(request, visitor, deps, RULES, async (input) => {
+    const fields = publishedContactFields(await readPublishedJson(deps, siteId));
+    if (!fields) return refuse(409, 'contact.unavailable');
+    if (input.form !== contactSignature(fields)) return refuse(409, 'contact.stale');
+    const answers = cleanAnswers(fields, input.answers);
+    return !answers || !contactAnswersFit(answers) ? refuse(400, 'request.invalid') : answers;
+  });
+  if (admitted instanceof Response) return admitted;
+  const { input, ready: answers } = admitted;
   const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
   const outcome = await storeFormMessage(scope, siteId, {
     requestId: input.requestId,

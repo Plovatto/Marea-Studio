@@ -5,15 +5,9 @@ import { migrate, SiteError, type SiteErrorCode } from '@marea/schema/migrations
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { aiStatus } from '../ai/credits.server.ts';
+import { readTextUpTo } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
-import {
-  declaredLength,
-  orNotFound,
-  ownedSiteId,
-  parseJson,
-  refuse,
-  siteIdOf,
-} from './json.server.ts';
+import { orNotFound, ownedSiteId, parseJson, refuse, siteIdOf } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
 
 export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
@@ -40,8 +34,6 @@ function upgraded(input: unknown) {
     throw error;
   }
 }
-
-const bytes = (text: string) => new TextEncoder().encode(text).byteLength;
 
 async function readOpenableDraft(context: Context, siteId: string) {
   try {
@@ -90,11 +82,8 @@ export async function saveFromRequest(
 ) {
   const siteId = siteIdOf(rawSiteId);
   if (!siteId) return refuse(404, 'site.not_found');
-  if (declaredLength(request) > MAX_BODY_BYTES) {
-    return refuse(413, 'draft.too_large');
-  }
-  const text = await request.text();
-  if (bytes(text) > MAX_BODY_BYTES) return refuse(413, 'draft.too_large');
+  const text = await readTextUpTo(request, MAX_BODY_BYTES);
+  if (text === undefined) return refuse(413, 'draft.too_large');
   const parsed = body.safeParse(parseJson(text));
   if (!parsed.success) return refuse(400, 'request.invalid');
   const { site, refusal } = upgraded(parsed.data.site);
