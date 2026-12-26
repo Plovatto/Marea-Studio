@@ -14,11 +14,11 @@ import {
   post,
   postBody as send,
   signInByCode,
-  useApp,
+  withApp,
 } from './setup.ts';
 import { testimonialsWith } from './testimonials.ts';
 
-useApp();
+withApp();
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 

@@ -13,10 +13,10 @@ import {
   seedSubscriber,
   signInByCode,
   SUBSCRIBER,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const BUCKET = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
 const KEY = `asaas_${'a'.repeat(30)}Z9x2`;

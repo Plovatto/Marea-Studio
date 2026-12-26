@@ -1,7 +1,7 @@
 import { decorationReach, type DecorationReach } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Decoration, DecorationAnchor, Site } from '@marea/schema';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import { AccordionGroup } from './accordion-group.tsx';
 import { moveDecoration, removeDecoration } from './decoration-ops.ts';
@@ -50,7 +50,7 @@ export function DecorationPanel({
   const [message, setMessage] = useState('');
   const body = useRef<HTMLDivElement>(null);
   const focusNext = useRef<string | null>(null);
-  const list = section.decorations ?? [];
+  const list = useMemo(() => section.decorations ?? [], [section.decorations]);
   useEffect(() => {
     const id = focusNext.current;
     if (id === null) return;

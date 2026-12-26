@@ -12,11 +12,11 @@ import {
   post,
   SESSION_COOKIE,
   signInByCode,
-  useApp,
-  useCode,
+  withApp,
+  withCode,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const wrong = () => (lastCode() === '000000' ? '111111' : '000000');
 
@@ -32,7 +32,7 @@ describe('sign in with an e-mail code', () => {
     expect(sent.status).toBe(200);
     expect(outbox).toEqual([expect.objectContaining({ to: 'ana@example.com' })]);
 
-    const done = await useCode(lastCode());
+    const done = await withCode(lastCode());
 
     expect(done.status).toBe(302);
     expect(done.headers.get('location')).toBe('/');
@@ -42,7 +42,7 @@ describe('sign in with an e-mail code', () => {
   it('sets a __Host- session cookie for 30 days', async () => {
     await askCode();
     const cookie =
-      (await useCode(lastCode())).headers
+      (await withCode(lastCode())).headers
         .getSetCookie()
         .find((value) => value.startsWith(`${SESSION_COOKIE}=`)) ?? '';
 
@@ -75,7 +75,7 @@ describe('sign in with an e-mail code', () => {
   it('rejects a wrong code', async () => {
     await askCode();
 
-    expect(await errorOf(await useCode(wrong()))).toBe('code.invalid');
+    expect(await errorOf(await withCode(wrong()))).toBe('code.invalid');
     expect(await count('session')).toBe(0);
   });
 
@@ -83,22 +83,22 @@ describe('sign in with an e-mail code', () => {
     await askCode();
     later(5 * 60_000 + 1000);
 
-    expect(await errorOf(await useCode(lastCode()))).toBe('code.expired');
+    expect(await errorOf(await withCode(lastCode()))).toBe('code.expired');
   });
 
   it('rejects a used code', async () => {
     await askCode();
-    await useCode(lastCode());
+    await withCode(lastCode());
 
-    expect(await errorOf(await useCode(lastCode()))).toBe('code.invalid');
+    expect(await errorOf(await withCode(lastCode()))).toBe('code.invalid');
     expect(await count('session')).toBe(1);
   });
 
   it('drops the code after three wrong attempts', async () => {
     await askCode();
-    for (let attempt = 0; attempt < 3; attempt += 1) await useCode(wrong());
+    for (let attempt = 0; attempt < 3; attempt += 1) await withCode(wrong());
 
-    expect(await errorOf(await useCode(lastCode()))).toBe('code.too_many_attempts');
+    expect(await errorOf(await withCode(lastCode()))).toBe('code.too_many_attempts');
     expect(await count('session')).toBe(0);
   });
 
@@ -108,8 +108,8 @@ describe('sign in with an e-mail code', () => {
     later(61_000);
     await askCode();
 
-    if (first !== lastCode()) expect(await errorOf(await useCode(first))).toBe('code.invalid');
-    expect((await useCode(lastCode())).status).toBe(302);
+    if (first !== lastCode()) expect(await errorOf(await withCode(first))).toBe('code.invalid');
+    expect((await withCode(lastCode())).status).toBe(302);
   });
 });
 
@@ -218,8 +218,8 @@ describe('sending limits', () => {
       });
     }
     await askCode();
-    await useCode(wrong());
-    await useCode(lastCode());
+    await withCode(wrong());
+    await withCode(lastCode());
     const code = lastCode();
     outside.mailStatus = 500;
     await askCode('bia@example.com');

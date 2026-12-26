@@ -12,10 +12,10 @@ import {
   postBody,
   seedSubscriber,
   SUBSCRIBER,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const NOW = Date.UTC(2026, 5, 10, 15);
 const ASAAS_KEY = `asaas_${'a'.repeat(30)}Z9x2`;

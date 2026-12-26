@@ -1,11 +1,11 @@
 import { bookingCells, LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createOtherSiteMember, DB, get, useApp } from './setup.ts';
+import { createOtherSiteMember, DB, get, withApp } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 import { messageId } from './contact-kit.ts';
 import { actionAt, setupPanel, where } from './panel-kit.ts';
 
-useApp();
+withApp();
 
 const QUARTER = 15 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;

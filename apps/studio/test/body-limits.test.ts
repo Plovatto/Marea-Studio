@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import worker from '../workers/app.ts';
 import { MAX_BODY_BYTES } from '../app/sites/draft.server.ts';
-import { createOwnedSite as owner, DB, jsonErrorOf as errorOf, ORIGIN, useApp } from './setup.ts';
+import { createOwnedSite as owner, DB, jsonErrorOf as errorOf, ORIGIN, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const CHUNK = 16 * 1024;
 const CHUNKS = 400;

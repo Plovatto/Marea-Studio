@@ -11,12 +11,12 @@ import {
   outside,
   post,
   postBody,
-  useApp,
+  withApp,
   userId,
 } from './setup.ts';
 import { creditsUsed, OWN_KEY, runCount, withPlatformKey } from './ai-support.ts';
 
-useApp();
+withApp();
 
 const ONE = 'request-0001';
 const TWO = 'request-0002';

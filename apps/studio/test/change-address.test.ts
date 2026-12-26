@@ -9,10 +9,10 @@ import { describe, expect, it, vi } from 'vitest';
 import worker from '../workers/app.ts';
 import * as app from './setup.ts';
 
-const { DB, ORIGIN, signInByCode, useApp } = app;
+const { DB, ORIGIN, signInByCode, withApp } = app;
 const { createOwnedSite: owner, jsonErrorOf: errorOf, postBody: send } = app;
 
-useApp();
+withApp();
 
 const { SITE_HOSTS } = env as unknown as { SITE_HOSTS: KVNamespace };
 

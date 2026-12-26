@@ -8,10 +8,10 @@ import { at, runCron } from './cron-kit.ts';
 import { metered } from './d1-meter.ts';
 import { KEY, paid, subscribeAs, webhook } from './plans-kit.ts';
 import { siteJson } from './plans-site.ts';
-import { askCode, createOwnedSite, DB, get, lastCode, post, useApp, useCode } from './setup.ts';
+import { askCode, createOwnedSite, DB, get, lastCode, post, withApp, withCode } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const NOW = Date.UTC(2026, 5, 10, 15);
 const HOUR = 60 * 60 * 1000;
@@ -146,7 +146,7 @@ async function costOfOwner({ id, cookie, rev }: Opened) {
   const publishing = await metered(() => saveAndPublish(id, cookie, allAppsSite(60), rev));
   const signIn = await metered(async () => {
     await askCode('second@example.com', '198.51.100.9');
-    await useCode(lastCode(), 'second@example.com');
+    await withCode(lastCode(), 'second@example.com');
   });
   return { saveAndPublish: publishing, signIn };
 }

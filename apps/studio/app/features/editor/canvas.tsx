@@ -252,7 +252,7 @@ export function Canvas({
       takeFocus.current = false;
       focusTarget(frame.current?.querySelector<HTMLElement>(partSelector(part)));
     }
-  }, [part]);
+  }, [part, frame, setPicked]);
 
   useEffect(() => {
     const element = root.current;
@@ -266,7 +266,7 @@ export function Canvas({
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     onZoom(zoom);

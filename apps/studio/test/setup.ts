@@ -163,7 +163,7 @@ export async function untilGeminiHeld() {
   if (outside.geminiHeld === 0) throw new Error('the request never reached the held model call');
 }
 
-export function useApp() {
+export function withApp() {
   warmUpApp();
   beforeEach(async () => {
     outbox.length = 0;
@@ -247,12 +247,12 @@ export const askCode = (email = 'ana@example.com', ip = '203.0.113.1') =>
 
 export const lastCode = () => /\d{6}/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
 
-export const useCode = (code: string, email = 'ana@example.com') =>
+export const withCode = (code: string, email = 'ana@example.com') =>
   post('/entrar', { intent: 'verify', email, code });
 
 export async function signInByCode(email = 'ana@example.com') {
   await askCode(email);
-  return cookiesOf(await useCode(lastCode(), email));
+  return cookiesOf(await withCode(lastCode(), email));
 }
 
 export async function createOwnedSite(email = 'ana@example.com', slug = 'loja') {

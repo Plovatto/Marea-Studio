@@ -10,9 +10,9 @@ import {
   publishedContact,
   seedMessage,
 } from './contact-kit.ts';
-import { createOtherSiteMember, createOwnedSite, DB, get, post, useApp } from './setup.ts';
+import { createOtherSiteMember, createOwnedSite, DB, get, post, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const EMPTY = 'No module is on';
 const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';

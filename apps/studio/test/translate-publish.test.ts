@@ -19,11 +19,11 @@ import {
   post,
   postBody as send,
   untilGeminiHeld,
-  useApp,
+  withApp,
   userId,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const { BUCKET } = env as unknown as { BUCKET: R2Bucket };
 
@@ -74,7 +74,7 @@ const versionCount = async () =>
   (await DB.prepare('select count(*) as total from site_versions').first<{ total: number }>())
     ?.total;
 
-const withApp = (site: Site, terms: string[] = [], languages = ['fr']): Site =>
+const withTranslation = (site: Site, terms: string[] = [], languages = ['fr']): Site =>
   siteSchema.parse({
     ...site,
     apps: {
@@ -100,7 +100,7 @@ const longer = (site: Site): Site =>
 
 const prepare = async (change: (site: Site) => Site = (site) => site) => {
   const { cookie, id } = await owner();
-  const site = change(withApp((await draftOf(id)).site));
+  const site = change(withTranslation((await draftOf(id)).site));
   expect((await save(id, cookie, site, 1)).status).toBe(200);
   return { cookie, id, site };
 };

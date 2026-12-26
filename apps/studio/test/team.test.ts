@@ -8,10 +8,10 @@ import {
   outside,
   post,
   signInByCode,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const INVITEE = 'bia@example.com';
 
