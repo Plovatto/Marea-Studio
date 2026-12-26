@@ -77,3 +77,27 @@ describe('a site on a domain the customer owns', () => {
     },
   );
 });
+
+describe('search engine files on a domain the customer owns', () => {
+  it('writes the sitemap and the robots file with the request host, never the free address', async () => {
+    const sitemap = await request('https://www.minhaloja.com.br/sitemap.xml');
+    const robots = await request('https://www.minhaloja.com.br/robots.txt');
+
+    expect(sitemap.status).toBe(200);
+    expect(await sitemap.text()).toContain('<loc>https://www.minhaloja.com.br/</loc>');
+    expect(robots.status).toBe(200);
+    expect(await robots.text()).toContain('Sitemap: https://www.minhaloja.com.br/sitemap.xml');
+  });
+
+  it('declares the canonical address of the page as the request host', async () => {
+    const html = await (await request('https://www.minhaloja.com.br/')).text();
+
+    expect(html).toContain('<link rel="canonical" href="https://www.minhaloja.com.br/">');
+    expect(html).toContain('<meta property="og:url" content="https://www.minhaloja.com.br/">');
+  });
+
+  it('answers 404 for the files of an unmapped domain', async () => {
+    expect((await request('https://www.semmapa.com.br/sitemap.xml')).status).toBe(404);
+    expect((await request('https://www.semmapa.com.br/robots.txt')).status).toBe(404);
+  });
+});
