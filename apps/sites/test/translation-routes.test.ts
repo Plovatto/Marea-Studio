@@ -1,12 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { siteMessagesOf } from '@marea/i18n';
 import { hostRedirect } from '@marea/schema';
-import { assertCpuBudget } from '@marea/worker-kit/testing';
-import { describe, expect, it } from 'vitest';
+import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { translatedPage } from '../app/page/documents.ts';
 import worker from '../workers/app.ts';
 import { largeSite } from './large-site.ts';
+import { stillStorage } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -48,6 +49,12 @@ async function publish(slug: string, setup: Setup = {}) {
     );
   }
 }
+
+warmUpWorker(worker);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const request = (url: string, headers: Record<string, string> = {}, method = 'GET') =>
   worker.fetch(new Request(url, { headers, method }));
@@ -523,13 +530,27 @@ describe('CPU budget of translated routes', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('answers the first-visit redirect and a language route within the budget', async () => {
+  it('answers the first-visit redirect and a language route with bounded reads, within the CPU budget', async () => {
     await publish('orcamento');
-    await at('orcamento', '/es/');
+    const { hostReads, objectReads, objectHeads } = await stillStorage(
+      { BUCKET, SITE_HOSTS },
+      ['host:orcamento.plovatto.dev'],
+      ['sites/id-orcamento/published.json', 'sites/id-orcamento/published/es.json'],
+    );
 
+    expect((await at('orcamento', '/', { 'accept-language': 'es' })).status).toBe(302);
+    expect(hostReads).toHaveBeenCalledTimes(2);
+    expect(objectReads).toHaveBeenCalledTimes(1);
+    expect(objectHeads).toHaveBeenCalledTimes(2);
     await expect(
       assertCpuBudget(() => at('orcamento', '/', { 'accept-language': 'es' })),
     ).resolves.toBeUndefined();
+
+    vi.clearAllMocks();
+    expect((await at('orcamento', '/es/')).status).toBe(200);
+    expect(hostReads).toHaveBeenCalledTimes(1);
+    expect(objectHeads).toHaveBeenCalledTimes(1);
+    expect(objectReads).toHaveBeenCalledTimes(1);
     await expect(assertCpuBudget(() => at('orcamento', '/es/'))).resolves.toBeUndefined();
   });
 });

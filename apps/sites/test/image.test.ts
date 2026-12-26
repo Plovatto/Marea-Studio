@@ -1,8 +1,10 @@
 import { env } from 'cloudflare:workers';
-import { assertCpuBudget } from '@marea/worker-kit/testing';
+import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { serveImage } from '../app/page/image.ts';
 import worker from '../workers/app.ts';
+
+warmUpWorker(worker);
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 

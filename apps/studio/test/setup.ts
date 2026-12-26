@@ -28,6 +28,7 @@ export const outside = {
   asaas: 'ok' as 'ok' | 'invalid' | 'down' | 'gone',
   asaasCalls: [] as { host: string; key: string; path: string; method: string; body: string }[],
   geminiGate: null as Promise<void> | null,
+  geminiHeld: 0,
 };
 
 const base64url = (value: unknown) =>
@@ -135,11 +136,23 @@ export async function resetTables() {
 
 const WARM_UP_MS = 180_000;
 
-export function withApp() {
+export function warmUpApp() {
   beforeAll(async () => {
-    await resetTables();
     await get('/');
   }, WARM_UP_MS);
+}
+
+const HELD_TRIES = 4000;
+
+export async function untilGeminiHeld() {
+  for (let tries = 0; tries < HELD_TRIES && outside.geminiHeld === 0; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  if (outside.geminiHeld === 0) throw new Error('the request never reached the held model call');
+}
+
+export function withApp() {
+  warmUpApp();
   beforeEach(async () => {
     outbox.length = 0;
     outside.human = true;
@@ -153,9 +166,11 @@ export function withApp() {
     outside.geminiReply = null;
     outside.geminiAnswer = null;
     outside.geminiGate = null;
+    outside.geminiHeld = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const request = new Request(input, init);
       if (outside.geminiGate && request.url.includes('generativelanguage')) {
+        outside.geminiHeld += 1;
         await outside.geminiGate;
       }
       return answer(new URL(request.url), await request.text(), request.headers, request.method);
