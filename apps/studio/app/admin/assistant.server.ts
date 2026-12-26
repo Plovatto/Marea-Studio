@@ -73,7 +73,6 @@ const storedSchema = z.strictObject({
     .array(z.uuid())
     .max(MAX_CHOICES + 1)
     .optional(),
-  capped: z.literal(true).optional(),
 });
 
 const unclear = 'assistant.not_understood';
@@ -145,7 +144,7 @@ async function answerAndStore(run: AiRun, question: Question, key: GeminiKey) {
   }
   const asked = await ask(message, totals, key);
   if (!asked.ok) return run.fail(asked.error);
-  const found =
+  const ids =
     isActionIntent(asked.intent) && totals.plans
       ? await findPersonIds(panel, asked.search)
       : undefined;
@@ -153,23 +152,22 @@ async function answerAndStore(run: AiRun, question: Question, key: GeminiKey) {
     requestId: run.requestId,
     result: JSON.stringify({
       intent: asked.intent,
-      ...(found ? { ids: found.ids, ...(found.capped ? { capped: true } : {}) } : {}),
+      ...(ids ? { ids } : {}),
     }),
     keepOthers: true,
   });
-  return stored ? answered(asked.intent, found?.ids, found?.capped, totals, panel) : run.replay();
+  return stored ? answered(asked.intent, ids, totals, panel) : run.replay();
 }
 
 async function answered(
   intent: AssistantIntent,
   ids: readonly string[] | undefined,
-  capped: boolean | undefined,
   totals: PanelTotals,
   panel: PreparingPanel,
 ) {
   const prepared =
     isActionIntent(intent) && ids && totals.plans
-      ? await prepareFor(panel, intent, ids, capped)
+      ? await prepareFor(panel, intent, ids)
       : undefined;
   return respond(intent, totals, prepared);
 }
@@ -177,7 +175,7 @@ async function answered(
 function replay({ result }: PageRun, totals: PanelTotals, panel: PreparingPanel) {
   const stored = storedSchema.safeParse(result === null ? null : parseJson(result));
   return stored.success
-    ? answered(stored.data.intent, stored.data.ids, stored.data.capped, totals, panel)
+    ? answered(stored.data.intent, stored.data.ids, totals, panel)
     : refuse(409, 'ai.request_conflict');
 }
 

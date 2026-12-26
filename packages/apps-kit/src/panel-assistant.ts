@@ -173,7 +173,7 @@ const personSchema = z.strictObject({ id: z.uuid(), name: z.string(), email: z.s
 export type PreparedPerson = z.infer<typeof personSchema>;
 
 export const preparedSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('missing'), searched: z.int().positive().optional() }),
+  z.strictObject({ kind: z.literal('missing') }),
   z.strictObject({ kind: z.literal('crowded') }),
   z.strictObject({ kind: z.literal('forbidden') }),
   z.strictObject({ kind: z.literal('nothing'), person: personSchema }),

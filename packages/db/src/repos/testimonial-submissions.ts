@@ -5,11 +5,12 @@ import {
   testimonialRequestSchema,
   type TestimonialStatus,
 } from '@marea/schema';
-import { and, count, desc, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SiteScope } from '../context.ts';
 import { siteIdSchema, uuidv7 } from '../ids.ts';
 import { testimonialSubmissions } from '../schema/index.ts';
+import { countUpTo } from './count-up-to.ts';
 import { insertOnce, type InsertOutcome } from './insert-outcome.ts';
 import { pageOf, pageQuery } from './paging.ts';
 
@@ -108,14 +109,20 @@ export async function listApprovedTestimonials(
   };
 }
 
-export async function countTestimonials(scope: SiteScope, siteId: string) {
-  const rows = await scope.db
-    .select({ status: testimonialSubmissions.status, total: count() })
-    .from(testimonialSubmissions)
-    .where(inSite(siteId))
-    .groupBy(testimonialSubmissions.status);
-  const of = (status: TestimonialStatus) => rows.find((row) => row.status === status)?.total ?? 0;
-  return { pending: of('pending'), approved: of('approved'), refused: of('refused') };
+export async function countTestimonials(scope: SiteScope, siteId: string, cap?: number) {
+  const of = (status: TestimonialStatus) =>
+    countUpTo(
+      scope,
+      testimonialSubmissions,
+      and(inSite(siteId), eq(testimonialSubmissions.status, status)),
+      cap,
+    );
+  const [pending, approved, refused] = await Promise.all([
+    of('pending'),
+    of('approved'),
+    of('refused'),
+  ]);
+  return { pending, approved, refused };
 }
 
 export async function hasTestimonials(scope: SiteScope, siteId: string) {

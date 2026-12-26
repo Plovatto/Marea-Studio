@@ -1,6 +1,6 @@
 import type { PanelModuleId } from '@marea/apps-kit';
 import { admin, createTranslator, type Locale } from '@marea/i18n';
-import { adminPath } from '@marea/schema';
+import { adminPath, LIMITS } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
 import type { ReactNode } from 'react';
 import {
@@ -55,6 +55,13 @@ export const CYCLE_LABELS = { month: 'cycleMonth', year: 'cycleYear' } as const;
 
 export const formatMoney = (locale: Locale, amountMinor: number) =>
   new Intl.NumberFormat(locale, { style: 'currency', currency: 'BRL' }).format(amountMinor / 100);
+
+export const formatCount = (locale: Locale, total: number) => {
+  const numbers = new Intl.NumberFormat(locale);
+  return total > LIMITS.panelHomeCount
+    ? `${numbers.format(LIMITS.panelHomeCount)}+`
+    : numbers.format(total);
+};
 
 export const utcStamp = (locale: Locale) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long', timeZone: 'UTC' });

@@ -659,7 +659,6 @@ describe('panel assistant: prepared actions', () => {
     [{ kind: 'missing' }, 'I did not find any subscriber with that name.'],
     [{ kind: 'crowded' }, 'Too many subscribers match that name'],
     [{ kind: 'forbidden' }, 'Your role does not allow changing subscriptions.'],
-    [{ kind: 'missing', searched: 1000 }, 'among the 1,000 newest subscribers'],
     [{ kind: 'nothing', person: PERSON }, 'this action is not possible right now.'],
   ])('shows only text, with no form, for %j', async (card, text) => {
     serve(true, prepared('action_cancel', card));

@@ -1,9 +1,10 @@
 import { LIMITS, newsletterEmailSchema } from '@marea/schema';
-import { and, asc, count, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SiteScope } from '../context.ts';
 import { siteIdSchema, uuidv7 } from '../ids.ts';
 import { mailingContacts } from '../schema/index.ts';
+import { countUpTo } from './count-up-to.ts';
 import { insertOnce, type InsertOutcome } from './insert-outcome.ts';
 import { pageOf, pageQuery } from './paging.ts';
 
@@ -70,14 +71,8 @@ export const listAllMailingContacts = (scope: SiteScope, siteId: string) =>
     .orderBy(asc(mailingContacts.id))
     .limit(LIMITS.newsletterContacts);
 
-export async function countMailingContacts(scope: SiteScope, siteId: string) {
-  const row = await scope.db
-    .select({ total: count() })
-    .from(mailingContacts)
-    .where(inSite(siteId))
-    .get();
-  return row?.total ?? 0;
-}
+export const countMailingContacts = (scope: SiteScope, siteId: string, cap?: number) =>
+  countUpTo(scope, mailingContacts, inSite(siteId), cap);
 
 export async function hasMailingContacts(scope: SiteScope, siteId: string) {
   const row = await scope.db
