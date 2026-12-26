@@ -5,6 +5,7 @@ import { migrate, SiteError, type SiteErrorCode } from '@marea/schema/migrations
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { aiStatus } from '../ai/credits.server.ts';
+import { appEnv } from '../auth/services.server.ts';
 import { readTextUpTo } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
 import { orNotFound, ownedSiteId, parseJson, refuse, siteIdOf } from './json.server.ts';
@@ -54,7 +55,8 @@ export function loadEditor(userId: string, rawSiteId: string | undefined) {
     const { site, rev } = await readOpenableDraft(context, siteId);
     const publication = await publicationOf(context, id, site);
     const ai = await aiStatus(userId);
-    return { id, name, site, rev, address: addressOf(slug), publication, ...ai };
+    const imageOrigin = appEnv().IMAGES_PUBLIC_ORIGIN ?? '';
+    return { id, name, site, rev, address: addressOf(slug), publication, imageOrigin, ...ai };
   });
 }
 

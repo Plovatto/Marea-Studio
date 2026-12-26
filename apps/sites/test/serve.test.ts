@@ -51,7 +51,7 @@ describe('published site', () => {
 
   it('points to the animated background library without loading it', async () => {
     const html = await (await visit('loja')).text();
-    const root = /<div id="root" data-mare="([^"]+)"><\/div>/.exec(html)?.[1] ?? '';
+    const root = /<div id="root" data-mare="([^"]+)"[^>]*><\/div>/.exec(html)?.[1] ?? '';
 
     expect(root).toContain('mare');
     expect(html).not.toContain(`src="${root}"`);
@@ -347,6 +347,28 @@ describe('font stylesheet', () => {
       expect((await fonts(query)).status).toBe(404);
     },
   );
+});
+
+describe('image domain', () => {
+  const json = JSON.stringify(example);
+
+  it('writes the image domain into the page only when one is configured', () => {
+    const origin = 'https://img.plovatto.dev';
+
+    expect(sitePage(json, 'loja.plovatto.dev')).not.toContain('data-images');
+    expect(sitePage(json, 'loja.plovatto.dev', undefined, undefined, origin)).toContain(
+      `data-images="${origin}"`,
+    );
+  });
+
+  it('adds the image domain to the image sources of the page policy and nothing else', async () => {
+    const response = await visit('loja');
+    const directives = (response.headers.get('content-security-policy') ?? '').split('; ');
+
+    expect(directives).toContain("img-src 'self' data: https://img.plovatto.dev");
+    expect(directives).toContain("script-src 'self'");
+    expect(directives).toContain("default-src 'none'");
+  });
 });
 
 describe('CPU budget', () => {

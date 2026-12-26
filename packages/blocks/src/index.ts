@@ -2,7 +2,7 @@ export { BackgroundPreview } from './background-preview.tsx';
 export { decorationInks, drawDecoration, type DecorationInks } from './decoration-draw.ts';
 export { decorationReach, type DecorationReach } from './decoration-reach.ts';
 export { luminance, mareOverlay, mareSwatch } from './colors.ts';
-export { ImageRoot, useImageSrc } from './images.ts';
+export { ImageRoot, ImageSources, useImageSrc } from './images.ts';
 export { CONTROL, DRAGGED } from './interaction.ts';
 export { mareEngineFrom, MareLoader, type MareEngine } from './mare.ts';
 export { OverlayHost, type OverlayEntry } from './overlay-host.tsx';

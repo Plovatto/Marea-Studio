@@ -29,6 +29,7 @@ describe('slug', () => {
     'painel-marea',
     'smoke-test',
     'marea-studio',
+    'img',
     '',
   ])('rejects %j', (slug) => {
     expect(slugSchema.safeParse(slug).success).toBe(false);
@@ -39,6 +40,11 @@ describe('reserved slug', () => {
   it('tells reserved names apart', () => {
     expect(isReservedSlug('www')).toBe(true);
     expect(isReservedSlug('loja')).toBe(false);
+  });
+
+  it('keeps the image host out of the site addresses', () => {
+    expect(isReservedSlug('img')).toBe(true);
+    expect(slugOfHost('img.plovatto.dev', false)).toBeUndefined();
   });
 });
 

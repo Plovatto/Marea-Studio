@@ -3,10 +3,11 @@ import { createWorker, type SecurityOptions } from '@marea/worker-kit';
 import { CHECK_HEADER } from '../app/page/documents.ts';
 import { parseEnv } from './env.ts';
 
-const { STUDIO_ORIGIN } = parseEnv(env);
+const { STUDIO_ORIGIN, IMAGES_PUBLIC_ORIGIN } = parseEnv(env);
 
 const PAGE_SECURITY: SecurityOptions = {
   inlineScripts: false,
+  ...(IMAGES_PUBLIC_ORIGIN ? { images: [IMAGES_PUBLIC_ORIGIN] } : {}),
   referrerPolicy: 'strict-origin-when-cross-origin',
 };
 

@@ -1,11 +1,28 @@
 import { env } from 'cloudflare:workers';
-import { imageKeysIn, LIMITS } from '@marea/schema';
+import { imageKeysIn, imagePrefix, LIMITS } from '@marea/schema';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_JPEG_MARKERS, sniffImage } from '../app/sites/image-format.ts';
-import { ORPHAN_AGE_MS, UPLOADS_PER_DAY, UPLOADS_PER_HOUR } from '../app/sites/images.server.ts';
+import { PRIVATE_IMAGE_CACHE, type ImageHomes } from '../app/sites/image-homes.server.ts';
+import {
+  ORPHAN_AGE_MS,
+  UPLOADS_PER_DAY,
+  UPLOADS_PER_HOUR,
+  uploadFromRequest,
+} from '../app/sites/images.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
-import { jpeg, png, text, webpExtended, webpLossless, webpLossy } from './images.ts';
+import {
+  ascii,
+  avif,
+  jpeg,
+  jpegSegment,
+  png,
+  pngChunk,
+  text,
+  webpExtended,
+  webpLossless,
+  webpLossy,
+} from './images.ts';
 import {
   createOwnedSite as owner,
   DB,
@@ -14,20 +31,45 @@ import {
   postBody,
   signInByCode,
   useApp,
+  userId,
 } from './setup.ts';
 import { testimonialsWith } from './testimonials.ts';
 
 useApp();
 
-const { BUCKET } = env as unknown as { BUCKET: R2Bucket };
+const { BUCKET, IMAGES } = env as unknown as { BUCKET: R2Bucket; IMAGES: R2Bucket };
 
 const upload = (id: string, cookie: string, body: BodyInit, type = 'image/png', origin?: string) =>
   postBody(`/editar/${id}/imagens`, cookie, body, origin, type);
 
-const KEY = /^sites\/[0-9a-f-]{36}\/img\/[a-z0-9]{24}\.(webp|png|jpg)$/;
+const KEY = /^sites\/[0-9a-f-]{36}\/pub\/[0-9a-f]{24}\.(webp|png|jpg|avif)$/;
 
-const stored = async (id: string) =>
-  (await BUCKET.list({ prefix: `sites/${id}/img/` })).objects.map((object) => object.key);
+const keysOf = async (bucket: R2Bucket, prefix: string) =>
+  (await bucket.list({ prefix })).objects.map((object) => object.key);
+
+const privateImages = (id: string) => keysOf(BUCKET, `sites/${id}/img/`);
+
+const publicImages = (id: string) => keysOf(IMAGES, `sites/${id}/pub/`);
+
+const stored = async (id: string) => [...(await privateImages(id)), ...(await publicImages(id))];
+
+const legacyHomes: ImageHomes = (() => {
+  const home = { bucket: BUCKET, prefix: imagePrefix, cacheControl: PRIVATE_IMAGE_CACHE };
+  return { upload: home, all: [home] };
+})();
+
+const uploadPrivately = async (id: string, email: string, body: Uint8Array) =>
+  uploadFromRequest(
+    new Request('https://studio.test/upload', { method: 'POST', body: body.slice() }),
+    await userId(email),
+    id,
+    legacyHomes,
+  );
+
+const sha256 = async (bytes: Uint8Array) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice())), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
 
 const keyOf = async (response: Response) => (await response.json<{ key: string }>()).key;
 
@@ -38,6 +80,7 @@ describe('reading image bytes', () => {
     ['webp', webpLossless(640, 480)],
     ['webp', webpLossy(640, 480)],
     ['webp', webpExtended(640, 480)],
+    ['avif', avif(640, 480)],
   ] as const)('reads %s and its size from the header', (format, bytes) => {
     expect(sniffImage(bytes)).toEqual({ format, width: 640, height: 480 });
   });
@@ -85,32 +128,112 @@ describe('reading image bytes', () => {
 });
 
 describe('uploading an image', () => {
-  it('stores the image under the site with an unguessable name and its real type', async () => {
+  it('stores the image in the public bucket under the site, named by its content and its real type', async () => {
     const { cookie, id } = await owner();
+    const bytes = webpLossless(800, 600);
 
-    const response = await upload(id, cookie, webpLossless(800, 600), 'image/png');
+    const response = await upload(id, cookie, bytes, 'image/png');
 
     expect(response.status).toBe(201);
     const key = await keyOf(response);
     expect(key).toMatch(KEY);
-    expect(key.startsWith(`sites/${id}/img/`)).toBe(true);
-    expect(key.endsWith('.webp')).toBe(true);
-    const object = await BUCKET.head(key);
+    expect(key).toBe(`sites/${id}/pub/${(await sha256(bytes)).slice(0, 24)}.webp`);
+    const object = await IMAGES.head(key);
     expect(object?.httpMetadata?.contentType).toBe('image/webp');
+    expect(object?.httpMetadata?.cacheControl).toBe('public, max-age=31536000, immutable');
+    expect(await privateImages(id)).toEqual([]);
   });
 
-  it('gives a new name to each upload of the same file', async () => {
+  it('gives the same name to the same content and another name to other content', async () => {
     const { cookie, id } = await owner();
 
     const first = await keyOf(await upload(id, cookie, png(10, 10)));
     const second = await keyOf(await upload(id, cookie, png(10, 10)));
+    const other = await keyOf(await upload(id, cookie, png(11, 10)));
 
-    expect(first).not.toBe(second);
+    expect(second).toBe(first);
+    expect(other).not.toBe(first);
+    expect(await stored(id)).toHaveLength(2);
+  });
+
+  it('names an image by the same hash for another site, under that site only', async () => {
+    const ana = await owner();
+    const bia = await owner('bia@example.com', 'bia');
+
+    const first = await keyOf(await upload(ana.id, ana.cookie, png(10, 10)));
+    const second = await keyOf(await upload(bia.id, bia.cookie, png(10, 10)));
+
+    expect(first.slice(first.lastIndexOf('/'))).toBe(second.slice(second.lastIndexOf('/')));
+    expect(first.startsWith(`sites/${ana.id}/pub/`)).toBe(true);
+    expect(second.startsWith(`sites/${bia.id}/pub/`)).toBe(true);
+  });
+
+  it('removes the location and the camera data before storing a JPEG, and cuts what follows it', async () => {
+    const { cookie, id } = await owner();
+    const gps = ascii('GPSLatitude -23.55 GPSLongitude -46.63');
+    const dirty = new Uint8Array([
+      ...jpeg(40, 30, jpegSegment(0xe1, [...ascii('Exif'), 0, 0, ...gps])),
+      ...text('<script>steal()</script>'),
+    ]);
+
+    const response = await upload(id, cookie, dirty, 'image/jpeg');
+
+    expect(response.status).toBe(201);
+    const key = await keyOf(response);
+    const object = await IMAGES.get(key);
+    const saved = new Uint8Array((await object?.arrayBuffer()) ?? new ArrayBuffer(0));
+    const saw = new TextDecoder('latin1').decode(saved);
+    expect(saw).not.toContain('GPS');
+    expect(saw).not.toContain('Exif');
+    expect(saw).not.toContain('script');
+    expect(sniffImage(saved)).toEqual({ format: 'jpg', width: 40, height: 30 });
+    expect(key).toBe(`sites/${id}/pub/${(await sha256(saved)).slice(0, 24)}.jpg`);
+  });
+
+  it('removes the text chunks of a PNG and refuses a PNG without its end', async () => {
+    const { cookie, id } = await owner();
+    const marked = png(10, 10, pngChunk('tEXt', ascii('Comment GPS')));
+
+    const response = await upload(id, cookie, marked);
+
+    const saved = await IMAGES.get(await keyOf(response));
+    expect(new TextDecoder('latin1').decode(await saved?.arrayBuffer())).not.toContain('GPS');
+    const cut = await upload(id, cookie, png(10, 10).slice(0, -8));
+    expect(cut.status).toBe(415);
+    expect(await errorOf(cut)).toBe('image.invalid');
+  });
+
+  it('accepts an AVIF image and refuses one that carries an EXIF item', async () => {
+    const { cookie, id } = await owner();
+
+    const accepted = await upload(id, cookie, avif(64, 48), 'image/avif');
+    const marked = await upload(id, cookie, avif(64, 48, 'Exif'), 'image/avif');
+
+    expect(accepted.status).toBe(201);
+    const key = await keyOf(accepted);
+    expect(key.endsWith('.avif')).toBe(true);
+    expect((await IMAGES.head(key))?.httpMetadata?.contentType).toBe('image/avif');
+    expect(marked.status).toBe(415);
+    expect(await stored(id)).toHaveLength(1);
+  });
+
+  it('keeps writing to the private bucket when the public one is not configured', async () => {
+    const { id } = await owner();
+
+    const response = await uploadPrivately(id, 'ana@example.com', jpeg(10, 10));
+
+    expect(response.status).toBe(201);
+    const key = await keyOf(response);
+    expect(key).toMatch(/^sites\/[0-9a-f-]{36}\/img\/[0-9a-f]{24}\.jpg$/);
+    expect((await BUCKET.head(key))?.httpMetadata?.cacheControl).toBe(PRIVATE_IMAGE_CACHE);
+    expect(await publicImages(id)).toEqual([]);
   });
 
   it.each([
     ['an SVG', text('<svg xmlns="http://www.w3.org/2000/svg"/>')],
     ['HTML', text('<!doctype html><title>x</title>')],
+    ['an SVG that starts like a PNG name', text('<svg><image href="x.png"/></svg>')],
+    ['a GIF', text('GIF89a\u0001\u0000\u0001\u0000')],
     ['an empty body', new Uint8Array()],
   ])('refuses %s whatever the declared type', async (_name, body) => {
     const { cookie, id } = await owner();
@@ -152,11 +275,17 @@ describe('uploading an image', () => {
 
     const posted = await upload(ana.id, bia, png(10, 10));
     const read = await get(`/editar/${ana.id}/imagens/${file}`, bia);
+    const legacy = await keyOf(await uploadPrivately(ana.id, 'ana@example.com', jpeg(10, 10)));
+    const legacyRead = await get(
+      `/editar/${ana.id}/imagens/${legacy.slice(legacy.lastIndexOf('/') + 1)}`,
+      bia,
+    );
 
     expect(posted.status).toBe(404);
     expect(await errorOf(posted)).toBe('site.not_found');
     expect(read.status).toBe(404);
-    expect(await stored(ana.id)).toEqual([key]);
+    expect(legacyRead.status).toBe(404);
+    expect(await stored(ana.id)).toEqual([legacy, key]);
   });
 
   it('refuses a request from another origin and a visitor without session', async () => {
@@ -169,10 +298,10 @@ describe('uploading an image', () => {
     expect(await stored(id)).toEqual([]);
   });
 
-  it('shows the owner the image with its type and a private cache', async () => {
+  it('shows the owner an image of the private bucket with its type and a private cache', async () => {
     const { cookie, id } = await owner();
     const bytes = jpeg(10, 10);
-    const key = await keyOf(await upload(id, cookie, bytes));
+    const key = await keyOf(await uploadPrivately(id, 'ana@example.com', bytes));
 
     const response = await get(
       `/editar/${id}/imagens/${key.slice(key.lastIndexOf('/') + 1)}`,
@@ -328,14 +457,14 @@ describe('image limits', () => {
 
   it('removes the stored image when the site is deleted during the upload', async () => {
     const { cookie, id } = await owner();
-    const remove = vi.spyOn(BUCKET, 'put').mockImplementation(async (...args) => {
+    const remove = vi.spyOn(IMAGES, 'put').mockImplementation(async (...args) => {
       await DB.batch(
         ['site_slugs', 'site_versions', 'site_drafts', 'sites'].map((table) =>
           DB.prepare(`delete from ${table}`),
         ),
       );
       remove.mockRestore();
-      return BUCKET.put(...args);
+      return IMAGES.put(...args);
     });
 
     const response = await upload(id, cookie, png(10, 10));

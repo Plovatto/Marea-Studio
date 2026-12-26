@@ -1,5 +1,5 @@
 import { DEFAULT_POOL_CREDITS } from '@marea/ai';
-import { binding, envSchema, readEnv } from '@marea/worker-kit';
+import { binding, envSchema, httpsOrigin, readEnv } from '@marea/worker-kit';
 import { z } from 'zod';
 
 const text = z.string().min(1);
@@ -7,6 +7,8 @@ const text = z.string().min(1);
 const schema = envSchema({
   DB: binding<D1Database>('prepare', 'batch'),
   BUCKET: binding<R2Bucket>('get', 'put', 'delete'),
+  IMAGES: binding<R2Bucket>('head', 'put', 'delete', 'list').optional(),
+  IMAGES_PUBLIC_ORIGIN: httpsOrigin.optional(),
   SITE_HOSTS: binding<KVNamespace>('get', 'put'),
   BETTER_AUTH_URL: z.url(),
   BETTER_AUTH_SECRET: z.string().min(32),
@@ -34,5 +36,9 @@ const schema = envSchema({
 });
 
 export function parseEnv(source: unknown) {
-  return readEnv(schema, source);
+  const parsed = readEnv(schema, source);
+  if ((parsed.IMAGES === undefined) !== (parsed.IMAGES_PUBLIC_ORIGIN === undefined)) {
+    throw new Error('invalid environment: IMAGES and IMAGES_PUBLIC_ORIGIN must be set together');
+  }
+  return parsed;
 }

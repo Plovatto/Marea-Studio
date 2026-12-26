@@ -1,4 +1,4 @@
-import { glassOverflow, ImageRoot, preloadEveryPart } from '@marea/blocks';
+import { glassOverflow, ImageSources, preloadEveryPart } from '@marea/blocks';
 import {
   apps,
   assistant,
@@ -163,6 +163,7 @@ export interface EditorProps {
   onDeleted: () => void;
   upload: UploadImage;
   imageRoot: string;
+  imageOrigin: string;
 }
 
 export function Editor(props: Readonly<EditorProps>) {
@@ -187,6 +188,7 @@ export function Editor(props: Readonly<EditorProps>) {
     onDeleted,
     upload,
     imageRoot,
+    imageOrigin,
   } = props;
   const [store] = useState(() => createEditorStore(initial));
   const { site, selectedId, full, change, endEdit, cancelEdit, select } = useStore(store);
@@ -722,7 +724,7 @@ export function Editor(props: Readonly<EditorProps>) {
 
   if (compact) {
     return (
-      <ImageRoot value={imageRoot}>
+      <ImageSources root={imageRoot} origin={imageOrigin}>
         <PhoneShell
           locale={locale}
           name={name}
@@ -768,12 +770,12 @@ export function Editor(props: Readonly<EditorProps>) {
             settings: inspectorPanel,
           }}
         />
-      </ImageRoot>
+      </ImageSources>
     );
   }
 
   return (
-    <ImageRoot value={imageRoot}>
+    <ImageSources root={imageRoot} origin={imageOrigin}>
       <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] bg-cv text-ink">
         <DesktopBar
           locale={locale}
@@ -917,6 +919,6 @@ export function Editor(props: Readonly<EditorProps>) {
           {announcement}
         </p>
       </div>
-    </ImageRoot>
+    </ImageSources>
   );
 }

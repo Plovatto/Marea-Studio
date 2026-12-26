@@ -1,4 +1,4 @@
-import { imageName, languagePath, type Language, type Site } from '@marea/schema';
+import { imageName, isPublicImageKey, languagePath, type Language, type Site } from '@marea/schema';
 import { escapeHtml } from './html.ts';
 import type { PageLanguages } from './languages.ts';
 
@@ -21,16 +21,17 @@ export function alternateLinks(address: string, languages: PageLanguages) {
 const tag = (attribute: 'name' | 'property', key: string, content: string) =>
   `<meta ${attribute}="${key}" content="${escapeHtml(content)}">`;
 
-function shareImage(site: Site, address: string) {
+function shareImage(site: Site, address: string, images: string | undefined) {
   const { ogImage } = site.meta;
   if (typeof ogImage !== 'string') return undefined;
+  if (images !== undefined && isPublicImageKey(ogImage)) return `${images}/${ogImage}`;
   const name = imageName.safeParse(ogImage.slice(ogImage.lastIndexOf('/') + 1));
   return name.success ? urlOf(address, `/_img/${name.data}`) : undefined;
 }
 
-export function metaTags(site: Site, address: string, path: string) {
+export function metaTags(site: Site, address: string, path: string, images?: string) {
   const { title, description, noindex } = site.meta;
-  const image = shareImage(site, address);
+  const image = shareImage(site, address, images);
   const tags = [
     ...(noindex === true ? ['<meta name="robots" content="noindex">'] : []),
     ...(description === '' ? [] : [tag('name', 'description', description)]),

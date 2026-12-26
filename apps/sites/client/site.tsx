@@ -1,6 +1,7 @@
 import './dev-preamble.ts';
 import {
   frameOfPage,
+  ImageSources,
   mareEngineFrom,
   MareLoader,
   preloadParts,
@@ -37,7 +38,9 @@ if (data && container) {
       root.render(
         <SubscribeFrame value={frame}>
           <MareLoader value={loadMare}>
-            {renderSite(site, site.i18n.main, undefined, switcher)}
+            <ImageSources root="/_img/" origin={container.dataset.images ?? ''}>
+              {renderSite(site, site.i18n.main, undefined, switcher)}
+            </ImageSources>
           </MareLoader>
         </SubscribeFrame>,
       );

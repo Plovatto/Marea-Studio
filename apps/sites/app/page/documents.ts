@@ -73,11 +73,15 @@ function switcherView(site: Site, languages: PageLanguages): SwitcherView {
   };
 }
 
+const imagesAttribute = (images: string | undefined) =>
+  images === undefined ? '' : ` data-images="${escapeHtml(images)}"`;
+
 function page(
   site: Site,
   address: string,
   languages: PageLanguages | undefined,
   frame: string | undefined,
+  images: string | undefined,
 ) {
   const lang = site.i18n.main;
   const path = pathOf(lang, languages);
@@ -94,8 +98,8 @@ function page(
   return htmlDocument({
     lang,
     title: site.meta.title,
-    head: `${metaTags(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${partLinks(site, clientDirectory)}${script}`,
-    body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script><script type="application/json" id="site-texts">${textsOf(lang)}</script>${view}`,
+    head: `${metaTags(site, address, path, images)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${partLinks(site, clientDirectory)}${script}`,
+    body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"${imagesAttribute(images)}></div><script type="application/json" id="site-data">${data}</script><script type="application/json" id="site-texts">${textsOf(lang)}</script>${view}`,
   });
 }
 
@@ -104,7 +108,8 @@ export const sitePage = (
   address: string,
   languages?: PageLanguages,
   frame?: string,
-) => page(migrate(JSON.parse(json)), address, languages, frame);
+  images?: string,
+) => page(migrate(JSON.parse(json)), address, languages, frame, images);
 
 function hasPageLanguage(value: unknown): boolean {
   const i18n: unknown =
@@ -119,12 +124,13 @@ export function translatedPage(
   address: string,
   languages: PageLanguages,
   frame?: string,
+  images?: string,
 ) {
   const value = JSON.parse(json) as Partial<Site> | null;
   if (isNewer(value?.schemaVersion)) throw new SiteError('NEWER_VERSION');
   if (!isKnownVersion(value?.schemaVersion)) throw new Error('invalid language page');
   if (!hasPageLanguage(value)) throw new Error('invalid language page');
-  return page(value as Site, address, languages, frame);
+  return page(value as Site, address, languages, frame, images);
 }
 
 export function messagePage(locale: Locale, kind: 'notFound' | 'error' | 'unavailable') {

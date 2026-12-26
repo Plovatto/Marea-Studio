@@ -25,16 +25,27 @@ const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, 
   DELETE_DAILY_LIMIT: [429, 'delete.daily_limit', { max: DELETE_DAILY_LIMIT }],
 };
 
-async function emptyStorage(siteId: string, rounds: number) {
-  const { BUCKET } = appEnv();
-  const prefix = siteStoragePrefix(siteId);
+async function emptyBucket(
+  bucket: Pick<R2Bucket, 'list' | 'delete'>,
+  prefix: string,
+  rounds: number,
+) {
   for (let round = 0; round < rounds; round += 1) {
-    const { objects, truncated } = await BUCKET.list({ prefix, limit: OBJECTS_PER_ROUND });
+    const { objects, truncated } = await bucket.list({ prefix, limit: OBJECTS_PER_ROUND });
     if (objects.length === 0) return true;
-    await BUCKET.delete(objects.map((object) => object.key));
+    await bucket.delete(objects.map((object) => object.key));
     if (!truncated) return true;
   }
   return false;
+}
+
+async function emptyStorage(siteId: string, rounds: number) {
+  const { BUCKET, IMAGES } = appEnv();
+  const prefix = siteStoragePrefix(siteId);
+  const emptied = await Promise.all(
+    [BUCKET, ...(IMAGES ? [IMAGES] : [])].map((bucket) => emptyBucket(bucket, prefix, rounds)),
+  );
+  return emptied.every(Boolean);
 }
 
 const unfinished = () => Response.json({ deleted: false }, { status: 202 });

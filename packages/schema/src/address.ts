@@ -13,6 +13,7 @@ const RESERVED_SLUGS = new Set([
   'cdn',
   'docs',
   'help',
+  'img',
   'mail',
   'marea',
   'marea-studio',
@@ -71,6 +72,8 @@ export const publishedLanguageKeys = (siteId: string, languages: readonly string
   languages.map((language) => publishedLanguageKey(siteId, language));
 
 export const imagePrefix = (siteId: string) => `${siteStoragePrefix(siteId)}img/`;
+
+export const publicImagePrefix = (siteId: string) => `${siteStoragePrefix(siteId)}pub/`;
 
 export function slugOfHost(hostname: string, allowLocalhost: boolean): string | undefined {
   const name = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
