@@ -158,7 +158,6 @@ describe('panel assistant prepared actions', () => {
 
   it.each([
     { kind: 'missing' },
-    { kind: 'missing', searched: 1000 },
     { kind: 'crowded' },
     { kind: 'forbidden' },
     { kind: 'nothing', person },
@@ -185,7 +184,7 @@ describe('panel assistant prepared actions', () => {
 
   it.each([
     ['an unknown kind', { kind: 'refund', person }],
-    ['a zero search size', { kind: 'missing', searched: 0 }],
+    ['a search size', { kind: 'missing', searched: 1000 }],
     ['an unknown field', { kind: 'cancel', person, confirm: true }],
     ['an unknown field on the person', { kind: 'cancel', person: { ...person, phone: '1' } }],
     ['a person without an id', { kind: 'cancel', person: { name: 'Ana', email: 'a@x.test' } }],

@@ -1,6 +1,6 @@
 import { applyD1Migrations } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { afterEach, beforeEach, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import worker from '../workers/app.ts';
 import { answerCloudflare, resetCloudflare } from './cloudflare-fake.ts';
 
@@ -138,7 +138,13 @@ export async function resetTables() {
   );
 }
 
+const WARM_UP_MS = 180_000;
+
 export function useApp() {
+  beforeAll(async () => {
+    await resetTables();
+    await get('/');
+  }, WARM_UP_MS);
   beforeEach(async () => {
     outbox.length = 0;
     outside.human = true;

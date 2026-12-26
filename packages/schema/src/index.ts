@@ -392,6 +392,7 @@ export {
   type CheckMessage,
   type CheckTheme,
 } from './visitor-check.ts';
+export { NAME_SEARCH_WORD_MAX, nameFoldPairs, nameKeyWords, nameWords } from './name-fold.ts';
 export {
   documentDigits,
   isValidDocument,

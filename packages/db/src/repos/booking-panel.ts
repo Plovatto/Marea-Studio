@@ -1,9 +1,10 @@
 import { BOOKING_STATUSES, LIMITS, type BookingStatus } from '@marea/schema';
-import { and, asc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SiteScope } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
 import { bookings } from '../schema/index.ts';
+import { countUpTo } from './count-up-to.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -101,23 +102,35 @@ export async function readPanelBooking(scope: SiteScope, siteId: string, booking
   return row === undefined ? undefined : readable(row);
 }
 
-export async function countBookings(scope: SiteScope, siteId: string, now: number) {
+export async function countBookings(scope: SiteScope, siteId: string, now: number, cap?: number) {
   const site = siteIdSchema.parse(siteId);
-  const row = await scope.db
-    .select({
-      pending: sql<number>`coalesce(sum(${bookings.status} = 'pending' and ${bookings.createdAt} > ${pendingCut(now)}), 0)`,
-      upcoming: sql<number>`coalesce(sum(${bookings.status} = 'confirmed' and ${bookings.startAt} >= ${now}), 0)`,
-    })
-    .from(bookings)
-    .where(
+  const until = lt(bookings.startAt, now + (LIMITS.bookingWindowDays + 1) * DAY_MS);
+  const [pending, upcoming] = await Promise.all([
+    countUpTo(
+      scope,
+      bookings,
       and(
         eq(bookings.siteId, site),
+        eq(bookings.status, 'pending'),
         gte(bookings.startAt, now - PENDING_LOOKBACK_MS),
-        lt(bookings.startAt, now + (LIMITS.bookingWindowDays + 1) * DAY_MS),
+        until,
+        gt(bookings.createdAt, pendingCut(now)),
       ),
-    )
-    .get();
-  return countsSchema.parse(row ?? { pending: 0, upcoming: 0 });
+      cap,
+    ),
+    countUpTo(
+      scope,
+      bookings,
+      and(
+        eq(bookings.siteId, site),
+        eq(bookings.status, 'confirmed'),
+        gte(bookings.startAt, now),
+        until,
+      ),
+      cap,
+    ),
+  ]);
+  return countsSchema.parse({ pending, upcoming });
 }
 
 export async function hasBookings(scope: SiteScope, siteId: string) {

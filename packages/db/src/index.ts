@@ -10,10 +10,12 @@ export {
 } from './repos/subscriptions.ts';
 export {
   changeSubscriberPlan,
+  findPanelPeople,
   hasLiveSubscribers,
   listPanelCharges,
   listOverdueChargesOf,
   listPanelSubscribers,
+  listPersonNames,
   moveOpenChargeDueDates,
   readPanelCharge,
   readPanelHome,

@@ -104,6 +104,7 @@ export const LIMITS = {
   bookingPerIpPerDay: 10,
   bookingLivePerGuest: 3,
   formsPerProductPerDay: 1500,
+  panelHomeCount: 100,
   bookingPageSize: 50,
   noticesPerDay: 30,
   emailsBeforeNotices: 40,
