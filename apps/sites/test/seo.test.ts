@@ -1,11 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { hostRedirect } from '@marea/schema';
-import { assertCpuBudget } from '@marea/worker-kit/testing';
+import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
 import { describe, expect, it } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { translatedPage } from '../app/page/documents.ts';
 import { robotsTxt, sitemapXml } from '../app/page/seo.ts';
 import worker from '../workers/app.ts';
+
+warmUpWorker(worker);
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 

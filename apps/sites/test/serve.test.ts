@@ -1,16 +1,23 @@
 import { env } from 'cloudflare:workers';
 import { SITE_CATALOG_KEYS, siteMessagesOf, type Locale } from '@marea/i18n';
-import { hostRedirect, LIMITS } from '@marea/schema';
-import { assertCpuBudget } from '@marea/worker-kit/testing';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { hostRedirect, LIMITS, siteSchema } from '@marea/schema';
+import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { sitePage } from '../app/page/documents.ts';
 import { jsonForScript } from '../app/page/html.ts';
 import worker from '../workers/app.ts';
 import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { largeSite } from './large-site.ts';
+import { stillStorage } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
+
+warmUpWorker(worker);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const hostile = `</script><script>alert("x")</script>&'`;
 const site = { ...example, meta: { ...example.meta, title: hostile, description: hostile } };
@@ -167,7 +174,17 @@ describe('old address', () => {
     expect((await request('https://velha.plovatto.dev/', {}, 'HEAD')).status).toBe(302);
   });
 
-  it('answers the redirect within the CPU budget', async () => {
+  it('answers the redirect with one address read and no page work, within the CPU budget', async () => {
+    const { hostReads, objectReads, objectHeads } = await stillStorage(
+      { BUCKET, SITE_HOSTS },
+      ['host:velha.plovatto.dev'],
+      [],
+    );
+
+    expect((await visit('velha')).status).toBe(302);
+    expect(hostReads).toHaveBeenCalledTimes(1);
+    expect(objectReads).not.toHaveBeenCalled();
+    expect(objectHeads).not.toHaveBeenCalled();
     await expect(assertCpuBudget(() => visit('velha'))).resolves.toBeUndefined();
   });
 
@@ -224,6 +241,16 @@ describe('site admin address', () => {
   });
 
   it('keeps the redirect out of the page cache and within the CPU budget', async () => {
+    const { hostReads, objectReads, objectHeads } = await stillStorage(
+      { BUCKET, SITE_HOSTS },
+      ['host:painel.plovatto.dev'],
+      ['sites/id-painel/published.json'],
+    );
+
+    expect((await request('https://painel.plovatto.dev/admin')).status).toBe(302);
+    expect(hostReads).toHaveBeenCalledTimes(1);
+    expect(objectReads).not.toHaveBeenCalled();
+    expect(objectHeads).toHaveBeenCalledTimes(1);
     await expect(
       assertCpuBudget(() => request('https://painel.plovatto.dev/admin')),
     ).resolves.toBeUndefined();
@@ -347,6 +374,36 @@ describe('font stylesheet', () => {
       expect((await fonts(query)).status).toBe(404);
     },
   );
+});
+
+describe('work per visit', () => {
+  const stored = JSON.stringify(site);
+
+  it('parses the stored site once and validates it in full once when rendering it', () => {
+    const parse = vi.spyOn(JSON, 'parse');
+    const validate = vi.spyOn(siteSchema, 'safeParse');
+
+    expect(sitePage(stored, 'loja.plovatto.dev')).toContain('site-data');
+    expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
+    expect(validate).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the stored site once and validates it once on a visit', async () => {
+    await publish('contagem');
+    const parse = vi.spyOn(JSON, 'parse');
+    const validate = vi.spyOn(siteSchema, 'safeParse');
+    const { objectReads, hostReads } = await stillStorage(
+      { BUCKET, SITE_HOSTS },
+      ['host:contagem.plovatto.dev'],
+      ['sites/id-contagem/published.json'],
+    );
+
+    expect((await visit('contagem')).status).toBe(200);
+    expect(hostReads).toHaveBeenCalledTimes(1);
+    expect(objectReads).toHaveBeenCalledTimes(1);
+    expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
+    expect(validate).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('CPU budget', () => {

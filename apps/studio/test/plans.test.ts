@@ -7,7 +7,7 @@ import { receiveAsaasEvent } from '../app/apps/asaas-webhook.server.ts';
 import { subscribe, type PlansEnv } from '../app/apps/subscribe.server.ts';
 import worker from '../workers/app.ts';
 import { siteJson } from './plans-site.ts';
-import { resetTables } from './setup.ts';
+import { resetTables, warmUpApp } from './setup.ts';
 
 const test = env as unknown as {
   DB: D1Database;
@@ -103,6 +103,8 @@ const count = async (table: string) =>
 
 const statusOf = async () =>
   (await test.DB.prepare('select status from subscribers').first<{ status: string }>())?.status;
+
+warmUpApp();
 
 beforeEach(async () => {
   await resetTables();
