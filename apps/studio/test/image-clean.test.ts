@@ -1,10 +1,10 @@
-import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it } from 'vitest';
-import { cleanImage } from '../app/sites/image-clean.ts';
+import { cleanImage, MAX_SCAN_STEPS } from '../app/sites/image-clean.ts';
 import { sniffImage } from '../app/sites/image-format.ts';
 import {
   ascii,
   avif,
+  box,
   jpeg,
   jpegSegment,
   png,
@@ -66,7 +66,7 @@ describe('cleaning a JPEG', () => {
     expect(cleanImage(bytes, 'jpg')).toBeUndefined();
   });
 
-  it('gives up on a 1 MiB file made of segments inside the CPU budget', async () => {
+  it('gives up on a 1 MiB file made of tiny segments after a bounded number of them', () => {
     const tiny = jpegSegment(0xfe, []);
     const bytes = new Uint8Array(1024 * 1024);
     bytes.set([0xff, 0xd8]);
@@ -74,17 +74,56 @@ describe('cleaning a JPEG', () => {
       bytes.set(tiny, offset);
     }
 
-    await expect(assertCpuBudget(() => cleanImage(bytes, 'jpg'))).resolves.toBeUndefined();
     expect(cleanImage(bytes, 'jpg')).toBeUndefined();
   });
 
-  it('cleans a 1 MiB scan inside the CPU budget', async () => {
+  it('cleans a 1 MiB scan with a normal number of stuffed bytes', () => {
     const scan = Array.from({ length: 1024 * 1024 }, (_, index) => (index % 200 === 0 ? 0xff : 7));
     const stuffed = scan.flatMap((byte) => (byte === 0xff ? [0xff, 0] : [byte]));
     const bytes = jpeg(8, 8, EXIF, stuffed);
 
-    await expect(assertCpuBudget(() => cleanImage(bytes, 'jpg'))).resolves.toBeUndefined();
     expect(cleanImage(bytes, 'jpg')?.byteLength).toBe(bytes.byteLength - EXIF.length);
+  });
+
+  it('bounds the work on a scan that is all stuffed bytes or all fill bytes', () => {
+    const pairs = (count: number) => Array.from({ length: count }, () => [0xff, 0]).flat();
+    const fills = (count: number) => Array.from({ length: count }, () => 0xff);
+
+    expect(cleanImage(jpeg(8, 8, [], pairs(MAX_SCAN_STEPS - 2)), 'jpg')).toBeDefined();
+    expect(cleanImage(jpeg(8, 8, [], pairs(512 * 1024)), 'jpg')).toBeUndefined();
+    expect(cleanImage(jpeg(8, 8, [], fills(1024 * 1024)), 'jpg')).toBeUndefined();
+  });
+
+  it('keeps only the 16 bytes of the JFIF header, without a thumbnail', () => {
+    const plain = jpeg(8, 8);
+    const jfif = jpegSegment(0xe0, [
+      ...ascii('JFIF'),
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      2,
+      2,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+      9,
+    ]);
+    const withThumbnail = new Uint8Array([...plain.slice(0, 2), ...jfif, ...plain.slice(20)]);
+
+    expect(cleanImage(withThumbnail, 'jpg')).toEqual(plain);
   });
 });
 
@@ -105,6 +144,15 @@ describe('cleaning a PNG', () => {
     expect(asText(clean)).not.toContain('script');
     expect(asText(clean)).toContain('IDAT');
     expect(sniffImage(clean ?? new Uint8Array())).toEqual({ format: 'png', width: 20, height: 10 });
+  });
+
+  it('refuses an end chunk that carries data', () => {
+    const marked = new Uint8Array([
+      ...png(10, 10).slice(0, -12),
+      ...pngChunk('IEND', [1, 2, 3, 4]),
+    ]);
+
+    expect(cleanImage(marked, 'png')).toBeUndefined();
   });
 
   it.each([
@@ -158,6 +206,28 @@ describe('cleaning a WebP', () => {
     expect(sniffImage(clean)).toEqual({ format: 'webp', width: 30, height: 20 });
   });
 
+  it('refuses a file with more chunks than the limit instead of cutting it', () => {
+    const junk = Array.from({ length: 5000 }, () => webpChunk('JUNK', [])).flat();
+
+    expect(cleanImage(webpExtended(30, 20, 0, junk), 'webp')).toBeUndefined();
+  });
+
+  it('drops the chunks of an animation frame that are not image data', () => {
+    const frame = webpChunk('ANMF', [
+      ...Array.from({ length: 16 }, () => 0),
+      ...webpChunk('VP8L', [1, 2, 3]),
+      ...webpChunk('EXIF', ascii(GPS)),
+      ...webpChunk('JUNK', [4, 4]),
+    ]);
+
+    const clean = cleanImage(webpExtended(30, 20, 0x02, frame), 'webp') ?? new Uint8Array();
+
+    expect(asText(clean)).toContain('VP8L');
+    expect(asText(clean)).not.toContain('GPS');
+    expect(asText(clean)).not.toContain('JUNK');
+    expect(new DataView(clean.buffer).getUint32(4, true)).toBe(clean.byteLength - 8);
+  });
+
   it('leaves a plain lossless image as it was', () => {
     const plain = webpLossless(10, 10);
 
@@ -180,8 +250,34 @@ describe('cleaning an AVIF', () => {
     expect(cleanImage(image, 'avif')).toEqual(image);
   });
 
+  it.each([
+    ['an ICC color profile', { properties: box('colr', [...ascii('prof'), 1, 2, 3]) }],
+    ['a free box with content', { top: box('free', [1, 2, 3]) }],
+    ['a skip box with content', { top: box('skip', [1]) }],
+    ['a second meta box', { top: box('meta', [0, 0, 0, 0]) }],
+    ['a uuid box at the top', { top: box('uuid', [1, 2, 3, 4]) }],
+    ['a uuid box in meta', { meta: box('uuid', [1, 2, 3, 4]) }],
+    ['an xml box in meta', { meta: box('xml ', ascii('<x/>')) }],
+    ['an idat box in meta', { meta: box('idat', [1]) }],
+    ['a second iinf box', { meta: box('iinf', [0, 0, 0, 0, 0, 0]) }],
+    ['a property it does not know', { properties: box('uuid', [1]) }],
+    ['an item name', { itemName: ascii('GPS') }],
+    ['no item list', { withItems: false }],
+  ])('refuses an AVIF with %s', (_name, options) => {
+    expect(cleanImage(avif(64, 48, options), 'avif')).toBeUndefined();
+  });
+
+  it('keeps an AVIF with an nclx color box and empty free boxes', () => {
+    const image = avif(64, 48, {
+      properties: box('colr', [...ascii('nclx'), 0, 1, 0, 13, 0, 6, 0]),
+      top: box('free', []),
+    });
+
+    expect(cleanImage(image, 'avif')).toEqual(image);
+  });
+
   it.each(['Exif', 'mime', 'uri '])('refuses an AVIF that carries a %s item', (type) => {
-    expect(cleanImage(avif(64, 48, type), 'avif')).toBeUndefined();
+    expect(cleanImage(avif(64, 48, { itemType: type }), 'avif')).toBeUndefined();
   });
 
   it('does not read an AVIF with data after its last box', () => {

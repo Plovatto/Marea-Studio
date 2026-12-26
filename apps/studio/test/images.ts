@@ -120,32 +120,47 @@ export const webpExtended = (width: number, height: number, flags = 0, extra: nu
     ]),
   );
 
-const box = (type: string, content: number[]) => [
+export const box = (type: string, content: number[]) => [
   ...u32be(content.length + 8),
   ...ascii(type),
   ...content,
 ];
 
-export const avif = (width: number, height: number, itemType = 'av01') =>
-  new Uint8Array([
+interface AvifOptions {
+  itemType?: string;
+  itemName?: number[];
+  top?: number[];
+  meta?: number[];
+  properties?: number[];
+  withItems?: boolean;
+}
+
+export const avif = (width: number, height: number, options: AvifOptions = {}) => {
+  const { itemType = 'av01', itemName = [0], top = [], meta = [], properties = [] } = options;
+  const items = box('iinf', [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    ...box('infe', [2, 0, 0, 0, 0, 1, 0, 0, ...ascii(itemType), ...itemName]),
+  ]);
+  const ispe = box('ispe', [0, 0, 0, 0, ...u32be(width), ...u32be(height)]);
+  return new Uint8Array([
     ...box('ftyp', [...ascii('avif'), 0, 0, 0, 0, ...ascii('avif'), ...ascii('mif1')]),
     ...box('meta', [
       0,
       0,
       0,
       0,
-      ...box('iinf', [
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        ...box('infe', [2, 0, 0, 0, 0, 1, 0, 0, ...ascii(itemType), 0]),
-      ]),
-      ...box('iprp', box('ipco', box('ispe', [0, 0, 0, 0, ...u32be(width), ...u32be(height)]))),
+      ...(options.withItems === false ? [] : items),
+      ...box('iprp', box('ipco', [...ispe, ...properties])),
+      ...meta,
     ]),
     ...box('mdat', [1, 2, 3]),
+    ...top,
   ]);
+};
 
 export const text = (value: string) => new TextEncoder().encode(value);

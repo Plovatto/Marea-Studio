@@ -207,7 +207,7 @@ describe('uploading an image', () => {
     const { cookie, id } = await owner();
 
     const accepted = await upload(id, cookie, avif(64, 48), 'image/avif');
-    const marked = await upload(id, cookie, avif(64, 48, 'Exif'), 'image/avif');
+    const marked = await upload(id, cookie, avif(64, 48, { itemType: 'Exif' }), 'image/avif');
 
     expect(accepted.status).toBe(201);
     const key = await keyOf(accepted);

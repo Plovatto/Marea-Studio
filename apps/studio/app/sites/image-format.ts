@@ -86,7 +86,7 @@ const AVIF_BRANDS = new Set(['avif', 'avis']);
 const BOX_HEADER = 8;
 const MAX_BOXES = 512;
 
-interface Box {
+export interface Box {
   type: string;
   start: number;
   end: number;
