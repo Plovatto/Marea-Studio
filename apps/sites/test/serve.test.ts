@@ -321,7 +321,7 @@ describe('missing site', () => {
 
 describe('site published by a newer version', () => {
   it('answers unavailable, not an error, and asks to try again later', async () => {
-    await publish('futuro', JSON.stringify({ ...example, schemaVersion: 6 }));
+    await publish('futuro', JSON.stringify({ ...example, schemaVersion: 7 }));
 
     const response = await visit('futuro', { 'accept-language': 'en' });
 
@@ -332,7 +332,7 @@ describe('site published by a newer version', () => {
   });
 
   it('says it in the language of the visitor', async () => {
-    await publish('futuro-es', JSON.stringify({ ...example, schemaVersion: 6 }));
+    await publish('futuro-es', JSON.stringify({ ...example, schemaVersion: 7 }));
 
     const response = await visit('futuro-es', { 'accept-language': 'es' });
 

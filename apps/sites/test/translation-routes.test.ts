@@ -256,7 +256,7 @@ describe('translated page of another schema version', () => {
     await publish('futuro');
     await BUCKET.put(
       'sites/id-futuro/published/es.json',
-      JSON.stringify({ ...pageOf('es'), schemaVersion: 6 }),
+      JSON.stringify({ ...pageOf('es'), schemaVersion: 7 }),
     );
 
     const response = await at('futuro', '/es/', { 'accept-language': 'en' });

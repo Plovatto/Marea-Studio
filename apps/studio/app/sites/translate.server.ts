@@ -67,20 +67,23 @@ async function previouslyPublic(siteId: string) {
   return [...listed(stored?.customMetadata?.public), ...listed(stored?.customMetadata?.offline)];
 }
 
-export function languageMetadata(site: Site, statuses: LanguageStatuses | undefined) {
+export function pageMetadata(site: Site, statuses: LanguageStatuses | undefined) {
   const named = (state: string) =>
     Object.entries(statuses ?? {})
       .filter(([, status]) => status.state === state)
       .map(([language]) => language)
       .join(',');
-  return statuses
-    ? {
-        public: named('public'),
-        offline: named('offline'),
-        main: site.i18n.main,
-        switcher: site.apps.translation?.config.switcher ?? 'top',
-      }
-    : {};
+  return {
+    ...(statuses
+      ? {
+          public: named('public'),
+          offline: named('offline'),
+          main: site.i18n.main,
+          switcher: site.apps.translation?.config.switcher ?? 'top',
+        }
+      : {}),
+    ...(site.meta.noindex ? { noindex: '1' } : {}),
+  };
 }
 
 async function statusesOf(
