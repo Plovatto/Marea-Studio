@@ -1,4 +1,5 @@
 export { applyEffect, effectColors, effectRequest, expandEffect } from './apply.ts';
+export { followTheme } from './follow.ts';
 export type { Applied, EffectRequest } from './apply.ts';
 export { searchEffects, type GalleryQuery } from './gallery.ts';
 export {

@@ -1,3 +1,4 @@
+import { followTheme } from '@marea/effects';
 import {
   CUSTOM_LOOK_KINDS,
   CUSTOM_STYLE_SLOTS,
@@ -29,7 +30,7 @@ export const setTheme = defineTool({
     if (picksMissingStyle(site, changes)) return MISSING;
     const changed = definedOnly(changes);
     return {
-      candidate: { ...site, theme: releaseOwnStyles({ ...site.theme, ...changed }, changed) },
+      candidate: followTheme(site, releaseOwnStyles({ ...site.theme, ...changed }, changed)),
     };
   },
 });

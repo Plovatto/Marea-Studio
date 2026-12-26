@@ -13,9 +13,11 @@ import {
   type Site,
 } from '@marea/schema';
 import { ChoiceGrid, Segmented, Switch } from '@marea/ui';
+import { useId } from 'react';
 import { AccordionGroup } from './accordion-group.tsx';
 import { RHYTHMS, rhythmOf, type Rhythm } from './animation.ts';
 import { ColorSwatches, OtherColorTile } from './color-swatches.tsx';
+import { tStyle } from './element-style-controls.tsx';
 import { FontFields } from './font-fields.tsx';
 import type { AppearanceGroup, OpenGroups } from './layout-prefs.ts';
 import { ACCENTS, PAGE_BACKGROUNDS, SUPPORT_COLORS } from './palettes.ts';
@@ -113,6 +115,7 @@ interface AppearancePanelProps {
   onToggleGroup: (group: AppearanceGroup) => void;
   onChange: <Key extends keyof Theme>(key: Key, value: Theme[Key], editing?: string) => void;
   onReadyStyle: (id: ReadyStyleId) => void;
+  onStyle: (() => void) | undefined;
   onFonts: (
     heading: Theme['fontHeading'],
     body: Theme['fontBody'],
@@ -131,6 +134,7 @@ export function AppearancePanel({
   onToggleGroup,
   onChange,
   onReadyStyle,
+  onStyle,
   onFonts,
   onDone,
 }: Readonly<AppearancePanelProps>) {
@@ -148,6 +152,7 @@ export function AppearancePanel({
     action: t(locale, 'previewAction'),
   };
 
+  const styleHintId = useId();
   const styled = { theme, customStyles };
   const ownName = (kind: CustomLookKind) => chosenStyle(styled, kind)?.name;
 
@@ -420,6 +425,22 @@ export function AppearancePanel({
           }}
         />
       </AccordionGroup>
+      <section className="grid gap-2 rounded-[14px] border border-line bg-surface p-3.5">
+        <p id={styleHintId} className="text-xs leading-[1.45] text-muted">
+          {tStyle(locale, onStyle ? 'shortcutHint' : 'shortcutNone')}
+        </p>
+        <button
+          type="button"
+          aria-disabled={onStyle ? undefined : true}
+          aria-describedby={styleHintId}
+          className="min-h-11 rounded-[11px] border border-line bg-panel px-3 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-ink aria-disabled:opacity-50"
+          onClick={() => {
+            onStyle?.();
+          }}
+        >
+          {tStyle(locale, 'shortcut')}
+        </button>
+      </section>
     </div>
   );
 }

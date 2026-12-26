@@ -1,3 +1,4 @@
+import { followTheme } from '@marea/effects';
 import { releaseOwnStyles, sameOwnStyles, type Site } from '@marea/schema';
 
 type Theme = Site['theme'];
@@ -112,5 +113,5 @@ export function applyReadyStyle(site: Site, id: ReadyStyleId): Site {
   const theme = releaseOwnStyles({ ...site.theme, ...found.theme }, found.theme);
   return matches(site.theme, found.theme) && sameOwnStyles(site.theme, theme)
     ? site
-    : { ...site, theme };
+    : followTheme(site, theme);
 }

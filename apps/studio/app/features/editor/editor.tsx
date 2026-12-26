@@ -41,6 +41,8 @@ import { EditorApps } from './editor-apps.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
 import { FreeCatalog } from './free-catalog.tsx';
+import { visibleAbove } from './decoration-ops.ts';
+import { tStyle } from './element-style-controls.tsx';
 import { FreePanel, type FreeTab } from './free-panel.tsx';
 import type { UploadImage } from './image-upload.ts';
 import { Inspector } from './inspector.tsx';
@@ -48,6 +50,7 @@ import { NavPanel } from './nav-panel.tsx';
 import { NAV_ID } from './nav-selection.ts';
 import {
   addSection,
+  duplicateSection,
   moveSection,
   removeCustomStyle,
   removeSection,
@@ -329,6 +332,15 @@ export function Editor(props: Readonly<EditorProps>) {
       change((current) => removeSection(current, id));
       if (id === selectedId) select(null);
     },
+    duplicate: (id) => {
+      const copyId = newSectionId();
+      if (!change((current) => duplicateSection(current, id, copyId))) {
+        toast.flash(tStyle(locale, 'duplicateRefused'));
+        return;
+      }
+      select(copyId);
+      setAnnouncement(tStyle(locale, 'sectionDuplicated'));
+    },
     reveal: (id) => {
       const target = Array.from(frame.current?.querySelectorAll('section') ?? []).find(
         (element) => element.id === id,
@@ -339,6 +351,17 @@ export function Editor(props: Readonly<EditorProps>) {
       }
     },
   });
+
+  const styleTarget =
+    selected ?? site.sections.find((section) => !section.hidden) ?? site.sections[0];
+  const openStyle = styleTarget
+    ? () => {
+        select(styleTarget.id);
+        actions.reveal(styleTarget.id);
+        openTab(styleTarget.id, 'style');
+        setAnnouncement(tStyle(locale, 'shortcutOpened', { name: styleTarget.name }));
+      }
+    : undefined;
 
   useShortcuts({
     undo: () => {
@@ -446,6 +469,7 @@ export function Editor(props: Readonly<EditorProps>) {
           upload={upload}
           placing={placing}
           glassFull={glassOverflow(site.sections.filter((section) => !section.hidden))}
+          above={visibleAbove(site, selected.id)}
         />
       );
     }
@@ -595,6 +619,7 @@ export function Editor(props: Readonly<EditorProps>) {
           onReadyStyle={(id) => {
             change((current) => applyReadyStyle(current, id));
           }}
+          onStyle={openStyle}
           onDone={endEdit}
         />
       </div>

@@ -80,3 +80,10 @@ export function legibleOpacities(
   }
   return entries.map(() => 0);
 }
+
+export const drawnOpacities = (
+  allowed: boolean,
+  entries: readonly Decoration[],
+  reading: Reading,
+  inks: DecorationInks,
+): number[] => (allowed ? legibleOpacities(entries, reading, inks) : entries.map(() => 0));

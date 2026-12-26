@@ -438,3 +438,29 @@ describe('the parts an effect replaces', () => {
     expect(again.ok && again.replaced).toEqual([]);
   });
 });
+
+describe('title-glow', () => {
+  it.each(EFFECT_INTENSITIES)(
+    'glows inside the title box and fades out before its edge (%s)',
+    (intensity) => {
+      const title = expandEffect({ id: 'title-glow', intensity }, NEUTRAL).title;
+      const fill = title?.background?.[0];
+      expect(fill?.type).toBe('radial');
+      const stops = fill && 'stops' in fill ? fill.stops : [];
+      expect(stops).toHaveLength(2);
+      expect(stops[0]?.position).toBe(0);
+      expect(stops[1]?.position).toBeLessThan(100);
+      expect(stops[1]?.color).toMatch(/, 0\)$/);
+      expect(title?.shadows).toHaveLength(1);
+      expect(title?.radius?.topLeft).toBe(12);
+    },
+  );
+
+  it('grows stronger with the intensity', () => {
+    const glow = (intensity: 'soft' | 'strong') => {
+      const fill = expandEffect({ id: 'title-glow', intensity }, NEUTRAL).title?.background?.[0];
+      return fill && 'stops' in fill ? fill.stops[0]?.color : undefined;
+    };
+    expect(glow('soft')).not.toBe(glow('strong'));
+  });
+});

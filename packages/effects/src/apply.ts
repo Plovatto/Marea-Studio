@@ -44,6 +44,34 @@ export function expandEffect(request: EffectRequest, colors: EffectColors): Sect
   return BUILDS[id]({ colors: effectColors.parse(colors), level: levelOf(intensity) });
 }
 
+const byKey = (left: [string, unknown], right: [string, unknown]) =>
+  left[0].localeCompare(right[0]);
+
+const ordered = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(ordered);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(byKey)
+      .map(([key, entry]) => [key, ordered(entry)]),
+  );
+};
+
+const sameElement = (left: unknown, right: unknown) =>
+  JSON.stringify(ordered(left)).toUpperCase() === JSON.stringify(ordered(right)).toUpperCase();
+
+export function holdsEffect(current: SectionStyle, patch: SectionStyle): boolean {
+  return targetsOf(patch).every((target) => {
+    const element = patch[target];
+    const held = current[target];
+    return (
+      held !== undefined &&
+      element !== undefined &&
+      (sameElement(held, element) || sameElement(held, stilled(element)))
+    );
+  });
+}
+
 const keepsMotion = (current: SectionStyle, owned: readonly string[]) =>
   STYLE_TARGETS.some((target) => {
     const preset = current[target]?.animation?.preset;

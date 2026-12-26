@@ -333,6 +333,9 @@ importers:
       '@marea/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@marea/effects':
+        specifier: workspace:*
+        version: link:../../packages/effects
       '@marea/email':
         specifier: workspace:*
         version: link:../../packages/email
