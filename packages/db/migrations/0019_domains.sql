@@ -10,7 +10,7 @@ CREATE TABLE `domains` (
 	`checked_at` integer,
 	FOREIGN KEY (`site_id`) REFERENCES `sites`(`id`) ON UPDATE no action ON DELETE cascade,
 	CONSTRAINT "domains_state_check" CHECK("domains"."state" in ('pending', 'active', 'error')),
-	CONSTRAINT "domains_reason_check" CHECK(("domains"."state" = 'error' and "domains"."reason" in ('dns', 'ssl', 'provider')) or ("domains"."state" <> 'error' and "domains"."reason" is null)),
+	CONSTRAINT "domains_reason_check" CHECK(("domains"."state" = 'error' and "domains"."reason" is not null and "domains"."reason" in ('dns', 'ssl', 'provider')) or ("domains"."state" <> 'error' and "domains"."reason" is null)),
 	CONSTRAINT "domains_hostname_check" CHECK("domains"."hostname" = lower("domains"."hostname") and length("domains"."hostname") between 4 and 253)
 );
 --> statement-breakpoint

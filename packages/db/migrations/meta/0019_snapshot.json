@@ -2817,7 +2817,7 @@
         },
         "domains_reason_check": {
           "name": "domains_reason_check",
-          "value": "(\"domains\".\"state\" = 'error' and \"domains\".\"reason\" in ('dns', 'ssl', 'provider')) or (\"domains\".\"state\" <> 'error' and \"domains\".\"reason\" is null)"
+          "value": "(\"domains\".\"state\" = 'error' and \"domains\".\"reason\" is not null and \"domains\".\"reason\" in ('dns', 'ssl', 'provider')) or (\"domains\".\"state\" <> 'error' and \"domains\".\"reason\" is null)"
         },
         "domains_hostname_check": {
           "name": "domains_hostname_check",

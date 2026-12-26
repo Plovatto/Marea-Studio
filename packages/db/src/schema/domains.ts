@@ -25,7 +25,7 @@ export const domains = sqliteTable(
     check('domains_state_check', sql`${table.state} in (${list(DOMAIN_STATES)})`),
     check(
       'domains_reason_check',
-      sql`(${table.state} = 'error' and ${table.reason} in (${list(DOMAIN_REASONS)})) or (${table.state} <> 'error' and ${table.reason} is null)`,
+      sql`(${table.state} = 'error' and ${table.reason} is not null and ${table.reason} in (${list(DOMAIN_REASONS)})) or (${table.state} <> 'error' and ${table.reason} is null)`,
     ),
     check(
       'domains_hostname_check',

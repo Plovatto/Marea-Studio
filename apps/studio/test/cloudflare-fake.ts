@@ -56,7 +56,7 @@ export function answerCloudflare(url: URL, headers: Headers, method: string, bod
   });
   if (cloudflare.mode === 'down') return Response.json({}, { status: 503 });
   if (cloudflare.mode === 'forbidden') return failure(403, 10000);
-  const [, , , zone, , id] = url.pathname.split('/');
+  const [, , , , zone, , id] = url.pathname.split('/');
   if (zone !== ZONE) return failure(404, 7003);
   if (method === 'POST') return create(body);
   if (id === undefined) {

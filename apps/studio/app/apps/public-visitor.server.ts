@@ -100,7 +100,7 @@ async function customSiteOfOrigin(
   deps: { env: Pick<VisitorEnv, 'SITE_HOSTS' | 'DB'> },
 ): Promise<Visitor | undefined> {
   const hostname = parseCustomHostname(origin.hostname);
-  if (origin.protocol !== 'https:' || hostname !== origin.hostname) return undefined;
+  if (hostname === undefined || origin.origin !== `https://${hostname}`) return undefined;
   const value = await deps.env.SITE_HOSTS.get(hostKey(hostname));
   const target = value ? readHost(value) : undefined;
   if (!target || target.redirectTo !== undefined) return undefined;

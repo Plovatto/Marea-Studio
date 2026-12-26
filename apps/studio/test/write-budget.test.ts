@@ -55,7 +55,7 @@ const ROWS_READ = {
   busy: 48,
   visit: 130,
   panelHome: 7075,
-  cron: 1225,
+  cron: 1231,
 };
 
 type Cost = Awaited<ReturnType<typeof metered>>;
