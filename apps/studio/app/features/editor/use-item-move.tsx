@@ -162,7 +162,14 @@ export function useItemMove({
   const latest = useRef<{
     pointerEnded: (event: globalThis.PointerEvent) => void;
     stop: () => void;
-  }>({ pointerEnded: () => undefined, stop: () => undefined });
+    reconcile: () => void;
+    dispose: () => void;
+  }>({
+    pointerEnded: () => undefined,
+    stop: () => undefined,
+    reconcile: () => undefined,
+    dispose: () => undefined,
+  });
 
   const active: ActiveItem | undefined =
     sectionOf(picked) === selectedId ? findItem(site, picked) : undefined;
@@ -222,31 +229,12 @@ export function useItemMove({
   };
 
   useEffect(() => {
-    const current = session.current;
-    if (current && active && sameItem(current.ref, active) && stored) {
-      if (!sameOffset(current.start, stored)) {
-        session.current = null;
-        stopListening();
-        setGuides(null);
-        current.element.style.removeProperty(USER_SELECT);
-        paintOffset(current.element, stored);
-      }
-    }
-    const open = burst.current;
-    if (open && (!stored || !sameOffset(open.last, stored))) {
-      dropBurst();
-      endEdit();
-    }
+    latest.current.reconcile();
   }, [stored?.x, stored?.y, stored?.layer, activeKey]);
 
   useEffect(
     () => () => {
-      dropBurst();
-      stopListening();
-      window.clearTimeout(hoverTimer.current);
-      const current = session.current;
-      session.current = null;
-      if (current) paintOffset(current.element, current.start);
+      latest.current.dispose();
     },
     [],
   );
@@ -443,6 +431,31 @@ export function useItemMove({
     },
     stop: () => {
       finish(false);
+    },
+    reconcile: () => {
+      const current = session.current;
+      if (current && active && sameItem(current.ref, active) && stored) {
+        if (!sameOffset(current.start, stored)) {
+          session.current = null;
+          stopListening();
+          setGuides(null);
+          current.element.style.removeProperty(USER_SELECT);
+          paintOffset(current.element, stored);
+        }
+      }
+      const open = burst.current;
+      if (open && (!stored || !sameOffset(open.last, stored))) {
+        dropBurst();
+        endEdit();
+      }
+    },
+    dispose: () => {
+      dropBurst();
+      stopListening();
+      window.clearTimeout(hoverTimer.current);
+      const current = session.current;
+      session.current = null;
+      if (current) paintOffset(current.element, current.start);
     },
   };
 
