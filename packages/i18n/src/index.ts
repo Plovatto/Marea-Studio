@@ -4,6 +4,7 @@ export { SECTION_NAME_KEYS } from './section-names.ts';
 export { createTranslator, translateError } from './translator.ts';
 export {
   createSiteTranslator,
+  parseSiteMessages,
   provideSiteMessages,
   SITE_CATALOG_KEYS,
   type SiteCatalogKey,
