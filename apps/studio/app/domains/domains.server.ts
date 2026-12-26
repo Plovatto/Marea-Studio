@@ -4,12 +4,15 @@ import {
   claimDomainsToCheck,
   countDomains,
   DbError,
+  dropDomain,
+  findDomain,
   listDomains,
   observeDomain,
   openSiteScope,
   readDomain,
   removeDomain,
   reserveSystemKvWrite,
+  verifyDomain,
   type DbErrorCode,
   type DomainRow,
   type SiteScope,
@@ -17,6 +20,7 @@ import {
 import type { ErrorCode } from '@marea/i18n';
 import {
   canMoveDomain,
+  challengeNameOf,
   DOMAIN_CNAME_TARGET,
   DOMAIN_LIMITS,
   hostKey,
@@ -28,6 +32,7 @@ import { appEnv, http } from '../auth/services.server.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { applyHostWrite, outdated } from '../sites/hosts.server.ts';
 import { createCloudflareHostnames } from './cloudflare.server.ts';
+import { hasChallenge } from './dns-proof.server.ts';
 import {
   ProviderUnavailable,
   type HostnameProvider,
@@ -38,10 +43,12 @@ const CHECK_GAP_MS = 30_000;
 const PENDING_GAP_MS = 10 * 60_000;
 const STALE_MS = 24 * 60 * 60_000;
 const PENDING_EXPIRES_MS = 7 * 24 * 60 * 60_000;
+const ERROR_EXPIRES_MS = 30 * 24 * 60 * 60_000;
 const SWEEP_LIMIT = 20;
 
 export interface DomainDeps {
   provider: HostnameProvider | undefined;
+  proves: (hostname: string, token: string) => Promise<boolean>;
   kvDailyLimit: number;
   studioHost: string;
 }
@@ -51,6 +58,9 @@ interface DomainView {
   hostname: string;
   state: DomainState;
   reason: DomainReason | null;
+  verified: boolean;
+  challengeName: string;
+  challenge: string;
 }
 
 export type DomainResult =
@@ -79,6 +89,7 @@ export function domainDeps(): DomainDeps {
   } = appEnv();
   return {
     provider: token && zoneId ? createCloudflareHostnames(http, { token, zoneId }) : undefined,
+    proves: (hostname, token) => hasChallenge(http, hostname, token),
     kvDailyLimit: KV_DAILY_WRITE_LIMIT,
     studioHost: new URL(BETTER_AUTH_URL).hostname,
   };
@@ -89,7 +100,13 @@ const viewOf = (row: DomainRow): DomainView => ({
   hostname: row.hostname,
   state: row.state,
   reason: row.reason,
+  verified: row.verifiedAt !== null,
+  challengeName: challengeNameOf(row.hostname),
+  challenge: row.challenge,
 });
+
+const viewOrNone = (row: DomainRow | undefined): DomainResult =>
+  row ? { ok: true, domain: viewOf(row) } : { ok: true };
 
 function refusal(error: unknown): DomainResult {
   if (error instanceof ProviderUnavailable) return failed(503, 'domain.unavailable');
@@ -99,13 +116,8 @@ function refusal(error: unknown): DomainResult {
   return failed(500, 'error.unexpected');
 }
 
-async function moveHost(
-  scope: { now: () => number },
-  deps: DomainDeps,
-  row: Pick<DomainRow, 'hostname' | 'siteId'>,
-  on: boolean,
-) {
-  const write = { key: hostKey(row.hostname), siteId: row.siteId, value: on ? row.siteId : null };
+async function mapHost(scope: SiteScope, deps: DomainDeps, row: DomainRow) {
+  const write = { key: hostKey(row.hostname), siteId: row.siteId, value: row.siteId };
   const [stale] = await outdated([write]);
   if (!stale) return true;
   const { DB } = appEnv();
@@ -114,33 +126,91 @@ async function moveHost(
   return true;
 }
 
-const expired = (row: DomainRow, seen: ProviderHostname, now: number) =>
-  row.state === 'pending' && seen.state === 'pending' && now - row.updatedAt > PENDING_EXPIRES_MS;
+const unmapHost = (row: Pick<DomainRow, 'hostname'>) =>
+  appEnv().SITE_HOSTS.delete(hostKey(row.hostname));
+
+async function unmapStale(row: Pick<DomainRow, 'hostname' | 'siteId'>) {
+  const write = { key: hostKey(row.hostname), siteId: row.siteId, value: null };
+  const [stale] = await outdated([write]);
+  if (stale) await applyHostWrite(stale);
+}
+
+const needsProvider = (row: DomainRow) => row.providerId !== null || row.verifiedAt !== null;
+
+async function releaseProvider(deps: DomainDeps, row: DomainRow) {
+  if (!needsProvider(row)) return;
+  if (!deps.provider) throw new ProviderUnavailable();
+  const providerId = row.providerId ?? (await deps.provider.find(row.hostname));
+  if (providerId) await deps.provider.remove(providerId);
+}
+
+async function release(scope: SiteScope, deps: DomainDeps, row: DomainRow) {
+  await releaseProvider(deps, row);
+  if (row.state === 'active') await unmapHost(row);
+  await dropDomain(scope, row.id);
+}
+
+const isExpired = (row: DomainRow, now: number) =>
+  (row.state === 'pending' && now - row.updatedAt > PENDING_EXPIRES_MS) ||
+  (row.state === 'error' && now - row.updatedAt > ERROR_EXPIRES_MS);
+
+async function forgetLost(deps: DomainDeps, row: DomainRow, seen: ProviderHostname) {
+  await unmapStale(row);
+  if (seen.providerId && deps.provider) {
+    await deps.provider.remove(seen.providerId).catch(() => {
+      console.error('domain provider cleanup failed');
+    });
+  }
+}
 
 async function settle(
   scope: SiteScope,
   deps: DomainDeps,
   row: DomainRow,
   seen: ProviderHostname,
-): Promise<DomainRow> {
-  const next: ProviderHostname = expired(row, seen, scope.now())
-    ? { providerId: seen.providerId, state: 'error', reason: 'dns' }
-    : seen;
-  if (!canMoveDomain(row.state, next.state)) return row;
-  const wasActive = row.state === 'active';
-  const touchesHost = next.state === 'active' || wasActive;
-  if (touchesHost && !(await moveHost(scope, deps, row, next.state === 'active'))) return row;
-  return (await observeDomain(scope, row.id, next)) ?? row;
+  automatic: boolean,
+): Promise<DomainRow | undefined> {
+  if (automatic && row.state === 'error' && seen.state === 'pending') return row;
+  if (!canMoveDomain(row.state, seen.state)) return row;
+  if (seen.state === 'active') {
+    if (!(await mapHost(scope, deps, row))) return row;
+  } else if (row.state === 'active') {
+    await unmapHost(row);
+  }
+  const updated = await observeDomain(scope, row.id, row.state, seen);
+  const current = updated ?? (await findDomain(scope, row.id));
+  if (!current) {
+    await forgetLost(deps, row, seen);
+    return undefined;
+  }
+  if (seen.state === 'active' && current.state !== 'active') await unmapHost(current);
+  return current;
 }
 
-async function inspect(scope: SiteScope, deps: DomainDeps, row: DomainRow): Promise<DomainRow> {
-  if (!deps.provider) throw new ProviderUnavailable();
-  const lost = row.state === 'error' && row.reason === 'provider';
+async function inspect(
+  scope: SiteScope,
+  deps: DomainDeps,
+  row: DomainRow,
+  automatic: boolean,
+): Promise<DomainRow | undefined> {
+  const { provider } = deps;
+  if (!provider) throw new ProviderUnavailable();
+  if (isExpired(row, scope.now())) {
+    await release(scope, deps, row);
+    return undefined;
+  }
+  let current: DomainRow | undefined = row;
+  if (current.verifiedAt === null) {
+    if (!(await deps.proves(current.hostname, current.challenge))) return current;
+    current = await verifyDomain(scope, current.id);
+    if (!current) return undefined;
+  }
+  const lost = current.state === 'error' && current.reason === 'provider';
   const seen =
-    row.providerId && !lost
-      ? await deps.provider.check(row.providerId)
-      : await deps.provider.ensure(row.hostname);
-  return settle(scope, deps, row, seen);
+    current.providerId && !lost
+      ? await provider.check(current.providerId)
+      : await provider.ensure(current.hostname);
+  return settle(scope, deps, current, seen, automatic);
 }
 
 export async function checkDomain(
@@ -152,8 +222,8 @@ export async function checkDomain(
   try {
     const context = contextFor(userId);
     const claimed = await claimDomainCheck(context, siteId, domainId, CHECK_GAP_MS);
-    if (!claimed) return { ok: true, domain: viewOf(await readDomain(context, siteId, domainId)) };
-    return { ok: true, domain: viewOf(await inspect(context, deps, claimed)) };
+    if (!claimed) return viewOrNone(await readDomain(context, siteId, domainId));
+    return viewOrNone(await inspect(context, deps, claimed, false));
   } catch (error) {
     return refusal(error);
   }
@@ -172,12 +242,12 @@ export async function connectDomain(
     const context = contextFor(userId);
     const { domain } = await addDomain(context, siteId, hostname);
     const claimed = await claimDomainCheck(context, siteId, domain.id, CHECK_GAP_MS);
-    if (!claimed) return { ok: true, domain: viewOf(domain) };
-    const settled = await inspect(context, deps, claimed).catch((error: unknown) => {
+    if (!claimed) return viewOrNone(domain);
+    const settled = await inspect(context, deps, claimed, false).catch((error: unknown) => {
       if (error instanceof ProviderUnavailable) return claimed;
       throw error;
     });
-    return { ok: true, domain: viewOf(settled) };
+    return viewOrNone(settled);
   } catch (error) {
     return refusal(error);
   }
@@ -192,11 +262,8 @@ export async function disconnectDomain(
   try {
     const context = contextFor(userId);
     const row = await readDomain(context, siteId, domainId);
-    if (row.providerId) {
-      if (!deps.provider) return failed(503, 'domain.unavailable');
-      await deps.provider.remove(row.providerId);
-    }
-    if (!(await moveHost(context, deps, row, false))) return failed(503, 'domain.unavailable');
+    await releaseProvider(deps, row);
+    if (row.state === 'active') await unmapHost(row);
     await removeDomain(context, siteId, domainId);
     return { ok: true };
   } catch (error) {
@@ -206,13 +273,9 @@ export async function disconnectDomain(
 
 export async function releaseSiteDomains(userId: string, deps: DomainDeps, siteId: string) {
   const context = contextFor(userId);
-  const rows = await listDomains(context, siteId);
-  for (const row of rows) {
-    if (row.providerId) {
-      if (!deps.provider) throw new ProviderUnavailable();
-      await deps.provider.remove(row.providerId);
-    }
-    await moveHost(context, deps, row, false);
+  for (const row of await listDomains(context, siteId)) {
+    await releaseProvider(deps, row);
+    if (row.state === 'active') await unmapHost(row);
   }
 }
 
@@ -240,7 +303,7 @@ export async function syncDomains(now: number) {
     staleMs: STALE_MS,
   });
   for (const row of rows) {
-    await inspect(scope, deps, row).catch(() => {
+    await inspect(scope, deps, row, true).catch(() => {
       console.error('domain check failed');
     });
   }

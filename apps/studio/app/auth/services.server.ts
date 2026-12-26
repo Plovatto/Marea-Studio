@@ -3,13 +3,19 @@ import { createDevSender, createResendSender } from '@marea/email';
 import {
   CLOUDFLARE_API_HOST,
   createHttpClient,
+  DNS_OVER_HTTPS_HOST,
   passesTurnstile as verifyTurnstile,
   TURNSTILE_HOST,
 } from '@marea/http';
 import { SIGN_IN_ACTION } from '@marea/schema/check-protocol';
 import { parseEnv } from '../../workers/env.ts';
 
-export const http = createHttpClient(['api.resend.com', TURNSTILE_HOST, CLOUDFLARE_API_HOST]);
+export const http = createHttpClient([
+  'api.resend.com',
+  TURNSTILE_HOST,
+  CLOUDFLARE_API_HOST,
+  DNS_OVER_HTTPS_HOST,
+]);
 
 export const appEnv = () => parseEnv(env);
 

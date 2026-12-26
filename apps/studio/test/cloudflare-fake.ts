@@ -6,7 +6,8 @@ export interface FakeHostname {
 }
 
 export const cloudflare = {
-  mode: 'ok' as 'ok' | 'down' | 'forbidden' | 'refuse',
+  mode: 'ok' as 'ok' | 'down' | 'forbidden' | 'refuse' | 'limited',
+  hook: null as (() => Promise<unknown>) | null,
   created: { status: 'pending', ssl: 'pending_validation' },
   hostnames: new Map<string, FakeHostname>(),
   calls: [] as { method: string; path: string; token: string; body: string }[],
@@ -15,6 +16,7 @@ export const cloudflare = {
 
 export function resetCloudflare() {
   cloudflare.mode = 'ok';
+  cloudflare.hook = null;
   cloudflare.created = { status: 'pending', ssl: 'pending_validation' };
   cloudflare.hostnames.clear();
   cloudflare.calls.length = 0;
@@ -47,7 +49,12 @@ function create(body: string) {
   return success(entry, 201);
 }
 
-export function answerCloudflare(url: URL, headers: Headers, method: string, body: string) {
+export async function answerCloudflare(
+  url: URL,
+  headers: Headers,
+  method: string,
+  body: string,
+): Promise<Response> {
   cloudflare.calls.push({
     method,
     path: `${url.pathname}${url.search}`,
@@ -56,6 +63,8 @@ export function answerCloudflare(url: URL, headers: Headers, method: string, bod
   });
   if (cloudflare.mode === 'down') return Response.json({}, { status: 503 });
   if (cloudflare.mode === 'forbidden') return failure(403, 10000);
+  if (cloudflare.mode === 'limited') return failure(429, 971);
+  await cloudflare.hook?.();
   const [, , , , zone, , id] = url.pathname.split('/');
   if (zone !== ZONE) return failure(404, 7003);
   if (method === 'POST') return create(body);

@@ -59,16 +59,15 @@ export function createCloudflareHostnames(
     const response = await http(url, { ...init, headers }).catch(() => {
       throw new ProviderUnavailable();
     });
-    if (response.status >= 500 || response.status === 401 || response.status === 403) {
-      throw new ProviderUnavailable();
-    }
+    const retryable = response.status >= 500 || [401, 403, 429].includes(response.status);
     const parsed = envelope.safeParse(await response.json().catch(() => null));
-    return { status: response.status, body: parsed.success ? parsed.data : undefined };
+    if (retryable || !parsed.success) throw new ProviderUnavailable();
+    return { status: response.status, body: parsed.data };
   }
 
-  async function find(hostname: string) {
+  async function lookup(hostname: string) {
     const { body } = await call(`${base}?hostname=${encodeURIComponent(hostname)}`);
-    const found = z.array(hostnameResult).safeParse(body?.result);
+    const found = z.array(hostnameResult).safeParse(body.result);
     return found.success ? found.data.find((entry) => entry.hostname === hostname) : undefined;
   }
 
@@ -80,18 +79,18 @@ export function createCloudflareHostnames(
         ssl: { method: 'http', type: 'dv', settings: { min_tls_version: '1.2' } },
       }),
     });
-    const created = hostnameResult.safeParse(body?.result);
-    if (body?.success && created.success) return observationOf(created.data);
-    const duplicate = body?.errors.some((error) => error.code === DUPLICATE_HOSTNAME) ?? false;
-    const existing = duplicate ? await find(hostname) : undefined;
+    const created = hostnameResult.safeParse(body.result);
+    if (body.success && created.success) return observationOf(created.data);
+    const duplicate = body.errors.some((error) => error.code === DUPLICATE_HOSTNAME);
+    const existing = duplicate ? await lookup(hostname) : undefined;
     return existing ? observationOf(existing) : refused;
   }
 
   async function check(providerId: string): Promise<ProviderHostname> {
     const { status, body } = await call(`${base}/${encodeURIComponent(providerId)}`);
     if (status === 404) return refused;
-    const result = hostnameResult.safeParse(body?.result);
-    if (!body?.success || !result.success) throw new ProviderUnavailable();
+    const result = hostnameResult.safeParse(body.result);
+    if (!body.success || !result.success) throw new ProviderUnavailable();
     return observationOf(result.data);
   }
 
@@ -99,8 +98,12 @@ export function createCloudflareHostnames(
     const { status, body } = await call(`${base}/${encodeURIComponent(providerId)}`, {
       method: 'DELETE',
     });
-    if (status !== 404 && !body?.success) throw new ProviderUnavailable();
+    if (status !== 404 && !body.success) throw new ProviderUnavailable();
   }
 
-  return { ensure, check, remove };
+  async function find(hostname: string) {
+    return (await lookup(hostname))?.id;
+  }
+
+  return { ensure, find, check, remove };
 }

@@ -8,12 +8,15 @@ import {
   countDomains,
   DbError,
   finishDeletion,
+  dropDomain,
   findActiveDomainSite,
+  findDomain,
   listDomains,
   observeDomain,
   openSiteScope,
   readDomain,
   removeDomain,
+  verifyDomain,
 } from '../src/index.ts';
 import { ana, bia, clock, create, DAY, DB, exec, START, useDatabase } from './setup.ts';
 
@@ -41,17 +44,19 @@ const stored = (hostname: string) =>
 
 let counter = 0;
 
-async function seed(siteId: string, state = 'pending', hostname = '') {
+async function seed(siteId: string, state = 'pending', hostname = '', proved = true) {
   counter += 1;
   const name = hostname || `seed${String(counter)}.example.com`;
   await exec(
-    `insert into domains (id, site_id, hostname, state, reason, created_at, updated_at)
-     values (?, ?, ?, ?, ?, ?, ?)`,
+    `insert into domains (id, site_id, hostname, state, reason, challenge, verified_at, created_at, updated_at)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     `id-${String(counter)}`,
     siteId,
     name,
     state,
     state === 'error' ? 'dns' : null,
+    `marea-${String(counter).padStart(32, '0')}`,
+    proved ? clock.now : null,
     clock.now,
     clock.now,
   );
@@ -195,12 +200,13 @@ describe('what the database enforces by itself', () => {
 
     await expect(
       exec(
-        'insert into domains (id, site_id, hostname, state, reason, created_at, updated_at) values (?, ?, ?, ?, ?, 0, 0)',
+        'insert into domains (id, site_id, hostname, state, reason, challenge, verified_at, created_at, updated_at) values (?, ?, ?, ?, ?, ?, 0, 0, 0)',
         'row-1',
         siteId,
         hostname,
         state,
         reason,
+        'marea-00000000000000000000000000000000',
       ),
     ).rejects.toThrow(/CHECK constraint failed/);
   });
@@ -253,32 +259,83 @@ describe('reading and removing', () => {
   });
 });
 
-describe('observing the provider', () => {
-  const pending = async () => {
+describe('proving the domain', () => {
+  it('gives each domain its own challenge token', async () => {
+    const siteId = await siteOf();
+
+    const first = await addDomain(ana(), siteId, HOST);
+    const second = await addDomain(ana(), siteId, 'other.example.com');
+
+    expect(first.domain.challenge).toMatch(/^marea-[0-9a-f]{32}$/);
+    expect(second.domain.challenge).not.toBe(first.domain.challenge);
+    expect(first.domain.verifiedAt).toBeNull();
+  });
+
+  it('keeps the same challenge when the same request is repeated', async () => {
+    const siteId = await siteOf();
+    const first = await addDomain(ana(), siteId, HOST);
+
+    const again = await addDomain(ana(), siteId, HOST);
+
+    expect(again.domain.challenge).toBe(first.domain.challenge);
+  });
+
+  it('records the proof once', async () => {
     const siteId = await siteOf();
     const { domain } = await addDomain(ana(), siteId, HOST);
+
+    const first = await verifyDomain(scope(), domain.id);
+    clock.now += 1000;
+    const again = await verifyDomain(scope(), domain.id);
+
+    expect(first?.verifiedAt).toBe(START);
+    expect(again?.verifiedAt).toBe(START);
+    expect(await verifyDomain(scope(), 'missing')).toBeUndefined();
+  });
+
+  it('refuses an active row without a proof in the database itself', async () => {
+    const siteId = await siteOf();
+
+    await expect(seed(siteId, 'active', HOST, false)).rejects.toThrow(/CHECK constraint failed/);
+  });
+});
+
+describe('observing the provider', () => {
+  const pending = async (proved = true) => {
+    const siteId = await siteOf();
+    const { domain } = await addDomain(ana(), siteId, HOST);
+    if (proved) await verifyDomain(scope(), domain.id);
     return { siteId, id: domain.id };
   };
 
   it('moves pending to active and keeps the provider id', async () => {
     const { id } = await pending();
 
-    const row = await observeDomain(scope(), id, { state: 'active', providerId: 'cf-1' });
+    const row = await observeDomain(scope(), id, 'pending', {
+      state: 'active',
+      providerId: 'cf-1',
+    });
 
     expect(row).toMatchObject({ state: 'active', providerId: 'cf-1', reason: null });
+  });
+
+  it('does not activate a domain that was never proved', async () => {
+    const { id } = await pending(false);
+
+    expect(await observeDomain(scope(), id, 'pending', { state: 'active' })).toBeUndefined();
+    expect(await stored(HOST)).toMatchObject({ state: 'pending' });
   });
 
   it('records the reason when it moves to error and clears it when it recovers', async () => {
     const { id } = await pending();
 
-    expect(await observeDomain(scope(), id, { state: 'error', reason: 'ssl' })).toMatchObject({
-      state: 'error',
-      reason: 'ssl',
-    });
-    expect(await observeDomain(scope(), id, { state: 'error', reason: 'dns' })).toMatchObject({
-      reason: 'dns',
-    });
-    expect(await observeDomain(scope(), id, { state: 'pending' })).toMatchObject({
+    expect(
+      await observeDomain(scope(), id, 'pending', { state: 'error', reason: 'ssl' }),
+    ).toMatchObject({ state: 'error', reason: 'ssl' });
+    expect(
+      await observeDomain(scope(), id, 'error', { state: 'error', reason: 'dns' }),
+    ).toMatchObject({ reason: 'dns' });
+    expect(await observeDomain(scope(), id, 'error', { state: 'pending' })).toMatchObject({
       state: 'pending',
       reason: null,
     });
@@ -287,24 +344,35 @@ describe('observing the provider', () => {
   it('refuses an error without a reason by giving it the provider reason', async () => {
     const { id } = await pending();
 
-    expect(await observeDomain(scope(), id, { state: 'error' })).toMatchObject({
+    expect(await observeDomain(scope(), id, 'pending', { state: 'error' })).toMatchObject({
       reason: 'provider',
     });
   });
 
   it('never moves an active domain back to pending', async () => {
     const { id } = await pending();
-    await observeDomain(scope(), id, { state: 'active', providerId: 'cf-1' });
+    await observeDomain(scope(), id, 'pending', { state: 'active', providerId: 'cf-1' });
 
-    expect(await observeDomain(scope(), id, { state: 'pending' })).toBeUndefined();
+    expect(await observeDomain(scope(), id, 'active', { state: 'pending' })).toBeUndefined();
     expect(await stored(HOST)).toMatchObject({ state: 'active' });
+  });
+
+  it('ignores an observation made from a state that is no longer the current one', async () => {
+    const { id } = await pending();
+    await observeDomain(scope(), id, 'pending', { state: 'error', reason: 'dns' });
+
+    expect(await observeDomain(scope(), id, 'pending', { state: 'active' })).toBeUndefined();
+    expect(await stored(HOST)).toMatchObject({ state: 'error' });
   });
 
   it('applies the same observation twice with the same result', async () => {
     const { id } = await pending();
 
-    await observeDomain(scope(), id, { state: 'active', providerId: 'cf-1' });
-    const again = await observeDomain(scope(), id, { state: 'active', providerId: 'cf-1' });
+    await observeDomain(scope(), id, 'pending', { state: 'active', providerId: 'cf-1' });
+    const again = await observeDomain(scope(), id, 'active', {
+      state: 'active',
+      providerId: 'cf-1',
+    });
 
     expect(again).toMatchObject({ state: 'active', providerId: 'cf-1' });
   });
@@ -314,11 +382,9 @@ describe('observing the provider', () => {
     clock.now += 1000;
 
     expect(
-      await observeDomain(scope(), id, { state: 'pending', providerId: 'cf-1' }),
-    ).toMatchObject({
-      updatedAt: START,
-    });
-    expect(await observeDomain(scope(), id, { state: 'active' })).toMatchObject({
+      await observeDomain(scope(), id, 'pending', { state: 'pending', providerId: 'cf-1' }),
+    ).toMatchObject({ updatedAt: START });
+    expect(await observeDomain(scope(), id, 'pending', { state: 'active' })).toMatchObject({
       updatedAt: START + 1000,
     });
   });
@@ -327,11 +393,20 @@ describe('observing the provider', () => {
     const { siteId, id } = await pending();
 
     expect(await findActiveDomainSite(scope(), HOST)).toBeUndefined();
-    await observeDomain(scope(), id, { state: 'active' });
+    await observeDomain(scope(), id, 'pending', { state: 'active' });
     expect(await findActiveDomainSite(scope(), HOST)).toBe(siteId);
-    await observeDomain(scope(), id, { state: 'error', reason: 'dns' });
+    await observeDomain(scope(), id, 'active', { state: 'error', reason: 'dns' });
     expect(await findActiveDomainSite(scope(), HOST)).toBeUndefined();
     expect(await findActiveDomainSite(scope(), 'www.other.com.br')).toBeUndefined();
+  });
+
+  it('reads and drops a domain by id without an owner', async () => {
+    const { id } = await pending();
+
+    expect(await findDomain(scope(), id)).toMatchObject({ hostname: HOST });
+    expect(await dropDomain(scope(), id)).toBe(true);
+    expect(await dropDomain(scope(), id)).toBe(false);
+    expect(await findDomain(scope(), id)).toBeUndefined();
   });
 });
 

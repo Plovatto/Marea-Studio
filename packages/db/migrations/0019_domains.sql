@@ -5,12 +5,16 @@ CREATE TABLE `domains` (
 	`state` text NOT NULL,
 	`reason` text,
 	`provider_id` text,
+	`challenge` text NOT NULL,
+	`verified_at` integer,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	`checked_at` integer,
 	FOREIGN KEY (`site_id`) REFERENCES `sites`(`id`) ON UPDATE no action ON DELETE cascade,
 	CONSTRAINT "domains_state_check" CHECK("domains"."state" in ('pending', 'active', 'error')),
 	CONSTRAINT "domains_reason_check" CHECK(("domains"."state" = 'error' and "domains"."reason" is not null and "domains"."reason" in ('dns', 'ssl', 'provider')) or ("domains"."state" <> 'error' and "domains"."reason" is null)),
+	CONSTRAINT "domains_challenge_check" CHECK(length("domains"."challenge") between 16 and 64),
+	CONSTRAINT "domains_active_check" CHECK("domains"."state" <> 'active' or "domains"."verified_at" is not null),
 	CONSTRAINT "domains_hostname_check" CHECK("domains"."hostname" = lower("domains"."hostname") and length("domains"."hostname") between 4 and 253)
 );
 --> statement-breakpoint

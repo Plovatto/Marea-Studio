@@ -14,6 +14,8 @@ export const domains = sqliteTable(
     state: text('state', { enum: DOMAIN_STATES }).notNull(),
     reason: text('reason', { enum: DOMAIN_REASONS }),
     providerId: text('provider_id'),
+    challenge: text('challenge').notNull(),
+    verifiedAt: integer('verified_at'),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
     checkedAt: integer('checked_at'),
@@ -26,6 +28,11 @@ export const domains = sqliteTable(
     check(
       'domains_reason_check',
       sql`(${table.state} = 'error' and ${table.reason} is not null and ${table.reason} in (${list(DOMAIN_REASONS)})) or (${table.state} <> 'error' and ${table.reason} is null)`,
+    ),
+    check('domains_challenge_check', sql`length(${table.challenge}) between 16 and 64`),
+    check(
+      'domains_active_check',
+      sql`${table.state} <> 'active' or ${table.verifiedAt} is not null`,
     ),
     check(
       'domains_hostname_check',

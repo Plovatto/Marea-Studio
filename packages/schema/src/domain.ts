@@ -12,6 +12,10 @@ export const DOMAIN_LIMITS = { total: 100, perSite: 3, hostnameMax: 253, dailyAd
 
 export const DOMAIN_CNAME_TARGET = addressOf('sites');
 
+export const DOMAIN_CHALLENGE_LABEL = '_marea-challenge';
+
+export const challengeNameOf = (hostname: string) => `${DOMAIN_CHALLENGE_LABEL}.${hostname}`;
+
 const NEXT: Readonly<Record<DomainState, readonly DomainState[]>> = {
   pending: ['active', 'error'],
   active: ['error'],

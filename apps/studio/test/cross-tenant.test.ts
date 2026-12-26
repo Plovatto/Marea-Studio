@@ -145,7 +145,7 @@ async function twoTenants() {
       "insert into site_notices (site_id, day, sent_at, created_at) values (?, '2026-06-10', 1, 1)",
     ).bind(mine.id),
     DB.prepare(
-      "insert into domains (id, site_id, hostname, state, created_at, updated_at) values ('domain-1', ?, 'www.mine.com.br', 'pending', 1, 1)",
+      "insert into domains (id, site_id, hostname, state, challenge, created_at, updated_at) values ('domain-1', ?, 'www.mine.com.br', 'pending', 'marea-00000000000000000000000000000000', 1, 1)",
     ).bind(mine.id),
   ]);
   const theirs = await filledSite('bob@example.com', 'outra');

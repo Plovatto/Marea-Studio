@@ -4,10 +4,11 @@ import {
   waitOnExecutionContext,
 } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { DOMAIN_LIMITS } from '@marea/schema';
+import { challengeNameOf, DOMAIN_LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../workers/app.ts';
 import { cloudflare, TOKEN, ZONE } from './cloudflare-fake.ts';
+import { dns } from './dns-fake.ts';
 import * as app from './setup.ts';
 
 const { DB, ORIGIN, errorOf, get, post, useApp, withSetting } = app;
@@ -37,7 +38,7 @@ const act = (cookie: string, siteId: string, fields: Record<string, string>) =>
   post(pagePath(siteId), fields, { cookie });
 
 const connect = (cookie: string, siteId: string, hostname = HOST) =>
-  act(cookie, siteId, { hostname });
+  act(cookie, siteId, { intent: 'connect', hostname });
 
 const row = (hostname = HOST) =>
   DB.prepare('select * from domains where hostname = ?').bind(hostname).first<{
@@ -46,6 +47,9 @@ const row = (hostname = HOST) =>
     state: string;
     reason: string | null;
     provider_id: string | null;
+    challenge: string;
+    verified_at: number | null;
+    updated_at: number;
     checked_at: number | null;
   }>();
 
@@ -79,10 +83,22 @@ const checkNow = async (cookie: string, siteId: string, hostname = HOST) => {
   return act(cookie, siteId, { intent: 'check', id: found?.id ?? 'missing' });
 };
 
-async function connected(hostname = HOST, email = 'ana@example.com', slug = 'loja') {
+async function prove(hostname = HOST) {
+  const found = await row(hostname);
+  dns.records.set(challengeNameOf(hostname), [found?.challenge ?? 'missing']);
+}
+
+async function proved(hostname = HOST, email = 'ana@example.com', slug = 'loja') {
   const site = await owner(email, slug);
   const response = await connect(site.cookie, site.id, hostname);
   expect(response.status).toBe(302);
+  await prove(hostname);
+  return site;
+}
+
+async function connected(hostname = HOST, email = 'ana@example.com', slug = 'loja') {
+  const site = await proved(hostname, email, slug);
+  expect((await checkNow(site.cookie, site.id, hostname)).status).toBe(302);
   return site;
 }
 
@@ -93,6 +109,11 @@ async function activeDomain(hostname = HOST) {
   expect((await row(hostname))?.state).toBe('active');
   return site;
 }
+
+const remove = async (cookie: string, siteId: string) => {
+  const found = await row();
+  return act(cookie, siteId, { intent: 'remove', id: found?.id ?? '' });
+};
 
 const publish = (siteId: string) => BUCKET.put(`sites/${siteId}/published.json`, '{}');
 
@@ -125,7 +146,7 @@ const sweep = async () => {
 };
 
 describe('connecting a domain', () => {
-  it('stores a pending domain, creates the hostname at the provider and writes no host yet', async () => {
+  it('stores a pending domain with its challenge and calls the provider only after the proof', async () => {
     const { cookie, id } = await owner();
 
     const response = await connect(cookie, id, '  WWW.Loja.com.br ');
@@ -136,8 +157,14 @@ describe('connecting a domain', () => {
       site_id: id,
       state: 'pending',
       reason: null,
-      provider_id: 'cf-1',
+      provider_id: null,
+      verified_at: null,
     });
+    expect((await row())?.challenge).toMatch(/^marea-[0-9a-f]{32}$/);
+    expect(dns.calls).toEqual([challengeNameOf(HOST)]);
+    expect(cloudflare.calls).toEqual([]);
+    await prove();
+    await checkNow(cookie, id);
     const [call] = cloudflare.calls;
     expect(call).toMatchObject({
       method: 'POST',
@@ -148,6 +175,8 @@ describe('connecting a domain', () => {
       hostname: HOST,
       ssl: { method: 'http', type: 'dv', settings: { min_tls_version: '1.2' } },
     });
+    expect(await row()).toMatchObject({ state: 'pending', provider_id: 'cf-1' });
+    expect(await row()).not.toMatchObject({ verified_at: null });
     expect(await kv()).toBeNull();
   });
 
@@ -160,6 +189,21 @@ describe('connecting a domain', () => {
     expect(html).toContain('Waiting for DNS');
     expect(html).toContain('sites.plovatto.dev');
     expect(html).toContain('data-state="pending"');
+  });
+
+  it('shows the TXT proof on the page until the domain is proved', async () => {
+    const { cookie, id } = await owner();
+    await connect(cookie, id);
+    const token = (await row())?.challenge ?? '';
+
+    const before = await (await get(pagePath(id), cookie, 'en')).text();
+    await prove();
+    await checkNow(cookie, id);
+    const after = await (await get(pagePath(id), cookie, 'en')).text();
+
+    expect(before).toContain(challengeNameOf(HOST));
+    expect(before).toContain(token);
+    expect(after).not.toContain(token);
   });
 
   it('answers the same request twice with one domain and one provider call', async () => {
@@ -201,10 +245,23 @@ describe('connecting a domain', () => {
   it('refuses a request without a hostname field', async () => {
     const { cookie, id } = await owner();
 
-    const response = await act(cookie, id, { other: 'x' });
+    const response = await act(cookie, id, { intent: 'connect', other: 'x' });
 
     expect(await errorOf(response)).toBe('domain.invalid');
   });
+
+  it.each([{}, { intent: 'delete' }, { intent: '' }, { hostname: HOST }])(
+    'refuses an unknown or missing intent %j',
+    async (fields) => {
+      const { cookie, id } = await owner();
+
+      const response = await act(cookie, id, fields);
+
+      expect(response.status).toBe(400);
+      expect(await errorOf(response)).toBe('request.invalid');
+      expect(await total()).toBe(0);
+    },
+  );
 
   it('says the service is unavailable, and stores nothing, without the provider credentials', async () => {
     const { cookie, id } = await owner();
@@ -225,33 +282,35 @@ describe('connecting a domain', () => {
   });
 
   it('keeps the domain pending, without an error, while the provider is down', async () => {
-    const { cookie, id } = await owner();
+    const { cookie, id } = await proved();
     cloudflare.mode = 'down';
 
-    const response = await connect(cookie, id);
+    const response = await checkNow(cookie, id);
 
-    expect(response.status).toBe(302);
+    expect(response.status).toBe(503);
     expect(await row()).toMatchObject({ state: 'pending', provider_id: null });
     cloudflare.mode = 'ok';
     expect((await checkNow(cookie, id)).status).toBe(302);
     expect(await row()).toMatchObject({ state: 'pending', provider_id: 'cf-1' });
   });
 
-  it('treats a provider that rejects the credentials as unavailable', async () => {
-    const { cookie, id } = await owner();
-    cloudflare.mode = 'forbidden';
+  it.each(['forbidden', 'limited'] as const)(
+    'treats a provider that answers %s as unavailable, never as an error of the domain',
+    async (mode) => {
+      const { cookie, id } = await proved();
+      cloudflare.mode = mode;
 
-    expect((await connect(cookie, id)).status).toBe(302);
+      expect(await errorOf(await checkNow(cookie, id))).toBe('domain.unavailable');
 
-    expect(await row()).toMatchObject({ state: 'pending', provider_id: null });
-    expect(await errorOf(await checkNow(cookie, id))).toBe('domain.unavailable');
-  });
+      expect(await row()).toMatchObject({ state: 'pending', reason: null, provider_id: null });
+    },
+  );
 
   it('marks a hostname the provider refuses as an error and retries it on request', async () => {
-    const { cookie, id } = await owner();
+    const { cookie, id } = await proved();
     cloudflare.mode = 'refuse';
 
-    expect((await connect(cookie, id)).status).toBe(302);
+    expect((await checkNow(cookie, id)).status).toBe(302);
 
     expect(await row()).toMatchObject({ state: 'error', reason: 'provider', provider_id: null });
     cloudflare.mode = 'ok';
@@ -259,8 +318,8 @@ describe('connecting a domain', () => {
     expect(await row()).toMatchObject({ state: 'pending', reason: null, provider_id: 'cf-1' });
   });
 
-  it('adopts a hostname that already exists at the provider', async () => {
-    const { cookie, id } = await owner();
+  it('adopts a hostname that already exists at the provider once the domain is proved', async () => {
+    const { cookie, id } = await proved();
     cloudflare.hostnames.set('cf-old', {
       id: 'cf-old',
       hostname: HOST,
@@ -268,10 +327,83 @@ describe('connecting a domain', () => {
       ssl: { status: 'pending_validation' },
     });
 
-    expect((await connect(cookie, id)).status).toBe(302);
+    expect((await checkNow(cookie, id)).status).toBe(302);
 
     expect(await row()).toMatchObject({ state: 'pending', provider_id: 'cf-old' });
     expect(cloudflare.hostnames.size).toBe(1);
+  });
+});
+
+describe('proving that the domain is yours', () => {
+  it('does not create the hostname at the provider before the TXT record exists', async () => {
+    const { cookie, id } = await owner();
+    await connect(cookie, id);
+
+    await checkNow(cookie, id);
+
+    expect(await row()).toMatchObject({ state: 'pending', verified_at: null, provider_id: null });
+    expect(cloudflare.calls).toEqual([]);
+  });
+
+  it.each([
+    ['another token', () => 'marea-00000000000000000000000000000000'],
+    ['the token with extra text', (token: string) => `x ${token}`],
+    ['the token on another name', () => ''],
+  ])('does not accept %s as the proof', async (_label, valueOf) => {
+    const { cookie, id } = await owner();
+    await connect(cookie, id);
+    const token = (await row())?.challenge ?? '';
+    const name =
+      valueOf(token) === '' ? challengeNameOf('www.other.com.br') : challengeNameOf(HOST);
+    dns.records.set(name, [valueOf(token) || token]);
+
+    await checkNow(cookie, id);
+
+    expect(await row()).toMatchObject({ verified_at: null });
+    expect(cloudflare.calls).toEqual([]);
+  });
+
+  it('does not activate a domain that points to us but has no proof, even if the provider is active', async () => {
+    const { cookie, id } = await owner();
+    cloudflare.hostnames.set('cf-leftover', {
+      id: 'cf-leftover',
+      hostname: HOST,
+      status: 'active',
+      ssl: { status: 'active' },
+    });
+    await connect(cookie, id);
+
+    await checkNow(cookie, id);
+    await publish(id);
+
+    expect(await row()).toMatchObject({ state: 'pending', verified_at: null });
+    expect(await kv()).toBeNull();
+    expect((await frame(id, `https://${HOST}`)).status).toBe(404);
+  });
+
+  it('lets the other tenant claim a hostname only after the first claim is gone', async () => {
+    const first = await owner();
+    await connect(first.cookie, first.id);
+    const second = await owner('bob@example.com', 'outra');
+
+    expect(await errorOf(await connect(second.cookie, second.id))).toBe('domain.taken');
+    const found = await row();
+    await act(first.cookie, first.id, { intent: 'remove', id: found?.id ?? '' });
+
+    expect((await connect(second.cookie, second.id)).status).toBe(302);
+    expect(await row()).toMatchObject({ site_id: second.id });
+    expect((await row())?.challenge).not.toBe(found?.challenge);
+  });
+
+  it('treats a DNS service that is down as unavailable without changing the domain', async () => {
+    const { cookie, id } = await owner();
+    await connect(cookie, id);
+    dns.mode = 'down';
+
+    const response = await checkNow(cookie, id);
+
+    expect(response.status).toBe(503);
+    expect(await row()).toMatchObject({ state: 'pending', verified_at: null });
   });
 });
 
@@ -293,9 +425,14 @@ describe('limits', () => {
     const other = await owner('bob@example.com', 'outra');
     for (let index = 0; index < DOMAIN_LIMITS.total; index += 1) {
       await DB.prepare(
-        "insert into domains (id, site_id, hostname, state, created_at, updated_at) values (?, ?, ?, 'pending', 0, 0)",
+        "insert into domains (id, site_id, hostname, state, challenge, created_at, updated_at) values (?, ?, ?, 'pending', ?, 0, 0)",
       )
-        .bind(`id-${String(index)}`, other.id, `seed${String(index)}.example.com`)
+        .bind(
+          `id-${String(index)}`,
+          other.id,
+          `seed${String(index)}.example.com`,
+          `marea-${String(index).padStart(32, '0')}`,
+        )
         .run();
     }
     const { cookie, id } = await owner();
@@ -490,15 +627,6 @@ describe('the hourly sweep', () => {
     expect(providerCalls('GET')).toBe(0);
   });
 
-  it('gives up on a domain that stays pending for a week', async () => {
-    await connected();
-    later(8 * DAY);
-
-    await sweep();
-
-    expect(await row()).toMatchObject({ state: 'error', reason: 'dns' });
-  });
-
   it('re-checks an active domain after a day and unmaps it when DNS moved', async () => {
     await activeDomain();
     setProvider(HOST, 'moved');
@@ -532,9 +660,7 @@ describe('the hourly sweep', () => {
 describe('removing a domain', () => {
   it('removes the hostname at the provider, the host mapping and the row', async () => {
     const { cookie, id } = await activeDomain();
-    const found = await row();
-
-    const response = await act(cookie, id, { intent: 'remove', id: found?.id ?? '' });
+    const response = await remove(cookie, id);
 
     expect(response.status).toBe(302);
     expect(await row()).toBeNull();
@@ -608,6 +734,125 @@ describe('removing a domain', () => {
     expect((await send(`/editar/${id}/apagar`, cookie, '{"confirm":"loja"}')).status).toBe(200);
     expect(await total()).toBe(0);
     expect(cloudflare.hostnames.size).toBe(0);
+  });
+});
+
+describe('leaving nothing behind', () => {
+  const dropRowOnNextCall = () => {
+    cloudflare.hook = async () => {
+      cloudflare.hook = null;
+      await DB.prepare('delete from domains where hostname = ?').bind(HOST).run();
+    };
+  };
+
+  const spendHostWrites = () =>
+    DB.prepare(
+      'insert into kv_writes (day, count) values (?, 999) on conflict (day) do update set count = excluded.count',
+    )
+      .bind(new Date().toISOString().slice(0, 10))
+      .run();
+
+  it('removes a hostname the provider created even when the row never learned its id', async () => {
+    const { cookie, id } = await connected();
+    await DB.prepare('update domains set provider_id = null where hostname = ?').bind(HOST).run();
+    const response = await remove(cookie, id);
+
+    expect(response.status).toBe(302);
+    expect(cloudflare.hostnames.size).toBe(0);
+    expect(await row()).toBeNull();
+  });
+
+  it('removes the provider hostname when the domain is removed while it is being created', async () => {
+    const { cookie, id } = await proved();
+    dropRowOnNextCall();
+
+    await checkNow(cookie, id);
+
+    expect(await row()).toBeNull();
+    expect(cloudflare.hostnames.size).toBe(0);
+  });
+
+  it('leaves no host mapping when the domain is removed while it is being activated', async () => {
+    const { cookie, id } = await connected();
+    setProvider(HOST, 'active');
+    dropRowOnNextCall();
+
+    await checkNow(cookie, id);
+
+    expect(await row()).toBeNull();
+    expect(await kv()).toBeNull();
+    expect(cloudflare.hostnames.size).toBe(0);
+  });
+
+  it('unmaps and deletes without the daily host write budget when a domain is removed', async () => {
+    const { cookie, id } = await activeDomain();
+    await spendHostWrites();
+    const response = await remove(cookie, id);
+
+    expect(response.status).toBe(302);
+    expect(await kv()).toBeNull();
+    expect(await row()).toBeNull();
+  });
+
+  it('unmaps without the daily host write budget when the site is deleted', async () => {
+    const { cookie, id } = await activeDomain();
+    await spendHostWrites();
+
+    const response = await send(`/editar/${id}/apagar`, cookie, '{"confirm":"loja"}');
+
+    expect(response.status).toBe(200);
+    expect(await kv()).toBeNull();
+    expect(cloudflare.hostnames.size).toBe(0);
+  });
+
+  it('removes an unproved domain after a week without calling the provider', async () => {
+    const { cookie, id } = await owner();
+    await connect(cookie, id);
+    later(8 * DAY);
+
+    await sweep();
+
+    expect(await row()).toBeNull();
+    expect(cloudflare.calls).toEqual([]);
+  });
+
+  it('removes a domain that stays pending for a week, at the provider too, and frees its place', async () => {
+    await connected();
+    later(8 * DAY);
+
+    await sweep();
+
+    expect(await row()).toBeNull();
+    expect(cloudflare.hostnames.size).toBe(0);
+    expect(await total()).toBe(0);
+  });
+
+  it('never moves an error domain back to pending by itself, and removes it after 30 days', async () => {
+    const { cookie, id } = await activeDomain();
+    setProvider(HOST, 'moved', 'active');
+    await checkNow(cookie, id);
+    expect(await row()).toMatchObject({ state: 'error', reason: 'dns' });
+    setProvider(HOST, 'pending', 'pending_validation');
+
+    later(2 * DAY);
+    await sweep();
+    expect(await row()).toMatchObject({ state: 'error', reason: 'dns' });
+    later(31 * DAY);
+    await sweep();
+
+    expect(await row()).toBeNull();
+    expect(cloudflare.hostnames.size).toBe(0);
+  });
+
+  it('lets the owner retry an error domain by hand', async () => {
+    const { cookie, id } = await activeDomain();
+    setProvider(HOST, 'moved', 'active');
+    await checkNow(cookie, id);
+    setProvider(HOST, 'pending', 'pending_validation');
+
+    await checkNow(cookie, id);
+
+    expect(await row()).toMatchObject({ state: 'pending', reason: null });
   });
 });
 

@@ -4,7 +4,7 @@ import {
   type DomainReason,
   type DomainState,
 } from '@marea/schema';
-import { and, asc, count, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { consumeDailyLimit } from '../auth.ts';
 import { batch, inOwnedSite, ownedSite, type Context, type SiteScope } from '../context.ts';
 import { DbError } from '../errors.ts';
@@ -58,9 +58,10 @@ export async function countDomains(scope: Pick<SiteScope, 'db'>) {
 async function insertDomain(context: Context, siteId: string, hostname: string) {
   const now = context.now();
   const id = uuidv7(now);
+  const challenge = `marea-${crypto.randomUUID().replaceAll('-', '')}`;
   const [inserted, counts] = await batch(context, [
-    sql`insert into domains (id, site_id, hostname, state, created_at, updated_at)
-      select ${id}, ${siteId}, ${hostname}, 'pending', ${now}, ${now}
+    sql`insert into domains (id, site_id, hostname, state, challenge, created_at, updated_at)
+      select ${id}, ${siteId}, ${hostname}, 'pending', ${challenge}, ${now}, ${now}
       where exists (select 1 from sites where id = ${siteId} and owner_user_id = ${context.userId})
       and (select count(*) from domains) < ${DOMAIN_LIMITS.total}
       and (select count(*) from domains where site_id = ${siteId}) < ${DOMAIN_LIMITS.perSite}
@@ -163,6 +164,7 @@ export function claimDomainsToCheck(scope: SiteScope, sweep: DomainSweep) {
 export async function observeDomain(
   scope: SiteScope,
   domainId: string,
+  from: DomainState,
   observation: DomainObservation,
 ) {
   const [row] = await scope.db
@@ -174,10 +176,36 @@ export async function observeDomain(
       ...(observation.providerId === undefined ? {} : { providerId: observation.providerId }),
     })
     .where(
-      and(eq(domains.id, domainId), inArray(domains.state, domainSourceStates(observation.state))),
+      and(
+        eq(domains.id, domainId),
+        eq(domains.state, from),
+        inArray(domains.state, domainSourceStates(observation.state)),
+        observation.state === 'active' ? isNotNull(domains.verifiedAt) : undefined,
+      ),
     )
     .returning();
   return row;
+}
+
+export async function verifyDomain(scope: SiteScope, domainId: string) {
+  const [row] = await scope.db
+    .update(domains)
+    .set({ verifiedAt: scope.now() })
+    .where(and(eq(domains.id, domainId), isNull(domains.verifiedAt)))
+    .returning();
+  return row ?? (await findDomain(scope, domainId));
+}
+
+export function findDomain(scope: Pick<SiteScope, 'db'>, domainId: string) {
+  return scope.db.select().from(domains).where(eq(domains.id, domainId)).get();
+}
+
+export async function dropDomain(scope: Pick<SiteScope, 'db'>, domainId: string) {
+  const removed = await scope.db
+    .delete(domains)
+    .where(eq(domains.id, domainId))
+    .returning({ id: domains.id });
+  return removed.length > 0;
 }
 
 export async function removeDomain(context: Context, siteId: string, domainId: string) {

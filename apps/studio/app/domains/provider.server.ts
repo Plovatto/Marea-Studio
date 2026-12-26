@@ -8,6 +8,7 @@ export interface ProviderHostname {
 
 export interface HostnameProvider {
   ensure: (hostname: string) => Promise<ProviderHostname>;
+  find: (hostname: string) => Promise<string | undefined>;
   check: (providerId: string) => Promise<ProviderHostname>;
   remove: (providerId: string) => Promise<void>;
 }

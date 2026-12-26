@@ -39,9 +39,12 @@ function runIntent(
   fields: Record<string, FormDataEntryValue>,
 ): Promise<DomainResult> {
   const deps = domainDeps();
+  if (fields.intent === 'connect') {
+    return connectDomain(userId, deps, siteId, text(fields.hostname));
+  }
   if (fields.intent === 'check') return checkDomain(userId, deps, siteId, text(fields.id));
   if (fields.intent === 'remove') return disconnectDomain(userId, deps, siteId, text(fields.id));
-  return connectDomain(userId, deps, siteId, text(fields.hostname));
+  return Promise.resolve({ ok: false, status: 400, error: 'request.invalid' });
 }
 
 export const action = guarded(
@@ -82,6 +85,7 @@ export default function Domains({ loaderData, actionData }: Route.ComponentProps
         </p>
       ) : null}
       <Form method="post" reloadDocument className="grid gap-3">
+        <input type="hidden" name="intent" value="connect" />
         <Field
           label={t(locale, 'hostnameLabel')}
           name="hostname"
@@ -107,6 +111,11 @@ export default function Domains({ loaderData, actionData }: Route.ComponentProps
               <span className="font-semibold">{domain.hostname}</span>
               <span>{t(locale, STATE_KEYS[domain.state])}</span>
               {domain.reason ? <span>{t(locale, REASON_KEYS[domain.reason])}</span> : null}
+              {domain.verified ? null : (
+                <p>
+                  {t(locale, 'txtStep', { name: domain.challengeName, value: domain.challenge })}
+                </p>
+              )}
               {domain.state === 'active' ? null : (
                 <p>
                   {t(locale, 'dnsStep', {

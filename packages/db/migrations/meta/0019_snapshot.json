@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "960f25de-9c6e-4d4c-8f7b-65a148738b69",
+  "id": "653d4571-c253-4d10-ae4a-a69e6f60052c",
   "prevId": "e66979c3-73bf-401f-ac4d-f44da6fd9c32",
   "tables": {
     "ai_ledger": {
@@ -2802,6 +2802,20 @@
           "notNull": false,
           "autoincrement": false
         },
+        "challenge": {
+          "name": "challenge",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "verified_at": {
+          "name": "verified_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -2862,6 +2876,14 @@
         "domains_reason_check": {
           "name": "domains_reason_check",
           "value": "(\"domains\".\"state\" = 'error' and \"domains\".\"reason\" is not null and \"domains\".\"reason\" in ('dns', 'ssl', 'provider')) or (\"domains\".\"state\" <> 'error' and \"domains\".\"reason\" is null)"
+        },
+        "domains_challenge_check": {
+          "name": "domains_challenge_check",
+          "value": "length(\"domains\".\"challenge\") between 16 and 64"
+        },
+        "domains_active_check": {
+          "name": "domains_active_check",
+          "value": "\"domains\".\"state\" <> 'active' or \"domains\".\"verified_at\" is not null"
         },
         "domains_hostname_check": {
           "name": "domains_hostname_check",

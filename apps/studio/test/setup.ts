@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import worker from '../workers/app.ts';
 import { answerCloudflare, resetCloudflare } from './cloudflare-fake.ts';
+import { answerDns, resetDns } from './dns-fake.ts';
 
 export const ORIGIN = 'https://studio.test';
 export const SESSION_COOKIE = '__Host-marea.session';
@@ -73,11 +74,17 @@ function answerGemini(body: string, headers: Headers): Response {
   return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
 }
 
-function answer(url: URL, body: string, headers: Headers, method: string): Response {
+function answer(
+  url: URL,
+  body: string,
+  headers: Headers,
+  method: string,
+): Response | Promise<Response> {
   if (url.hostname === 'generativelanguage.googleapis.com') return answerGemini(body, headers);
   if (url.hostname === 'api.asaas.com' || url.hostname === 'api-sandbox.asaas.com') {
     return answerAsaas(url, headers, method, body);
   }
+  if (url.hostname === 'cloudflare-dns.com') return answerDns(url);
   if (url.hostname === 'api.cloudflare.com') return answerCloudflare(url, headers, method, body);
   if (url.hostname === 'challenges.cloudflare.com') {
     return Response.json({ success: outside.human, ...outside.captcha });
@@ -156,6 +163,7 @@ export function useApp() {
     outside.asaas = 'ok';
     outside.asaasCalls.length = 0;
     resetCloudflare();
+    resetDns();
     outside.geminiReply = null;
     outside.geminiAnswer = null;
     outside.geminiGate = null;
