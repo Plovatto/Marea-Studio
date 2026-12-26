@@ -2,7 +2,14 @@ import { adminPath } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link } from 'react-router';
 import { panelHome } from '../admin/plans-panel.server.ts';
-import { AdminErrorBoundary, adminMeta, formatMoney, MODULE_NAMES, t } from '../admin/panel-ui.tsx';
+import {
+  AdminErrorBoundary,
+  adminMeta,
+  formatCount,
+  formatMoney,
+  MODULE_NAMES,
+  t,
+} from '../admin/panel-ui.tsx';
 import { Card, Stat, StatGrid } from '../admin/panel-kit.tsx';
 import { PanelShell } from '../admin/panel-shell.tsx';
 import { tStats } from '../admin/statistics-chart.tsx';
@@ -60,8 +67,8 @@ function ContactCard({ home }: Readonly<{ home: ContactHome }>) {
         {t(locale, MODULE_NAMES.contact)}
       </h2>
       <StatGrid>
-        <Stat term={t(locale, 'homeMessagesNew')} value={home.unread} />
-        <Stat term={t(locale, 'homeMessagesTotal')} value={home.total} />
+        <Stat term={t(locale, 'homeMessagesNew')} value={formatCount(locale, home.unread)} />
+        <Stat term={t(locale, 'homeMessagesTotal')} value={formatCount(locale, home.total)} />
       </StatGrid>
     </section>
   );
@@ -75,7 +82,7 @@ function MailingCard({ total }: Readonly<{ total: number }>) {
         {t(locale, MODULE_NAMES.mailing)}
       </h2>
       <StatGrid>
-        <Stat term={t(locale, 'homeMailingTotal')} value={total} />
+        <Stat term={t(locale, 'homeMailingTotal')} value={formatCount(locale, total)} />
       </StatGrid>
     </section>
   );
@@ -89,8 +96,14 @@ function TestimonialsCard({ counts }: Readonly<{ counts: { pending: number; appr
         {t(locale, MODULE_NAMES.testimonials)}
       </h2>
       <StatGrid>
-        <Stat term={t(locale, 'homeTestimonialsPending')} value={counts.pending} />
-        <Stat term={t(locale, 'homeTestimonialsApproved')} value={counts.approved} />
+        <Stat
+          term={t(locale, 'homeTestimonialsPending')}
+          value={formatCount(locale, counts.pending)}
+        />
+        <Stat
+          term={t(locale, 'homeTestimonialsApproved')}
+          value={formatCount(locale, counts.approved)}
+        />
       </StatGrid>
     </section>
   );
@@ -104,8 +117,11 @@ function BookingHomeCard({ counts }: Readonly<{ counts: { pending: number; upcom
         {t(locale, MODULE_NAMES.booking)}
       </h2>
       <StatGrid>
-        <Stat term={t(locale, 'homeBookingPending')} value={counts.pending} />
-        <Stat term={t(locale, 'homeBookingUpcoming')} value={counts.upcoming} />
+        <Stat term={t(locale, 'homeBookingPending')} value={formatCount(locale, counts.pending)} />
+        <Stat
+          term={t(locale, 'homeBookingUpcoming')}
+          value={formatCount(locale, counts.upcoming)}
+        />
       </StatGrid>
     </section>
   );
@@ -133,15 +149,32 @@ function attentionItems(cards: Cards) {
       path: '/assinantes',
       label: 'homeAttentionPastDue',
       count: cards.plans?.byStatus.past_due ?? 0,
+      capped: false,
     },
-    { path: '/cobrancas', label: 'homeOverdueCharges', count: cards.plans?.overdueCharges ?? 0 },
-    { path: '/mensagens', label: 'homeMessagesNew', count: cards.contact?.unread ?? 0 },
+    {
+      path: '/cobrancas',
+      label: 'homeOverdueCharges',
+      count: cards.plans?.overdueCharges ?? 0,
+      capped: false,
+    },
+    {
+      path: '/mensagens',
+      label: 'homeMessagesNew',
+      count: cards.contact?.unread ?? 0,
+      capped: true,
+    },
     {
       path: '/depoimentos',
       label: 'homeTestimonialsPending',
       count: cards.testimonials?.pending ?? 0,
+      capped: true,
     },
-    { path: '/agenda', label: 'homeBookingPending', count: cards.booking?.pending ?? 0 },
+    {
+      path: '/agenda',
+      label: 'homeBookingPending',
+      count: cards.booking?.pending ?? 0,
+      capped: true,
+    },
   ] as const;
 }
 
@@ -161,7 +194,9 @@ function AttentionCard({ siteId, cards }: Readonly<{ siteId: string; cards: Card
                 className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line bg-canvas px-3 py-2 hover:bg-s2"
               >
                 <span className="min-w-0 font-semibold wrap-anywhere">{t(locale, item.label)}</span>
-                <span className="font-bold tabular-nums">{item.count}</span>
+                <span className="font-bold tabular-nums">
+                  {item.capped ? formatCount(locale, item.count) : item.count}
+                </span>
               </Link>
             </li>
           ))}

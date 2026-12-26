@@ -35,6 +35,7 @@ export const bookings = sqliteTable(
   (table) => [
     uniqueIndex('bookings_request_unique').on(table.siteId, table.requestId),
     index('bookings_site_start_idx').on(table.siteId, table.startAt),
+    index('bookings_site_status_start_idx').on(table.siteId, table.status, table.startAt),
     index('bookings_start_idx').on(table.startAt),
     index('bookings_pending_idx').on(table.createdAt).where(sql.raw("status = 'pending'")),
     check('bookings_status_check', sql`${table.status} in (${sql.raw(statuses)})`),

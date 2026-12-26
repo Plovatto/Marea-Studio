@@ -106,6 +106,18 @@ describe('listing form messages', () => {
 
     expect(await readFormMessageCounts(scope(), id)).toEqual({ total: 6, unread: 3 });
   });
+
+  it('stops counting at the cap and never counts another site', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const other = await create(bia(), 'bia-site');
+    await seed(id, 1, 130, 'read');
+    await seed(id, 200, 3);
+    await seed(other.id, 400, 150);
+
+    expect(await readFormMessageCounts(scope(), id, 100)).toEqual({ total: 101, unread: 3 });
+    expect(await readFormMessageCounts(scope(), id)).toEqual({ total: 133, unread: 3 });
+    await expect(readFormMessageCounts(scope(), id, 0)).rejects.toThrow();
+  });
 });
 
 describe('changing and deleting form messages', () => {

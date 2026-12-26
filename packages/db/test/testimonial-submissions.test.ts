@@ -360,6 +360,22 @@ describe('reading and removing', () => {
     expect(await countTestimonials(scope(), id)).toEqual({ pending: 3, approved: 110, refused: 2 });
   });
 
+  it('stops counting each status at the cap', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const other = await create(bia(), 'bia-site');
+    await seed(id, 120, 'approved');
+    await seed(id, 4, 'pending', 500);
+    await seed(id, 2, 'refused', 600);
+    await seed(other.id, 130, 'approved', 700);
+
+    expect(await countTestimonials(scope(), id, 100)).toEqual({
+      pending: 4,
+      approved: 101,
+      refused: 2,
+    });
+    expect(await countTestimonials(scope(), id)).toEqual({ pending: 4, approved: 120, refused: 2 });
+  });
+
   it('leaves out the ones already added and says only when more are waiting after the limit', async () => {
     const { id } = await create(ana(), 'ana-site');
     await seed(id, LIMITS.testimonialApprovedList + 2, 'approved');
@@ -423,10 +439,10 @@ describe('reading and removing', () => {
     await listTestimonials(counted, id, { size: 5 });
     await listApprovedTestimonials(counted, id);
     await listApprovedTestimonials(counted, id, ['abc']);
-    await countTestimonials(counted, id);
+    await countTestimonials(counted, id, 100);
     await hasTestimonials(counted, id);
 
-    expect(queries).toHaveLength(5);
+    expect(queries).toHaveLength(7);
     const plans = await Promise.all(
       queries.map((query) =>
         planDetails(query, (marks) => [id, ...Array.from({ length: marks - 1 }, () => 5)]),
