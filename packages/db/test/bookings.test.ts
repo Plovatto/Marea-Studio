@@ -26,6 +26,8 @@ const TEN = Date.UTC(2026, 5, 12, 13);
 
 const store = (target: SiteScope = scope()) => bookingStore(target);
 
+const phoneOf = (index: number) => `+55 11 9${String(index).padStart(8, '0')}`;
+
 const record = (index: number, patch: Partial<BookingRecord> = {}): BookingRecord => ({
   id: rowId(index),
   requestId: request(index),
@@ -35,7 +37,7 @@ const record = (index: number, patch: Partial<BookingRecord> = {}): BookingRecor
   start: TEN,
   status: 'pending',
   name: 'Ana Núñez',
-  phone: '+55 11 91234-5678',
+  phone: phoneOf(index),
   email: '',
   createdAt: NOW,
   ...patch,
@@ -116,7 +118,7 @@ async function seed(siteId: string, index: number, status: BookingStatus, patch 
 describe('creating a booking', () => {
   it('keeps the booking and one row for each quarter of an hour it takes, in the same batch', async () => {
     const { id } = await create(ana(), 'ana-site');
-    const booking = record(1, { minutes: 120 });
+    const booking = record(1, { minutes: 120, phone: '+55 11 91234-5678' });
 
     expect(await make(id, booking)).toEqual({ outcome: 'created' });
 
@@ -374,6 +376,122 @@ describe('the daily limit of a site', () => {
       },
     ]);
     expect(await spent(id)).toBe(LIMITS.bookingPerSitePerDay - 1);
+  });
+});
+
+describe('the live bookings of one guest', () => {
+  const GUEST = { phone: '+55 11 91234-5678', email: 'ana@example.com' };
+  const later = (index: number) => TEN + index * 2 * HOUR;
+  const book = (siteId: string, index: number, patch: Partial<BookingRecord> = {}) =>
+    make(siteId, record(index, { start: later(index), ...patch }));
+  const fillGuest = async (siteId: string, patch: Partial<BookingRecord> = {}) => {
+    for (const index of [1, 2, 3]) {
+      expect(await book(siteId, index, { phone: GUEST.phone, ...patch })).toEqual({
+        outcome: 'created',
+      });
+    }
+  };
+
+  it('allows 3 and answers guest_limit to the 4th of the same phone, creating and spending nothing', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await fillGuest(id);
+
+    const over = await book(id, 4, { phone: GUEST.phone });
+
+    expect(over).toEqual({ outcome: 'guest_limit' });
+    expect(await count('bookings')).toBe(3);
+    expect(await count('booking_slots')).toBe(12);
+    expect(await spent(id)).toBe(3);
+  });
+
+  it('compares phones by their digits, whatever the formatting', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const typed = ['+55 (11) 91234-5678', '5511912345678', '+55 11 91234.5678'];
+    for (const [index, phone] of typed.entries()) {
+      expect(await book(id, index + 1, { phone })).toEqual({ outcome: 'created' });
+    }
+
+    const reformatted = await book(id, 4, { phone: '55-11-91234 5678' });
+    const otherNumber = await book(id, 5, { phone: '+55 11 91234-5679' });
+
+    expect([reformatted, otherNumber]).toEqual([
+      { outcome: 'guest_limit' },
+      { outcome: 'created' },
+    ]);
+  });
+
+  it('counts the same e-mail even when the phone changes, and ignores an empty value', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await fillGuest(id, { phone: '', email: GUEST.email });
+
+    const sameEmail = await book(id, 4, { phone: '+55 11 90000-0000', email: GUEST.email });
+    const otherEmail = await book(id, 5, { phone: '', email: 'bia@example.com' });
+    const noPhoneNoMail = await book(id, 6, { phone: '+55 11 98888-0000', email: '' });
+
+    expect([sameEmail, otherEmail, noPhoneNoMail]).toEqual([
+      { outcome: 'guest_limit' },
+      { outcome: 'created' },
+      { outcome: 'created' },
+    ]);
+  });
+
+  it('does not count what is over, expired or canceled, or what belongs to another site', async () => {
+    const first = await create(ana(), 'ana-site');
+    const second = await create(bia(), 'bia-site');
+    await fillGuest(first.id);
+    await DB.prepare("update bookings set status = 'canceled' where id = ?").bind(rowId(1)).run();
+    await DB.prepare('update bookings set start_at = ? where id = ?')
+      .bind(NOW - 3 * HOUR, rowId(2))
+      .run();
+
+    const freed = await book(first.id, 4, { phone: GUEST.phone });
+    const elsewhere = await book(second.id, 5, { phone: GUEST.phone });
+    const refilled = await book(first.id, 6, { phone: GUEST.phone });
+    const over = await book(first.id, 7, { phone: GUEST.phone });
+
+    expect([freed, elsewhere, refilled, over]).toEqual([
+      { outcome: 'created' },
+      { outcome: 'created' },
+      { outcome: 'created' },
+      { outcome: 'guest_limit' },
+    ]);
+  });
+
+  it('counts a pending booking only while it is held, and a confirmed one until it starts', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await fillGuest(id);
+    await DB.prepare("update bookings set status = 'confirmed' where id = ?").bind(rowId(1)).run();
+    await DB.prepare('update bookings set created_at = ? where id = ?')
+      .bind(NOW - 49 * HOUR, rowId(2))
+      .run();
+
+    const created = await book(id, 4, { phone: GUEST.phone });
+    const over = await book(id, 5, { phone: GUEST.phone });
+
+    expect([created, over]).toEqual([{ outcome: 'created' }, { outcome: 'guest_limit' }]);
+  });
+
+  it('answers a repeated request as a duplicate even when the guest is at the limit', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await fillGuest(id);
+
+    const again = await make(id, record(3, { start: later(3), phone: GUEST.phone }));
+
+    expect(again).toMatchObject({ outcome: 'duplicate' });
+    expect(await count('bookings')).toBe(3);
+  });
+
+  it('answers taken or full, not guest_limit, while the guest still has room', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await book(id, 1, { phone: GUEST.phone });
+
+    const taken = await make(id, record(2, { start: later(1), phone: GUEST.phone }));
+    await DB.prepare('update auth_limits set count = ? where key = ?')
+      .bind(LIMITS.bookingPerSitePerDay, `booking:cap:${id}:2026-06-10`)
+      .run();
+    const full = await book(id, 3, { phone: GUEST.phone });
+
+    expect([taken, full]).toEqual([{ outcome: 'taken' }, { outcome: 'full' }]);
   });
 });
 

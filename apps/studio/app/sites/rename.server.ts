@@ -1,8 +1,9 @@
 import { DbError, renameSite } from '@marea/db';
 import { siteNameSchema } from '@marea/schema';
 import { z } from 'zod';
+import { readTextUpTo } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
-import { declaredLength, parseJson, refuse, siteIdOf } from './json.server.ts';
+import { parseJson, refuse, siteIdOf } from './json.server.ts';
 
 const MAX_RENAME_BYTES = 1000;
 
@@ -15,10 +16,10 @@ export async function renameFromRequest(
 ) {
   const siteId = siteIdOf(rawSiteId);
   if (!siteId) return refuse(404, 'site.not_found');
-  if (declaredLength(request) > MAX_RENAME_BYTES) return refuse(400, 'request.invalid');
-  const text = await request.text();
+  const text = await readTextUpTo(request, MAX_RENAME_BYTES);
+  if (text === undefined) return refuse(400, 'request.invalid');
   const parsed = body.safeParse(parseJson(text));
-  if (text.length > MAX_RENAME_BYTES || !parsed.success) return refuse(400, 'request.invalid');
+  if (!parsed.success) return refuse(400, 'request.invalid');
   const name = siteNameSchema.safeParse(parsed.data.name);
   if (!name.success) return refuse(400, 'name.invalid');
   try {

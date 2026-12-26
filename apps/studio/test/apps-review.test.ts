@@ -4,7 +4,7 @@ import {
   disableApp,
   statisticsButtons,
 } from '@marea/apps-kit';
-import { siteSchema, type Site } from '@marea/schema';
+import { LIMITS, siteSchema, type Site } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   allAppsSite,
@@ -243,5 +243,50 @@ describe('one site with every app on', () => {
     expect(await totals()).toEqual(ONE_OF_EACH);
     const screens = PAGES.map(async (page) => (await get(`/admin/${id}/${page}`, cookie)).status);
     expect(await Promise.all(screens)).toEqual([200, 200, 200, 200, 200]);
+  });
+});
+
+describe('the daily brake of the visitor forms in the whole product', () => {
+  const CLOSED = 'Visitor forms are paused for today';
+
+  it('refuses the four forms, keeps statistics and the busy times open, and tells the owner in the panel', async () => {
+    const { cookie, id, visitors } = await openSite();
+    expect(await (await get(`/admin/${id}`, cookie)).text()).not.toContain(CLOSED);
+    await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind('forms:product:2026-06-10', LIMITS.formsPerProductPerDay, NOW + DAY)
+      .run();
+
+    const forms = [
+      await visitors.contact(),
+      await visitors.newsletter(),
+      await visitors.testimonial(),
+      await visitors.book(),
+    ];
+    const open = [await visitors.busy(), await visitors.open('198.51.100.77')];
+
+    expect(forms.map((response) => response.status)).toEqual([429, 429, 429, 429]);
+    expect(await Promise.all(forms.map(errorOf))).toEqual(Array(4).fill('request.rate_limited'));
+    expect(open.map((response) => response.status)).toEqual([200, 202]);
+    expect(await totals()).toEqual({
+      form_messages: 0,
+      mailing_contacts: 0,
+      testimonial_submissions: 0,
+      bookings: 0,
+    });
+    expect(await (await get(`/admin/${id}`, cookie)).text()).toContain(CLOSED);
+  });
+
+  it('counts one send of each of the four forms against the day of the product', async () => {
+    const { visitors } = await openSite();
+
+    await visitors.contact();
+    await visitors.newsletter();
+    await visitors.testimonial();
+    await visitors.book();
+
+    const spent = await DB.prepare('select count from auth_limits where key = ?')
+      .bind('forms:product:2026-06-10')
+      .first<{ count: number }>();
+    expect(spent?.count).toBe(4);
   });
 });

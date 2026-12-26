@@ -30,6 +30,15 @@ describe('auth limits', () => {
     expect(await consume(START, 'b')).toBe(true);
   });
 
+  it('stops writing once the maximum is reached', async () => {
+    for (let attempt = 0; attempt < 6; attempt += 1) await consume(START);
+
+    const row = await DB.prepare('select count from auth_limits where key = ?')
+      .bind('a')
+      .first<{ count: number }>();
+    expect(row?.count).toBe(2);
+  });
+
   it('never exceeds the maximum under concurrent calls', async () => {
     const results = await Promise.all(Array.from({ length: 6 }, () => consume(START)));
 

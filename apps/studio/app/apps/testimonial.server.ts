@@ -4,9 +4,11 @@ import { openSiteScope, storeTestimonial } from '@marea/db';
 import { consentVersion, testimonialFieldsSchema, testimonialRequestSchema } from '@marea/schema';
 import { refuse } from './public-response.server.ts';
 import {
-  admitOnPage,
+  admitReady,
+  readPublishedPage,
   answerVisitor,
   FORM_LIMITS,
+  onceBy,
   type PublishedDeps,
   type Visitor,
 } from './public-visitor.server.ts';
@@ -19,26 +21,33 @@ const RULES = {
   tokenOf: (input: { turnstile: string }) => input.turnstile,
   maxBodyBytes: MAX_BODY_BYTES,
   ...FORM_LIMITS,
+  once: onceBy('testimonial'),
 };
 
-const LIVE = { check: publishedTestimonialForm, error: 'testimonial.unavailable' } as const;
-
 async function receive(request: Request, visitor: Visitor, deps: PublishedDeps) {
-  const admitted = await admitOnPage(request, visitor, deps, RULES, LIVE);
-  if (admitted instanceof Response) return admitted;
-  const { input } = admitted;
-  const consentText = testimonialFormText(input.lang);
-  const version = consentVersion(consentText);
-  if (input.form !== version) return refuse(409, 'testimonial.stale');
-  const fields = testimonialFieldsSchema.safeParse({
-    author: input.author,
-    role: input.role,
-    text: input.text,
+  const admitted = await admitReady(request, visitor, deps, RULES, async (input) => {
+    const published = await readPublishedPage(deps, visitor.siteId, input.lang);
+    if (published === undefined || !publishedTestimonialForm(published.page)) {
+      return refuse(409, 'testimonial.unavailable');
+    }
+    const consentText = testimonialFormText(input.lang);
+    const version = consentVersion(consentText);
+    if (input.form !== version) return refuse(409, 'testimonial.stale');
+    const fields = testimonialFieldsSchema.safeParse({
+      author: input.author,
+      role: input.role,
+      text: input.text,
+    });
+    return fields.success
+      ? { consentText, version, fields: fields.data }
+      : refuse(400, 'request.invalid');
   });
-  if (!fields.success) return refuse(400, 'request.invalid');
+  if (admitted instanceof Response) return admitted;
+  const { input, ready } = admitted;
+  const { consentText, version, fields } = ready;
   const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
   const outcome = await storeTestimonial(scope, visitor.siteId, {
-    ...fields.data,
+    ...fields,
     requestId: input.requestId,
     showName: input.showName,
     lang: input.lang,

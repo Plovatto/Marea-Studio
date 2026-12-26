@@ -1,6 +1,7 @@
 import { DbError, siteIdSchema } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import type { z } from 'zod';
+import { readTextUpTo } from '../lib/read-up-to.ts';
 
 export const refuse = (status: number, error: ErrorCode, params?: Record<string, number>) =>
   Response.json({ error, params }, { status });
@@ -35,13 +36,9 @@ export function ownedSiteId(rawSiteId: string | undefined) {
   return siteId;
 }
 
-export const declaredLength = (request: Request) =>
-  Number(request.headers.get('content-length') ?? 0);
-
 export async function readSmallJson(request: Request, maxBytes: number): Promise<unknown> {
-  if (declaredLength(request) > maxBytes) return undefined;
-  const text = await request.text();
-  return text.length > maxBytes ? undefined : parseJson(text);
+  const text = await readTextUpTo(request, maxBytes);
+  return text === undefined ? undefined : parseJson(text);
 }
 
 export async function parseSiteRequest<S extends z.ZodType>(
