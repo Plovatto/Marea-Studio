@@ -122,7 +122,7 @@ describe('followTheme', () => {
     };
     const one = best(withSections(1));
     const many = best(withSections(30));
-    expect(many).toBeLessThan(one * 10 + 10);
+    expect(many).toBeLessThan(one * 15);
     const next = followTheme(withSections(30), theme);
     expect(next.sections.every((section) => section.style?.title !== style.title)).toBe(true);
   });
