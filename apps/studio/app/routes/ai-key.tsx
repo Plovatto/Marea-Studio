@@ -1,4 +1,5 @@
 import { createTranslator, studio } from '@marea/i18n';
+import { LIMITS } from '@marea/schema';
 import { redirect, data, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { connectKey, disconnectKey, keyStatus } from '../ai/key.server.ts';
 import { guarded } from '../auth/guard.server.ts';
@@ -6,6 +7,7 @@ import { KeyForm, KeySteps } from '../components/key-form.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { pageTitle } from '../lib/page-title.ts';
+import { readFormUpTo, refuseLargeForm } from '../lib/read-form.ts';
 import type { Route } from './+types/ai-key.ts';
 
 const t = createTranslator(studio);
@@ -17,7 +19,8 @@ export const loader = guarded('authenticated', async (_args: LoaderFunctionArgs,
 );
 
 export const action = guarded('recent', async ({ request }: ActionFunctionArgs, session) => {
-  const fields = Object.fromEntries(await request.formData());
+  const fields = await readFormUpTo(request, LIMITS.aiKeyFormBytes);
+  if (!fields) return refuseLargeForm();
   if (fields.intent === 'remove') {
     await disconnectKey(session.user.id);
     return redirect('/ia/chave');
