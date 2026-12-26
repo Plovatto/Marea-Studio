@@ -28,7 +28,7 @@ import { contextFor } from './context.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
 import {
-  languageMetadata,
+  pageMetadata,
   pagesOf,
   translateForPublish,
   type TranslationStep,
@@ -52,7 +52,7 @@ const versionKey = (siteId: string, version: number) =>
 
 const hashOf = (site: unknown) => sha256Hex(JSON.stringify(site));
 
-const EARLIER_VERSIONS = [4, 3, 2, 1] as const;
+const EARLIER_VERSIONS = [5, 4, 3, 2, 1] as const;
 
 async function isLiveContent(contentHash: string, site: Site) {
   const hashes = await Promise.all(
@@ -82,7 +82,7 @@ async function removeOldVersion(siteId: string, version: number) {
 
 const storeOptions = ({ site, languages }: TranslationStep) => ({
   httpMetadata: { contentType: 'application/json' },
-  customMetadata: languageMetadata(site, languages),
+  customMetadata: pageMetadata(site, languages),
 });
 
 const pageKeys = (siteId: string, step: TranslationStep) =>
@@ -112,7 +112,7 @@ async function needsRestore(siteId: string, step: TranslationStep) {
   const published = await BUCKET.head(publishedKey(siteId));
   if (!published) return true;
   const found = published.customMetadata ?? {};
-  const expected = languageMetadata(step.site, step.languages);
+  const expected = pageMetadata(step.site, step.languages);
   if (Object.entries(expected).some(([name, value]) => (found[name] ?? '') !== value)) return true;
   const stored = await Promise.all(
     step.complete.map((language) => BUCKET.head(publishedLanguageKey(siteId, language))),

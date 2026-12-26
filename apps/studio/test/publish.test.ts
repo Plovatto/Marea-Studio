@@ -75,7 +75,7 @@ describe('publishing', () => {
     expect(await versions()).toHaveLength(1);
   });
 
-  it.each([1, 2, 3, 4])(
+  it.each([1, 2, 3, 4, 5])(
     'treats a copy published under schema version %s as unchanged',
     async (version) => {
       const { cookie, id } = await owner();
@@ -93,6 +93,44 @@ describe('publishing', () => {
       expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
     },
   );
+
+  it('marks a noindex site in the published copy and in its metadata', async () => {
+    const { cookie, id } = await owner();
+    const hiddenFromSearch = { ...site, meta: { ...site.meta, noindex: true } };
+    expect((await save(id, cookie, hiddenFromSearch, 1)).status).toBe(200);
+
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
+
+    expect((await published(id))?.meta).toMatchObject({ noindex: true });
+    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata).toEqual({
+      noindex: '1',
+    });
+  });
+
+  it('writes no noindex marker for a site that search engines may list', async () => {
+    const { cookie, id } = await owner();
+
+    expect((await publish(id, cookie)).status).toBe(200);
+
+    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata ?? {}).toEqual({});
+  });
+
+  it('publishes the change of noindex as new content', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await save(id, cookie, { ...site, meta: { ...site.meta, noindex: true } }, 1);
+    later();
+
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
+
+    expect(await versions()).toEqual([
+      { version: 1, state: 'live' },
+      { version: 2, state: 'live' },
+    ]);
+    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata).toEqual({
+      noindex: '1',
+    });
+  });
 
   it('keeps goals and vibe out of the public JSON and in the draft', async () => {
     const { cookie, id } = await owner();

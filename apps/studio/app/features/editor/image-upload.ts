@@ -3,7 +3,7 @@ import { LIMITS } from '@marea/schema';
 import { postBody, type PostFailure } from '../../lib/post-json.ts';
 import { sniffImage } from '../../sites/image-format.ts';
 
-export type ImageUse = 'background' | 'logo' | 'free' | 'avatar';
+export type ImageUse = 'background' | 'logo' | 'free' | 'avatar' | 'share';
 
 type UploadResult = PostFailure | { type: 'uploaded'; key: string };
 
@@ -17,12 +17,14 @@ export const LONGEST_SIDE = {
   logo: 512,
   free: 1600,
   avatar: 160,
+  share: 1200,
 } as const satisfies Record<ImageUse, number>;
 const FORMATS = {
   background: ['image/webp', 'image/jpeg'],
   logo: ['image/webp', 'image/png'],
   free: ['image/webp', 'image/png', 'image/jpeg'],
   avatar: ['image/webp', 'image/jpeg'],
+  share: ['image/jpeg', 'image/webp'],
 } as const satisfies Record<ImageUse, readonly string[]>;
 const QUALITY = 0.85;
 

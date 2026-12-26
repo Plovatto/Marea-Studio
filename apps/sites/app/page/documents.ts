@@ -3,9 +3,7 @@ import { createTranslator, LOCALE_NAMES, siteMessagesOf, sites, type Locale } fr
 import {
   CHECK_META,
   LANGUAGES,
-  languagePath,
   siteNeedsVisitorCheck,
-  type Language,
   type Site,
   type SwitcherView,
 } from '@marea/schema';
@@ -14,7 +12,9 @@ import stylesUrl from '../../client/site.css?url';
 import mareUrl from '../../client/mare.ts?worker&url';
 import clientUrl from '../../client/site.tsx?worker&url';
 import { escapeHtml, htmlDocument, jsonForScript } from './html.ts';
+import type { PageLanguages } from './languages.ts';
 import { partLinks } from './parts.ts';
+import { alternateLinks, metaTags, pathOf } from './seo.ts';
 
 const t = createTranslator(sites);
 
@@ -51,23 +51,13 @@ function fontLinks({ theme }: Site) {
   return `${hint}${stylesheet(href)}`;
 }
 
-export interface PageLanguages {
-  main: Language;
-  position: SwitcherView['position'];
-  public: readonly Language[];
-}
-
-const pathOf = (language: Language, languages: PageLanguages | undefined) =>
-  languages && language !== languages.main ? languagePath(language) : '/';
-
-function alternates(address: string, languages: PageLanguages) {
-  const link = (hreflang: string, language: Language) =>
-    `<link rel="alternate" hreflang="${escapeHtml(hreflang)}" href="https://${escapeHtml(address)}${pathOf(language, languages)}">`;
-  return [
-    ...[languages.main, ...languages.public].map((language) => link(language, language)),
-    link('x-default', languages.main),
-  ].join('');
-}
+const alternates = (address: string, languages: PageLanguages) =>
+  alternateLinks(address, languages)
+    .map(
+      ([hreflang, href]) =>
+        `<link rel="alternate" hreflang="${escapeHtml(hreflang)}" href="${escapeHtml(href)}">`,
+    )
+    .join('');
 
 function switcherView(site: Site, languages: PageLanguages): SwitcherView {
   const current = site.i18n.main;
@@ -81,22 +71,6 @@ function switcherView(site: Site, languages: PageLanguages): SwitcherView {
       href: pathOf(language, languages),
     })),
   };
-}
-
-function meta(site: Site, address: string, path: string) {
-  const { title, description } = site.meta;
-  const properties = [
-    ['og:type', 'website'],
-    ['og:url', `https://${address}${path}`],
-    ['og:title', title],
-    ['og:description', description],
-  ] as const;
-  return [
-    `<meta name="description" content="${escapeHtml(description)}">`,
-    ...properties.map(
-      ([property, content]) => `<meta property="${property}" content="${escapeHtml(content)}">`,
-    ),
-  ].join('');
 }
 
 function page(
@@ -120,7 +94,7 @@ function page(
   return htmlDocument({
     lang,
     title: site.meta.title,
-    head: `${meta(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${partLinks(site, clientDirectory)}${script}`,
+    head: `${metaTags(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${partLinks(site, clientDirectory)}${script}`,
     body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script><script type="application/json" id="site-texts">${textsOf(lang)}</script>${view}`,
   });
 }
