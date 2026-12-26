@@ -668,10 +668,10 @@ describe('old sites and the version step', () => {
   });
 
   it('refuses a style inside a version the code does not know', () => {
-    const newer = { ...(withStyle(HERO, { title: { opacity: 50 } }) as object), schemaVersion: 6 };
+    const newer = { ...(withStyle(HERO, { title: { opacity: 50 } }) as object), schemaVersion: 7 };
     expect(() => migrate(newer)).toThrow(new SiteError('NEWER_VERSION'));
     expect(isKnownVersion(SITE_VERSION)).toBe(true);
-    expect(isKnownVersion(6)).toBe(false);
+    expect(isKnownVersion(7)).toBe(false);
   });
 
   it('refuses an invalid style as an invalid site', () => {

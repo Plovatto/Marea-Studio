@@ -66,12 +66,14 @@ export function TextInput({
   return multiline ? <TextArea {...props} /> : <Field {...props} inputMode={inputMode} />;
 }
 
+export const textLength = (text: string) => Array.from(text.normalize('NFC').trim()).length;
+
 export function textError(
   locale: Locale,
   text: string,
   { min, max }: Readonly<{ min: number; max: number }>,
 ) {
-  const length = Array.from(text.normalize('NFC').trim()).length;
+  const length = textLength(text);
   if (length < min) return t(locale, 'errorRequired');
   if (length > max) return t(locale, 'errorTooLong', { max });
   return undefined;

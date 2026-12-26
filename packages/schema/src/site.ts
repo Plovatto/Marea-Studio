@@ -83,7 +83,7 @@ function missingTargets(site: Linked): (string | number)[][] {
   return missing;
 }
 
-export const SITE_VERSION = 5;
+export const SITE_VERSION = 6;
 
 export const siteSchema = z
   .strictObject({
@@ -93,6 +93,7 @@ export const siteSchema = z
       description: line(0, LIMITS.metaDescription),
       ogImage: imageKey.optional(),
       favicon: imageKey.optional(),
+      noindex: z.boolean().optional(),
       goals: goalsSchema.optional(),
       vibe: vibeSchema.optional(),
     }),
