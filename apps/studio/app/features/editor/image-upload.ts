@@ -27,6 +27,7 @@ const FORMATS = {
   share: ['image/jpeg', 'image/webp'],
 } as const satisfies Record<ImageUse, readonly string[]>;
 const QUALITY = 0.85;
+const BACKDROP: Partial<Record<ImageUse, string>> = { share: '#ffffff' };
 
 const encode = (canvas: HTMLCanvasElement, type: string) =>
   new Promise<Blob | null>((resolve) => {
@@ -53,6 +54,11 @@ export async function prepareImage(file: Blob, use: ImageUse): Promise<Blob | Er
   if (!context) {
     bitmap.close();
     return 'image.invalid';
+  }
+  const backdrop = BACKDROP[use];
+  if (backdrop !== undefined) {
+    context.fillStyle = backdrop;
+    context.fillRect(0, 0, canvas.width, canvas.height);
   }
   context.imageSmoothingQuality = 'high';
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);

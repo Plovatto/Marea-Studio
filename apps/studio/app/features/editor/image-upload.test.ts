@@ -17,23 +17,73 @@ const sized = (size: number, type: string) => new Blob([new Uint8Array(size)], {
 
 function fakeBrowser(width: number, height: number, written: (type: string) => Blob | null) {
   const draws: number[][] = [];
+  const order: string[] = [];
   const bitmap = { width, height, close: vi.fn() };
   const decode = vi.fn(() => Promise.resolve(bitmap));
   vi.stubGlobal('createImageBitmap', decode);
+  const fills: unknown[][] = [];
   const context = {
     imageSmoothingQuality: 'low',
-    drawImage: (...args: unknown[]) => draws.push(args.slice(3).map(Number)),
+    fillStyle: '',
+    fillRect: (...args: unknown[]) => {
+      order.push('fill');
+      fills.push([context.fillStyle, ...args]);
+    },
+    drawImage: (...args: unknown[]) => {
+      order.push('draw');
+      draws.push(args.slice(3).map(Number));
+    },
   };
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback, type) => {
     callback(written(type ?? ''));
   });
-  return { draws, bitmap, decode };
+  return { draws, bitmap, decode, fills, order };
 }
 
 const photo = new File(['x'], 'foto.heic', { type: 'image/heic' });
 
 describe('prepareImage', () => {
+  it('paints white under a share image before drawing it and writes JPEG first', async () => {
+    const types: string[] = [];
+    const { draws, fills, order } = fakeBrowser(3000, 1500, (type) => {
+      types.push(type);
+      return sized(10, type);
+    });
+
+    const prepared = await prepareImage(photo, 'share');
+
+    expect(draws).toEqual([[LONGEST_SIDE.share, LONGEST_SIDE.share / 2]]);
+    expect(fills).toEqual([['#ffffff', 0, 0, LONGEST_SIDE.share, LONGEST_SIDE.share / 2]]);
+    expect(order).toEqual(['fill', 'draw']);
+    expect(types).toEqual(['image/jpeg']);
+    expect((prepared as Blob).type).toBe('image/jpeg');
+  });
+
+  it('falls back to WebP for a share image when JPEG is not available', async () => {
+    const types: string[] = [];
+    fakeBrowser(800, 400, (type) => {
+      types.push(type);
+      return type === 'image/webp' ? sized(10, type) : null;
+    });
+
+    const prepared = await prepareImage(photo, 'share');
+
+    expect(types).toEqual(['image/jpeg', 'image/webp']);
+    expect((prepared as Blob).type).toBe('image/webp');
+  });
+
+  it.each(['background', 'logo', 'free', 'avatar'] as const)(
+    'does not paint a backdrop under a %s image',
+    async (use) => {
+      const { fills } = fakeBrowser(400, 400, (type) => sized(10, type));
+
+      await prepareImage(photo, use);
+
+      expect(fills).toEqual([]);
+    },
+  );
+
   it('shrinks a wide photo to the longest side and writes WebP', async () => {
     const { draws, bitmap } = fakeBrowser(4000, 2000, (type) => sized(10, type));
 

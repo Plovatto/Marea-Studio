@@ -433,6 +433,19 @@ describe('unpublishing safety', () => {
     expect(await versions()).toHaveLength(1);
   });
 
+  it('clears a leftover noindex marker when the same content is published again', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await BUCKET.put(`sites/${id}/published.json`, JSON.stringify(site), {
+      customMetadata: { noindex: '1' },
+    });
+
+    expect((await publish(id, cookie)).status).toBe(200);
+
+    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata ?? {}).toEqual({});
+    expect(await versions()).toHaveLength(1);
+  });
+
   it('refuses to unpublish inside the cooldown, also right after republishing', async () => {
     const { cookie, id } = await owner();
     await publish(id, cookie);

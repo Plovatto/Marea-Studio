@@ -114,6 +114,7 @@ async function needsRestore(siteId: string, step: TranslationStep) {
   const found = published.customMetadata ?? {};
   const expected = pageMetadata(step.site, step.languages);
   if (Object.entries(expected).some(([name, value]) => (found[name] ?? '') !== value)) return true;
+  if (!('noindex' in expected) && (found.noindex ?? '') !== '') return true;
   const stored = await Promise.all(
     step.complete.map((language) => BUCKET.head(publishedLanguageKey(siteId, language))),
   );
