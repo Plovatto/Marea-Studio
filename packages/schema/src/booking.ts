@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { PHONE_COUNTRY_IDS } from './booking-phone-ids.ts';
 import {
   BOOKING_DAY_MINUTES,
   BOOKING_MINUTE_MS,
   bookingCells,
+  closingInstantOfLocal,
   dayNumber,
   dayOfNumber,
   instantOfLocal,
@@ -16,7 +18,6 @@ import { LIMITS } from './limits.ts';
 import { isPhone } from './location.ts';
 import { consentVersion, formVersion, newsletterEmail } from './newsletter.ts';
 import { price } from './section.ts';
-import { phoneDigits, whatsappChatLink } from './whatsapp.ts';
 
 const HOUR_MS = 3_600_000;
 
@@ -129,38 +130,6 @@ export const BOOKING_TIME_ZONES = [
 ] as const;
 
 export type BookingTimeZone = (typeof BOOKING_TIME_ZONES)[number];
-
-const BRAZIL_ZONES: readonly BookingTimeZone[] = BOOKING_TIME_ZONES.filter((zone) =>
-  [
-    'America/Sao_Paulo',
-    'America/Manaus',
-    'America/Belem',
-    'America/Fortaleza',
-    'America/Recife',
-    'America/Bahia',
-    'America/Cuiaba',
-    'America/Campo_Grande',
-    'America/Rio_Branco',
-    'America/Noronha',
-  ].includes(zone),
-);
-
-const BRAZIL_LOCAL_NUMBER = /^[1-9]\d{9,10}$/u;
-
-export function guestChatLink(
-  typed: string,
-  zone: BookingTimeZone | undefined,
-  message = '',
-): string | undefined {
-  const text = typed.trim();
-  const digits = phoneDigits(text);
-  if (text.startsWith('+')) return whatsappChatLink(digits, message);
-  if (text.startsWith('00')) return whatsappChatLink(digits.slice(2), message);
-  const brazilian = zone !== undefined && BRAZIL_ZONES.includes(zone);
-  if (brazilian && BRAZIL_LOCAL_NUMBER.test(digits))
-    return whatsappChatLink(`55${digits}`, message);
-  return undefined;
-}
 
 export const BOOKING_STATUSES = [
   'pending',
@@ -285,7 +254,7 @@ export function freeStarts({ config, serviceId, day, now, busy }: Readonly<FreeT
   if (ahead < 0 || ahead > LIMITS.bookingWindowDays) return [];
   if (!config.days.includes(weekdayOf(number))) return [];
   const open = instantOfLocal(config.timeZone, number, config.opens);
-  const close = instantOfLocal(config.timeZone, number, config.closes);
+  const close = closingInstantOfLocal(config.timeZone, number, config.closes);
   const earliest = now + LIMITS.bookingNoticeMinutes * BOOKING_MINUTE_MS;
   const taken = new Set(busy);
   const length = service.minutes * BOOKING_MINUTE_MS;
@@ -369,6 +338,7 @@ export const bookingRequest = z.strictObject({
   serviceId: id,
   start: z.int().positive().max(LAST_INSTANT).refine(isOnCell, 'is not on a quarter of an hour'),
   name: z.string().max(LIMITS.bookingName * RAW_FACTOR),
+  phoneCountry: z.enum(PHONE_COUNTRY_IDS),
   phone: z.string().max(LIMITS.bookingPhoneInput),
   email: z.string().max(LIMITS.newsletterEmailInput),
   turnstile: contactRequest.shape.turnstile,

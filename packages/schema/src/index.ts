@@ -136,7 +136,6 @@ export {
   bookingBusyQuery as bookingBusyQuerySchema,
   bookingConfig as bookingConfigSchema,
   bookingDayOf,
-  guestChatLink,
   bookingGuest as bookingGuestSchema,
   bookingMove,
   bookingRequest as bookingRequestSchema,
@@ -163,6 +162,7 @@ export {
   type BookingTimeZone,
   type FreeTimesInput,
 } from './booking.ts';
+export { PHONE_COUNTRY_IDS, type PhoneCountry } from './booking-phone-ids.ts';
 export {
   bookingCells,
   dayNumber,

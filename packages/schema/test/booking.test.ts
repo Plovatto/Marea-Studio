@@ -22,7 +22,6 @@ import {
   collectFields,
   dayNumber,
   freeStarts,
-  guestChatLink,
   hasVisibleSection,
   holdsTime,
   initialBookingStatus,
@@ -40,6 +39,7 @@ import {
   type BookingStatus,
   type Site,
 } from '../src/index.ts';
+import { guestChatLink } from '../src/booking-zone-country.ts';
 
 import { englishOf } from './translation-fixture.ts';
 
@@ -502,6 +502,79 @@ describe('the days, the time zones and the calendar', () => {
     expect(freeStarts({ ...input, day: '2027-03-28' })).toEqual([at(3, 28, 7)]);
   });
 
+  describe('the closing time on a day the clocks change', () => {
+    const SHORT = [{ id: 'service0001', name: 'Cut', minutes: 15, price: { type: 'on_request' } }];
+
+    const startsOn = (patch: object, day: string, now: number, serviceMinutes = 15) =>
+      freeStarts({
+        config: parsed({
+          days: allDays,
+          services: SHORT.map((service) => ({ ...service, minutes: serviceMinutes })),
+          ...patch,
+        }),
+        serviceId: 'service0001',
+        day,
+        now,
+        busy: [],
+      });
+
+    it('closes when the clocks jump over a closing time that does not exist, in New York', () => {
+      const starts = startsOn(
+        { timeZone: 'America/New_York', opens: 60, closes: 150, step: 15 },
+        '2027-03-14',
+        at(3, 1),
+      );
+      expect(starts).toEqual([at(3, 14, 6), at(3, 14, 6, 15), at(3, 14, 6, 30), at(3, 14, 6, 45)]);
+    });
+
+    it('closes when the clocks jump over a closing time that does not exist, in Berlin', () => {
+      const starts = startsOn(
+        { timeZone: 'Europe/Berlin', opens: 0, closes: 165, step: 60 },
+        '2027-03-28',
+        at(3, 20),
+      );
+      expect(starts).toEqual([at(3, 27, 23), at(3, 28, 0)]);
+    });
+
+    it('closes when the clocks jump in the southern spring, in Sydney', () => {
+      const starts = startsOn(
+        { timeZone: 'Australia/Sydney', opens: 60, closes: 150, step: 30 },
+        '2027-10-03',
+        at(9, 20),
+      );
+      expect(starts).toEqual([at(10, 2, 15), at(10, 2, 15, 30)]);
+    });
+
+    it('closes at the first time the clock shows when the closing hour repeats in autumn', () => {
+      const starts = startsOn(
+        { timeZone: 'America/New_York', opens: 30, closes: 90, step: 15 },
+        '2027-11-07',
+        at(10, 25),
+      );
+      expect(starts).toEqual([at(11, 7, 4, 30), at(11, 7, 4, 45), at(11, 7, 5), at(11, 7, 5, 15)]);
+    });
+
+    it('closes at the end of the day when the next midnight does not exist, in Havana', () => {
+      const starts = startsOn(
+        { timeZone: 'America/Havana', opens: 1320, closes: 1440, step: 30 },
+        '2027-03-13',
+        at(3, 1),
+        60,
+      );
+      expect(starts).toEqual([at(3, 14, 3), at(3, 14, 3, 30), at(3, 14, 4)]);
+    });
+
+    it('keeps a closing time that exists exactly as written on an ordinary day', () => {
+      const starts = startsOn(
+        { timeZone: 'America/New_York', opens: 60, closes: 150, step: 15 },
+        '2027-03-15',
+        at(3, 1),
+      );
+      expect(starts[0]).toBe(at(3, 15, 5));
+      expect(starts.at(-1)).toBe(at(3, 15, 6, 15));
+    });
+  });
+
   it('works for half-hour and 45-minute offsets', () => {
     const kathmandu = parsed({ timeZone: 'Asia/Kathmandu', days: allDays });
     const starts = freeStarts({
@@ -569,6 +642,7 @@ describe('the booking request', () => {
     serviceId: 'service0001',
     start: at(3, 1, 13),
     name: 'Ana',
+    phoneCountry: 'BR',
     phone: '+55 11 91234-5678',
     email: '',
     turnstile: 'token',
@@ -590,6 +664,9 @@ describe('the booking request', () => {
     ['a version of the wrong size', { form: 'abc' }],
     ['a short request id', { requestId: 'short' }],
     ['a name above the raw bound', { name: 'a'.repeat(LIMITS.bookingName * 2 + 1) }],
+    ['a country that is not on the list', { phoneCountry: 'XX' }],
+    ['a country in lower case', { phoneCountry: 'br' }],
+    ['a missing country', { phoneCountry: undefined }],
     ['a phone above the bound', { phone: '1'.repeat(LIMITS.bookingPhoneInput + 1) }],
     ['an e-mail above the bound', { email: 'a'.repeat(LIMITS.newsletterEmailInput + 1) }],
     ['a missing check token', { turnstile: undefined }],

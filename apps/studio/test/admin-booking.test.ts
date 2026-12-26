@@ -293,7 +293,17 @@ describe('talking to the client', () => {
     expect(html).toMatch(/target="_blank"/u);
   });
 
-  it('adds 55 to a local Brazilian number only when the site time zone is Brazilian', async () => {
+  it('links the number the form saved with its country code', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { phone: '+5511988887777' });
+
+    const html = await (await get(PAGE(id), cookie)).text();
+
+    expect(link(html)).toMatch(/^https:\/\/wa\.me\/5511988887777\?text=/u);
+    expect(html).toContain('+5511988887777');
+  });
+
+  it('still adds 55 to a local Brazilian number saved before the country field, only on a Brazilian agenda', async () => {
     const brazil = await setup();
     await seed(brazil.id, 1, { phone: '(11) 98888-7777' });
     const peru = await createOtherSiteMember();
@@ -319,7 +329,7 @@ describe('talking to the client', () => {
     expect(html).toContain('https://wa.me/5511988887777?text=');
   });
 
-  it('leaves the time out of the text, and the local number unlinked, when the agenda has no zone', async () => {
+  it('leaves the time out of the text when the agenda has no zone', async () => {
     const { cookie, id } = await setup(published(true, null));
     await seed(id, 1, { name: 'Ana', phone: '+55 11 91234-5678' });
     await seed(id, 2, { phone: '(11) 98888-7777', start: NOW + 7 * HOUR });

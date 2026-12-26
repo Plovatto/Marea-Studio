@@ -22,6 +22,8 @@ export const whatsappConfig = z.strictObject({
 
 export type WhatsappConfig = z.infer<typeof whatsappConfig>;
 
+export const isChatNumber = (digits: string): boolean => PHONE_DIGITS.test(digits);
+
 export const phoneDigits = (typed: string): string => typed.replaceAll(/\D/gu, '');
 
 export const cleanTypedPhone = (typed: string): string =>
@@ -33,7 +35,7 @@ export const cleanTypedPhone = (typed: string): string =>
 
 export function whatsappChatLink(typed: string, message = ''): string | undefined {
   const phone = phoneDigits(typed);
-  if (!PHONE_DIGITS.test(phone)) return undefined;
+  if (!isChatNumber(phone)) return undefined;
   const text = message === '' ? '' : `?text=${encodeURIComponent(message)}`;
   return `https://wa.me/${phone}${text}`;
 }

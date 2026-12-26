@@ -40,6 +40,7 @@ import {
 const SECTION = 'bookingsec1';
 const SECRET = 'Ana Private Núñez 😀';
 const PHONE = '+55 11 91234-5678';
+const STORED = '+5511912345678';
 const SITE = '01890000-0000-7000-8000-000000000001';
 const OTHER = '01890000-0000-7000-8000-000000000002';
 const ORIGIN = `https://${addressOf(0)}`;
@@ -114,6 +115,7 @@ const body = (patch: object = {}) => ({
   serviceId: SECTION,
   start: TEN,
   name: SECRET,
+  phoneCountry: 'BR',
   phone: guestPhone(serial),
   email: '',
   turnstile: 'token',
@@ -200,7 +202,7 @@ describe('asking for a booking', () => {
         start_at: TEN,
         status: 'pending',
         name: 'Ana',
-        phone: PHONE,
+        phone: STORED,
         email: '',
         created_at: NOW,
       },
@@ -227,7 +229,7 @@ describe('asking for a booking', () => {
 
     expect(await rows()).toMatchObject([
       { phone: '', email: 'ana@example.com' },
-      { phone: PHONE, email: 'bia@example.com' },
+      { phone: STORED, email: 'bia@example.com' },
     ]);
   });
 
@@ -239,6 +241,8 @@ describe('asking for a booking', () => {
     ['no phone and no e-mail', { phone: '', email: '' }, 400],
     ['a phone with letters', { phone: 'call me' }, 400],
     ['a phone with too few digits', { phone: '12345' }, 400],
+    ['a national number too long for the country', { phone: '11 98888 77770 1' }, 400],
+    ['a plus number below 8 digits', { phone: '+55 123' }, 400],
     ['an e-mail without a domain', { phone: '', email: 'ana@' }, 400],
     ['a service that is not on the agenda', { serviceId: 'nobodyhere1' }, 400],
   ])('answers for %s', async (_label, patch, status) => {
@@ -260,6 +264,10 @@ describe('asking for a booking', () => {
     ['a service id with capitals', { serviceId: 'BOOKINGSEC1' }],
     ['no service', { serviceId: undefined }],
     ['a name that is not text', { name: 12 }],
+    ['no country', { phoneCountry: undefined }],
+    ['a country that is not on the list', { phoneCountry: 'XX' }],
+    ['a country in lower case', { phoneCountry: 'br' }],
+    ['a country that is not text', { phoneCountry: 55 }],
   ])('refuses a request with %s before anything is stored', async (_label, patch) => {
     await expectAnswer(await send(body(patch)), 400, 'request.invalid');
     expect(await total()).toBe(0);
@@ -671,6 +679,32 @@ describe('limits', () => {
     expect([over.status, await errorOf(over)]).toEqual([429, 'request.rate_limited']);
     expect(otherPhone.status).toBe(201);
     expect(await total()).toBe(4);
+  });
+
+  it('saves one form of the number whatever way it was typed or which country was picked', async () => {
+    const typed = [
+      { phoneCountry: 'BR', phone: '(11) 91234-5678' },
+      { phoneCountry: 'BR', phone: '011 91234-5678' },
+      { phoneCountry: 'BR', phone: '55 11 91234-5678' },
+      { phoneCountry: 'BR', phone: '+55 11 91234-5678' },
+      { phoneCountry: 'PT', phone: '0055 11 91234-5678' },
+      { phoneCountry: 'US', phone: '+5511912345678' },
+    ];
+    for (const [index, guest] of typed.entries()) {
+      const answer = await send(body({ start: at(WEDNESDAY, 9 + index), ...guest }), {
+        'cf-connecting-ip': `198.51.100.${String(index + 1)}`,
+      });
+      expect(answer.status).toBe(index < LIMITS.bookingLivePerGuest ? 201 : 429);
+    }
+
+    const saved = (await rows()).map((row) => row.phone);
+    expect(saved).toEqual(Array.from({ length: LIMITS.bookingLivePerGuest }, () => STORED));
+  });
+
+  it('saves the number with the country of the field when it was typed without a code', async () => {
+    await send(body({ phoneCountry: 'PT', phone: '912 345 678' }));
+
+    expect(await rows()).toMatchObject([{ phone: '+351912345678' }]);
   });
 
   it('counts the e-mail of the guest as well, and a retry of a held booking still answers', async () => {
