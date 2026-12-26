@@ -1,10 +1,11 @@
 import { messageIdSchema } from '@marea/apps-kit';
 import type { ErrorCode } from '@marea/i18n';
-import { adminPath } from '@marea/schema';
+import { adminPath, LIMITS } from '@marea/schema';
 import type { ActionFunctionArgs } from 'react-router';
 import { redirect } from 'react-router';
 import type { z } from 'zod';
 import { guarded } from '../auth/guard.server.ts';
+import { readFormUpTo } from '../lib/read-form.ts';
 import { ownedSiteId } from '../sites/json.server.ts';
 
 export const refused = (error: ErrorCode) => ({ ok: false, error }) as const;
@@ -25,9 +26,10 @@ export const moduleActionRoute = (
   kept: Readonly<Record<string, z.ZodType<string>>> = CURSOR,
 ) =>
   guarded('authenticated', async ({ request, params }: ActionFunctionArgs, session) => {
-    const { confirm, live, ...rest }: Record<string, unknown> = Object.fromEntries(
-      await request.formData(),
-    );
+    const submitted = await readFormUpTo(request, LIMITS.panelFormBytes);
+    const home = adminPath(ownedSiteId(params.siteId));
+    if (!submitted) return redirect(`${home}/${page}?erro=request.invalid`);
+    const { confirm, live, ...rest }: Record<string, unknown> = submitted;
     const keptNames = Object.keys(kept);
     const fields = Object.fromEntries(
       Object.entries(rest).filter(([name]) => !keptNames.includes(name)),
@@ -37,7 +39,6 @@ export const moduleActionRoute = (
       ...(confirm === 'yes' ? { confirm: true } : {}),
       ...(live === 'yes' ? { live: true } : {}),
     });
-    const home = adminPath(ownedSiteId(params.siteId));
     if (result.ok && !result.open) return redirect(`${home}?feito=1`);
     const query = new URLSearchParams(result.ok ? { feito: '1' } : { erro: result.error });
     for (const [name, schema] of Object.entries(kept)) {
