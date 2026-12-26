@@ -1,7 +1,7 @@
 import { decorationReach, type DecorationReach } from '@marea/blocks';
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Decoration, DecorationAnchor, Site } from '@marea/schema';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Section } from '../../lib/sections.ts';
 import { AccordionGroup } from './accordion-group.tsx';
 import { moveDecoration, removeDecoration } from './decoration-ops.ts';
@@ -49,7 +49,15 @@ export function DecorationPanel({
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const body = useRef<HTMLDivElement>(null);
+  const focusNext = useRef<string | null>(null);
   const list = section.decorations ?? [];
+  useEffect(() => {
+    const id = focusNext.current;
+    if (id === null) return;
+    focusNext.current = null;
+    const target = body.current?.querySelector<HTMLElement>(`[data-remove="${id}"]`);
+    (target ?? body.current)?.focus();
+  }, [list]);
   const reach = decorationReach(section, above, theme);
   const nameOf = (entry: Decoration, index: number) =>
     tStyle(locale, 'decoName', { n: index + 1, place: tStyle(locale, ANCHOR_KEYS[entry.anchor]) });
@@ -69,7 +77,7 @@ export function DecorationPanel({
   const remove = (entry: Decoration, index: number) => {
     change((site) => removeDecoration(site, section.id, entry.id));
     setMessage(tStyle(locale, 'decoRemoved', { name: nameOf(entry, index) }));
-    body.current?.focus();
+    focusNext.current = (list[index + 1] ?? list[index - 1])?.id ?? '';
   };
 
   return (
@@ -81,7 +89,11 @@ export function DecorationPanel({
         setOpen((current) => !current);
       }}
     >
-      <div ref={body} tabIndex={-1} className="grid gap-2 outline-none">
+      <div
+        ref={body}
+        tabIndex={-1}
+        className="grid gap-2 focus-visible:outline-2 focus-visible:outline-ink"
+      >
         <p role="status" className="sr-only">
           {message}
         </p>
@@ -126,6 +138,7 @@ export function DecorationPanel({
                     </button>
                     <button
                       type="button"
+                      data-remove={entry.id}
                       aria-label={`${t(locale, 'removeSection')}: ${label}`}
                       className={ROW_BUTTON}
                       onClick={() => {

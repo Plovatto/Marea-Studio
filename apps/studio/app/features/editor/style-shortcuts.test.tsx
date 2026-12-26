@@ -138,16 +138,25 @@ describe('managing drawings by hand', () => {
     expect(names()).toHaveLength(2);
   });
 
-  it('shows the empty state and keeps focus inside the panel after removing the last one', async () => {
+  it('puts focus on the previous drawing, then on the panel when the list is empty', async () => {
     const user = await openDrawings();
 
     await user.click(button('Remover: Desenho 2: Borda de cima'));
-    await user.click(button('Remover: Desenho 1: Canto superior esquerdo'));
+    expect(document.activeElement).toBe(button('Remover: Desenho 1: Canto superior esquerdo'));
 
+    await user.click(button('Remover: Desenho 1: Canto superior esquerdo'));
     expect(
       screen.getByText('Esta seção não tem desenhos. O assistente pode adicionar.'),
     ).toBeTruthy();
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement?.closest('section')).not.toBeNull();
+  });
+
+  it('moves focus to the next drawing after removing one in the middle of the list', async () => {
+    const user = await openDrawings();
+
+    await user.click(button('Remover: Desenho 1: Canto superior esquerdo'));
+    expect(document.activeElement).toBe(button('Remover: Desenho 1: Borda de cima'));
   });
 
   it('gives every action a touch target of at least 44 px', async () => {

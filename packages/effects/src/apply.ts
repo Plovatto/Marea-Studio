@@ -39,35 +39,51 @@ const stilled = <T extends Moving>(target: T) => {
   return animation !== undefined && isContinuous(animation.preset) ? rest : target;
 };
 
+export const buildEffect = ({ id, intensity }: EffectRequest, colors: EffectColors): SectionStyle =>
+  BUILDS[id]({ colors, level: levelOf(intensity) });
+
 export function expandEffect(request: EffectRequest, colors: EffectColors): SectionStyle {
-  const { id, intensity } = effectRequest.parse(request);
-  return BUILDS[id]({ colors: effectColors.parse(colors), level: levelOf(intensity) });
+  return buildEffect(effectRequest.parse(request), effectColors.parse(colors));
+}
+const definedValues = (value: Record<string, unknown>): unknown[] =>
+  Object.values(value).filter((entry) => entry !== undefined);
+
+const sameText = (left: string, right: string) =>
+  left === right || left.toUpperCase() === right.toUpperCase();
+
+function sameValue(left: unknown, right: unknown): boolean {
+  if (typeof left === 'string' && typeof right === 'string') return sameText(left, right);
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') {
+    return left === right;
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((entry, index) => sameValue(entry, right[index]))
+    );
+  }
+  const own = left as Record<string, unknown>;
+  const other = right as Record<string, unknown>;
+  return (
+    definedValues(own).length === definedValues(other).length &&
+    Object.entries(own).every(([key, entry]) => entry === undefined || sameValue(entry, other[key]))
+  );
 }
 
-const byKey = (left: [string, unknown], right: [string, unknown]) =>
-  left[0].localeCompare(right[0]);
-
-const ordered = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(ordered);
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .sort(byKey)
-      .map(([key, entry]) => [key, ordered(entry)]),
-  );
-};
-
-const sameElement = (left: unknown, right: unknown) =>
-  JSON.stringify(ordered(left)).toUpperCase() === JSON.stringify(ordered(right)).toUpperCase();
-
-export function holdsEffect(current: SectionStyle, patch: SectionStyle): boolean {
-  return targetsOf(patch).every((target) => {
+export function holdsEffect(
+  current: SectionStyle,
+  patch: SectionStyle,
+  owned: readonly StyleTarget[],
+): boolean {
+  return owned.every((target) => {
     const element = patch[target];
     const held = current[target];
     return (
       held !== undefined &&
       element !== undefined &&
-      (sameElement(held, element) || sameElement(held, stilled(element)))
+      (sameValue(held, element) || sameValue(held, stilled(element)))
     );
   });
 }
@@ -77,6 +93,21 @@ const keepsMotion = (current: SectionStyle, owned: readonly string[]) =>
     const preset = current[target]?.animation?.preset;
     return !owned.includes(target) && preset !== undefined && isContinuous(preset);
   });
+
+export function placeEffect(
+  current: SectionStyle | undefined,
+  patch: SectionStyle,
+  owned: readonly StyleTarget[],
+): SectionStyle {
+  const still = keepsMotion(current ?? {}, owned);
+  const placed = Object.fromEntries(
+    owned.map((target) => {
+      const element = patch[target];
+      return [target, still && element ? stilled(element) : element];
+    }),
+  );
+  return { ...current, ...placed };
+}
 
 const replacedTargets = (
   current: SectionStyle | undefined,
@@ -98,14 +129,7 @@ export function applyEffect(
   if (!effectColors.safeParse(colors).success) return { ok: false, reason: 'colors' };
   const patch = expandEffect(parsed.data, colors);
   const owned = targetsOf(patch);
-  const still = keepsMotion(current ?? {}, owned);
-  const placed = Object.fromEntries(
-    owned.map((target) => {
-      const element = patch[target];
-      return [target, still && element ? stilled(element) : element];
-    }),
-  );
-  const merged = sectionStyleSchema.safeParse({ ...current, ...placed });
+  const merged = sectionStyleSchema.safeParse(placeEffect(current, patch, owned));
   if (!merged.success) return { ok: false, reason: 'style' };
   return { ok: true, style: merged.data, replaced: replacedTargets(current, owned, merged.data) };
 }

@@ -90,4 +90,40 @@ describe('followTheme', () => {
     const next = followTheme(site, { ...site.theme, ...RETHEMED });
     expect(next.sections).toBe(site.sections);
   });
+
+  it('builds the recipes once per call, so many styled sections cost a small multiple of one', () => {
+    const site = base();
+    const style = {
+      ...styleWith(site, 'glass-clear', 'soft'),
+      ...styleWith(site, 'btn-neon', 'soft'),
+      ...styleWith(site, 'title-glow', 'soft'),
+      ...styleWith(site, 'mesh-soft', 'soft'),
+    };
+    const first = site.sections[0];
+    if (!first) throw new Error('no section');
+    const withSections = (count: number): Site => ({
+      ...site,
+      sections: Array.from({ length: count }, (_, index) => ({
+        ...first,
+        id: `copy${String(index).padStart(6, '0')}`,
+        style,
+      })),
+    });
+    const theme = { ...site.theme, ...RETHEMED };
+    const best = (value: Site) => {
+      followTheme(value, theme);
+      return Math.min(
+        ...Array.from({ length: 5 }, () => {
+          const start = performance.now();
+          followTheme(value, theme);
+          return performance.now() - start;
+        }),
+      );
+    };
+    const one = best(withSections(1));
+    const many = best(withSections(30));
+    expect(many).toBeLessThan(one * 10 + 5);
+    const next = followTheme(withSections(30), theme);
+    expect(next.sections.every((section) => section.style?.title !== style.title)).toBe(true);
+  });
 });
