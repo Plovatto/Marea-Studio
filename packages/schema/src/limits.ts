@@ -158,4 +158,11 @@ export const LIMITS = {
   imageSide: 2048,
   imagesPerSite: 40,
   siteImageBytes: 20 * 1024 * 1024,
+  signInFormBytes: 8 * 1024,
+  languageFormBytes: 256,
+  panelFormBytes: 1024,
+  aiKeyFormBytes: 2048,
+  asaasFormBytes: 4096,
+  teamFormBytes: 2048,
+  siteFormBytes: 2048,
 } as const;
