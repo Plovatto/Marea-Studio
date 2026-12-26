@@ -32,6 +32,7 @@ import { visitorRequest, visitorTest } from './visitor-kit.ts';
 export const PRIVATE = 'Private Núñez';
 export const GUEST_EMAIL = 'private.guest@example.test';
 export const GUEST_PHONE = '+55 11 91234-5678';
+export const BOOKED_PHONE = '+5511912345678';
 
 const BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36';
 const TEXTS = { label: 'Hello', message: 'Hello' };
@@ -152,6 +153,7 @@ export async function visitorsOf(siteId: string, slug: string, now: number) {
           serviceId: service.id,
           start,
           name: PRIVATE,
+          phoneCountry: 'BR',
           phone: GUEST_PHONE,
           email: GUEST_EMAIL,
         }),

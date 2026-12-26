@@ -8,13 +8,14 @@ export const minutesText = (lang: Locale, minutes: number) =>
     minutes,
   );
 
+export function costText({ price }: Pick<BookingService, 'price'>, lang: Locale) {
+  return price.type === 'amount'
+    ? formatMinor(price.amount_minor, price.currency, lang)
+    : translate(lang, 'pricing.onRequest');
+}
+
 export function serviceText(service: BookingService, lang: Locale) {
-  const { price } = service;
-  const cost =
-    price.type === 'amount'
-      ? formatMinor(price.amount_minor, price.currency, lang)
-      : translate(lang, 'pricing.onRequest');
-  return `${service.name} · ${minutesText(lang, service.minutes)} · ${cost}`;
+  return `${service.name} · ${minutesText(lang, service.minutes)} · ${costText(service, lang)}`;
 }
 
 export const dayText = (lang: Locale, day: string) =>

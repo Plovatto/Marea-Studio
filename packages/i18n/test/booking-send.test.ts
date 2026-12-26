@@ -22,6 +22,8 @@ const STATES = [
   'zoneNote',
   'nameLabel',
   'phoneLabel',
+  'countryLabel',
+  'phoneHint',
   'emailLabel',
   'contactHint',
   'nameMissing',

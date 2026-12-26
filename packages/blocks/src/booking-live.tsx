@@ -6,7 +6,10 @@ import {
   freeStarts,
   LIMITS,
   type BookingConfig,
+  type PhoneCountry,
 } from '@marea/schema';
+import { canonicalPhone } from '@marea/schema/booking-phone';
+import { phoneCountryOfZone } from '@marea/schema/booking-zone-country';
 import { useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import {
   fieldId,
@@ -16,7 +19,7 @@ import {
   type GuestField,
   type Wrong,
 } from './booking-fields.tsx';
-import { whenText, zoneText } from './booking-format.ts';
+import { costText, whenText, zoneText } from './booking-format.ts';
 import { readBusy, submitBooking, type BookingProblem } from './booking-submit.ts';
 import { BookingTimes, type TimesState } from './booking-times.tsx';
 import type { BlockProps } from './types.ts';
@@ -61,8 +64,13 @@ type Guest = Record<GuestField, string>;
 
 const BLANK_GUEST: Guest = { name: '', phone: '', email: '' };
 
-function guestProblems(lang: Locale, guest: Guest): Wrong {
-  const parsed = bookingGuestSchema.safeParse(guest);
+const guestOf = (guest: Guest, country: PhoneCountry) => ({
+  ...guest,
+  phone: canonicalPhone(country, guest.phone),
+});
+
+function guestProblems(lang: Locale, guest: Guest, country: PhoneCountry): Wrong {
+  const parsed = bookingGuestSchema.safeParse(guestOf(guest, country));
   if (parsed.success) return {};
   const fields = new Set(parsed.error.issues.map((issue) => issue.path[0]));
   const bare = guest.phone.trim() === '' && guest.email.trim() === '';
@@ -92,6 +100,7 @@ export function BookingLive({ section, config, lang, frame, theme }: Readonly<Bo
   const [day, setDay] = useState('');
   const [start, setStart] = useState<number | undefined>(undefined);
   const [guest, setGuest] = useState<Guest>(BLANK_GUEST);
+  const [country, setCountry] = useState<PhoneCountry>(() => phoneCountryOfZone(config.timeZone));
   const [wrong, setWrong] = useState<Wrong>({});
   const [busy, setBusy] = useState<Busy | undefined>(undefined);
   const [now, setNow] = useState(() => Date.now());
@@ -159,7 +168,7 @@ export function BookingLive({ section, config, lang, frame, theme }: Readonly<Bo
   const times = timesState();
 
   const problemsOf = (): Wrong => {
-    const wrongs = guestProblems(lang, guest);
+    const wrongs = guestProblems(lang, guest, country);
     if (chosenDay === '') return { ...wrongs, day: own(lang, 'dayMissing') };
     if (chosen === undefined) return { ...wrongs, time: own(lang, 'timeMissing') };
     return wrongs;
@@ -176,20 +185,26 @@ export function BookingLive({ section, config, lang, frame, theme }: Readonly<Bo
       document.getElementById(fieldId(id, first))?.focus();
       return;
     }
-    const clean = bookingGuestSchema.safeParse(guest);
+    const clean = bookingGuestSchema.safeParse(guestOf(guest, country));
     const service = config.services.find((candidate) => candidate.id === serviceId);
     if (!clean.success || service === undefined || chosen === undefined) return;
-    await form.deliver(JSON.stringify({ serviceId, chosen, ...guest }), async (requestId) => {
+    await form.deliver(JSON.stringify({ serviceId, chosen, ...clean.data }), async (requestId) => {
       const outcome = await submitBooking(frame, {
         requestId,
         form: version,
         serviceId,
         start: chosen,
+        phoneCountry: country,
         ...clean.data,
         token: secret,
       });
       if ('sent' in outcome) {
-        setDone({ status: outcome.status, service: outcome.serviceName, start: chosen });
+        const cost = costText(service, lang);
+        setDone({
+          status: outcome.status,
+          service: `${outcome.serviceName} (${cost})`,
+          start: chosen,
+        });
         return { sent: true };
       }
       if (GONE.includes(outcome.problem)) {
@@ -278,10 +293,15 @@ export function BookingLive({ section, config, lang, frame, theme }: Readonly<Bo
             sectionId={id}
             lang={lang}
             values={guest}
+            country={country}
             wrong={wrong}
             onChange={(field, value) => {
               setGuest((before) => ({ ...before, [field]: value }));
               for (const cleared of field === 'name' ? ['name' as const] : CONTACTS) clear(cleared);
+            }}
+            onCountry={(value) => {
+              setCountry(value);
+              for (const cleared of CONTACTS) clear(cleared);
             }}
           />
         </fieldset>

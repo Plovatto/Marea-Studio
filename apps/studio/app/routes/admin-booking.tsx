@@ -1,5 +1,6 @@
 import { bookingPanel, createTranslator, type Locale } from '@marea/i18n';
-import { adminPath, guestChatLink, LIMITS, type BookingTimeZone } from '@marea/schema';
+import { adminPath, LIMITS, type BookingTimeZone } from '@marea/schema';
+import { guestChatLink } from '@marea/schema/booking-zone-country';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link } from 'react-router';
 import { panelBooking } from '../admin/booking-panel.server.ts';
