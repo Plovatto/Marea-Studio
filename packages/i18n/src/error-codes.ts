@@ -95,6 +95,11 @@ export const ERROR_CODES = [
   'assistant.daily_limit',
   'assistant.not_understood',
   'assistant.owner_unavailable',
+  'domain.invalid',
+  'domain.limit_site',
+  'domain.limit_full',
+  'domain.daily_limit',
+  'domain.unavailable',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

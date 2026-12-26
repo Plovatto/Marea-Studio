@@ -9,6 +9,9 @@ import type { ErrorCode } from '@marea/i18n';
 import { addressOf, hostKey, readHost, siteStoragePrefix } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
+import { domainDeps, releaseSiteDomains, unmapReleasedDomains } from '../domains/domains.server.ts';
+import { ProviderUnavailable } from '../domains/provider.server.ts';
+import { errorName } from '../lib/error-name.ts';
 import { contextFor } from './context.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
 
@@ -60,16 +63,20 @@ export async function deleteFromRequest(
     const context = contextFor(userId);
     const begun = await beginDeletion(context, siteId, data.confirm);
     if (begun.state === 'ready') {
+      const deps = domainDeps();
+      const released = await releaseSiteDomains(userId, deps, siteId);
       if (!(await emptyStorage(siteId, FIRST_SWEEP_ROUNDS))) return unfinished();
       await finishDeletion(context, siteId);
+      await unmapReleasedDomains(userId, deps, released);
     }
     if (!(await emptyStorage(siteId, LAST_SWEEP_ROUNDS))) return unfinished();
     await releaseHosts(siteId, begun.slugs);
     return Response.json({ deleted: true });
   } catch (error) {
+    if (error instanceof ProviderUnavailable) return refuse(503, 'domain.unavailable');
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
     if (known) return refuse(...known);
-    console.error('site deletion failed');
+    console.error('site deletion failed', errorName(error), siteId);
     return refuse(500, 'error.unexpected');
   }
 }

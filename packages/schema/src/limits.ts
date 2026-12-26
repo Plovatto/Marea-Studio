@@ -164,6 +164,7 @@ export const LIMITS = {
   aiKeyFormBytes: 2048,
   asaasFormBytes: 4096,
   teamFormBytes: 2048,
+  domainFormBytes: 2048,
   siteFormField: 500,
   siteFormBytes: 12 * 1024,
 } as const;

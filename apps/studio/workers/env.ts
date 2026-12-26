@@ -26,6 +26,16 @@ const schema = envSchema({
     .default(DEFAULT_POOL_CREDITS),
   MASTER_ENCRYPTION_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
+  CF_API_TOKEN: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{20,200}$/)
+    .optional()
+    .catch(undefined),
+  CF_ZONE_ID: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .optional()
+    .catch(undefined),
   ASAAS_WEBHOOK_TOKEN: z
     .string()
     .regex(/^\S{32,255}$/)

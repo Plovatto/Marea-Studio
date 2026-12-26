@@ -131,6 +131,13 @@ export const errors = defineCatalog({
         'Não consegui entender. Tente perguntar sobre assinantes, cobranças, mensagens ou a lista de contatos.',
       'assistant.owner_unavailable':
         'O assistente não pode responder agora por causa dos limites de IA do site. Fale com o dono do site.',
+      'domain.invalid':
+        'Informe só o endereço do domínio, como www.minhaloja.com.br, sem https:// nem barras.',
+      'domain.limit_site': 'Cada site pode ter até {max} domínios próprios.',
+      'domain.limit_full': 'As vagas para domínio próprio esgotaram. Use o endereço grátis.',
+      'domain.daily_limit': 'Você já conectou {max} domínios hoje. Tente de novo amanhã.',
+      'domain.unavailable':
+        'Não foi possível falar com o serviço de domínios agora. Tente de novo em instantes.',
     },
     en: {
       'email.invalid': 'Enter a valid e-mail.',
@@ -261,6 +268,13 @@ export const errors = defineCatalog({
         'I could not understand that. Try asking about subscribers, charges, messages or the mailing list.',
       'assistant.owner_unavailable':
         "The assistant cannot answer right now because of the site's AI limits. Ask the site owner.",
+      'domain.invalid':
+        'Enter only the domain name, like www.mystore.com, without https:// or slashes.',
+      'domain.limit_site': 'Each site can have up to {max} custom domains.',
+      'domain.limit_full': 'Custom domain slots are full. Use the free address.',
+      'domain.daily_limit': 'You already connected {max} domains today. Try again tomorrow.',
+      'domain.unavailable':
+        'We could not reach the domain service right now. Try again in a moment.',
     },
     es: {
       'email.invalid': 'Escribe un correo válido.',
@@ -391,6 +405,13 @@ export const errors = defineCatalog({
         'No pude entenderlo. Prueba a preguntar por suscriptores, cobros, mensajes o la lista de contactos.',
       'assistant.owner_unavailable':
         'El asistente no puede responder ahora por los límites de IA del sitio. Habla con el dueño del sitio.',
+      'domain.invalid':
+        'Escribe solo el nombre del dominio, como www.mitienda.com, sin https:// ni barras.',
+      'domain.limit_site': 'Cada sitio puede tener hasta {max} dominios propios.',
+      'domain.limit_full': 'Se agotaron los cupos de dominio propio. Usa la dirección gratuita.',
+      'domain.daily_limit': 'Ya conectaste {max} dominios hoy. Inténtalo de nuevo mañana.',
+      'domain.unavailable':
+        'No pudimos comunicarnos con el servicio de dominios ahora. Inténtalo de nuevo en unos instantes.',
     },
     fr: {
       'email.invalid': 'Saisissez un e-mail valide.',
@@ -532,6 +553,14 @@ export const errors = defineCatalog({
         "Je n'ai pas compris. Essayez de poser une question sur les abonnés, les paiements, les messages ou la liste de contacts.",
       'assistant.owner_unavailable':
         "L'assistant ne peut pas répondre maintenant à cause des limites d'IA du site. Contactez le propriétaire du site.",
+      'domain.invalid':
+        'Saisissez uniquement le nom de domaine, comme www.maboutique.com, sans https:// ni barres obliques.',
+      'domain.limit_site': 'Chaque site peut avoir jusqu’à {max} domaines personnalisés.',
+      'domain.limit_full':
+        'Les places de domaine personnalisé sont épuisées. Utilisez l’adresse gratuite.',
+      'domain.daily_limit': 'Vous avez déjà connecté {max} domaines aujourd’hui. Réessayez demain.',
+      'domain.unavailable':
+        'Impossible de joindre le service de domaines pour le moment. Réessayez dans un instant.',
     },
     de: {
       'email.invalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
@@ -692,6 +721,15 @@ export const errors = defineCatalog({
         'Das habe ich nicht verstanden. Fragen Sie nach Abonnenten, Zahlungen, Nachrichten oder der Kontaktliste.',
       'assistant.owner_unavailable':
         'Der Assistent kann wegen der KI-Grenzen der Website gerade nicht antworten. Fragen Sie den Website-Inhaber.',
+      'domain.invalid':
+        'Gib nur den Domainnamen ein, etwa www.meinshop.de, ohne https:// und ohne Schrägstriche.',
+      'domain.limit_site': 'Jede Website kann bis zu {max} eigene Domains haben.',
+      'domain.limit_full':
+        'Die Plätze für eigene Domains sind belegt. Nutze die kostenlose Adresse.',
+      'domain.daily_limit':
+        'Du hast heute schon {max} Domains verbunden. Versuche es morgen wieder.',
+      'domain.unavailable':
+        'Der Domain-Dienst ist gerade nicht erreichbar. Versuche es gleich noch einmal.',
     },
     it: {
       'email.invalid': 'Inserisci una e-mail valida.',
@@ -830,6 +868,14 @@ export const errors = defineCatalog({
         'Non ho capito. Prova a chiedere di abbonati, addebiti, messaggi o elenco contatti.',
       'assistant.owner_unavailable':
         "L'assistente non può rispondere ora a causa dei limiti di IA del sito. Contatta il proprietario del sito.",
+      'domain.invalid':
+        'Inserisci solo il nome del dominio, come www.mionegozio.it, senza https:// né barre.',
+      'domain.limit_site': 'Ogni sito può avere fino a {max} domini personalizzati.',
+      'domain.limit_full':
+        'I posti per i domini personalizzati sono esauriti. Usa l’indirizzo gratuito.',
+      'domain.daily_limit': 'Hai già collegato {max} domini oggi. Riprova domani.',
+      'domain.unavailable':
+        'Al momento non riusciamo a contattare il servizio dei domini. Riprova tra poco.',
     },
     nl: {
       'email.invalid': 'Vul een geldig e-mailadres in.',
@@ -982,6 +1028,13 @@ export const errors = defineCatalog({
         'Ik begreep dat niet. Vraag naar abonnees, betalingen, berichten of de contactlijst.',
       'assistant.owner_unavailable':
         'De assistent kan nu niet antwoorden vanwege de AI-limieten van de site. Vraag het aan de eigenaar van de site.',
+      'domain.invalid':
+        'Vul alleen de domeinnaam in, zoals www.mijnwinkel.nl, zonder https:// of schuine strepen.',
+      'domain.limit_site': 'Elke site kan maximaal {max} eigen domeinen hebben.',
+      'domain.limit_full': 'De plekken voor eigen domeinen zijn vol. Gebruik het gratis adres.',
+      'domain.daily_limit':
+        'Je hebt vandaag al {max} domeinen gekoppeld. Probeer het morgen opnieuw.',
+      'domain.unavailable': 'De domeindienst is nu niet bereikbaar. Probeer het zo meteen opnieuw.',
     },
     pl: {
       'email.invalid': 'Podaj poprawny adres e-mail.',
@@ -1114,6 +1167,13 @@ export const errors = defineCatalog({
         'Nie zrozumiałem. Zapytaj o subskrybentów, płatności, wiadomości lub listę kontaktów.',
       'assistant.owner_unavailable':
         'Asystent nie może teraz odpowiedzieć z powodu limitów AI strony. Skontaktuj się z właścicielem strony.',
+      'domain.invalid':
+        'Wpisz tylko nazwę domeny, na przykład www.mojsklep.pl, bez https:// i ukośników.',
+      'domain.limit_site': 'Każda strona może mieć do {max} własnych domen.',
+      'domain.limit_full': 'Miejsca na własne domeny się skończyły. Użyj darmowego adresu.',
+      'domain.daily_limit': 'Dziś podłączono już {max} domen. Spróbuj ponownie jutro.',
+      'domain.unavailable':
+        'Nie udało się teraz połączyć z usługą domen. Spróbuj ponownie za chwilę.',
     },
     tr: {
       'email.invalid': 'Geçerli bir e-posta girin.',
@@ -1245,6 +1305,12 @@ export const errors = defineCatalog({
         'Bunu anlayamadım. Aboneler, tahsilatlar, mesajlar veya kişi listesi hakkında sormayı deneyin.',
       'assistant.owner_unavailable':
         'Sitenin yapay zeka sınırları nedeniyle asistan şu anda yanıt veremiyor. Site sahibine danışın.',
+      'domain.invalid':
+        'Yalnızca alan adını yazın, örneğin www.magazam.com; https:// ve eğik çizgi olmadan.',
+      'domain.limit_site': 'Her site en fazla {max} özel alan adına sahip olabilir.',
+      'domain.limit_full': 'Özel alan adı kontenjanı doldu. Ücretsiz adresi kullanın.',
+      'domain.daily_limit': 'Bugün zaten {max} alan adı bağladınız. Yarın tekrar deneyin.',
+      'domain.unavailable': 'Alan adı hizmetine şu anda ulaşılamıyor. Birazdan tekrar deneyin.',
     },
     ja: {
       'email.invalid': '有効なメールアドレスを入力してください。',
@@ -1386,6 +1452,14 @@ export const errors = defineCatalog({
         '理解できませんでした。購読者、請求、メッセージ、連絡先リストについて聞いてみてください。',
       'assistant.owner_unavailable':
         'サイトの AI の上限のため、アシスタントは今は答えられません。サイトの所有者にご連絡ください。',
+      'domain.invalid':
+        'https:// やスラッシュを付けず、www.mystore.com のようにドメイン名だけを入力してください。',
+      'domain.limit_site': '1つのサイトに接続できる独自ドメインは最大{max}件です。',
+      'domain.limit_full': '独自ドメインの空きがなくなりました。無料のアドレスをご利用ください。',
+      'domain.daily_limit':
+        '今日はすでに{max}件のドメインを接続しました。明日もう一度お試しください。',
+      'domain.unavailable':
+        'ドメインのサービスに接続できませんでした。しばらくしてからもう一度お試しください。',
     },
     ko: {
       'email.invalid': '올바른 이메일을 입력하세요.',
@@ -1512,6 +1586,11 @@ export const errors = defineCatalog({
         '이해하지 못했습니다. 구독자, 청구, 메시지, 연락처 목록에 대해 물어보세요.',
       'assistant.owner_unavailable':
         '사이트의 AI 한도 때문에 지금은 어시스턴트가 답할 수 없습니다. 사이트 소유자에게 문의하세요.',
+      'domain.invalid': 'https://나 슬래시 없이 www.mystore.com처럼 도메인 이름만 입력하세요.',
+      'domain.limit_site': '사이트마다 사용자 도메인을 최대 {max}개까지 연결할 수 있습니다.',
+      'domain.limit_full': '사용자 도메인 자리가 모두 찼습니다. 무료 주소를 사용하세요.',
+      'domain.daily_limit': '오늘 이미 도메인을 {max}개 연결했습니다. 내일 다시 시도하세요.',
+      'domain.unavailable': '지금은 도메인 서비스에 연결할 수 없습니다. 잠시 후 다시 시도하세요.',
     },
     'zh-Hans': {
       'email.invalid': '请输入有效的邮箱地址。',
@@ -1617,6 +1696,11 @@ export const errors = defineCatalog({
       'assistant.daily_limit': '您的团队今天已达到助手的使用上限。请明天再试。',
       'assistant.not_understood': '我没能理解。请试着询问订阅者、扣款、消息或联系人名单。',
       'assistant.owner_unavailable': '由于网站的 AI 限额，助手现在无法回答。请联系网站所有者。',
+      'domain.invalid': '只需填写域名，例如 www.mystore.com，不要带 https:// 或斜杠。',
+      'domain.limit_site': '每个网站最多可绑定 {max} 个自有域名。',
+      'domain.limit_full': '自有域名名额已满，请使用免费地址。',
+      'domain.daily_limit': '你今天已经绑定了 {max} 个域名，请明天再试。',
+      'domain.unavailable': '暂时无法连接域名服务，请稍后再试。',
     },
   },
 });

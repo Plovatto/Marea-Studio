@@ -2,6 +2,8 @@ import { applyD1Migrations } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import worker from '../workers/app.ts';
+import { answerCloudflare, resetCloudflare } from './cloudflare-fake.ts';
+import { answerDns, resetDns } from './dns-fake.ts';
 
 export const ORIGIN = 'https://studio.test';
 export const SESSION_COOKIE = '__Host-marea.session';
@@ -48,34 +50,43 @@ function answerAsaas(url: URL, headers: Headers, method: string, body: string) {
   return Response.json({ balance: 0, id: 'asaas_ok', deleted: true });
 }
 
-function answer(url: URL, body: string, headers: Headers, method: string): Response {
-  if (url.hostname === 'generativelanguage.googleapis.com') {
-    outside.geminiKeys.push(headers.get('x-goog-api-key') ?? '');
-    if (outside.gemini === 'down') return Response.json({}, { status: 503 });
-    if (outside.gemini === 'spent') {
-      return Response.json(
-        {
-          error: {
-            code: 429,
-            details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel' }] }],
-          },
+function answerGemini(body: string, headers: Headers): Response {
+  outside.geminiKeys.push(headers.get('x-goog-api-key') ?? '');
+  if (outside.gemini === 'down') return Response.json({}, { status: 503 });
+  if (outside.gemini === 'spent') {
+    return Response.json(
+      {
+        error: {
+          code: 429,
+          details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel' }] }],
         },
-        { status: 429 },
-      );
-    }
-    if (outside.gemini === 'invalid') {
-      return Response.json(
-        { error: { code: 400, details: [{ reason: 'API_KEY_INVALID' }] } },
-        { status: 400 },
-      );
-    }
-    const reply = outside.geminiAnswer?.(body) ?? outside.geminiReply;
-    if (reply !== null) return Response.json(reply);
-    return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
+      },
+      { status: 429 },
+    );
   }
+  if (outside.gemini === 'invalid') {
+    return Response.json(
+      { error: { code: 400, details: [{ reason: 'API_KEY_INVALID' }] } },
+      { status: 400 },
+    );
+  }
+  const reply = outside.geminiAnswer?.(body) ?? outside.geminiReply;
+  if (reply !== null) return Response.json(reply);
+  return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
+}
+
+function answer(
+  url: URL,
+  body: string,
+  headers: Headers,
+  method: string,
+): Response | Promise<Response> {
+  if (url.hostname === 'generativelanguage.googleapis.com') return answerGemini(body, headers);
   if (url.hostname === 'api.asaas.com' || url.hostname === 'api-sandbox.asaas.com') {
     return answerAsaas(url, headers, method, body);
   }
+  if (url.hostname === 'cloudflare-dns.com') return answerDns(url);
+  if (url.hostname === 'api.cloudflare.com') return answerCloudflare(url, headers, method, body);
   if (url.hostname === 'challenges.cloudflare.com') {
     return Response.json({ success: outside.human, ...outside.captcha });
   }
@@ -99,6 +110,7 @@ export async function resetTables() {
   await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
   await DB.batch(
     [
+      'domains',
       'booking_slots',
       'bookings',
       'form_messages',
@@ -163,6 +175,8 @@ export function withApp() {
     outside.geminiKeys.length = 0;
     outside.asaas = 'ok';
     outside.asaasCalls.length = 0;
+    resetCloudflare();
+    resetDns();
     outside.geminiReply = null;
     outside.geminiAnswer = null;
     outside.geminiGate = null;

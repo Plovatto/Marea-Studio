@@ -126,6 +126,24 @@ export {
   saveAppSecret,
   SECRET_ENVIRONMENTS,
 } from './repos/app-secrets.ts';
+export {
+  addDomain,
+  claimDomainCheck,
+  claimDomainsToCheck,
+  countProvedDomains,
+  dropDomain,
+  findActiveDomainSite,
+  findDomain,
+  hasProofElsewhere,
+  listDomains,
+  makeDomainDue,
+  observeDomain,
+  readDomain,
+  removeDomain,
+  verifyDomain,
+  type DomainObservation,
+  type DomainRow,
+} from './repos/domains.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
 export { findDraft, readDraft, readDraftForPanel, revSchema, saveDraft } from './repos/drafts.ts';
 export {

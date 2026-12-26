@@ -3,6 +3,7 @@ import { LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FORM_LIMITS } from '../app/apps/public-visitor.server.ts';
 import { allAppsSite, saveAndPublish, visitorsOf } from './all-apps.ts';
+import { cloudflare } from './cloudflare-fake.ts';
 import { at, runCron } from './cron-kit.ts';
 import { metered } from './d1-meter.ts';
 import { KEY, paid, subscribeAs, webhook } from './plans-kit.ts';
@@ -56,7 +57,7 @@ const ROWS_READ = {
   busy: 48,
   visit: 130,
   panelHome: 681,
-  cron: 1225,
+  cron: 1231,
 };
 
 const SEARCHED_SUBSCRIBERS = 2000;
@@ -289,5 +290,45 @@ describe('rows read by the assistant search', () => {
     };
 
     expect(overBudget(costs, ROWS_READ_SEARCH, 'read')).toEqual([]);
+  });
+});
+
+const DOMAIN_SWEEP = { rows: 20, read: 300, written: 62 };
+
+describe('the hourly domain sweep', () => {
+  it('stays under the known cost for the most domains it claims in one run', async () => {
+    const { id } = await createOwnedSite();
+    for (let index = 0; index < DOMAIN_SWEEP.rows; index += 1) {
+      const name = `d${String(index)}.example.com`;
+      cloudflare.hostnames.set(`cf-${String(index)}`, {
+        id: `cf-${String(index)}`,
+        hostname: name,
+        status: 'pending',
+        ssl: { status: 'pending_validation' },
+      });
+      await DB.prepare(
+        `insert into domains (id, site_id, hostname, state, provider_id, challenge, verified_at, created_at, updated_at)
+         values (?, ?, ?, 'pending', ?, ?, ?, ?, ?)`,
+      )
+        .bind(
+          `domain-${String(index)}`,
+          id,
+          name,
+          `cf-${String(index)}`,
+          `marea-${String(index).padStart(32, '0')}`,
+          NOW,
+          NOW,
+          NOW,
+        )
+        .run();
+    }
+
+    const cost = await metered(() => runCron(NOW + DAY));
+
+    expect(cost.read).toBeLessThanOrEqual(DOMAIN_SWEEP.read);
+    expect(cost.written).toBeLessThanOrEqual(DOMAIN_SWEEP.written);
+    expect(cloudflare.calls.filter((call) => call.method === 'GET')).toHaveLength(
+      DOMAIN_SWEEP.rows,
+    );
   });
 });

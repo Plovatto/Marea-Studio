@@ -8,6 +8,7 @@ import {
   hostKey,
   languageOfSegment,
   languagePath,
+  parseCustomHostname,
   publishedKey,
   publishedLanguageKey,
   readHost,
@@ -49,8 +50,10 @@ export async function hostAt(address: string) {
   return value ? readHost(value) : undefined;
 }
 
-export const slugOfRequest = (url: URL) =>
-  slugOfHost(url.hostname, import.meta.env.MODE === 'development');
+export function addressOfRequest(url: URL) {
+  const slug = slugOfHost(url.hostname, import.meta.env.MODE === 'development');
+  return slug ? addressOf(slug) : parseCustomHostname(url.hostname);
+}
 
 const moved = (slug: string, path = '/') =>
   new Response(null, {
@@ -221,15 +224,14 @@ function routeOf({ pathname }: URL) {
 
 export async function servePage(request: Request) {
   const url = new URL(request.url);
-  const slug = slugOfRequest(url);
+  const address = addressOfRequest(url);
   const route = routeOf(url);
-  if (!slug || !route) return message(request, 404);
+  if (!address || !route) return message(request, 404);
   if (route.kind === 'slash') {
     const location = `${languagePath(route.language)}${url.search}`;
     return new Response(null, { status: 302, headers: { location, 'cache-control': shortCache } });
   }
   try {
-    const address = addressOf(slug);
     if (route.kind === 'admin')
       return answer(request, (await toPanel(address)) ?? message(request, 404));
     if (route.kind === 'robots' || route.kind === 'sitemap') {

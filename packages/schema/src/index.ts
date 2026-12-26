@@ -1,5 +1,18 @@
 export { INVITE_ROLES, MEMBER_ROLES } from './team.ts';
 export {
+  canMoveDomain,
+  challengeNameOf,
+  DOMAIN_CHALLENGE_LABEL,
+  DOMAIN_CNAME_TARGET,
+  DOMAIN_LIMITS,
+  DOMAIN_REASONS,
+  DOMAIN_STATES,
+  domainSourceStates,
+  parseCustomHostname,
+  type DomainReason,
+  type DomainState,
+} from './domain.ts';
+export {
   ADMIN_PATH,
   addressOf,
   adminPath,

@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
-import { addressOf, imageName, imagePrefix, imageTypeOf } from '@marea/schema';
+import { imageName, imagePrefix, imageTypeOf } from '@marea/schema';
 import { parseEnv } from '../../workers/env.ts';
-import { answer, fromCache, hostAt, slugOfRequest } from './serve.ts';
+import { answer, fromCache, addressOfRequest, hostAt } from './serve.ts';
 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
@@ -22,11 +22,10 @@ async function load(address: string, name: string) {
 }
 
 export async function serveImage(request: Request, file: string | undefined) {
-  const slug = slugOfRequest(new URL(request.url));
+  const address = addressOfRequest(new URL(request.url));
   const name = imageName.safeParse(file);
-  if (!slug || !name.success) return missing();
+  if (!address || !name.success) return missing();
   try {
-    const address = addressOf(slug);
     const image = await fromCache(`https://${address}/_img/${name.data}`, () =>
       load(address, name.data),
     );
