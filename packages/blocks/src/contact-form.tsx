@@ -1,9 +1,9 @@
 import type { Locale } from '@marea/i18n';
 import { hostsSection } from '@marea/schema';
 import { FieldList } from './contact-fields.tsx';
-import { ContactLive } from './contact-live.tsx';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
 import { translate } from './labels.ts';
+import { ContactLive } from './parts.tsx';
 import type { BlockProps } from './types.ts';
 
 function ContactPreview({

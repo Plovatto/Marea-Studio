@@ -2502,6 +2502,35 @@ textarea.mb-contact-input {
   gap: 20px;
 }
 
+.mb-part-failed {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  color: color-mix(in srgb, #b42318 60%, var(--mb-fg));
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mb-part-failed button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid currentcolor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mb-part-failed button:focus-visible,
+.mb-part-retried:focus-visible {
+  outline: 3px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
 .mb-contact-form[hidden] {
   display: none;
 }
