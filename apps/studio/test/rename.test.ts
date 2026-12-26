@@ -8,10 +8,10 @@ import {
   ORIGIN,
   postBody as send,
   signInByCode,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const rename = (id: string, cookie: string, name: unknown, origin = ORIGIN) =>
   send(`/renomear/${id}`, cookie, JSON.stringify({ name }), origin);

@@ -1,11 +1,11 @@
 import { LIMITS } from '@marea/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messageId } from './contact-kit.ts';
-import { createOtherSiteMember, DB, get, post, useApp } from './setup.ts';
+import { createOtherSiteMember, DB, get, post, withApp } from './setup.ts';
 import { setupPanel } from './panel-kit.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
 const LIST = (id: string) => `/admin/${id}/lista`;

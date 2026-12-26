@@ -13,12 +13,12 @@ import {
   outside,
   post,
   postBody,
-  useApp,
+  withApp,
   userId,
 } from './setup.ts';
 import { creditsUsed, OWN_KEY, PLATFORM_KEY, runCount, withPlatformKey } from './ai-support.ts';
 
-useApp();
+withApp();
 
 const DESCRIPTION = 'Padaria artesanal em Curitiba com pães de fermentação natural.';
 const NEW_TITLE = 'Pão de verdade, feito todo dia';

@@ -13,10 +13,10 @@ import {
   ORIGIN,
   postBody,
   signInByCode,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const site = defaultSite('Loja', 'pt-BR');
 const changed = { ...site, meta: { ...site.meta, title: 'Outra loja' } };

@@ -9,12 +9,12 @@ import {
   outside,
   post,
   signInByCode,
-  useApp,
+  withApp,
   userId,
   withSetting,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const KEY = `AIza${'a'.repeat(31)}a9F2`;
 const OTHER_KEY = `AIza${'b'.repeat(31)}b7Q1`;

@@ -9,10 +9,10 @@ import {
   post,
   SESSION_COOKIE,
   signInByCode,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 async function start() {
   const response = await post('/entrar', { intent: 'google' });

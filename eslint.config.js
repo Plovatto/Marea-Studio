@@ -29,7 +29,6 @@ export default defineConfig(
   },
   {
     files: ['apps/**/*.{ts,tsx}', 'packages/blocks/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
-    ignores: ['**/test/**'],
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',

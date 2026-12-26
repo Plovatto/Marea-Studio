@@ -2,10 +2,10 @@ import { LIMITS } from '@marea/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messageId } from './contact-kit.ts';
 import { actionAt, setupPanel, where } from './panel-kit.ts';
-import { createOtherSiteMember, DB, get, useApp } from './setup.ts';
+import { createOtherSiteMember, DB, get, withApp } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
 const PAGE = (id: string) => `/admin/${id}/depoimentos`;

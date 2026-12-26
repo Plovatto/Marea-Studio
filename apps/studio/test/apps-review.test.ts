@@ -19,10 +19,10 @@ import {
 import { withPlatformKey } from './ai-support.ts';
 import { at, runCron } from './cron-kit.ts';
 import { setupPanel, where } from './panel-kit.ts';
-import { DB, get, outbox, outside, post, postBody, signInByCode, useApp } from './setup.ts';
+import { DB, get, outbox, outside, post, postBody, signInByCode, withApp } from './setup.ts';
 import { countRows, errorOf, printed, consoleSpies } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const NOW = Date.UTC(2026, 5, 10, 15);
 const HOUR = 60 * 60 * 1000;

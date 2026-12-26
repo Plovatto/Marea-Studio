@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import worker from '../workers/app.ts';
 import { messageId, publishedContact } from './contact-kit.ts';
 import { siteJson } from './plans-site.ts';
-import { createOwnedSite, DB, get, ORIGIN, outbox, outside, post, useApp } from './setup.ts';
+import { createOwnedSite, DB, get, ORIGIN, outbox, outside, post, withApp } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const FORM = 'application/x-www-form-urlencoded';
 const KEY = `asaas_${'a'.repeat(30)}Z9x2`;

@@ -3,10 +3,10 @@ import { LIMITS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { defaultSite } from '../app/sites/default-site.ts';
 import { setupPanel } from './panel-kit.ts';
-import { createOtherSiteMember, DB, get, useApp } from './setup.ts';
+import { createOtherSiteMember, DB, get, withApp } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const DAY = 24 * 60 * 60 * 1000;
 const PAGE = (id: string) => `/admin/${id}/estatisticas`;

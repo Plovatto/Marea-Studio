@@ -36,6 +36,7 @@ import { MoveHandle } from './move-handle.tsx';
 import { clampOffset, isDrag, keyOffset, ORIGIN, sameOffset } from './part-move.ts';
 import { measureElement, type Change, type Measured } from './part-place.ts';
 import { useEdgeScroll } from './use-edge-scroll.ts';
+import { useLatest } from './use-latest.ts';
 import { usePartBox } from './use-part-box.ts';
 
 const t = createTranslator(itemMove);
@@ -162,14 +163,7 @@ export function useItemMove({
   const latest = useRef<{
     pointerEnded: (event: globalThis.PointerEvent) => void;
     stop: () => void;
-    reconcile: () => void;
-    dispose: () => void;
-  }>({
-    pointerEnded: () => undefined,
-    stop: () => undefined,
-    reconcile: () => undefined,
-    dispose: () => undefined,
-  });
+  }>({ pointerEnded: () => undefined, stop: () => undefined });
 
   const active: ActiveItem | undefined =
     sectionOf(picked) === selectedId ? findItem(site, picked) : undefined;
@@ -228,15 +222,42 @@ export function useItemMove({
     window.clearTimeout(open.timer);
   };
 
+  const reconcile = useLatest(() => {
+    const current = session.current;
+    if (current && active && sameItem(current.ref, active) && stored) {
+      if (!sameOffset(current.start, stored)) {
+        session.current = null;
+        stopListening();
+        setGuides(null);
+        current.element.style.removeProperty(USER_SELECT);
+        paintOffset(current.element, stored);
+      }
+    }
+    const open = burst.current;
+    if (open && (!stored || !sameOffset(open.last, stored))) {
+      dropBurst();
+      endEdit();
+    }
+  });
+
   useEffect(() => {
-    latest.current.reconcile();
-  }, [stored?.x, stored?.y, stored?.layer, activeKey]);
+    reconcile.current();
+  }, [stored?.x, stored?.y, stored?.layer, activeKey, reconcile]);
+
+  const dispose = useLatest(() => {
+    dropBurst();
+    stopListening();
+    window.clearTimeout(hoverTimer.current);
+    const current = session.current;
+    session.current = null;
+    if (current) paintOffset(current.element, current.start);
+  });
 
   useEffect(
     () => () => {
-      latest.current.dispose();
+      dispose.current();
     },
-    [],
+    [dispose],
   );
 
   const placedText = (item: ActiveItem, offset: Offset) => {
@@ -431,31 +452,6 @@ export function useItemMove({
     },
     stop: () => {
       finish(false);
-    },
-    reconcile: () => {
-      const current = session.current;
-      if (current && active && sameItem(current.ref, active) && stored) {
-        if (!sameOffset(current.start, stored)) {
-          session.current = null;
-          stopListening();
-          setGuides(null);
-          current.element.style.removeProperty(USER_SELECT);
-          paintOffset(current.element, stored);
-        }
-      }
-      const open = burst.current;
-      if (open && (!stored || !sameOffset(open.last, stored))) {
-        dropBurst();
-        endEdit();
-      }
-    },
-    dispose: () => {
-      dropBurst();
-      stopListening();
-      window.clearTimeout(hoverTimer.current);
-      const current = session.current;
-      session.current = null;
-      if (current) paintOffset(current.element, current.start);
     },
   };
 

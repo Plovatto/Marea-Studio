@@ -2,9 +2,9 @@ import { createTranslator, studio, templates, translateError } from '@marea/i18n
 import { LANGUAGES, LIMITS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { defaultSite } from '../app/sites/default-site.ts';
-import { DB, errorOf, get, post, signInByCode, useApp } from './setup.ts';
+import { DB, errorOf, get, post, signInByCode, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const t = createTranslator(studio);
 

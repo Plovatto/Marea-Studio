@@ -2,9 +2,9 @@ import { env } from 'cloudflare:workers';
 import { hostRedirect } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import worker from '../workers/app.ts';
-import { get, ORIGIN as STUDIO, useApp } from './setup.ts';
+import { get, ORIGIN as STUDIO, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const { SITE_HOSTS: kv, BUCKET } = env as unknown as { SITE_HOSTS: KVNamespace; BUCKET: R2Bucket };
 

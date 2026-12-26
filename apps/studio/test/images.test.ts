@@ -13,11 +13,11 @@ import {
   jsonErrorOf as errorOf,
   postBody,
   signInByCode,
-  useApp,
+  withApp,
 } from './setup.ts';
 import { testimonialsWith } from './testimonials.ts';
 
-useApp();
+withApp();
 
 const { BUCKET } = env as unknown as { BUCKET: R2Bucket };
 

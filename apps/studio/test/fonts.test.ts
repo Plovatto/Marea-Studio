@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { get, useApp } from './setup.ts';
+import { get, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 describe('font stylesheet', () => {
   it('serves the hosted faces without a session', async () => {

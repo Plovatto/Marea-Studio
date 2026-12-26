@@ -2,10 +2,10 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import * as app from './setup.ts';
 
-const { DB, ORIGIN, get, post, signInByCode, useApp } = app;
+const { DB, ORIGIN, get, post, signInByCode, withApp } = app;
 const { createOwnedSite: owner, jsonErrorOf: errorOf, postBody: send } = app;
 
-useApp();
+withApp();
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
