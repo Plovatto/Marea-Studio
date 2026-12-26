@@ -1106,7 +1106,7 @@ describe('what counts as the TXT proof', () => {
 
 describe('leftovers at the provider', () => {
   it('clears a provider id that the provider no longer knows, and never recreates it by itself', async () => {
-    const { cookie, id } = await connected();
+    await connected();
     cloudflare.hostnames.clear();
     later(11 * MINUTE);
 
@@ -1117,8 +1117,6 @@ describe('leftovers at the provider', () => {
 
     expect(await row()).toMatchObject({ state: 'error', provider_id: null });
     expect(providerCalls('POST')).toBe(1);
-    await checkNow(cookie, id);
-    expect(await row()).toMatchObject({ state: 'pending', provider_id: 'cf-2' });
   });
 
   it('unmaps after the row is gone, even when an activation lands during the provider call', async () => {

@@ -356,16 +356,21 @@ export async function syncDomains(now: number) {
   const scope = openSiteScope({ d1: appEnv().DB, now: () => now });
   const counter = { used: 0 };
   const counted = metered(deps, counter);
-  for (let done = 0; done < SWEEP_LIMIT; done += 1) {
-    if (counter.used + WORST_ROW_CALLS > SWEEP_CALL_BUDGET) return;
-    const [row] = await claimDomainsToCheck(scope, {
-      limit: 1,
+  let claimed = 0;
+  while (claimed < SWEEP_LIMIT) {
+    const room = Math.floor((SWEEP_CALL_BUDGET - counter.used) / WORST_ROW_CALLS);
+    if (room < 1) return;
+    const rows = await claimDomainsToCheck(scope, {
+      limit: Math.min(room, SWEEP_LIMIT - claimed),
       pendingGapMs: PENDING_GAP_MS,
       staleMs: STALE_MS,
     });
-    if (!row) return;
-    await inspect(scope, counted, row, true).catch(() => {
-      console.error('domain check failed');
-    });
+    if (rows.length === 0) return;
+    claimed += rows.length;
+    for (const row of rows) {
+      await inspect(scope, counted, row, true).catch(() => {
+        console.error('domain check failed');
+      });
+    }
   }
 }
