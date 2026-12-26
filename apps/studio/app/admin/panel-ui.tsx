@@ -57,8 +57,10 @@ export const formatMoney = (locale: Locale, amountMinor: number) =>
   new Intl.NumberFormat(locale, { style: 'currency', currency: 'BRL' }).format(amountMinor / 100);
 
 export const formatCount = (locale: Locale, total: number) => {
-  const text = new Intl.NumberFormat(locale).format(total);
-  return total >= LIMITS.panelHomeCount ? `${text}+` : text;
+  const numbers = new Intl.NumberFormat(locale);
+  return total > LIMITS.panelHomeCount
+    ? `${numbers.format(LIMITS.panelHomeCount)}+`
+    : numbers.format(total);
 };
 
 export const utcStamp = (locale: Locale) =>

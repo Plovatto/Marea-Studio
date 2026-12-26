@@ -1,3 +1,4 @@
+import { nameKeyWords } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { findPanelPeople, openSiteScope } from '../src/index.ts';
 import {
@@ -113,6 +114,33 @@ describe('panel people search', () => {
     expect(await found(['celik'])).toEqual([rowId(3)]);
     expect(await found(['łukasz'])).toEqual([rowId(3)]);
     expect(await found(['ukasz'])).toEqual([]);
+  });
+
+  it('finds names of every script when typed the way they are stored', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const names = [
+      'Иван Петров',
+      'Γιώργος Νίκου',
+      '김민수',
+      'がくと',
+      'Nguyễn Văn An',
+      'Șerban Ionescu',
+      'João Silva',
+    ];
+    for (const [index, name] of names.entries()) await seed(id, index + 1, name);
+
+    const found = async (typed: string) =>
+      (await findPanelPeople(scope(), id, nameKeyWords(typed), 10)).map((row) => row.id);
+
+    expect(await found('Иван')).toEqual([rowId(1)]);
+    expect(await found('Петров Иван')).toEqual([rowId(1)]);
+    expect(await found('Γιώργος')).toEqual([rowId(2)]);
+    expect(await found('김민수')).toEqual([rowId(3)]);
+    expect(await found('がくと')).toEqual([rowId(4)]);
+    expect(await found('nguyễn văn')).toEqual([rowId(5)]);
+    expect(await found('Șerban')).toEqual([rowId(6)]);
+    expect(await found('joao')).toEqual([rowId(7)]);
+    expect(await found('JOÃO sil')).toEqual([rowId(7)]);
   });
 
   it.each([

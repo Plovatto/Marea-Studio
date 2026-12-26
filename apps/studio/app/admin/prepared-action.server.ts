@@ -7,13 +7,20 @@ import {
   type ActionIntent,
   type Prepared,
 } from '@marea/apps-kit';
-import { findPanelPeople, listOverdueChargesOf, readPanelPerson } from '@marea/db';
-import { nameWords } from '@marea/schema';
+import {
+  findPanelPeople,
+  listOverdueChargesOf,
+  listPanelSubscribers,
+  readPanelPerson,
+} from '@marea/db';
+import { NAME_SEARCH_WORD_MAX, nameKeyWords } from '@marea/schema';
 import { scopeOf } from './panel.server.ts';
 
 const CANDIDATES = 50;
 
 const MAX_WORDS = 10;
+
+const FALLBACK_ROWS = 1000;
 
 export interface PreparingPanel {
   siteId: string;
@@ -50,20 +57,26 @@ async function cardFor(
   }
 }
 
+const rankedIds = (people: readonly { id: string; name: string }[], typed: string) =>
+  matchPeople(people, typed)
+    .slice(0, MAX_CHOICES + 1)
+    .map(({ id }) => id);
+
 export async function findPersonIds(
   { siteId, role }: PreparingPanel,
   search: string | undefined,
 ): Promise<string[]> {
   const typed = search ?? '';
-  const words = nameWords(typed).slice(0, MAX_WORDS);
+  const words = nameKeyWords(typed).slice(0, MAX_WORDS);
   if (!mayManagePlans(role) || words.length === 0) return [];
+  if (words.some((word) => word.length > NAME_SEARCH_WORD_MAX)) return [];
   const rows = await findPanelPeople(scopeOf(), siteId, words, CANDIDATES);
-  return matchPeople(
+  const found = rankedIds(
     rows.map(({ id, nameKey }) => ({ id, name: nameKey ?? '' })),
     typed,
-  )
-    .slice(0, MAX_CHOICES + 1)
-    .map(({ id }) => id);
+  );
+  if (found.length > 0) return found;
+  return rankedIds(await listPanelSubscribers(scopeOf(), siteId, FALLBACK_ROWS), typed);
 }
 
 export async function prepareFor(

@@ -370,7 +370,7 @@ describe('reading and removing', () => {
 
     expect(await countTestimonials(scope(), id, 100)).toEqual({
       pending: 4,
-      approved: 100,
+      approved: 101,
       refused: 2,
     });
     expect(await countTestimonials(scope(), id)).toEqual({ pending: 4, approved: 120, refused: 2 });

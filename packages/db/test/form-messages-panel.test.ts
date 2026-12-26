@@ -114,7 +114,7 @@ describe('listing form messages', () => {
     await seed(id, 200, 3);
     await seed(other.id, 400, 150);
 
-    expect(await readFormMessageCounts(scope(), id, 100)).toEqual({ total: 100, unread: 3 });
+    expect(await readFormMessageCounts(scope(), id, 100)).toEqual({ total: 101, unread: 3 });
     expect(await readFormMessageCounts(scope(), id)).toEqual({ total: 133, unread: 3 });
     await expect(readFormMessageCounts(scope(), id, 0)).rejects.toThrow();
   });

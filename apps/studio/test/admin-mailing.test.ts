@@ -87,7 +87,11 @@ describe('mailing list module', () => {
     expect(html).toMatch(/People on the list<\/dt><dd[^>]*>2</);
   });
 
-  it('shows a capped count with a plus sign when the list is longer than the home counts', async () => {
+  it.each([
+    [LIMITS.panelHomeCount, '100'],
+    [LIMITS.panelHomeCount + 1, '100\\+'],
+    [LIMITS.panelHomeCount + 20, '100\\+'],
+  ])('shows %s people on the home card as %s', async (total, shown) => {
     const { cookie, id } = await setup();
     await DB.prepare(
       `with recursive n(i) as (select 1 union all select i + 1 from n where i < ?)
@@ -95,12 +99,12 @@ describe('mailing list module', () => {
        select printf('01890000-0000-7000-8000-%012d', i), ?, printf('seeded-%010d', i),
          'p' || i || '@example.test', 'Yes', '0123456789abcdef', 1 from n`,
     )
-      .bind(LIMITS.panelHomeCount + 20, id)
+      .bind(total, id)
       .run();
 
     const html = await (await get(`/admin/${id}`, cookie)).text();
 
-    expect(html).toMatch(/People on the list<\/dt><dd[^>]*>100\+</);
+    expect(html).toMatch(new RegExp(`People on the list</dt><dd[^>]*>${shown}<`, 'u'));
   });
 
   it('hides the module from finance and from a site without the app', async () => {

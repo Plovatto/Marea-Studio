@@ -196,7 +196,7 @@ describe('counting and presence', () => {
     await insert(id, 3000, 'canceled', 150);
     await insert(other.id, 4000, 'confirmed', 140);
 
-    expect(await countBookings(scope(), id, NOW, 100)).toEqual({ pending: 100, upcoming: 100 });
+    expect(await countBookings(scope(), id, NOW, 100)).toEqual({ pending: 101, upcoming: 101 });
     expect(await countBookings(scope(), id, NOW)).toEqual({ pending: 120, upcoming: 130 });
     await expect(countBookings(scope(), id, NOW, 0)).rejects.toThrow();
   });

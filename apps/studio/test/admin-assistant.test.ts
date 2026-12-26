@@ -1214,3 +1214,68 @@ describe('panel assistant: prepared actions', () => {
     });
   });
 });
+
+describe('panel assistant: totals above the home cap', () => {
+  it('answers the exact number of people on the list, not the home cap', async () => {
+    const { cookie, id } = await setup(ALL_ON, false);
+    await DB.prepare(
+      `with recursive n(i) as (select 1 union all select i + 1 from n where i < 450)
+       insert into mailing_contacts (id, site_id, request_id, email, consent_text, consent_version, consented_at)
+       select printf('01890000-0000-7000-8000-%012d', i), ?, printf('seeded-%010d', i),
+         'p' || i || '@example.test', 'Yes', '0123456789abcdef', 1 from n`,
+    )
+      .bind(id)
+      .run();
+    choosing('mailing_total');
+
+    await withPlatformKey(async () => {
+      expect(await (await ask(cookie, id)).json()).toMatchObject({
+        intent: 'mailing_total',
+        value: 450,
+      });
+    });
+  });
+});
+
+describe('panel assistant: names the database key does not fold', () => {
+  const TILDE = String.fromCodePoint(0x303);
+  const person = '01890000-0000-7000-8000-00000000cafe';
+
+  it.each([
+    ['Иван Петров', 'иван'],
+    ['Γιώργος Νίκου', 'γιωργος'],
+    ['Nguyễn Văn An', 'nguyen van'],
+    ['Șerban Ionescu', 'serban'],
+    [`Joa${TILDE}o Silva`, 'joão'],
+    ['김민수', '김민수'],
+    ['がくと', 'がくと'],
+  ])('finds %s typed as %s', async (name, typed) => {
+    const { cookie, id } = await setupPeople(ALL_ON, 0);
+    await DB.prepare(
+      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+         status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       values (?, ?, 'basic00001', 'month', 4990, 'BRL', ?, 'who@example.com', 'active', 0,
+         'cus_1', 'sub_who', 1, 1)`,
+    )
+      .bind(person, id, name)
+      .run();
+    choosing({ intent: 'action_cancel', search: typed });
+
+    await withPlatformKey(async () => {
+      const answer = await answerOf(await ask(cookie, id, 'Cancel them', ONE));
+
+      expect(answer.prepared).toMatchObject({ kind: 'cancel', person: { id: person } });
+    });
+  });
+
+  it('answers that nobody matches for a word longer than a name can be, without failing', async () => {
+    const { cookie, id } = await setupPeople();
+    choosing({ intent: 'action_cancel', search: String.fromCodePoint(0x1f600).repeat(51) });
+
+    await withPlatformKey(async () => {
+      const answer = await answerOf(await ask(cookie, id, 'Cancel them', ONE));
+
+      expect(answer.prepared).toEqual({ kind: 'missing' });
+    });
+  });
+});

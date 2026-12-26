@@ -1,4 +1,4 @@
-import { SUBSCRIPTION_CYCLES, type SubscriptionCycle } from '@marea/schema';
+import { NAME_SEARCH_WORD_MAX, SUBSCRIPTION_CYCLES, type SubscriptionCycle } from '@marea/schema';
 import { and, count, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SiteScope } from '../context.ts';
@@ -11,7 +11,10 @@ const MAX_SEARCH_WORDS = 10;
 
 const MAX_SEARCH_ROWS = 100;
 
-const searchSchema = z.array(z.string().min(1).max(100)).min(1).max(MAX_SEARCH_WORDS);
+const searchSchema = z
+  .array(z.string().min(1).max(NAME_SEARCH_WORD_MAX))
+  .min(1)
+  .max(MAX_SEARCH_WORDS);
 
 const planChangeSchema = z.strictObject({
   planId: z.string().min(1).max(64),

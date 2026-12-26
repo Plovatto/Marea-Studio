@@ -273,7 +273,8 @@ describe('reading the list', () => {
     await seed(first.id, 130);
     await seed(second.id, 150);
 
-    expect(await countMailingContacts(scope(), first.id, 100)).toBe(100);
+    expect(await countMailingContacts(scope(), first.id, 100)).toBe(101);
+    expect(await countMailingContacts(scope(), second.id, 150)).toBe(150);
     expect(await countMailingContacts(scope(), first.id, 130)).toBe(130);
     expect(await countMailingContacts(scope(), first.id)).toBe(130);
     await expect(countMailingContacts(scope(), first.id, -1)).rejects.toThrow();

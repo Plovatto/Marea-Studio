@@ -1,7 +1,7 @@
 import {
   CHARGE_STATUSES,
   LIMITS,
-  NAME_FOLD_PAIRS,
+  nameFoldPairs,
   SUBSCRIBER_STATUSES,
   SUBSCRIPTION_CYCLES,
 } from '@marea/schema';
@@ -25,7 +25,7 @@ const oneOf = (column: SQLiteColumn, values: readonly string[]) =>
 
 export const MAX_SUBSCRIPTION_MINOR = LIMITS.priceMinor * 12;
 
-const foldWith = (start: string, pairs: typeof NAME_FOLD_PAIRS) =>
+const foldWith = (start: string, pairs: ReturnType<typeof nameFoldPairs>) =>
   sql.raw(
     pairs.reduce(
       (expression, [form, letter]) => `replace(${expression}, '${form}', '${letter}')`,
@@ -48,16 +48,16 @@ export const subscribers = sqliteTable(
     nameFoldA: text('name_fold_a').generatedAlwaysAs(
       foldWith(
         "replace(replace(lower(name), char(9), ' '), char(160), ' ')",
-        NAME_FOLD_PAIRS.slice(0, FOLD_STEP),
+        nameFoldPairs().slice(0, FOLD_STEP),
       ),
       { mode: 'virtual' },
     ),
     nameFoldB: text('name_fold_b').generatedAlwaysAs(
-      foldWith('name_fold_a', NAME_FOLD_PAIRS.slice(FOLD_STEP, 2 * FOLD_STEP)),
+      foldWith('name_fold_a', nameFoldPairs().slice(FOLD_STEP, 2 * FOLD_STEP)),
       { mode: 'virtual' },
     ),
     nameKey: text('name_key').generatedAlwaysAs(
-      foldWith('name_fold_b', NAME_FOLD_PAIRS.slice(2 * FOLD_STEP)),
+      foldWith('name_fold_b', nameFoldPairs().slice(2 * FOLD_STEP)),
       { mode: 'virtual' },
     ),
     email: text('email').notNull(),

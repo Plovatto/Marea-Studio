@@ -55,7 +55,7 @@ const ROWS_READ = {
   bookingOver: 6022,
   busy: 48,
   visit: 130,
-  panelHome: 675,
+  panelHome: 681,
   cron: 1225,
 };
 

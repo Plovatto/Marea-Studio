@@ -19,7 +19,7 @@ export async function countUpTo(
     .select({ one: sql<number>`1`.as('one') })
     .from(table)
     .where(where)
-    .limit(capSchema.parse(cap))
+    .limit(capSchema.parse(cap) + 1)
     .as('capped');
   const row = await scope.db.select({ total: count() }).from(capped).get();
   return row?.total ?? 0;
