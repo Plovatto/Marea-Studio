@@ -21,12 +21,12 @@ import {
   post,
   postBody,
   seedSubscriber,
-  useApp,
+  withApp,
   userId,
 } from './setup.ts';
 import { consoleSpies, printed } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const ALL_ON = JSON.stringify({
   apps: {

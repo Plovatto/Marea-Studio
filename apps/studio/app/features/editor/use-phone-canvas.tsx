@@ -25,6 +25,7 @@ import {
 } from './part-edit.ts';
 import { targetOf } from './part-place.ts';
 import { MoveHandle } from './move-handle.tsx';
+import { useLatest } from './use-latest.ts';
 import type { Box } from './use-part-box.ts';
 import { phoneActions, type PartSheet } from './phone-actions.ts';
 import type { MoveMode } from './phone-context.ts';
@@ -183,19 +184,23 @@ export function usePhoneCanvas({
     };
   });
 
+  const touchTarget = kind === 'free' && free.picked ? freeSelector(free.picked) : null;
+
   useEffect(() => {
-    if (kind !== 'free' || !free.picked) return undefined;
-    const element = frame.current?.querySelector<HTMLElement>(freeSelector(free.picked));
+    if (touchTarget === null) return undefined;
+    const element = frame.current?.querySelector<HTMLElement>(touchTarget);
     element?.style.setProperty('touch-action', 'none', 'important');
     return () => {
       element?.style.removeProperty('touch-action');
     };
-  }, [kind, freeKey, frame]);
+  }, [touchTarget, frame]);
+
+  const scrollTarget = useLatest(() => selectedElement(frame.current, part, free.picked));
 
   useEffect(() => {
     if (!selection || kind !== null) return undefined;
     const id = window.requestAnimationFrame(() => {
-      const target = selectedElement(frame.current, part, free.picked);
+      const target = scrollTarget.current();
       if (target && typeof target.scrollIntoView === 'function') {
         target.scrollIntoView({ block: 'nearest' });
       }
@@ -203,7 +208,7 @@ export function usePhoneCanvas({
     return () => {
       window.cancelAnimationFrame(id);
     };
-  }, [selection, kind]);
+  }, [selection, kind, scrollTarget]);
 
   const handleBox = moving.box ?? box;
   const controls = moving.move?.controls;

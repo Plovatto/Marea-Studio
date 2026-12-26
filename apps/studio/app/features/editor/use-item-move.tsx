@@ -36,6 +36,7 @@ import { MoveHandle } from './move-handle.tsx';
 import { clampOffset, isDrag, keyOffset, ORIGIN, sameOffset } from './part-move.ts';
 import { measureElement, type Change, type Measured } from './part-place.ts';
 import { useEdgeScroll } from './use-edge-scroll.ts';
+import { useLatest } from './use-latest.ts';
 import { usePartBox } from './use-part-box.ts';
 
 const t = createTranslator(itemMove);
@@ -221,7 +222,7 @@ export function useItemMove({
     window.clearTimeout(open.timer);
   };
 
-  useEffect(() => {
+  const reconcile = useLatest(() => {
     const current = session.current;
     if (current && active && sameItem(current.ref, active) && stored) {
       if (!sameOffset(current.start, stored)) {
@@ -237,18 +238,26 @@ export function useItemMove({
       dropBurst();
       endEdit();
     }
-  }, [stored?.x, stored?.y, stored?.layer, activeKey]);
+  });
+
+  useEffect(() => {
+    reconcile.current();
+  }, [stored?.x, stored?.y, stored?.layer, activeKey, reconcile]);
+
+  const dispose = useLatest(() => {
+    dropBurst();
+    stopListening();
+    window.clearTimeout(hoverTimer.current);
+    const current = session.current;
+    session.current = null;
+    if (current) paintOffset(current.element, current.start);
+  });
 
   useEffect(
     () => () => {
-      dropBurst();
-      stopListening();
-      window.clearTimeout(hoverTimer.current);
-      const current = session.current;
-      session.current = null;
-      if (current) paintOffset(current.element, current.start);
+      dispose.current();
     },
-    [],
+    [dispose],
   );
 
   const placedText = (item: ActiveItem, offset: Offset) => {

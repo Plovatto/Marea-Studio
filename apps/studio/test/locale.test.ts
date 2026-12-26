@@ -1,8 +1,8 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { describe, expect, it, vi } from 'vitest';
-import { cookiesOf, DB, get, lastCode, outbox, post, useApp, useCode } from './setup.ts';
+import { cookiesOf, DB, get, lastCode, outbox, post, withApp, withCode } from './setup.ts';
 
-useApp();
+withApp();
 
 const t = createTranslator(studio);
 
@@ -214,7 +214,7 @@ describe('language of the code e-mail', () => {
   });
 
   it('uses the language saved in the account', async () => {
-    await useCode(await ask().then(lastCode));
+    await withCode(await ask().then(lastCode));
     await DB.prepare('delete from auth_limits').run();
     await store('de', 'chosen');
 

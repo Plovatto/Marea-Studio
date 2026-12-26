@@ -4,7 +4,7 @@ import { memo, useEffect } from 'react';
 import { valueAt } from './items.ts';
 import { textError, TextInput } from './text-input.tsx';
 import { useAfterPaint } from './use-after-paint.ts';
-import { useStableHandlers } from './use-latest.ts';
+import { useLatest, useStableHandlers } from './use-latest.ts';
 
 const t = createTranslator(studio);
 
@@ -105,11 +105,12 @@ export function FormFields({ locale, fields, values, onEdit, onDone }: Readonly<
       onDone();
     },
   });
+  const latestQueue = useLatest(queue);
   useEffect(
     () => () => {
-      queue.flush();
+      latestQueue.current.flush();
     },
-    [],
+    [latestQueue],
   );
   return fields.map((field) => {
     const key = field.path.join('.');

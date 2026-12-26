@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createOwnedSite as owner, get, useApp } from './setup.ts';
+import { createOwnedSite as owner, get, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const titleOf = (html: string) => /<title>([^<]*)<\/title>/.exec(html)?.[1];
 

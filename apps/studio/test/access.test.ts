@@ -10,10 +10,10 @@ import {
   post,
   SESSION_COOKIE,
   signInByCode,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const DAY = 24 * 60 * 60_000;
 

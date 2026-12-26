@@ -2,9 +2,17 @@ import { publishedKey } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { bindings, HOST, KEY, paid, subscribeAs, webhook } from './plans-kit.ts';
 import { siteJson } from './plans-site.ts';
-import { createOwnedSite as owner, DB, get, outside, post, signInByCode, useApp } from './setup.ts';
+import {
+  createOwnedSite as owner,
+  DB,
+  get,
+  outside,
+  post,
+  signInByCode,
+  withApp,
+} from './setup.ts';
 
-useApp();
+withApp();
 
 const statuses = () =>
   DB.prepare('select status from subscribers')
