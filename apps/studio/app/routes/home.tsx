@@ -1,4 +1,4 @@
-import { admin, createTranslator, studio } from '@marea/i18n';
+import { admin, createTranslator, domains, studio } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import { Button } from '@marea/ui';
 import {
@@ -24,6 +24,7 @@ import type { Route } from './+types/home.ts';
 
 const t = createTranslator(studio);
 const tAdmin = createTranslator(admin);
+const tDomains = createTranslator(domains);
 
 const STATUS = { draft: 'statusDraft', published: 'statusPublished' } as const;
 
@@ -76,6 +77,9 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
               </Link>
               <Link to={`/editar/${site.id}/equipe`} className="underline">
                 {tAdmin(locale, 'teamLink')}
+              </Link>
+              <Link to={`/editar/${site.id}/dominios`} className="underline">
+                {tDomains(locale, 'link')}
               </Link>
             </li>
           ))}

@@ -23,6 +23,8 @@ export default workerTestConfig(
         TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
         MASTER_ENCRYPTION_KEY: 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=',
         GEMINI_API_KEY: '',
+        CF_API_TOKEN: 'test-cloudflare-token-0123456789',
+        CF_ZONE_ID: 'a'.repeat(32),
       },
     },
   },

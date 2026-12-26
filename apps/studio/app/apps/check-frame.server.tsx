@@ -18,7 +18,7 @@ const CAPTCHA_LANGUAGES: Partial<Record<Language, string>> = {
 const NO_STORE = { 'cache-control': 'no-store' };
 
 interface CheckFrameDeps {
-  env: Pick<VisitorEnv, 'SITE_HOSTS'> & {
+  env: Pick<VisitorEnv, 'SITE_HOSTS' | 'DB'> & {
     BUCKET: Pick<R2Bucket, 'head'>;
     TURNSTILE_SITE_KEY: string;
   };

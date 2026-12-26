@@ -38,6 +38,7 @@ export default [
   route('editar/:siteId/endereco', 'routes/change-address.ts'),
   route('editar/:siteId/asaas', 'routes/asaas.tsx'),
   route('editar/:siteId/equipe', 'routes/team.tsx'),
+  route('editar/:siteId/dominios', 'routes/domains.tsx'),
   route('editar/:siteId/comecar', 'routes/start.tsx'),
   route('editar/:siteId/comecar/criar', 'routes/start-create.ts'),
   route('api/auth/callback/google', 'routes/google-callback.ts'),

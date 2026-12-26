@@ -1,10 +1,15 @@
 import { env } from 'cloudflare:workers';
 import { createDevSender, createResendSender } from '@marea/email';
-import { createHttpClient, passesTurnstile as verifyTurnstile, TURNSTILE_HOST } from '@marea/http';
+import {
+  CLOUDFLARE_API_HOST,
+  createHttpClient,
+  passesTurnstile as verifyTurnstile,
+  TURNSTILE_HOST,
+} from '@marea/http';
 import { SIGN_IN_ACTION } from '@marea/schema/check-protocol';
 import { parseEnv } from '../../workers/env.ts';
 
-const http = createHttpClient(['api.resend.com', TURNSTILE_HOST]);
+export const http = createHttpClient(['api.resend.com', TURNSTILE_HOST, CLOUDFLARE_API_HOST]);
 
 export const appEnv = () => parseEnv(env);
 

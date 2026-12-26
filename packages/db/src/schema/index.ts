@@ -18,3 +18,4 @@ export * from './mailing-contacts.ts';
 export * from './testimonial-submissions.ts';
 export * from './site-stats-daily.ts';
 export * from './bookings.ts';
+export * from './domains.ts';

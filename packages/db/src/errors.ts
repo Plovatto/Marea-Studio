@@ -13,7 +13,11 @@ export type DbErrorCode =
   | 'UNPUBLISH_DAILY_LIMIT'
   | 'DELETE_CONFIRMATION_MISMATCH'
   | 'DELETE_DAILY_LIMIT'
-  | 'AI_QUOTA_REACHED';
+  | 'AI_QUOTA_REACHED'
+  | 'DOMAIN_TAKEN'
+  | 'DOMAIN_SITE_LIMIT'
+  | 'DOMAIN_FULL'
+  | 'DOMAIN_DAILY_LIMIT';
 
 export class DbError extends Error {
   readonly code: DbErrorCode;

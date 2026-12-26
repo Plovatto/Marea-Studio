@@ -1,0 +1,19 @@
+CREATE TABLE `domains` (
+	`id` text PRIMARY KEY NOT NULL,
+	`site_id` text NOT NULL,
+	`hostname` text NOT NULL,
+	`state` text NOT NULL,
+	`reason` text,
+	`provider_id` text,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	`checked_at` integer,
+	FOREIGN KEY (`site_id`) REFERENCES `sites`(`id`) ON UPDATE no action ON DELETE cascade,
+	CONSTRAINT "domains_state_check" CHECK("domains"."state" in ('pending', 'active', 'error')),
+	CONSTRAINT "domains_reason_check" CHECK(("domains"."state" = 'error' and "domains"."reason" in ('dns', 'ssl', 'provider')) or ("domains"."state" <> 'error' and "domains"."reason" is null)),
+	CONSTRAINT "domains_hostname_check" CHECK("domains"."hostname" = lower("domains"."hostname") and length("domains"."hostname") between 4 and 253)
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `domains_hostname_unique` ON `domains` (`hostname`);--> statement-breakpoint
+CREATE INDEX `domains_site_idx` ON `domains` (`site_id`);--> statement-breakpoint
+CREATE INDEX `domains_check_idx` ON `domains` (`checked_at`);

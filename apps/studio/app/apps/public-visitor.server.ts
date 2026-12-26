@@ -2,6 +2,7 @@ import { publishedMainLanguage } from '@marea/apps-kit';
 import {
   consumeDailyLimit,
   consumeLimit,
+  findActiveDomainSite,
   openSiteScope,
   visitorRequestSeen,
   type VisitorForm,
@@ -11,6 +12,7 @@ import {
   addressOf,
   CHECK_ACTION,
   hostKey,
+  parseCustomHostname,
   publishedKey,
   publishedLanguageKey,
   readHost,
@@ -93,16 +95,31 @@ interface VisitorRules<Input> {
   once?: { form: VisitorForm; requestId: (input: Input) => string };
 }
 
+async function customSiteOfOrigin(
+  origin: URL,
+  deps: { env: Pick<VisitorEnv, 'SITE_HOSTS' | 'DB'> },
+): Promise<Visitor | undefined> {
+  const hostname = parseCustomHostname(origin.hostname);
+  if (origin.protocol !== 'https:' || hostname !== origin.hostname) return undefined;
+  const value = await deps.env.SITE_HOSTS.get(hostKey(hostname));
+  const target = value ? readHost(value) : undefined;
+  if (!target || target.redirectTo !== undefined) return undefined;
+  const siteId = await findActiveDomainSite(openSiteScope({ d1: deps.env.DB }), hostname);
+  return siteId !== undefined && siteId === target.siteId
+    ? { origin: origin.origin, siteId }
+    : undefined;
+}
+
 export async function siteOfOrigin(
   header: string | null,
-  deps: Pick<VisitorDeps, 'allowLocalhost'> & { env: Pick<VisitorEnv, 'SITE_HOSTS'> },
+  deps: Pick<VisitorDeps, 'allowLocalhost'> & { env: Pick<VisitorEnv, 'SITE_HOSTS' | 'DB'> },
 ): Promise<Visitor | undefined> {
   if (!header) return undefined;
   const origin = URL.canParse(header) ? new URL(header) : undefined;
   if (origin?.origin !== header) return undefined;
   if (origin.protocol !== 'https:' && !deps.allowLocalhost) return undefined;
   const slug = slugOfHost(origin.hostname, deps.allowLocalhost);
-  if (!slug) return undefined;
+  if (!slug) return customSiteOfOrigin(origin, deps);
   if (!deps.allowLocalhost && header !== `https://${addressOf(slug)}`) return undefined;
   const value = await deps.env.SITE_HOSTS.get(hostKey(addressOf(slug)));
   const target = value ? readHost(value) : undefined;

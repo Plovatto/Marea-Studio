@@ -18,6 +18,7 @@ const RESERVED_SLUGS = new Set([
   'marea-studio',
   'painel-marea',
   SMOKE_SLUG,
+  'sites',
   'static',
   'status',
   'studio',
@@ -40,6 +41,9 @@ export const siteNameSchema = line(1, LIMITS.siteName);
 const SITE_DOMAIN = 'plovatto.dev';
 
 export const addressOf = (slug: string) => `${slug}.${SITE_DOMAIN}`;
+
+export const isPlatformHost = (hostname: string) =>
+  hostname === SITE_DOMAIN || hostname.endsWith(`.${SITE_DOMAIN}`);
 
 export const hostKey = (address: string) => `host:${address}`;
 

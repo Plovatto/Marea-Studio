@@ -15,6 +15,7 @@ describe('page titles and the editor loading state', () => {
     ['/editar/:id', 'Edit site'],
     ['/editar/:id/comecar', 'Get started'],
     ['/editar/:id/equipe', 'Team'],
+    ['/editar/:id/dominios', 'Custom domain'],
     ['/editar/:id/asaas', 'Asaas account'],
     ['/ia/chave', 'AI key'],
     ['/admin/:id', 'Customer panel'],

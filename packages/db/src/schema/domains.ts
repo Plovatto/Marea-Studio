@@ -1,0 +1,35 @@
+import { DOMAIN_LIMITS, DOMAIN_REASONS, DOMAIN_STATES } from '@marea/schema';
+import { sql } from 'drizzle-orm';
+import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { siteReference } from './site-reference.ts';
+
+const list = (values: readonly string[]) => sql.raw(values.map((value) => `'${value}'`).join(', '));
+
+export const domains = sqliteTable(
+  'domains',
+  {
+    id: text('id').primaryKey(),
+    siteId: siteReference(),
+    hostname: text('hostname').notNull(),
+    state: text('state', { enum: DOMAIN_STATES }).notNull(),
+    reason: text('reason', { enum: DOMAIN_REASONS }),
+    providerId: text('provider_id'),
+    createdAt: integer('created_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+    checkedAt: integer('checked_at'),
+  },
+  (table) => [
+    uniqueIndex('domains_hostname_unique').on(table.hostname),
+    index('domains_site_idx').on(table.siteId),
+    index('domains_check_idx').on(table.checkedAt),
+    check('domains_state_check', sql`${table.state} in (${list(DOMAIN_STATES)})`),
+    check(
+      'domains_reason_check',
+      sql`(${table.state} = 'error' and ${table.reason} in (${list(DOMAIN_REASONS)})) or (${table.state} <> 'error' and ${table.reason} is null)`,
+    ),
+    check(
+      'domains_hostname_check',
+      sql`${table.hostname} = lower(${table.hostname}) and length(${table.hostname}) between 4 and ${sql.raw(String(DOMAIN_LIMITS.hostnameMax))}`,
+    ),
+  ],
+);
