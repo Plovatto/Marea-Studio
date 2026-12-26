@@ -553,13 +553,27 @@ describe('limits', () => {
     expect(elsewhere.status).toBe(201);
   });
 
-  it('counts a request that was refused for the IP, too', async () => {
-    for (let attempt = 0; attempt < LIMITS.bookingPerIpPerHour; attempt += 1) {
-      await send(body({ start: at('2026-02-07', 10) }));
-    }
+  it('does not count a request that the form refuses, for the address, the site or the product', async () => {
+    const old = state.form;
+    const service = configOf().services[0];
+    if (!service) throw new Error('the agenda has no service');
+    await publish({ settings: { days: [1], services: [{ ...service, name: 'Retorno' }] } });
+    const refused = [
+      await send(body({ start: TEN })),
+      await send(body({ form: old, start: TEN })),
+      await send(body({ serviceId: 'nosuchservice' })),
+    ];
+    await publish({ enabled: false });
+    refused.push(await send(body()));
 
-    await expectAnswer(await send(), 429, 'request.rate_limited');
+    expect(await Promise.all(refused.map(errorOf))).toEqual([
+      'booking.not_offered',
+      'booking.stale',
+      'request.invalid',
+      'booking.unavailable',
+    ]);
     expect(await total()).toBe(0);
+    expect(await countRows('auth_limits')).toBe(0);
   });
 
   it('allows 50 bookings a day per site and then answers full, until the next day', async () => {

@@ -404,6 +404,22 @@ describe('the live bookings of one guest', () => {
     expect(await spent(id)).toBe(3);
   });
 
+  it('compares phones by their digits, whatever the formatting', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const typed = ['+55 (11) 91234-5678', '5511912345678', '+55 11 91234.5678'];
+    for (const [index, phone] of typed.entries()) {
+      expect(await book(id, index + 1, { phone })).toEqual({ outcome: 'created' });
+    }
+
+    const reformatted = await book(id, 4, { phone: '55-11-91234 5678' });
+    const otherNumber = await book(id, 5, { phone: '+55 11 91234-5679' });
+
+    expect([reformatted, otherNumber]).toEqual([
+      { outcome: 'guest_limit' },
+      { outcome: 'created' },
+    ]);
+  });
+
   it('counts the same e-mail even when the phone changes, and ignores an empty value', async () => {
     const { id } = await create(ana(), 'ana-site');
     await fillGuest(id, { phone: '', email: GUEST.email });

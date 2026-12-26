@@ -16,7 +16,6 @@ import {
   readHost,
   slugOfHost,
 } from '@marea/schema';
-import type { ErrorCode } from '@marea/i18n';
 import type { z } from 'zod';
 import { parseJson, readBody, refuse } from './public-response.server.ts';
 import { productFormsClosed, spendProductForm } from './visitor-limits.server.ts';
@@ -157,7 +156,7 @@ async function spendLimits<Input>(
   return undefined;
 }
 
-export async function admitVisitor<Input>(
+async function parsedVisitor<Input>(
   request: Request,
   visitor: Visitor,
   deps: VisitorDeps,
@@ -169,32 +168,50 @@ export async function admitVisitor<Input>(
   if (!input.success) return refuse(400, 'request.invalid');
   const check = { token: rules.tokenOf(input.data), ip: ipOf(request), siteId: visitor.siteId };
   if (!(await passesVisitorCheck(deps, check))) return refuse(400, 'captcha.failed');
+  return input.data;
+}
+
+async function settleLimits<Input>(
+  request: Request,
+  visitor: Visitor,
+  deps: VisitorDeps,
+  rules: VisitorRules<Input>,
+  input: Input,
+) {
   const now = deps.now();
   const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
   const repeated =
     rules.once !== undefined &&
-    (await visitorRequestSeen(
-      scope,
-      rules.once.form,
-      visitor.siteId,
-      rules.once.requestId(input.data),
-    ));
+    (await visitorRequestSeen(scope, rules.once.form, visitor.siteId, rules.once.requestId(input)));
   const refused = repeated ? undefined : await spendLimits(request, visitor, deps, rules, now);
-  return refused ?? { input: input.data, now };
+  return refused ?? now;
 }
 
-export async function admitOnPage<Input extends { lang: string }>(
+export async function admitVisitor<Input>(
   request: Request,
   visitor: Visitor,
-  deps: PublishedDeps,
+  deps: VisitorDeps,
   rules: VisitorRules<Input>,
-  live: { check: (page: unknown) => boolean; error: ErrorCode },
 ) {
-  const admitted = await admitVisitor(request, visitor, deps, rules);
-  if (admitted instanceof Response) return admitted;
-  const published = await readPublishedPage(deps, visitor.siteId, admitted.input.lang);
-  if (published === undefined || !live.check(published.page)) return refuse(409, live.error);
-  return admitted;
+  const input = await parsedVisitor(request, visitor, deps, rules);
+  if (input instanceof Response) return input;
+  const settled = await settleLimits(request, visitor, deps, rules, input);
+  return typeof settled === 'number' ? { input, now: settled } : settled;
+}
+
+export async function admitReady<Input, Ready>(
+  request: Request,
+  visitor: Visitor,
+  deps: VisitorDeps,
+  rules: VisitorRules<Input>,
+  ready: (input: Input) => Promise<Response | Ready>,
+) {
+  const input = await parsedVisitor(request, visitor, deps, rules);
+  if (input instanceof Response) return input;
+  const prepared = await ready(input);
+  if (prepared instanceof Response) return prepared;
+  const settled = await settleLimits(request, visitor, deps, rules, input);
+  return typeof settled === 'number' ? { input, now: settled, ready: prepared } : settled;
 }
 
 const PREFLIGHT_SECONDS = 600;

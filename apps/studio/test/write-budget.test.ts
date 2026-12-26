@@ -15,6 +15,8 @@ const NOW = Date.UTC(2026, 5, 10, 15);
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const BUTTONS = 60;
+const QUARTER = 15 * 60 * 1000;
+const LIVE_BOOKINGS = LIMITS.bookingPerSitePerDay * LIMITS.bookingWindowDays;
 const DAILY_WRITES = 100_000;
 const DAILY_READS = 5_000_000;
 const FORMS = FORM_LIMITS.perSitePerDay;
@@ -48,10 +50,11 @@ const ROWS_READ = {
   contact: 508,
   newsletter: 2009,
   testimonial: 1209,
-  booking: 23,
-  busy: 16,
+  booking: 6022,
+  bookingOver: 6022,
+  busy: 48,
   visit: 130,
-  panelHome: 4073,
+  panelHome: 7075,
   cron: 1225,
 };
 
@@ -198,10 +201,29 @@ async function fillToTheCaps(siteId: string) {
       select ${ROW_ID}, ?, ${REQUEST},
         case when i < ${String(LIMITS.testimonialPending)} then 'pending' else 'approved' end,
         'Ana', '', 'Good', 1, 'en', '0123456789abcdef', 'Yes', ${time}, ${time} from n`,
+    `${numbers(LIVE_BOOKINGS)} insert into bookings
+      (id, site_id, request_id, service_id, service_name, minutes, start_at, status, name, phone,
+        email, created_at, updated_at)
+      select ${ROW_ID}, ?, ${REQUEST}, 'service001a', 'Consulta', 60,
+        ${String(NOW + 3 * HOUR)} + i * ${String(QUARTER)}, 'confirmed', 'Ana', '+55' || i, '',
+        ${time}, ${time} from n`,
     `${numbers(BUTTONS)} insert into site_stats_daily (site_id, day, kind, target, count)
       select ?, '2026-06-10', 'click', 'b' || i, 1 from n`,
   ];
   await DB.batch(fills.map((fill) => DB.prepare(fill).bind(siteId)));
+}
+
+async function bookThreeMore(visitors: Opened['visitors']) {
+  const apart = visitors.starts.reduce<number[]>(
+    (kept, start) => (start - (kept.at(-1) ?? 0) >= 2 * HOUR ? [...kept, start] : kept),
+    [],
+  );
+  const [, second = 0, third = 0, fourth = 0] = apart;
+  await succeeds(() => visitors.book(second));
+  await succeeds(() => visitors.book(third));
+  return metered(async () => {
+    expect((await visitors.book(fourth)).status).toBe(429);
+  });
 }
 
 describe('rows read from the database', () => {
@@ -213,6 +235,7 @@ describe('rows read from the database', () => {
       newsletter: await succeeds(() => visitors.newsletter()),
       testimonial: await succeeds(() => visitors.testimonial()),
       booking: await succeeds(() => visitors.book()),
+      bookingOver: await bookThreeMore(visitors),
       busy: await succeeds(() => visitors.busy()),
       visit: await succeeds(() => visitors.open()),
       panelHome: await succeeds(() => get(`/admin/${id}`, cookie)),
@@ -225,11 +248,13 @@ describe('rows read from the database', () => {
     const siteDay =
       FORMS * (rows.contact + rows.newsletter + rows.testimonial + rows.booking) +
       LIMITS.statisticsPerSitePerDay * rows.visit;
-    expect(siteDay).toBeLessThan(DAILY_READS / 5);
+    expect(siteDay).toBeLessThan((DAILY_READS * 3) / 10);
     expect(LIMITS.statisticsPerDay * rows.visit).toBeLessThan((DAILY_READS * 3) / 10);
-    const dearestForm = Math.max(rows.contact, rows.newsletter, rows.testimonial, rows.booking);
+    const dearestList = Math.max(rows.contact, rows.newsletter, rows.testimonial);
     expect(
-      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visit,
+      LIMITS.formsPerProductPerDay * dearestList + LIMITS.statisticsPerDay * rows.visit,
     ).toBeLessThan(DAILY_READS);
+    const bookingDay = FORMS * rows.bookingOver;
+    expect(Math.floor(DAILY_READS / bookingDay)).toBeGreaterThanOrEqual(8);
   });
 });

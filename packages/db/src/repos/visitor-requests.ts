@@ -7,7 +7,6 @@ const TABLES = {
   contact: 'form_messages',
   newsletter: 'mailing_contacts',
   testimonial: 'testimonial_submissions',
-  booking: 'bookings',
 } as const;
 
 export type VisitorForm = keyof typeof TABLES;

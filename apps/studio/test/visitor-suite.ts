@@ -204,6 +204,12 @@ export function visitorSuite(e: VisitorEndpoint) {
       expect(spent?.count).toBe(10);
     });
 
+    it('spends no limit, not even the product counter, on a send that the form refuses late', async () => {
+      await expectAnswer(await send(e.invalid()), 400, 'request.invalid');
+
+      expect(await limitRows()).toEqual([]);
+    });
+
     it('answers the retry of a stored request without spending any limit', async () => {
       const payload = e.body();
       expect((await send(payload)).ok).toBe(true);
@@ -258,6 +264,7 @@ export function visitorSuite(e: VisitorEndpoint) {
     ])('refuses a request with %s', async (_label, patch) => {
       await expectAnswer(await send(e.body(patch)), 400, 'request.invalid');
       expect(await rowsOf(e.table)).toBe(0);
+      expect(await rowsOf('auth_limits')).toBe(0);
     });
 
     it.each([
@@ -271,6 +278,7 @@ export function visitorSuite(e: VisitorEndpoint) {
 
       await expectAnswer(await send(), 409, e.unavailable);
       expect(await rowsOf(e.table)).toBe(0);
+      expect(await rowsOf('auth_limits')).toBe(0);
     });
   });
 

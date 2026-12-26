@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { storeFormMessage, visitorRequestSeen, type VisitorForm } from '../src/index.ts';
-import { ana, bia, create, DB, request, rowId, scope, useDatabase } from './setup.ts';
+import { ana, bia, create, request, scope, useDatabase } from './setup.ts';
 
 useDatabase();
 
-const FORMS: VisitorForm[] = ['contact', 'newsletter', 'testimonial', 'booking'];
+const FORMS: VisitorForm[] = ['contact', 'newsletter', 'testimonial'];
 
 const stored = (siteId: string) =>
   storeFormMessage(scope(), siteId, { requestId: request(1), answers: '{"field000001":"Hi"}' });
@@ -27,18 +27,6 @@ describe('telling a repeated visitor request', () => {
     for (const form of FORMS.filter((entry) => entry !== 'contact')) {
       expect(await visitorRequestSeen(scope(), form, first.id, request(1))).toBe(false);
     }
-  });
-
-  it('knows a stored booking', async () => {
-    const { id } = await create(ana(), 'ana-site');
-    await DB.prepare(
-      `insert into bookings (id, site_id, request_id, service_id, service_name, minutes, start_at, status, name, phone, email, created_at, updated_at)
-       values (?, ?, ?, 'service001a', 'Consulta', 60, 0, 'pending', 'Ana', '+55 11 91234-5678', '', 0, 0)`,
-    )
-      .bind(rowId(1), id, request(1))
-      .run();
-
-    expect(await visitorRequestSeen(scope(), 'booking', id, request(1))).toBe(true);
   });
 
   it('refuses an id that no visitor form can have sent, without touching the database', async () => {

@@ -14,10 +14,9 @@ import {
 } from '@marea/schema';
 import { refuse } from './public-response.server.ts';
 import {
-  admitVisitor,
+  admitReady,
   answerVisitor,
   FORM_LIMITS,
-  onceBy,
   readPublishedJson,
   type PublishedDeps,
   type Visitor,
@@ -34,7 +33,6 @@ const RULES = {
   perSitePerDay: FORM_LIMITS.perSitePerDay,
   perIpPerDay: LIMITS.bookingPerIpPerDay,
   product: FORM_LIMITS.product,
-  once: onceBy('booking'),
 };
 
 const answered = (status: 'pending' | 'confirmed', serviceName: string, http: number) =>
@@ -68,24 +66,27 @@ function answerCreate(
 }
 
 async function receive(request: Request, visitor: Visitor, deps: PublishedDeps): Promise<Response> {
-  const admitted = await admitVisitor(request, visitor, deps, RULES);
-  if (admitted instanceof Response) return admitted;
-  const { input, now } = admitted;
   const store = bookingStore(openSiteScope({ d1: deps.env.DB, now: deps.now }));
-  const first = await store.byRequest(visitor.siteId, input.requestId);
-  if (first !== undefined) return repeated(first, input);
-  const config = publishedBookingConfig(await readPublishedJson(deps, visitor.siteId));
-  if (!config) return refuse(409, 'booking.unavailable');
-  if (input.form !== bookingVersion(config)) return refuse(409, 'booking.stale');
-  const guest = bookingGuestSchema.safeParse({
-    name: input.name,
-    phone: input.phone,
-    email: input.email,
+  const admitted = await admitReady(request, visitor, deps, RULES, async (input) => {
+    const first = await store.byRequest(visitor.siteId, input.requestId);
+    if (first !== undefined) return repeated(first, input);
+    const config = publishedBookingConfig(await readPublishedJson(deps, visitor.siteId));
+    if (!config) return refuse(409, 'booking.unavailable');
+    if (input.form !== bookingVersion(config)) return refuse(409, 'booking.stale');
+    const guest = bookingGuestSchema.safeParse({
+      name: input.name,
+      phone: input.phone,
+      email: input.email,
+    });
+    const service = config.services.find((candidate) => candidate.id === input.serviceId);
+    if (!guest.success || !service) return refuse(400, 'request.invalid');
+    const refusal = checkBooking(config, service.id, input.start, deps.now(), []);
+    if (refusal !== undefined) return refuse(409, 'booking.not_offered');
+    return { config, guest: guest.data, service };
   });
-  const service = config.services.find((candidate) => candidate.id === input.serviceId);
-  if (!guest.success || !service) return refuse(400, 'request.invalid');
-  const refusal = checkBooking(config, service.id, input.start, now, []);
-  if (refusal !== undefined) return refuse(409, 'booking.not_offered');
+  if (admitted instanceof Response) return admitted;
+  const { input, now, ready } = admitted;
+  const { config, guest, service } = ready;
   const status = initialBookingStatus(config.confirm);
   const result = await store.create(
     visitor.siteId,
@@ -97,7 +98,7 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps):
       minutes: service.minutes,
       start: input.start,
       status,
-      ...guest.data,
+      ...guest,
       createdAt: now,
     },
     bookingCells(input.start, service.minutes),
