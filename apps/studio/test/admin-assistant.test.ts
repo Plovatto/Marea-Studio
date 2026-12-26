@@ -923,7 +923,7 @@ describe('panel assistant: prepared actions', () => {
 
       expect(asked.prepared).toEqual({
         kind: 'choose',
-        people: [personOf(BIA, 'Ana Lima'), personOf(ANA, 'Ana Souza')],
+        people: [personOf(ANA, 'Ana Souza'), personOf(BIA, 'Ana Lima')],
       });
       const chosen = await answerOf(await prepare(cookie, id, { subscriberId: BIA }));
 
@@ -1240,6 +1240,16 @@ describe('panel assistant: totals above the home cap', () => {
 describe('panel assistant: names the database key does not fold', () => {
   const TILDE = String.fromCodePoint(0x303);
   const person = '01890000-0000-7000-8000-00000000cafe';
+  const second = '01890000-0000-7000-8000-00000000cafd';
+
+  const insertPerson = (siteId: string, subscriberId: string, name: string, tag: string) =>
+    DB.prepare(
+      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+         status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+       values (?, ?, 'basic00001', 'month', 4990, 'BRL', ?, ?, 'active', 0, 'cus_1', ?, 1, 1)`,
+    )
+      .bind(subscriberId, siteId, name, `${tag}@example.com`, `sub_${tag}`)
+      .run();
 
   it.each([
     ['Иван Петров', 'иван'],
@@ -1251,20 +1261,32 @@ describe('panel assistant: names the database key does not fold', () => {
     ['がくと', 'がくと'],
   ])('finds %s typed as %s', async (name, typed) => {
     const { cookie, id } = await setupPeople(ALL_ON, 0);
-    await DB.prepare(
-      `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
-         status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
-       values (?, ?, 'basic00001', 'month', 4990, 'BRL', ?, 'who@example.com', 'active', 0,
-         'cus_1', 'sub_who', 1, 1)`,
-    )
-      .bind(person, id, name)
-      .run();
+    await insertPerson(id, person, name, 'who');
     choosing({ intent: 'action_cancel', search: typed });
 
     await withPlatformKey(async () => {
       const answer = await answerOf(await ask(cookie, id, 'Cancel them', ONE));
 
       expect(answer.prepared).toMatchObject({ kind: 'cancel', person: { id: person } });
+    });
+  });
+
+  it('offers the choice when a name is stored both composed and decomposed', async () => {
+    const { cookie, id } = await setupPeople(ALL_ON, 0);
+    await insertPerson(id, person, 'João Silva', 'one');
+    await insertPerson(id, second, `Joa${TILDE}o Silva`, 'two');
+    choosing({ intent: 'action_cancel', search: 'joão' });
+
+    await withPlatformKey(async () => {
+      const answer = await answerOf(await ask(cookie, id, 'Cancel João', ONE));
+
+      expect(answer.prepared).toMatchObject({
+        kind: 'choose',
+        people: expect.arrayContaining([
+          expect.objectContaining({ id: person }),
+          expect.objectContaining({ id: second }),
+        ]) as unknown,
+      });
     });
   });
 

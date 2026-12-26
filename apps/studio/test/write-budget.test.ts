@@ -1,4 +1,4 @@
-import { findPanelPeople, openSiteScope } from '@marea/db';
+import { findPanelPeople, listPersonNames, openSiteScope } from '@marea/db';
 import { LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FORM_LIMITS } from '../app/apps/public-visitor.server.ts';
@@ -64,6 +64,7 @@ const SEARCHED_SUBSCRIBERS = 2000;
 const ROWS_READ_SEARCH = {
   nobody: SEARCHED_SUBSCRIBERS,
   firstCandidates: 50,
+  recentNames: 4 * (SEARCHED_SUBSCRIBERS / 2),
 };
 
 type Cost = Awaited<ReturnType<typeof metered>>;
@@ -281,7 +282,11 @@ describe('rows read by the assistant search', () => {
       .run();
     const scope = openSiteScope({ d1: DB, now: () => NOW });
     const search = (word: string) => metered(() => findPanelPeople(scope, id, [word], 50));
-    const costs = { nobody: await search('zed'), firstCandidates: await search('person') };
+    const costs = {
+      nobody: await search('zed'),
+      firstCandidates: await search('person'),
+      recentNames: await metered(() => listPersonNames(scope, id, 1000)),
+    };
 
     expect(overBudget(costs, ROWS_READ_SEARCH, 'read')).toEqual([]);
   });

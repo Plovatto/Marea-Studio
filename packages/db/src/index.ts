@@ -15,6 +15,7 @@ export {
   listPanelCharges,
   listOverdueChargesOf,
   listPanelSubscribers,
+  listPersonNames,
   moveOpenChargeDueDates,
   readPanelCharge,
   readPanelHome,

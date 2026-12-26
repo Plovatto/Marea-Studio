@@ -11,6 +11,8 @@ const MAX_SEARCH_WORDS = 10;
 
 const MAX_SEARCH_ROWS = 100;
 
+const MAX_NAMES_LISTED = 1000;
+
 const searchSchema = z
   .array(z.string().min(1).max(NAME_SEARCH_WORD_MAX))
   .min(1)
@@ -120,6 +122,15 @@ export async function findPanelPeople(
     .where(and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), linked, ...matches))
     .orderBy(subscribers.nameKey, subscribers.id)
     .limit(z.int().min(1).max(MAX_SEARCH_ROWS).parse(limit));
+}
+
+export async function listPersonNames(scope: SiteScope, siteId: string, limit: number) {
+  return scope.db
+    .select({ id: subscribers.id, name: subscribers.name })
+    .from(subscribers)
+    .where(and(eq(subscribers.siteId, siteIdSchema.parse(siteId)), linked))
+    .orderBy(desc(subscribers.createdAt), subscribers.id)
+    .limit(z.int().min(1).max(MAX_NAMES_LISTED).parse(limit));
 }
 
 const linkedSubscriber = (siteId: string, subscriberId: string) =>

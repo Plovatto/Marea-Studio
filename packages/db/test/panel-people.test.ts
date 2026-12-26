@@ -1,6 +1,6 @@
 import { nameKeyWords } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { findPanelPeople, openSiteScope } from '../src/index.ts';
+import { findPanelPeople, listPersonNames, openSiteScope } from '../src/index.ts';
 import {
   ana,
   bia,
@@ -176,5 +176,23 @@ describe('panel people search', () => {
 
     expect(details).toMatch(/SEARCH subscribers USING INDEX subscribers_site_name_key_idx/);
     expect(details).not.toMatch(/SCAN subscribers/);
+  });
+
+  it('lists the newest linked names of the site only, with a bounded limit', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const other = await create(bia(), 'bia-site');
+    await seed(id, 1, 'Ana Souza');
+    await seed(id, 2, 'Bia Lima');
+    await seed(id, 3, 'Caio Unlinked', null);
+    await seed(other.id, 4, 'Dani Other');
+    await DB.prepare('update subscribers set created_at = 10 where id = ?').bind(rowId(2)).run();
+
+    expect(await listPersonNames(scope(), id, 10)).toEqual([
+      { id: rowId(2), name: 'Bia Lima' },
+      { id: rowId(1), name: 'Ana Souza' },
+    ]);
+    expect(await listPersonNames(scope(), id, 1)).toHaveLength(1);
+    await expect(listPersonNames(scope(), id, 1001)).rejects.toThrow();
+    await expect(listPersonNames(scope(), id, 0)).rejects.toThrow();
   });
 });

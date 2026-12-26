@@ -7,12 +7,7 @@ import {
   type ActionIntent,
   type Prepared,
 } from '@marea/apps-kit';
-import {
-  findPanelPeople,
-  listOverdueChargesOf,
-  listPanelSubscribers,
-  readPanelPerson,
-} from '@marea/db';
+import { findPanelPeople, listOverdueChargesOf, listPersonNames, readPanelPerson } from '@marea/db';
 import { NAME_SEARCH_WORD_MAX, nameKeyWords } from '@marea/schema';
 import { scopeOf } from './panel.server.ts';
 
@@ -20,7 +15,7 @@ const CANDIDATES = 50;
 
 const MAX_WORDS = 10;
 
-const FALLBACK_ROWS = 1000;
+const RECENT_ROWS = 1000;
 
 export interface PreparingPanel {
   siteId: string;
@@ -70,13 +65,16 @@ export async function findPersonIds(
   const words = nameKeyWords(typed).slice(0, MAX_WORDS);
   if (!mayManagePlans(role) || words.length === 0) return [];
   if (words.some((word) => word.length > NAME_SEARCH_WORD_MAX)) return [];
-  const rows = await findPanelPeople(scopeOf(), siteId, words, CANDIDATES);
-  const found = rankedIds(
-    rows.map(({ id, nameKey }) => ({ id, name: nameKey ?? '' })),
-    typed,
-  );
-  if (found.length > 0) return found;
-  return rankedIds(await listPanelSubscribers(scopeOf(), siteId, FALLBACK_ROWS), typed);
+  const scope = scopeOf();
+  const [indexed, recent] = await Promise.all([
+    findPanelPeople(scope, siteId, words, CANDIDATES),
+    listPersonNames(scope, siteId, RECENT_ROWS),
+  ]);
+  const known = new Set(recent.map(({ id }) => id));
+  const extra = indexed
+    .filter(({ id }) => !known.has(id))
+    .map(({ id, nameKey }) => ({ id, name: nameKey ?? '' }));
+  return rankedIds([...recent, ...extra], typed);
 }
 
 export async function prepareFor(
