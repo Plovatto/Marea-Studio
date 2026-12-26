@@ -24,6 +24,7 @@ module.exports = {
           '[.]d[.]ts$',
           '(^|/)[^/]+[.]config[.](c|m)?(j|t)s$',
           '[.](test|spec)[.]tsx?$',
+          '^e2e/support/warm-up[.]ts$',
           '^apps/[^/]+/(app/(root|routes|entry[.](client|server))|workers/app)[.]tsx?$',
           '^apps/[^/]+/app/routes/',
         ],
