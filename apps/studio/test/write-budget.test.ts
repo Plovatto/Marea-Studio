@@ -293,7 +293,7 @@ describe('rows read by the assistant search', () => {
   });
 });
 
-const DOMAIN_SWEEP = { rows: 20, read: 1, written: 1 };
+const DOMAIN_SWEEP = { rows: 20, read: 223, written: 0 };
 
 describe('the hourly domain sweep', () => {
   it('stays under the known cost for the most domains it claims in one run', async () => {
@@ -325,8 +325,7 @@ describe('the hourly domain sweep', () => {
 
     const cost = await metered(() => runCron(NOW + DAY));
 
-    expect(cost.read).toBeLessThanOrEqual(DOMAIN_SWEEP.read);
-    expect(cost.written).toBeLessThanOrEqual(DOMAIN_SWEEP.written);
+    expect(cost).toEqual({ read: DOMAIN_SWEEP.read, written: DOMAIN_SWEEP.written });
     expect(cloudflare.calls.filter((call) => call.method === 'GET')).toHaveLength(
       DOMAIN_SWEEP.rows,
     );

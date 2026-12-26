@@ -101,8 +101,8 @@ const viewOf = (row: DomainRow): DomainView => ({
   state: row.state,
   reason: row.reason,
   verified: row.verifiedAt !== null,
-  challengeName: challengeNameOf(row.hostname),
-  challenge: row.challenge,
+  challengeName: row.verifiedAt === null ? challengeNameOf(row.hostname) : '',
+  challenge: row.verifiedAt === null ? row.challenge : '',
 });
 
 const viewOrNone = (row: DomainRow | undefined): DomainResult =>

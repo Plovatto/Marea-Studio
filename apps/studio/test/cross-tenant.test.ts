@@ -74,7 +74,7 @@ const ACTIONS: Record<string, Send> = {
   'editar/:siteId/endereco': json({ slug: 'taken-address' }),
   'editar/:siteId/asaas': form({ apiKey: ASAAS_KEY, environment: 'sandbox' }),
   'editar/:siteId/equipe': form({ email: 'eve@example.com', role: 'equipe' }),
-  'editar/:siteId/dominios': form({ hostname: 'www.taken.com.br' }),
+  'editar/:siteId/dominios': form({ intent: 'connect', hostname: 'www.taken.com.br' }),
   'editar/:siteId/comecar/criar': json({
     requestId: REQUEST_ID,
     description: 'A bakery with bread made every morning',
