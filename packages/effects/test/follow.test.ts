@@ -133,7 +133,7 @@ describe('followTheme', () => {
     };
     const recipes = EFFECT_IDS.length * EFFECT_INTENSITIES.length;
     const perSection = builds(2) - builds(1);
-    expect(builds(1)).toBeGreaterThanOrEqual(recipes);
+    expect(builds(1)).toBe(recipes + perSection);
     expect(perSection).toBeGreaterThan(0);
     expect(perSection).toBeLessThanOrEqual(APPLIED_EFFECTS);
     expect(builds(30)).toBe(builds(1) + 29 * perSection);

@@ -72,13 +72,31 @@ const site: Site = {
   ),
 };
 
+const BACKSTOP_MS = 1000;
+
 describe('language pages of a large site', () => {
+  it('stays far from a quadratic cost as a backstop', () => {
+    const run = () => {
+      const started = performance.now();
+      for (const language of TARGETS) languagePage(site, language, fields);
+      return performance.now() - started;
+    };
+    run();
+    const best = Math.min(...Array.from({ length: 5 }, run));
+
+    expect(best).toBeLessThan(BACKSTOP_MS);
+  });
+
   it('builds five languages from one field list without collecting the fields again', () => {
     collected.calls = 0;
+    const validate = vi.spyOn(siteSchema, 'safeParse');
     const pages = TARGETS.map((language) => languagePage(site, language, fields));
 
     expect(JSON.stringify(site.sections).length).toBeGreaterThan(200 * 1024);
     expect(collected.calls).toBe(0);
+    expect(validate).not.toHaveBeenCalled();
+    expect(pages.every((page) => page.theme === site.theme)).toBe(true);
+    validate.mockRestore();
     expect(pages.map((page) => page.i18n.main)).toEqual(TARGETS);
   });
 
