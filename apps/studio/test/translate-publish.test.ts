@@ -18,6 +18,7 @@ import {
   outside,
   post,
   postBody as send,
+  untilGeminiHeld,
   useApp,
   userId,
 } from './setup.ts';
@@ -503,7 +504,7 @@ describe('publish-time translation', () => {
       release = resolve;
     });
     const running = publishing(id, cookie, 2);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await untilGeminiHeld();
     const stored = await draftOf(id);
     const renamed = {
       ...stored.site,

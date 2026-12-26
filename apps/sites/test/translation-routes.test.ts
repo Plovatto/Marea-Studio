@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { siteMessagesOf } from '@marea/i18n';
 import { hostRedirect } from '@marea/schema';
-import { assertCpuBudget } from '@marea/worker-kit/testing';
+import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
 import { describe, expect, it } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { translatedPage } from '../app/page/documents.ts';
@@ -48,6 +48,8 @@ async function publish(slug: string, setup: Setup = {}) {
     );
   }
 }
+
+warmUpWorker(worker);
 
 const request = (url: string, headers: Record<string, string> = {}, method = 'GET') =>
   worker.fetch(new Request(url, { headers, method }));

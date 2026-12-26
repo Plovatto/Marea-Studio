@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { SITE_CATALOG_KEYS, siteMessagesOf, type Locale } from '@marea/i18n';
 import { hostRedirect, LIMITS } from '@marea/schema';
-import { assertCpuBudget } from '@marea/worker-kit/testing';
+import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { sitePage } from '../app/page/documents.ts';
@@ -11,6 +11,8 @@ import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-
 import { largeSite } from './large-site.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
+
+warmUpWorker(worker);
 
 const hostile = `</script><script>alert("x")</script>&'`;
 const site = { ...example, meta: { ...example.meta, title: hostile, description: hostile } };

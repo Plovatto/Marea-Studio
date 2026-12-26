@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type * as Fields from '../src/translation-fields.ts';
 import example from '../examples/basic-site.json';
 import {
   collectFields,
@@ -8,6 +9,19 @@ import {
   type Language,
   type Site,
 } from '../src/index.ts';
+
+const collected = vi.hoisted(() => ({ calls: 0 }));
+
+vi.mock('../src/translation-fields.ts', async (original) => {
+  const actual = await original<typeof Fields>();
+  return {
+    ...actual,
+    collectFields: (...args: Parameters<typeof actual.collectFields>) => {
+      collected.calls += 1;
+      return actual.collectFields(...args);
+    },
+  };
+});
 
 const TARGETS: Language[] = ['en', 'es', 'fr', 'de', 'it'];
 
@@ -58,20 +72,21 @@ const site: Site = {
   ),
 };
 
-const LIMIT_MS = 150;
-
 describe('language pages of a large site', () => {
-  it('builds five languages from one field list within a stable CPU bound', () => {
-    const run = () => {
-      const started = performance.now();
-      const pages = TARGETS.map((language) => JSON.stringify(languagePage(site, language, fields)));
-      return { elapsed: performance.now() - started, size: pages.join('').length };
-    };
-    run();
-    const best = Math.min(...Array.from({ length: 5 }, run).map((result) => result.elapsed));
+  it('builds five languages from one field list without collecting the fields again', () => {
+    collected.calls = 0;
+    const pages = TARGETS.map((language) => languagePage(site, language, fields));
 
     expect(JSON.stringify(site.sections).length).toBeGreaterThan(200 * 1024);
-    expect(best).toBeLessThan(LIMIT_MS);
+    expect(collected.calls).toBe(0);
+    expect(pages.map((page) => page.i18n.main)).toEqual(TARGETS);
+  });
+
+  it('collects the fields again for every language when no list is given', () => {
+    collected.calls = 0;
+    for (const language of TARGETS) languagePage(site, language);
+
+    expect(collected.calls).toBe(TARGETS.length);
   });
 
   it('puts every translated text in its page and leaves the site untouched', () => {

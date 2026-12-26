@@ -64,11 +64,9 @@ describe('cost of compiling one section', () => {
 
   it('answers the same section again from memory', () => {
     const section = sectionSchema.parse({ ...pricing, style: extreme });
-    compileSectionStyle(section, site.theme, newStyleBudget());
-    const started = performance.now();
+    const first = compileSectionStyle(section, site.theme, newStyleBudget());
     for (let round = 0; round < 50; round += 1) {
-      compileSectionStyle(section, site.theme, newStyleBudget());
+      expect(compileSectionStyle(section, site.theme, newStyleBudget())).toBe(first);
     }
-    expect(performance.now() - started).toBeLessThan(50);
   });
 });
