@@ -20,7 +20,8 @@ export async function findDraft(context: Context, siteId: string) {
 
 export async function readDraft(context: Context, siteId: string) {
   const draft = await findDraft(context, siteId);
-  return { site: migrate(JSON.parse(draft.json)), rev: draft.rev, updatedAt: draft.updatedAt };
+  const site: Site = migrate(JSON.parse(draft.json));
+  return { site, rev: draft.rev, updatedAt: draft.updatedAt };
 }
 
 export async function readDraftForPanel(scope: SiteScope, siteId: string): Promise<unknown> {

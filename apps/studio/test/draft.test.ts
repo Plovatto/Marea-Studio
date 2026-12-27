@@ -125,6 +125,7 @@ describe('draft saving', () => {
     ['broken JSON', '{'],
     ['an unknown field', JSON.stringify({ rev: 1, site: changed, extra: true })],
     ['an invalid site', payload({ ...changed, sections: 'none' })],
+    ['an unknown field inside the site', payload({ ...changed, extra: true })],
     ['a rev below one', payload(changed, 0)],
     ['a free image of another site', payload(foreignFree)],
     ['a share image of another site', payload(withMeta({ ogImage: foreignKey }))],
