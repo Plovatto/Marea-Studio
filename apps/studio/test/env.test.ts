@@ -44,6 +44,15 @@ describe('studio env', () => {
     ).toThrow('TURNSTILE_SECRET_KEY');
   });
 
+  it.each([
+    ['an upper-case scheme', 'HTTPS://studio.example', '1x0000000000000000000000000000000AA'],
+    ['a trailing newline', 'https://studio.example', '1x0000000000000000000000000000000AA\n'],
+  ])('refuses a test captcha secret with %s', (_name, url, secret) => {
+    expect(() => parseEnv({ ...env, BETTER_AUTH_URL: url, TURNSTILE_SECRET_KEY: secret })).toThrow(
+      'TURNSTILE_SECRET_KEY',
+    );
+  });
+
   it('allows a Cloudflare test captcha secret on a local http address', () => {
     expect(() =>
       parseEnv({

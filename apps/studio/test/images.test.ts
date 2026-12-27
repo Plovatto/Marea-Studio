@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { imageKeysIn, LIMITS } from '@marea/schema';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
 import { describe, expect, it, vi } from 'vitest';
+import worker from '../workers/app.ts';
 import { MAX_JPEG_MARKERS, sniffImage } from '../app/sites/image-format.ts';
 import { ORPHAN_AGE_MS, UPLOADS_PER_DAY, UPLOADS_PER_HOUR } from '../app/sites/images.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
@@ -11,6 +12,7 @@ import {
   DB,
   get,
   jsonErrorOf as errorOf,
+  ORIGIN,
   postBody,
   signInByCode,
   withApp,
@@ -181,9 +183,24 @@ describe('uploading an image', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/jpeg');
-    expect(response.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+    expect(response.headers.get('cache-control')).toBe('private, no-cache');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
+  it('answers 304 to the owner when the image did not change', async () => {
+    const { cookie, id } = await owner();
+    const key = await keyOf(await upload(id, cookie, jpeg(10, 10)));
+    const path = `/editar/${id}/imagens/${key.slice(key.lastIndexOf('/') + 1)}`;
+    const etag = (await get(path, cookie)).headers.get('etag') ?? '';
+
+    const response = await worker.fetch(
+      new Request(`${ORIGIN}${path}`, { headers: { cookie, 'if-none-match': etag } }),
+    );
+
+    expect(etag).not.toBe('');
+    expect(response.status).toBe(304);
+    expect(response.headers.get('cache-control')).toBe('private, no-cache');
   });
 
   it.each(['abc.png', 'ABCDEFGHIJKL.png', 'abcdefghijkl.svg', 'abcdefghijkl.png'])(

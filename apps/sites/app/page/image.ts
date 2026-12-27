@@ -3,6 +3,7 @@ import { imageName, imagePrefix, imageTypeOf } from '@marea/schema';
 import { parseEnv } from '../../workers/env.ts';
 import { answer, fromCache, addressOfRequest, hostAt } from './serve.ts';
 
+const IMAGE_CACHE_VERSION = 'v2';
 const IMMUTABLE = 'public, max-age=31536000, s-maxage=86400, immutable';
 
 const missing = () => new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
@@ -26,8 +27,9 @@ export async function serveImage(request: Request, file: string | undefined) {
   const name = imageName.safeParse(file);
   if (!address || !name.success) return missing();
   try {
-    const image = await fromCache(`https://${address}/_img/${name.data}`, () =>
-      load(address, name.data),
+    const image = await fromCache(
+      `https://${address}/_img/${IMAGE_CACHE_VERSION}/${name.data}`,
+      () => load(address, name.data),
     );
     return image ? answer(request, image) : missing();
   } catch {
