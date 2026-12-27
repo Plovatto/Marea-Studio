@@ -1,4 +1,5 @@
 import { enableSiteWide } from '@marea/apps-kit';
+import { LIMITS } from '@marea/schema';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { open, site } from './render-editor.tsx';
@@ -37,7 +38,14 @@ describe('statistics app card and switch', () => {
 
     expect(switchOf().getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText(/Não usa cookie, não guarda nada no navegador/)).toBeTruthy();
-    expect(screen.getByText(/até 2.000 eventos por dia/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        new RegExp(
+          `até ${new Intl.NumberFormat('pt-BR').format(LIMITS.statisticsPerSitePerDay)} eventos por dia`,
+          'u',
+        ),
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(/A prévia do editor não conta/)).toBeTruthy();
   });
 

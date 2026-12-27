@@ -1,5 +1,6 @@
 import { disableApp, enableSiteWide, statisticsButtons } from '@marea/apps-kit';
 import { LIMITS, withoutDeadAppSections } from '@marea/schema';
+import { sha256Hex } from '@marea/worker-kit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBrake } from '../app/apps/statistics-brake.server.ts';
 import { countStatistics } from '../app/apps/statistics.server.ts';
@@ -427,5 +428,154 @@ describe('the brakes kept in memory', () => {
     const elsewhere = await send({ kind: 'visit' }, { 'cf-connecting-ip': '198.51.100.10' });
 
     expect([first.status, otherSite.status, elsewhere.status]).toEqual([429, 429, 202]);
+  });
+});
+
+describe('one source against the shared daily counter', () => {
+  const IP = '198.51.100.40';
+  const day = '2026-02-01';
+  const keyOf = async (ip: string) => `statistics:ip:${await sha256Hex(ip)}:${day}`;
+  const spent = async (ip: string) =>
+    (
+      await test.DB.prepare('select count from auth_limits where key = ?')
+        .bind(await keyOf(ip))
+        .first<{ count: number }>()
+    )?.count;
+  const shared = async () =>
+    (
+      await test.DB.prepare('select count from auth_limits where key = ?')
+        .bind(`stats:all:${day}`)
+        .first<{ count: number }>()
+    )?.count;
+  const warm = (ip: string) => {
+    for (let index = 0; index < LIMITS.statisticsPerIpFreePerDay; index += 1) {
+      brake.pastFreeDay(ip, day);
+    }
+  };
+  const sendFrom = (ip: string) => send({ kind: 'visit' }, { 'cf-connecting-ip': ip });
+
+  it('caps one site at 1000 events a day and one source at 300 beyond its free 60', () => {
+    expect(LIMITS.statisticsPerSitePerDay).toBe(1000);
+    expect(LIMITS.statisticsPerIpFreePerDay).toBe(60);
+    expect(LIMITS.statisticsPerIpPerDay).toBe(300);
+  });
+
+  it('writes nothing for a source that stays under the free events', async () => {
+    expect((await sendFrom(IP)).status).toBe(202);
+
+    expect(await spent(IP)).toBeUndefined();
+    expect(await shared()).toBe(1);
+  });
+
+  it('counts a source in D1 once it passes the free events, and stops it at the daily cap before it spends the shared counter', async () => {
+    warm(IP);
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(await keyOf(IP), LIMITS.statisticsPerIpPerDay - 1, NOW + 86_400_000)
+      .run();
+
+    const last = await sendFrom(IP);
+    const over = await sendFrom(IP);
+
+    expect([last.status, over.status]).toEqual([202, 429]);
+    await expectAnswer(over, 429, 'request.rate_limited');
+    expect(await shared()).toBe(1);
+    expect((await rows())[0]?.count).toBe(1);
+  });
+
+  it('creates the row of a source from nothing at the first event past the free ones', async () => {
+    warm(IP);
+
+    expect((await sendFrom(IP)).status).toBe(202);
+
+    expect(await spent(IP)).toBe(1);
+  });
+
+  it('writes nothing for a source when the statistics app is off on the published copy', async () => {
+    warm(IP);
+    await publishPage(SITE, pageJson(false));
+
+    const refused = await sendFrom(IP);
+
+    expect(refused.status).toBe(409);
+    expect(await spent(IP)).toBeUndefined();
+    expect(await shared()).toBeUndefined();
+  });
+
+  it('stops a source spread over many /64 networks of one /48 at the cap of the /48', async () => {
+    const ip = (index: number) => `2001:db8:5:${index.toString(16)}::1`;
+    const network = await sha256Hex('2001:db8:5::/48');
+    warm('2001:db8:5::/48');
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(`statistics:net:${network}:${day}`, LIMITS.statisticsPerNetworkPerDay, NOW + 86_400_000)
+      .run();
+    const first = await sendFrom(ip(1));
+    const second = await sendFrom(ip(2));
+    const elsewhere = await sendFrom('2001:db8:6::1');
+
+    expect([first.status, second.status, elsewhere.status]).toEqual([429, 429, 202]);
+  });
+
+  it('remembers a refused source for the day and asks D1 nothing more for it', async () => {
+    warm(IP);
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(await keyOf(IP), LIMITS.statisticsPerIpPerDay, NOW + 86_400_000)
+      .run();
+    const first = await sendFrom(IP);
+    const queries: string[] = [];
+
+    const again = await countStatistics(
+      visitorRequest(
+        PATH,
+        ORIGIN,
+        { kind: 'visit' },
+        { 'user-agent': BROWSER, 'cf-connecting-ip': IP },
+      ),
+      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
+    );
+
+    expect([first.status, again.status]).toEqual([429, 429]);
+    expect(queries).toEqual([]);
+  });
+
+  it('keeps another source, and the shared counter for it, open', async () => {
+    warm(IP);
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(await keyOf(IP), LIMITS.statisticsPerIpPerDay, NOW + 86_400_000)
+      .run();
+
+    const blocked = await sendFrom(IP);
+    const other = await sendFrom('198.51.100.41');
+
+    expect([blocked.status, other.status]).toEqual([429, 202]);
+  });
+
+  it('gives the source its day back the next day', async () => {
+    warm(IP);
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(await keyOf(IP), LIMITS.statisticsPerIpPerDay, NOW + 86_400_000)
+      .run();
+
+    const tomorrow = await countStatistics(
+      visitorRequest(
+        PATH,
+        ORIGIN,
+        { kind: 'visit' },
+        { 'user-agent': BROWSER, 'cf-connecting-ip': IP },
+      ),
+      { ...visitorDeps(SITE, NOW + 86_400_000), brake },
+    );
+
+    expect(tomorrow.status).toBe(202);
+  });
+
+  it('counts the free events per day and per source in the brake', () => {
+    const own = createBrake();
+    const results = Array.from({ length: LIMITS.statisticsPerIpFreePerDay + 1 }, () =>
+      own.pastFreeDay(IP, day),
+    );
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(own.pastFreeDay('198.51.100.42', day)).toBe(false);
+    expect(own.pastFreeDay(IP, '2026-02-02')).toBe(false);
   });
 });
