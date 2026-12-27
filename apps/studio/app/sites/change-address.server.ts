@@ -22,6 +22,7 @@ const body = z.strictObject({ slug: z.string().max(200) });
 
 const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
   NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
   SLUG_TAKEN: [409, 'slug.taken'],
   CONFLICT: [409, 'draft.conflict'],
   SLUG_CHANGE_DAILY_LIMIT: [429, 'slug.change_daily_limit', { max: SLUG_CHANGE_DAILY_LIMIT }],

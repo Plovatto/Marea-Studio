@@ -24,6 +24,7 @@ const body = z.strictObject({ confirm: z.string().max(200) });
 
 const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
   NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
   DELETE_CONFIRMATION_MISMATCH: [400, 'delete.confirmation_mismatch'],
   DELETE_DAILY_LIMIT: [429, 'delete.daily_limit', { max: DELETE_DAILY_LIMIT }],
 };

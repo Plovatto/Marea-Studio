@@ -6,6 +6,7 @@ import { startOfUtcDay } from '../day.ts';
 import { DbError } from '../errors.ts';
 import { sites, siteVersions } from '../schema/index.ts';
 import { findDraft, revSchema } from './drafts.ts';
+import { assertNotSuspended } from './suspension.ts';
 
 export const PUBLISH_COOLDOWN_MS = 30_000;
 export const PUBLISH_DAILY_LIMIT = 30;
@@ -34,7 +35,18 @@ export function findLiveVersion(context: Context, siteId: string) {
     .get();
 }
 
+async function assertNotSuspendedSite(context: Context, siteId: string) {
+  const site = await context.db
+    .select({ suspendedAt: sites.suspendedAt })
+    .from(sites)
+    .where(ownedSite(context, siteId))
+    .get();
+  if (!site) throw new DbError('NOT_FOUND');
+  assertNotSuspended(site);
+}
+
 export async function assertCanPublish(context: Context, siteId: string) {
+  await assertNotSuspendedSite(context, siteId);
   const now = context.now();
   const versions = await listVersions(context, siteId);
   const today = versions.filter((version) => version.publishedAt >= startOfUtcDay(now)).length;
@@ -60,7 +72,8 @@ export async function reserveVersion(
     select ${siteId}, next.n, 'sites/' || ${siteId} || '/v' || next.n || '/',
       ${now}, ${context.userId}, ${rev}, ${hash}, 'pending'
     from (select coalesce(max(version), 0) + 1 as n from site_versions where site_id = ${siteId}) as next
-    where exists (select 1 from sites where id = ${siteId} and owner_user_id = ${context.userId})
+    where exists (select 1 from sites where id = ${siteId} and owner_user_id = ${context.userId}
+      and suspended_at is null)
     and not exists (select 1 from site_versions
       where site_id = ${siteId} and published_at > ${now - PUBLISH_COOLDOWN_MS})
     and (select count(*) from site_versions

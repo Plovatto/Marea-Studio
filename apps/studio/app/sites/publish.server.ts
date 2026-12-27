@@ -41,6 +41,7 @@ const body = z.strictObject({ rev: revSchema });
 
 const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<string, number>?]>> = {
   NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
   CONFLICT: [409, 'draft.conflict'],
   FOREIGN_IMAGE: [400, 'request.invalid'],
   PUBLISH_TOO_SOON: [429, 'publish.too_soon'],

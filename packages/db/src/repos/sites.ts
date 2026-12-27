@@ -10,6 +10,7 @@ import { uuidv7 } from '../ids.ts';
 import { utcDay } from '../day.ts';
 import { siteSlugs, sites } from '../schema/index.ts';
 import { freeExpiredReservation, isSlugReserved, slugNotReserved } from './deletion.ts';
+import { assertNotSuspended } from './suspension.ts';
 
 const SLUG_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -230,6 +231,7 @@ export async function changeSlug(
   const slug = slugSchema.parse(input);
   const kvLimit = kvLimitSchema.parse(options.kvDailyLimit);
   const site = await getSite(context, siteId);
+  assertNotSuspended(site);
   if (site.slug === slug) return { ...site, changed: false };
   const now = context.now();
   const owned = await context.db
@@ -298,7 +300,7 @@ export function listHeldHosts(d1: D1Database, now: number, limit: number) {
     })
     .from(siteSlugs)
     .innerJoin(sites, eq(sites.id, siteSlugs.siteId))
-    .where(gt(siteSlugs.releasedAt, now))
+    .where(and(gt(siteSlugs.releasedAt, now), isNull(sites.suspendedAt)))
     .orderBy(asc(siteSlugs.releasedAt))
     .limit(heldLimitSchema.parse(limit));
 }

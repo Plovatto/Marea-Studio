@@ -29,6 +29,22 @@ describe('slug', () => {
     'painel-marea',
     'smoke-test',
     'marea-studio',
+    'marea',
+    'mareacrm',
+    'marea-login',
+    'login',
+    'entrar',
+    'conta',
+    'suporte',
+    'seguranca',
+    'pagamento',
+    'billing',
+    'security',
+    'account',
+    'support',
+    'mta-sts',
+    'autoconfig',
+    'autodiscover',
     '',
   ])('rejects %j', (slug) => {
     expect(slugSchema.safeParse(slug).success).toBe(false);
@@ -39,6 +55,8 @@ describe('reserved slug', () => {
   it('tells reserved names apart', () => {
     expect(isReservedSlug('www')).toBe(true);
     expect(isReservedSlug('loja')).toBe(false);
+    expect(isReservedSlug('amarea')).toBe(false);
+    expect(isReservedSlug('mare')).toBe(false);
   });
 });
 

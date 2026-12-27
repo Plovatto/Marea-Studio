@@ -12,20 +12,34 @@ const RESERVED_SLUGS = new Set([
   'blog',
   'cdn',
   'docs',
+  'autoconfig',
+  'autodiscover',
+  'billing',
+  'account',
+  'entrar',
+  'conta',
   'help',
+  'login',
   'mail',
-  'marea',
-  'marea-studio',
+  'mta-sts',
+  'pagamento',
   'painel-marea',
   SMOKE_SLUG,
   'sites',
   'static',
   'status',
+  'security',
+  'seguranca',
   'studio',
+  'suporte',
+  'support',
   'www',
 ]);
 
-export const isReservedSlug = (slug: string) => RESERVED_SLUGS.has(slug);
+const RESERVED_PREFIX = 'marea';
+
+export const isReservedSlug = (slug: string) =>
+  RESERVED_SLUGS.has(slug) || slug.startsWith(RESERVED_PREFIX);
 
 export const slugSchema = z
   .string()
