@@ -1,4 +1,5 @@
 import {
+  assertSiteActive,
   DbError,
   findLiveVersion,
   markVersionLive,
@@ -158,6 +159,7 @@ async function stillLive(context: Context, siteId: string) {
 }
 
 async function publish(context: Context, siteId: string, rev: number) {
+  await assertSiteActive(context, siteId);
   const draft = await readDraft(context, siteId);
   if (draft.rev !== rev) return refuse(409, 'draft.conflict');
   if (!ownsImageKeys(draft.site, siteId)) throw new DbError('FOREIGN_IMAGE');

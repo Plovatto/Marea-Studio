@@ -37,4 +37,19 @@ describe('visitor origin of a suspended site', () => {
 
     await expect(siteOfOrigin(originOf(0), deps)).resolves.toMatchObject({ siteId: FIRST });
   });
+
+  it('accepts a site stored under a name that is now reserved for new sites', async () => {
+    const LOGIN = '01890000-0000-7000-8000-000000000003';
+    await visitorTest.DB.prepare(
+      "insert into sites (id, owner_user_id, slug, name, status, created_at) values (?, 'ana', 'login', 'Login', 'published', 0)",
+    )
+      .bind(LOGIN)
+      .run();
+    await visitorTest.SITE_HOSTS.put('host:login.plovatto.dev', LOGIN);
+
+    await expect(siteOfOrigin('https://login.plovatto.dev', deps)).resolves.toEqual({
+      origin: 'https://login.plovatto.dev',
+      siteId: LOGIN,
+    });
+  });
 });

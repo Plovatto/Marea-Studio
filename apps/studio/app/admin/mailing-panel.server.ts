@@ -2,10 +2,12 @@ import { mailingAction, mailingCsv, messageIdSchema } from '@marea/apps-kit';
 import {
   countMailingContacts,
   deleteMailingContact,
+  isSiteSuspended,
   listAllMailingContacts,
   listMailingContacts,
 } from '@marea/db';
 import { LIMITS } from '@marea/schema';
+import { appEnv } from '../auth/services.server.ts';
 import { refused } from './module-action.server.ts';
 import { moduleStaysOpen, openPanel, scopeOf } from './panel.server.ts';
 
@@ -36,6 +38,7 @@ export async function runMailingAction(
   input: unknown,
 ) {
   const { panel } = await openPanel(userId, rawSiteId, 'mailing');
+  if (await isSiteSuspended(appEnv().DB, panel.siteId)) return refused('site.suspended');
   const parsed = mailingAction.safeParse(input);
   if (!parsed.success) return refused('request.invalid');
   if (!(await deleteMailingContact(scopeOf(), panel.siteId, parsed.data.contactId))) {

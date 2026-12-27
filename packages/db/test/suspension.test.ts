@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDomain,
   assertCanPublish,
+  assertCanUnpublish,
+  assertSiteActive,
+  findActiveDomainSite,
+  openSiteScope,
   beginDeletion,
   getSite,
   isSiteSuspended,
@@ -9,7 +14,8 @@ import {
   restoreSite,
   suspendSite,
 } from '../src/index.ts';
-import { ana, bia, clock, create, DAY, DB, moveSlug, START, useSite } from './setup.ts';
+import { activeHostnamesSql, siteBySlugSql, suspensionSql } from '../src/suspension-sql.ts';
+import { ana, bia, clock, create, DAY, DB, exec, moveSlug, START, useSite } from './setup.ts';
 
 const HASH = 'a'.repeat(64);
 const MISSING_ID = '01900000-0000-7000-8000-000000000000';
@@ -62,6 +68,34 @@ describe('site suspension', () => {
       code: 'SITE_SUSPENDED',
     });
     expect(await total('site_versions')).toBe(0);
+  });
+
+  it('refuses to unpublish, to add a domain and to verify its site as active', async () => {
+    await suspend();
+    await expect(assertCanUnpublish(ana(), current.id)).rejects.toMatchObject({
+      code: 'SITE_SUSPENDED',
+    });
+    await expect(assertSiteActive(ana(), current.id)).rejects.toMatchObject({
+      code: 'SITE_SUSPENDED',
+    });
+    await expect(addDomain(ana(), current.id, 'www.loja.com.br')).rejects.toMatchObject({
+      code: 'SITE_SUSPENDED',
+    });
+    expect(await total('domains')).toBe(0);
+  });
+
+  it('stops resolving an active custom domain of a suspended site and resolves it after a restore', async () => {
+    const scope = openSiteScope({ d1: DB });
+    await exec(
+      "insert into domains (id, site_id, hostname, state, challenge, verified_at, created_at, updated_at) values ('d1', ?, 'www.loja.com.br', 'active', ?, 1, 1, 1)",
+      current.id,
+      `marea-${'0'.repeat(32)}`,
+    );
+    expect(await findActiveDomainSite(scope, 'www.loja.com.br')).toBe(current.id);
+    await suspend();
+    expect(await findActiveDomainSite(scope, 'www.loja.com.br')).toBeUndefined();
+    await restoreSite(DB, current.id);
+    expect(await findActiveDomainSite(scope, 'www.loja.com.br')).toBe(current.id);
   });
 
   it('publishes again after the site is restored', async () => {
@@ -119,5 +153,18 @@ describe('site suspension', () => {
     await suspend();
     const held = await listHeldHosts(DB, clock.now, 10);
     expect(held.map((row) => row.siteId)).toEqual([other.id]);
+  });
+
+  it('builds operator statements only from a valid id, slug and instant', () => {
+    expect(suspensionSql(current.id, START)).toBe(
+      `update sites set suspended_at = ${String(START)} where id = '${current.id}' and suspended_at is null`,
+    );
+    expect(suspensionSql(current.id, null)).toContain('suspended_at is not null');
+    expect(siteBySlugSql('loja')).toContain("slug = 'loja'");
+    expect(activeHostnamesSql(current.id)).toContain(current.id);
+    expect(() => suspensionSql("x' or 1=1 --", START)).toThrow();
+    expect(() => suspensionSql(current.id, 0)).toThrow();
+    expect(() => siteBySlugSql("loja' or '1'='1")).toThrow();
+    expect(() => activeHostnamesSql('x')).toThrow();
   });
 });

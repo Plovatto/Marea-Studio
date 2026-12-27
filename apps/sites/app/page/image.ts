@@ -7,10 +7,8 @@ const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 const missing = () => new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
 
-async function load(address: string, name: string) {
-  const host = await hostAt(address);
-  if (!host) return undefined;
-  const object = await parseEnv(env).BUCKET.get(`${imagePrefix(host.siteId)}${name}`);
+async function load(siteId: string, name: string) {
+  const object = await parseEnv(env).BUCKET.get(`${imagePrefix(siteId)}${name}`);
   if (!object) return undefined;
   return new Response(object.body, {
     headers: {
@@ -26,8 +24,10 @@ export async function serveImage(request: Request, file: string | undefined) {
   const name = imageName.safeParse(file);
   if (!address || !name.success) return missing();
   try {
+    const host = await hostAt(address);
+    if (!host) return missing();
     const image = await fromCache(`https://${address}/_img/${name.data}`, () =>
-      load(address, name.data),
+      load(host.siteId, name.data),
     );
     return image ? answer(request, image) : missing();
   } catch {

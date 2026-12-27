@@ -78,6 +78,7 @@ const failed = (status: number, error: ErrorCode, params?: Record<string, number
 
 const DB_ERRORS: Partial<Record<DbErrorCode, DomainResult & { ok: false }>> = {
   NOT_FOUND: failed(404, 'site.not_found'),
+  SITE_SUSPENDED: failed(403, 'site.suspended'),
   DOMAIN_SITE_LIMIT: failed(409, 'domain.limit_site', { max: DOMAIN_LIMITS.perSite }),
   DOMAIN_FULL: failed(409, 'domain.limit_full'),
   DOMAIN_DAILY_LIMIT: failed(429, 'domain.daily_limit', { max: DOMAIN_LIMITS.dailyAdds }),

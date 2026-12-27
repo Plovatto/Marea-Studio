@@ -2,26 +2,26 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+import {
+  activeHostnamesSql,
+  siteBySlugSql,
+  suspensionSql,
+} from '../packages/db/src/suspension-sql.ts';
 
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SITE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SITE_DOMAIN = 'plovatto.dev';
 const ACTIONS = ['suspend', 'restore'];
 const USAGE = 'usage: node scripts/site-suspension.mjs <suspend|restore> <slug> [--remote]';
+const LOCAL_STATE = '../../.wrangler/state';
 
 const [action, slug, flag] = process.argv.slice(2);
-if (
-  !ACTIONS.includes(action) ||
-  !SLUG.test(slug ?? '') ||
-  ![undefined, '--remote'].includes(flag)
-) {
+if (!ACTIONS.includes(action) || !slug || ![undefined, '--remote'].includes(flag)) {
   process.stderr.write(`${USAGE}\n`);
   process.exit(2);
 }
-const target = flag === '--remote' ? '--remote' : '--local';
-const hostKey = `host:${slug}.${SITE_DOMAIN}`;
-
-const studio = path.resolve('apps', 'studio');
+const remote = flag === '--remote';
+const target = remote ? ['--remote'] : ['--local', '--persist-to', LOCAL_STATE];
+const studio = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'studio');
 const wranglerBin = createRequire(path.join(studio, 'package.json')).resolve(
   'wrangler/bin/wrangler.js',
 );
@@ -38,22 +38,38 @@ function wrangler(...args) {
   return run.stdout;
 }
 
-const sql = (command) =>
-  wrangler('d1', 'execute', 'marea-studio', target, '--json', `--command=${command}`);
+const rowsOf = (command) =>
+  JSON.parse(
+    wrangler('d1', 'execute', 'marea-studio', ...target, '--json', `--command=${command}`),
+  )[0]?.results ?? [];
 
-const found = JSON.parse(sql(`select id from sites where slug = '${slug}'`))[0]?.results[0];
-if (!found || !SITE_ID.test(found.id)) {
+const hostKey = (hostname) => `host:${hostname}`;
+
+const found = rowsOf(siteBySlugSql(slug))[0];
+if (!found) {
   process.stderr.write(`no site with the address ${slug}\n`);
   process.exit(1);
 }
+const environment = remote ? 'remote' : 'local';
+process.stdout.write(`site ${found.id} (${slug}) on ${environment}\n`);
 
-if (action === 'suspend') {
-  sql(
-    `update sites set suspended_at = ${Date.now()} where id = '${found.id}' and suspended_at is null`,
-  );
-  wrangler('kv', 'key', 'delete', hostKey, '--binding', 'SITE_HOSTS', target);
-} else {
-  sql(`update sites set suspended_at = null where id = '${found.id}'`);
-  wrangler('kv', 'key', 'put', hostKey, found.id, '--binding', 'SITE_HOSTS', target);
+const suspended = found.suspended_at !== null;
+if (action === 'restore' && !suspended) {
+  process.stdout.write('not suspended, nothing to restore\n');
+  process.exit(0);
 }
-process.stdout.write(`${action} done for ${slug}\n`);
+
+const hostnames = [
+  `${slug}.${SITE_DOMAIN}`,
+  ...rowsOf(activeHostnamesSql(found.id)).map((row) => row.hostname),
+];
+rowsOf(suspensionSql(found.id, action === 'suspend' ? Date.now() : null));
+for (const hostname of hostnames) {
+  const key = hostKey(hostname);
+  if (action === 'suspend') {
+    wrangler('kv', 'key', 'delete', key, '--binding', 'SITE_HOSTS', ...target);
+  } else {
+    wrangler('kv', 'key', 'put', key, found.id, '--binding', 'SITE_HOSTS', ...target);
+  }
+}
+process.stdout.write(`${action} done, ${String(hostnames.length)} host key(s) updated\n`);

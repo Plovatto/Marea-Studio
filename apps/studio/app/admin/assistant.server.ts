@@ -21,6 +21,7 @@ import {
   DbError,
   getSite,
   hasAcceptedAssistantNotice,
+  isSiteSuspended,
   readSiteOwnerId,
   requestIdSchema,
   type Context,
@@ -29,6 +30,7 @@ import {
 import type { ErrorCode } from '@marea/i18n';
 import { z } from 'zod';
 import { creditUsage } from '../ai/credits.server.ts';
+import { appEnv } from '../auth/services.server.ts';
 import { resolveGeminiKey } from '../ai/key.server.ts';
 import {
   allowPanelQuestion,
@@ -229,6 +231,7 @@ export async function assistantFromRequest(
   const opened = await openedPanel(userId, parsed.siteId);
   if (!opened) return refuse(404, 'site.not_found');
   const { panel, published } = opened;
+  if (await isSiteSuspended(appEnv().DB, panel.siteId)) return refuse(403, 'site.suspended');
   const { data } = parsed;
   if (data.kind === 'accept') {
     const saved = await acceptAssistantNotice(

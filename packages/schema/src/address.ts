@@ -4,7 +4,7 @@ import { LIMITS } from './limits.ts';
 
 const SMOKE_SLUG = 'smoke-test';
 
-const RESERVED_SLUGS = new Set([
+const PLATFORM_SLUGS = new Set([
   'admin',
   'api',
   'app',
@@ -12,43 +12,51 @@ const RESERVED_SLUGS = new Set([
   'blog',
   'cdn',
   'docs',
-  'autoconfig',
-  'autodiscover',
-  'billing',
-  'account',
-  'entrar',
-  'conta',
   'help',
-  'login',
   'mail',
-  'mta-sts',
-  'pagamento',
+  'marea',
+  'marea-studio',
   'painel-marea',
   SMOKE_SLUG,
   'sites',
   'static',
   'status',
+  'studio',
+  'www',
+]);
+
+const MISLEADING_SLUGS = new Set([
+  'account',
+  'autoconfig',
+  'autodiscover',
+  'billing',
+  'conta',
+  'entrar',
+  'login',
+  'mta-sts',
+  'pagamento',
   'security',
   'seguranca',
-  'studio',
-  'suporte',
   'support',
-  'www',
+  'suporte',
 ]);
 
 const RESERVED_PREFIX = 'marea';
 
 export const isReservedSlug = (slug: string) =>
-  RESERVED_SLUGS.has(slug) || slug.startsWith(RESERVED_PREFIX);
+  PLATFORM_SLUGS.has(slug) || MISLEADING_SLUGS.has(slug) || slug.startsWith(RESERVED_PREFIX);
 
-export const slugSchema = z
+const slugFormatSchema = z
   .string()
   .min(LIMITS.slugMin)
   .max(LIMITS.slugMax)
   .regex(/^[a-z0-9-]+$/)
   .refine((slug) => !slug.startsWith('-') && !slug.endsWith('-'), 'cannot start or end with -')
-  .refine((slug) => !slug.includes('--'), 'cannot contain --')
-  .refine((slug) => !isReservedSlug(slug), 'is reserved');
+  .refine((slug) => !slug.includes('--'), 'cannot contain --');
+
+const hostedSlugSchema = slugFormatSchema.refine((slug) => !PLATFORM_SLUGS.has(slug));
+
+export const slugSchema = slugFormatSchema.refine((slug) => !isReservedSlug(slug), 'is reserved');
 
 export const siteNameSchema = line(1, LIMITS.siteName);
 
@@ -73,7 +81,7 @@ export function readHost(value: string): { siteId: string; redirectTo?: string }
   if (!value.startsWith(REDIRECT_PREFIX)) return { siteId: value };
   const target = value.slice(REDIRECT_PREFIX.length);
   const split = target.lastIndexOf(':');
-  const slug = slugSchema.safeParse(target.slice(split + 1));
+  const slug = hostedSlugSchema.safeParse(target.slice(split + 1));
   if (split < 1 || !slug.success) return undefined;
   return { siteId: target.slice(0, split), redirectTo: slug.data };
 }
@@ -97,6 +105,6 @@ export function slugOfHost(hostname: string, allowLocalhost: boolean): string | 
   if (!suffix) return undefined;
   const label = name.slice(0, -suffix.length - 1);
   if (label === SMOKE_SLUG) return label;
-  const slug = slugSchema.safeParse(label);
+  const slug = hostedSlugSchema.safeParse(label);
   return slug.success ? slug.data : undefined;
 }

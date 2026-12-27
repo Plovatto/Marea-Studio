@@ -1,3 +1,4 @@
+import { restoreSite, suspendSite } from '@marea/db';
 import { LIMITS } from '@marea/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messageId } from './contact-kit.ts';
@@ -203,6 +204,20 @@ describe('removing one person', () => {
     expect(where(refused)).toContain('erro=request.invalid');
     expect(where(done)).toBe(`${LIST(id)}?feito=1`);
     expect((await remaining()).map((row) => row.email)).toEqual(['person2@example.test']);
+  });
+
+  it('keeps the list untouched while the site is suspended and deletes again after a restore', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1);
+    await suspendSite(DB, id, 1);
+
+    const blocked = await remove(cookie, id, messageId(1));
+    expect(where(blocked)).toContain('erro=site.suspended');
+    expect(await remaining()).toHaveLength(1);
+
+    await restoreSite(DB, id);
+    await remove(cookie, id, messageId(1));
+    expect(await remaining()).toHaveLength(0);
   });
 
   it('lets the team remove as well', async () => {

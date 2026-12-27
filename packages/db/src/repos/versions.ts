@@ -35,7 +35,7 @@ export function findLiveVersion(context: Context, siteId: string) {
     .get();
 }
 
-async function assertNotSuspendedSite(context: Context, siteId: string) {
+export async function assertSiteActive(context: Context, siteId: string) {
   const site = await context.db
     .select({ suspendedAt: sites.suspendedAt })
     .from(sites)
@@ -46,7 +46,7 @@ async function assertNotSuspendedSite(context: Context, siteId: string) {
 }
 
 export async function assertCanPublish(context: Context, siteId: string) {
-  await assertNotSuspendedSite(context, siteId);
+  await assertSiteActive(context, siteId);
   const now = context.now();
   const versions = await listVersions(context, siteId);
   const today = versions.filter((version) => version.publishedAt >= startOfUtcDay(now)).length;
@@ -109,12 +109,7 @@ export async function markVersionLive(context: Context, siteId: string, version:
 }
 
 export async function assertCanUnpublish(context: Context, siteId: string) {
-  const owned = await context.db
-    .select({ id: sites.id })
-    .from(sites)
-    .where(ownedSite(context, siteId))
-    .get();
-  if (!owned) throw new DbError('NOT_FOUND');
+  await assertSiteActive(context, siteId);
   const live = await findLiveVersion(context, siteId);
   if (!live) return undefined;
   if (live.publishedAt > context.now() - PUBLISH_COOLDOWN_MS) {
