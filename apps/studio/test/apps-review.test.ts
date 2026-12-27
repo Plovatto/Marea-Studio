@@ -5,6 +5,7 @@ import {
   statisticsButtons,
 } from '@marea/apps-kit';
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
+import { sha256Hex } from '@marea/worker-kit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   allAppsSite,
@@ -275,6 +276,33 @@ describe('the daily brake of the visitor forms in the whole product', () => {
       bookings: 0,
     });
     expect(await (await get(`/admin/${id}`, cookie)).text()).toContain(CLOSED);
+  });
+
+  it('stops one source at its daily forms cap across all four forms before it spends the site or the product counter', async () => {
+    const { visitors } = await openSite();
+    const source = await sha256Hex('198.51.100.88');
+    await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(`forms:ip:${source}:2026-06-10`, LIMITS.formsPerIpPerDay, NOW + DAY)
+      .run();
+
+    const answers = [
+      await visitors.contact('198.51.100.88'),
+      await visitors.newsletter(GUEST_EMAIL, '198.51.100.88'),
+      await visitors.testimonial('198.51.100.88'),
+      await visitors.book(undefined, '198.51.100.88'),
+    ];
+
+    expect(answers.map((response) => response.status)).toEqual([429, 429, 429, 429]);
+    expect(await totals()).toEqual({
+      form_messages: 0,
+      mailing_contacts: 0,
+      testimonial_submissions: 0,
+      bookings: 0,
+    });
+    const product = await DB.prepare('select count from auth_limits where key = ?')
+      .bind('forms:product:2026-06-10')
+      .first();
+    expect(product).toBeNull();
   });
 
   it('counts one send of each of the four forms against the day of the product', async () => {

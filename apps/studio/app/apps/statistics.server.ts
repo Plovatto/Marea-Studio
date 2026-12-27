@@ -1,6 +1,6 @@
 import { acceptsStatistics, isKnownBot } from '@marea/apps-kit';
-import { closedLimit, countSiteEvent, openSiteScope, utcDay } from '@marea/db';
-import { statisticsRequestSchema } from '@marea/schema';
+import { closedLimit, consumeDailyLimit, countSiteEvent, openSiteScope, utcDay } from '@marea/db';
+import { LIMITS, statisticsRequestSchema } from '@marea/schema';
 import { readBody, refuse } from './public-response.server.ts';
 import {
   answerVisitor,
@@ -9,7 +9,7 @@ import {
   type Visitor,
 } from './public-visitor.server.ts';
 import { sharedBrake, type Brake } from './statistics-brake.server.ts';
-import { ipOf, sourceOf } from './visitor-source.server.ts';
+import { ipOf, sourceKeyOf, sourceOf } from './visitor-source.server.ts';
 
 const MAX_BODY_BYTES = 256;
 
@@ -34,6 +34,14 @@ async function receive(request: Request, visitor: Visitor, deps: StatisticsDeps)
   const source = sourceOf(ipOf(request));
   if (!brake.allow(siteId, source, now) || !brake.allowAcrossSites(source, now)) {
     return refuse(429, 'request.rate_limited');
+  }
+  if (brake.pastFreeDay(source, day)) {
+    const perIp = {
+      key: `statistics:ip-day:${await sourceKeyOf(request)}`,
+      max: LIMITS.statisticsPerIpPerDay,
+      now,
+    };
+    if (!(await consumeDailyLimit(deps.env.DB, perIp))) return refuse(429, 'request.rate_limited');
   }
   const published = await readPublishedJson(deps, siteId);
   if (!acceptsStatistics(published, input.data)) return refuse(409, 'statistics.unavailable');

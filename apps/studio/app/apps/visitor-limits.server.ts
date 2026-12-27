@@ -8,3 +8,10 @@ export const productFormsClosed = (d1: D1Database, now: number): Promise<boolean
 
 export const spendProductForm = (d1: D1Database, now: number): Promise<boolean> =>
   consumeDailyLimit(d1, { ...PRODUCT_FORMS, now });
+
+export const spendProductFormSource = (
+  d1: D1Database,
+  source: string,
+  now: number,
+): Promise<boolean> =>
+  consumeDailyLimit(d1, { key: `forms:ip:${source}`, max: LIMITS.formsPerIpPerDay, now });

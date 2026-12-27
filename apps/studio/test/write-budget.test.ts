@@ -24,15 +24,15 @@ const DAILY_READS = 5_000_000;
 const FORMS = FORM_LIMITS.perSitePerDay;
 
 const ROWS_WRITTEN = {
-  contactFirst: 13,
-  contact: 7,
-  newsletterFirst: 11,
-  newsletter: 7,
-  testimonialFirst: 11,
-  testimonial: 7,
-  bookingFirst: 36,
-  booking: 28,
-  bookingTaken: 4,
+  contactFirst: 16,
+  contact: 8,
+  newsletterFirst: 12,
+  newsletter: 8,
+  testimonialFirst: 12,
+  testimonial: 8,
+  bookingFirst: 37,
+  booking: 29,
+  bookingTaken: 5,
   busy: 0,
   visitFirst: 5,
   visit: 2,
@@ -49,9 +49,9 @@ const ROWS_WRITTEN = {
 };
 
 const ROWS_READ = {
-  contact: 508,
-  newsletter: 2009,
-  testimonial: 1209,
+  contact: 510,
+  newsletter: 2012,
+  testimonial: 1212,
   booking: 6022,
   bookingOver: 6022,
   busy: 48,

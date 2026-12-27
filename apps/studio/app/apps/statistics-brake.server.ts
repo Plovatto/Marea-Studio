@@ -1,3 +1,5 @@
+import { LIMITS } from '@marea/schema';
+
 const MAX_ENTRIES = 2000;
 
 interface Refill {
@@ -11,6 +13,11 @@ const ACROSS_SITES: Refill = { burst: 90, perMs: 90 / 60_000 };
 interface Bucket {
   tokens: number;
   at: number;
+}
+
+interface DayCount {
+  day: string;
+  count: number;
 }
 
 function remember<Value>(map: Map<string, Value>, key: string, value: Value) {
@@ -39,6 +46,7 @@ export function createBrake() {
   const buckets = new Map<string, Bucket>();
   const sources = new Map<string, Bucket>();
   const closed = new Map<string, string>();
+  const days = new Map<string, DayCount>();
 
   return {
     allow(siteId: string, source: string, now: number): boolean {
@@ -47,13 +55,19 @@ export function createBrake() {
     allowAcrossSites(source: string, now: number): boolean {
       return take(sources, source, ACROSS_SITES, now);
     },
+    pastFreeDay(source: string, day: string): boolean {
+      const known = days.get(source);
+      const count = (known?.day === day ? known.count : 0) + 1;
+      remember(days, source, { day, count });
+      return count > LIMITS.statisticsPerIpFreePerDay;
+    },
     isClosed(siteId: string, day: string): boolean {
       return closed.get(siteId) === day || closed.get('product') === day;
     },
     close(siteId: string, by: ClosedBy, day: string) {
       remember(closed, by === 'product' ? 'product' : siteId, day);
     },
-    size: () => buckets.size + sources.size + closed.size,
+    size: () => buckets.size + sources.size + closed.size + days.size,
   };
 }
 

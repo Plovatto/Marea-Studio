@@ -20,7 +20,11 @@ import {
 } from '@marea/schema';
 import type { z } from 'zod';
 import { parseJson, readBody, refuse } from './public-response.server.ts';
-import { productFormsClosed, spendProductForm } from './visitor-limits.server.ts';
+import {
+  productFormsClosed,
+  spendProductForm,
+  spendProductFormSource,
+} from './visitor-limits.server.ts';
 import { ipOf, sourceKeyOf } from './visitor-source.server.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -162,6 +166,7 @@ async function spendLimits<Input>(
     now,
   };
   if (!(await consumeLimit(DB, perIp))) return limited();
+  if (rules.product && !(await spendProductFormSource(DB, source, now))) return limited();
   const dayKey = `${rules.scope}:ip-day:${source}`;
   const dayMax = rules.perIpPerDay;
   if (dayMax !== undefined && !(await consumeDailyLimit(DB, { key: dayKey, max: dayMax, now }))) {
