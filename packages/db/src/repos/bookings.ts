@@ -39,10 +39,6 @@ const moverSchema = z.enum(['owner', 'system']);
 
 const pendingCut = (now: number) => now - LIMITS.bookingPendingHours * HOUR_MS;
 
-const PHONE_DIGITS = sql.raw(
-  "replace(replace(replace(replace(replace(replace(phone, ' ', ''), '+', ''), '(', ''), ')', ''), '.', ''), '-', '')",
-);
-
 const holding = (now: number) =>
   sql`(status = 'confirmed' or (status = 'pending' and created_at > ${pendingCut(now)}))`;
 
@@ -140,10 +136,18 @@ async function createBooking(
         select id from bookings where site_id = ${site} and status = 'pending' and created_at <= ${pendingCut(now)}
       )`;
   const digits = phoneDigits(guest.phone);
-  const guestOpen = sql`(select count(*) from bookings
-    where site_id = ${site} and start_at > ${now} and ${holding(now)}
-      and ((${digits} <> '' and ${PHONE_DIGITS} = ${digits}) or (${guest.email} <> '' and email = ${guest.email}))
-    ) < ${LIMITS.bookingLivePerGuest}`;
+  const sameGuest = [
+    ...(digits === '' ? [] : [sql`phone_digits = ${digits} and phone_digits <> ''`]),
+    ...(guest.email === '' ? [] : [sql`email = ${guest.email} and email <> ''`]),
+  ].map(
+    (match) => sql`select id from bookings
+      where site_id = ${site} and start_at > ${now} and ${holding(now)} and ${match}`,
+  );
+  const guests = sql.join(sameGuest, sql` union `);
+  const guestOpen =
+    sameGuest.length === 0
+      ? sql`1`
+      : sql`(select count(*) from (${guests})) < ${LIMITS.bookingLivePerGuest}`;
   const spend = sql`insert into auth_limits (key, count, expires_at)
     select ${key}, 1, ${startOfUtcDay(now) + DAY_MS} where not (${sameRequest}) and ${guestOpen}
     on conflict (key) do update set count = count + 1 where count < ${LIMITS.bookingPerSitePerDay}`;
