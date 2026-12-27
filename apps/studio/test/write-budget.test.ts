@@ -40,6 +40,8 @@ const SOURCED_IP = '198.51.100.60';
 const V6_USED = '2001:db8:7:1::1';
 const V6_NEW = '2001:db8:7:2::1';
 
+const PURGED_BOOKING_ROWS = 6;
+
 const ROWS_WRITTEN = {
   contactFirst: 16,
   contact: 8,
@@ -47,8 +49,8 @@ const ROWS_WRITTEN = {
   newsletter: 8,
   testimonialFirst: 12,
   testimonial: 8,
-  bookingFirst: 37,
-  booking: 29,
+  bookingFirst: 39,
+  booking: 31,
   bookingTaken: 5,
   busy: 0,
   visitFirst: 5,
@@ -73,8 +75,8 @@ const ROWS_READ = {
   contact: 510,
   newsletter: 2012,
   testimonial: 1212,
-  booking: 6022,
-  bookingOver: 6022,
+  booking: 29,
+  bookingOver: 35,
   busy: 48,
   visit: 130,
   panelHome: 681,
@@ -252,6 +254,34 @@ describe('rows written to the database', () => {
     expect(ownerDay).toBeLessThanOrEqual(OWNER_RESERVE);
     expect(visitorDay + OWNER_RESERVE + EXPIRED_ROWS_MARGIN).toBeLessThan(DAILY_WRITES);
     expect(24 * rows.idleCron).toBeLessThan(DAILY_WRITES / 100);
+  });
+});
+
+const PURGED_BOOKINGS = 20;
+
+describe('rows written to purge old bookings', () => {
+  it('stay under the known cost of one purged booking with its cells and index entries', async () => {
+    const { id } = await createOwnedSite();
+    const time = String(NOW - HOUR);
+    const first = String(NOW - 300 * DAY);
+    await DB.batch(
+      [
+        `${numbers(PURGED_BOOKINGS)} insert into bookings
+          (id, site_id, request_id, service_id, service_name, minutes, start_at, status, name, phone,
+            email, created_at, updated_at)
+          select ${ROW_ID}, ?, ${REQUEST}, 'service001a', 'Consulta', 60,
+            ${first} + i * ${String(HOUR)}, 'confirmed', 'Ana', '+55' || i, 'p' || i || '@example.test',
+            ${time}, ${time} from n`,
+        `${numbers(PURGED_BOOKINGS)} insert into booking_slots (site_id, time, booking_id)
+          select ?, ${first} + i * ${String(HOUR)} + k * ${String(QUARTER)}, ${ROW_ID}
+          from n, (select 0 as k union select 1 union select 2 union select 3)`,
+      ].map((fill) => DB.prepare(fill).bind(id)),
+    );
+
+    const purge = await metered(() => runCron(NOW + 200 * DAY));
+
+    expect(await DB.prepare('select count(*) as left from bookings').first('left')).toBe(0);
+    expect(purge.written).toBeLessThanOrEqual(PURGED_BOOKING_ROWS * PURGED_BOOKINGS);
   });
 });
 
