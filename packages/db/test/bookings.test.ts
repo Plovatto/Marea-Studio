@@ -443,6 +443,14 @@ describe('the live bookings of one guest', () => {
     expect(await book(id, 4, GUEST)).toEqual({ outcome: 'guest_limit' });
   });
 
+  it('refuses a guest whose phone has no digits and who gave no e-mail, creating nothing', async () => {
+    const { id } = await create(ana(), 'ana-site');
+
+    await expect(book(id, 1, { phone: '+ ( ) - .', email: '' })).rejects.toThrow();
+
+    expect(await DB.prepare('select count(*) as total from bookings').first('total')).toBe(0);
+  });
+
   it('keeps the phone digits of every booking in a generated column', async () => {
     const { id } = await create(ana(), 'ana-site');
     await book(id, 1, { phone: GUEST.phone, email: '' });

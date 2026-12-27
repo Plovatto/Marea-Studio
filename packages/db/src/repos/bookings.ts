@@ -144,7 +144,10 @@ async function createBooking(
       where site_id = ${site} and start_at > ${now} and ${holding(now)} and ${match}`,
   );
   const guests = sql.join(sameGuest, sql` union `);
-  const guestOpen = sql`(select count(*) from (${guests})) < ${LIMITS.bookingLivePerGuest}`;
+  const guestOpen =
+    sameGuest.length === 0
+      ? sql`1`
+      : sql`(select count(*) from (${guests})) < ${LIMITS.bookingLivePerGuest}`;
   const spend = sql`insert into auth_limits (key, count, expires_at)
     select ${key}, 1, ${startOfUtcDay(now) + DAY_MS} where not (${sameRequest}) and ${guestOpen}
     on conflict (key) do update set count = count + 1 where count < ${LIMITS.bookingPerSitePerDay}`;
