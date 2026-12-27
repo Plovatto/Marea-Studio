@@ -3,7 +3,6 @@ import {
   consumeDailyLimit,
   consumeLimit,
   findActiveDomainSite,
-  isSiteSuspended,
   openSiteScope,
   visitorRequestSeen,
   type VisitorForm,
@@ -107,15 +106,8 @@ async function customSiteOfOrigin(
   if (!target || target.redirectTo !== undefined) return undefined;
   const siteId = await findActiveDomainSite(openSiteScope({ d1: deps.env.DB }), hostname);
   return siteId !== undefined && siteId === target.siteId
-    ? activeVisitor(deps, { origin: origin.origin, siteId })
+    ? { origin: origin.origin, siteId }
     : undefined;
-}
-
-async function activeVisitor(
-  deps: { env: Pick<VisitorEnv, 'DB'> },
-  visitor: Visitor,
-): Promise<Visitor | undefined> {
-  return (await isSiteSuspended(deps.env.DB, visitor.siteId)) ? undefined : visitor;
 }
 
 export async function siteOfOrigin(
@@ -132,7 +124,7 @@ export async function siteOfOrigin(
   const value = await deps.env.SITE_HOSTS.get(hostKey(addressOf(slug)));
   const target = value ? readHost(value) : undefined;
   if (!target || target.redirectTo !== undefined) return undefined;
-  return activeVisitor(deps, { origin: header, siteId: target.siteId });
+  return { origin: header, siteId: target.siteId };
 }
 
 async function passesVisitorCheck(

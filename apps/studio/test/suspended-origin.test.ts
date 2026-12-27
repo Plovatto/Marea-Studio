@@ -2,7 +2,7 @@ import { restoreSite, suspendSite } from '@marea/db';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { siteOfOrigin } from '../app/apps/public-visitor.server.ts';
 import { resetTables } from './setup.ts';
-import { addressOf, seedHostedSites, visitorTest } from './visitor-kit.ts';
+import { addressOf, countingDb, seedHostedSites, visitorTest } from './visitor-kit.ts';
 
 const FIRST = '01890000-0000-7000-8000-000000000001';
 const SECOND = '01890000-0000-7000-8000-000000000002';
@@ -24,18 +24,29 @@ describe('visitor origin of a suspended site', () => {
     });
   });
 
-  it('refuses every visitor action of a suspended site and only of that site', async () => {
+  it('refuses a suspended site once the operator script removed its host key, and only that site', async () => {
     await suspendSite(visitorTest.DB, FIRST, NOW);
+    await visitorTest.SITE_HOSTS.delete(`host:${addressOf(0)}`);
 
     await expect(siteOfOrigin(originOf(0), deps)).resolves.toBeUndefined();
     await expect(siteOfOrigin(originOf(1), deps)).resolves.toMatchObject({ siteId: SECOND });
   });
 
-  it('accepts the site again once it is restored', async () => {
+  it('accepts the site again once it is restored and its host key is back', async () => {
     await suspendSite(visitorTest.DB, FIRST, NOW);
+    await visitorTest.SITE_HOSTS.delete(`host:${addressOf(0)}`);
+    await visitorTest.SITE_HOSTS.put(`host:${addressOf(0)}`, FIRST);
     await restoreSite(visitorTest.DB, FIRST);
 
     await expect(siteOfOrigin(originOf(0), deps)).resolves.toMatchObject({ siteId: FIRST });
+  });
+
+  it('reads no database statement for the address of a site', async () => {
+    const queries: string[] = [];
+
+    await siteOfOrigin(originOf(0), { ...deps, env: { ...visitorTest, DB: countingDb(queries) } });
+
+    expect(queries).toEqual([]);
   });
 
   it('accepts a site stored under a name that is now reserved for new sites', async () => {

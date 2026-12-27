@@ -144,15 +144,12 @@ export function claimDomainsToCheck(scope: SiteScope, sweep: DomainSweep) {
     .select({ id: domains.id })
     .from(domains)
     .where(
-      and(
-        or(
-          and(
-            eq(domains.state, 'pending'),
-            or(isNull(domains.checkedAt), lte(domains.checkedAt, now - sweep.pendingGapMs)),
-          ),
-          lte(domains.checkedAt, now - sweep.staleMs),
+      or(
+        and(
+          eq(domains.state, 'pending'),
+          or(isNull(domains.checkedAt), lte(domains.checkedAt, now - sweep.pendingGapMs)),
         ),
-        sql`not exists (select 1 from sites where sites.id = ${domains.siteId} and sites.suspended_at is not null)`,
+        lte(domains.checkedAt, now - sweep.staleMs),
       ),
     )
     .orderBy(asc(sql`coalesce(${domains.checkedAt}, 0)`))
