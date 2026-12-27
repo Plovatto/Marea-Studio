@@ -1,4 +1,3 @@
-import { preloadFont } from '@marea/blocks/fonts';
 import { createTranslator, LOCALE_NAMES, siteMessagesOf, sites, type Locale } from '@marea/i18n';
 import {
   CHECK_META,
@@ -12,7 +11,8 @@ import { isKnownVersion, isNewer, migrate, SiteError } from '@marea/schema/migra
 import stylesUrl from '../../client/site.css?url';
 import mareUrl from '../../client/mare.ts?worker&url';
 import clientUrl from '../../client/site.tsx?worker&url';
-import { escapeHtml, htmlDocument, jsonForScript } from './html.ts';
+import { fontLinks } from './font-styles.ts';
+import { escapeHtml, htmlDocument, jsonForScript, stylesheet } from './html.ts';
 import type { PageLanguages } from './languages.ts';
 import { partLinks } from './parts.ts';
 import { alternateLinks, metaTags, pathOf } from './seo.ts';
@@ -38,19 +38,6 @@ const CHECK_TAG = `<meta name="${CHECK_META}" content="`;
 const checkMeta = (frame: string) => `${CHECK_TAG}${escapeHtml(frame)}">`;
 
 export const hasCheckFrame = (html: string) => html.includes(CHECK_TAG);
-
-const stylesheet = (href: string) => `<link rel="stylesheet" href="${escapeHtml(href)}">`;
-const preloadLink = (href: string) =>
-  `<link rel="preload" href="${escapeHtml(href)}" as="font" type="font/woff2" crossorigin>`;
-
-function fontLinks({ theme }: Site) {
-  const families = [...new Set([theme.fontHeading, theme.fontBody])];
-  const query = new URLSearchParams(families.map((family) => ['family', family]));
-  const preload = preloadFont(theme);
-  const hint = preload ? preloadLink(preload) : '';
-  const href = `/_fonts.css?${query.toString()}`;
-  return `${hint}${stylesheet(href)}`;
-}
 
 const alternates = (address: string, languages: PageLanguages) =>
   alternateLinks(address, languages)

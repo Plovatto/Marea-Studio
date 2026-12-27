@@ -147,6 +147,27 @@ describe('access', () => {
     expect((failure as Response).headers.get('location')).toBe('/entrar?reauth=1');
   });
 
+  it('tells the visitor why a sign-in is asked again, only for a fresh sign-in request', async () => {
+    const notice = 'Confirm it is you. Nothing was changed';
+
+    expect(await (await get('/entrar?reauth=1', '', 'en')).text()).toContain(notice);
+    expect(await (await get('/entrar', '', 'en')).text()).not.toContain(notice);
+    expect(await (await get('/entrar?reauth=email', '', 'en')).text()).not.toContain(notice);
+  });
+
+  it.each([
+    '/editar/01890000-0000-7000-8000-000000000001/dominios',
+    '//evil.test/editar/01890000-0000-7000-8000-000000000001/equipe',
+    '/admin/01890000-0000-7000-8000-000000000001/acao',
+  ])('ignores a remembered return path that is not allowed (%s)', async (path) => {
+    const cookie = await signInByCode();
+
+    const response = await get('/', `${cookie}; __Host-marea.next=${path}`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+  });
+
   it('renews the session cookie after a day of use', async () => {
     const cookie = await signInByCode();
     expect(cookiesOf(await get('/', cookie))).toBe('');

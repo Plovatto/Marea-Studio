@@ -1,7 +1,7 @@
 import { responseHeadersContext } from '@marea/worker-kit';
 import { redirectDocument, type ActionFunctionArgs } from 'react-router';
 import { getAuth, RECENT_SECONDS, SIGN_IN_PATH } from './auth.server.ts';
-import { rememberNext, safeNext } from './next.server.ts';
+import { rememberNext, returnPathFor } from './next.server.ts';
 import { appEnv } from './services.server.ts';
 
 const PRIVATE = 'private, no-store';
@@ -39,7 +39,7 @@ export function guarded<A extends Args, R, L extends Access>(
     if (access !== 'external') assertSameOrigin(args.request);
     const anonymous = access === 'public' || access === 'external';
     const session = anonymous ? null : await readSession(args);
-    const next = safeNext(new URL(args.request.url).pathname);
+    const next = returnPathFor(new URL(args.request.url).pathname);
     const init = next ? { headers: { 'set-cookie': rememberNext(next) } } : {};
     if (!anonymous && !session) throw redirectDocument(SIGN_IN_PATH, init);
     if (

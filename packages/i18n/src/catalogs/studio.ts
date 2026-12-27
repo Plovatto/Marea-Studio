@@ -19,6 +19,7 @@ export const studio = defineCatalog({
       codeSent: 'Enviamos um código para {email}.',
       confirmCode: 'Entrar',
       changeEmail: 'Usar outro e-mail',
+      reauthNotice: 'Confirme que é você. Nada foi alterado; repita a ação depois de entrar.',
       google: 'Entrar com Google',
       signedInAs: 'Você entrou como {email}.',
       signOut: 'Sair',
@@ -750,6 +751,7 @@ export const studio = defineCatalog({
       codeSent: 'We sent a code to {email}.',
       confirmCode: 'Sign in',
       changeEmail: 'Use another e-mail',
+      reauthNotice: 'Confirm it is you. Nothing was changed; repeat the action after signing in.',
       google: 'Sign in with Google',
       signedInAs: 'You are signed in as {email}.',
       signOut: 'Sign out',
@@ -1481,6 +1483,7 @@ export const studio = defineCatalog({
       codeSent: 'Enviamos un código a {email}.',
       confirmCode: 'Entrar',
       changeEmail: 'Usar otro correo',
+      reauthNotice: 'Confirma que eres tú. No se cambió nada; repite la acción después de entrar.',
       google: 'Entrar con Google',
       signedInAs: 'Has entrado como {email}.',
       signOut: 'Salir',
@@ -2215,6 +2218,8 @@ export const studio = defineCatalog({
       codeSent: 'Nous avons envoyé un code à {email}.',
       confirmCode: 'Se connecter',
       changeEmail: 'Utiliser un autre e-mail',
+      reauthNotice:
+        "Confirmez que c'est bien vous. Rien n'a été modifié ; répétez l'action après vous être connecté.",
       google: 'Se connecter avec Google',
       signedInAs: 'Vous êtes connecté avec {email}.',
       signOut: 'Se déconnecter',
@@ -2953,6 +2958,8 @@ export const studio = defineCatalog({
       codeSent: 'Wir haben einen Code an {email} gesendet.',
       confirmCode: 'Anmelden',
       changeEmail: 'Andere E-Mail-Adresse verwenden',
+      reauthNotice:
+        'Bitte bestätige, dass du es bist. Es wurde nichts geändert; wiederhole die Aktion nach der Anmeldung.',
       google: 'Mit Google anmelden',
       signedInAs: 'Sie sind als {email} angemeldet.',
       signOut: 'Abmelden',
@@ -3691,6 +3698,8 @@ export const studio = defineCatalog({
       codeSent: 'Abbiamo inviato un codice a {email}.',
       confirmCode: 'Accedi',
       changeEmail: "Usa un'altra e-mail",
+      reauthNotice:
+        "Conferma che sei tu. Non è stato modificato nulla; ripeti l'azione dopo l'accesso.",
       google: 'Accedi con Google',
       signedInAs: "Hai effettuato l'accesso come {email}.",
       signOut: 'Esci',
@@ -4427,6 +4436,8 @@ export const studio = defineCatalog({
       codeSent: 'We hebben een code gestuurd naar {email}.',
       confirmCode: 'Inloggen',
       changeEmail: 'Ander e-mailadres gebruiken',
+      reauthNotice:
+        'Bevestig dat jij het bent. Er is niets gewijzigd; herhaal de actie na het inloggen.',
       google: 'Inloggen met Google',
       signedInAs: 'Je bent ingelogd als {email}.',
       signOut: 'Uitloggen',
@@ -5163,6 +5174,8 @@ export const studio = defineCatalog({
       codeSent: 'Wysłaliśmy kod na adres {email}.',
       confirmCode: 'Zaloguj się',
       changeEmail: 'Użyj innego e-maila',
+      reauthNotice:
+        'Potwierdź, że to Ty. Nic nie zostało zmienione; powtórz czynność po zalogowaniu.',
       google: 'Zaloguj się przez Google',
       signedInAs: 'Zalogowano jako {email}.',
       signOut: 'Wyloguj się',
@@ -5896,6 +5909,8 @@ export const studio = defineCatalog({
       codeSent: '{email} adresine bir kod gönderdik.',
       confirmCode: 'Giriş yap',
       changeEmail: 'Başka bir e-posta kullan',
+      reauthNotice:
+        'Senin olduğunu doğrula. Hiçbir şey değiştirilmedi; giriş yaptıktan sonra işlemi tekrarla.',
       google: 'Google ile giriş yap',
       signedInAs: '{email} olarak giriş yaptınız.',
       signOut: 'Çıkış yap',
@@ -6628,6 +6643,8 @@ export const studio = defineCatalog({
       codeSent: '{email} にコードを送信しました。',
       confirmCode: 'ログイン',
       changeEmail: '別のメールアドレスを使う',
+      reauthNotice:
+        '本人確認をお願いします。何も変更されていません。ログイン後にもう一度操作してください。',
       google: 'Google でログイン',
       signedInAs: '{email} でログインしています。',
       signOut: 'ログアウト',
@@ -7360,6 +7377,8 @@ export const studio = defineCatalog({
       codeSent: '{email}(으)로 코드를 보냈습니다.',
       confirmCode: '로그인',
       changeEmail: '다른 이메일 사용',
+      reauthNotice:
+        '본인 확인이 필요합니다. 변경된 내용은 없습니다. 로그인한 뒤 작업을 다시 해 주세요.',
       google: 'Google로 로그인',
       signedInAs: '{email} 계정으로 로그인했습니다.',
       signOut: '로그아웃',
@@ -8089,6 +8108,7 @@ export const studio = defineCatalog({
       codeSent: '验证码已发送至 {email}。',
       confirmCode: '登录',
       changeEmail: '使用其他邮箱',
+      reauthNotice: '请确认是你本人。没有任何内容被更改；登录后请重新执行该操作。',
       google: '使用 Google 登录',
       signedInAs: '当前登录账号：{email}。',
       signOut: '退出登录',
