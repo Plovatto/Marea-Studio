@@ -56,6 +56,22 @@ describe('published site', () => {
     expect(html).not.toContain('noindex');
   });
 
+  it('keeps serving a site stored under a name that is now reserved for new sites', async () => {
+    await publish('login');
+    await publish('marea-x');
+    await SITE_HOSTS.put('host:conta.plovatto.dev', hostRedirect('id-login', 'login'));
+
+    for (const slug of ['login', 'marea-x']) {
+      const response = await visit(slug);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain(`https://${slug}.plovatto.dev/`);
+    }
+    const moved = await request('https://conta.plovatto.dev/', {});
+    expect(moved.status).toBe(302);
+    expect(moved.headers.get('location')).toBe('https://login.plovatto.dev/');
+    expect((await visit('www')).status).toBe(404);
+  });
+
   it('points to the animated background library without loading it', async () => {
     const html = await (await visit('loja')).text();
     const root = /<div id="root" data-mare="([^"]+)"><\/div>/.exec(html)?.[1] ?? '';

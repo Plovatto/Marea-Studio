@@ -3,6 +3,7 @@ import {
   consumeLimit,
   DbError,
   findDraft,
+  assertNotSuspended,
   getSite,
   type Context,
 } from '@marea/db';
@@ -142,13 +143,16 @@ export async function uploadFromRequest(
   if (declaredLength(request) > LIMITS.imageBytes) return tooLarge();
   try {
     const context = contextFor(userId);
-    await getSite(context, siteId);
+    assertNotSuspended(await getSite(context, siteId));
     const bytes = await readBytes(request, LIMITS.imageBytes);
     if (!bytes) return tooLarge();
     return await store(context, siteId, bytes);
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND') {
       return refuse(404, 'site.not_found');
+    }
+    if (error instanceof DbError && error.code === 'SITE_SUSPENDED') {
+      return refuse(403, 'site.suspended');
     }
     console.error('image upload failed');
     return refuse(500, 'error.unexpected');

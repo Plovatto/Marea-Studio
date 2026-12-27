@@ -146,6 +146,12 @@ export {
 } from './repos/domains.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
 export {
+  assertNotSuspended,
+  isSiteSuspended,
+  restoreSite,
+  suspendSite,
+} from './repos/suspension.ts';
+export {
   findDraft,
   readDraft,
   readDraftForPanel,
@@ -171,6 +177,7 @@ export {
 } from './repos/sites.ts';
 export {
   assertCanPublish,
+  assertSiteActive,
   assertCanUnpublish,
   findLiveVersion,
   listVersions,

@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { detectedLocale, resolveLocale } from '../i18n/locale.server.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
+import { refusalWhenSuspended } from '../sites/suspension.server.ts';
 import { creditUsage } from './credits.server.ts';
 import {
   modelAccess,
@@ -100,6 +101,8 @@ export async function assistFromRequest(
   const parsed = await parseSiteRequest(request, rawSiteId, assistSchema, MAX_BODY_BYTES);
   if (parsed instanceof Response) return parsed;
   const { siteId, data } = parsed;
+  const suspended = await refusalWhenSuspended(userId, siteId);
+  if (suspended) return suspended;
   const { message, style, clarified, depth } = data;
   const locale = await localeOf(request, userId);
   const replay = ({ result }: PageRun) =>

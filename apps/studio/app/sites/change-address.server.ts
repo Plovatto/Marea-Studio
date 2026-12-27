@@ -10,7 +10,7 @@ import {
 import type { ErrorCode } from '@marea/i18n';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
-import { slugError } from './address.ts';
+import { slugFormatError } from './address.ts';
 import { contextFor } from './context.server.ts';
 import { applyHostWrite, hostWrites, outdated } from './hosts.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
@@ -22,7 +22,9 @@ const body = z.strictObject({ slug: z.string().max(200) });
 
 const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
   NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
   SLUG_TAKEN: [409, 'slug.taken'],
+  SLUG_RESERVED: [400, 'slug.reserved'],
   CONFLICT: [409, 'draft.conflict'],
   SLUG_CHANGE_DAILY_LIMIT: [429, 'slug.change_daily_limit', { max: SLUG_CHANGE_DAILY_LIMIT }],
   ADDRESS_DAILY_LIMIT: [429, 'address.daily_limit'],
@@ -64,7 +66,7 @@ export async function changeAddressFromRequest(
   const input = await parseSiteRequest(request, rawSiteId, body, MAX_ADDRESS_BYTES);
   if (input instanceof Response) return input;
   const { siteId, data } = input;
-  const invalid = slugError(data.slug);
+  const invalid = slugFormatError(data.slug);
   if (invalid) return refuse(400, invalid);
   const context = contextFor(userId);
   try {

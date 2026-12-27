@@ -3,6 +3,7 @@ import {
   createScheduledController,
   waitOnExecutionContext,
 } from 'cloudflare:test';
+import { suspendSite } from '@marea/db';
 import { env } from 'cloudflare:workers';
 import { challengeNameOf, DOMAIN_LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1039,6 +1040,45 @@ describe('the newest proof wins', () => {
     expect(await row()).toMatchObject({ verified_at: null });
     expect(cloudflare.calls).toEqual([]);
     expect(await (await get(pagePath(id), cookie, 'en')).text()).toContain('slots are full');
+  });
+});
+
+describe('a suspended site with a custom domain', () => {
+  it('is refused by the visitor origin at once, even while the host key lingers', async () => {
+    const { id } = await activeDomain();
+    await publish(id);
+    await suspendSite(DB, id, 1);
+
+    expect(await kv()).toBe(id);
+    await expectRefused(id, `https://${HOST}`);
+  });
+
+  it('has its host key removed by the sweep and never put back while suspended', async () => {
+    const { id } = await activeDomain();
+    await suspendSite(DB, id, 1);
+    later(2 * DAY);
+
+    await sweep();
+
+    expect(await kv()).toBeNull();
+    expect(await row()).toMatchObject({ state: 'active' });
+    later(2 * DAY);
+    await sweep();
+    expect(await kv()).toBeNull();
+  });
+
+  it('refuses to connect a domain and to prove a pending one', async () => {
+    const site = await proved();
+    await suspendSite(DB, site.id, 1);
+
+    const added = await connect(site.cookie, site.id, 'outro.loja.com.br');
+    const proof = await checkNow(site.cookie, site.id);
+
+    expect(added.status).toBe(403);
+    expect(proof.status).toBe(403);
+    expect(await row('outro.loja.com.br')).toBeFalsy();
+    expect(await row()).toMatchObject({ state: 'pending', verified_at: null });
+    expect(await kv()).toBeNull();
   });
 });
 

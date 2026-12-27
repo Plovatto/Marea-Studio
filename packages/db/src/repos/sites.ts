@@ -1,4 +1,10 @@
-import { siteNameSchema, slugSchema, type Site } from '@marea/schema';
+import {
+  isReservedSlug,
+  siteNameSchema,
+  slugFormatSchema,
+  slugSchema,
+  type Site,
+} from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
 import { and, asc, desc, eq, gt, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
@@ -10,6 +16,7 @@ import { uuidv7 } from '../ids.ts';
 import { utcDay } from '../day.ts';
 import { siteSlugs, sites } from '../schema/index.ts';
 import { freeExpiredReservation, isSlugReserved, slugNotReserved } from './deletion.ts';
+import { assertNotSuspended } from './suspension.ts';
 
 const SLUG_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -227,9 +234,10 @@ export async function changeSlug(
   input: string,
   options: { kvDailyLimit: number },
 ) {
-  const slug = slugSchema.parse(input);
+  const slug = slugFormatSchema.parse(input);
   const kvLimit = kvLimitSchema.parse(options.kvDailyLimit);
   const site = await getSite(context, siteId);
+  assertNotSuspended(site);
   if (site.slug === slug) return { ...site, changed: false };
   const now = context.now();
   const owned = await context.db
@@ -238,6 +246,7 @@ export async function changeSlug(
     .where(and(eq(siteSlugs.slug, slug), eq(siteSlugs.siteId, siteId)))
     .get();
   const takingBack = (owned?.releasedAt ?? 0) > now;
+  if (!takingBack && isReservedSlug(slug)) throw new DbError('SLUG_RESERVED');
   if (!takingBack && !(await isSlugFree(context, slug))) throw new DbError('SLUG_TAKEN');
   const availableAt = site.slugChangedAt === null ? now : site.slugChangedAt + SLUG_PERIOD_MS;
   if (!takingBack && availableAt > now) {
@@ -298,7 +307,7 @@ export function listHeldHosts(d1: D1Database, now: number, limit: number) {
     })
     .from(siteSlugs)
     .innerJoin(sites, eq(sites.id, siteSlugs.siteId))
-    .where(gt(siteSlugs.releasedAt, now))
+    .where(and(gt(siteSlugs.releasedAt, now), isNull(sites.suspendedAt)))
     .orderBy(asc(siteSlugs.releasedAt))
     .limit(heldLimitSchema.parse(limit));
 }

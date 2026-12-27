@@ -4,6 +4,7 @@ import { consumeDailyLimit } from '../auth.ts';
 import { batch, ownedSite, type Context } from '../context.ts';
 import { DbError } from '../errors.ts';
 import { deletedSlugs, siteSlugs, sites } from '../schema/index.ts';
+import { assertNotSuspended } from './suspension.ts';
 
 export const DELETE_DAILY_LIMIT = 20;
 
@@ -49,6 +50,7 @@ export async function beginDeletion(context: Context, siteId: string, confirmati
     if (reserved.length === 0) throw new DbError('NOT_FOUND');
     return { state: 'gone' as const, slugs: reserved.map((row) => row.slug) };
   }
+  assertNotSuspended(site);
   if (!confirms(site, confirmation)) throw new DbError('DELETE_CONFIRMATION_MISMATCH');
   const allowed = await consumeDailyLimit(context.d1, {
     key: `delete:${context.userId}`,

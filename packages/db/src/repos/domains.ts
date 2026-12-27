@@ -10,6 +10,7 @@ import { batch, inOwnedSite, ownedSite, type Context, type SiteScope } from '../
 import { DbError } from '../errors.ts';
 import { uuidv7 } from '../ids.ts';
 import { domains, sites } from '../schema/index.ts';
+import { assertNotSuspended, isSiteSuspended } from './suspension.ts';
 
 export type DomainRow = typeof domains.$inferSelect;
 
@@ -21,11 +22,12 @@ export interface DomainObservation {
 
 async function assertOwned(context: Context, siteId: string) {
   const site = await context.db
-    .select({ id: sites.id })
+    .select({ id: sites.id, suspendedAt: sites.suspendedAt })
     .from(sites)
     .where(ownedSite(context, siteId))
     .get();
   if (!site) throw new DbError('NOT_FOUND');
+  return site;
 }
 
 const inSite = (context: Context, siteId: string) =>
@@ -79,7 +81,7 @@ async function insertDomain(context: Context, siteId: string, hostname: string) 
 }
 
 export async function addDomain(context: Context, siteId: string, hostname: string) {
-  await assertOwned(context, siteId);
+  assertNotSuspended(await assertOwned(context, siteId));
   const existing = await context.db
     .select()
     .from(domains)
@@ -189,6 +191,7 @@ export async function verifyDomain(scope: SiteScope, domainId: string) {
   const row = await findDomain(scope, domainId);
   if (!row) return undefined;
   if (row.verifiedAt !== null) return { row, evicted: [] };
+  if (await isSiteSuspended(scope.d1, row.siteId)) throw new DbError('SITE_SUSPENDED');
   const evicted = await scope.db
     .select()
     .from(domains)
@@ -253,7 +256,10 @@ export async function findActiveDomainSite(scope: Pick<SiteScope, 'db'>, hostnam
   const row = await scope.db
     .select({ siteId: domains.siteId })
     .from(domains)
-    .where(and(eq(domains.hostname, hostname), eq(domains.state, 'active')))
+    .innerJoin(sites, eq(sites.id, domains.siteId))
+    .where(
+      and(eq(domains.hostname, hostname), eq(domains.state, 'active'), isNull(sites.suspendedAt)),
+    )
     .get();
   return row?.siteId;
 }

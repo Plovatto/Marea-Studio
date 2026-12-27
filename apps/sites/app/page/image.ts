@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { imageName, imagePrefix, imageTypeOf } from '@marea/schema';
+import { addressOf, imageName, imagePrefix, imageTypeOf } from '@marea/schema';
 import { parseEnv } from '../../workers/env.ts';
 import { answer, fromCache, addressOfRequest, hostAt } from './serve.ts';
 
@@ -8,10 +8,8 @@ const IMMUTABLE = 'public, max-age=31536000, s-maxage=86400, immutable';
 
 const missing = () => new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
 
-async function load(address: string, name: string) {
-  const host = await hostAt(address);
-  if (!host) return undefined;
-  const object = await parseEnv(env).BUCKET.get(`${imagePrefix(host.siteId)}${name}`);
+async function load(siteId: string, name: string) {
+  const object = await parseEnv(env).BUCKET.get(`${imagePrefix(siteId)}${name}`);
   if (!object) return undefined;
   return new Response(object.body, {
     headers: {
@@ -22,14 +20,24 @@ async function load(address: string, name: string) {
   });
 }
 
+async function liveSiteOf(address: string) {
+  const host = await hostAt(address);
+  if (!host) return undefined;
+  if (host.redirectTo === undefined) return host.siteId;
+  const current = await hostAt(addressOf(host.redirectTo));
+  return current?.siteId === host.siteId ? host.siteId : undefined;
+}
+
 export async function serveImage(request: Request, file: string | undefined) {
   const address = addressOfRequest(new URL(request.url));
   const name = imageName.safeParse(file);
   if (!address || !name.success) return missing();
   try {
+    const siteId = await liveSiteOf(address);
+    if (!siteId) return missing();
     const image = await fromCache(
       `https://${address}/_img/${IMAGE_CACHE_VERSION}/${name.data}`,
-      () => load(address, name.data),
+      () => load(siteId, name.data),
     );
     return image ? answer(request, image) : missing();
   } catch {
