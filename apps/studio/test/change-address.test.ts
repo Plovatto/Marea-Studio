@@ -94,6 +94,21 @@ describe('changing the address', () => {
     expect(await kvWrites()).toBe(spent);
   });
 
+  it('lets a site that holds a now reserved address repair it and refuses a new reserved one', async () => {
+    const { cookie, id } = await owner();
+    await DB.prepare('update sites set slug = ? where id = ?').bind('login', id).run();
+    await DB.prepare('update site_slugs set slug = ? where site_id = ?').bind('login', id).run();
+
+    const repaired = await move(id, cookie, 'login');
+    const refused = await move(id, cookie, 'suporte');
+
+    expect(repaired.status).toBe(200);
+    expect(await host('login')).toBe(id);
+    expect(refused.status).toBe(400);
+    expect(await errorOf(refused)).toBe('slug.reserved');
+    expect(await slugOf(id)).toBe('login');
+  });
+
   it('answers a repeat without writing again', async () => {
     const { cookie, id } = await owner();
     await move(id, cookie);

@@ -14,7 +14,12 @@ import {
   restoreSite,
   suspendSite,
 } from '../src/index.ts';
-import { activeHostnamesSql, siteBySlugSql, suspensionSql } from '../src/suspension-sql.ts';
+import {
+  activeHostnamesSql,
+  inlineSql,
+  siteBySlugSql,
+  suspensionSql,
+} from '../src/suspension-sql.ts';
 import { ana, bia, clock, create, DAY, DB, exec, moveSlug, START, useSite } from './setup.ts';
 
 const HASH = 'a'.repeat(64);
@@ -155,16 +160,26 @@ describe('site suspension', () => {
     expect(held.map((row) => row.siteId)).toEqual([other.id]);
   });
 
-  it('builds operator statements only from a valid id, slug and instant', () => {
-    expect(suspensionSql(current.id, START)).toBe(
-      `update sites set suspended_at = ${String(START)} where id = '${current.id}' and suspended_at is null`,
-    );
-    expect(suspensionSql(current.id, null)).toContain('suspended_at is not null');
-    expect(siteBySlugSql('loja')).toContain("slug = 'loja'");
-    expect(activeHostnamesSql(current.id)).toContain(current.id);
+  it('builds bound statements only from a valid id, slug and instant', () => {
+    expect(suspensionSql(current.id, START)).toEqual({
+      sql: 'update sites set suspended_at = ? where id = ? and suspended_at is null',
+      params: [START, current.id],
+    });
+    expect(suspensionSql(current.id, null).sql).toContain('suspended_at is not null');
+    expect(siteBySlugSql('loja').params).toEqual(['loja']);
+    expect(activeHostnamesSql(current.id).params).toEqual([current.id]);
     expect(() => suspensionSql("x' or 1=1 --", START)).toThrow();
     expect(() => suspensionSql(current.id, 0)).toThrow();
     expect(() => siteBySlugSql("loja' or '1'='1")).toThrow();
     expect(() => activeHostnamesSql('x')).toThrow();
+  });
+
+  it('inlines values for the operator script, quoting text', () => {
+    expect(inlineSql(suspensionSql(current.id, START))).toBe(
+      `update sites set suspended_at = ${String(START)} where id = '${current.id}' and suspended_at is null`,
+    );
+    expect(inlineSql({ sql: 'select ? , ?', params: ["it's", null] })).toBe(
+      "select 'it''s' , null",
+    );
   });
 });

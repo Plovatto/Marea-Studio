@@ -1044,20 +1044,21 @@ describe('the newest proof wins', () => {
 });
 
 describe('a suspended site with a custom domain', () => {
-  it('loses its host key and its visitor origin at the next sweep and never gets them back', async () => {
+  it('is left out of the sweep: no proof, no provider call, no failure log', async () => {
     const { id } = await activeDomain();
     await publish(id);
     await suspendSite(DB, id, 1);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const before = providerCalls('GET');
+    dns.records.clear();
     later(2 * DAY);
 
     await sweep();
 
-    expect(await kv()).toBeNull();
+    expect(providerCalls('GET')).toBe(before);
+    expect(errors).not.toHaveBeenCalled();
     expect(await row()).toMatchObject({ state: 'active' });
     await expectRefused(id, `https://${HOST}`);
-    later(2 * DAY);
-    await sweep();
-    expect(await kv()).toBeNull();
   });
 
   it('is refused by the visitor origin at once, even while the host key lingers', async () => {
@@ -1069,19 +1070,17 @@ describe('a suspended site with a custom domain', () => {
     await expectRefused(id, `https://${HOST}`);
   });
 
-  it('serves the domain again after the site is restored and the sweep runs', async () => {
+  it('is checked by the sweep again after the site is restored', async () => {
     const { id } = await activeDomain();
-    await publish(id);
     await suspendSite(DB, id, 1);
     later(2 * DAY);
     await sweep();
+    const before = providerCalls('GET');
     await restoreSite(DB, id);
-    later(2 * DAY);
 
     await sweep();
 
-    expect(await kv()).toBe(id);
-    expect((await frame(id, `https://${HOST}`)).status).toBe(200);
+    expect(providerCalls('GET')).toBeGreaterThan(before);
   });
 
   it('refuses to connect a domain and to prove a pending one', async () => {

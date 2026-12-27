@@ -5,7 +5,11 @@ import { sites } from '../schema/index.ts';
 import { suspensionSql } from '../suspension-sql.ts';
 
 async function setSuspension(d1: D1Database, siteId: string, suspendedAt: number | null) {
-  const result = await d1.prepare(suspensionSql(siteId, suspendedAt)).run();
+  const { sql, params } = suspensionSql(siteId, suspendedAt);
+  const result = await d1
+    .prepare(sql)
+    .bind(...params)
+    .run();
   const changed = result.meta.changes > 0;
   if (!changed && !(await drizzle(d1).select().from(sites).where(eq(sites.id, siteId)).get())) {
     throw new DbError('NOT_FOUND');

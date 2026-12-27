@@ -46,7 +46,7 @@ const RESERVED_PREFIX = 'marea';
 export const isReservedSlug = (slug: string) =>
   PLATFORM_SLUGS.has(slug) || MISLEADING_SLUGS.has(slug) || slug.startsWith(RESERVED_PREFIX);
 
-const slugFormatSchema = z
+export const slugFormatSchema = z
   .string()
   .min(LIMITS.slugMin)
   .max(LIMITS.slugMax)

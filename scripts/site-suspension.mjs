@@ -5,6 +5,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import {
   activeHostnamesSql,
+  inlineSql,
   siteBySlugSql,
   suspensionSql,
 } from '../packages/db/src/suspension-sql.ts';
@@ -40,7 +41,14 @@ function wrangler(...args) {
 
 const rowsOf = (command) =>
   JSON.parse(
-    wrangler('d1', 'execute', 'marea-studio', ...target, '--json', `--command=${command}`),
+    wrangler(
+      'd1',
+      'execute',
+      'marea-studio',
+      ...target,
+      '--json',
+      `--command=${inlineSql(command)}`,
+    ),
   )[0]?.results ?? [];
 
 const hostKey = (hostname) => `host:${hostname}`;
@@ -63,13 +71,23 @@ const hostnames = [
   `${slug}.${SITE_DOMAIN}`,
   ...rowsOf(activeHostnamesSql(found.id)).map((row) => row.hostname),
 ];
-rowsOf(suspensionSql(found.id, action === 'suspend' ? Date.now() : null));
-for (const hostname of hostnames) {
-  const key = hostKey(hostname);
-  if (action === 'suspend') {
-    wrangler('kv', 'key', 'delete', key, '--binding', 'SITE_HOSTS', ...target);
-  } else {
-    wrangler('kv', 'key', 'put', key, found.id, '--binding', 'SITE_HOSTS', ...target);
+const setHosts = () => {
+  for (const hostname of hostnames) {
+    const key = hostKey(hostname);
+    if (action === 'suspend') {
+      wrangler('kv', 'key', 'delete', key, '--binding', 'SITE_HOSTS', ...target);
+    } else {
+      wrangler('kv', 'key', 'put', key, found.id, '--binding', 'SITE_HOSTS', ...target);
+    }
   }
+};
+const setFlag = () => rowsOf(suspensionSql(found.id, action === 'suspend' ? Date.now() : null));
+
+if (action === 'suspend') {
+  setFlag();
+  setHosts();
+} else {
+  setHosts();
+  setFlag();
 }
 process.stdout.write(`${action} done, ${String(hostnames.length)} host key(s) updated\n`);
