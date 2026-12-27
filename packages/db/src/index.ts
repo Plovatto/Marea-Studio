@@ -90,7 +90,6 @@ export {
 export {
   EMAIL_DAILY_LIMIT,
   INVITATION_DAILY_LIMIT,
-  recordEmail,
   releaseEmail,
   reserveEmail,
 } from './repos/email-log.ts';

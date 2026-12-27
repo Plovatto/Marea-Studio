@@ -8,7 +8,7 @@ import { batch, ownedSite, type Context } from '../context.ts';
 import { DbError, isTakenSlug } from '../errors.ts';
 import { uuidv7 } from '../ids.ts';
 import { utcDay } from '../day.ts';
-import { siteSlugs, sites } from '../schema/index.ts';
+import { organization, siteSlugs, sites } from '../schema/index.ts';
 import { freeExpiredReservation, isSlugReserved, slugNotReserved } from './deletion.ts';
 
 const SLUG_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
@@ -125,6 +125,7 @@ export async function renameSite(context: Context, siteId: string, input: string
     .where(and(ownedSite(context, siteId), ne(sites.name, name)))
     .returning({ id: sites.id });
   if (changed.length === 0) await getSite(context, siteId);
+  else await context.db.update(organization).set({ name }).where(eq(organization.id, siteId));
   return { name, changed: changed.length > 0 };
 }
 

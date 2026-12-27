@@ -9,6 +9,7 @@ import {
   outbox,
   outside,
   post,
+  postBody,
   signInByCode,
   userId,
   withApp,
@@ -193,24 +194,51 @@ describe('team invitations', () => {
     ]);
   });
 
-  it.each([
-    ['site name', "update sites set name = 'Bank alert: confirm at evil.example'"],
-    ['inviter name', "update user set name = 'support@evil.example'"],
-  ])('refuses to invite while the %s holds a web address', async (_label, change) => {
+  it('refuses to invite while the site name holds a web address, until the site is renamed', async () => {
     const { cookie, id } = await owner();
-    await DB.prepare(change).run();
-    await DB.prepare('update organization set name = (select name from sites where id = ?)')
-      .bind(id)
-      .run();
+    await invite(cookie, id, { email: 'first@example.com' });
+    await DB.prepare("update sites set name = 'Bank alert: confirm at evil.example'").run();
     outbox.length = 0;
     const before = await rows('select id from email_log');
 
     const response = await invite(cookie, id);
 
     expect(await errorOf(response)).toBe('team.name_has_link');
-    expect(await rows('select id from invitation')).toEqual([]);
+    expect(await rows("select id from invitation where email = 'bia@example.com'")).toEqual([]);
     expect(outbox).toEqual([]);
     expect(await rows('select id from email_log')).toEqual(before);
+
+    const renamed = await postBody(
+      `/renomear/${id}`,
+      cookie,
+      JSON.stringify({ name: 'Loja Nova' }),
+    );
+    expect(renamed.status).toBe(200);
+    expect((await invite(cookie, id)).status).toBe(302);
+    expect(outbox.at(-1)).toMatchObject({ to: INVITEE });
+    expect(outbox.at(-1)?.subject).toContain('Loja Nova');
+  });
+
+  it('keeps the organization name in step with a rename', async () => {
+    const { cookie, id } = await owner();
+    await invite(cookie, id);
+
+    await postBody(`/renomear/${id}`, cookie, JSON.stringify({ name: 'Padaria' }));
+
+    expect(await rows('select name from organization')).toEqual([{ name: 'Padaria' }]);
+  });
+
+  it('leaves an inviter name that holds a web address out of the e-mail', async () => {
+    const { cookie, id } = await owner();
+    await DB.prepare("update user set name = 'support@evil.example'").run();
+    outbox.length = 0;
+
+    const response = await invite(cookie, id);
+
+    expect(response.status).toBe(302);
+    expect(outbox.at(-1)).toMatchObject({ to: INVITEE });
+    expect(outbox.at(-1)?.subject).not.toContain('evil.example');
+    expect(outbox.at(-1)?.text).not.toContain('evil.example');
   });
 
   it('caps invitations per owner at ten a day across all of the owner sites', async () => {
@@ -259,8 +287,14 @@ describe('team invitations', () => {
 
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(Date.now() + 25 * 60 * 60 * 1000);
+    const fresh = await signInByCode('ana@example.com');
+    outbox.length = 0;
 
-    expect((await invite(cookie, id)).status).toBe(302);
+    expect((await invite(fresh, id)).status).toBe(302);
+    expect(outbox).toEqual([expect.objectContaining({ to: INVITEE })]);
+    expect(await rows("select role from invitation where status = 'pending'")).toEqual([
+      { role: 'financeiro' },
+    ]);
   });
 
   it('does not spend the recipient allowance when the owner is already at the daily cap', async () => {

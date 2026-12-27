@@ -429,16 +429,29 @@ describe('sending limits', () => {
     expect(await emailLogTotal()).toBe(71);
   });
 
+  it('keeps the last fifteen e-mails of the day for addresses that have an account', async () => {
+    await signInByCode('ana@example.com');
+    await fillEmailLog(84);
+
+    const stranger = await askCode('new@example.com', '198.51.100.1');
+    const customer = await askCode('ana@example.com', '198.51.100.2');
+
+    expect(stranger.status).toBe(429);
+    expect(await errorOf(stranger)).toBe('code.daily_limit');
+    expect(customer.status).toBe(200);
+    expect(await emailLogTotal()).toBe(86);
+  });
+
   it('counts every code in the shared e-mail budget and refuses past the provider limit', async () => {
-    await fillEmailLog(99);
+    await signInByCode('ana@example.com');
+    await fillEmailLog(98);
 
     const last = await askCode('ana@example.com', '198.51.100.1');
-    const over = await askCode('bia@example.com', '198.51.100.2');
+    const over = await askCode('ana@example.com', '198.51.100.2');
 
     expect(last.status).toBe(200);
     expect(over.status).toBe(429);
     expect(await errorOf(over)).toBe('code.daily_limit');
-    expect(outbox).toHaveLength(1);
     expect(await emailLogTotal()).toBe(100);
   });
 

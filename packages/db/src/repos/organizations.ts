@@ -14,7 +14,7 @@ export async function ensureSiteOrganization(context: Context, siteId: string) {
     context.db
       .insert(organization)
       .values({ id: site.id, name: site.name, slug: site.id, createdAt })
-      .onConflictDoNothing(),
+      .onConflictDoUpdate({ target: organization.id, set: { name: site.name } }),
     context.db
       .insert(member)
       .values({

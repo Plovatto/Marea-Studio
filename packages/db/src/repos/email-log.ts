@@ -9,12 +9,6 @@ type EmailKind = (typeof EMAIL_KINDS)[number];
 export const EMAIL_DAILY_LIMIT = 100;
 export const INVITATION_DAILY_LIMIT = 70;
 
-export async function recordEmail(d1: D1Database, kind: EmailKind, now: number) {
-  await drizzle(d1)
-    .insert(emailLog)
-    .values({ id: uuidv7(now), kind, sentAt: new Date(now) });
-}
-
 export async function reserveEmail(
   d1: D1Database,
   input: { kind: EmailKind; max: number; now: number },

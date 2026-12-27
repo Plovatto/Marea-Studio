@@ -63,7 +63,7 @@ export async function inviteToTeam(
     return readMembership(DB, siteId, inviter.id);
   });
   if (site?.role !== 'owner') throw new Response(null, { status: 404 });
-  if (hasWebAddress(site.name) || hasWebAddress(inviter.name)) return refused('team.name_has_link');
+  if (hasWebAddress(site.name)) return refused('team.name_has_link');
   if (!(await allowInvitation(siteId))) return refused('request.rate_limited');
   if (!(await allowInvitationFrom(inviter.id)) || !(await allowInvitationTo(parsed.data.email)))
     return refused('team.daily_limit');
@@ -90,7 +90,7 @@ export async function inviteToTeam(
     await emailSender()({
       to: parsed.data.email,
       ...invitationEmail(locale, {
-        inviter: inviter.name,
+        inviter: hasWebAddress(inviter.name) ? null : inviter.name,
         site: site.name,
         role: parsed.data.role,
         url: invitationUrl(invitationId),

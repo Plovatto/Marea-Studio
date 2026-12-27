@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recordEmail, releaseEmail, reserveEmail } from '../src/index.ts';
+import { releaseEmail, reserveEmail } from '../src/index.ts';
 import { DAY, DB, START, useDatabase } from './setup.ts';
 
 useDatabase();
@@ -17,13 +17,13 @@ describe('email log', () => {
   });
 
   it('counts login codes against the same day', async () => {
-    await recordEmail(DB, 'login_code', START + 1000);
+    await reserveEmail(DB, { kind: 'login_code', max: 100, now: START + 1000 });
     const input = { kind: 'invitation', max: 1, now: START + 2000 } as const;
     expect(await reserveEmail(DB, input)).toBeNull();
   });
 
   it('starts a new count on the next UTC day', async () => {
-    await recordEmail(DB, 'login_code', START + 1000);
+    await reserveEmail(DB, { kind: 'login_code', max: 100, now: START + 1000 });
     const input = { kind: 'invitation', max: 1, now: START + DAY + 1000 } as const;
     expect(await reserveEmail(DB, input)).toEqual(expect.any(String));
   });
