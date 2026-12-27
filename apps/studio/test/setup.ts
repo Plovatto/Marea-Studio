@@ -261,6 +261,16 @@ export const askCode = async (
   return response;
 };
 
+export const fillEmailLog = (total: number) =>
+  DB.batch(
+    Array.from({ length: total }, (_, index) =>
+      DB.prepare("insert into email_log (id, kind, sent_at) values (?, 'login_code', ?)").bind(
+        `filler-${String(index)}`,
+        Date.now(),
+      ),
+    ),
+  );
+
 export const lastCode = () => /\d{8}/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
 
 export const withCode = (
