@@ -17,7 +17,7 @@ const toInput = ({ choice, days, confirm, ...rest }: Record<string, unknown>) =>
 };
 
 export const action = guarded(
-  'authenticated',
+  'recent',
   async ({ request, params }: ActionFunctionArgs, session) => {
     const submitted = await readFormUpTo(request, LIMITS.panelFormBytes);
     const { back: asked, ...fields }: Record<string, unknown> = submitted ?? {};

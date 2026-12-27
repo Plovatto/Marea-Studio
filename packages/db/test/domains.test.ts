@@ -18,6 +18,7 @@ import {
   removeDomain,
   verifyDomain,
 } from '../src/index.ts';
+import { seed, seedDomains } from './domain-kit.ts';
 import { ana, bia, clock, create, DAY, DB, exec, START, useDatabase } from './setup.ts';
 
 useDatabase();
@@ -44,27 +45,6 @@ const stored = (hostname: string) =>
 
 const total = async () =>
   (await DB.prepare('select count(*) as total from domains').first<{ total: number }>())?.total;
-
-let counter = 0;
-
-async function seed(siteId: string, state = 'pending', hostname = '', proved = true) {
-  counter += 1;
-  const name = hostname || `seed${String(counter)}.example.com`;
-  await exec(
-    `insert into domains (id, site_id, hostname, state, reason, challenge, verified_at, created_at, updated_at)
-     values (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    `id-${String(counter)}`,
-    siteId,
-    name,
-    state,
-    state === 'error' ? 'dns' : null,
-    `marea-${String(counter).padStart(32, '0')}`,
-    proved ? clock.now : null,
-    clock.now,
-    clock.now,
-  );
-  return `id-${String(counter)}`;
-}
 
 describe('adding a domain', () => {
   it('stores a pending domain for the owner of the site', async () => {
@@ -139,8 +119,7 @@ describe('adding a domain', () => {
 
   it('counts only proved domains against the 100 of the product', async () => {
     const holder = await siteOf(bia(), 'outra');
-    for (let index = 0; index < DOMAIN_LIMITS.total; index += 1)
-      await seed(holder, 'pending', '', false);
+    await seedDomains(holder, DOMAIN_LIMITS.total, false);
     const siteId = await siteOf();
 
     const { domain } = await addDomain(ana(), siteId, HOST);
@@ -151,7 +130,7 @@ describe('adding a domain', () => {
 
   it('refuses the proof that would be the 101st and leaves the domain unproved', async () => {
     const holder = await siteOf(bia(), 'outra');
-    for (let index = 0; index < DOMAIN_LIMITS.total; index += 1) await seed(holder);
+    await seedDomains(holder, DOMAIN_LIMITS.total);
     const siteId = await siteOf();
     const { domain } = await addDomain(ana(), siteId, HOST);
     await addDomain(ana(), siteId, 'second.example.com');
@@ -164,7 +143,7 @@ describe('adding a domain', () => {
 
   it('takes the last free place at 99 and replaces a rival of the same hostname at 100', async () => {
     const holder = await siteOf(bia(), 'outra');
-    for (let index = 0; index < DOMAIN_LIMITS.total - 2; index += 1) await seed(holder);
+    await seedDomains(holder, DOMAIN_LIMITS.total - 2);
     const siteId = await siteOf();
     const { domain } = await addDomain(ana(), siteId, HOST);
     const rival = await siteOf(bia(), 'terceira');
