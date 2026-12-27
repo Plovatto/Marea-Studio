@@ -63,8 +63,8 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
             name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
+            pattern="[0-9]{8}"
+            maxLength={8}
             required
           />
           <Button type="submit">{t(locale, 'confirmCode')}</Button>

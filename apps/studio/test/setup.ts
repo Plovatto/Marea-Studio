@@ -167,6 +167,7 @@ export function withApp() {
   warmUpApp();
   beforeEach(async () => {
     outbox.length = 0;
+    codeCookie = '';
     outside.human = true;
     outside.captcha = { hostname: 'studio.test', action: 'sign-in' };
     outside.mailStatus = 200;
@@ -242,13 +243,36 @@ export const cookiesOf = (response: Response) =>
 export const errorOf = async (response: Response) =>
   /data-error="([\w.]+)"/.exec(await response.text())?.[1];
 
-export const askCode = (email = 'ana@example.com', ip = '203.0.113.1') =>
-  post('/entrar', { intent: 'send', email, 'cf-turnstile-response': 'token' }, { ip });
+export const CODE_COOKIE = '__Host-marea.code';
 
-export const lastCode = () => /\d{6}/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
+let codeCookie = '';
 
-export const withCode = (code: string, email = 'ana@example.com') =>
-  post('/entrar', { intent: 'verify', email, code });
+export const askCode = async (
+  email = 'ana@example.com',
+  ip = '203.0.113.1',
+  options: { cookie?: string; language?: string } = {},
+) => {
+  const response = await post(
+    '/entrar',
+    { intent: 'send', email, 'cf-turnstile-response': 'token' },
+    { ...options, ip },
+  );
+  codeCookie = cookiesOf(response) || codeCookie;
+  return response;
+};
+
+export const lastCode = () => /\d{8}/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
+
+export const withCode = (
+  code: string,
+  email = 'ana@example.com',
+  { binding = codeCookie, cookie = '', ip = '203.0.113.1', language = '' } = {},
+) =>
+  post(
+    '/entrar',
+    { intent: 'verify', email, code },
+    { cookie: [binding, cookie].filter(Boolean).join('; '), ip, language },
+  );
 
 export async function signInByCode(email = 'ana@example.com') {
   await askCode(email);

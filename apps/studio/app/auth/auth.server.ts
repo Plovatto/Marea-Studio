@@ -87,7 +87,7 @@ function createAuth() {
     },
     plugins: [
       emailOTP({
-        otpLength: 6,
+        otpLength: 8,
         expiresIn: CODE_SECONDS,
         allowedAttempts: 3,
         storeOTP: { hash: (otp) => keyedHash(env.BETTER_AUTH_SECRET, otp) },
