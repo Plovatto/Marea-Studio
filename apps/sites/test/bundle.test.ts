@@ -1,6 +1,6 @@
 import { PART_NAMES } from '@marea/blocks/part-names';
 import { siteMessagesOf } from '@marea/i18n';
-import { LANGUAGES } from '@marea/schema';
+import { FONTS, LANGUAGES } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 
 const bundle = import.meta.glob<string>('../build/**/*.js', {
@@ -8,6 +8,16 @@ const bundle = import.meta.glob<string>('../build/**/*.js', {
   import: 'default',
   eager: true,
 });
+
+const fontStyles = import.meta.glob<string>('../build/client/assets/font-*.css', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const fontFiles = Object.keys(
+  import.meta.glob('../build/client/assets/*.woff2', { query: '?url', import: 'default' }),
+);
 
 const MAX_RAW_BYTES = 480_000;
 const MAX_GZIP_BYTES = 145_000;
@@ -121,5 +131,26 @@ describe('published sites bundle', () => {
     expect(sizes.length).toBeGreaterThanOrEqual(PART_NAMES.length);
     expect(Math.max(...sizes)).toBeLessThan(MAX_PART_BYTES);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(MAX_PARTS_BYTES);
+  });
+});
+
+describe('font styles of a build', () => {
+  const fileOf = (family: string) =>
+    new RegExp(`${family}=(assets/font-[\\w-]+\\.css)`).exec(serverCode())?.[1] ?? '';
+
+  it('writes one stylesheet per family into the client assets and lists each for the Worker', () => {
+    for (const family of FONTS) {
+      const file = fileOf(family);
+      expect(file, family).toMatch(/^assets\/font-[\w-]+-[\w-]{8}\.css$/);
+      expect(
+        Object.entries(fontStyles).some(([path]) => path.endsWith(`/${file}`)),
+        family,
+      ).toBe(true);
+    }
+  });
+
+  it('keeps the font files next to the stylesheets', () => {
+    expect(fontFiles.some((path) => /\/lora-latin-[\w-]+\.woff2$/.test(path))).toBe(true);
+    expect(fontFiles.length).toBeGreaterThanOrEqual(Object.keys(fontStyles).length);
   });
 });
