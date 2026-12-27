@@ -1,4 +1,4 @@
-import { isRecord } from './fields.ts';
+import { isObjectLike } from './fields.ts';
 import type { Site } from './site.ts';
 import { collectFields, type SourceField } from './translation-fields.ts';
 import { withTranslations, type Language } from './translation-merge.ts';
@@ -28,7 +28,7 @@ function write(
 
 function indexOfId(list: unknown, id: string | undefined) {
   return Array.isArray(list)
-    ? (list as unknown[]).findIndex((value) => isRecord(value) && value.id === id)
+    ? (list as unknown[]).findIndex((value) => isObjectLike(value) && value.id === id)
     : -1;
 }
 

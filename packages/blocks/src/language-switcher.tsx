@@ -1,4 +1,5 @@
-import { languageCookie, type Language, type SwitcherView } from '@marea/schema';
+import { languageCookie } from '@marea/schema/values';
+import type { Language, SwitcherView } from '@marea/schema';
 
 const remember = (language: Language) => {
   document.cookie = languageCookie(language);

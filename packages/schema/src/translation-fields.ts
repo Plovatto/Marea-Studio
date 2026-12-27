@@ -1,5 +1,5 @@
-import { hostsLiveForm, isDeadAppSection } from './apps.ts';
-import { isRecord } from './fields.ts';
+import { hostsLiveForm, isDeadAppSection } from './apps-rules.ts';
+import { isObjectLike } from './fields.ts';
 import { freeForm, sectionForm, type FormField } from './form.ts';
 import { LIMITS } from './limits.ts';
 import type { Site } from './site.ts';
@@ -38,7 +38,7 @@ export function sourceHashOf(text: string): string {
 }
 
 const valueAt = (root: unknown, path: readonly string[]): unknown =>
-  path.reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), root);
+  path.reduce<unknown>((node, key) => (isObjectLike(node) ? node[key] : undefined), root);
 
 const fieldOf = (id: string, text: unknown, kind: SourceKind, max?: number): SourceField[] =>
   typeof text === 'string' && text !== ''

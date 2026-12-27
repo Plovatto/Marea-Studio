@@ -1,4 +1,5 @@
-import { whatsappLink, type Language, type WhatsappConfig } from '@marea/schema';
+import { whatsappLink } from '@marea/schema/values';
+import type { Language, WhatsappConfig } from '@marea/schema';
 import { translate } from './labels.ts';
 import { WHATSAPP_SHAPE } from './nav-social.tsx';
 

@@ -1,4 +1,4 @@
-import { SUBSCRIBER_LIMITS } from '@marea/schema';
+import { SUBSCRIBER_LIMITS } from '@marea/schema/values';
 import { Text } from './text.tsx';
 
 interface LiveNewsletter {

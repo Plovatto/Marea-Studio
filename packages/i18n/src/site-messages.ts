@@ -1,4 +1,4 @@
-import { LANGUAGES } from '@marea/schema';
+import { LANGUAGES } from '@marea/schema/values';
 import type { Locale } from './catalog.ts';
 import { blocks } from './catalogs/blocks.ts';
 import { bookingSend } from './catalogs/booking-send.ts';

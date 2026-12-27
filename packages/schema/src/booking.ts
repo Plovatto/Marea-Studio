@@ -15,7 +15,7 @@ import {
 import { contactRequest } from './contact-message.ts';
 import { id, line, uniqueIds } from './fields.ts';
 import { LIMITS } from './limits.ts';
-import { isPhone } from './location.ts';
+import { isPhone } from './contact-links.ts';
 import { consentVersion, formVersion, newsletterEmail } from './newsletter.ts';
 import { price } from './section.ts';
 
