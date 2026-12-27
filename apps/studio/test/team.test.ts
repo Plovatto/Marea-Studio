@@ -141,6 +141,44 @@ describe('team invitations', () => {
     expect((await get(`/admin/${id}`, guest)).status).toBe(404);
   });
 
+  it('asks for a recent sign-in to invite, cancel or remove and changes nothing', async () => {
+    const { cookie, id, link } = await invited();
+    const guest = await signInByCode(INVITEE);
+    await get(link, guest);
+    await invite(cookie, id, { email: 'caio@example.com' });
+    const members = await rows<{ id: string; role: string }>(
+      "select id, role from member where role != 'owner'",
+    );
+    const invitations = await rows<{ id: string; status: string }>(
+      'select id, status from invitation order by id',
+    );
+    const [pending] = await rows<{ id: string }>(
+      "select id from invitation where status = 'pending'",
+    );
+    const [first] = members;
+    const sent = outbox.length;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+
+    const attempts = [
+      invite(cookie, id, { email: 'dani@example.com' }),
+      post(teamPath(id), { intent: 'cancel', id: pending?.id ?? '' }, { cookie }),
+      post(teamPath(id), { intent: 'remove', id: first?.id ?? '' }, { cookie }),
+    ];
+
+    for (const response of await Promise.all(attempts)) {
+      expect(response.headers.get('location')).toBe('/entrar?reauth=1');
+      expect(response.headers.get('x-remix-reload-document')).toBe('true');
+      expect(response.headers.get('set-cookie')).toContain(`__Host-marea.next=${teamPath(id)};`);
+    }
+    const remembered = `${cookie}; __Host-marea.next=${teamPath(id)}`;
+    expect((await get('/', remembered)).headers.get('location')).toBe(teamPath(id));
+    expect(outbox).toHaveLength(sent);
+    expect(await rows("select id, role from member where role != 'owner'")).toEqual(members);
+    expect(await rows('select id, status from invitation order by id')).toEqual(invitations);
+    expect((await get(teamPath(id), cookie)).status).toBe(200);
+  });
+
   it('answers NOT_FOUND to another owner and writes nothing', async () => {
     const { id } = await owner();
     const other = await signInByCode('eva@example.com');
@@ -242,15 +280,18 @@ describe('team invitations', () => {
     expect(outbox.at(-1)?.text).not.toContain('evil.example');
   });
 
-  it('names the inviter by a neutral word when the account has no name', async () => {
-    const { cookie, id } = await owner();
-    await DB.prepare("update user set name = ''").run();
-    outbox.length = 0;
+  it.each(['', '\u200B', ' \u2060 '])(
+    'names the inviter by a neutral word when the account name is empty or invisible',
+    async (name) => {
+      const { cookie, id } = await owner();
+      await DB.prepare('update user set name = ?').bind(name).run();
+      outbox.length = 0;
 
-    expect((await invite(cookie, id)).status).toBe(302);
+      expect((await invite(cookie, id)).status).toBe(302);
 
-    expect(outbox.at(-1)?.text).toMatch(/^(Someone|Alguém|Alguien)/);
-  });
+      expect(outbox.at(-1)?.text).toMatch(/^(Someone|Alguém|Alguien)/);
+    },
+  );
 
   it('caps invitations per owner at ten a day across all of the owner sites', async () => {
     const { cookie, id } = await owner();
@@ -284,6 +325,9 @@ describe('team invitations', () => {
 
     expect(await errorOf(over)).toBe('team.daily_limit');
     expect(outbox).toEqual([]);
+    expect(await rows("select count from auth_limits where key like 'team:invite:to:%'")).toEqual([
+      { count: 2 },
+    ]);
     expect((await invite(bob.cookie, bob.id)).status).toBe(302);
     expect(outbox).toEqual([expect.objectContaining({ to: INVITEE })]);
     expect((await invite(cookie, id, { email: 'other@example.com' })).status).toBe(302);

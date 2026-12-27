@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { hasWebAddress } from './team.ts';
+import { hasWebAddress, visibleText } from './team.ts';
+
+describe('visibleText', () => {
+  it.each(['\u200B', '\uFE0F', '\u034F', '\u2060\u200D'])(
+    'drops invisible characters in %s',
+    (text) => {
+      expect(visibleText(text).trim()).toBe('');
+    },
+  );
+
+  it('keeps visible text and folds compatibility forms', () => {
+    expect(visibleText('A\u200Bna \uFF21')).toBe('Ana A');
+  });
+});
 
 describe('hasWebAddress', () => {
   it.each([
@@ -19,7 +32,7 @@ describe('hasWebAddress', () => {
     'evil\uFE52example',
     'evil\u200B.example',
     'evil.\uFE0Fexample',
-    'evil\u034F.example',
+    'evil.\u034Fexample',
     'evil.\u180Bexample',
     'evil.\u{E0100}example',
     'evil.\u00ADexample',

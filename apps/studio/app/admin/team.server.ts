@@ -9,7 +9,7 @@ import {
   reserveEmail,
 } from '@marea/db';
 import { invitationEmail } from '@marea/email';
-import { hasWebAddress, INVITE_ROLES } from '@marea/schema';
+import { hasWebAddress, INVITE_ROLES, visibleText } from '@marea/schema';
 import type { ErrorCode } from '@marea/i18n';
 import { APIError } from 'better-auth/api';
 import { z } from 'zod';
@@ -46,7 +46,8 @@ interface Inviter {
   email: string;
 }
 
-const inviterName = (name: string) => (name.trim() && !hasWebAddress(name) ? name : null);
+const inviterName = (name: string) =>
+  visibleText(name).trim() && !hasWebAddress(name) ? name : null;
 
 export async function inviteToTeam(
   request: Request,

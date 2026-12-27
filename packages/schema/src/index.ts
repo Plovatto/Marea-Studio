@@ -1,4 +1,4 @@
-export { hasWebAddress, INVITE_ROLES, MEMBER_ROLES } from './team.ts';
+export { hasWebAddress, INVITE_ROLES, MEMBER_ROLES, visibleText } from './team.ts';
 export {
   canMoveDomain,
   challengeNameOf,
