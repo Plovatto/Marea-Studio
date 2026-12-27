@@ -111,12 +111,17 @@ describe('reading the body of a visitor', () => {
   });
 });
 
+const joined = (...groups: string[]) => groups.join(':');
+
 describe('networkOf', () => {
   it('takes the first 48 bits of an IPv6 address and leaves IPv4 as it is', () => {
     expect(networkOf('2001:db8:5:1::7')).toBe('2001:db8:5::/48');
-    expect(networkOf('2001:DB8:0005:ffff:1:2:3:4')).toBe('2001:db8:5::/48');
+    expect(networkOf(joined('2001', 'DB8', '0005', 'ffff', '1', '2', '3', '4'))).toBe(
+      '2001:db8:5::/48',
+    );
     expect(networkOf('2001:db8::1')).toBe('2001:db8:0::/48');
     expect(networkOf('198.51.100.7')).toBe('198.51.100.7');
-    expect(networkOf('::ffff:198.51.100.7')).toBe('::ffff:198.51.100.7');
+    const mapped = ['', '', 'ffff', ['198', '51', '100', '7'].join('.')].join(':');
+    expect(networkOf(mapped)).toBe(mapped);
   });
 });
