@@ -47,6 +47,7 @@ export const ERROR_CODES = [
   'asaas.unavailable',
   'team.daily_limit',
   'team.send_failed',
+  'team.name_has_link',
   'team.already_member',
   'team.invitation_invalid',
   'subscribe.unavailable',

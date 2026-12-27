@@ -1,6 +1,6 @@
 import { siteNameSchema, slugSchema, type Site } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
-import { and, asc, desc, eq, gt, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { z } from 'zod';
 import { dailyCap } from '../auth.ts';
@@ -119,13 +119,13 @@ export async function getSite(context: Context, siteId: string) {
 
 export async function renameSite(context: Context, siteId: string, input: string) {
   const name = siteNameSchema.parse(input);
-  const changed = await context.db
-    .update(sites)
-    .set({ name })
-    .where(and(ownedSite(context, siteId), ne(sites.name, name)))
-    .returning({ id: sites.id });
-  if (changed.length === 0) await getSite(context, siteId);
-  return { name, changed: changed.length > 0 };
+  const [renamed] = await batch(context, [
+    sql`update sites set name = ${name} where id = ${siteId} and owner_user_id = ${context.userId} and name <> ${name}`,
+    sql`update organization set name = ${name} where id = ${siteId} and exists (select 1 from sites where id = ${siteId} and owner_user_id = ${context.userId})`,
+  ]);
+  const changed = (renamed?.meta.changes ?? 0) > 0;
+  if (!changed) await getSite(context, siteId);
+  return { name, changed };
 }
 
 type SiteRow = Awaited<ReturnType<typeof getSite>>;
