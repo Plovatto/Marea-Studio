@@ -53,6 +53,13 @@ describe('studio env', () => {
     );
   });
 
+  it('reports a malformed studio address as an invalid variable, not a crash', () => {
+    const attempt = () => parseEnv({ ...env, BETTER_AUTH_URL: 'not a url' });
+
+    expect(attempt).toThrow('BETTER_AUTH_URL');
+    expect(attempt).not.toThrow(TypeError);
+  });
+
   it('allows a Cloudflare test captcha secret on a local http address', () => {
     expect(() =>
       parseEnv({

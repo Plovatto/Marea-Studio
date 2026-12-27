@@ -44,7 +44,7 @@ const schema = envSchema({
     .catch(undefined),
 }).superRefine((value, context) => {
   if (
-    new URL(value.BETTER_AUTH_URL).protocol === 'https:' &&
+    URL.parse(value.BETTER_AUTH_URL)?.protocol === 'https:' &&
     isTurnstileTestSecret(value.TURNSTILE_SECRET_KEY.trim())
   ) {
     context.addIssue({
