@@ -3,7 +3,7 @@ import { hero } from './fixtures.ts';
 
 async function partNamesWithStubbedForms() {
   vi.resetModules();
-  vi.doMock('@marea/schema', async (original) => ({
+  vi.doMock('@marea/schema/values', async (original) => ({
     ...(await original<object>()),
     hostsLiveForm: (
       site: { apps: Record<string, { enabled: boolean } | undefined> },

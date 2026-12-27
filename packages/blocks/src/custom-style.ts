@@ -1,4 +1,5 @@
-import { chosenStyle, type CustomStyle, type Site } from '@marea/schema';
+import { chosenStyle } from '@marea/schema/values';
+import type { CustomStyle, Site } from '@marea/schema';
 import { gradientEnd, mix, onColor, readable } from './colors.ts';
 import type { Variables } from './theme.ts';
 

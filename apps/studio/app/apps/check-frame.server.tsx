@@ -1,5 +1,5 @@
 import {
-  checkSiteIdSchema,
+  isCheckSiteId,
   publishedKey,
   readCheckFrameQuery,
   type CheckTheme,
@@ -76,7 +76,7 @@ export async function checkFrame(
   assets: CheckFrameAssets,
 ): Promise<Response> {
   const query = readCheckFrameQuery(new URL(request.url).searchParams);
-  if (!checkSiteIdSchema.safeParse(siteId).success || !query) return notFound();
+  if (!isCheckSiteId(siteId) || !query) return notFound();
   const visitor = await siteOfOrigin(query.origin, deps);
   if (visitor?.siteId !== siteId) return notFound();
   if (!(await deps.env.BUCKET.head(publishedKey(siteId)))) return notFound();

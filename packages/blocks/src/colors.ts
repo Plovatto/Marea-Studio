@@ -8,8 +8,8 @@ import {
   readable,
   remember,
   TEXT_CONTRAST,
-  type Site,
-} from '@marea/schema';
+} from '@marea/schema/values';
+import type { Site } from '@marea/schema';
 import { effectPaint, type Pattern } from './effects.ts';
 
 export { contrast, gradientEnd, luminance, mix, readable };

@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { CONTACT_FIELD_TYPES } from './enums.ts';
 import { id, line, paragraph } from './fields.ts';
 import { LIMITS } from './limits.ts';
-import { SUBSCRIBER_LIMITS, subscriberEmail } from './subscriber.ts';
+import { subscriberEmail } from './subscriber.ts';
+import { SUBSCRIBER_LIMITS } from './subscriber-rules.ts';
 
 export const CONTACT_PATH = '/api/contato/enviar';
 
