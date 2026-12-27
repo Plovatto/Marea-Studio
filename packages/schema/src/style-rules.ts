@@ -1,3 +1,6 @@
+import { LIMITS } from './limits.ts';
+import { jsonBytes } from './size.ts';
+
 export const STYLE_TARGETS = ['section', 'background', 'card', 'button', 'title', 'image'] as const;
 
 export const STYLE_BORDER_STYLES = ['solid', 'dashed', 'dotted', 'double'] as const;
@@ -73,6 +76,27 @@ export type RangeName = keyof typeof STYLE_RANGES;
 export type StyleTarget = (typeof STYLE_TARGETS)[number];
 
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+export const RGBA_COLOR = /^rgba\((\d{1,3}), ?(\d{1,3}), ?(\d{1,3}), ?(0|1|0?\.\d{1,3})\)$/;
+
+const MAX_CHANNEL = 255;
+
+export function rgbaOf(value: string): string | undefined {
+  const channels = RGBA_COLOR.exec(value)?.slice(1, 5).map(Number);
+  if (channels === undefined) return undefined;
+  const [red = 0, green = 0, blue = 0, alpha = 0] = channels;
+  const fits = [red, green, blue].every((channel) => channel <= MAX_CHANNEL) && alpha <= 1;
+  return fits ? `rgba(${channels.join(', ')})` : undefined;
+}
+
+export const FULL_SCALE = 100;
+
+export const durationFits = (preset: AnimationPreset, duration: number) => {
+  const range = isContinuous(preset) ? STYLE_RANGES.continuousDuration : STYLE_RANGES.onceDuration;
+  return duration >= range.min && duration <= range.max;
+};
+
+export const elementFits = (value: object) => jsonBytes(value) <= LIMITS.styleElementBytes;
 
 interface Reach {
   x: number;

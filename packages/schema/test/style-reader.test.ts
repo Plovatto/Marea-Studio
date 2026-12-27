@@ -150,6 +150,32 @@ describe('the section style reader', () => {
     ],
     ['a number as the animation preset', { image: { animation: { preset: 5, duration: 4000 } } }],
     ['an object as the animation preset', { image: { animation: { preset: {}, duration: 4000 } } }],
+    [
+      'an rgba channel of 256',
+      { card: { border: { width: 1, style: 'solid', color: 'rgba(256, 0, 0, 1)' } } },
+    ],
+    [
+      'an rgba alpha above 1',
+      { card: { border: { width: 1, style: 'solid', color: 'rgba(0, 0, 0, 1.5)' } } },
+    ],
+    [
+      'an eight digit hex color',
+      { card: { border: { width: 1, style: 'solid', color: '#11223344' } } },
+    ],
+    [
+      'constructor as the animation preset',
+      { image: { animation: { preset: 'constructor', duration: 4000 } } },
+    ],
+    ['pill corners on a card', { card: { radius: { topLeft: 'pill' } } }],
+    ['pill corners on a title', { title: { radius: { topLeft: 'pill' } } }],
+    [
+      'an inset text shadow deeper than 4',
+      { card: { shadows: [shadow({ inset: true, blur: 5 })] } },
+    ],
+    [
+      'a line that moves and casts into the next one',
+      { title: { transform: { translateY: 16 }, shadows: [shadow({ blur: 1 })] } },
+    ],
     ['an unknown key', { card: { color: 'red' } }],
     ['an unknown target', { footer: {} }],
     ['an array as the style', [{ card: {} }]],

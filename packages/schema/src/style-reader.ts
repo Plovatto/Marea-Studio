@@ -1,12 +1,13 @@
-import { LIMITS } from './limits.ts';
 import { hasOnlyKeys, isRecord } from './object-shape.ts';
-import { jsonBytes } from './size.ts';
 import {
   continuousCount,
+  elementFits,
   fadesTooMuch,
   gapSpent,
   HEX_COLOR,
-  isContinuous,
+  rgbaOf,
+  durationFits,
+  FULL_SCALE,
   shadowReach,
   STYLE_ANIMATION_IDS,
   STYLE_ANIMATIONS,
@@ -95,21 +96,10 @@ const listOf =
     return holds(items as never[]) ? items : undefined;
   };
 
-const RGBA = /^rgba\((\d{1,3}), ?(\d{1,3}), ?(\d{1,3}), ?(0|1|0?\.\d{1,3})\)$/;
-
-const MAX_CHANNEL = 255;
-
 const hexColor: Read = (value) =>
   typeof value === 'string' && HEX_COLOR.test(value) ? value.toUpperCase() : undefined;
 
-const rgbaColor: Read = (value) => {
-  const channels =
-    typeof value === 'string' ? RGBA.exec(value)?.slice(1, 5).map(Number) : undefined;
-  if (channels === undefined) return undefined;
-  const [red = 0, green = 0, blue = 0, alpha = 0] = channels;
-  const fits = [red, green, blue].every((channel) => channel <= MAX_CHANNEL) && alpha <= 1;
-  return fits ? `rgba(${channels.join(', ')})` : undefined;
-};
+const rgbaColor: Read = (value) => (typeof value === 'string' ? rgbaOf(value) : undefined);
 
 const styleColor = firstOf(hexColor, rgbaColor);
 
@@ -209,8 +199,6 @@ const contentTransform = shape({
   translateY: optional(whole('contentTranslate')),
 });
 
-const FULL_SCALE = 100;
-
 const imageTransform = shape(
   { rotate: optional(whole('rotate')), scale: optional(whole('scale')) },
   ({ rotate, scale }: { rotate?: number; scale?: number }) =>
@@ -223,12 +211,8 @@ const animation = (allowed: readonly AnimationPreset[] = STYLE_ANIMATION_IDS) =>
       preset: required(oneOf(allowed)),
       duration: required((value) => (Number.isSafeInteger(value) ? value : undefined)),
     },
-    ({ preset, duration }: { preset: AnimationPreset; duration: number }) => {
-      const range = isContinuous(preset)
-        ? STYLE_RANGES.continuousDuration
-        : STYLE_RANGES.onceDuration;
-      return duration >= range.min && duration <= range.max;
-    },
+    ({ preset, duration }: { preset: AnimationPreset; duration: number }) =>
+      durationFits(preset, duration),
   );
 
 const paintOf = (shadow: Read, radius: Read) => ({
@@ -239,8 +223,6 @@ const paintOf = (shadow: Read, radius: Read) => ({
   radius: optional(radius),
 });
 
-const fits = (value: object) => jsonBytes(value) <= LIMITS.styleElementBytes;
-
 const elementStyle = shape(
   {
     ...paintOf(imageShadow, pillRadius),
@@ -250,7 +232,7 @@ const elementStyle = shape(
     blend: optional(oneOf(STYLE_BLEND_MODES)),
     animation: optional(animation()),
   },
-  fits,
+  elementFits,
 );
 
 const calm = animation(STYLE_ANIMATIONS.calm);
@@ -268,7 +250,7 @@ const backgroundStyle = shape(
     opacity: optional(whole('opacity')),
     animation: optional(calm),
   },
-  fits,
+  elementFits,
 );
 
 const contentStyle = (radius: Read) =>
@@ -279,7 +261,7 @@ const contentStyle = (radius: Read) =>
       transform: optional(contentTransform),
       animation: optional(steady),
     },
-    fits,
+    elementFits,
   );
 
 const lineStyle = (radius: Read) =>
@@ -290,7 +272,8 @@ const lineStyle = (radius: Read) =>
       transform: optional(contentTransform),
       animation: optional(steady),
     },
-    (value: Parameters<typeof gapSpent>[0]) => fits(value) && gapSpent(value) <= STYLE_LINE_GAP,
+    (value: Parameters<typeof gapSpent>[0]) =>
+      elementFits(value) && gapSpent(value) <= STYLE_LINE_GAP,
   );
 
 const frameStyle = shape(
@@ -299,7 +282,7 @@ const frameStyle = shape(
     opacity: optional(whole('contentOpacity')),
     animation: optional(calm),
   },
-  fits,
+  elementFits,
 );
 
 const sectionStyle = shape(

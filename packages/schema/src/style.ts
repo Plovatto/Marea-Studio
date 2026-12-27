@@ -4,8 +4,13 @@ import { LIMITS } from './limits.ts';
 import { jsonBytes } from './size.ts';
 import {
   continuousCount,
+  durationFits,
+  elementFits,
   fadesTooMuch,
+  FULL_SCALE,
   gapSpent,
+  RGBA_COLOR,
+  rgbaOf,
   shadowReach,
   STYLE_LINE_GAP,
   STYLE_ANIMATION_IDS,
@@ -16,27 +21,17 @@ import {
   STYLE_RADIAL_SHAPES,
   STYLE_RANGES,
   STYLE_SHADOW_REACH,
-  isContinuous,
   type AnimationPreset,
   type RangeName,
 } from './style-rules.ts';
 
 const span = (name: RangeName) => z.int().min(STYLE_RANGES[name].min).max(STYLE_RANGES[name].max);
 
-const RGBA = /^rgba\((\d{1,3}), ?(\d{1,3}), ?(\d{1,3}), ?(0|1|0?\.\d{1,3})\)$/;
-
-const MAX_CHANNEL = 255;
-
-const channelsOf = (value: string) => RGBA.exec(value)?.slice(1, 5).map(Number) ?? [];
-
 const rgba = z
   .string()
-  .regex(RGBA)
-  .refine((value) => {
-    const [red = 0, green = 0, blue = 0, alpha = 0] = channelsOf(value);
-    return [red, green, blue].every((channel) => channel <= MAX_CHANNEL) && alpha <= 1;
-  }, 'is not a valid rgba color')
-  .transform((value) => `rgba(${channelsOf(value).join(', ')})`);
+  .regex(RGBA_COLOR)
+  .refine((value) => rgbaOf(value) !== undefined, 'is not a valid rgba color')
+  .transform((value) => rgbaOf(value) ?? value);
 
 export const styleColor = z.union([color, rgba]);
 
@@ -133,8 +128,6 @@ const transform = z.strictObject({
   translateY: span('contentTranslate').optional(),
 });
 
-const FULL_SCALE = 100;
-
 const imageTransform = z
   .strictObject({
     rotate: span('rotate').optional(),
@@ -147,14 +140,10 @@ const imageTransform = z
 
 const animation = z
   .strictObject({ preset: z.enum(STYLE_ANIMATION_IDS), duration: z.int() })
-  .refine(({ preset, duration }) => {
-    const range = isContinuous(preset)
-      ? STYLE_RANGES.continuousDuration
-      : STYLE_RANGES.onceDuration;
-    return duration >= range.min && duration <= range.max;
-  }, 'has a duration out of range for its preset');
-
-const fits = (value: object) => jsonBytes(value) <= LIMITS.styleElementBytes;
+  .refine(
+    ({ preset, duration }) => durationFits(preset, duration),
+    'has a duration out of range for its preset',
+  );
 
 const TOO_LARGE = 'is too large';
 
@@ -193,7 +182,7 @@ export const elementStyle = z
     blend: z.enum(STYLE_BLEND_MODES).optional(),
     animation: animation.optional(),
   })
-  .refine(fits, TOO_LARGE);
+  .refine(elementFits, TOO_LARGE);
 
 const overlayPaint = {
   background: framePaint.background,
@@ -208,7 +197,7 @@ const backgroundStyle = z
     opacity: span('opacity').optional(),
     animation: calmAnimation.optional(),
   })
-  .refine(fits, TOO_LARGE);
+  .refine(elementFits, TOO_LARGE);
 
 const contentStyle = <R extends z.ZodType>(radius: R) =>
   z
@@ -218,7 +207,7 @@ const contentStyle = <R extends z.ZodType>(radius: R) =>
       transform: transform.optional(),
       animation: steadyAnimation.optional(),
     })
-    .refine(fits, TOO_LARGE);
+    .refine(elementFits, TOO_LARGE);
 
 const lineStyle = <R extends z.ZodType>(radius: R) =>
   contentStyle(radius).refine(
@@ -232,7 +221,7 @@ const frameStyle = z
     opacity: span('contentOpacity').optional(),
     animation: calmAnimation.optional(),
   })
-  .refine(fits, TOO_LARGE);
+  .refine(elementFits, TOO_LARGE);
 
 export const sectionStyle = z
   .strictObject({

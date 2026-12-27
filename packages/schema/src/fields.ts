@@ -42,7 +42,7 @@ export const line = (min: number, max: number) => textField(min, max, false);
 
 export const paragraph = (min: number, max: number) => textField(min, max, true);
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isObjectLike = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 export const id = z.string().regex(/^[a-z0-9]{10,24}$/);
