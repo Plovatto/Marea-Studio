@@ -434,7 +434,7 @@ describe('the brakes kept in memory', () => {
 describe('one source against the shared daily counter', () => {
   const IP = '198.51.100.40';
   const day = '2026-02-01';
-  const keyOf = async (ip: string) => `statistics:ip-day:${await sha256Hex(ip)}:${day}`;
+  const keyOf = async (ip: string) => `statistics:ip:${await sha256Hex(ip)}:${day}`;
   const spent = async (ip: string) =>
     (
       await test.DB.prepare('select count from auth_limits where key = ?')
@@ -480,6 +480,61 @@ describe('one source against the shared daily counter', () => {
     await expectAnswer(over, 429, 'request.rate_limited');
     expect(await shared()).toBe(1);
     expect((await rows())[0]?.count).toBe(1);
+  });
+
+  it('creates the row of a source from nothing at the first event past the free ones', async () => {
+    warm(IP);
+
+    expect((await sendFrom(IP)).status).toBe(202);
+
+    expect(await spent(IP)).toBe(1);
+  });
+
+  it('writes nothing for a source when the statistics app is off on the published copy', async () => {
+    warm(IP);
+    await publishPage(SITE, pageJson(false));
+
+    const refused = await sendFrom(IP);
+
+    expect(refused.status).toBe(409);
+    expect(await spent(IP)).toBeUndefined();
+    expect(await shared()).toBeUndefined();
+  });
+
+  it('stops a source spread over many /64 networks of one /48 at the cap of the /48', async () => {
+    const ip = (index: number) => `2001:db8:5:${index.toString(16)}::1`;
+    const network = await sha256Hex('2001:db8:5::/48');
+    warm('2001:db8:5::/48');
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(`statistics:net:${network}:${day}`, LIMITS.statisticsPerNetworkPerDay, NOW + 86_400_000)
+      .run();
+    const first = await sendFrom(ip(1));
+    const second = await sendFrom(ip(2));
+    const elsewhere = await sendFrom('2001:db8:6::1');
+
+    expect([first.status, second.status, elsewhere.status]).toEqual([429, 429, 202]);
+  });
+
+  it('remembers a refused source for the day and asks D1 nothing more for it', async () => {
+    warm(IP);
+    await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(await keyOf(IP), LIMITS.statisticsPerIpPerDay, NOW + 86_400_000)
+      .run();
+    const first = await sendFrom(IP);
+    const queries: string[] = [];
+
+    const again = await countStatistics(
+      visitorRequest(
+        PATH,
+        ORIGIN,
+        { kind: 'visit' },
+        { 'user-agent': BROWSER, 'cf-connecting-ip': IP },
+      ),
+      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
+    );
+
+    expect([first.status, again.status]).toEqual([429, 429]);
+    expect(queries).toEqual([]);
   });
 
   it('keeps another source, and the shared counter for it, open', async () => {

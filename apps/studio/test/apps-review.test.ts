@@ -303,6 +303,24 @@ describe('the daily brake of the visitor forms in the whole product', () => {
       .bind('forms:product:2026-06-10')
       .first();
     expect(product).toBeNull();
+    const perSite = await DB.prepare('select count(*) as total from auth_limits where key like ?')
+      .bind('%:site:%')
+      .first<{ total: number }>();
+    expect(perSite?.total).toBe(0);
+  });
+
+  it('stops one /48 network at its daily forms cap however many /64 networks it uses', async () => {
+    const { visitors } = await openSite();
+    const network = await sha256Hex('2001:db8:9::/48');
+    await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(`forms:net:${network}:2026-06-10`, LIMITS.formsPerNetworkPerDay, NOW + DAY)
+      .run();
+
+    const first = await visitors.contact('2001:db8:9:1::1');
+    const second = await visitors.contact('2001:db8:9:2::1');
+    const elsewhere = await visitors.contact('2001:db8:a::1');
+
+    expect([first.status, second.status, elsewhere.status]).toEqual([429, 429, 201]);
   });
 
   it('counts one send of each of the four forms against the day of the product', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readBody } from './public-response.server.ts';
 import { sha256Hex } from '@marea/worker-kit';
-import { ipOf, sourceKeyOf, sourceOf } from './visitor-source.server.ts';
+import { ipOf, networkOf, sourceKeyOf, sourceOf } from './visitor-source.server.ts';
 
 const URL_OF = 'https://studio.test/api/contato/enviar';
 
@@ -108,5 +108,15 @@ describe('reading the body of a visitor', () => {
   it('reads no body and broken text as nothing', async () => {
     expect(await readBody(new Request(URL_OF, { method: 'POST' }), 100)).toBeNull();
     expect(await readBody(new Request(URL_OF, { method: 'POST', body: '{"a":' }), 100)).toBeNull();
+  });
+});
+
+describe('networkOf', () => {
+  it('takes the first 48 bits of an IPv6 address and leaves IPv4 as it is', () => {
+    expect(networkOf('2001:db8:5:1::7')).toBe('2001:db8:5::/48');
+    expect(networkOf('2001:DB8:0005:ffff:1:2:3:4')).toBe('2001:db8:5::/48');
+    expect(networkOf('2001:db8::1')).toBe('2001:db8:0::/48');
+    expect(networkOf('198.51.100.7')).toBe('198.51.100.7');
+    expect(networkOf('::ffff:198.51.100.7')).toBe('::ffff:198.51.100.7');
   });
 });

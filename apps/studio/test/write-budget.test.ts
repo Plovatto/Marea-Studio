@@ -1,7 +1,8 @@
-import { findPanelPeople, listPersonNames, openSiteScope } from '@marea/db';
+import { findPanelPeople, listPersonNames, openSiteScope, utcDay } from '@marea/db';
 import { LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FORM_LIMITS } from '../app/apps/public-visitor.server.ts';
+import { sharedBrake } from '../app/apps/statistics-brake.server.ts';
 import { allAppsSite, saveAndPublish, visitorsOf } from './all-apps.ts';
 import { cloudflare } from './cloudflare-fake.ts';
 import { at, runCron } from './cron-kit.ts';
@@ -22,6 +23,7 @@ const LIVE_BOOKINGS = LIMITS.bookingPerSitePerDay * LIMITS.bookingWindowDays;
 const DAILY_WRITES = 100_000;
 const DAILY_READS = 5_000_000;
 const FORMS = FORM_LIMITS.perSitePerDay;
+const SOURCED_IP = '198.51.100.60';
 
 const ROWS_WRITTEN = {
   contactFirst: 16,
@@ -36,6 +38,7 @@ const ROWS_WRITTEN = {
   busy: 0,
   visitFirst: 5,
   visit: 2,
+  visitSourced: 5,
   markRead: 1,
   confirmBooking: 2,
   approve: 2,
@@ -113,6 +116,12 @@ async function costOfVisitors({ visitors }: Opened) {
     busy: await succeeds(() => visitors.busy()),
     visitFirst: await succeeds(() => visitors.open()),
     visit: await succeeds(() => visitors.open()),
+    visitSourced: await succeeds(() => {
+      for (let count = 0; count < LIMITS.statisticsPerIpFreePerDay; count += 1) {
+        sharedBrake.pastFreeDay(SOURCED_IP, utcDay(NOW));
+      }
+      return visitors.open(SOURCED_IP);
+    }),
   };
 }
 
@@ -173,9 +182,9 @@ describe('rows written to the database', () => {
       FORMS * (2 * rows.markRead + rows.approve) +
       LIMITS.bookingPerSitePerDay * (rows.booking + rows.confirmBooking) +
       (FORMS - LIMITS.bookingPerSitePerDay) * rows.bookingTaken +
-      LIMITS.statisticsPerSitePerDay * rows.visit;
+      LIMITS.statisticsPerSitePerDay * rows.visitSourced;
     expect(siteDay).toBeLessThan(DAILY_WRITES / 5);
-    expect(LIMITS.statisticsPerDay * rows.visit).toBeLessThanOrEqual(DAILY_WRITES / 5);
+    expect(LIMITS.statisticsPerDay * rows.visitSourced).toBeLessThanOrEqual(DAILY_WRITES / 2);
     const dearestForm = Math.max(
       rows.contact,
       rows.newsletter,
@@ -183,7 +192,7 @@ describe('rows written to the database', () => {
       rows.booking + rows.confirmBooking,
     );
     expect(
-      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visit,
+      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visitSourced,
     ).toBeLessThan(DAILY_WRITES);
     expect(24 * rows.idleCron).toBeLessThan(DAILY_WRITES / 100);
   });

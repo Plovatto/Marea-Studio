@@ -47,6 +47,7 @@ export function createBrake() {
   const sources = new Map<string, Bucket>();
   const closed = new Map<string, string>();
   const days = new Map<string, DayCount>();
+  const blocked = new Map<string, string>();
 
   return {
     allow(siteId: string, source: string, now: number): boolean {
@@ -61,13 +62,19 @@ export function createBrake() {
       remember(days, source, { day, count });
       return count > LIMITS.statisticsPerIpFreePerDay;
     },
+    isSourceClosed(key: string, day: string): boolean {
+      return blocked.get(key) === day;
+    },
+    closeSource(key: string, day: string) {
+      remember(blocked, key, day);
+    },
     isClosed(siteId: string, day: string): boolean {
       return closed.get(siteId) === day || closed.get('product') === day;
     },
     close(siteId: string, by: ClosedBy, day: string) {
       remember(closed, by === 'product' ? 'product' : siteId, day);
     },
-    size: () => buckets.size + sources.size + closed.size + days.size,
+    size: () => buckets.size + sources.size + closed.size + days.size + blocked.size,
   };
 }
 

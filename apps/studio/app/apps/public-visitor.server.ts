@@ -166,7 +166,7 @@ async function spendLimits<Input>(
     now,
   };
   if (!(await consumeLimit(DB, perIp))) return limited();
-  if (rules.product && !(await spendProductFormSource(DB, source, now))) return limited();
+  if (rules.product && !(await spendProductFormSource(request, DB, now))) return limited();
   const dayKey = `${rules.scope}:ip-day:${source}`;
   const dayMax = rules.perIpPerDay;
   if (dayMax !== undefined && !(await consumeDailyLimit(DB, { key: dayKey, max: dayMax, now }))) {
