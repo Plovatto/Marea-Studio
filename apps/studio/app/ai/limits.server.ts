@@ -30,7 +30,8 @@ export const allowInvitation = (siteId: string) =>
   within(`team:invite:${siteId}`, INVITATIONS_PER_HOUR, HOUR_MS);
 
 const INVITATIONS_PER_OWNER_PER_DAY = 10;
-const INVITATIONS_PER_RECIPIENT_PER_DAY = 2;
+const INVITATIONS_PER_OWNER_AND_RECIPIENT_PER_DAY = 2;
+const INVITATIONS_PER_RECIPIENT_PER_DAY = 5;
 
 export const allowInvitationFrom = (ownerId: string) =>
   consumeDailyLimit(appEnv().DB, {
@@ -39,12 +40,21 @@ export const allowInvitationFrom = (ownerId: string) =>
     now: Date.now(),
   });
 
-export const allowInvitationTo = async (address: string) =>
-  consumeDailyLimit(appEnv().DB, {
-    key: `team:invite:to:${await sha256Hex(address)}`,
-    max: INVITATIONS_PER_RECIPIENT_PER_DAY,
-    now: Date.now(),
-  });
+export const allowInvitationTo = async (ownerId: string, address: string) => {
+  const hash = await sha256Hex(address);
+  return (
+    (await consumeDailyLimit(appEnv().DB, {
+      key: `team:invite:pair:${ownerId}:${hash}`,
+      max: INVITATIONS_PER_OWNER_AND_RECIPIENT_PER_DAY,
+      now: Date.now(),
+    })) &&
+    (await consumeDailyLimit(appEnv().DB, {
+      key: `team:invite:to:${hash}`,
+      max: INVITATIONS_PER_RECIPIENT_PER_DAY,
+      now: Date.now(),
+    }))
+  );
+};
 
 const MEMBER_QUESTIONS_PER_DAY = 20;
 

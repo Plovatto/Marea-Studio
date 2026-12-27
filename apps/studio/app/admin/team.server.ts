@@ -46,6 +46,8 @@ interface Inviter {
   email: string;
 }
 
+const inviterName = (name: string) => (name.trim() && !hasWebAddress(name) ? name : null);
+
 export async function inviteToTeam(
   request: Request,
   inviter: Inviter,
@@ -65,7 +67,10 @@ export async function inviteToTeam(
   if (site?.role !== 'owner') throw new Response(null, { status: 404 });
   if (hasWebAddress(site.name)) return refused('team.name_has_link');
   if (!(await allowInvitation(siteId))) return refused('request.rate_limited');
-  if (!(await allowInvitationFrom(inviter.id)) || !(await allowInvitationTo(parsed.data.email)))
+  if (
+    !(await allowInvitationFrom(inviter.id)) ||
+    !(await allowInvitationTo(inviter.id, parsed.data.email))
+  )
     return refused('team.daily_limit');
   const slot = await reserveEmail(DB, {
     kind: 'invitation',
@@ -90,7 +95,7 @@ export async function inviteToTeam(
     await emailSender()({
       to: parsed.data.email,
       ...invitationEmail(locale, {
-        inviter: hasWebAddress(inviter.name) ? null : inviter.name,
+        inviter: inviterName(inviter.name),
         site: site.name,
         role: parsed.data.role,
         url: invitationUrl(invitationId),
@@ -98,8 +103,8 @@ export async function inviteToTeam(
     });
   } catch {
     console.error('invitation e-mail was not sent');
-    await getAuth().api.cancelInvitation({ body: { invitationId }, headers: request.headers });
     await releaseEmail(DB, slot);
+    await getAuth().api.cancelInvitation({ body: { invitationId }, headers: request.headers });
     return refused('team.send_failed');
   }
   return { ok: true } as const;
