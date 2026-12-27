@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
+- Publish state check (`apps/studio`, performance audit P4): the editor load and the publish no longer hash the whole site 6 to 7 times. When the live version holds the draft revision the answer is "published" with no hash; otherwise the site JSON is written once and hashed once, the earlier schema versions are tried by swapping the version number in that text and stop at the first match. Same result, same idempotency and same 30 s cooldown; no migration.
 - Smaller published page (`apps/sites`, `packages/blocks`, `packages/i18n`, F5-02): the page script went from 637,671 to about 460,000 bytes (gzip 190,918 to about 144,000). The Worker sends only the texts of the page language (`site-texts`, checked on the client; a missing text shows its key and is logged once by id, never a blank page); the visitor forms, the subscribe dialog and the interactive blocks are separate files, preloaded with `modulepreload` links for the sections the page really has (hidden ones are skipped), the first drawing waits for them for at most 1.5 s, a part that fails to load is tried twice and then shows a translated message with a styled retry button (focus is kept) in the 12 languages; the `#section` scroll is repeated once when late parts arrive; the font file list stays on the server. The size of the script and of each part is limited by a test.
 
 ### Fixed

@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '@marea/worker-kit';
 import { createSection } from '../app/lib/sections.ts';
+import { loadEditor } from '../app/sites/draft.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
 import { pagesOf } from '../app/sites/translate.server.ts';
 import {
@@ -14,6 +15,7 @@ import {
   post,
   postBody as send,
   signInByCode,
+  userId,
   withApp,
 } from './setup.ts';
 import { testimonialsWith } from './testimonials.ts';
@@ -47,6 +49,27 @@ const later = () => {
   vi.setSystemTime(Date.now() + 31_000);
 };
 
+const siteHashes = async (run: () => Promise<unknown>) => {
+  const digest = vi.spyOn(crypto.subtle, 'digest');
+  try {
+    await run();
+    const decoder = new TextDecoder();
+    return digest.mock.calls.filter(([, data]) =>
+      decoder.decode(data as BufferSource).startsWith('{"schemaVersion":'),
+    ).length;
+  } finally {
+    digest.mockRestore();
+  }
+};
+
+const publishCounted = (id: string, cookie: string, body?: string) =>
+  siteHashes(async () => {
+    expect((await publish(id, cookie, body)).status).toBe(200);
+  });
+
+const publicationOf = async (id: string) =>
+  (await loadEditor(await userId('ana@example.com'), id)).publication;
+
 describe('publishing', () => {
   it('writes the version and the published copy without touching KV', async () => {
     const { cookie, id } = await owner();
@@ -68,9 +91,9 @@ describe('publishing', () => {
     await save(id, cookie, site, 2);
     const put = vi.spyOn(BUCKET, 'put');
 
-    const response = await publish(id, cookie, '{"rev":3}');
+    const hashes = await publishCounted(id, cookie, '{"rev":3}');
 
-    expect(response.status).toBe(200);
+    expect(hashes).toBe(1);
     expect(put).not.toHaveBeenCalled();
     expect(await versions()).toHaveLength(1);
   });
@@ -80,15 +103,17 @@ describe('publishing', () => {
     async (version) => {
       const { cookie, id } = await owner();
       await publish(id, cookie);
+      await save(id, cookie, renamed, 1);
+      await save(id, cookie, site, 2);
       const legacy = await sha256Hex(JSON.stringify({ ...site, schemaVersion: version }));
       await DB.prepare('update site_versions set content_hash = ? where version = 1')
         .bind(legacy)
         .run();
       const put = vi.spyOn(BUCKET, 'put');
 
-      const response = await publish(id, cookie);
+      const hashes = await publishCounted(id, cookie, '{"rev":3}');
 
-      expect(response.status).toBe(200);
+      expect(hashes).toBe(7 - version);
       expect(put).not.toHaveBeenCalled();
       expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
     },
@@ -285,6 +310,107 @@ const unpublish = (id: string, cookie: string, body = '{}', origin = ORIGIN) =>
 
 const status = (id: string) =>
   DB.prepare('select status from sites where id = ?').bind(id).first('status');
+
+describe('publish state checks', () => {
+  it('hashes the site once for the first publication', async () => {
+    const { cookie, id } = await owner();
+
+    expect(await publishCounted(id, cookie)).toBe(1);
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+  });
+
+  it('hashes nothing when the live version holds the draft revision', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    const put = vi.spyOn(BUCKET, 'put');
+
+    const hashes = await publishCounted(id, cookie);
+
+    expect(hashes).toBe(0);
+    expect(put).not.toHaveBeenCalled();
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+  });
+
+  it('publishes changed content with one hash for the version and five for the earlier schemas', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await save(id, cookie, renamed, 1);
+    later();
+
+    const hashes = await publishCounted(id, cookie, '{"rev":2}');
+
+    expect(hashes).toBe(6);
+    expect(await versions()).toEqual([
+      { version: 1, state: 'live' },
+      { version: 2, state: 'live' },
+    ]);
+    expect((await published(id))?.meta.title).toBe('Outra loja');
+  });
+
+  it('refuses a stale rev before hashing and keeps the site as it was', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await save(id, cookie, renamed, 1);
+
+    const hashes = await siteHashes(async () => {
+      const response = await publish(id, cookie, '{"rev":1}');
+      expect(response.status).toBe(409);
+      expect(await errorOf(response)).toBe('draft.conflict');
+    });
+
+    expect(hashes).toBe(0);
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+  });
+
+  it('answers a repeated request with the same result and no new version', async () => {
+    const { cookie, id } = await owner();
+    const first = await publish(id, cookie);
+
+    const hashes = await siteHashes(async () => {
+      expect((await publish(id, cookie)).status).toBe(first.status);
+    });
+
+    expect(hashes).toBe(0);
+    expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
+  });
+
+  it('hides the site from another account without hashing', async () => {
+    const { id } = await owner();
+    const { cookie: other } = await owner('bia@example.com', 'outra');
+
+    const hashes = await siteHashes(async () => {
+      expect((await publish(id, other)).status).toBe(404);
+    });
+
+    expect(hashes).toBe(0);
+    expect(await versions()).toEqual([]);
+  });
+
+  it('tells the editor the state without hashing while the live revision is the draft revision', async () => {
+    const { cookie, id } = await owner();
+    expect(await publicationOf(id)).toBe('never');
+    await publish(id, cookie);
+
+    expect(await siteHashes(async () => expect(await publicationOf(id)).toBe('published'))).toBe(0);
+  });
+
+  it('tells the editor a changed draft with the version hash and the earlier schema hashes', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await save(id, cookie, renamed, 1);
+
+    expect(await siteHashes(async () => expect(await publicationOf(id)).toBe('changed'))).toBe(6);
+  });
+
+  it('tells the editor a draft that came back to the live content with one hash', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await save(id, cookie, renamed, 1);
+    await save(id, cookie, site, 2);
+
+    expect(await siteHashes(async () => expect(await publicationOf(id)).toBe('published'))).toBe(1);
+  });
+});
 
 describe('unpublishing', () => {
   it('goes back to draft, deletes the published copy, keeps versions and never touches KV', async () => {

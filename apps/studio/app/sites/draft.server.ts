@@ -52,7 +52,7 @@ export function loadEditor(userId: string, rawSiteId: string | undefined) {
   return orNotFound(async () => {
     const { id, name, slug } = await getSite(context, siteId);
     const { site, rev } = await readOpenableDraft(context, siteId);
-    const publication = await publicationOf(context, id, site);
+    const publication = await publicationOf(context, id, { site, rev });
     const ai = await aiStatus(userId);
     return { id, name, site, rev, address: addressOf(slug), publication, ...ai };
   });
