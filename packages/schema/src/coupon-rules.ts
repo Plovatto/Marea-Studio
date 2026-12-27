@@ -1,4 +1,5 @@
 import { LIMITS } from './limits.ts';
+import { hasExactKeys, isRecord } from './object-shape.ts';
 
 export const COUPON_PERCENTS = [5, 10, 15, 20] as const;
 
@@ -26,11 +27,7 @@ export interface CouponOffer {
 const COUPON_KEYS = ['percent', 'code', 'trigger'];
 
 export function readCouponOffer(value: unknown): CouponOffer | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
-  const keys = Object.keys(value);
-  if (keys.length !== COUPON_KEYS.length || !COUPON_KEYS.every((key) => keys.includes(key))) {
-    return undefined;
-  }
+  if (!isRecord(value) || !hasExactKeys(value, COUPON_KEYS)) return undefined;
   const percent: unknown = Reflect.get(value, 'percent');
   const code: unknown = Reflect.get(value, 'code');
   const trigger: unknown = Reflect.get(value, 'trigger');

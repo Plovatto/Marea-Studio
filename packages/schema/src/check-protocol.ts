@@ -1,4 +1,5 @@
 import type { LANGUAGES } from './enums.ts';
+import { hasExactKeys, isRecord } from './object-shape.ts';
 
 export const CHECK_ACTION = 'visitor-check';
 
@@ -33,29 +34,24 @@ export type CheckMessage =
   | { type: typeof CHECK_MESSAGE.reset }
   | { type: typeof CHECK_MESSAGE.error; code: CheckError };
 
-const hasExactly = (value: object, keys: readonly string[]) => {
-  const own = Object.keys(value);
-  return own.length === keys.length && keys.every((key) => own.includes(key));
-};
-
 const isCheckError = (value: unknown): value is CheckError =>
   CHECK_ERRORS.some((code) => code === value);
 
 export function readCheckMessage(value: unknown): CheckMessage | undefined {
-  if (typeof value !== 'object' || value === null) return undefined;
+  if (!isRecord(value)) return undefined;
   const type: unknown = Reflect.get(value, 'type');
   const token: unknown = Reflect.get(value, 'token');
   const siteId: unknown = Reflect.get(value, 'siteId');
   const code: unknown = Reflect.get(value, 'code');
   if (type === CHECK_MESSAGE.reset) {
-    return hasExactly(value, ['type']) ? { type } : undefined;
+    return hasExactKeys(value, ['type']) ? { type } : undefined;
   }
   if (type === CHECK_MESSAGE.error) {
-    return hasExactly(value, ['type', 'code']) && isCheckError(code) ? { type, code } : undefined;
+    return hasExactKeys(value, ['type', 'code']) && isCheckError(code) ? { type, code } : undefined;
   }
   const tokenFits =
     typeof token === 'string' && token.length >= 1 && token.length <= MAX_TOKEN_LENGTH;
-  if (type === CHECK_MESSAGE.token && hasExactly(value, ['type', 'token', 'siteId'])) {
+  if (type === CHECK_MESSAGE.token && hasExactKeys(value, ['type', 'token', 'siteId'])) {
     return tokenFits && isCheckSiteId(siteId) ? { type, token, siteId } : undefined;
   }
   return undefined;

@@ -3,6 +3,11 @@ import { color } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import { jsonBytes } from './size.ts';
 import {
+  continuousCount,
+  fadesTooMuch,
+  gapSpent,
+  shadowReach,
+  STYLE_LINE_GAP,
   STYLE_ANIMATION_IDS,
   STYLE_ANIMATIONS,
   STYLE_BLEND_MODES,
@@ -11,7 +16,6 @@ import {
   STYLE_RADIAL_SHAPES,
   STYLE_RANGES,
   STYLE_SHADOW_REACH,
-  STYLE_TARGETS,
   isContinuous,
   type AnimationPreset,
   type RangeName,
@@ -84,10 +88,6 @@ const rawShadow = z.strictObject({
 });
 
 export type StyleShadow = z.infer<typeof rawShadow>;
-
-const offsetOf = (shadow: StyleShadow) => Math.max(Math.abs(shadow.x), Math.abs(shadow.y));
-
-export const shadowReach = (shadow: StyleShadow) => offsetOf(shadow) + shadow.spread + shadow.blur;
 
 const shadow = rawShadow.refine(
   (value) => value.inset || shadowReach(value) <= STYLE_SHADOW_REACH.outer,
@@ -210,17 +210,6 @@ const backgroundStyle = z
   })
   .refine(fits, TOO_LARGE);
 
-export const STYLE_LINE_GAP = 16;
-
-interface Spent {
-  shadows?: readonly StyleShadow[] | undefined;
-  transform?: { translateY?: number | undefined } | undefined;
-}
-
-const gapSpent = ({ shadows = [], transform: moved }: Spent) =>
-  Math.abs(moved?.translateY ?? 0) +
-  Math.max(0, ...shadows.filter((value) => !value.inset).map(shadowReach));
-
 const contentStyle = <R extends z.ZodType>(radius: R) =>
   z
     .strictObject({
@@ -245,26 +234,6 @@ const frameStyle = z
   })
   .refine(fits, TOO_LARGE);
 
-const continuousCount = (style: Partial<Record<StyleTarget, ElementStyle | undefined>>) =>
-  STYLE_TARGETS.filter((target) => {
-    const preset = style[target]?.animation?.preset;
-    return preset !== undefined && isContinuous(preset);
-  }).length;
-
-type Faded = Partial<
-  Record<'section' | 'card' | 'button' | 'title', { opacity?: number | undefined } | undefined>
->;
-
-const FADED_TARGETS = ['card', 'button', 'title'] as const;
-
-const MIN_TEXT_VISIBILITY = STYLE_RANGES.contentOpacity.min * 100;
-
-const fadesTooMuch = (style: Faded) =>
-  FADED_TARGETS.some(
-    (target) =>
-      (style.section?.opacity ?? 100) * (style[target]?.opacity ?? 100) < MIN_TEXT_VISIBILITY,
-  );
-
 export const sectionStyle = z
   .strictObject({
     section: frameStyle.optional(),
@@ -284,7 +253,6 @@ export type ElementStyle = z.infer<typeof elementStyle> & {
   transform?: z.infer<typeof transform> | undefined;
 };
 export type SectionStyle = z.infer<typeof sectionStyle>;
-export type StyleTarget = (typeof STYLE_TARGETS)[number];
 export type StyleFill = z.infer<typeof fill>;
 export type StyleGlass = z.infer<typeof glass>;
 

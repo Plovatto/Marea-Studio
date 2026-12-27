@@ -545,6 +545,7 @@ describe('transparency and motion preferences', () => {
       { background: { filter: { blur: 4 } } },
     ]) {
       expect(sectionStyleSchema.safeParse(style).success).toBe(false);
+      expect(compile({ ...hero, style } as unknown as Section)).toEqual([]);
     }
   });
 });
@@ -631,6 +632,50 @@ describe('budgets of the compiler', () => {
     };
     expect(sectionStyleSchema.safeParse(broken).success).toBe(false);
     expect(sectionStyleSchema.safeParse(twice).success).toBe(false);
+    expect(compile({ ...hero, style: broken })).toEqual([]);
+    expect(compile({ ...hero, style: twice } as unknown as Section)).toEqual([]);
+  });
+
+  it('draws nothing for a value that would break out of its rule or crash the page', () => {
+    const color = 'red) } body { display: none } .x { a: b(';
+    const hostile = [
+      {
+        card: {
+          background: [
+            {
+              type: 'linear',
+              angle: 0,
+              stops: [
+                { color, position: 0 },
+                { color: '#000000', position: 100 },
+              ],
+            },
+          ],
+        },
+      },
+      { card: { border: { width: 1, style: 'solid', color } } },
+      { image: { shadows: [{ x: 0, y: 0, blur: 0, spread: 0, color, inset: false }] } },
+      { image: { animation: { preset: 5, duration: 4000 } } },
+      { image: { animation: { preset: {}, duration: 4000 } } },
+    ];
+    for (const style of hostile) {
+      expect(() => compile({ ...hero, style } as unknown as Section)).not.toThrow();
+      expect(compile({ ...hero, style } as unknown as Section)).toEqual([]);
+    }
+  });
+
+  it('allows one continuous animation in a section and refuses two', () => {
+    const one = styled(hero, { title: { animation: { preset: 'float', duration: 4000 } } });
+    const two = {
+      ...hero,
+      style: {
+        title: { animation: { preset: 'float', duration: 4000 } },
+        image: { animation: { preset: 'pulse', duration: 4000 } },
+      },
+    } as unknown as Section;
+
+    expect(compile(one).join('\n')).toContain('animation:');
+    expect(compile(two)).toEqual([]);
   });
 
   it('compiles a styled page far inside the time of a frame set aside for it', () => {

@@ -70,6 +70,55 @@ export const STYLE_SHADOW_REACH = { outer: 16, inset: 4 } as const;
 
 export type RangeName = keyof typeof STYLE_RANGES;
 
+export type StyleTarget = (typeof STYLE_TARGETS)[number];
+
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+interface Reach {
+  x: number;
+  y: number;
+  blur: number;
+  spread: number;
+}
+
+export const shadowReach = (shadow: Reach) =>
+  Math.max(Math.abs(shadow.x), Math.abs(shadow.y)) + shadow.spread + shadow.blur;
+
+export const STYLE_LINE_GAP = 16;
+
+interface Spent {
+  shadows?: readonly (Reach & { inset: boolean })[] | undefined;
+  transform?: { translateY?: number | undefined } | undefined;
+}
+
+export const gapSpent = ({ shadows = [], transform: moved }: Spent) =>
+  Math.abs(moved?.translateY ?? 0) +
+  Math.max(0, ...shadows.filter((value) => !value.inset).map(shadowReach));
+
+type Animated = Partial<
+  Record<StyleTarget, { animation?: { preset: AnimationPreset } | undefined } | undefined>
+>;
+
+export const continuousCount = (style: Animated) =>
+  STYLE_TARGETS.filter((target) => {
+    const preset = style[target]?.animation?.preset;
+    return preset !== undefined && isContinuous(preset);
+  }).length;
+
+type Faded = Partial<
+  Record<'section' | 'card' | 'button' | 'title', { opacity?: number | undefined } | undefined>
+>;
+
+const FADED_TARGETS = ['card', 'button', 'title'] as const;
+
+const MIN_TEXT_VISIBILITY = STYLE_RANGES.contentOpacity.min * 100;
+
+export const fadesTooMuch = (style: Faded) =>
+  FADED_TARGETS.some(
+    (target) =>
+      (style.section?.opacity ?? 100) * (style[target]?.opacity ?? 100) < MIN_TEXT_VISIBILITY,
+  );
+
 const ALPHA = /^rgba\(\d{1,3}, ?\d{1,3}, ?\d{1,3}, ?([0-9.]+)\)$/;
 const FULL_OPACITY = 100;
 const SURFACE_TARGETS = ['section', 'card', 'button', 'title'] as const;

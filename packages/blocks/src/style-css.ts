@@ -1,4 +1,10 @@
-import { isContinuous, LIMITS, remember, STYLE_TARGETS } from '@marea/schema/values';
+import {
+  isContinuous,
+  LIMITS,
+  readSectionStyle,
+  remember,
+  STYLE_TARGETS,
+} from '@marea/schema/values';
 import type { ElementStyle, SectionStyle, Site, StyleFill, StyleTarget } from '@marea/schema';
 import { gradientEnd, onColor, sectionPalette } from './colors.ts';
 import {
@@ -595,8 +601,9 @@ function compileUncached(
   custom: CustomInks,
   glass: number,
 ): StyledSection {
-  if (section.style === undefined) return EMPTY;
-  const style = withoutFreeFade(section, section.style);
+  const read = readSectionStyle(section.style);
+  if (read === undefined) return EMPTY;
+  const style = withoutFreeFade(section, read);
   const run = (floors: Floors) => walkTargets(section, style, theme, custom, glass, floors);
   const first = run({});
   const bySection = raise((fade) => run({ section: fade }), first, first.sectionFade);

@@ -44,4 +44,5 @@ export {
 } from './apps-rules.ts';
 export { isStatisticsButtonId, NAV_BUTTON, STATISTICS_PATH } from './statistics-rules.ts';
 export { isContinuous, STYLE_RANGES, STYLE_TARGETS, styleHidesDecorations } from './style-rules.ts';
+export { readSectionStyle } from './style-reader.ts';
 export { SUBSCRIBER_LIMITS } from './subscriber-rules.ts';

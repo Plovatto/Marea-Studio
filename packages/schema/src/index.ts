@@ -338,10 +338,12 @@ export {
 } from './purpose.ts';
 export {
   isContinuous,
+  shadowReach,
   STYLE_ANIMATION_IDS,
   STYLE_ANIMATIONS,
   STYLE_BLEND_MODES,
   STYLE_BORDER_STYLES,
+  STYLE_LINE_GAP,
   STYLE_MAX_CONTINUOUS,
   STYLE_RADIAL_SHAPES,
   STYLE_RANGES,
@@ -349,12 +351,11 @@ export {
   STYLE_TARGETS,
   styleHidesDecorations,
   type AnimationPreset,
+  type StyleTarget,
 } from './style-rules.ts';
 export {
   elementStyle as elementStyleSchema,
   sectionStyle as sectionStyleSchema,
-  shadowReach,
-  STYLE_LINE_GAP,
   styleBytesTotal,
   styleOverBudget,
   styleColor,
@@ -363,7 +364,6 @@ export {
   type StyleFill,
   type StyleGlass,
   type StyleShadow,
-  type StyleTarget,
 } from './style.ts';
 export { background as backgroundSchema, itemSchemas, sectionSchema } from './section.ts';
 export {

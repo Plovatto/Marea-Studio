@@ -22,6 +22,7 @@ const MAX_RAW_BYTES = 360_000;
 const MAX_GZIP_BYTES = 115_000;
 const MAX_PART_BYTES = 20_000;
 const MAX_PARTS_BYTES = 50_000;
+const MAX_SHARED_BYTES = 140_000;
 const NON_LATIN = new Set<string>(['ja', 'ko', 'zh-Hans']);
 const FORM_PARTS = new Set<string>([
   'booking-live',
@@ -147,6 +148,9 @@ describe('published sites bundle', () => {
     for (const name of noForm) expect(carriers(name), name).toEqual([]);
     const shared = new Set(PART_NAMES.filter((name) => FORM_PARTS.has(name)).flatMap(carriers));
     expect(shared.size).toBe(1);
+    for (const file of shared) {
+      expect(bytesOf(partFile(file) ?? '')).toBeLessThan(MAX_SHARED_BYTES);
+    }
   });
 });
 
