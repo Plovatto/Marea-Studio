@@ -3,6 +3,10 @@ import { isRecord } from '../src/fields.ts';
 import { translationBytes } from '../src/size.ts';
 import { SITE_VERSION, siteSchema, type Site } from '../src/site.ts';
 
+declare const validated: unique symbol;
+
+export type ValidSite = Site & { readonly [validated]: true };
+
 export type SiteErrorCode = 'TOO_LARGE' | 'UNSUPPORTED_VERSION' | 'NEWER_VERSION' | 'INVALID';
 
 export class SiteError extends Error {
@@ -59,10 +63,10 @@ function upgraded(input: Record<string, unknown>) {
   return site;
 }
 
-export function migrate(input: unknown): Site {
+export function migrate(input: unknown): ValidSite {
   if (!fitsSize(input, serialize(input))) throw new SiteError('TOO_LARGE');
   if (!isRecord(input) || !('schemaVersion' in input)) throw new SiteError('UNSUPPORTED_VERSION');
   const result = siteSchema.safeParse(upgraded(input));
   if (!result.success) throw new SiteError('INVALID', result.error);
-  return result.data;
+  return result.data as ValidSite;
 }
