@@ -19,6 +19,7 @@ import {
   publishedLanguageKey,
   publishedLanguageKeys,
   publishedSite,
+  SITE_VERSION,
   type Site,
 } from '@marea/schema';
 import { z } from 'zod';
@@ -51,25 +52,46 @@ const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<stri
 const versionKey = (siteId: string, version: number) =>
   `sites/${siteId}/v${String(version)}/site.json`;
 
-const hashOf = (site: unknown) => sha256Hex(JSON.stringify(site));
-
 const EARLIER_VERSIONS = [5, 4, 3, 2, 1] as const;
 
-async function isLiveContent(contentHash: string, site: Site) {
-  const hashes = await Promise.all(
-    [site, ...EARLIER_VERSIONS.map((schemaVersion) => ({ ...site, schemaVersion }))].map(hashOf),
-  );
-  return hashes.includes(contentHash);
+const versionMark = (version: number) => `"schemaVersion":${String(version)}`;
+
+interface LiveVersion {
+  draftRev: number;
+  contentHash: string;
+}
+
+type Standing = { live: true } | { live: false; hash: string };
+
+async function matchesEarlier(text: string, contentHash: string) {
+  for (const version of EARLIER_VERSIONS) {
+    const earlier = text.replace(versionMark(SITE_VERSION), versionMark(version));
+    if ((await sha256Hex(earlier)) === contentHash) return true;
+  }
+  return false;
+}
+
+async function standingOf(
+  live: LiveVersion | undefined,
+  draft: { site: Site; rev: number },
+): Promise<Standing> {
+  if (live?.draftRev === draft.rev) return { live: true };
+  const text = JSON.stringify(draft.site);
+  const hash = await sha256Hex(text);
+  if (live && (hash === live.contentHash || (await matchesEarlier(text, live.contentHash)))) {
+    return { live: true };
+  }
+  return { live: false, hash };
 }
 
 export async function publicationOf(
   context: Context,
   siteId: string,
-  site: Site,
+  draft: { site: Site; rev: number },
 ): Promise<Publication> {
   const live = await findLiveVersion(context, siteId);
   if (!live) return 'never';
-  return (await isLiveContent(live.contentHash, site)) ? 'published' : 'changed';
+  return (await standingOf(live, draft)).live ? 'published' : 'changed';
 }
 
 async function removeOldVersion(siteId: string, version: number) {
@@ -146,9 +168,8 @@ async function publish(context: Context, siteId: string, rev: number) {
   const step = await translateForPublish(context, siteId, draft);
   if (step.conflict) return refuse(409, 'draft.conflict');
   const json = JSON.stringify(publishedSite(step.published));
-  const hash = await hashOf(step.site);
-  const live = await findLiveVersion(context, siteId);
-  if (live && (await isLiveContent(live.contentHash, step.site))) {
+  const standing = await standingOf(await findLiveVersion(context, siteId), step);
+  if (standing.live) {
     if (await needsRestore(siteId, step)) {
       await storePages(siteId, step);
       await appEnv().BUCKET.put(publishedKey(siteId), json, storeOptions(step));
@@ -158,7 +179,7 @@ async function publish(context: Context, siteId: string, rev: number) {
       );
     }
   } else {
-    const { version } = await reserveVersion(context, siteId, step.rev, hash);
+    const { version } = await reserveVersion(context, siteId, step.rev, standing.hash);
     await upload(siteId, version, json, step);
     const keys = [versionKey(siteId, version), publishedKey(siteId), ...pageKeys(siteId, step)];
     await discardWhenGone(keys, () => markVersionLive(context, siteId, version));

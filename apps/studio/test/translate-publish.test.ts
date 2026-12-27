@@ -308,6 +308,27 @@ describe('publish-time translation', () => {
     expect(await translateRows()).toEqual([]);
   });
 
+  it('publishes again when translating moves the revision past the one the live version holds', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await fixQuota(10, 10);
+    expect((await publishedBody(await publishing(id, cookie, 2))).rev).toBe(2);
+    expect(await versionCount()).toBe(1);
+    await fixQuota(100);
+    later();
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    expect(body.rev).toBe(3);
+    expect(body.languages?.fr?.state).toBe('public');
+    expect(await versionCount()).toBe(2);
+    const stored = await DB.prepare('select draft_rev from site_versions order by version').all<{
+      draft_rev: number;
+    }>();
+    expect(stored.results).toEqual([{ draft_rev: 2 }, { draft_rev: 3 }]);
+    expect(await languageObject(id, 'fr')).toBeDefined();
+  });
+
   it('keeps the batches already paid when the credits run out midway', async () => {
     const { cookie, id, site } = await prepare(longer);
     translating();
