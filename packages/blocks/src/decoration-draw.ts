@@ -2,10 +2,8 @@ import {
   decorationAttributeHolds,
   decorationCanContain,
   isDecorationTag,
-  type DecorationColor,
-  type DecorationNode,
-  type DecorationTag,
-} from '@marea/schema';
+} from '@marea/schema/values';
+import type { DecorationColor, DecorationNode, DecorationTag } from '@marea/schema';
 import { pagePalette } from './colors.ts';
 import type { BlockSite } from './types.ts';
 

@@ -1,4 +1,4 @@
-import { LIMITS, SUBSCRIBER_LIMITS } from '@marea/schema';
+import { LIMITS, SUBSCRIBER_LIMITS } from '@marea/schema/values';
 import { Text } from './text.tsx';
 import type { BlockProps } from './types.ts';
 

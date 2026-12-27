@@ -1,4 +1,4 @@
-import { hostsLiveForm, isDeadAppSection } from './apps.ts';
+import { hostsLiveForm, isDeadAppSection } from './apps-rules.ts';
 import { isRecord } from './fields.ts';
 import { freeForm, sectionForm, type FormField } from './form.ts';
 import { LIMITS } from './limits.ts';

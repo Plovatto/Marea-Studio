@@ -1,5 +1,5 @@
 import type { Locale } from '@marea/i18n';
-import { directionsLink, phoneLink } from '@marea/schema';
+import { directionsLink, phoneLink } from '@marea/schema/values';
 import { Heading } from './heading.tsx';
 import { translate } from './labels.ts';
 import type { BlockProps } from './types.ts';

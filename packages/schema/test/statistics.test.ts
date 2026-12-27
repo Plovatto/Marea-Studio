@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isStatisticsButtonId,
   statisticsButtonIdSchema,
   statisticsConfigSchema,
   statisticsRange,
@@ -42,6 +43,24 @@ describe('statistics request', () => {
     expect(statisticsButtonIdSchema.safeParse(longest).success).toBe(true);
     expect(longest.length).toBeLessThanOrEqual(40);
   });
+});
+
+describe('statistics button id without Zod', () => {
+  it.each(['nav', 'abcdefghij.cta', 'abcdefghij.cta2', `${'a'.repeat(24)}.button`])(
+    'accepts %j like the schema',
+    (button) => {
+      expect(isStatisticsButtonId(button)).toBe(true);
+      expect(statisticsButtonIdSchema.safeParse(button).success).toBe(true);
+    },
+  );
+
+  it.each(['', 'nav\n', 'HERO000001.cta', `${'a'.repeat(25)}.cta`, 'abc.cta', 1, null, undefined])(
+    'refuses %j like the schema',
+    (button) => {
+      expect(isStatisticsButtonId(button)).toBe(false);
+      expect(statisticsButtonIdSchema.safeParse(button).success).toBe(false);
+    },
+  );
 });
 
 describe('statistics settings and period', () => {

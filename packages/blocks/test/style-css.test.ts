@@ -2,6 +2,7 @@ import {
   contrast,
   LIMITS,
   sectionSchema,
+  sectionStyleSchema,
   TEXT_CONTRAST,
   worstContrast,
   type StyleFill,
@@ -543,7 +544,7 @@ describe('transparency and motion preferences', () => {
       { background: { blend: 'multiply' } },
       { background: { filter: { blur: 4 } } },
     ]) {
-      expect(compile({ ...hero, style } as unknown as Section)).toEqual([]);
+      expect(sectionStyleSchema.safeParse(style).success).toBe(false);
     }
   });
 });
@@ -621,18 +622,15 @@ describe('budgets of the compiler', () => {
     expect(budget.glass).toBe(LIMITS.glassElements - pricing.items.length);
   });
 
-  it('draws nothing for an old site and for a style the schema refuses', () => {
+  it('draws nothing for an old site, and the schema refuses what would break the budgets', () => {
     expect(compileSiteStyles(site.sections, site.theme).css.size).toBe(0);
-    const broken = { ...hero, style: { title: { opacity: 5 } } } as unknown as Section;
-    expect(compile(broken)).toEqual([]);
+    const broken = { title: { opacity: 5 } };
     const twice = {
-      ...hero,
-      style: {
-        card: { animation: { preset: 'float', duration: 4000 } },
-        title: { animation: { preset: 'pulse', duration: 4000 } },
-      },
-    } as unknown as Section;
-    expect(compile(twice)).toEqual([]);
+      card: { animation: { preset: 'float', duration: 4000 } },
+      title: { animation: { preset: 'pulse', duration: 4000 } },
+    };
+    expect(sectionStyleSchema.safeParse(broken).success).toBe(false);
+    expect(sectionStyleSchema.safeParse(twice).success).toBe(false);
   });
 
   it('compiles a styled page far inside the time of a frame set aside for it', () => {

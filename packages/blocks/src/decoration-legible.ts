@@ -4,10 +4,8 @@ import {
   mix,
   styleHidesDecorations,
   TEXT_CONTRAST,
-  type Decoration,
-  type DecorationColor,
-  type DecorationNode,
-} from '@marea/schema';
+} from '@marea/schema/values';
+import type { Decoration, DecorationColor, DecorationNode } from '@marea/schema';
 import type { DecorationInks } from './decoration-draw.ts';
 import type { BlockSite, Section } from './types.ts';
 

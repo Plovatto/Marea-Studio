@@ -1,4 +1,5 @@
-import { privacyLinkOf, type CookieNoticeConfig, type Language } from '@marea/schema';
+import { privacyLinkOf } from '@marea/schema/values';
+import type { CookieNoticeConfig, Language } from '@marea/schema';
 import { translate } from './labels.ts';
 
 interface CookieNoticeProps {

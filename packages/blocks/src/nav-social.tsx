@@ -1,4 +1,5 @@
-import { parseUrl, type Site } from '@marea/schema';
+import { parseUrl } from '@marea/schema/values';
+import type { Site } from '@marea/schema';
 
 type Link = Site['nav']['social'][number];
 

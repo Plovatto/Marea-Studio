@@ -1,10 +1,5 @@
-import {
-  couponConfigSchema,
-  isPublishedSection,
-  whatsappLink,
-  type Site,
-  type SwitcherView,
-} from '@marea/schema';
+import { isPublishedSection, readCouponOffer, whatsappLink } from '@marea/schema/values';
+import type { Site, SwitcherView } from '@marea/schema';
 import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
@@ -221,8 +216,7 @@ function pageStyle(theme: Site['theme']): Variables {
 function couponOffer(site: Site) {
   const coupon = site.apps.coupon;
   if (coupon?.enabled !== true) return null;
-  const parsed = couponConfigSchema.safeParse(coupon.config);
-  return parsed.success && parsed.data.code !== '' ? parsed.data : null;
+  return readCouponOffer(coupon.config) ?? null;
 }
 
 function floating(site: Site, lang: Site['i18n']['main'], preview: boolean) {
