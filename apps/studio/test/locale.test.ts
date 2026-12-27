@@ -1,6 +1,6 @@
 import { createTranslator, studio } from '@marea/i18n';
 import { describe, expect, it, vi } from 'vitest';
-import { cookiesOf, DB, get, lastCode, outbox, post, withApp, withCode } from './setup.ts';
+import { askCode, cookiesOf, DB, get, lastCode, outbox, post, withApp, withCode } from './setup.ts';
 
 withApp();
 
@@ -27,16 +27,8 @@ const store = (locale: string, source: string) =>
 const choose = (locale: string, options = {}) => post('/idioma', { locale }, options);
 
 async function signIn(cookie = '', language = '') {
-  await post(
-    '/entrar',
-    { intent: 'send', email: 'ana@example.com', 'cf-turnstile-response': 'token' },
-    { cookie, language },
-  );
-  const response = await post(
-    '/entrar',
-    { intent: 'verify', email: 'ana@example.com', code: lastCode() },
-    { cookie, language },
-  );
+  await askCode('ana@example.com', '203.0.113.1', { cookie, language });
+  const response = await withCode(lastCode(), 'ana@example.com', { cookie, language });
   await DB.prepare('delete from auth_limits').run();
   return response;
 }
@@ -202,11 +194,7 @@ describe('translated screens', () => {
 describe('language of the code e-mail', () => {
   const subject = () => outbox.at(-1)?.subject;
   const ask = (cookie = '', language = '') =>
-    post(
-      '/entrar',
-      { intent: 'send', email: 'ana@example.com', 'cf-turnstile-response': 'token' },
-      { cookie, language },
-    );
+    askCode('ana@example.com', '203.0.113.1', { cookie, language });
 
   it('uses the choice or the browser of a visitor without account', async () => {
     await ask(cookieFor('fr'), 'de');

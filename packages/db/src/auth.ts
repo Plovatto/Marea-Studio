@@ -1,5 +1,5 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
-import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, lt, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { startOfUtcDay, utcDay } from './day.ts';
 import {
@@ -72,4 +72,50 @@ export function consumeDailyLimit(
     windowMs: startOfUtcDay(limit.now) + DAY_MS - limit.now,
     now: limit.now,
   });
+}
+
+interface Binding {
+  scope: string;
+  token: string;
+}
+
+const bindingKey = ({ scope, token }: Binding) => `bind:${scope}:${token}`;
+
+export async function replaceBinding(
+  d1: D1Database,
+  binding: Binding & { windowMs: number; now: number },
+): Promise<void> {
+  const db = drizzle(d1);
+  await db.batch([
+    db
+      .delete(authLimits)
+      .where(
+        and(
+          gte(authLimits.key, `bind:${binding.scope}:`),
+          lt(authLimits.key, `bind:${binding.scope};`),
+        ),
+      ),
+    db.delete(authLimits).where(lte(authLimits.expiresAt, binding.now)),
+    db.insert(authLimits).values({
+      key: bindingKey(binding),
+      count: 1,
+      expiresAt: binding.now + binding.windowMs,
+    }),
+  ]);
+}
+
+export async function isBound(d1: D1Database, binding: Binding & { now: number }) {
+  const row = await drizzle(d1)
+    .select({ key: authLimits.key })
+    .from(authLimits)
+    .where(and(eq(authLimits.key, bindingKey(binding)), gt(authLimits.expiresAt, binding.now)))
+    .get();
+  return row !== undefined;
+}
+
+export async function dropBinding(d1: D1Database, binding: Binding): Promise<void> {
+  await drizzle(d1)
+    .delete(authLimits)
+    .where(eq(authLimits.key, bindingKey(binding)))
+    .run();
 }
