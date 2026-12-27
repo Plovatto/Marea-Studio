@@ -164,7 +164,10 @@ describe('team invitations', () => {
     for (const response of await Promise.all(attempts)) {
       expect(response.headers.get('location')).toBe('/entrar?reauth=1');
       expect(response.headers.get('x-remix-reload-document')).toBe('true');
+      expect(response.headers.get('set-cookie')).toContain(`__Host-marea.next=${teamPath(id)};`);
     }
+    const remembered = `${cookie}; __Host-marea.next=${teamPath(id)}`;
+    expect((await get('/', remembered)).headers.get('location')).toBe(teamPath(id));
     expect(outbox).toHaveLength(sent);
     expect(await rows("select id, role from member where role != 'owner'")).toEqual(members);
     expect(await rows('select id, status from invitation order by id')).toEqual(invitations);

@@ -99,8 +99,13 @@ describe('plans admin panel', () => {
         const response = await act(who, id, fields);
         expect(response.headers.get('location'), fields.action).toBe('/entrar?reauth=1');
         expect(response.headers.get('x-remix-reload-document')).toBe('true');
+        expect(response.headers.get('set-cookie')).toContain(
+          `__Host-marea.next=/admin/${id}/assinantes;`,
+        );
       }
     }
+    const remembered = `${cookie}; __Host-marea.next=/admin/${id}/assinantes`;
+    expect((await get('/', remembered)).headers.get('location')).toBe(`/admin/${id}/assinantes`);
 
     expect(outside.asaasCalls).toEqual([]);
     expect(await rows('select asaas_payment_id, status, due_date from charges')).toEqual(
