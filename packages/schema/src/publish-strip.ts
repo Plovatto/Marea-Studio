@@ -36,18 +36,17 @@ const unusedApps = (site: Site): ReadonlySet<string> =>
       .map(([app]) => app),
   );
 
-export function withoutDeadAppSections(site: Site): Site {
-  const { apps } = site;
-  const dead = site.sections.filter((section) => isDeadAppSection(apps, section));
-  const unused = unusedApps(site);
-  if (dead.length === 0 && unused.size === 0) return site;
-  const gone = new Set(dead.map((section) => section.id));
+type Retarget = <T extends Targeted & { text: string }>(button: T, gone: ReadonlySet<string>) => T;
+
+function withoutTargets(
+  site: Site,
+  gone: ReadonlySet<string>,
+  retarget: Retarget,
+): Pick<Site, 'nav' | 'sections'> {
   return {
-    ...site,
-    apps: Object.fromEntries(Object.entries(apps).filter(([app]) => !unused.has(app))),
     nav: {
       ...site.nav,
-      button: clearTarget(site.nav.button, gone),
+      button: retarget(site.nav.button, gone),
       links: site.nav.links.filter((link) => !isGone(gone, link)),
     },
     sections: site.sections
@@ -62,11 +61,24 @@ export function withoutDeadAppSections(site: Site): Site {
               free,
               items: section.items.map((plan) => ({
                 ...plan,
-                button: clearTarget(plan.button, gone),
+                button: retarget(plan.button, gone),
               })),
             }
           : { ...section, free };
       }),
+  };
+}
+
+export function withoutDeadAppSections(site: Site): Site {
+  const { apps } = site;
+  const dead = site.sections.filter((section) => isDeadAppSection(apps, section));
+  const unused = unusedApps(site);
+  if (dead.length === 0 && unused.size === 0) return site;
+  const gone = new Set(dead.map((section) => section.id));
+  return {
+    ...site,
+    apps: Object.fromEntries(Object.entries(apps).filter(([app]) => !unused.has(app))),
+    ...withoutTargets(site, gone, clearTarget),
   };
 }
 
@@ -90,9 +102,8 @@ export const publishedSite = (site: Site): Site => {
 
 function withoutTranslationsOf(
   translations: Translations,
-  gone: ReadonlySet<string>,
+  prefixes: readonly string[],
 ): Translations | undefined {
-  const prefixes = [...gone].map((id) => `s.${id}.`);
   const kept: Translations = {};
   for (const language of LANGUAGES) {
     const entries = translations[language];
@@ -107,6 +118,28 @@ function withoutTranslationsOf(
   return Object.keys(kept).length > 0 ? kept : undefined;
 }
 
+function strandedPrefixes(site: Site, gone: ReadonlySet<string>): string[] {
+  const links = site.nav.links.flatMap((link, index) =>
+    isGone(gone, link) ? [`nav.links.${String(index)}.`] : [],
+  );
+  const button = isGone(gone, site.nav.button) ? ['nav.button.'] : [];
+  const shown = site.sections.filter((section) => !gone.has(section.id));
+  const inSections = shown.flatMap((section) => [
+    ...section.free.flatMap((element) =>
+      element.kind === 'botao' && isGone(gone, element) ? [`s.${section.id}.f.${element.id}.`] : [],
+    ),
+    ...(section.type === 'pricing'
+      ? section.items.flatMap((plan) =>
+          isGone(gone, plan.button) ? [`s.${section.id}.i.${plan.id}.button.`] : [],
+        )
+      : []),
+  ]);
+  return [...[...gone].map((id) => `s.${id}.`), ...links, ...button, ...inSections];
+}
+
+const withoutText: Retarget = (button, gone) =>
+  isGone(gone, button) ? { ...button, text: '' } : button;
+
 export function withoutHiddenSections(site: Site): Site {
   const gone = new Set(site.sections.filter((section) => section.hidden).map(({ id }) => id));
   if (gone.size === 0) return site;
@@ -116,9 +149,9 @@ export function withoutHiddenSections(site: Site): Site {
   return {
     ...site,
     apps: Object.fromEntries(Object.entries(site.apps).filter(([app]) => !hosted.has(app))),
-    sections: site.sections.filter((section) => !gone.has(section.id)),
+    ...withoutTargets(site, gone, withoutText),
     ...(site.translations === undefined
       ? {}
-      : { translations: withoutTranslationsOf(site.translations, gone) }),
+      : { translations: withoutTranslationsOf(site.translations, strandedPrefixes(site, gone)) }),
   };
 }

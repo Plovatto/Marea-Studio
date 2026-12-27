@@ -105,11 +105,86 @@ describe('hidden sections on the public page', () => {
     expect(ids(publishedSite(draft))).toContain(FAQ);
   });
 
-  it('keeps the links and buttons that targeted it, which the page does not show', () => {
-    const page = withoutHiddenSections(hide(base, FAQ));
+  describe('what pointed at the hidden section', () => {
+    const BLACK = 'Black Friday minus 50 percent';
+    const FREE_BUTTON = {
+      id: 'freebutton1',
+      kind: 'botao',
+      x: 10,
+      y: 10,
+      w: 200,
+      rot: 0,
+      z: 1,
+      opacity: 100,
+      text: BLACK,
+      size: 'm',
+      targetSectionId: FAQ,
+    };
+    const pointing = (): Site =>
+      siteSchema.parse({
+        ...base,
+        nav: {
+          ...base.nav,
+          button: { text: BLACK, targetSectionId: FAQ },
+          links: [
+            { text: 'Top', targetSectionId: 'hero000001' },
+            { text: BLACK, targetSectionId: FAQ },
+            { text: 'Plans', targetSectionId: PRICING },
+          ],
+        },
+        sections: base.sections.map((section) => {
+          if (section.id === 'hero000001') return { ...section, free: [FREE_BUTTON] };
+          return section.type === 'pricing'
+            ? {
+                ...section,
+                items: section.items.map((plan, index) =>
+                  index === 0 ? { ...plan, button: { text: BLACK, targetSectionId: FAQ } } : plan,
+                ),
+              }
+            : section;
+        }),
+      });
 
-    expect(page.nav.links.map((link) => link.targetSectionId)).toContain(FAQ);
-    expect(page.nav.button.targetSectionId).toBe(PRICING);
+    it('leaves no text of the links, buttons and plan buttons that led to it', () => {
+      const page = withoutHiddenSections(hide(pointing(), FAQ));
+
+      expect(JSON.stringify(page)).not.toContain(BLACK);
+      expect(page.nav.links.map((link) => link.text)).toEqual(['Top', 'Plans']);
+      expect(page.sections[0]?.free).toEqual([]);
+    });
+
+    it('keeps the links and buttons that lead to a section that stays', () => {
+      const page = withoutHiddenSections(hide(pointing(), CTA));
+
+      expect(page.nav.links.map((link) => link.text)).toEqual(['Top', BLACK, 'Plans']);
+      expect(page.nav.button.text).toBe(BLACK);
+      expect(page.sections[0]?.free.map((element) => element.id)).toEqual(['freebutton1']);
+    });
+
+    it('drops the translations of what it removed and keeps the others', () => {
+      const draft = hide(
+        withTranslations(pointing(), {
+          en: {
+            'nav.links.0.text': entry('Top'),
+            'nav.links.1.text': entry(BLACK),
+            'nav.button.text': entry(BLACK),
+            's.hero000001.f.freebutton1.text': entry(BLACK),
+            's.pricing0001.i.plan000001.button.text': entry(BLACK),
+            's.pricing0001.i.plan000002.button.text': entry('Talk'),
+          },
+        }),
+        FAQ,
+      );
+
+      const page = withoutHiddenSections(draft);
+
+      expect(page.translations).toEqual({
+        en: {
+          'nav.links.0.text': entry('Top'),
+          's.pricing0001.i.plan000002.button.text': entry('Talk'),
+        },
+      });
+    });
   });
 
   it('drops the plans app that sells a hidden pricing section', () => {
