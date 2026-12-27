@@ -55,7 +55,7 @@ const siteHashes = async (run: () => Promise<unknown>) => {
     await run();
     const decoder = new TextDecoder();
     return digest.mock.calls.filter(([, data]) =>
-      decoder.decode(data as BufferSource).startsWith('{"schemaVersion":'),
+      decoder.decode(data).startsWith('{"schemaVersion":'),
     ).length;
   } finally {
     digest.mockRestore();
@@ -69,6 +69,11 @@ const publishCounted = (id: string, cookie: string, body?: string) =>
 
 const publicationOf = async (id: string) =>
   (await loadEditor(await userId('ana@example.com'), id)).publication;
+
+const publicationCounted = (id: string, expected: string) =>
+  siteHashes(async () => {
+    expect(await publicationOf(id)).toBe(expected);
+  });
 
 describe('publishing', () => {
   it('writes the version and the published copy without touching KV', async () => {
@@ -391,7 +396,7 @@ describe('publish state checks', () => {
     expect(await publicationOf(id)).toBe('never');
     await publish(id, cookie);
 
-    expect(await siteHashes(async () => expect(await publicationOf(id)).toBe('published'))).toBe(0);
+    expect(await publicationCounted(id, 'published')).toBe(0);
   });
 
   it('tells the editor a changed draft with the version hash and the earlier schema hashes', async () => {
@@ -399,7 +404,7 @@ describe('publish state checks', () => {
     await publish(id, cookie);
     await save(id, cookie, renamed, 1);
 
-    expect(await siteHashes(async () => expect(await publicationOf(id)).toBe('changed'))).toBe(6);
+    expect(await publicationCounted(id, 'changed')).toBe(6);
   });
 
   it('tells the editor a draft that came back to the live content with one hash', async () => {
@@ -408,7 +413,7 @@ describe('publish state checks', () => {
     await save(id, cookie, renamed, 1);
     await save(id, cookie, site, 2);
 
-    expect(await siteHashes(async () => expect(await publicationOf(id)).toBe('published'))).toBe(1);
+    expect(await publicationCounted(id, 'published')).toBe(1);
   });
 });
 
