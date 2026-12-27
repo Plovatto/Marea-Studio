@@ -103,6 +103,16 @@ describe('publishing', () => {
     expect(await versions()).toHaveLength(1);
   });
 
+  it('trusts the live revision over the stored hash while the draft revision matches', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await DB.prepare('update site_versions set content_hash = ? where version = 1')
+      .bind('f'.repeat(64))
+      .run();
+
+    expect(await publicationCounted(id, 'published')).toBe(0);
+  });
+
   it.each([1, 2, 3, 4, 5])(
     'treats a copy published under schema version %s as unchanged',
     async (version) => {
