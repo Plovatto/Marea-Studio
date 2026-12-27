@@ -24,6 +24,21 @@ const wrong = () => (lastCode() === '00000000' ? '11111111' : '00000000');
 
 const unbound = { binding: '' };
 
+const MORNING = Date.parse('2026-03-10T08:00:00Z');
+
+const at = (ms: number) => {
+  if (!vi.isFakeTimers()) vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(MORNING + ms);
+};
+
+const MINUTES = 60_000;
+const HOURS = 60 * MINUTES;
+
+const bindingKeys = async () =>
+  (
+    await DB.prepare("select key from auth_limits where key like 'bind:%'").all<{ key: string }>()
+  ).results.map((row) => row.key);
+
 function expectHostCookie(response: Response, name: string, seconds: number) {
   const cookie =
     response.headers.getSetCookie().find((value) => value.startsWith(`${name}=`)) ?? '';
@@ -201,10 +216,12 @@ describe('code bound to the browser', () => {
     later(61_000);
     const second = cookiesOf(await askCode());
 
-    expect(await errorOf(await withCode(wrong(), 'ana@example.com', { binding: first }))).toBe(
+    const code = lastCode();
+
+    expect(await errorOf(await withCode(code, 'ana@example.com', { binding: first }))).toBe(
       'code.invalid',
     );
-    expect((await withCode(lastCode(), 'ana@example.com', { binding: second })).status).toBe(302);
+    expect((await withCode(code, 'ana@example.com', { binding: second })).status).toBe(302);
   });
 
   it('refuses the cookie after ten minutes', async () => {
@@ -216,8 +233,10 @@ describe('code bound to the browser', () => {
 
   it('spends the cookie with the code', async () => {
     const binding = cookiesOf(await askCode());
+    expect(await bindingKeys()).toHaveLength(1);
     const done = await withCode(lastCode());
 
+    expect(await bindingKeys()).toEqual([]);
     expect(done.headers.getSetCookie().join('|')).toMatch(
       new RegExp(`${CODE_COOKIE}=;.*Max-Age=0`, 'iu'),
     );
@@ -244,13 +263,22 @@ describe('verify limits', () => {
     expect(await errorOf(await guess('cris@example.com', '203.0.113.2'))).toBe('code.invalid');
   });
 
-  it('does not reach the code once the network is over the limit', async () => {
+  it('lets a request that holds the cookie through when the network is over the limit', async () => {
     await askCode();
     for (let index = 0; index < 30; index += 1) await guess('ana@example.com');
 
-    expect(await errorOf(await withCode(lastCode()))).toBe('request.rate_limited');
-    expect(await errorOf(await withCode(wrong()))).toBe('request.rate_limited');
-    expect((await withCode(lastCode(), 'ana@example.com', { ip: '203.0.113.2' })).status).toBe(302);
+    expect(await errorOf(await guess('ana@example.com'))).toBe('request.rate_limited');
+    expect((await withCode(lastCode())).status).toBe(302);
+  });
+
+  it('does not charge the network for requests that hold the cookie', async () => {
+    await askCode();
+    await withCode(wrong());
+    await withCode(lastCode());
+
+    const rows = await DB.prepare("select key from auth_limits where key like 'verify:ip:%'").all();
+
+    expect(rows.results).toEqual([]);
   });
 
   it('opens a new window after an hour', async () => {
@@ -288,17 +316,37 @@ describe('sending limits', () => {
     expect(outbox).toHaveLength(2);
   });
 
-  it('allows five codes per hour for one address', async () => {
-    const start = Date.now();
-    vi.useFakeTimers({ toFake: ['Date'] });
-    for (let index = 0; index < 5; index += 1) {
-      vi.setSystemTime(start + index * 61_000);
+  it('allows three codes per hour and four per day for one address and network', async () => {
+    for (let index = 0; index < 3; index += 1) {
+      at(index * 61_000);
       await askCode();
     }
-    vi.setSystemTime(start + 6 * 61_000);
-
+    at(3 * 61_000);
     expect(await errorOf(await askCode())).toBe('request.rate_limited');
-    expect(outbox).toHaveLength(5);
+
+    at(61 * MINUTES);
+    expect((await askCode()).status).toBe(200);
+    at(3 * HOURS);
+    expect(await errorOf(await askCode())).toBe('request.rate_limited');
+    expect(outbox).toHaveLength(4);
+
+    at(25 * HOURS);
+    expect((await askCode()).status).toBe(200);
+  });
+
+  it('allows thirty codes per day for one network', async () => {
+    at(0);
+    for (let index = 0; index < 20; index += 1) await askCode(`p${String(index)}@example.com`);
+    at(61 * MINUTES);
+    for (let index = 20; index < 30; index += 1) await askCode(`p${String(index)}@example.com`);
+    at(3 * HOURS);
+
+    expect(await errorOf(await askCode('last@example.com'))).toBe('request.rate_limited');
+    expect((await askCode('last@example.com', '203.0.113.2')).status).toBe(200);
+    expect(outbox).toHaveLength(31);
+
+    at(25 * HOURS);
+    expect((await askCode('last@example.com')).status).toBe(200);
   });
 
   it('allows twenty codes per hour for one IP', async () => {
@@ -390,19 +438,72 @@ describe('sending limits', () => {
     expect(outbox).toHaveLength(2);
   });
 
-  it('does not let a stranger use up the five codes per hour of an address', async () => {
-    const start = Date.now();
-    vi.useFakeTimers({ toFake: ['Date'] });
-    for (let index = 0; index < 5; index += 1) {
-      vi.setSystemTime(start + index * 61_000);
+  it('does not let a stranger use up the three codes per hour of an address', async () => {
+    for (let index = 0; index < 3; index += 1) {
+      at(index * 61_000);
       await askCode('ana@example.com', '198.51.100.7');
     }
-    vi.setSystemTime(start + 5 * 61_000);
+    at(3 * 61_000);
 
     expect(await errorOf(await askCode('ana@example.com', '198.51.100.7'))).toBe(
       'request.rate_limited',
     );
     expect((await askCode('ana@example.com', '203.0.113.1')).status).toBe(200);
+  });
+
+  it('does not let one network reach the ten codes per day of an address', async () => {
+    for (let index = 0; index < 3; index += 1) {
+      at(index * 61_000);
+      await askCode('ana@example.com', '198.51.100.7');
+    }
+    at(61 * MINUTES);
+    await askCode('ana@example.com', '198.51.100.7');
+    at(3 * HOURS);
+
+    expect(await errorOf(await askCode('ana@example.com', '198.51.100.7'))).toBe(
+      'request.rate_limited',
+    );
+    expect((await askCode('ana@example.com', '203.0.113.1')).status).toBe(200);
+  });
+
+  it('replaces the cookie before the e-mail goes out', async () => {
+    const first = cookiesOf(await askCode());
+    const code = lastCode();
+    later(61_000);
+    const before = await bindingKeys();
+    let during: string[] = [];
+    const delegate = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (!delegate) throw new Error('fetch is not mocked');
+      if (new Request(input, init).url.includes('resend')) during = await bindingKeys();
+      return delegate(input, init);
+    });
+
+    await askCode();
+
+    expect(during).toHaveLength(1);
+    expect(during).not.toEqual(before);
+    expect(await errorOf(await withCode(code, 'ana@example.com', { binding: first }))).toBe(
+      'code.invalid',
+    );
+  });
+
+  it('does not keep the old cookie when the e-mail fails', async () => {
+    const first = cookiesOf(await askCode());
+    const code = lastCode();
+    const before = await bindingKeys();
+    later(61_000);
+    outside.mailStatus = 500;
+
+    const failed = await askCode();
+
+    expect(failed.status).toBe(502);
+    expect(failed.headers.getSetCookie()).toEqual([]);
+    expect(await bindingKeys()).toHaveLength(1);
+    expect(await bindingKeys()).not.toEqual(before);
+    expect(await errorOf(await withCode(code, 'ana@example.com', { binding: first }))).toBe(
+      'code.invalid',
+    );
   });
 
   it.each(['', 'ana', `${'a'.repeat(250)}@x.com`])('rejects the address %s', async (email) => {
