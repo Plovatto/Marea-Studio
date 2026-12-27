@@ -43,6 +43,43 @@ describe('access', () => {
     }
   });
 
+  it.each([
+    ['authenticated', guarded('authenticated', () => 'done')],
+    ['recent', guarded('recent', () => 'done')],
+  ] as const)('marks the %s answer as private and not stored', async (_name, handler) => {
+    const cookie = await signInByCode();
+    const call = args(cookie);
+
+    await handler(call);
+
+    expect(call.context.get(responseHeadersContext).get('cache-control')).toBe('private, no-store');
+  });
+
+  it('marks a redirect to sign-in as not stored', async () => {
+    const call = args('');
+
+    await guarded('authenticated', () => 'done')(call).catch(() => undefined);
+
+    expect(call.context.get(responseHeadersContext).get('cache-control')).toBe('private, no-store');
+  });
+
+  it('leaves the public answer cache policy to its handler', async () => {
+    const call = args('');
+
+    await guarded('public', () => 'done')(call);
+
+    expect(call.context.get(responseHeadersContext).has('cache-control')).toBe(false);
+  });
+
+  it.each(['/', '/editar/abc'])(
+    'sends no-store on the panel page %s when signed in',
+    async (path) => {
+      const cookie = await signInByCode();
+
+      expect((await get(path, cookie)).headers.get('cache-control')).toBe('private, no-store');
+    },
+  );
+
   it('sends a visitor without session to the sign-in page', async () => {
     const response = await get('/');
 

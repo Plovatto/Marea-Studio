@@ -3,7 +3,7 @@ import { imageName, imagePrefix, imageTypeOf } from '@marea/schema';
 import { parseEnv } from '../../workers/env.ts';
 import { answer, fromCache, addressOfRequest, hostAt } from './serve.ts';
 
-const IMMUTABLE = 'public, max-age=31536000, immutable';
+const IMMUTABLE = 'public, max-age=31536000, s-maxage=86400, immutable';
 
 const missing = () => new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
 

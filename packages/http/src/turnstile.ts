@@ -8,6 +8,8 @@ const TEST_SECRETS = new Set([
   '3x0000000000000000000000000000000AA',
 ]);
 
+export const isTurnstileTestSecret = (secret: string) => TEST_SECRETS.has(secret);
+
 interface TurnstileCheck {
   secret: string;
   token: string;
@@ -30,7 +32,7 @@ export async function passesTurnstile(http: HttpClient, check: TurnstileCheck): 
   if (!response.ok) return false;
   const result: unknown = await response.json().catch(() => null);
   if (field(result, 'success') !== true) return false;
-  if (TEST_SECRETS.has(check.secret)) return true;
+  if (isTurnstileTestSecret(check.secret)) return true;
   const expected = [
     ['hostname', check.hostname],
     ['action', check.action],

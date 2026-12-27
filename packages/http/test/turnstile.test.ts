@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createHttpClient, passesTurnstile, TURNSTILE_HOST } from '../src/index.ts';
+import {
+  createHttpClient,
+  isTurnstileTestSecret,
+  passesTurnstile,
+  TURNSTILE_HOST,
+} from '../src/index.ts';
 
 const verdict = (body: unknown, status = 200) =>
   createHttpClient([TURNSTILE_HOST], () =>
@@ -26,6 +31,14 @@ describe('Turnstile check', () => {
         hostname: 'loja.plovatto.dev',
       }),
     ).toBe(false);
+  });
+
+  it('recognizes the three Cloudflare test secrets and nothing else', () => {
+    for (const prefix of ['1x', '2x', '3x']) {
+      expect(isTurnstileTestSecret(`${prefix}0000000000000000000000000000000AA`)).toBe(true);
+    }
+    expect(isTurnstileTestSecret('0x4AAAAAAAreal')).toBe(false);
+    expect(isTurnstileTestSecret('')).toBe(false);
   });
 
   it('fails closed when the call itself fails', async () => {
