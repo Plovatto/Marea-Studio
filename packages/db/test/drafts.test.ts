@@ -1,6 +1,7 @@
-import { sectionSchema } from '@marea/schema';
-import { describe, expect, it } from 'vitest';
-import { readDraft, saveDraft } from '../src/index.ts';
+import { sectionSchema, siteSchema } from '@marea/schema';
+import { migrate } from '@marea/schema/migrations';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readDraft, saveDraft, saveValidDraft } from '../src/index.ts';
 import { ana, bia, exec, site, useSite } from './setup.ts';
 
 const current = useSite('loja');
@@ -159,5 +160,57 @@ describe('draft save', () => {
     const huge = JSON.stringify({ text: 'é'.repeat(131072) });
     await expect(exec('update site_drafts set json = ?', huge)).rejects.toThrow(/CHECK/);
     await expect(exec("update site_drafts set json = '{'")).rejects.toThrow(/CHECK|JSON/i);
+  });
+
+  describe('validation work', () => {
+    const foreignImage = '0190b1c2-d3e4-7f50-8a6b-7c8d9e0f1a2b';
+    const foreignKey = `sites/${foreignImage}/img/abcdefghij12.webp`;
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('validates once when it saves an unvalidated site', async () => {
+      const parsing = vi.spyOn(siteSchema, 'safeParse');
+
+      await saveDraft(ana(), current.id, edited('Nova'), 1);
+
+      expect(parsing).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not validate again a site that migrate already validated', async () => {
+      const valid = migrate(edited('Nova'));
+      const parsing = vi.spyOn(siteSchema, 'safeParse');
+
+      await expect(saveValidDraft(ana(), current.id, valid, 1)).resolves.toEqual({ rev: 2 });
+
+      expect(parsing).not.toHaveBeenCalled();
+      await expect(readDraft(ana(), current.id)).resolves.toMatchObject({
+        site: { nav: { brand: 'Nova' } },
+      });
+    });
+
+    it('still refuses an image of another site on a validated site', async () => {
+      const valid = migrate({ ...site, meta: { ...site.meta, ogImage: foreignKey } });
+
+      await expect(saveValidDraft(ana(), current.id, valid, 1)).rejects.toMatchObject({
+        code: 'FOREIGN_IMAGE',
+      });
+      await expect(readDraft(ana(), current.id)).resolves.toMatchObject({ rev: 1 });
+    });
+
+    it('still refuses a stale rev, a bad rev and the draft of another owner', async () => {
+      const valid = migrate(edited('Nova'));
+      await saveValidDraft(ana(), current.id, valid, 1);
+
+      await expect(saveValidDraft(ana(), current.id, valid, 1)).resolves.toEqual({ rev: 2 });
+      await expect(
+        saveValidDraft(ana(), current.id, migrate(edited('Outra')), 1),
+      ).rejects.toMatchObject({ code: 'CONFLICT', currentRev: 2 });
+      await expect(saveValidDraft(ana(), current.id, valid, 0)).rejects.toThrow();
+      await expect(saveValidDraft(bia(), current.id, valid, 2)).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    });
   });
 });
