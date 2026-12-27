@@ -4,6 +4,8 @@ import { getAuth, RECENT_SECONDS, SIGN_IN_PATH } from './auth.server.ts';
 import { rememberNext, returnPathFor } from './next.server.ts';
 import { appEnv } from './services.server.ts';
 
+const PRIVATE = 'private, no-store';
+
 export type Access = 'public' | 'external' | 'authenticated' | 'recent';
 
 type Args = Pick<ActionFunctionArgs, 'request' | 'context'>;
@@ -33,6 +35,7 @@ export function guarded<A extends Args, R, L extends Access>(
   handler: (args: A, session: L extends 'public' | 'external' ? null : Session) => R,
 ) {
   const run = async (args: A): Promise<Awaited<R>> => {
+    if (access !== 'public') args.context.get(responseHeadersContext).set('cache-control', PRIVATE);
     if (access !== 'external') assertSameOrigin(args.request);
     const anonymous = access === 'public' || access === 'external';
     const session = anonymous ? null : await readSession(args);

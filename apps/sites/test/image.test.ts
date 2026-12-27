@@ -27,7 +27,9 @@ describe('published images', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('image/png');
-    expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(response.headers.get('cache-control')).toBe(
+      'public, max-age=31536000, s-maxage=86400, immutable',
+    );
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG);
   });
@@ -42,6 +44,17 @@ describe('published images', () => {
     expect(response.status).toBe(200);
     expect(read).not.toHaveBeenCalled();
     vi.restoreAllMocks();
+  });
+
+  it('ignores an edge entry cached under the old key with the one year lifetime', async () => {
+    const stale = new Response('stale', {
+      headers: { 'cache-control': 'public, max-age=31536000, immutable' },
+    });
+    await caches.default.put('https://fotos.plovatto.dev/_img/abcdefghij12.png', stale);
+
+    const response = await fetchImage('https://fotos.plovatto.dev/_img/abcdefghij12.png');
+
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG);
   });
 
   it('still serves the images of a site from its old address', async () => {

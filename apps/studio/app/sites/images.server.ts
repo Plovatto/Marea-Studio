@@ -27,7 +27,7 @@ export const UPLOADS_PER_DAY = 100;
 export const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const LIST_LIMIT = 1000;
-const IMMUTABLE = 'private, max-age=31536000, immutable';
+const IMMUTABLE = 'private, no-cache';
 
 const tooLarge = () => refuse(413, 'image.too_large');
 
