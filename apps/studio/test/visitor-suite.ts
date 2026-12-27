@@ -131,13 +131,13 @@ export function visitorSuite(e: VisitorEndpoint) {
       expect((await send()).status).toBe(201);
     });
 
-    it('writes with ten statements at most: one read, one check, four batches, three on its own table', async () => {
+    it('writes with twelve statements at most: one read, one check, five batches, three on its own table', async () => {
       const queries: string[] = [];
 
       const response = await e.call(request(), deps({}, { DB: countingDb(queries) }));
 
       expect(response.status).toBe(201);
-      expect(queries).toHaveLength(10);
+      expect(queries).toHaveLength(12);
       expect(queries.filter((query) => query.includes(e.table))).toHaveLength(3);
     });
   });
@@ -162,7 +162,7 @@ export function visitorSuite(e: VisitorEndpoint) {
         deps({ cdata: e.other }),
       );
 
-    it('stops at 1,500 sends a day in the whole product, for any site and any address', async () => {
+    it('stops at 1,000 sends a day in the whole product, for any site and any address', async () => {
       await setCount(productKey, LIMITS.formsPerProductPerDay - 1);
 
       const last = await send(e.body(), { 'cf-connecting-ip': '198.51.100.1' });
