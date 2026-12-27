@@ -1,4 +1,5 @@
 import { DEFAULT_POOL_CREDITS } from '@marea/ai';
+import { isTurnstileTestSecret } from '@marea/http';
 import { binding, envSchema, readEnv } from '@marea/worker-kit';
 import { z } from 'zod';
 
@@ -41,6 +42,17 @@ const schema = envSchema({
     .regex(/^\S{32,255}$/)
     .optional()
     .catch(undefined),
+}).superRefine((value, context) => {
+  if (
+    URL.parse(value.BETTER_AUTH_URL)?.protocol === 'https:' &&
+    isTurnstileTestSecret(value.TURNSTILE_SECRET_KEY.trim())
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['TURNSTILE_SECRET_KEY'],
+      message: 'test secret on an https deployment',
+    });
+  }
 });
 
 export function parseEnv(source: unknown) {
