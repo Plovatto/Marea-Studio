@@ -79,7 +79,10 @@ const ROWS_READ = {
   visit: 130,
   panelHome: 681,
   cron: 1231,
+  authPurgeCron: 9244,
 };
+
+const AUTH_ROWS_KEPT = 2000;
 
 const SEARCHED_SUBSCRIBERS = 2000;
 
@@ -296,6 +299,15 @@ async function bookThreeMore(visitors: Opened['visitors']) {
   });
 }
 
+async function meteredAuthScan(siteId: string) {
+  const userId = await ownerOf();
+  await withOrganization(siteId);
+  await seedSessions(userId, AUTH_ROWS_KEPT, AUTH_PURGE_TIME + DAY);
+  await seedVerifications(AUTH_ROWS_KEPT, AUTH_PURGE_TIME + DAY);
+  await seedInvitations(siteId, userId, AUTH_ROWS_KEPT, AUTH_PURGE_TIME + DAY);
+  return metered(() => runCron(AUTH_PURGE_TIME));
+}
+
 describe('rows read from the database', () => {
   it('stay under the known cost of each action on a site with full lists', async () => {
     const { id, cookie, visitors } = await openSite();
@@ -310,9 +322,11 @@ describe('rows read from the database', () => {
       visit: await succeeds(() => visitors.open()),
       panelHome: await succeeds(() => get(`/admin/${id}`, cookie)),
       cron: await metered(() => runCron(NOW + HOUR)),
+      authPurgeCron: await meteredAuthScan(id),
     };
 
     expect(overBudget(costs, ROWS_READ, 'read')).toEqual([]);
+    expect(costs.authPurgeCron.read).toBeLessThan(DAILY_READS / 100);
 
     const rows = ROWS_READ;
     const siteDay =

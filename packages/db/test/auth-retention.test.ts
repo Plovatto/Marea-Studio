@@ -45,6 +45,13 @@ const seedInvitation = (
     createdAt,
   );
 
+const openOrganization = (siteId: string) =>
+  exec(
+    "insert into organization (id, name, slug, created_at) values (?, 'Org', ?, 0)",
+    siteId,
+    siteId,
+  );
+
 const idsOf = async (table: string) =>
   (await DB.prepare(`select id from ${table} order by id`).all<{ id: string }>()).results.map(
     (row) => row.id,
@@ -98,11 +105,7 @@ describe('purging expired verifications', () => {
 describe('purging old invitations', () => {
   it('keeps pending invitations until they expired more than 30 days ago', async () => {
     const { id } = await create(ana(), 'ana-site');
-    await exec(
-      "insert into organization (id, name, slug, created_at) values (?, 'Ana', ?, 0)",
-      id,
-      id,
-    );
+    await openOrganization(id);
     await seedInvitation(id, 'open', 'pending', NOW + DAY, 0);
     await seedInvitation(id, 'lapsed', 'pending', CUT + 1, 0);
     await seedInvitation(id, 'edge', 'pending', CUT, 0);
@@ -114,11 +117,7 @@ describe('purging old invitations', () => {
 
   it('removes answered or canceled invitations created more than 30 days ago', async () => {
     const { id } = await create(ana(), 'ana-site');
-    await exec(
-      "insert into organization (id, name, slug, created_at) values (?, 'Ana', ?, 0)",
-      id,
-      id,
-    );
+    await openOrganization(id);
     for (const status of ['accepted', 'rejected', 'canceled']) {
       await seedInvitation(id, `${status}-old`, status, NOW + DAY, CUT - 1);
       await seedInvitation(id, `${status}-new`, status, NOW + DAY, CUT);
@@ -132,11 +131,7 @@ describe('purging old invitations', () => {
     const first = await create(ana(), 'ana-site');
     const second = await create(bia(), 'bia-site');
     for (const site of [first.id, second.id]) {
-      await exec(
-        "insert into organization (id, name, slug, created_at) values (?, 'Org', ?, 0)",
-        site,
-        site,
-      );
+      await openOrganization(site);
     }
     await seedInvitation(first.id, 'a', 'canceled', NOW, 0);
     await seedInvitation(second.id, 'b', 'canceled', NOW, 0);

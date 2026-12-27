@@ -1,5 +1,5 @@
 import { LIMITS } from '@marea/schema';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_PURGE_HOUR_UTC } from '../app/apps/auth-retention.server.ts';
 import { PURGE_BATCH, PURGE_BATCHES_PER_RUN } from '../app/apps/purge-batches.server.ts';
 import {
@@ -11,7 +11,7 @@ import {
   withOrganization,
 } from './auth-retention-kit.ts';
 import { at, runCron } from './cron-kit.ts';
-import { createOwnedSite, withApp } from './setup.ts';
+import { createOwnedSite, DB, withApp } from './setup.ts';
 
 withApp();
 
@@ -24,6 +24,10 @@ const OLD = "id like 'old-%'";
 
 beforeEach(() => {
   at(NOW);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('purging authentication data in the daily run', () => {
@@ -81,5 +85,52 @@ describe('purging authentication data in the daily run', () => {
     expect(await count('session', OLD)).toBe(0);
     await runCron(NOW + 2 * DAY);
     expect(await count('session', OLD)).toBe(0);
+  });
+});
+
+describe('failures and backlog in the daily run', () => {
+  it('keeps purging the other kinds when one fails, and logs only the kind and the error class', async () => {
+    const failed = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { id } = await createOwnedSite();
+    const userId = await ownerOf();
+    await withOrganization(id);
+    await seedSessions(userId, 2, NOW - 1);
+    await seedVerifications(2, NOW - 1);
+    await seedInvitations(id, userId, 2, NOW - RETENTION - 1);
+    await DB.exec('alter table verification rename to verification_away');
+
+    try {
+      await runCron(NOW);
+    } finally {
+      await DB.exec('alter table verification_away rename to verification');
+    }
+
+    expect(await count('session', OLD)).toBe(0);
+    expect(await count('invitation', OLD)).toBe(0);
+    expect(await count('verification', OLD)).toBe(2);
+    expect(failed.mock.calls.filter(([first]) => first === 'auth purge failed')).toEqual([
+      ['auth purge failed', 'verifications', 'Error'],
+    ]);
+  });
+
+  it('logs the kind and the count once when a kind fills its whole run', async () => {
+    const backlog = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await createOwnedSite();
+    await seedSessions(await ownerOf(), BATCH, NOW - 1);
+
+    await runCron(NOW);
+
+    expect(backlog).toHaveBeenCalledTimes(1);
+    expect(backlog).toHaveBeenCalledWith('auth purge backlog', 'sessions', BATCH);
+  });
+
+  it('stays quiet when a run drains less than a full run', async () => {
+    const backlog = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await createOwnedSite();
+    await seedSessions(await ownerOf(), BATCH - 1, NOW - 1);
+
+    await runCron(NOW);
+
+    expect(backlog).not.toHaveBeenCalled();
   });
 });
