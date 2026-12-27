@@ -23,13 +23,12 @@ import { batch, type SiteScope } from '../context.ts';
 import { startOfUtcDay, utcDay } from '../day.ts';
 import { DbError, isMissingSite, isTakenSlot } from '../errors.ts';
 import { siteIdSchema } from '../ids.ts';
+import { purgeSizeSchema } from '../purge-size.ts';
 import { bookings } from '../schema/index.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
 
 const DAY_MS = 24 * HOUR_MS;
-
-const MAX_PURGE_BATCH = 500;
 
 const MAX_BUSY_RANGE_MS = 26 * HOUR_MS;
 
@@ -244,13 +243,11 @@ export const bookingStore = (scope: SiteScope): BookingStore => ({
   move: (siteId, bookingId, to, by, now) => moveBooking(scope, siteId, bookingId, to, by, now),
 });
 
-const sizeSchema = z.int().min(1).max(MAX_PURGE_BATCH);
-
 export async function expireBookings(
   d1: D1Database,
   input: { now: number; size: number },
 ): Promise<number> {
-  const size = sizeSchema.parse(input.size);
+  const size = purgeSizeSchema.parse(input.size);
   const waiting = sql`select id from bookings where status = 'pending' and created_at <= ${pendingCut(input.now)} order by created_at limit ${size}`;
   const [, expired] = await batch({ d1 }, [
     sql`delete from booking_slots where booking_id in (${waiting})`,
@@ -263,7 +260,7 @@ export async function purgeBookings(
   d1: D1Database,
   input: { now: number; size: number },
 ): Promise<number> {
-  const size = sizeSchema.parse(input.size);
+  const size = purgeSizeSchema.parse(input.size);
   const before = input.now - LIMITS.bookingRetentionDays * DAY_MS;
   const old = sql`select id from bookings where start_at < ${before} order by start_at limit ${size}`;
   const [, result] = await batch({ d1 }, [

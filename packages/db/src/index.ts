@@ -71,6 +71,11 @@ export {
   type PanelBooking,
 } from './repos/booking-panel.ts';
 export { bookingStore, expireBookings, purgeBookings } from './repos/bookings.ts';
+export {
+  purgeExpiredSessions,
+  purgeExpiredVerifications,
+  purgeStaleInvitations,
+} from './repos/auth-retention.ts';
 export { visitorRequestSeen, type VisitorForm } from './repos/visitor-requests.ts';
 export {
   claimNotice,
