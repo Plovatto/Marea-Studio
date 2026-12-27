@@ -9,7 +9,11 @@ export const BASIC = planItem('basic00001', 'Basic', 4990);
 
 export const PRO = planItem('pro0000001', 'Pro', 9990);
 
-export const siteJson = (trial: unknown = { on: false }, items: unknown[] = [BASIC]) =>
+export const siteJson = (
+  trial: unknown = { on: false },
+  items: unknown[] = [BASIC],
+  section: Record<string, unknown> = {},
+) =>
   JSON.stringify({
     apps: {
       plans: {
@@ -22,5 +26,5 @@ export const siteJson = (trial: unknown = { on: false }, items: unknown[] = [BAS
         },
       },
     },
-    sections: [{ id: 'pricing0001', type: 'pricing', items }],
+    sections: [{ id: 'pricing0001', type: 'pricing', hidden: false, hide: {}, items, ...section }],
   });

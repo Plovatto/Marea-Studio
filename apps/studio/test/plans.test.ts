@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { receiveAsaasEvent } from '../app/apps/asaas-webhook.server.ts';
 import { subscribe, type PlansEnv } from '../app/apps/subscribe.server.ts';
 import worker from '../workers/app.ts';
-import { siteJson } from './plans-site.ts';
+import { BASIC, siteJson } from './plans-site.ts';
 import { resetTables, warmUpApp } from './setup.ts';
 
 const test = env as unknown as {
@@ -308,6 +308,27 @@ describe('subscribe', () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'subscribe.unavailable' });
     expect(await count('subscribers')).toBe(0);
+  });
+
+  it.each([
+    ['hidden', { hidden: true }],
+    ['with its plan list hidden', { hide: { itens: true } }],
+  ])('refuses a plan of a section that is %s', async (_label, section) => {
+    await test.BUCKET.put(
+      `sites/${SITE}/published.json`,
+      siteJson({ on: false }, [BASIC], section),
+    );
+    const fetcher = fakeServices();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const response = await subscribe(subscribeRequest(), deps(fetcher));
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: 'subscribe.unavailable' });
+    }
+    expect(await count('subscribers')).toBe(0);
+    const hosts = fetcher.mock.calls.map(
+      ([input]) => new URL(input instanceof Request ? input.url : String(input)).hostname,
+    );
+    expect(hosts.every((host) => host === 'challenges.cloudflare.com')).toBe(true);
   });
 
   it('is unavailable while the secrets are missing', async () => {
