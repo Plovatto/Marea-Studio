@@ -61,6 +61,15 @@ const spendDailyCodes = async (count: number) => {
   }
 };
 
+const expectOnlyAccountsPass = async () => {
+  const stranger = await askCode('new@example.com', '198.51.100.1');
+  const customer = await askCode('ana@example.com', '198.51.100.2');
+
+  expect(stranger.status).toBe(429);
+  expect(await errorOf(stranger)).toBe('code.daily_limit');
+  expect(customer.status).toBe(200);
+};
+
 const later = (ms: number) => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.now() + ms);
@@ -397,12 +406,7 @@ describe('sending limits', () => {
     await signInByCode('ana@example.com');
     await spendDailyCodes(59);
 
-    const stranger = await askCode('new@example.com', '198.51.100.1');
-    const customer = await askCode('ana@example.com', '198.51.100.2');
-
-    expect(stranger.status).toBe(429);
-    expect(await errorOf(stranger)).toBe('code.daily_limit');
-    expect(customer.status).toBe(200);
+    await expectOnlyAccountsPass();
   });
 
   it('refuses every address after ninety codes, with the same answer', async () => {
@@ -433,12 +437,8 @@ describe('sending limits', () => {
     await signInByCode('ana@example.com');
     await fillEmailLog(84);
 
-    const stranger = await askCode('new@example.com', '198.51.100.1');
-    const customer = await askCode('ana@example.com', '198.51.100.2');
+    await expectOnlyAccountsPass();
 
-    expect(stranger.status).toBe(429);
-    expect(await errorOf(stranger)).toBe('code.daily_limit');
-    expect(customer.status).toBe(200);
     expect(await emailLogTotal()).toBe(86);
   });
 
