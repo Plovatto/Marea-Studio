@@ -40,6 +40,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'O Asaas não respondeu agora. Tente de novo em instantes.',
       'team.daily_limit': 'O envio de convites atingiu o limite de hoje. Tente amanhã.',
       'team.send_failed': 'Não foi possível enviar o convite agora. Tente de novo em instantes.',
+      'team.name_has_link':
+        'O nome do site ou o nome da sua conta tem um endereço de internet. Tire-o para enviar convites.',
       'team.already_member': 'Esta pessoa já faz parte da equipe.',
       'team.invitation_invalid':
         'Este convite não é válido, expirou ou foi feito para outro e-mail.',
@@ -175,6 +177,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas did not answer right now. Try again in a moment.',
       'team.daily_limit': "Invitations reached today's limit. Try again tomorrow.",
       'team.send_failed': 'The invitation could not be sent right now. Try again in a moment.',
+      'team.name_has_link':
+        'The site name or your account name contains a web address. Remove it to send invitations.',
       'team.already_member': 'This person is already on the team.',
       'team.invitation_invalid':
         'This invitation is not valid, has expired or was made for another e-mail.',
@@ -313,6 +317,8 @@ export const errors = defineCatalog({
       'team.daily_limit': 'Las invitaciones alcanzaron el límite de hoy. Inténtalo mañana.',
       'team.send_failed':
         'No se pudo enviar la invitación ahora. Inténtalo de nuevo en un momento.',
+      'team.name_has_link':
+        'El nombre del sitio o el de tu cuenta contiene una dirección web. Quítala para enviar invitaciones.',
       'team.already_member': 'Esta persona ya forma parte del equipo.',
       'team.invitation_invalid': 'Esta invitación no es válida, caducó o es para otro correo.',
       'subscribe.unavailable': 'Este sitio no acepta suscripciones ahora.',
@@ -453,6 +459,8 @@ export const errors = defineCatalog({
       'team.daily_limit': 'Les invitations ont atteint la limite du jour. Réessayez demain.',
       'team.send_failed':
         "L'invitation n'a pas pu être envoyée maintenant. Réessayez dans un instant.",
+      'team.name_has_link':
+        'Le nom du site ou celui de votre compte contient une adresse web. Retirez-la pour envoyer des invitations.',
       'team.already_member': "Cette personne fait déjà partie de l'équipe.",
       'team.invitation_invalid':
         "Cette invitation n'est pas valide, a expiré ou est destinée à un autre e-mail.",
@@ -608,6 +616,8 @@ export const errors = defineCatalog({
         'Die Einladungen haben das heutige Limit erreicht. Versuchen Sie es morgen erneut.',
       'team.send_failed':
         'Die Einladung konnte gerade nicht gesendet werden. Versuchen Sie es gleich erneut.',
+      'team.name_has_link':
+        'Der Name der Website oder Ihres Kontos enthält eine Webadresse. Entfernen Sie sie, um Einladungen zu senden.',
       'team.already_member': 'Diese Person gehört bereits zum Team.',
       'team.invitation_invalid':
         'Diese Einladung ist ungültig, abgelaufen oder für eine andere E-Mail-Adresse.',
@@ -768,6 +778,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas non ha risposto ora. Riprova tra poco.',
       'team.daily_limit': 'Gli inviti hanno raggiunto il limite di oggi. Riprova domani.',
       'team.send_failed': "Non è stato possibile inviare l'invito ora. Riprova tra un momento.",
+      'team.name_has_link':
+        'Il nome del sito o quello del tuo account contiene un indirizzo web. Toglilo per inviare inviti.',
       'team.already_member': 'Questa persona fa già parte del team.',
       'team.invitation_invalid': "Questo invito non è valido, è scaduto o è per un'altra e-mail.",
       'subscribe.unavailable': 'Questo sito non accetta abbonamenti in questo momento.',
@@ -920,6 +932,8 @@ export const errors = defineCatalog({
       'team.daily_limit':
         'Uitnodigingen hebben de limiet van vandaag bereikt. Probeer het morgen opnieuw.',
       'team.send_failed': 'De uitnodiging kon nu niet worden verstuurd. Probeer het zo opnieuw.',
+      'team.name_has_link':
+        'De naam van de site of van je account bevat een webadres. Haal het weg om uitnodigingen te versturen.',
       'team.already_member': 'Deze persoon hoort al bij het team.',
       'team.invitation_invalid':
         'Deze uitnodiging is ongeldig, verlopen of bedoeld voor een ander e-mailadres.',
@@ -1072,6 +1086,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas nie odpowiedział w tej chwili. Spróbuj ponownie za moment.',
       'team.daily_limit': 'Zaproszenia osiągnęły dzisiejszy limit. Spróbuj jutro.',
       'team.send_failed': 'Nie udało się teraz wysłać zaproszenia. Spróbuj ponownie za chwilę.',
+      'team.name_has_link':
+        'Nazwa witryny lub konta zawiera adres internetowy. Usuń go, aby wysyłać zaproszenia.',
       'team.already_member': 'Ta osoba jest już w zespole.',
       'team.invitation_invalid':
         'To zaproszenie jest nieprawidłowe, wygasło lub dotyczy innego adresu e-mail.',
@@ -1212,6 +1228,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas şu anda yanıt vermedi. Birazdan tekrar dene.',
       'team.daily_limit': 'Davetler bugünkü sınıra ulaştı. Yarın tekrar deneyin.',
       'team.send_failed': 'Davet şu anda gönderilemedi. Birazdan tekrar deneyin.',
+      'team.name_has_link':
+        'Site adı veya hesap adınız bir web adresi içeriyor. Davet göndermek için onu kaldırın.',
       'team.already_member': 'Bu kişi zaten ekipte.',
       'team.invitation_invalid':
         'Bu davet geçersiz, süresi dolmuş veya başka bir e-posta için hazırlanmış.',
@@ -1353,6 +1371,8 @@ export const errors = defineCatalog({
       'team.daily_limit': '招待の送信が本日の上限に達しました。明日もう一度お試しください。',
       'team.send_failed':
         'いま招待を送信できませんでした。しばらくしてからもう一度お試しください。',
+      'team.name_has_link':
+        'サイト名またはアカウント名にウェブアドレスが含まれています。招待を送るには削除してください。',
       'team.already_member': 'この人はすでにチームにいます。',
       'team.invitation_invalid': 'この招待は無効、期限切れ、または別のメールアドレス宛てです。',
       'subscribe.unavailable': 'このサイトは現在、定期購読を受け付けていません。',
@@ -1496,6 +1516,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요.',
       'team.daily_limit': '초대 발송이 오늘 한도에 도달했습니다. 내일 다시 시도하세요.',
       'team.send_failed': '지금은 초대를 보낼 수 없습니다. 잠시 후 다시 시도하세요.',
+      'team.name_has_link':
+        '사이트 이름 또는 계정 이름에 웹 주소가 들어 있습니다. 초대를 보내려면 삭제하세요.',
       'team.already_member': '이 사람은 이미 팀에 있습니다.',
       'team.invitation_invalid': '이 초대는 유효하지 않거나 만료되었거나 다른 이메일용입니다.',
       'subscribe.unavailable': '이 사이트는 지금 구독을 받지 않습니다.',
@@ -1625,6 +1647,7 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas 暂时没有响应。请稍后再试。',
       'team.daily_limit': '邀请已达到今日上限。请明天再试。',
       'team.send_failed': '暂时无法发送邀请。请稍后再试。',
+      'team.name_has_link': '网站名称或您的账户名称包含网址。请删除后再发送邀请。',
       'team.already_member': '此人已在团队中。',
       'team.invitation_invalid': '此邀请无效、已过期，或是发给其他邮箱的。',
       'subscribe.unavailable': '此网站目前不接受订阅。',

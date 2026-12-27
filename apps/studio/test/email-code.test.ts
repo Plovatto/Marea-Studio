@@ -7,6 +7,7 @@ import {
   count,
   DB,
   errorOf,
+  fillEmailLog,
   get,
   lastCode,
   outbox,
@@ -50,6 +51,9 @@ function expectHostCookie(response: Response, name: string, seconds: number) {
   expect(cookie).toContain(`; Max-Age=${String(seconds)}`);
   expect(cookie).not.toMatch(/Domain=/i);
 }
+
+const emailLogTotal = async () =>
+  (await DB.prepare('select count(*) as total from email_log').first<{ total: number }>())?.total;
 
 const spendDailyCodes = async (count: number) => {
   for (let index = 0; index < count; index += 1) {
@@ -413,6 +417,38 @@ describe('sending limits', () => {
       'code.daily_limit',
       'code.daily_limit',
     ]);
+  });
+
+  it('keeps sending codes while invitations are already refused, until the provider limit', async () => {
+    await fillEmailLog(70);
+
+    const sent = await askCode('ana@example.com', '198.51.100.1');
+
+    expect(sent.status).toBe(200);
+    expect(outbox).toHaveLength(1);
+    expect(await emailLogTotal()).toBe(71);
+  });
+
+  it('counts every code in the shared e-mail budget and refuses past the provider limit', async () => {
+    await fillEmailLog(99);
+
+    const last = await askCode('ana@example.com', '198.51.100.1');
+    const over = await askCode('bia@example.com', '198.51.100.2');
+
+    expect(last.status).toBe(200);
+    expect(over.status).toBe(429);
+    expect(await errorOf(over)).toBe('code.daily_limit');
+    expect(outbox).toHaveLength(1);
+    expect(await emailLogTotal()).toBe(100);
+  });
+
+  it('frees the shared budget slot when the code e-mail fails', async () => {
+    outside.mailStatus = 500;
+
+    const failed = await askCode();
+
+    expect(failed.status).toBe(502);
+    expect(await emailLogTotal()).toBe(0);
   });
 
   it('allows ten codes per day for one address, from any network', async () => {

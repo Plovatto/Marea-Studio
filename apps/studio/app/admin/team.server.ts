@@ -9,11 +9,11 @@ import {
   reserveEmail,
 } from '@marea/db';
 import { invitationEmail } from '@marea/email';
-import { INVITE_ROLES } from '@marea/schema';
+import { hasWebAddress, INVITE_ROLES } from '@marea/schema';
 import type { ErrorCode } from '@marea/i18n';
 import { APIError } from 'better-auth/api';
 import { z } from 'zod';
-import { allowInvitation } from '../ai/limits.server.ts';
+import { allowInvitation, allowInvitationFrom, allowInvitationTo } from '../ai/limits.server.ts';
 import { createTeamInvitation, getAuth } from '../auth/auth.server.ts';
 import { appEnv, emailSender } from '../auth/services.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
@@ -63,7 +63,10 @@ export async function inviteToTeam(
     return readMembership(DB, siteId, inviter.id);
   });
   if (site?.role !== 'owner') throw new Response(null, { status: 404 });
+  if (hasWebAddress(site.name) || hasWebAddress(inviter.name)) return refused('team.name_has_link');
   if (!(await allowInvitation(siteId))) return refused('request.rate_limited');
+  if (!(await allowInvitationFrom(inviter.id)) || !(await allowInvitationTo(parsed.data.email)))
+    return refused('team.daily_limit');
   const slot = await reserveEmail(DB, {
     kind: 'invitation',
     max: INVITATION_DAILY_LIMIT,
