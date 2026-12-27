@@ -145,7 +145,14 @@ export {
   type DomainRow,
 } from './repos/domains.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
-export { findDraft, readDraft, readDraftForPanel, revSchema, saveDraft } from './repos/drafts.ts';
+export {
+  findDraft,
+  readDraft,
+  readDraftForPanel,
+  revSchema,
+  saveDraft,
+  saveValidDraft,
+} from './repos/drafts.ts';
 export {
   changeSlug,
   createSite,
