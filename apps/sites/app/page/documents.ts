@@ -4,6 +4,7 @@ import {
   CHECK_META,
   LANGUAGES,
   siteNeedsVisitorCheck,
+  withoutHiddenSections,
   type Site,
   type SwitcherView,
 } from '@marea/schema';
@@ -74,11 +75,12 @@ function switcherView(site: Site, languages: PageLanguages): SwitcherView {
 }
 
 function page(
-  site: Site,
+  source: Site,
   address: string,
   languages: PageLanguages | undefined,
   frame: string | undefined,
 ) {
+  const site = withoutHiddenSections(source);
   const lang = site.i18n.main;
   const path = pathOf(lang, languages);
   const multilingual = languages !== undefined && languages.public.length > 0;

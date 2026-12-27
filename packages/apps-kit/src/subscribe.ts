@@ -44,12 +44,15 @@ interface PlanQuote {
   askCard: boolean;
 }
 
-function shownPlans(published: unknown) {
+type PlanView = 'visitor' | 'owner';
+
+function listedPlans(published: unknown, view: PlanView) {
   const site = hostedPlans.safeParse(published);
   if (!site.success) return undefined;
   const { config } = site.data.apps.plans;
   const section = site.data.sections.find((entry) => entry.id === config.sectionId);
-  if (section === undefined || section.hidden || section.hide.itens === true) return undefined;
+  if (section === undefined) return undefined;
+  if (view === 'visitor' && (section.hidden || section.hide.itens === true)) return undefined;
   const items = z.array(planItem).safeParse(section.items);
   return items.success ? { config, items: items.data } : undefined;
 }
@@ -57,8 +60,9 @@ function shownPlans(published: unknown) {
 export function quotePlan(
   published: unknown,
   choice: { planId: string; cycle: SubscriptionCycle },
+  view: PlanView = 'visitor',
 ): PlanQuote | undefined {
-  const shown = shownPlans(published);
+  const shown = listedPlans(published, view);
   const plan = shown?.items.find((entry) => entry.id === choice.planId);
   const amountMinor = shown && plan && planAmountMinor(plan, shown.config.billing, choice.cycle);
   if (!shown || !plan || amountMinor === undefined) return undefined;
@@ -69,12 +73,12 @@ export function quotePlan(
 }
 
 export function listPlanChoices(published: unknown) {
-  const shown = shownPlans(published);
+  const shown = listedPlans(published, 'owner');
   if (!shown) return [];
   const cycles = billingCycles(shown.config.billing.cycle);
   return shown.items.flatMap((plan) =>
     cycles
-      .filter((cycle) => quotePlan(published, { planId: plan.id, cycle }))
+      .filter((cycle) => quotePlan(published, { planId: plan.id, cycle }, 'owner'))
       .map((cycle) => ({ planId: plan.id, name: plan.name, cycle })),
   );
 }

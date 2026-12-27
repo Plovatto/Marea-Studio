@@ -105,8 +105,19 @@ describe('plan choices', () => {
   it.each([
     ['hidden section', { hidden: true }],
     ['hidden plan list', { hide: { itens: true } }],
-  ])('lists nothing for a %s', (_label, section) => {
-    expect(listPlanChoices(published({}, undefined, true, section))).toEqual([]);
+  ])('still lists the plans of a %s for the owner panel', (_label, section) => {
+    expect(listPlanChoices(published({}, undefined, true, section))).toHaveLength(2);
+  });
+
+  it.each([
+    ['hidden section', { hidden: true }],
+    ['hidden plan list', { hide: { itens: true } }],
+  ])('quotes a plan of a %s for the owner, never for a visitor', (_label, section) => {
+    const site = published({}, undefined, true, section);
+    const choice = { planId: 'basic00001', cycle: 'month' } as const;
+    expect(quotePlan(site, choice, 'owner')?.amountMinor).toBe(1000);
+    expect(quotePlan(site, choice, 'visitor')).toBeUndefined();
+    expect(quotePlan(site, choice)).toBeUndefined();
   });
 
   it('answers the same for a repeated request', () => {

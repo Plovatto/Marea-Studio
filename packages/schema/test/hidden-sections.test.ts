@@ -3,7 +3,7 @@ import example from '../examples/basic-site.json' with { type: 'json' };
 import {
   publishedSite,
   siteSchema,
-  withoutDeadAppSections,
+  withoutHiddenSections,
   type Site,
   type Translations,
 } from '../src/index.ts';
@@ -33,17 +33,11 @@ const PLANS: Site['apps'] = {
   },
 };
 
-const FREE_BUTTON = {
-  id: 'freebutton1',
-  kind: 'botao',
-  x: 10,
-  y: 10,
-  w: 200,
-  rot: 0,
-  z: 1,
-  opacity: 100,
-  text: 'Go',
-  size: 'm',
+const MAP: Site['apps'] = {
+  location: {
+    enabled: true,
+    config: { sectionId: 'mapsection1', address: 'Rua Secreta 1', hours: '', phone: '' },
+  },
 };
 
 const hide = (site: Site, ...ids: string[]): Site => ({
@@ -82,99 +76,66 @@ const withTranslations = (site: Site, translations: Translations): Site =>
     translations,
   });
 
-describe('hidden sections at publish', () => {
-  it('drops a hidden section and every word of it from the published page', () => {
+describe('hidden sections on the public page', () => {
+  it('drops a hidden section and every word of it', () => {
     const draft = hide(withSecret(base), FAQ);
 
-    const published = publishedSite(draft);
+    const page = withoutHiddenSections(draft);
 
-    expect(ids(published)).not.toContain(FAQ);
-    expect(JSON.stringify(published)).not.toContain(SECRET);
-    expect(JSON.stringify(published)).not.toContain(FAQ);
+    expect(ids(page)).not.toContain(FAQ);
+    expect(JSON.stringify(page)).not.toContain(SECRET);
     expect(ids(draft)).toContain(FAQ);
   });
 
   it('keeps every other section, in order', () => {
-    const published = publishedSite(hide(base, FAQ));
-
-    expect(ids(published)).toEqual(ids(base).filter((id) => id !== FAQ));
-  });
-
-  it('changes nothing when no section is hidden', () => {
-    expect(ids(publishedSite(withSecret(base)))).toEqual(ids(withoutDeadAppSections(base)));
-    expect(JSON.stringify(publishedSite(withSecret(base)))).toContain(SECRET);
-  });
-
-  it('removes the buttons and links that pointed at the hidden section', () => {
-    const draft = hide(
-      siteSchema.parse({
-        ...base,
-        nav: {
-          ...base.nav,
-          button: { text: 'Plans', targetSectionId: FAQ },
-          links: [
-            { text: 'Questions', targetSectionId: FAQ },
-            { text: 'Top', targetSectionId: 'hero000001' },
-          ],
-        },
-        sections: base.sections.map((section) => {
-          if (section.id === 'hero000001') {
-            return {
-              ...section,
-              free: [FREE_BUTTON, { ...FREE_BUTTON, id: 'freebutton2', targetSectionId: FAQ }],
-            };
-          }
-          return section.type === 'pricing'
-            ? {
-                ...section,
-                items: section.items.map((plan, index) =>
-                  index === 0 ? { ...plan, button: { text: 'Ask', targetSectionId: FAQ } } : plan,
-                ),
-              }
-            : section;
-        }),
-      }),
-      FAQ,
+    expect(ids(withoutHiddenSections(hide(base, FAQ)))).toEqual(
+      ids(base).filter((id) => id !== FAQ),
     );
-
-    const published = publishedSite(draft);
-
-    expect(published.nav.links.map((link) => link.text)).toEqual(['Top']);
-    expect('targetSectionId' in published.nav.button).toBe(false);
-    expect(published.sections[0]?.free.map((element) => element.id)).toEqual(['freebutton1']);
-    expect(JSON.stringify(published)).not.toContain(FAQ);
-    expect(siteSchema.safeParse(published).success).toBe(true);
   });
 
-  it('keeps the buttons that point at a section that stays', () => {
-    const published = publishedSite(hide(base, FAQ));
+  it('returns the same site when no section is hidden', () => {
+    const draft = withSecret(base);
 
-    expect(published.nav.button.targetSectionId).toBe(PRICING);
+    expect(withoutHiddenSections(draft)).toBe(draft);
   });
 
-  it('drops a hidden pricing section with the plans app that sells it', () => {
+  it('leaves the published copy as it was, with the hidden section in it', () => {
+    const draft = hide(withSecret(base), FAQ);
+
+    expect(ids(publishedSite(draft))).toContain(FAQ);
+  });
+
+  it('keeps the links and buttons that targeted it, which the page does not show', () => {
+    const page = withoutHiddenSections(hide(base, FAQ));
+
+    expect(page.nav.links.map((link) => link.targetSectionId)).toContain(FAQ);
+    expect(page.nav.button.targetSectionId).toBe(PRICING);
+  });
+
+  it('drops the plans app that sells a hidden pricing section', () => {
     const draft = hide(siteSchema.parse({ ...base, apps: PLANS }), PRICING);
 
-    const published = publishedSite(draft);
+    const page = withoutHiddenSections(draft);
 
-    expect(ids(published)).not.toContain(PRICING);
-    expect(published.apps.plans).toBeUndefined();
-    expect(JSON.stringify(published)).not.toContain('plan000001');
-    expect('targetSectionId' in published.nav.button).toBe(false);
-    expect(siteSchema.safeParse(published).success).toBe(true);
+    expect(ids(page)).not.toContain(PRICING);
+    expect(page.apps.plans).toBeUndefined();
+    expect(JSON.stringify(page)).not.toContain('plan000001');
   });
 
-  it('keeps the plans app while its section is shown', () => {
-    const published = publishedSite(siteSchema.parse({ ...base, apps: PLANS }));
+  it('drops the settings of any app hosted by a hidden section', () => {
+    const draft = hide(siteSchema.parse({ ...base, apps: MAP }), 'mapsection1');
 
-    expect(published.apps.plans?.config.sectionId).toBe(PRICING);
-    expect(ids(published)).toContain(PRICING);
+    const page = withoutHiddenSections(draft);
+
+    expect(page.apps.location).toBeUndefined();
+    expect(JSON.stringify(page)).not.toContain('Rua Secreta');
   });
 
-  it('keeps the plans app when another section is the one hidden', () => {
-    const published = publishedSite(hide(siteSchema.parse({ ...base, apps: PLANS }), FAQ));
+  it('keeps the plans app while its section is shown or another section is hidden', () => {
+    const draft = siteSchema.parse({ ...base, apps: PLANS });
 
-    expect(published.apps.plans?.enabled).toBe(true);
+    expect(withoutHiddenSections(draft).apps.plans?.enabled).toBe(true);
+    expect(withoutHiddenSections(hide(draft, FAQ)).apps.plans?.enabled).toBe(true);
   });
 
   it('drops the translations of a hidden section and keeps the rest', () => {
@@ -189,10 +150,10 @@ describe('hidden sections at publish', () => {
       FAQ,
     );
 
-    const published = publishedSite(draft);
+    const page = withoutHiddenSections(draft);
 
-    expect(published.translations).toEqual({ en: { [`s.${CTA}.c.title`]: entry('Shown') } });
-    expect(JSON.stringify(published)).not.toContain('Secreto');
+    expect(page.translations).toEqual({ en: { [`s.${CTA}.c.title`]: entry('Shown') } });
+    expect(JSON.stringify(page)).not.toContain('Secreto');
   });
 
   it('drops the translations altogether when every entry belonged to a hidden section', () => {
@@ -201,7 +162,7 @@ describe('hidden sections at publish', () => {
       FAQ,
     );
 
-    expect(publishedSite(draft).translations).toBeUndefined();
+    expect(withoutHiddenSections(draft).translations).toBeUndefined();
   });
 
   it('does not match a section whose id only starts with the hidden id', () => {
@@ -216,26 +177,26 @@ describe('hidden sections at publish', () => {
       FAQ,
     );
 
-    expect(publishedSite(draft).translations).toEqual({
+    expect(withoutHiddenSections(draft).translations).toEqual({
       en: { [`s.${longer}.c.title`]: entry('Other') },
     });
   });
 
   it('empties the page when every section is hidden', () => {
-    expect(publishedSite(hide(base, ...ids(base))).sections).toEqual([]);
+    expect(withoutHiddenSections(hide(base, ...ids(base))).sections).toEqual([]);
   });
 
   it('gives the same page when it runs twice', () => {
-    const once = publishedSite(hide(withSecret(base), FAQ, CTA));
+    const once = withoutHiddenSections(hide(withSecret(base), FAQ, CTA));
 
-    expect(publishedSite(once)).toEqual(once);
+    expect(withoutHiddenSections(once)).toEqual(once);
   });
 
   it('does not change the draft it was given', () => {
     const draft = hide(withSecret(base), FAQ);
     const before = JSON.stringify(draft);
 
-    publishedSite(draft);
+    withoutHiddenSections(draft);
 
     expect(JSON.stringify(draft)).toBe(before);
   });

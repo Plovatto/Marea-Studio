@@ -36,37 +36,15 @@ const unusedApps = (site: Site): ReadonlySet<string> =>
       .map(([app]) => app),
   );
 
-const hostedBy = (site: Site, gone: ReadonlySet<string>): ReadonlySet<string> =>
-  new Set(
-    HOSTED_APP_IDS.filter((app) => {
-      const entry = site.apps[app];
-      return entry !== undefined && gone.has(entry.config.sectionId);
-    }),
-  );
-
-function withoutTranslationsOf(
-  translations: Translations,
-  gone: ReadonlySet<string>,
-): Translations | undefined {
-  const prefixes = [...gone].map((id) => `s.${id}.`);
-  const kept: Translations = {};
-  for (const language of LANGUAGES) {
-    const entries = translations[language];
-    if (entries === undefined) continue;
-    const rest = Object.fromEntries(
-      Object.entries(entries).filter(
-        ([field]) => !prefixes.some((prefix) => field.startsWith(prefix)),
-      ),
-    );
-    if (Object.keys(rest).length > 0) kept[language] = rest;
-  }
-  return Object.keys(kept).length > 0 ? kept : undefined;
-}
-
-function withoutSections(site: Site, gone: ReadonlySet<string>, unused: ReadonlySet<string>): Site {
+export function withoutDeadAppSections(site: Site): Site {
+  const { apps } = site;
+  const dead = site.sections.filter((section) => isDeadAppSection(apps, section));
+  const unused = unusedApps(site);
+  if (dead.length === 0 && unused.size === 0) return site;
+  const gone = new Set(dead.map((section) => section.id));
   return {
     ...site,
-    apps: Object.fromEntries(Object.entries(site.apps).filter(([app]) => !unused.has(app))),
+    apps: Object.fromEntries(Object.entries(apps).filter(([app]) => !unused.has(app))),
     nav: {
       ...site.nav,
       button: clearTarget(site.nav.button, gone),
@@ -89,24 +67,7 @@ function withoutSections(site: Site, gone: ReadonlySet<string>, unused: Readonly
             }
           : { ...section, free };
       }),
-    ...(site.translations === undefined
-      ? {}
-      : { translations: withoutTranslationsOf(site.translations, gone) }),
   };
-}
-
-export function withoutDeadAppSections(site: Site): Site {
-  const dead = site.sections.filter((section) => isDeadAppSection(site.apps, section));
-  const unused = unusedApps(site);
-  if (dead.length === 0 && unused.size === 0) return site;
-  return withoutSections(site, new Set(dead.map((section) => section.id)), unused);
-}
-
-function withoutHiddenSections(site: Site): Site {
-  const hidden = new Set(
-    site.sections.filter((section) => section.hidden).map((section) => section.id),
-  );
-  return hidden.size === 0 ? site : withoutSections(site, hidden, hostedBy(site, hidden));
 }
 
 function withoutPurpose(meta: Site['meta']): Site['meta'] {
@@ -117,7 +78,7 @@ function withoutPurpose(meta: Site['meta']): Site['meta'] {
 }
 
 export const publishedSite = (site: Site): Site => {
-  const live = withoutHiddenSections(withoutDeadAppSections(site));
+  const live = withoutDeadAppSections(site);
   return {
     ...live,
     meta: withoutPurpose(live.meta),
@@ -126,3 +87,38 @@ export const publishedSite = (site: Site): Site => {
     ),
   };
 };
+
+function withoutTranslationsOf(
+  translations: Translations,
+  gone: ReadonlySet<string>,
+): Translations | undefined {
+  const prefixes = [...gone].map((id) => `s.${id}.`);
+  const kept: Translations = {};
+  for (const language of LANGUAGES) {
+    const entries = translations[language];
+    if (entries === undefined) continue;
+    const rest = Object.fromEntries(
+      Object.entries(entries).filter(
+        ([field]) => !prefixes.some((prefix) => field.startsWith(prefix)),
+      ),
+    );
+    if (Object.keys(rest).length > 0) kept[language] = rest;
+  }
+  return Object.keys(kept).length > 0 ? kept : undefined;
+}
+
+export function withoutHiddenSections(site: Site): Site {
+  const gone = new Set(site.sections.filter((section) => section.hidden).map(({ id }) => id));
+  if (gone.size === 0) return site;
+  const hosted = new Set<string>(
+    HOSTED_APP_IDS.filter((app) => gone.has(site.apps[app]?.config.sectionId ?? '')),
+  );
+  return {
+    ...site,
+    apps: Object.fromEntries(Object.entries(site.apps).filter(([app]) => !hosted.has(app))),
+    sections: site.sections.filter((section) => !gone.has(section.id)),
+    ...(site.translations === undefined
+      ? {}
+      : { translations: withoutTranslationsOf(site.translations, gone) }),
+  };
+}
