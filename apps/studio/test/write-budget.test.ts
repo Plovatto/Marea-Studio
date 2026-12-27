@@ -1,7 +1,9 @@
-import { findPanelPeople, listPersonNames, openSiteScope } from '@marea/db';
+import { findPanelPeople, listPersonNames, openSiteScope, utcDay } from '@marea/db';
 import { LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FORM_LIMITS } from '../app/apps/public-visitor.server.ts';
+import { sharedBrake } from '../app/apps/statistics-brake.server.ts';
+import { networkOf } from '../app/apps/visitor-source.server.ts';
 import { allAppsSite, saveAndPublish, visitorsOf } from './all-apps.ts';
 import { cloudflare } from './cloudflare-fake.ts';
 import { at, runCron } from './cron-kit.ts';
@@ -20,38 +22,46 @@ const BUTTONS = 60;
 const QUARTER = 15 * 60 * 1000;
 const LIVE_BOOKINGS = LIMITS.bookingPerSitePerDay * LIMITS.bookingWindowDays;
 const DAILY_WRITES = 100_000;
+const OWNER_RESERVE = 20_000;
+const EXPIRED_ROWS_MARGIN = 5_000;
 const DAILY_READS = 5_000_000;
 const FORMS = FORM_LIMITS.perSitePerDay;
+const SOURCED_IP = '198.51.100.60';
+const V6_USED = '2001:db8:7:1::1';
+const V6_NEW = '2001:db8:7:2::1';
 
 const ROWS_WRITTEN = {
-  contactFirst: 13,
-  contact: 7,
-  newsletterFirst: 11,
-  newsletter: 7,
-  testimonialFirst: 11,
-  testimonial: 7,
-  bookingFirst: 36,
-  booking: 28,
-  bookingTaken: 4,
+  contactFirst: 16,
+  contact: 8,
+  newsletterFirst: 12,
+  newsletter: 8,
+  testimonialFirst: 12,
+  testimonial: 8,
+  bookingFirst: 37,
+  booking: 29,
+  bookingTaken: 5,
   busy: 0,
   visitFirst: 5,
   visit: 2,
+  visitSourced: 5,
+  visitSourcedV6: 6,
+  contactV6: 13,
   markRead: 1,
   confirmBooking: 2,
   approve: 2,
   subscribe: 13,
   payment: 5,
   saveAndPublish: 6,
-  signIn: 47,
+  signIn: 49,
   idleCron: 0,
   noticeCron: 6,
-  purgeCron: 26,
+  purgeCron: 28,
 };
 
 const ROWS_READ = {
-  contact: 508,
-  newsletter: 2009,
-  testimonial: 1209,
+  contact: 510,
+  newsletter: 2012,
+  testimonial: 1212,
   booking: 6022,
   bookingOver: 6022,
   busy: 48,
@@ -93,7 +103,8 @@ type Opened = Awaited<ReturnType<typeof openSite>>;
 
 const succeeds = (send: () => Promise<Response>) =>
   metered(async () => {
-    expect((await send()).ok).toBe(true);
+    const sent = await send();
+    if (!sent.ok) throw new Error(`${String(sent.status)} ${await sent.text()}`);
   });
 
 const idIn = async (table: string) =>
@@ -113,6 +124,21 @@ async function costOfVisitors({ visitors }: Opened) {
     busy: await succeeds(() => visitors.busy()),
     visitFirst: await succeeds(() => visitors.open()),
     visit: await succeeds(() => visitors.open()),
+    visitSourced: await succeeds(() => {
+      for (let count = 0; count < LIMITS.statisticsPerIpFreePerDay; count += 1) {
+        sharedBrake.pastFreeDay(SOURCED_IP, utcDay(NOW));
+      }
+      return visitors.open(SOURCED_IP);
+    }),
+    visitSourcedV6: await succeeds(() => {
+      for (let count = 0; count < LIMITS.statisticsPerIpFreePerDay; count += 1) {
+        sharedBrake.pastFreeDay(networkOf(V6_USED), utcDay(NOW));
+      }
+      return visitors.open(V6_USED);
+    }).then(async () => succeeds(() => visitors.open(V6_NEW))),
+    contactV6: await succeeds(() => visitors.contact(V6_USED)).then(() =>
+      succeeds(() => visitors.contact(V6_NEW)),
+    ),
   };
 }
 
@@ -173,18 +199,21 @@ describe('rows written to the database', () => {
       FORMS * (2 * rows.markRead + rows.approve) +
       LIMITS.bookingPerSitePerDay * (rows.booking + rows.confirmBooking) +
       (FORMS - LIMITS.bookingPerSitePerDay) * rows.bookingTaken +
-      LIMITS.statisticsPerSitePerDay * rows.visit;
+      LIMITS.statisticsPerSitePerDay * rows.visitSourcedV6;
     expect(siteDay).toBeLessThan(DAILY_WRITES / 5);
-    expect(LIMITS.statisticsPerDay * rows.visit).toBeLessThanOrEqual(DAILY_WRITES / 5);
-    const dearestForm = Math.max(
-      rows.contact,
-      rows.newsletter,
-      rows.testimonial,
-      rows.booking + rows.confirmBooking,
-    );
-    expect(
-      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visit,
-    ).toBeLessThan(DAILY_WRITES);
+    const newSourceRows = rows.contactV6 - rows.contact;
+    const dearestForm =
+      Math.max(
+        rows.contact,
+        rows.newsletter,
+        rows.testimonial,
+        rows.booking + rows.confirmBooking,
+      ) + newSourceRows;
+    const ownerDay = 20 * rows.signIn + 10 * rows.saveAndPublish + 24 * rows.noticeCron;
+    const visitorDay =
+      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visitSourcedV6;
+    expect(ownerDay).toBeLessThanOrEqual(OWNER_RESERVE);
+    expect(visitorDay + OWNER_RESERVE + EXPIRED_ROWS_MARGIN).toBeLessThan(DAILY_WRITES);
     expect(24 * rows.idleCron).toBeLessThan(DAILY_WRITES / 100);
   });
 });
