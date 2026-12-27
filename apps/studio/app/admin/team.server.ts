@@ -9,11 +9,11 @@ import {
   reserveEmail,
 } from '@marea/db';
 import { invitationEmail } from '@marea/email';
-import { INVITE_ROLES } from '@marea/schema';
+import { hasWebAddress, INVITE_ROLES, visibleText } from '@marea/schema';
 import type { ErrorCode } from '@marea/i18n';
 import { APIError } from 'better-auth/api';
 import { z } from 'zod';
-import { allowInvitation } from '../ai/limits.server.ts';
+import { allowInvitation, allowInvitationFrom, allowInvitationTo } from '../ai/limits.server.ts';
 import { createTeamInvitation, getAuth } from '../auth/auth.server.ts';
 import { appEnv, emailSender } from '../auth/services.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
@@ -46,6 +46,9 @@ interface Inviter {
   email: string;
 }
 
+const inviterName = (name: string) =>
+  visibleText(name).trim() && !hasWebAddress(name) ? name : null;
+
 export async function inviteToTeam(
   request: Request,
   inviter: Inviter,
@@ -63,7 +66,13 @@ export async function inviteToTeam(
     return readMembership(DB, siteId, inviter.id);
   });
   if (site?.role !== 'owner') throw new Response(null, { status: 404 });
+  if (hasWebAddress(site.name)) return refused('team.name_has_link');
   if (!(await allowInvitation(siteId))) return refused('request.rate_limited');
+  if (
+    !(await allowInvitationFrom(inviter.id)) ||
+    !(await allowInvitationTo(inviter.id, parsed.data.email))
+  )
+    return refused('team.daily_limit');
   const slot = await reserveEmail(DB, {
     kind: 'invitation',
     max: INVITATION_DAILY_LIMIT,
@@ -87,7 +96,7 @@ export async function inviteToTeam(
     await emailSender()({
       to: parsed.data.email,
       ...invitationEmail(locale, {
-        inviter: inviter.name,
+        inviter: inviterName(inviter.name),
         site: site.name,
         role: parsed.data.role,
         url: invitationUrl(invitationId),
@@ -95,8 +104,8 @@ export async function inviteToTeam(
     });
   } catch {
     console.error('invitation e-mail was not sent');
-    await getAuth().api.cancelInvitation({ body: { invitationId }, headers: request.headers });
     await releaseEmail(DB, slot);
+    await getAuth().api.cancelInvitation({ body: { invitationId }, headers: request.headers });
     return refused('team.send_failed');
   }
   return { ok: true } as const;

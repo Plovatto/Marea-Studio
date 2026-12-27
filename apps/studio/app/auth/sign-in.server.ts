@@ -1,4 +1,11 @@
-import { consumeDailyLimit, consumeLimit, recordEmail, userExists } from '@marea/db';
+import {
+  consumeDailyLimit,
+  consumeLimit,
+  EMAIL_DAILY_LIMIT,
+  releaseEmail,
+  reserveEmail,
+  userExists,
+} from '@marea/db';
 import { loginCodeEmail } from '@marea/email';
 import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
@@ -24,6 +31,7 @@ const SEND_PER_ADDRESS_DAY = 10;
 const VERIFY_PER_NETWORK_HOUR = 30;
 const DAY_CODES_ACCOUNTS = 90;
 const DAY_CODES_NEW_ADDRESSES = 60;
+const EMAIL_RESERVED_FOR_ACCOUNTS = 15;
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
@@ -76,17 +84,24 @@ async function sendCode(request: Request, address: string, token: string) {
   const dayMax = hasAccount ? DAY_CODES_ACCOUNTS : DAY_CODES_NEW_ADDRESSES;
   if (!(await consumeToday('code:day', dayMax))) return failure(429, { error: 'code.daily_limit' });
 
-  const binding = await bindCodeToBrowser(who);
-  const code = await issueSignInCode(address);
-  const locale = await resolveLocale(request, { email: address });
+  const slot = await reserveEmail(appEnv().DB, {
+    kind: 'login_code',
+    max: hasAccount ? EMAIL_DAILY_LIMIT : EMAIL_DAILY_LIMIT - EMAIL_RESERVED_FOR_ACCOUNTS,
+    now: Date.now(),
+  });
+  if (!slot) return failure(429, { error: 'code.daily_limit' });
+
   try {
+    const binding = await bindCodeToBrowser(who);
+    const code = await issueSignInCode(address);
+    const locale = await resolveLocale(request, { email: address });
     await emailSender()({ to: address, ...loginCodeEmail(locale, code) });
+    return data<SignInState>({ email: address }, { headers: { 'set-cookie': binding } });
   } catch {
     console.error('sign-in e-mail was not sent');
+    await releaseEmail(appEnv().DB, slot);
     return failure(502, { error: 'code.send_failed' });
   }
-  await recordEmail(appEnv().DB, 'login_code', Date.now());
-  return data<SignInState>({ email: address }, { headers: { 'set-cookie': binding } });
 }
 
 const CODE_ERRORS: Readonly<Record<string, ErrorCode>> = {

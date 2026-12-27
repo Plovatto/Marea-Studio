@@ -4,7 +4,6 @@ import {
   claimNotice,
   confirmNotice,
   findNoticeCandidates,
-  recordEmail,
   failNotice,
   reserveEmail,
   sweepNotices,
@@ -200,7 +199,7 @@ describe('notice slots', () => {
   it('refuses a slot once the day already holds the e-mails limit, and counts only the same day', async () => {
     const id = await siteWithMessage();
     for (let index = 0; index < LIMITS.emailsBeforeNotices; index += 1) {
-      await recordEmail(DB, 'login_code', NOON + index);
+      await reserveEmail(DB, { kind: 'login_code', max: 100, now: NOON + index });
     }
 
     expect(await claimNotice(DB, { siteId: id, now: NOON + 100 })).toBe(false);
