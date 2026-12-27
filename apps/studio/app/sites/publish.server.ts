@@ -1,4 +1,5 @@
 import {
+  assertSiteActive,
   DbError,
   findLiveVersion,
   markVersionLive,
@@ -42,6 +43,7 @@ const body = z.strictObject({ rev: revSchema });
 
 const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<string, number>?]>> = {
   NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
   CONFLICT: [409, 'draft.conflict'],
   FOREIGN_IMAGE: [400, 'request.invalid'],
   PUBLISH_TOO_SOON: [429, 'publish.too_soon'],
@@ -157,6 +159,7 @@ async function stillLive(context: Context, siteId: string) {
 }
 
 async function publish(context: Context, siteId: string, rev: number) {
+  await assertSiteActive(context, siteId);
   const draft = await readDraft(context, siteId);
   if (draft.rev !== rev) return refuse(409, 'draft.conflict');
   if (!ownsImageKeys(draft.site, siteId)) throw new DbError('FOREIGN_IMAGE');

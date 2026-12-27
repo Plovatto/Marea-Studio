@@ -1,3 +1,4 @@
+import { suspendSite } from '@marea/db';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import * as app from './setup.ts';
@@ -44,6 +45,22 @@ const goneBeforeUpload = (id: string) => {
 const silenceErrors = () => vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 describe('deleting a site', () => {
+  it('refuses a suspended site and keeps its rows and files', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await suspendSite(DB, id, 1);
+
+    for (const confirm of ['loja', 'other']) {
+      const response = await remove(id, cookie, JSON.stringify({ confirm }));
+      expect(response.status).toBe(403);
+      expect(await errorOf(response)).toBe('site.suspended');
+    }
+
+    expect(await rows('sites')).toBe(1);
+    expect(await rows('deleted_slugs')).toBe(0);
+    expect(await keysOf(`sites/${id}/`)).not.toEqual([]);
+  });
+
   it('removes every stored object, the host mapping and the rows, and reserves the address', async () => {
     const { cookie, id } = await owner();
     await publish(id, cookie);

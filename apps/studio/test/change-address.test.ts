@@ -1,3 +1,4 @@
+import { suspendSite } from '@marea/db';
 import { hostRedirect } from '@marea/schema';
 import {
   createExecutionContext,
@@ -74,6 +75,38 @@ describe('changing the address', () => {
     expect(expiration * 1000).toBeGreaterThan(before + 30 * DAY - 2000);
     expect(expiration * 1000).toBeLessThanOrEqual(Date.now() + 30 * DAY);
     expect(await kvWrites()).toBe(3);
+  });
+
+  it('refuses a suspended site, writes nothing and keeps its address mapping unset', async () => {
+    const { cookie, id } = await owner();
+    await suspendSite(DB, id, 1);
+    const put = vi.spyOn(SITE_HOSTS, 'put');
+    const spent = await kvWrites();
+
+    for (const slug of ['nova', 'loja']) {
+      const response = await move(id, cookie, slug);
+      expect(response.status).toBe(403);
+      expect(await errorOf(response)).toBe('site.suspended');
+    }
+
+    expect(put).not.toHaveBeenCalled();
+    expect(await slugOf(id)).toBe('loja');
+    expect(await kvWrites()).toBe(spent);
+  });
+
+  it('lets a site that holds a now reserved address repair it and refuses a new reserved one', async () => {
+    const { cookie, id } = await owner();
+    await DB.prepare('update sites set slug = ? where id = ?').bind('login', id).run();
+    await DB.prepare('update site_slugs set slug = ? where site_id = ?').bind('login', id).run();
+
+    const repaired = await move(id, cookie, 'login');
+    const refused = await move(id, cookie, 'suporte');
+
+    expect(repaired.status).toBe(200);
+    expect(await host('login')).toBe(id);
+    expect(refused.status).toBe(400);
+    expect(await errorOf(refused)).toBe('slug.reserved');
+    expect(await slugOf(id)).toBe('login');
   });
 
   it('answers a repeat without writing again', async () => {

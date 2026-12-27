@@ -1,6 +1,7 @@
 import freeButton from '../../../packages/schema/examples/free-button.json' with { type: 'json' };
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
+import { restoreSite, suspendSite } from '@marea/db';
 import { sha256Hex } from '@marea/worker-kit';
 import { createSection } from '../app/lib/sections.ts';
 import { loadEditor } from '../app/sites/draft.server.ts';
@@ -291,6 +292,21 @@ describe('publishing', () => {
     expect(await errorOf(response)).toBe('request.invalid');
     expect(await versions()).toEqual([]);
     expect(await published(id)).toBeUndefined();
+  });
+
+  it('refuses a suspended site, writes nothing and publishes again once restored', async () => {
+    const { cookie, id } = await owner();
+    await suspendSite(DB, id, 1);
+
+    const response = await publish(id, cookie);
+
+    expect(response.status).toBe(403);
+    expect(await errorOf(response)).toBe('site.suspended');
+    expect(await versions()).toEqual([]);
+    expect(await published(id)).toBeUndefined();
+
+    await restoreSite(DB, id);
+    expect((await publish(id, cookie)).status).toBe(200);
   });
 
   it('answers not found to a site id that is not an id', async () => {

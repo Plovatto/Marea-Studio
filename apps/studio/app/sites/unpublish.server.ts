@@ -18,6 +18,7 @@ const body = z.strictObject({});
 
 const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
   NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
   CONFLICT: [409, 'draft.conflict'],
   UNPUBLISH_TOO_SOON: [429, 'unpublish.too_soon'],
   UNPUBLISH_DAILY_LIMIT: [429, 'unpublish.daily_limit', { max: UNPUBLISH_DAILY_LIMIT }],

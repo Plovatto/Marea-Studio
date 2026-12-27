@@ -64,6 +64,51 @@ describe('published images', () => {
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG);
   });
 
+  it('stops answering a cached image once the host key is gone and answers again when it returns', async () => {
+    await SITE_HOSTS.put('host:suspensa.plovatto.dev', 'id-fotos');
+    const url = 'https://suspensa.plovatto.dev/_img/abcdefghij12.png';
+    expect((await fetchImage(url)).status).toBe(200);
+    expect((await fetchImage(url)).status).toBe(200);
+
+    await SITE_HOSTS.delete('host:suspensa.plovatto.dev');
+    const gone = await fetchImage(url);
+    expect(gone.status).toBe(404);
+    expect(gone.headers.get('cache-control')).toBe('no-store');
+
+    await SITE_HOSTS.put('host:suspensa.plovatto.dev', 'id-fotos');
+    expect((await fetchImage(url)).status).toBe(200);
+  });
+
+  it('serves the images of a site whose address is a name reserved for new sites', async () => {
+    await SITE_HOSTS.put('host:login.plovatto.dev', 'id-fotos');
+    await SITE_HOSTS.put('host:marea-x.plovatto.dev', 'redirect:id-fotos:login');
+
+    for (const host of ['login', 'marea-x']) {
+      const response = await fetchImage(`https://${host}.plovatto.dev/_img/abcdefghij12.png`);
+      expect(response.status).toBe(200);
+    }
+  });
+
+  it('stops serving the images of a suspended site from its old address too', async () => {
+    await SITE_HOSTS.put('host:atual.plovatto.dev', 'id-fotos');
+    await SITE_HOSTS.put('host:velha.plovatto.dev', 'redirect:id-fotos:atual');
+    const url = 'https://velha.plovatto.dev/_img/abcdefghij12.png';
+    expect((await fetchImage(url)).status).toBe(200);
+
+    await SITE_HOSTS.delete('host:atual.plovatto.dev');
+    expect((await fetchImage(url)).status).toBe(404);
+
+    await SITE_HOSTS.put('host:atual.plovatto.dev', 'id-fotos');
+    expect((await fetchImage(url)).status).toBe(200);
+  });
+
+  it('refuses an old address whose new address now belongs to another site', async () => {
+    await SITE_HOSTS.put('host:nova.plovatto.dev', 'id-outra');
+    await SITE_HOSTS.put('host:velho.plovatto.dev', 'redirect:id-fotos:nova');
+
+    expect((await fetchImage('https://velho.plovatto.dev/_img/abcdefghij12.png')).status).toBe(404);
+  });
+
   it('answers 304 to a matching etag and no body to HEAD', async () => {
     const url = 'https://fotos.plovatto.dev/_img/abcdefghij12.png';
     const etag = (await fetchImage(url)).headers.get('etag') ?? '';
