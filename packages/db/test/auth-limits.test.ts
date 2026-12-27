@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { consumeDailyLimit, consumeLimit } from '../src/index.ts';
+import {
+  consumeDailyLimit,
+  consumeLimit,
+  dropBinding,
+  isBound,
+  replaceBinding,
+} from '../src/index.ts';
 import { DB, START, useDatabase } from './setup.ts';
 
 useDatabase();
@@ -64,5 +70,55 @@ describe('daily auth limits', () => {
     await day(midnight);
 
     expect(await day(midnight + 23 * 3_600_000)).toBe(false);
+  });
+});
+
+describe('bindings', () => {
+  const bind = (token: string, now = START, scope = 's') =>
+    replaceBinding(DB, { scope, token, windowMs: 1000, now });
+  const bound = (token: string, now = START, scope = 's') => isBound(DB, { scope, token, now });
+
+  it('knows a binding until its window ends', async () => {
+    await bind('t');
+
+    expect(await bound('t', START + 999)).toBe(true);
+    expect(await bound('t', START + 1000)).toBe(false);
+  });
+
+  it('does not know a token that was never bound', async () => {
+    await bind('t');
+
+    expect(await bound('other')).toBe(false);
+  });
+
+  it('keeps each scope on its own', async () => {
+    await bind('t');
+
+    expect(await bound('t', START, 'other-scope')).toBe(false);
+  });
+
+  it('keeps only the latest token of a scope', async () => {
+    await bind('first');
+    await bind('second');
+
+    expect([await bound('first'), await bound('second')]).toEqual([false, true]);
+  });
+
+  it('leaves the tokens of other scopes alone', async () => {
+    await bind('a', START, 's');
+    await bind('b', START, 'sa');
+    await bind('c', START, 't');
+
+    expect([await bound('a'), await bound('b', START, 'sa'), await bound('c', START, 't')]).toEqual(
+      [true, true, true],
+    );
+  });
+
+  it('forgets a dropped token and ignores a second drop', async () => {
+    await bind('t');
+    await dropBinding(DB, { scope: 's', token: 't' });
+    await dropBinding(DB, { scope: 's', token: 't' });
+
+    expect(await bound('t')).toBe(false);
   });
 });

@@ -42,7 +42,7 @@ const ROWS_WRITTEN = {
   subscribe: 13,
   payment: 5,
   saveAndPublish: 6,
-  signIn: 34,
+  signIn: 45,
   idleCron: 0,
   noticeCron: 6,
   purgeCron: 26,

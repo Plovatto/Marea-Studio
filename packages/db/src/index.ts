@@ -175,6 +175,14 @@ export {
   unpublishSite,
 } from './repos/versions.ts';
 export { siteIdSchema, uuidv7 } from './ids.ts';
-export { authDatabase, consumeDailyLimit, consumeLimit, dailyCap } from './auth.ts';
-export { findUserLocale, saveChosenLocale, saveDetectedLocale } from './repos/users.ts';
+export {
+  authDatabase,
+  consumeDailyLimit,
+  consumeLimit,
+  dailyCap,
+  dropBinding,
+  isBound,
+  replaceBinding,
+} from './auth.ts';
+export { findUserLocale, saveChosenLocale, saveDetectedLocale, userExists } from './repos/users.ts';
 export { utcDay } from './day.ts';

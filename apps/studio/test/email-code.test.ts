@@ -1,6 +1,8 @@
+import { consumeDailyLimit } from '@marea/db';
 import { describe, expect, it, vi } from 'vitest';
 import {
   askCode,
+  CODE_COOKIE,
   cookiesOf,
   count,
   DB,
@@ -18,7 +20,27 @@ import {
 
 withApp();
 
-const wrong = () => (lastCode() === '000000' ? '111111' : '000000');
+const wrong = () => (lastCode() === '00000000' ? '11111111' : '00000000');
+
+const unbound = { binding: '' };
+
+function expectHostCookie(response: Response, name: string, seconds: number) {
+  const cookie =
+    response.headers.getSetCookie().find((value) => value.startsWith(`${name}=`)) ?? '';
+
+  expect(cookie).toMatch(/; Secure/i);
+  expect(cookie).toMatch(/; HttpOnly/i);
+  expect(cookie).toMatch(/; SameSite=Lax/i);
+  expect(cookie).toMatch(/; Path=\/(;|$)/i);
+  expect(cookie).toContain(`; Max-Age=${String(seconds)}`);
+  expect(cookie).not.toMatch(/Domain=/i);
+}
+
+const spendDailyCodes = async (count: number) => {
+  for (let index = 0; index < count; index += 1) {
+    await consumeDailyLimit(DB, { key: 'code:day', max: 90, now: Date.now() });
+  }
+};
 
 const later = (ms: number) => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -41,17 +63,8 @@ describe('sign in with an e-mail code', () => {
 
   it('sets a __Host- session cookie for 30 days', async () => {
     await askCode();
-    const cookie =
-      (await withCode(lastCode())).headers
-        .getSetCookie()
-        .find((value) => value.startsWith(`${SESSION_COOKIE}=`)) ?? '';
 
-    expect(cookie).toMatch(/; Secure/i);
-    expect(cookie).toMatch(/; HttpOnly/i);
-    expect(cookie).toMatch(/; SameSite=Lax/i);
-    expect(cookie).toMatch(/; Path=\/(;|$)/i);
-    expect(cookie).toMatch(/; Max-Age=2592000/i);
-    expect(cookie).not.toMatch(/Domain=/i);
+    expectHostCookie(await withCode(lastCode()), SESSION_COOKIE, 2592000);
   });
 
   it('never stores the code in clear text', async () => {
@@ -110,6 +123,141 @@ describe('sign in with an e-mail code', () => {
 
     if (first !== lastCode()) expect(await errorOf(await withCode(first))).toBe('code.invalid');
     expect((await withCode(lastCode())).status).toBe(302);
+  });
+});
+
+describe('code of eight digits', () => {
+  it('sends eight digits', async () => {
+    await askCode();
+
+    expect(outbox.at(-1)?.text).toMatch(/(?<!\d)\d{8}(?!\d)/u);
+    expect(outbox.at(-1)?.text).not.toMatch(/(?<!\d)\d{6}(?!\d)/u);
+  });
+
+  it.each(['', '1', '123456', '1234567a', '123456789', ' 1234 5678'])(
+    'answers %j with code.invalid and does not count an attempt',
+    async (typed) => {
+      await askCode();
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        expect(await errorOf(await withCode(typed))).toBe('code.invalid');
+      }
+
+      expect((await withCode(lastCode())).status).toBe(302);
+    },
+  );
+});
+
+describe('code bound to the browser', () => {
+  it('sets a __Host- cookie for ten minutes when the code is sent', async () => {
+    expectHostCookie(await askCode(), CODE_COOKIE, 600);
+  });
+
+  it('gives a different cookie to every request', async () => {
+    const first = cookiesOf(await askCode('ana@example.com', '203.0.113.1'));
+    const second = cookiesOf(await askCode('bia@example.com', '203.0.113.2'));
+
+    expect(first).not.toBe(second);
+  });
+
+  it('keeps the cookie value out of the database', async () => {
+    const value = cookiesOf(await askCode()).split('=')[1] ?? '';
+    const keys = (await DB.prepare('select key from auth_limits').all<{ key: string }>()).results;
+
+    expect(value.length).toBeGreaterThanOrEqual(32);
+    expect(keys.map((row) => row.key).join('|')).not.toContain(value);
+  });
+
+  it('answers code.invalid without the cookie, even for the right code', async () => {
+    await askCode();
+
+    expect(await errorOf(await withCode(lastCode(), 'ana@example.com', unbound))).toBe(
+      'code.invalid',
+    );
+    expect(await count('session')).toBe(0);
+  });
+
+  it('does not let a request without the cookie wear out the code', async () => {
+    await askCode();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await withCode(wrong(), 'ana@example.com', unbound);
+    }
+
+    expect((await withCode(lastCode())).status).toBe(302);
+  });
+
+  it('does not let a cookie issued for another address wear out the code', async () => {
+    const mine = cookiesOf(await askCode('ana@example.com', '203.0.113.1'));
+    const code = lastCode();
+    const strangers = cookiesOf(await askCode('bia@example.com', '203.0.113.2'));
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await withCode(wrong(), 'ana@example.com', { binding: strangers });
+    }
+
+    expect((await withCode(code, 'ana@example.com', { binding: mine })).status).toBe(302);
+  });
+
+  it('refuses the cookie of an earlier code once a new one is sent', async () => {
+    const first = cookiesOf(await askCode());
+    later(61_000);
+    const second = cookiesOf(await askCode());
+
+    expect(await errorOf(await withCode(wrong(), 'ana@example.com', { binding: first }))).toBe(
+      'code.invalid',
+    );
+    expect((await withCode(lastCode(), 'ana@example.com', { binding: second })).status).toBe(302);
+  });
+
+  it('refuses the cookie after ten minutes', async () => {
+    await askCode();
+    later(10 * 60_000 + 1000);
+
+    expect(await errorOf(await withCode(lastCode()))).toBe('code.invalid');
+  });
+
+  it('spends the cookie with the code', async () => {
+    const binding = cookiesOf(await askCode());
+    const done = await withCode(lastCode());
+
+    expect(done.headers.getSetCookie().join('|')).toMatch(
+      new RegExp(`${CODE_COOKIE}=;.*Max-Age=0`, 'iu'),
+    );
+    expect(await errorOf(await withCode(lastCode(), 'ana@example.com', { binding }))).toBe(
+      'code.invalid',
+    );
+    expect(await count('session')).toBe(1);
+  });
+});
+
+describe('verify limits', () => {
+  const guess = (email: string, ip = '203.0.113.1') => withCode('1', email, { ...unbound, ip });
+
+  it('allows thirty tries per hour for one network, whatever the address', async () => {
+    for (let index = 0; index < 15; index += 1) {
+      await guess('ana@example.com');
+      await guess('bia@example.com');
+    }
+
+    const refused = await guess('cris@example.com');
+
+    expect(refused.status).toBe(429);
+    expect(await errorOf(refused)).toBe('request.rate_limited');
+    expect(await errorOf(await guess('cris@example.com', '203.0.113.2'))).toBe('code.invalid');
+  });
+
+  it('does not reach the code once the network is over the limit', async () => {
+    await askCode();
+    for (let index = 0; index < 30; index += 1) await guess('ana@example.com');
+
+    expect(await errorOf(await withCode(lastCode()))).toBe('request.rate_limited');
+    expect(await errorOf(await withCode(wrong()))).toBe('request.rate_limited');
+    expect((await withCode(lastCode(), 'ana@example.com', { ip: '203.0.113.2' })).status).toBe(302);
+  });
+
+  it('opens a new window after an hour', async () => {
+    for (let index = 0; index < 30; index += 1) await guess('ana@example.com');
+    later(60 * 60_000);
+
+    expect(await errorOf(await guess('ana@example.com'))).toBe('code.invalid');
   });
 });
 
@@ -182,15 +330,79 @@ describe('sending limits', () => {
     expect(keys.map((row) => row.key).join('|')).not.toMatch(/203\.0\.113|2001|db8/u);
   });
 
-  it('suggests Google after ninety codes in a day', async () => {
-    for (let index = 0; index < 90; index += 1) {
+  it('suggests Google after sixty codes for new addresses in a day', async () => {
+    for (let index = 0; index < 60; index += 1) {
       await askCode(`p${String(index)}@example.com`, `198.51.100.${String(index)}`);
     }
 
     expect(await errorOf(await askCode('last@example.com', '203.0.113.9'))).toBe(
       'code.daily_limit',
     );
-    expect(outbox).toHaveLength(90);
+    expect(outbox).toHaveLength(60);
+  });
+
+  it('keeps the last thirty codes of the day for addresses that have an account', async () => {
+    await signInByCode('ana@example.com');
+    await spendDailyCodes(59);
+
+    const stranger = await askCode('new@example.com', '198.51.100.1');
+    const customer = await askCode('ana@example.com', '198.51.100.2');
+
+    expect(stranger.status).toBe(429);
+    expect(await errorOf(stranger)).toBe('code.daily_limit');
+    expect(customer.status).toBe(200);
+  });
+
+  it('refuses every address after ninety codes, with the same answer', async () => {
+    await signInByCode('ana@example.com');
+    await spendDailyCodes(89);
+
+    const stranger = await askCode('new@example.com', '198.51.100.1');
+    const customer = await askCode('ana@example.com', '198.51.100.2');
+
+    expect([stranger.status, customer.status]).toEqual([429, 429]);
+    expect([await errorOf(stranger), await errorOf(customer)]).toEqual([
+      'code.daily_limit',
+      'code.daily_limit',
+    ]);
+  });
+
+  it('allows ten codes per day for one address, from any network', async () => {
+    for (let index = 0; index < 10; index += 1) {
+      await askCode('ana@example.com', `198.51.100.${String(index)}`);
+    }
+
+    expect(await errorOf(await askCode('ana@example.com', '198.51.100.50'))).toBe(
+      'request.rate_limited',
+    );
+    expect((await askCode('bia@example.com', '198.51.100.50')).status).toBe(200);
+    expect(outbox).toHaveLength(11);
+
+    later(25 * 60 * 60_000);
+
+    expect((await askCode('ana@example.com', '198.51.100.51')).status).toBe(200);
+  });
+
+  it('does not let a stranger use up the one minute wait of an address', async () => {
+    await askCode('ana@example.com', '198.51.100.7');
+
+    expect((await askCode('ana@example.com', '203.0.113.1')).status).toBe(200);
+    expect(outbox).toHaveLength(2);
+  });
+
+  it('does not let a stranger use up the five codes per hour of an address', async () => {
+    const start = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    for (let index = 0; index < 5; index += 1) {
+      vi.setSystemTime(start + index * 61_000);
+      await askCode('ana@example.com', '198.51.100.7');
+    }
+    vi.setSystemTime(start + 5 * 61_000);
+
+    expect(await errorOf(await askCode('ana@example.com', '198.51.100.7'))).toBe(
+      'request.rate_limited',
+    );
+    expect((await askCode('ana@example.com', '203.0.113.1')).status).toBe(200);
   });
 
   it.each(['', 'ana', `${'a'.repeat(250)}@x.com`])('rejects the address %s', async (email) => {

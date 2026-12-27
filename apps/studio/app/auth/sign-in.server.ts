@@ -1,4 +1,4 @@
-import { consumeDailyLimit, consumeLimit, recordEmail } from '@marea/db';
+import { consumeDailyLimit, consumeLimit, recordEmail, userExists } from '@marea/db';
 import { loginCodeEmail } from '@marea/email';
 import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
@@ -6,6 +6,7 @@ import { codeFor, failure, type Failure } from '@marea/worker-kit';
 import { data, redirect } from 'react-router';
 import { z } from 'zod';
 import { cookiesOf, getAuth, issueSignInCode, SIGN_IN_PATH } from './auth.server.ts';
+import { bindCodeToBrowser, browserHoldsCode, spendBinding } from './code-binding.server.ts';
 import { ipOf, sourceKeyOf } from '../apps/visitor-source.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
 import { readFormUpTo, refuseLargeForm } from '../lib/read-form.ts';
@@ -13,6 +14,14 @@ import { appEnv, emailSender, passesTurnstile } from './services.server.ts';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+
+const CODE_PATTERN = /^\d{8}$/u;
+const SEND_PER_NETWORK_HOUR = 20;
+const SEND_PER_ADDRESS_HOUR = 5;
+const SEND_PER_ADDRESS_DAY = 10;
+const VERIFY_PER_NETWORK_HOUR = 30;
+const DAY_CODES_ACCOUNTS = 90;
+const DAY_CODES_NEW_ADDRESSES = 60;
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
@@ -48,12 +57,24 @@ async function sendCode(request: Request, address: string, token: string) {
     return failure(400, { error: 'captcha.failed' });
 
   const who = await digest(address);
+  const source = await sourceKeyOf(request);
   const allowed =
-    (await consume(`code:ip:${await sourceKeyOf(request)}`, 20, HOUR)) &&
-    (await consume(`code:cooldown:${who}`, 1, MINUTE)) &&
-    (await consume(`code:hour:${who}`, 5, HOUR));
+    (await consume(`code:ip:${source}`, SEND_PER_NETWORK_HOUR, HOUR)) &&
+    (await consume(`code:cooldown:${who}:${source}`, 1, MINUTE)) &&
+    (await consume(`code:hour:${who}:${source}`, SEND_PER_ADDRESS_HOUR, HOUR)) &&
+    (await consumeDailyLimit(appEnv().DB, {
+      key: `code:address:${who}`,
+      max: SEND_PER_ADDRESS_DAY,
+      now: Date.now(),
+    }));
   if (!allowed) return failure(429, { error: 'request.rate_limited' });
-  if (!(await consumeDailyLimit(appEnv().DB, { key: 'code:day', max: 90, now: Date.now() })))
+  const hasAccount = await userExists(appEnv().DB, address);
+  const today = {
+    key: 'code:day',
+    max: hasAccount ? DAY_CODES_ACCOUNTS : DAY_CODES_NEW_ADDRESSES,
+    now: Date.now(),
+  };
+  if (!(await consumeDailyLimit(appEnv().DB, today)))
     return failure(429, { error: 'code.daily_limit' });
 
   const code = await issueSignInCode(address);
@@ -65,7 +86,8 @@ async function sendCode(request: Request, address: string, token: string) {
     return failure(502, { error: 'code.send_failed' });
   }
   await recordEmail(appEnv().DB, 'login_code', Date.now());
-  return data<SignInState>({ email: address });
+  const binding = await bindCodeToBrowser(who);
+  return data<SignInState>({ email: address }, { headers: { 'set-cookie': binding } });
 }
 
 const CODE_ERRORS: Readonly<Record<string, ErrorCode>> = {
@@ -75,12 +97,23 @@ const CODE_ERRORS: Readonly<Record<string, ErrorCode>> = {
 };
 
 async function verifyCode(request: Request, address: string, code: string) {
+  const source = await sourceKeyOf(request);
+  if (!(await consume(`verify:ip:${source}`, VERIFY_PER_NETWORK_HOUR, HOUR)))
+    return failure(429, { email: address, error: 'request.rate_limited' });
+
+  const scope = await digest(address);
+  if (!CODE_PATTERN.test(code) || !(await browserHoldsCode(request, scope)))
+    return failure(400, { email: address, error: 'code.invalid' });
+
   const response = await getAuth().api.signInEmailOTP({
     body: { email: address, otp: code },
     headers: request.headers,
     asResponse: true,
   });
-  if (response.ok) return redirect('/', { headers: cookiesOf(response) });
+  if (response.ok) {
+    const spent = await spendBinding(request, scope);
+    return redirect('/', { headers: [...cookiesOf(response), spent] });
+  }
 
   const body = await response.json<{ code?: string }>();
   return failure(400, {
