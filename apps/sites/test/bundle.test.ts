@@ -1,6 +1,7 @@
+import { fontId } from '@marea/blocks/font-face';
 import { PART_NAMES } from '@marea/blocks/part-names';
 import { siteMessagesOf } from '@marea/i18n';
-import { LANGUAGES } from '@marea/schema';
+import { FONTS, LANGUAGES } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 
 const bundle = import.meta.glob<string>('../build/**/*.js', {
@@ -8,6 +9,14 @@ const bundle = import.meta.glob<string>('../build/**/*.js', {
   import: 'default',
   eager: true,
 });
+
+const fontStyles = Object.keys(
+  import.meta.glob('../build/client/assets/font-*.css', { query: '?url', import: 'default' }),
+);
+
+const fontFiles = Object.keys(
+  import.meta.glob('../build/client/assets/*.woff2', { query: '?url', import: 'default' }),
+);
 
 const MAX_RAW_BYTES = 480_000;
 const MAX_GZIP_BYTES = 145_000;
@@ -121,5 +130,32 @@ describe('published sites bundle', () => {
     expect(sizes.length).toBeGreaterThanOrEqual(PART_NAMES.length);
     expect(Math.max(...sizes)).toBeLessThan(MAX_PART_BYTES);
     expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(MAX_PARTS_BYTES);
+  });
+});
+
+describe('font styles of a build', () => {
+  const fileOf = (family: string) =>
+    new RegExp(`${family}=(assets/font-[\\w-]+\\.css)`).exec(serverCode())?.[1] ?? '';
+
+  it('writes one stylesheet per family into the client assets and lists each for the Worker', () => {
+    for (const family of FONTS) {
+      const file = fileOf(family);
+      expect(file, family).toMatch(/^assets\/font-[\w-]+-[\w-]{8}\.css$/);
+      expect(
+        fontStyles.some((path) => path.endsWith(`/${file}`)),
+        family,
+      ).toBe(true);
+    }
+  });
+
+  it('has the font files of every family in the client assets, next to its stylesheet', () => {
+    expect(fontStyles).toHaveLength(FONTS.length);
+    for (const family of FONTS) {
+      const prefix = `/${fontId(family)}-latin-`;
+      expect(
+        fontFiles.some((path) => path.includes(prefix)),
+        family,
+      ).toBe(true);
+    }
   });
 });

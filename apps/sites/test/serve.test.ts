@@ -354,26 +354,15 @@ describe('site published before version 2', () => {
   });
 });
 
-describe('font stylesheet', () => {
-  const fonts = (query: string) => request(`https://loja.plovatto.dev/_fonts.css?${query}`);
+describe('font styles', () => {
+  it('no longer answers a Worker route for the font stylesheet', async () => {
+    await publish('fonte');
 
-  it('declares only the chosen families', async () => {
-    const response = await fonts('family=Inter&family=Lora');
-    const css = await response.text();
+    const response = await request('https://fonte.plovatto.dev/_fonts.css?family=Inter');
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get('content-type')).toBe('text/css; charset=utf-8');
-    expect(css).toContain("font-family:'Inter'");
-    expect(css).toContain("font-family:'Lora'");
-    expect(css).not.toContain('Caveat');
+    expect(response.headers.get('content-type') ?? '').not.toContain('text/css');
+    expect((await (await visit('fonte')).text()).includes('/_fonts.css')).toBe(false);
   });
-
-  it.each(['', 'family=Comic', 'family=Inter&family=Lora&family=Syne'])(
-    'refuses %j',
-    async (query) => {
-      expect((await fonts(query)).status).toBe(404);
-    },
-  );
 });
 
 describe('work per visit', () => {
