@@ -431,3 +431,42 @@ describe('CPU budget', () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe('hidden sections', () => {
+  const SECRET = 'Secret next month prices';
+  const withFaq = (hidden: boolean) => ({
+    ...example,
+    sections: example.sections.map((section) =>
+      section.id === 'faq0000001'
+        ? { ...section, hidden, content: { ...section.content, title: SECRET } }
+        : section,
+    ),
+  });
+
+  it('shows a section that is not hidden', async () => {
+    await publish('visivel', JSON.stringify(withFaq(false)));
+
+    expect(dataOf(await (await visit('visivel')).text())).toContain(SECRET);
+  });
+
+  it('keeps a hidden section out of the page, also in a copy published before this rule', async () => {
+    await publish('oculta', JSON.stringify(withFaq(true)));
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const response = await visit('oculta');
+      const html = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(html).not.toContain(SECRET);
+      expect(dataOf(html)).toContain('Planos');
+    }
+  });
+
+  it('does not show it to another site that shares nothing with it', async () => {
+    await publish('oculta2', JSON.stringify(withFaq(true)));
+    await publish('outra', JSON.stringify(withFaq(false)));
+
+    expect(await (await visit('oculta2')).text()).not.toContain(SECRET);
+    expect(await (await visit('outra')).text()).toContain(SECRET);
+  });
+});

@@ -117,7 +117,7 @@ export {
   type ContactError,
   type ContactField,
 } from './contact-message.ts';
-export { publishedSite, withoutDeadAppSections } from './publish-strip.ts';
+export { publishedSite, withoutDeadAppSections, withoutHiddenSections } from './publish-strip.ts';
 export {
   TESTIMONIAL_ERRORS,
   TESTIMONIAL_MOVES,

@@ -9,6 +9,7 @@ import {
   type SubscriptionCycle,
 } from '@marea/schema';
 import { z } from 'zod';
+import { publishedSectionShape } from './published-host.ts';
 
 export const subscribeSchema = z.strictObject({
   planId: z.string().regex(/^[a-z0-9]{10,24}$/),
@@ -23,7 +24,7 @@ const hostedPlans = z.object({
   apps: z.object({
     plans: z.object({ enabled: z.literal(true), config: plansConfigSchema }),
   }),
-  sections: z.array(z.object({ id: z.string(), type: z.string(), items: z.unknown() })),
+  sections: z.array(z.object({ ...publishedSectionShape, items: z.unknown() })),
 });
 
 const planItem = z.object({
@@ -43,38 +44,41 @@ interface PlanQuote {
   askCard: boolean;
 }
 
-export function quotePlan(
-  published: unknown,
-  choice: { planId: string; cycle: SubscriptionCycle },
-): PlanQuote | undefined {
+type PlanView = 'visitor' | 'owner';
+
+function listedPlans(published: unknown, view: PlanView) {
   const site = hostedPlans.safeParse(published);
   if (!site.success) return undefined;
   const { config } = site.data.apps.plans;
   const section = site.data.sections.find((entry) => entry.id === config.sectionId);
-  const items = z.array(planItem).safeParse(section?.items);
-  const plan = items.success ? items.data.find((entry) => entry.id === choice.planId) : undefined;
-  const amountMinor = plan && planAmountMinor(plan, config.billing, choice.cycle);
-  if (!plan || amountMinor === undefined) return undefined;
-  return config.trial.on
-    ? {
-        planName: plan.name,
-        amountMinor,
-        trialDays: config.trial.days,
-        askCard: config.trial.askCard,
-      }
+  if (section === undefined) return undefined;
+  if (view === 'visitor' && (section.hidden || section.hide.itens === true)) return undefined;
+  const items = z.array(planItem).safeParse(section.items);
+  return items.success ? { config, items: items.data } : undefined;
+}
+
+export function quotePlan(
+  published: unknown,
+  choice: { planId: string; cycle: SubscriptionCycle },
+  view: PlanView = 'visitor',
+): PlanQuote | undefined {
+  const shown = listedPlans(published, view);
+  const plan = shown?.items.find((entry) => entry.id === choice.planId);
+  const amountMinor = shown && plan && planAmountMinor(plan, shown.config.billing, choice.cycle);
+  if (!shown || !plan || amountMinor === undefined) return undefined;
+  const { trial } = shown.config;
+  return trial.on
+    ? { planName: plan.name, amountMinor, trialDays: trial.days, askCard: trial.askCard }
     : { planName: plan.name, amountMinor, trialDays: 0, askCard: false };
 }
 
 export function listPlanChoices(published: unknown) {
-  const site = hostedPlans.safeParse(published);
-  if (!site.success) return [];
-  const { config } = site.data.apps.plans;
-  const section = site.data.sections.find((entry) => entry.id === config.sectionId);
-  const items = z.array(planItem).safeParse(section?.items);
-  const cycles = billingCycles(config.billing.cycle);
-  return (items.success ? items.data : []).flatMap((plan) =>
+  const shown = listedPlans(published, 'owner');
+  if (!shown) return [];
+  const cycles = billingCycles(shown.config.billing.cycle);
+  return shown.items.flatMap((plan) =>
     cycles
-      .filter((cycle) => quotePlan(published, { planId: plan.id, cycle }))
+      .filter((cycle) => quotePlan(published, { planId: plan.id, cycle }, 'owner'))
       .map((cycle) => ({ planId: plan.id, name: plan.name, cycle })),
   );
 }

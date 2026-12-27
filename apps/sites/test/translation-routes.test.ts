@@ -166,6 +166,27 @@ describe('translated page', () => {
     expect(html).toContain('<noscript>');
   });
 
+  it('keeps a hidden section out of the language page', async () => {
+    const secret = 'Secreto del mes que viene';
+    await publish('ocultaes');
+    await BUCKET.put(
+      'sites/id-ocultaes/published/es.json',
+      JSON.stringify({
+        ...pageOf('es'),
+        sections: example.sections.map((section) =>
+          section.id === 'faq0000001'
+            ? { ...section, hidden: true, content: { ...section.content, title: secret } }
+            : section,
+        ),
+      }),
+    );
+
+    const html = await (await at('ocultaes', '/es/')).text();
+
+    expect(html).toContain('<html lang="es">');
+    expect(html).not.toContain(secret);
+  });
+
   it('serves the languages in lowercase and keeps mixed case out', async () => {
     await publish('minusc', { public: 'pt-BR,zh-Hans', main: 'en' });
 

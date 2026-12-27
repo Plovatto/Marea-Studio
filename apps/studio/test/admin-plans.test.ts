@@ -239,6 +239,26 @@ describe('plans admin panel', () => {
     ]);
   });
 
+  it('moves a subscriber to a plan of a pricing section the owner hid', async () => {
+    const { cookie, id } = await setup();
+    await seed(id);
+    await BUCKET.put(publishedKey(id), siteJson({ on: false }, [BASIC, PRO], { hidden: true }));
+
+    const response = await post(
+      `/admin/${id}/acao`,
+      {
+        back: 'assinantes',
+        action: 'change_plan',
+        subscriberId: SUBSCRIBER,
+        choice: 'pro0000001|month',
+      },
+      { cookie },
+    );
+
+    expect(where(response)).toContain('feito=1');
+    expect(await rows('select plan_id from subscribers')).toEqual([{ plan_id: 'pro0000001' }]);
+  });
+
   it('charges again only overdue charges, with a new due date', async () => {
     const { cookie, id } = await setup();
     await seed(id);
