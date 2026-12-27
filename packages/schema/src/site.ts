@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { imagePrefix } from './address.ts';
-import { apps, isDeadAppSection, missingAppSections } from './apps.ts';
+import { apps, missingAppSections } from './apps.ts';
+import { isPublishedSection } from './apps-rules.ts';
 import { customStyles, missingStyles } from './custom-style.ts';
 import {
   decorationBytesTotal,
@@ -136,9 +137,6 @@ export const siteRulesHold = (site: Site) =>
   missingStyles(site).length === 0 &&
   missingAppSections(site).length === 0 &&
   misplacedTranslations(site).length === 0;
-
-export const isPublishedSection = (site: Pick<Site, 'apps'>, section: Site['sections'][number]) =>
-  !section.hidden && !isDeadAppSection(site.apps, section);
 
 export const hasVisibleSection = (site: Site) =>
   site.sections.some((section) => isPublishedSection(site, section));

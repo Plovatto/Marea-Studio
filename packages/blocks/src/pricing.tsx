@@ -1,6 +1,6 @@
 import type { Locale } from '@marea/i18n';
 import { gridColumns, ItemList } from './item-list.tsx';
-import { privacyLinkOf, yearlyAmountMinor } from '@marea/schema';
+import { privacyLinkOf, yearlyAmountMinor } from '@marea/schema/values';
 import { translate } from './labels.ts';
 import { formatMinor, mostPopular, priceLabel } from './money.ts';
 import { moved, offsetAt } from './offsets.ts';

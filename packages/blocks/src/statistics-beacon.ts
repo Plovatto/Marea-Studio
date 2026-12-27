@@ -1,9 +1,5 @@
-import {
-  STATISTICS_PATH,
-  statisticsButtonIdSchema,
-  type Site,
-  type StatisticsRequest,
-} from '@marea/schema';
+import { isStatisticsButtonId, STATISTICS_PATH } from '@marea/schema/values';
+import type { Site, StatisticsRequest } from '@marea/schema';
 import { postVisitor } from './visitor-post.ts';
 
 const BUTTON_SELECTOR = '[data-stat]';
@@ -27,8 +23,8 @@ export function startStatistics(
   };
   const onClick = (event: MouseEvent) => {
     const target = event.target instanceof Element ? event.target.closest(BUTTON_SELECTOR) : null;
-    const button = statisticsButtonIdSchema.safeParse(target?.getAttribute('data-stat'));
-    if (button.success) send({ kind: 'click', button: button.data });
+    const button = target?.getAttribute('data-stat');
+    if (isStatisticsButtonId(button)) send({ kind: 'click', button });
   };
   const visit = () => {
     send({ kind: 'visit' });

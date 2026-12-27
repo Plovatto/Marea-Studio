@@ -1,6 +1,6 @@
 import type { BookingTimeZone } from './booking.ts';
 import type { PhoneCountry } from './booking-phone-ids.ts';
-import { phoneDigits, whatsappChatLink } from './whatsapp.ts';
+import { phoneDigits, whatsappChatLink } from './contact-links.ts';
 
 const ZONE_COUNTRY: Readonly<Record<BookingTimeZone, PhoneCountry>> = {
   UTC: 'BR',

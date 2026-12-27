@@ -1,15 +1,11 @@
 import {
   isContinuous,
   LIMITS,
+  readSectionStyle,
   remember,
-  sectionStyleSchema,
   STYLE_TARGETS,
-  type ElementStyle,
-  type SectionStyle,
-  type Site,
-  type StyleFill,
-  type StyleTarget,
-} from '@marea/schema';
+} from '@marea/schema/values';
+import type { ElementStyle, SectionStyle, Site, StyleFill, StyleTarget } from '@marea/schema';
 import { gradientEnd, onColor, sectionPalette } from './colors.ts';
 import {
   defaultCards,
@@ -605,9 +601,9 @@ function compileUncached(
   custom: CustomInks,
   glass: number,
 ): StyledSection {
-  const parsed = sectionStyleSchema.safeParse(section.style);
-  if (!parsed.success) return EMPTY;
-  const style = withoutFreeFade(section, parsed.data);
+  const read = readSectionStyle(section.style);
+  if (read === undefined) return EMPTY;
+  const style = withoutFreeFade(section, read);
   const run = (floors: Floors) => walkTargets(section, style, theme, custom, glass, floors);
   const first = run({});
   const bySection = raise((fade) => run({ section: fade }), first, first.sectionFade);

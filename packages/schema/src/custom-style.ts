@@ -5,6 +5,7 @@ import {
   CUSTOM_STYLE_KINDS,
   GRADIENT_ANGLES,
 } from './enums.ts';
+import { chosenStyle, CUSTOM_STYLE_SLOTS } from './custom-style-rules.ts';
 import { color, id, line, uniqueIds } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import { presetBackground } from './section.ts';
@@ -58,23 +59,12 @@ export const customStyles = z.strictObject({
 
 export type CustomStyleKind = (typeof CUSTOM_STYLE_KINDS)[number];
 
-export type CustomLookKind = (typeof CUSTOM_LOOK_KINDS)[number];
-
 export type CustomStyle = z.infer<typeof customStyle>;
-
-export const CUSTOM_STYLE_SLOTS = { buttons: 'customButton', cards: 'customCard' } as const;
 
 interface Styled {
   theme: { customButton?: string | undefined; customCard?: string | undefined };
   customStyles: z.infer<typeof customStyles>;
 }
-
-export const chosenStyle = (site: Styled, kind: CustomLookKind): CustomStyle | undefined => {
-  const chosen = site.theme[CUSTOM_STYLE_SLOTS[kind]];
-  return chosen === undefined
-    ? undefined
-    : site.customStyles[kind].find((style) => style.id === chosen);
-};
 
 const BUILT_IN = { buttons: 'button', cards: 'card' } as const;
 

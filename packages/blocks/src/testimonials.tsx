@@ -1,5 +1,5 @@
 import type { Locale } from '@marea/i18n';
-import { hostsSection } from '@marea/schema';
+import { hostsSection } from '@marea/schema/values';
 import { useImageSrc } from './images.ts';
 import { gridColumns, ItemList } from './item-list.tsx';
 import { moved, offsetAt } from './offsets.ts';

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IMAGE_FORMATS, IMAGE_TYPES } from './enums.ts';
+import { HEX_COLOR } from './style-rules.ts';
 
 const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u;
 const MULTI_LINE_FORBIDDEN = /[^\P{Cc}\n]|[\p{Cs}\p{Zl}\p{Zp}]/u;
@@ -41,7 +42,7 @@ export const line = (min: number, max: number) => textField(min, max, false);
 
 export const paragraph = (min: number, max: number) => textField(min, max, true);
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isObjectLike = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 export const id = z.string().regex(/^[a-z0-9]{10,24}$/);
@@ -74,7 +75,7 @@ export const minuteInstant = (from: string, until: string) =>
 
 export const color = z
   .string()
-  .regex(/^#[0-9a-fA-F]{6}$/)
+  .regex(HEX_COLOR)
   .transform((value) => value.toUpperCase());
 
 export const hasUniqueValues = (values: readonly string[]) =>

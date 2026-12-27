@@ -4,7 +4,7 @@ import {
   isAppOnlyApp,
   isDeadAppSection,
   isStandingFormApp,
-} from './apps.ts';
+} from './apps-rules.ts';
 import { LANGUAGES } from './enums.ts';
 import { withoutOrphanOffsets } from './offsets.ts';
 import { SECTION_PARTS } from './section.ts';

@@ -18,12 +18,21 @@ const fontFiles = Object.keys(
   import.meta.glob('../build/client/assets/*.woff2', { query: '?url', import: 'default' }),
 );
 
-const MAX_RAW_BYTES = 480_000;
-const MAX_GZIP_BYTES = 145_000;
+const MAX_RAW_BYTES = 360_000;
+const MAX_GZIP_BYTES = 115_000;
 const MAX_PART_BYTES = 20_000;
 const MAX_PARTS_BYTES = 50_000;
+const MAX_SHARED_BYTES = 140_000;
 const NON_LATIN = new Set<string>(['ja', 'ko', 'zh-Hans']);
+const FORM_PARTS = new Set<string>([
+  'booking-live',
+  'contact-live',
+  'newsletter-live',
+  'testimonial-live',
+  'subscribe-dialog',
+]);
 const SCRIPT_LINK = /\.\/([\w.-]+\.js)/g;
+const ZOD_MARKER = /_zod\b|ZodError|\$ZodType/;
 
 const pageScript = () =>
   Object.entries(bundle)
@@ -39,6 +48,9 @@ const serverCode = () =>
     .filter(([path]) => path.includes('/server/'))
     .map(([, code]) => code)
     .join('\n');
+
+const partFiles = (name: string) =>
+  new RegExp(`${name}=([\\w.,-]+)`).exec(serverCode())?.[1]?.split(',') ?? [];
 
 const bytesOf = (code: string) => new TextEncoder().encode(code).length;
 
@@ -63,6 +75,10 @@ describe('published sites bundle', () => {
     expect(bytesOf(script)).toBeGreaterThan(100_000);
     expect(bytesOf(script)).toBeLessThan(MAX_RAW_BYTES);
     expect(await gzipBytes(script)).toBeLessThan(MAX_GZIP_BYTES);
+  });
+
+  it('carries no Zod', () => {
+    expect(ZOD_MARKER.exec(pageScript())).toBeNull();
   });
 
   it('leaves the font files and their list to the server', () => {
@@ -103,11 +119,9 @@ describe('published sites bundle', () => {
   });
 
   it('lets the Worker preload each part with the files it imports, all in the client assets', () => {
-    const server = serverCode();
-    const found = PART_NAMES.map((name) => ({
-      name,
-      files: new RegExp(`${name}=([\\w.,-]+)`).exec(server)?.[1]?.split(',') ?? [],
-    })).filter((part) => part.files.length > 0);
+    const found = PART_NAMES.map((name) => ({ name, files: partFiles(name) })).filter(
+      (part) => part.files.length > 0,
+    );
 
     expect(found).toHaveLength(PART_NAMES.length);
     for (const { name, files } of found) {
@@ -119,17 +133,24 @@ describe('published sites bundle', () => {
   });
 
   it('keeps each part and all the parts together small', () => {
-    const server = serverCode();
-    const files = new Set(
-      PART_NAMES.flatMap(
-        (name) => new RegExp(`${name}=([\\w.,-]+)`).exec(server)?.[1]?.split(',') ?? [],
-      ),
-    );
-    const sizes = [...files].map((file) => bytesOf(partFile(file) ?? ''));
+    const own = PART_NAMES.map((name) => bytesOf(partFile(partFiles(name)[0] ?? '') ?? ''));
 
-    expect(sizes.length).toBeGreaterThanOrEqual(PART_NAMES.length);
-    expect(Math.max(...sizes)).toBeLessThan(MAX_PART_BYTES);
-    expect(sizes.reduce((sum, size) => sum + size, 0)).toBeLessThan(MAX_PARTS_BYTES);
+    expect(own).toHaveLength(PART_NAMES.length);
+    expect(Math.max(...own)).toBeLessThan(MAX_PART_BYTES);
+    expect(own.reduce((sum, size) => sum + size, 0)).toBeLessThan(MAX_PARTS_BYTES);
+  });
+
+  it('brings Zod only to the form parts, in one shared file', () => {
+    const carriers = (name: string) =>
+      partFiles(name).filter((file) => ZOD_MARKER.test(partFile(file) ?? ''));
+    const noForm = PART_NAMES.filter((name) => !FORM_PARTS.has(name));
+
+    for (const name of noForm) expect(carriers(name), name).toEqual([]);
+    const shared = new Set(PART_NAMES.filter((name) => FORM_PARTS.has(name)).flatMap(carriers));
+    expect(shared.size).toBe(1);
+    for (const file of shared) {
+      expect(bytesOf(partFile(file) ?? '')).toBeLessThan(MAX_SHARED_BYTES);
+    }
   });
 });
 

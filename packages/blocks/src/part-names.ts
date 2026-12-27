@@ -1,4 +1,5 @@
-import { hostsLiveForm, type HostedAppId, type Site } from '@marea/schema';
+import { hostsLiveForm } from '@marea/schema/values';
+import type { HostedAppId, Site } from '@marea/schema';
 
 export const PART_NAMES = [
   'booking-live',
