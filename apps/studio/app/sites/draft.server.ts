@@ -1,7 +1,7 @@
-import { DbError, getSite, readDraft, revSchema, saveDraft, type Context } from '@marea/db';
+import { DbError, getSite, readDraft, revSchema, saveValidDraft, type Context } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { fitsLimits, LIMITS, styleOverBudget, type Site } from '@marea/schema';
-import { migrate, SiteError, type SiteErrorCode } from '@marea/schema/migrations';
+import { fitsLimits, LIMITS, styleOverBudget } from '@marea/schema';
+import { migrate, SiteError, type SiteErrorCode, type ValidSite } from '@marea/schema/migrations';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { aiStatus } from '../ai/credits.server.ts';
@@ -64,9 +64,9 @@ const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode]>> = {
   FOREIGN_IMAGE: [400, 'request.invalid'],
 };
 
-async function save(userId: string, siteId: string, site: Site, rev: number) {
+async function save(userId: string, siteId: string, site: ValidSite, rev: number) {
   try {
-    return Response.json(await saveDraft(contextFor(userId), siteId, site, rev));
+    return Response.json(await saveValidDraft(contextFor(userId), siteId, site, rev));
   } catch (error) {
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
     if (known) return refuse(...known);

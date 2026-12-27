@@ -1,11 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { safeNext } from '../app/auth/next.server.ts';
+import { returnPathFor, safeNext } from '../app/auth/next.server.ts';
 
 const SITE = '01890000-0000-7000-8000-000000000001';
 
 describe('where a sign-in may return to', () => {
-  it.each([`/admin/convite/abc_DEF-123`, `/admin/${SITE}/lista/baixar`])('allows %s', (path) => {
+  it.each([
+    `/admin/convite/abc_DEF-123`,
+    `/admin/${SITE}/lista/baixar`,
+    `/admin/${SITE}/assinantes`,
+    `/editar/${SITE}/equipe`,
+  ])('allows %s', (path) => {
     expect(safeNext(path)).toBe(path);
+  });
+
+  it('sends the panel action back to the subscriber list, never to the action', () => {
+    expect(returnPathFor(`/admin/${SITE}/acao`)).toBe(`/admin/${SITE}/assinantes`);
+    expect(safeNext(`/admin/${SITE}/acao`)).toBeNull();
+  });
+
+  it.each([
+    `/admin/${SITE}/acao/`,
+    `/admin/${SITE}/acao?x=1`,
+    `/admin/${SITE}/mensagens/acao`,
+    '/admin/not-a-site/acao',
+    '/admin/0189ABCD-0000-7000-8000-000000000001/acao',
+    `//evil.test/admin/${SITE}/acao`,
+    `/editar/${SITE}/equipe/`,
+    `/editar/${SITE}/dominios`,
+    `/editar/${SITE}`,
+    '/editar/not-a-site/equipe',
+    `https://evil.test/editar/${SITE}/equipe`,
+  ])('refuses the near miss %s', (path) => {
+    expect(returnPathFor(path)).toBeNull();
   });
 
   it.each([

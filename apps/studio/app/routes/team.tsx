@@ -50,7 +50,7 @@ function runIntent(
 }
 
 export const action = guarded(
-  'authenticated',
+  'recent',
   async ({ request, params }: ActionFunctionArgs, session) => {
     const fields = await readFormUpTo(request, LIMITS.teamFormBytes);
     if (!fields) return refuseLargeForm();

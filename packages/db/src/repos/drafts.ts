@@ -1,5 +1,5 @@
 import { ownsImageKeys, type Site } from '@marea/schema';
-import { migrate } from '@marea/schema/migrations';
+import { migrate, type ValidSite } from '@marea/schema/migrations';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { inOwnedSite, type Context, type SiteScope } from '../context.ts';
@@ -20,7 +20,8 @@ export async function findDraft(context: Context, siteId: string) {
 
 export async function readDraft(context: Context, siteId: string) {
   const draft = await findDraft(context, siteId);
-  return { site: migrate(JSON.parse(draft.json)), rev: draft.rev, updatedAt: draft.updatedAt };
+  const site: Site = migrate(JSON.parse(draft.json));
+  return { site, rev: draft.rev, updatedAt: draft.updatedAt };
 }
 
 export async function readDraftForPanel(scope: SiteScope, siteId: string): Promise<unknown> {
@@ -32,15 +33,21 @@ export async function readDraftForPanel(scope: SiteScope, siteId: string): Promi
   return row ? (JSON.parse(row.json) as unknown) : undefined;
 }
 
-export function draftJson(site: Site, siteId: string) {
-  const valid = migrate(site);
+function validDraftJson(valid: ValidSite, siteId: string) {
   if (!ownsImageKeys(valid, siteId)) throw new DbError('FOREIGN_IMAGE');
   return JSON.stringify(valid);
 }
 
-export async function saveDraft(context: Context, siteId: string, site: Site, rev: number) {
+export const draftJson = (site: Site, siteId: string) => validDraftJson(migrate(site), siteId);
+
+export async function saveValidDraft(
+  context: Context,
+  siteId: string,
+  valid: ValidSite,
+  rev: number,
+) {
   const expected = revSchema.parse(rev);
-  const json = draftJson(site, siteId);
+  const json = validDraftJson(valid, siteId);
   const result = await context.db
     .update(siteDrafts)
     .set({ json, rev: sql`${siteDrafts.rev} + 1`, updatedAt: context.now() })
@@ -50,4 +57,8 @@ export async function saveDraft(context: Context, siteId: string, site: Site, re
   const current = await findDraft(context, siteId);
   if (current.rev === expected + 1 && current.json === json) return { rev: current.rev };
   throw new DbError('CONFLICT', { currentRev: current.rev });
+}
+
+export async function saveDraft(context: Context, siteId: string, site: Site, rev: number) {
+  return saveValidDraft(context, siteId, migrate(site), rev);
 }
