@@ -2,10 +2,20 @@ import { findPanelPeople, listPersonNames, openSiteScope, utcDay } from '@marea/
 import { LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FORM_LIMITS } from '../app/apps/public-visitor.server.ts';
+import { AUTH_PURGE_HOUR_UTC } from '../app/apps/auth-retention.server.ts';
+import { PURGE_BATCH, PURGE_BATCHES_PER_RUN } from '../app/apps/purge-batches.server.ts';
 import { sharedBrake } from '../app/apps/statistics-brake.server.ts';
 import { networkOf } from '../app/apps/visitor-source.server.ts';
 import { allAppsSite, saveAndPublish, visitorsOf } from './all-apps.ts';
 import { cloudflare } from './cloudflare-fake.ts';
+import {
+  numbers,
+  ownerOf,
+  seedInvitations,
+  seedSessions,
+  seedVerifications,
+  withOrganization,
+} from './auth-retention-kit.ts';
 import { at, runCron } from './cron-kit.ts';
 import { metered } from './d1-meter.ts';
 import { KEY, paid, subscribeAs, webhook } from './plans-kit.ts';
@@ -56,6 +66,7 @@ const ROWS_WRITTEN = {
   idleCron: 0,
   noticeCron: 6,
   purgeCron: 28,
+  authPurgeCron: 902,
 };
 
 const ROWS_READ = {
@@ -177,6 +188,17 @@ async function costOfOwner({ id, cookie, rev }: Opened) {
   return { saveAndPublish: publishing, signIn };
 }
 
+const AUTH_PURGE_TIME = Date.UTC(2027, 0, 1, AUTH_PURGE_HOUR_UTC);
+const AUTH_BACKLOG = PURGE_BATCH * PURGE_BATCHES_PER_RUN;
+
+async function seedAuthBacklog({ id }: Opened) {
+  const userId = await ownerOf();
+  await withOrganization(id);
+  await seedSessions(userId, AUTH_BACKLOG, AUTH_PURGE_TIME - 1);
+  await seedVerifications(AUTH_BACKLOG, AUTH_PURGE_TIME - 1);
+  await seedInvitations(id, userId, AUTH_BACKLOG, 0);
+}
+
 describe('rows written to the database', () => {
   it('stay under the known cost of each action, and one site at every cap takes a small part of the day', async () => {
     const opened = await openSite();
@@ -188,7 +210,18 @@ describe('rows written to the database', () => {
     const owner = await costOfOwner(opened);
     const purgeCron = await metered(() => runCron(NOW + 200 * DAY));
     const idleCron = await metered(() => runCron(NOW + 200 * DAY + HOUR));
-    const costs = { ...visitors, ...panel, ...plans, ...owner, noticeCron, purgeCron, idleCron };
+    await seedAuthBacklog(opened);
+    const authPurgeCron = await metered(() => runCron(AUTH_PURGE_TIME));
+    const costs = {
+      ...visitors,
+      ...panel,
+      ...plans,
+      ...owner,
+      noticeCron,
+      purgeCron,
+      idleCron,
+      authPurgeCron,
+    };
 
     expect(overBudget(costs, ROWS_WRITTEN, 'written')).toEqual([]);
 
@@ -209,7 +242,8 @@ describe('rows written to the database', () => {
         rows.testimonial,
         rows.booking + rows.confirmBooking,
       ) + newSourceRows;
-    const ownerDay = 20 * rows.signIn + 10 * rows.saveAndPublish + 24 * rows.noticeCron;
+    const ownerDay =
+      20 * rows.signIn + 10 * rows.saveAndPublish + 24 * rows.noticeCron + rows.authPurgeCron;
     const visitorDay =
       LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visitSourcedV6;
     expect(ownerDay).toBeLessThanOrEqual(OWNER_RESERVE);
@@ -217,9 +251,6 @@ describe('rows written to the database', () => {
     expect(24 * rows.idleCron).toBeLessThan(DAILY_WRITES / 100);
   });
 });
-
-const numbers = (rows: number) =>
-  `with recursive n(i) as (select 1 union all select i + 1 from n where i < ${String(rows)})`;
 
 const ROW_ID = "printf('01890000-0000-7000-8000-%012d', i)";
 
