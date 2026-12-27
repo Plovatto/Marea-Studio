@@ -1,3 +1,4 @@
+import { fontId } from '@marea/blocks/font-face';
 import { PART_NAMES } from '@marea/blocks/part-names';
 import { siteMessagesOf } from '@marea/i18n';
 import { FONTS, LANGUAGES } from '@marea/schema';
@@ -9,11 +10,9 @@ const bundle = import.meta.glob<string>('../build/**/*.js', {
   eager: true,
 });
 
-const fontStyles = import.meta.glob<string>('../build/client/assets/font-*.css', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
+const fontStyles = Object.keys(
+  import.meta.glob('../build/client/assets/font-*.css', { query: '?url', import: 'default' }),
+);
 
 const fontFiles = Object.keys(
   import.meta.glob('../build/client/assets/*.woff2', { query: '?url', import: 'default' }),
@@ -143,14 +142,20 @@ describe('font styles of a build', () => {
       const file = fileOf(family);
       expect(file, family).toMatch(/^assets\/font-[\w-]+-[\w-]{8}\.css$/);
       expect(
-        Object.entries(fontStyles).some(([path]) => path.endsWith(`/${file}`)),
+        fontStyles.some((path) => path.endsWith(`/${file}`)),
         family,
       ).toBe(true);
     }
   });
 
-  it('keeps the font files next to the stylesheets', () => {
-    expect(fontFiles.some((path) => /\/lora-latin-[\w-]+\.woff2$/.test(path))).toBe(true);
-    expect(fontFiles.length).toBeGreaterThanOrEqual(Object.keys(fontStyles).length);
+  it('has the font files of every family in the client assets, next to its stylesheet', () => {
+    expect(fontStyles).toHaveLength(FONTS.length);
+    for (const family of FONTS) {
+      const prefix = `/${fontId(family)}-latin-`;
+      expect(
+        fontFiles.some((path) => path.includes(prefix)),
+        family,
+      ).toBe(true);
+    }
   });
 });
