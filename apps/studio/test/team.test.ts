@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createOwnedSite as owner,
   DB,
@@ -134,6 +134,41 @@ describe('team invitations', () => {
 
     expect(await rows('select id from member')).toHaveLength(1);
     expect((await get(`/admin/${id}`, guest)).status).toBe(404);
+  });
+
+  it('asks for a recent sign-in to invite, cancel or remove and changes nothing', async () => {
+    const { cookie, id, link } = await invited();
+    const guest = await signInByCode(INVITEE);
+    await get(link, guest);
+    await invite(cookie, id, { email: 'caio@example.com' });
+    const members = await rows<{ id: string; role: string }>(
+      "select id, role from member where role != 'owner'",
+    );
+    const invitations = await rows<{ id: string; status: string }>(
+      'select id, status from invitation order by id',
+    );
+    const [pending] = await rows<{ id: string }>(
+      "select id from invitation where status = 'pending'",
+    );
+    const [first] = members;
+    const sent = outbox.length;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+
+    const attempts = [
+      invite(cookie, id, { email: 'dani@example.com' }),
+      post(teamPath(id), { intent: 'cancel', id: pending?.id ?? '' }, { cookie }),
+      post(teamPath(id), { intent: 'remove', id: first?.id ?? '' }, { cookie }),
+    ];
+
+    for (const response of await Promise.all(attempts)) {
+      expect(response.headers.get('location')).toBe('/entrar?reauth=1');
+      expect(response.headers.get('x-remix-reload-document')).toBe('true');
+    }
+    expect(outbox).toHaveLength(sent);
+    expect(await rows("select id, role from member where role != 'owner'")).toEqual(members);
+    expect(await rows('select id, status from invitation order by id')).toEqual(invitations);
+    expect((await get(teamPath(id), cookie)).status).toBe(200);
   });
 
   it('answers NOT_FOUND to another owner and writes nothing', async () => {

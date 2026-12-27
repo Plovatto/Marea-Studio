@@ -1,7 +1,7 @@
 import { addDays, addMonths, firstDueDate } from '@marea/apps-kit';
 import { publishedKey } from '@marea/schema';
 import { env } from 'cloudflare:workers';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BASIC, PRO, siteJson } from './plans-site.ts';
 import {
   addMember,
@@ -73,6 +73,42 @@ describe('plans admin panel', () => {
     });
     expect(where(denied)).toContain('erro=request.forbidden');
     expect(outside.asaasCalls).toEqual([]);
+  });
+
+  it('asks owner and finance for a recent sign-in on every money action and changes nothing', async () => {
+    const { cookie, id } = await setup();
+    await seed(id);
+    await seedCharge(id, 'pay_1', 'paid');
+    await seedCharge(id, 'pay_2', 'overdue');
+    const finance = await addMember(id, cookie, 'financeiro', 'fin@example.com');
+    const chargesBefore = await rows('select asaas_payment_id, status, due_date from charges');
+    const subscribersBefore = await rows('select status, plan_id, amount_minor from subscribers');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 16 * 60_000);
+    const actions = [
+      { action: 'extra_days', subscriberId: SUBSCRIBER, from: FAR, days: '7' },
+      { action: 'free_month', subscriberId: SUBSCRIBER, from: FAR },
+      { action: 'change_plan', subscriberId: SUBSCRIBER, choice: 'pro0000001|month' },
+      { action: 'cancel', subscriberId: SUBSCRIBER, confirm: 'yes' },
+      { action: 'charge_again', paymentId: 'pay_2' },
+      { action: 'refund', paymentId: 'pay_1', confirm: 'yes' },
+    ];
+
+    for (const who of [cookie, finance]) {
+      for (const fields of actions) {
+        const response = await act(who, id, fields);
+        expect(response.headers.get('location'), fields.action).toBe('/entrar?reauth=1');
+        expect(response.headers.get('x-remix-reload-document')).toBe('true');
+      }
+    }
+
+    expect(outside.asaasCalls).toEqual([]);
+    expect(await rows('select asaas_payment_id, status, due_date from charges')).toEqual(
+      chargesBefore,
+    );
+    expect(await rows('select status, plan_id, amount_minor from subscribers')).toEqual(
+      subscribersBefore,
+    );
   });
 
   it('shows the read-only note on the settings page only to roles that cannot act', async () => {
