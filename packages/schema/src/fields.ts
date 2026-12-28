@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IMAGE_FORMATS, IMAGE_TYPES } from './enums.ts';
-import { HEX_COLOR } from './style-rules.ts';
+import { HEX_COLOR, ID_PATTERN } from './style-rules.ts';
 
 const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u;
 const MULTI_LINE_FORBIDDEN = /[^\P{Cc}\n]|[\p{Cs}\p{Zl}\p{Zp}]/u;
@@ -45,7 +45,7 @@ export const paragraph = (min: number, max: number) => textField(min, max, true)
 export const isObjectLike = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-export const id = z.string().regex(/^[a-z0-9]{10,24}$/);
+export const id = z.string().regex(ID_PATTERN);
 
 const IMAGE_NAME = String.raw`[a-z0-9]{10,24}\.(?:${IMAGE_FORMATS.join('|')})`;
 

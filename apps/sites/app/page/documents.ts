@@ -14,6 +14,7 @@ import clientUrl from '../../client/site.tsx?worker&url';
 import { fontLinks } from './font-styles.ts';
 import { heroImageLink } from './hero-image.ts';
 import { escapeHtml, htmlDocument, jsonForScript, stylesheet } from './html.ts';
+import { checkedLanguagePage } from './language-values.ts';
 import type { PageLanguages } from './languages.ts';
 import { partLinks } from './parts.ts';
 import { alternateLinks, metaTags, pathOf } from './seo.ts';
@@ -114,7 +115,7 @@ export function translatedPage(
   if (isNewer(value?.schemaVersion)) throw new SiteError('NEWER_VERSION');
   if (!isKnownVersion(value?.schemaVersion)) throw new Error('invalid language page');
   if (!hasPageLanguage(value)) throw new Error('invalid language page');
-  return page(value as Site, address, languages, frame);
+  return page(checkedLanguagePage(value as Site), address, languages, frame);
 }
 
 export function messagePage(locale: Locale, kind: 'notFound' | 'error' | 'unavailable') {
