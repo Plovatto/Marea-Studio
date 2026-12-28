@@ -1,37 +1,59 @@
 import {
-  hasOnlyKeys,
+  hasKeyList,
   isRecord,
   LANGUAGES,
   LIMITS,
+  PAGE_KEYS,
+  SECTION_KEYS,
   SITE_VERSION,
-  siteSchema,
   type Site,
 } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
-import { checkedLanguagePage } from './language-values.ts';
+import { checkedLanguagePage, INVALID } from './language-values.ts';
 
-const INVALID = 'invalid published page';
-
-const SITE_KEYS = Object.keys(siteSchema.shape);
-
-const META_KEYS = Object.keys(siteSchema.shape.meta.shape);
+const NESTED_PARTS = ['meta', 'theme', 'nav', 'i18n', 'customStyles'] as const;
 
 const hasLanguage = (i18n: unknown) =>
   isRecord(i18n) && LANGUAGES.some((language) => language === i18n.main);
 
+const hasTitle = (meta: unknown) => isRecord(meta) && typeof meta.title === 'string';
+
+function partsHold(page: Record<string, unknown>) {
+  return NESTED_PARTS.every((name) => {
+    const part = page[name];
+    return isRecord(part) && hasKeyList(part, PAGE_KEYS[name]);
+  });
+}
+
+function sectionHolds(section: unknown) {
+  if (!isRecord(section) || typeof section.type !== 'string') return false;
+  const keys = SECTION_KEYS.get(section.type);
+  return (
+    keys !== undefined &&
+    hasKeyList(section, keys.section) &&
+    isRecord(section.content) &&
+    hasKeyList(section.content, keys.content) &&
+    Array.isArray(section.items)
+  );
+}
+
 export function checkedPage(value: unknown): Site {
-  if (!isRecord(value) || !hasOnlyKeys(value, SITE_KEYS)) throw new Error(INVALID);
-  const { meta, nav, apps, i18n } = value;
-  if (!isRecord(meta) || !hasOnlyKeys(meta, META_KEYS) || typeof meta.title !== 'string') {
+  if (!isRecord(value) || !hasKeyList(value, PAGE_KEYS.site) || !partsHold(value)) {
     throw new Error(INVALID);
   }
-  if (!isRecord(nav) || !isRecord(apps) || !hasLanguage(i18n)) throw new Error(INVALID);
+  const { meta, apps, i18n, sections } = value;
+  if (!hasTitle(meta) || !isRecord(apps) || !hasLanguage(i18n)) throw new Error(INVALID);
+  if (!Array.isArray(sections) || !sections.every(sectionHolds)) throw new Error(INVALID);
   return checkedLanguagePage(value) as Site;
 }
 
-export function readPublishedSite(json: string): Site {
+export function parsePublished(json: string): unknown {
   if (json.length > LIMITS.siteBytes) throw new Error(INVALID);
-  const value: unknown = JSON.parse(json);
+  return JSON.parse(json);
+}
+
+export function readPublishedSite(json: string): Site {
+  const value = parsePublished(json);
   if (isRecord(value) && value.schemaVersion === SITE_VERSION) return checkedPage(value);
   return migrate(value);
 }

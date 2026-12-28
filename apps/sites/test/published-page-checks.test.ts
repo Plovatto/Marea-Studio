@@ -5,15 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import worker from '../workers/app.ts';
 import { largeSite } from './large-site.ts';
-import { expectOneShortDigest } from './storage-kit.ts';
+import { expectOneShortDigest, stillStorage } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
-
-warmUpWorker(worker);
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+warmUpWorker(worker);
 
 const ENGLISH = { 'accept-language': 'en' };
 const FRIENDLY = 'The site could not be opened';
@@ -196,6 +196,34 @@ async function publishLanguage(slug: string, page: string | object) {
 const visitSpanish = (slug: string, headers: Record<string, string> = {}, method = 'GET') =>
   request(`https://${slug}.plovatto.dev/es/`, headers, method);
 
+const inFirstSection = (change: (section: Record<string, unknown>) => Record<string, unknown>) => ({
+  sections: example.sections.map((section, index) => (index === 0 ? change(section) : section)),
+});
+
+const NESTED_BREAKS: readonly (readonly [string, object])[] = [
+  ['a field inside a section', inFirstSection((section) => ({ ...section, secret: 'x' }))],
+  [
+    'a field inside the content of a section',
+    inFirstSection((section) => ({
+      ...section,
+      content: { ...(section.content as object), secret: 'x' },
+    })),
+  ],
+  ['a section without content', inFirstSection((section) => ({ ...section, content: undefined }))],
+  ['a section without items', inFirstSection((section) => ({ ...section, items: undefined }))],
+  [
+    'a section of a type that does not exist',
+    inFirstSection((section) => ({ ...section, type: 'secret_block' })),
+  ],
+  ['a section that is not an object', { sections: ['x'] }],
+  ['an empty nav', { nav: {} }],
+  ['a field inside the nav', { nav: { ...example.nav, secret: 'x' } }],
+  ['a field inside the theme', { theme: { ...example.theme, secret: 'x' } }],
+  ['a field inside the i18n', { i18n: { ...example.i18n, secret: 'x' } }],
+  ['a field inside the custom styles', { customStyles: { ...example.customStyles, secret: 'x' } }],
+  ['an empty custom styles', { customStyles: {} }],
+];
+
 describe('etag of a language page', () => {
   it('follows the stored language page and answers 304 to the same tag', async () => {
     await publishLanguage('idioma1', spanish());
@@ -272,6 +300,16 @@ describe('a main page that cannot be trusted', () => {
     expect(await caches.default.match('https://campo1.plovatto.dev/')).toBeUndefined();
   });
 
+  it.each(NESTED_BREAKS)(
+    'answers a friendly error for %s, with nothing of the page',
+    async (_name, changes) => {
+      await publish('aninhado1', { ...structuredClone(example), ...changes });
+
+      await expectFriendlyError(await visit('aninhado1', ENGLISH));
+      expect(await caches.default.match('https://aninhado1.plovatto.dev/')).toBeUndefined();
+    },
+  );
+
   it('refuses a page larger than the site limit before reading it', async () => {
     await publish('grande1', ' '.repeat(LIMITS.siteBytes + 1));
 
@@ -334,6 +372,26 @@ describe('a language page that cannot be trusted', () => {
     await expectFriendlyError(await visitSpanish('idioma3', ENGLISH));
     expect(await caches.default.match('https://idioma3.plovatto.dev/es/')).toBeUndefined();
   });
+
+  it.each(NESTED_BREAKS)(
+    'answers a friendly error for %s, with nothing of the page',
+    async (_name, changes) => {
+      await publishLanguage('idioma5', spanish(changes));
+
+      await expectFriendlyError(await visitSpanish('idioma5', ENGLISH));
+      expect(await caches.default.match('https://idioma5.plovatto.dev/es/')).toBeUndefined();
+    },
+  );
+
+  it('refuses a language page larger than the site limit before parsing it', async () => {
+    const text = ' '.repeat(LIMITS.siteBytes + 1);
+    await publishLanguage('idioma4', text);
+    const parse = vi.spyOn(JSON, 'parse');
+
+    await expectFriendlyError(await visitSpanish('idioma4', ENGLISH));
+
+    expect(parse.mock.calls.filter(([argument]) => argument === text)).toHaveLength(0);
+  });
 });
 
 describe('work of the whole page route', () => {
@@ -352,14 +410,25 @@ describe('work of the whole page route', () => {
     expectOneShortDigest(digest);
   });
 
-  it('answers a repeated visit with 304 from the cached copy within the budget', async () => {
+  it('answers a repeated visit with 304 from the cached copy, with no reads and no digest', async () => {
     await publish('custo3');
     const etag = await etagOf('custo3');
+    const { hostReads, objectReads, objectHeads } = await stillStorage(
+      { BUCKET, SITE_HOSTS },
+      ['host:custo3.plovatto.dev'],
+      ['sites/id-custo3/published.json'],
+    );
+    const digest = vi.spyOn(crypto.subtle, 'digest');
 
     await expect(
       assertCpuBudget(async () => {
         expect((await visit('custo3', { 'if-none-match': etag })).status).toBe(304);
       }),
     ).resolves.toBeUndefined();
+
+    expect(hostReads).not.toHaveBeenCalled();
+    expect(objectReads).not.toHaveBeenCalled();
+    expect(objectHeads).not.toHaveBeenCalled();
+    expect(digest).not.toHaveBeenCalled();
   });
 });

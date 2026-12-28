@@ -337,7 +337,8 @@ export {
   type Goal,
   type Vibe,
 } from './purpose.ts';
-export { hasOnlyKeys, isRecord } from './object-shape.ts';
+export { hasKeyList, isRecord } from './object-shape.ts';
+export { PAGE_KEYS, SECTION_KEYS } from './page-keys.ts';
 export {
   HEX_COLOR,
   ID_PATTERN,

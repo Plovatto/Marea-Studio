@@ -13,9 +13,10 @@ import clientUrl from '../../client/site.tsx?worker&url';
 import { fontLinks } from './font-styles.ts';
 import { heroImageLink } from './hero-image.ts';
 import { escapeHtml, htmlDocument, jsonForScript, stylesheet } from './html.ts';
+import { INVALID } from './language-values.ts';
 import type { PageLanguages } from './languages.ts';
 import { partLinks } from './parts.ts';
-import { checkedPage, readPublishedSite } from './published-site.ts';
+import { checkedPage, parsePublished, readPublishedSite } from './published-site.ts';
 import { alternateLinks, metaTags, pathOf } from './seo.ts';
 
 const t = createTranslator(sites);
@@ -102,9 +103,9 @@ export function translatedPage(
   languages: PageLanguages,
   frame?: string,
 ) {
-  const value = JSON.parse(json) as Partial<Site> | null;
+  const value = parsePublished(json) as Partial<Site> | null;
   if (isNewer(value?.schemaVersion)) throw new SiteError('NEWER_VERSION');
-  if (!isKnownVersion(value?.schemaVersion)) throw new Error('invalid language page');
+  if (!isKnownVersion(value?.schemaVersion)) throw new Error(INVALID);
   return page(checkedPage(value), address, languages, frame);
 }
 
