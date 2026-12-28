@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- Sign out of all devices (`apps/studio`, `packages/i18n`, security audit M3): a button on the home page ends every session of the signed-in account at once (`POST /sair/todos`, Better Auth `revokeSessions`) and clears the cookie, also when the session was due for renewal. If the revocation fails the sessions stay, nothing is redirected and the answer is a 500 with `error.unexpected`. Other accounts are untouched and a repeat has no further effect. Texts in the 12 languages. No migration.
+
 ### Changed
 
 - Page script without Zod (`apps/sites`, `packages/blocks`, `packages/schema`, performance audit P6): the published page script no longer carries Zod. It went from 463,307 to 338,995 bytes (gzip 143,771 to 108,596) and the Zod markers in it from 322 to 0. `@marea/schema/values` is a new entry point with the constants and plain helpers the page needs (limits, languages, style ranges, contrast, links, app rules); the page code imports only from it. The helpers that lived beside Zod schemas moved to Zod-free `*-rules.ts` files (and `contact-links.ts`, `privacy-link.ts`, `object-shape.ts`), and the schema files import them back. The visitor check message, the statistics button id and the coupon offer are read with plain checks. The section style is no longer parsed with Zod in the page: `readSectionStyle` (`packages/schema/src/style-reader.ts`) reads it with closed lists, hex or rgba colors, whole-number ranges and exact keys, applies the same rules as `sectionStyleSchema` (parity table-tested, including the one-continuous-animation rule), and the compiler draws nothing for a style it refuses. The main page still goes through `migrate` in the Worker; language pages now rely on this reader at render. Zod now sits in one shared file (about 131 KB, ceiling 140,000) that only the form parts (booking, contact, newsletter, testimonials, subscription) load. The budget of the page script is 360,000 bytes raw and 115,000 gzip. No behavior change for visitors.
