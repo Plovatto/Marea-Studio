@@ -1,4 +1,12 @@
-import { DbError, getSite, readDraft, revSchema, saveValidDraft, type Context } from '@marea/db';
+import {
+  DbError,
+  findLiveVersion,
+  getSite,
+  readDraft,
+  revSchema,
+  saveValidDraft,
+  type Context,
+} from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { fitsLimits, LIMITS, styleOverBudget } from '@marea/schema';
 import { migrate, SiteError, type SiteErrorCode, type ValidSite } from '@marea/schema/migrations';
@@ -51,9 +59,12 @@ export function loadEditor(userId: string, rawSiteId: string | undefined) {
   const context = contextFor(userId);
   return orNotFound(async () => {
     const { id, name, slug } = await getSite(context, siteId);
-    const { site, rev } = await readOpenableDraft(context, siteId);
-    const publication = await publicationOf(context, id, { site, rev });
-    const ai = await aiStatus(userId);
+    const [{ site, rev }, live, ai] = await Promise.all([
+      readOpenableDraft(context, siteId),
+      findLiveVersion(context, siteId),
+      aiStatus(userId),
+    ]);
+    const publication = await publicationOf(live, { site, rev });
     return { id, name, site, rev, address: addressOf(slug), publication, ...ai };
   });
 }
