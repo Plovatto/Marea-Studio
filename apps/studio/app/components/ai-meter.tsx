@@ -1,5 +1,5 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
-import { ConnectKeyLink, isSpent } from '../../components/connect-key.tsx';
+import { ConnectKeyLink, isSpent } from './connect-key.tsx';
 
 const t = createTranslator(studio);
 

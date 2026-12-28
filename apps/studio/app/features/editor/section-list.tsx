@@ -11,7 +11,7 @@ import { LIMITS, type Site } from '@marea/schema';
 import { Button, Field, Select } from '@marea/ui';
 import { memo, useState } from 'react';
 import { SECTION_TYPES, type Section, type SectionType } from '../../lib/sections.ts';
-import { TYPE_KEYS } from './background-panel.tsx';
+import { TYPE_KEYS } from './background.ts';
 import { MoveButtons } from './move-buttons.tsx';
 import { NAV_ID } from './nav-selection.ts';
 

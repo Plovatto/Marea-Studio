@@ -10,7 +10,7 @@ import {
 import { APP_IDS } from '@marea/schema';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cardOf } from './apps-panel.tsx';
+import { cardOf } from './app-card-texts.ts';
 import { found, lightSystem, open, site } from './render-editor.tsx';
 
 const t = createTranslator(studio);

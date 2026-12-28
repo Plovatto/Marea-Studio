@@ -24,7 +24,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { PostFailure } from '../../lib/post-json.ts';
 import { createSection, newSectionId } from '../../lib/sections.ts';
-import type { AiUsage } from './ai-meter.tsx';
+import type { AiUsage } from '../../components/ai-meter.tsx';
 import type { Assist, AssistRequest } from './assist.ts';
 import type { EditorStore } from './store.ts';
 import { talkText } from './talk-text.ts';

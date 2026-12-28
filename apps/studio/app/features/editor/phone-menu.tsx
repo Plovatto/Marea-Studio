@@ -1,5 +1,5 @@
 import { createTranslator, phone, studio, type Locale } from '@marea/i18n';
-import { AiMeter, type AiUsage } from './ai-meter.tsx';
+import { AiMeter, type AiUsage } from '../../components/ai-meter.tsx';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { ThemeToggle } from './view-controls.tsx';
 

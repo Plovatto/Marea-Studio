@@ -6,21 +6,7 @@ import {
   type PlansSettings,
   type SiteWideConfigs,
 } from '@marea/apps-kit';
-import {
-  apps as appsCatalog,
-  contact as contactCatalog,
-  cookieNotice as cookieNoticeCatalog,
-  coupon as couponCatalog,
-  createTranslator,
-  location as locationCatalog,
-  statistics as statisticsCatalog,
-  newsletter as newsletterCatalog,
-  booking as bookingCatalog,
-  testimonials as testimonialsCatalog,
-  translation as translationCatalog,
-  whatsapp as whatsappCatalog,
-  type Locale,
-} from '@marea/i18n';
+import { apps as appsCatalog, createTranslator, type Locale } from '@marea/i18n';
 import {
   APP_IDS,
   LIMITS,
@@ -31,6 +17,7 @@ import {
   type SiteWideAppId,
 } from '@marea/schema';
 import { Button, Switch } from '@marea/ui';
+import { cardOf } from './app-card-texts.ts';
 import { AppCards } from './app-cards.tsx';
 import { BookingPanel } from './booking-panel.tsx';
 import { ContactFormPanel } from './contact-form-panel.tsx';
@@ -46,16 +33,6 @@ import { TranslationPanel, type TranslationActions } from './translation-panel.t
 import { WhatsappPanel } from './whatsapp-panel.tsx';
 
 const t = createTranslator(appsCatalog);
-const tTranslation = createTranslator(translationCatalog);
-const tWhatsapp = createTranslator(whatsappCatalog);
-const tLocation = createTranslator(locationCatalog);
-const tContact = createTranslator(contactCatalog);
-const tNewsletter = createTranslator(newsletterCatalog);
-const tBooking = createTranslator(bookingCatalog);
-const tTestimonials = createTranslator(testimonialsCatalog);
-const tCookieNotice = createTranslator(cookieNoticeCatalog);
-const tCoupon = createTranslator(couponCatalog);
-const tStatistics = createTranslator(statisticsCatalog);
 
 export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
 
@@ -152,27 +129,6 @@ function AppDetail({
       ) : null}
     </div>
   );
-}
-
-type CardTexts = (locale: Locale, key: 'name' | 'summary') => string;
-
-const CARD_TEXTS: Record<Exclude<AppId, 'plans'>, CardTexts> = {
-  translation: tTranslation,
-  whatsapp: tWhatsapp,
-  location: tLocation,
-  contact_form: tContact,
-  mailing_list: tNewsletter,
-  testimonial_requests: tTestimonials,
-  booking: tBooking,
-  cookie_notice: tCookieNotice,
-  coupon: tCoupon,
-  statistics: tStatistics,
-};
-
-export function cardOf(locale: Locale, app: AppId) {
-  if (app === 'plans') return { name: t(locale, 'plansName'), summary: t(locale, 'plansSummary') };
-  const texts = CARD_TEXTS[app];
-  return { name: texts(locale, 'name'), summary: texts(locale, 'summary') };
 }
 
 export function AppsPanel(props: Readonly<AppsPanelProps>) {

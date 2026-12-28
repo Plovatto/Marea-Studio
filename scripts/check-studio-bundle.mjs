@@ -9,7 +9,7 @@ const DEFAULT_BUDGET = 260_000;
 const LOCALE_CHUNK_BUDGET = 40_000;
 const LOCALE_CHUNK = /^(?:pt-BR|en|es|fr|de|it|nl|pl|tr|ja|ko|zh-Hans)-[\w-]+\.js$/;
 const LOCALE_COUNT = 12;
-const BUDGETS = { 'routes/editor': 420_000, 'routes/start': 420_000 };
+const BUDGETS = { 'routes/editor': 366_000, 'routes/start': 234_000 };
 
 const assets = join(CLIENT, 'assets');
 const manifestFile = readdirSync(assets).find((name) => name.startsWith('manifest-'));
