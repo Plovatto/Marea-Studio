@@ -16,6 +16,7 @@
     "check:dead": "turbo run typegen && knip",
     "check:dupes": "jscpd .",
     "check:arch": "depcruise .",
+    "check:bundle": "node scripts/check-studio-bundle.mjs",
     "i18n:check": "turbo run i18n:check",
     "dev": "turbo run dev",
     "e2e": "pnpm --filter @marea/e2e e2e"

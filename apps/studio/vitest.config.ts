@@ -2,6 +2,7 @@ import { readD1Migrations } from '@cloudflare/vitest-plugin';
 import { reactRouter } from '@react-router/dev/vite';
 import { workerTestConfig } from '@marea/worker-kit/vitest';
 import { fileURLToPath } from 'node:url';
+import { studioLocaleSlices } from './locale-slices.plugin.ts';
 
 const migrations = await readD1Migrations(
   fileURLToPath(new URL('../../packages/db/migrations', import.meta.url).href),
@@ -28,6 +29,6 @@ export default workerTestConfig(
       },
     },
   },
-  [reactRouter()],
+  [reactRouter(), studioLocaleSlices()],
   { testTimeout: 30_000, include: ['test/**/*.test.ts'] },
 );

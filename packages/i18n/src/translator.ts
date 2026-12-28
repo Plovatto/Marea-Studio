@@ -7,9 +7,13 @@ export type Values = Partial<Record<string, string | number>>;
 export const fill = (message: string, values: Values = {}) =>
   message.replace(PLACEHOLDER, (_match, name: string) => String(values[name] ?? ''));
 
+const anyLoaded = (catalog: Catalog, key: string) =>
+  Object.values(catalog.messages).find((messages) => messages[key] !== undefined)?.[key];
+
 function interpolate(catalog: Catalog, locale: Locale, key: string, values: Values = {}) {
   const fallback = catalog.messages[DEFAULT_LOCALE];
-  return fill(catalog.messages[locale]?.[key] ?? fallback?.[key] ?? '', values);
+  const message = catalog.messages[locale]?.[key] ?? fallback?.[key] ?? anyLoaded(catalog, key);
+  return fill(message ?? '', values);
 }
 
 export const translateError = (locale: Locale, code: ErrorCode, params?: Values) =>

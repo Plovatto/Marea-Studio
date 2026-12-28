@@ -52,6 +52,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build
         run: pnpm build
+      - name: Studio bundle size
+        run: pnpm check:bundle
 
   code-health:
     name: ${{ matrix.script }}

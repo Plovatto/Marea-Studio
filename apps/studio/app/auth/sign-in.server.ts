@@ -10,7 +10,7 @@ import { loginCodeEmail } from '@marea/email';
 import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
 import { codeFor, failure, type Failure } from '@marea/worker-kit';
-import { data, redirect } from 'react-router';
+import { data, redirect, redirectDocument } from 'react-router';
 import { z } from 'zod';
 import { cookiesOf, getAuth, issueSignInCode, SIGN_IN_PATH } from './auth.server.ts';
 import { bindCodeToBrowser, browserHoldsCode, spendBinding } from './code-binding.server.ts';
@@ -127,7 +127,7 @@ async function verifyCode(request: Request, address: string, code: string) {
   });
   if (response.ok) {
     const spent = await spendBinding(request, scope);
-    return redirect('/', { headers: [...cookiesOf(response), spent] });
+    return redirectDocument('/', { headers: [...cookiesOf(response), spent] });
   }
 
   const body = await response.json<{ code?: string }>();
