@@ -1,9 +1,9 @@
 import { addressOf } from '@marea/schema';
-import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, ne, or, sql } from 'drizzle-orm';
 import { consumeDailyLimit } from '../auth.ts';
 import { batch, ownedSite, type Context } from '../context.ts';
 import { DbError } from '../errors.ts';
-import { deletedSlugs, siteSlugs, sites } from '../schema/index.ts';
+import { deletedSlugs, siteSlugs, sites, subscribers } from '../schema/index.ts';
 import { assertNotSuspended } from './suspension.ts';
 
 export const DELETE_DAILY_LIMIT = 20;
@@ -43,7 +43,21 @@ function reservedSlugsOf(context: Context, siteId: string) {
     );
 }
 
-export async function beginDeletion(context: Context, siteId: string, confirmation: string) {
+async function countLiveSubscribers(context: Context, siteId: string) {
+  const row = await context.db
+    .select({ total: count() })
+    .from(subscribers)
+    .where(and(eq(subscribers.siteId, siteId), ne(subscribers.status, 'canceled')))
+    .get();
+  return row?.total ?? 0;
+}
+
+export async function beginDeletion(
+  context: Context,
+  siteId: string,
+  confirmation: string,
+  acknowledgeSubscribers = false,
+) {
   const site = await context.db.select().from(sites).where(ownedSite(context, siteId)).get();
   if (!site) {
     const reserved = await reservedSlugsOf(context, siteId);
@@ -52,6 +66,10 @@ export async function beginDeletion(context: Context, siteId: string, confirmati
   }
   assertNotSuspended(site);
   if (!confirms(site, confirmation)) throw new DbError('DELETE_CONFIRMATION_MISMATCH');
+  if (!acknowledgeSubscribers) {
+    const live = await countLiveSubscribers(context, siteId);
+    if (live > 0) throw new DbError('LIVE_SUBSCRIBERS', { count: live });
+  }
   const allowed = await consumeDailyLimit(context.d1, {
     key: `delete:${context.userId}`,
     max: DELETE_DAILY_LIMIT,

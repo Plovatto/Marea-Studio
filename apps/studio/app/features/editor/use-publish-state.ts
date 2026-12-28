@@ -87,10 +87,10 @@ export function usePublishState(input: PublishStateInput) {
     setBusy(false);
   };
 
-  const remove = async (confirmation: string) => {
+  const remove = async (confirmation: string, acknowledgeSubscribers: boolean) => {
     setBusy(true);
     setFailure(undefined);
-    const result = await deleteSite(confirmation);
+    const result = await deleteSite(confirmation, acknowledgeSubscribers);
     if (result.type === 'deleted') {
       setDeleted(true);
       onDeleted();

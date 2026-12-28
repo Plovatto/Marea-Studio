@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import * as app from './setup.ts';
 
-const { DB, ORIGIN, get, post, signInByCode, withApp } = app;
+const { DB, ORIGIN, get, post, seedSubscriber, signInByCode, withApp } = app;
 const { createOwnedSite: owner, jsonErrorOf: errorOf, postBody: send } = app;
 
 withApp();
@@ -311,6 +311,110 @@ describe('deleting a site: refusals', () => {
 
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({ error: 'delete.daily_limit', params: { max: 20 } });
+    expect(await rows('sites')).toBe(1);
+  });
+});
+
+describe('deleting a site with live subscribers', () => {
+  const SECOND = '01890000-0000-7000-8000-0000000000a2';
+  const THIRD = '01890000-0000-7000-8000-0000000000a3';
+  const CANCELED = '01890000-0000-7000-8000-0000000000a4';
+
+  const seedMixed = async (id: string) => {
+    await seedSubscriber(id, 'active');
+    await seedSubscriber(id, 'past_due', SECOND, 'sub_2');
+    await seedSubscriber(id, 'pending', THIRD, 'sub_3');
+    await seedSubscriber(id, 'canceled', CANCELED, 'sub_4');
+  };
+
+  it.each(['{"confirm":"loja"}', '{"confirm":"loja","acknowledgeSubscribers":false}'])(
+    'refuses %s, counts the open subscribers and changes nothing',
+    async (body) => {
+      const { cookie, id } = await owner();
+      await publish(id, cookie);
+      await seedMixed(id);
+
+      const response = await remove(id, cookie, body);
+
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+        error: 'delete.live_subscribers',
+        params: { count: 3 },
+      });
+      expect(await rows('sites')).toBe(1);
+      expect(await rows('subscribers')).toBe(4);
+      expect(await rows('deleted_slugs')).toBe(0);
+      expect(await keysOf(`sites/${id}/`)).not.toEqual([]);
+    },
+  );
+
+  it('does not spend the daily deletion allowance on a refused attempt', async () => {
+    const { cookie, id } = await owner();
+    await seedMixed(id);
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      expect((await remove(id, cookie)).status).toBe(409);
+    }
+
+    const accepted = await remove(id, cookie, '{"confirm":"loja","acknowledgeSubscribers":true}');
+
+    expect(accepted.status).toBe(200);
+  });
+
+  it('deletes once the owner acknowledges, with the subscribers rows', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await seedMixed(id);
+
+    const response = await remove(id, cookie, '{"confirm":"loja","acknowledgeSubscribers":true}');
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ deleted: true });
+    expect(await rows('sites')).toBe(0);
+    expect(await rows('subscribers')).toBe(0);
+    expect(await keysOf(`sites/${id}/`)).toEqual([]);
+  });
+
+  it('deletes without a warning when every subscriber is canceled', async () => {
+    const { cookie, id } = await owner();
+    await seedSubscriber(id, 'canceled', CANCELED, 'sub_4');
+
+    expect((await remove(id, cookie)).status).toBe(200);
+    expect(await rows('sites')).toBe(0);
+  });
+
+  it('still asks for the typed confirmation first', async () => {
+    const { cookie, id } = await owner();
+    await seedMixed(id);
+
+    const response = await remove(id, cookie, '{"confirm":"other"}');
+
+    expect(response.status).toBe(400);
+    expect(await errorOf(response)).toBe('delete.confirmation_mismatch');
+  });
+
+  it('answers not found, never the warning, for the site of another account', async () => {
+    const { id } = await owner();
+    await seedMixed(id);
+    const other = await signInByCode('bia@example.com');
+
+    const response = await remove(id, other);
+
+    expect(response.status).toBe(404);
+    expect(await errorOf(response)).toBe('site.not_found');
+    expect(await rows('sites')).toBe(1);
+  });
+
+  it.each(['"yes"', '1', 'null'])('rejects acknowledgeSubscribers %s', async (value) => {
+    const { cookie, id } = await owner();
+    await seedMixed(id);
+
+    const response = await remove(
+      id,
+      cookie,
+      `{"confirm":"loja","acknowledgeSubscribers":${value}}`,
+    );
+
+    expect(response.status).toBe(400);
     expect(await rows('sites')).toBe(1);
   });
 });

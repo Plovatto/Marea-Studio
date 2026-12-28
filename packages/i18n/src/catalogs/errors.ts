@@ -17,6 +17,8 @@ export const errors = defineCatalog({
         'O texto digitado não confere com o nome ou o endereço do site.',
       'delete.daily_limit': 'Você já apagou {max} sites hoje. Tente de novo amanhã.',
       'delete.incomplete': 'Ainda restam arquivos a remover. Tente apagar de novo.',
+      'delete.live_subscribers':
+        'Este site tem {count} assinantes com cobrança ativa. Apagar o site não cancela essas assinaturas no Asaas e as cobranças continuam. Confirme que entende para apagar mesmo assim.',
       'image.invalid': 'Este arquivo não é uma imagem que dá para usar. Envie JPG, PNG ou WebP.',
       'image.too_large': 'A imagem é grande demais. Tente uma menor.',
       'image.daily_limit': 'Você já enviou {max} imagens hoje. Tente de novo amanhã.',
@@ -155,6 +157,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': 'The text you typed does not match the site name or address.',
       'delete.daily_limit': 'You already deleted {max} sites today. Try again tomorrow.',
       'delete.incomplete': 'Some files are still being removed. Try deleting again.',
+      'delete.live_subscribers':
+        'This site has {count} subscribers with active billing. Deleting the site does not cancel their subscriptions in Asaas, so they keep being charged. Confirm you understand to delete anyway.',
       'image.invalid': 'This file is not an image we can use. Send a JPG, PNG or WebP.',
       'image.too_large': 'The image is too large. Try a smaller one.',
       'image.daily_limit': 'You already uploaded {max} images today. Try again tomorrow.',
@@ -296,6 +300,8 @@ export const errors = defineCatalog({
         'El texto escrito no coincide con el nombre ni con la dirección del sitio.',
       'delete.daily_limit': 'Ya eliminaste {max} sitios hoy. Inténtalo mañana.',
       'delete.incomplete': 'Aún quedan archivos por eliminar. Vuelve a intentar eliminar el sitio.',
+      'delete.live_subscribers':
+        'Este sitio tiene {count} suscriptores con cobro activo. Eliminar el sitio no cancela sus suscripciones en Asaas y los cobros continúan. Confirma que lo entiendes para eliminarlo igualmente.',
       'image.invalid': 'Este archivo no es una imagen que podamos usar. Envía un JPG, PNG o WebP.',
       'image.too_large': 'La imagen es demasiado grande. Prueba con una más pequeña.',
       'image.daily_limit': 'Ya subiste {max} imágenes hoy. Inténtalo mañana.',
@@ -438,6 +444,8 @@ export const errors = defineCatalog({
         'Le texte saisi ne correspond ni au nom ni à l’adresse du site.',
       'delete.daily_limit': 'Vous avez déjà supprimé {max} sites aujourd’hui. Réessayez demain.',
       'delete.incomplete': 'Il reste des fichiers à supprimer. Réessayez de supprimer le site.',
+      'delete.live_subscribers':
+        'Ce site compte {count} abonnés dont la facturation est active. Supprimer le site n’annule pas leurs abonnements dans Asaas : ils continuent d’être facturés. Confirmez que vous le comprenez pour supprimer quand même.',
       'image.invalid': 'Ce fichier n’est pas une image utilisable. Envoyez un JPG, PNG ou WebP.',
       'image.too_large': 'L’image est trop grande. Essayez-en une plus petite.',
       'image.daily_limit': 'Vous avez déjà envoyé {max} images aujourd’hui. Réessayez demain.',
@@ -593,6 +601,8 @@ export const errors = defineCatalog({
         'Du hast heute bereits {max} Websites gelöscht. Versuche es morgen erneut.',
       'delete.incomplete':
         'Es müssen noch Dateien entfernt werden. Versuche, die Website erneut zu löschen.',
+      'delete.live_subscribers':
+        'Diese Website hat {count} Abonnenten mit aktiver Abrechnung. Das Löschen der Website kündigt deren Abos in Asaas nicht, sie werden weiter belastet. Bestätige, dass du das verstehst, um trotzdem zu löschen.',
       'image.invalid': 'Diese Datei ist kein verwendbares Bild. Senden Sie ein JPG, PNG oder WebP.',
       'image.too_large': 'Das Bild ist zu groß. Versuchen Sie ein kleineres.',
       'image.daily_limit':
@@ -761,6 +771,8 @@ export const errors = defineCatalog({
         'Il testo inserito non corrisponde al nome né all’indirizzo del sito.',
       'delete.daily_limit': 'Hai già eliminato {max} siti oggi. Riprova domani.',
       'delete.incomplete': 'Restano ancora file da rimuovere. Riprova a eliminare il sito.',
+      'delete.live_subscribers':
+        'Questo sito ha {count} abbonati con fatturazione attiva. Eliminare il sito non annulla i loro abbonamenti in Asaas, quindi continuano a essere addebitati. Conferma di averlo capito per eliminare comunque.',
       'image.invalid': 'Questo file non è un’immagine utilizzabile. Invia un JPG, PNG o WebP.',
       'image.too_large': 'L’immagine è troppo grande. Prova con una più piccola.',
       'image.daily_limit': 'Hai già caricato {max} immagini oggi. Riprova domani.',
@@ -913,6 +925,8 @@ export const errors = defineCatalog({
         'Je hebt vandaag al {max} sites verwijderd. Probeer het morgen opnieuw.',
       'delete.incomplete':
         'Er moeten nog bestanden worden verwijderd. Probeer de site opnieuw te verwijderen.',
+      'delete.live_subscribers':
+        'Deze site heeft {count} abonnees met actieve facturering. Het verwijderen van de site zegt hun abonnementen in Asaas niet op, dus ze blijven betalen. Bevestig dat je dit begrijpt om toch te verwijderen.',
       'image.invalid': 'Dit bestand is geen bruikbare afbeelding. Stuur een JPG, PNG of WebP.',
       'image.too_large': 'De afbeelding is te groot. Probeer een kleinere.',
       'image.daily_limit':
@@ -1071,6 +1085,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': 'Wpisany tekst nie pasuje do nazwy ani adresu strony.',
       'delete.daily_limit': 'Dzisiaj usunięto już {max} stron. Spróbuj ponownie jutro.',
       'delete.incomplete': 'Zostały jeszcze pliki do usunięcia. Spróbuj usunąć stronę ponownie.',
+      'delete.live_subscribers':
+        'Ta strona ma {count} subskrybentów z aktywnymi opłatami. Usunięcie strony nie anuluje ich subskrypcji w Asaas, więc opłaty nadal będą pobierane. Potwierdź, że to rozumiesz, aby mimo to usunąć.',
       'image.invalid': 'Ten plik nie jest obrazem, którego można użyć. Wyślij JPG, PNG lub WebP.',
       'image.too_large': 'Obraz jest za duży. Spróbuj mniejszego.',
       'image.daily_limit': 'Dzisiaj wysłano już {max} obrazów. Spróbuj ponownie jutro.',
@@ -1213,6 +1229,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': 'Girilen metin sitenin adıyla veya adresiyle eşleşmiyor.',
       'delete.daily_limit': 'Bugün zaten {max} site sildiniz. Yarın tekrar deneyin.',
       'delete.incomplete': 'Hâlâ kaldırılacak dosyalar var. Siteyi yeniden silmeyi deneyin.',
+      'delete.live_subscribers':
+        'Bu sitenin faturalandırması etkin {count} abonesi var. Siteyi silmek Asaas içindeki aboneliklerini iptal etmez, ödemeler alınmaya devam eder. Yine de silmek için bunu anladığınızı onaylayın.',
       'image.invalid': 'Bu dosya kullanılabilir bir görsel değil. JPG, PNG veya WebP gönderin.',
       'image.too_large': 'Görsel çok büyük. Daha küçük bir tane deneyin.',
       'image.daily_limit': 'Bugün zaten {max} görsel yüklediniz. Yarın tekrar deneyin.',
@@ -1354,6 +1372,8 @@ export const errors = defineCatalog({
       'delete.daily_limit':
         '今日はすでに {max} 件のサイトを削除しました。明日もう一度お試しください。',
       'delete.incomplete': '削除されていないファイルが残っています。もう一度削除してください。',
+      'delete.live_subscribers':
+        'このサイトには課金が有効な購読者が{count}人います。サイトを削除してもAsaasの購読は解約されず、請求は続きます。それでも削除するには、内容を理解したことを確認してください。',
       'image.invalid': 'このファイルは使える画像ではありません。JPG、PNG、WebP を送ってください。',
       'image.too_large': '画像が大きすぎます。もっと小さい画像を試してください。',
       'image.daily_limit': '今日はすでに {max} 枚の画像を送りました。明日もう一度お試しください。',
@@ -1504,6 +1524,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': '입력한 텍스트가 사이트 이름 또는 주소와 일치하지 않습니다.',
       'delete.daily_limit': '오늘 이미 사이트를 {max}개 삭제했습니다. 내일 다시 시도하세요.',
       'delete.incomplete': '아직 삭제할 파일이 남아 있습니다. 사이트를 다시 삭제해 주세요.',
+      'delete.live_subscribers':
+        '이 사이트에는 결제가 활성화된 구독자가 {count}명 있습니다. 사이트를 삭제해도 Asaas의 구독은 해지되지 않아 결제가 계속됩니다. 그래도 삭제하려면 이해했음을 확인해 주세요.',
       'image.invalid': '사용할 수 있는 이미지가 아닙니다. JPG, PNG 또는 WebP를 보내 주세요.',
       'image.too_large': '이미지가 너무 큽니다. 더 작은 이미지를 사용해 보세요.',
       'image.daily_limit': '오늘 이미 이미지 {max}개를 올렸습니다. 내일 다시 시도해 주세요.',
@@ -1638,6 +1660,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': '输入的文字与网站名称或地址不一致。',
       'delete.daily_limit': '你今天已删除 {max} 个网站。请明天再试。',
       'delete.incomplete': '仍有文件待删除。请再次尝试删除网站。',
+      'delete.live_subscribers':
+        '此网站有 {count} 位订阅者仍在计费。删除网站不会取消他们在 Asaas 中的订阅，扣款会继续。请确认你已了解，以便仍然删除。',
       'image.invalid': '此文件不是可用的图片。请发送 JPG、PNG 或 WebP。',
       'image.too_large': '图片太大了。请换一张小一点的。',
       'image.daily_limit': '你今天已上传 {max} 张图片。请明天再试。',

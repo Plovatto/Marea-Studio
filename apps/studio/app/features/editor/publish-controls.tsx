@@ -72,6 +72,10 @@ function SiteActions({
           name={name}
           address={address}
           busy={busy}
+          subscribersWarning={
+            controls.failure?.type === 'refused' &&
+            controls.failure.error === 'delete.live_subscribers'
+          }
           onConfirm={remove}
         />
       )}

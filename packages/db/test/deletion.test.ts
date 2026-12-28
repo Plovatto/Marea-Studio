@@ -19,6 +19,18 @@ const remove = async (context = ana(), id = current.id, confirmation = 'loja') =
   return begun;
 };
 
+const seedSubscriber = (id: string, siteId: string, status: string) =>
+  exec(
+    `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
+      status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
+     values (?, ?, 'basic00001', 'month', 4990, 'BRL', 'Caio', ?, ?, 0, 'cus_1', ?, 1, 1)`,
+    id,
+    siteId,
+    `${id}@example.com`,
+    status,
+    `sub_${id}`,
+  );
+
 const count = async (table: string) =>
   (await DB.prepare(`select count(*) as total from ${table}`).first<{ total: number }>())?.total;
 
@@ -234,5 +246,58 @@ describe('migration 0004', () => {
     expect(await count('sites')).toBe(1);
     expect(await count('site_drafts')).toBe(1);
     expect(await count('deleted_slugs')).toBe(0);
+  });
+});
+
+describe('deleting a site with live subscribers', () => {
+  it('refuses with the number of open subscribers, ignoring the canceled ones', async () => {
+    await seedSubscriber('s1', current.id, 'active');
+    await seedSubscriber('s2', current.id, 'trial');
+    await seedSubscriber('s3', current.id, 'canceled');
+
+    await expect(beginDeletion(ana(), current.id, 'loja')).rejects.toMatchObject({
+      code: 'LIVE_SUBSCRIBERS',
+      count: 2,
+    });
+    expect(await count('sites')).toBe(1);
+  });
+
+  it('counts only the subscribers of that site', async () => {
+    const other = await create(ana(), 'outra');
+    await seedSubscriber('s1', other.id, 'active');
+
+    expect(await beginDeletion(ana(), current.id, 'loja')).toEqual({
+      state: 'ready',
+      slugs: ['loja'],
+    });
+  });
+
+  it('proceeds when acknowledged', async () => {
+    await seedSubscriber('s1', current.id, 'past_due');
+
+    const begun = await beginDeletion(ana(), current.id, 'loja', true);
+
+    expect(begun.state).toBe('ready');
+  });
+
+  it('keeps hiding the site from another owner behind NOT_FOUND', async () => {
+    await seedSubscriber('s1', current.id, 'active');
+
+    await expect(beginDeletion(bia(), current.id, 'loja')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  it('does not spend the daily allowance on a refusal', async () => {
+    await seedSubscriber('s1', current.id, 'active');
+    for (let attempt = 0; attempt <= DELETE_DAILY_LIMIT; attempt += 1) {
+      await expect(beginDeletion(ana(), current.id, 'loja')).rejects.toMatchObject({
+        code: 'LIVE_SUBSCRIBERS',
+      });
+    }
+
+    await expect(beginDeletion(ana(), current.id, 'loja', true)).resolves.toMatchObject({
+      state: 'ready',
+    });
   });
 });

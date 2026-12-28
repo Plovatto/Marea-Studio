@@ -106,6 +106,8 @@ export const studio = defineCatalog({
       deleteAsk:
         'Apagar este site para sempre? O rascunho, as versões e a página publicada são removidos, e o endereço fica reservado por 15 dias.',
       deleteConfirmLabel: 'Digite o nome ou o endereço do site para confirmar',
+      deleteSubscribersAck:
+        'Entendo que as assinaturas ativas continuam sendo cobradas depois que o site for apagado',
       deleteConfirm: 'Apagar para sempre',
       deleteCancel: 'Cancelar',
       deletedNotice: 'Site apagado.',
@@ -837,6 +839,8 @@ export const studio = defineCatalog({
       deleteAsk:
         'Delete this site for good? The draft, the versions and the published page are removed, and the address stays reserved for 15 days.',
       deleteConfirmLabel: 'Type the site name or address to confirm',
+      deleteSubscribersAck:
+        'I understand active subscriptions keep being charged after the site is deleted',
       deleteConfirm: 'Delete for good',
       deleteCancel: 'Cancel',
       deletedNotice: 'Site deleted.',
@@ -1569,6 +1573,8 @@ export const studio = defineCatalog({
       deleteAsk:
         '¿Eliminar este sitio para siempre? Se borran el borrador, las versiones y la página publicada, y la dirección queda reservada 15 días.',
       deleteConfirmLabel: 'Escribe el nombre o la dirección del sitio para confirmar',
+      deleteSubscribersAck:
+        'Entiendo que las suscripciones activas siguen cobrándose después de eliminar el sitio',
       deleteConfirm: 'Eliminar para siempre',
       deleteCancel: 'Cancelar',
       deletedNotice: 'Sitio eliminado.',
@@ -2308,6 +2314,8 @@ export const studio = defineCatalog({
       deleteAsk:
         'Supprimer ce site définitivement ? Le brouillon, les versions et la page publiée sont supprimés, et l’adresse reste réservée 15 jours.',
       deleteConfirmLabel: 'Saisissez le nom ou l’adresse du site pour confirmer',
+      deleteSubscribersAck:
+        'Je comprends que les abonnements actifs continuent d’être facturés après la suppression du site',
       deleteConfirm: 'Supprimer définitivement',
       deleteCancel: 'Annuler',
       deletedNotice: 'Site supprimé.',
@@ -3048,6 +3056,8 @@ export const studio = defineCatalog({
       deleteAsk:
         'Diese Website endgültig löschen? Entwurf, Versionen und veröffentlichte Seite werden entfernt, die Adresse bleibt 15 Tage reserviert.',
       deleteConfirmLabel: 'Gib zur Bestätigung den Namen oder die Adresse der Website ein',
+      deleteSubscribersAck:
+        'Ich verstehe, dass aktive Abos nach dem Löschen der Website weiter abgerechnet werden',
       deleteConfirm: 'Endgültig löschen',
       deleteCancel: 'Abbrechen',
       deletedNotice: 'Website gelöscht.',
@@ -3785,6 +3795,8 @@ export const studio = defineCatalog({
       deleteAsk:
         'Eliminare definitivamente questo sito? Bozza, versioni e pagina pubblicata vengono rimosse e l’indirizzo resta riservato per 15 giorni.',
       deleteConfirmLabel: 'Digita il nome o l’indirizzo del sito per confermare',
+      deleteSubscribersAck:
+        'Capisco che gli abbonamenti attivi continuano a essere addebitati dopo l’eliminazione del sito',
       deleteConfirm: 'Elimina definitivamente',
       deleteCancel: 'Annulla',
       deletedNotice: 'Sito eliminato.',
@@ -4524,6 +4536,8 @@ export const studio = defineCatalog({
       deleteAsk:
         'Deze site definitief verwijderen? Concept, versies en gepubliceerde pagina worden verwijderd en het adres blijft 15 dagen gereserveerd.',
       deleteConfirmLabel: 'Typ de naam of het adres van de site om te bevestigen',
+      deleteSubscribersAck:
+        'Ik begrijp dat actieve abonnementen na het verwijderen van de site blijven worden afgeschreven',
       deleteConfirm: 'Definitief verwijderen',
       deleteCancel: 'Annuleren',
       deletedNotice: 'Site verwijderd.',
@@ -5262,6 +5276,8 @@ export const studio = defineCatalog({
       deleteAsk:
         'Usunąć tę stronę na stałe? Wersja robocza, wersje i opublikowana strona zostaną usunięte, a adres pozostanie zarezerwowany przez 15 dni.',
       deleteConfirmLabel: 'Wpisz nazwę lub adres strony, aby potwierdzić',
+      deleteSubscribersAck:
+        'Rozumiem, że aktywne subskrypcje będą nadal obciążane po usunięciu strony',
       deleteConfirm: 'Usuń na stałe',
       deleteCancel: 'Anuluj',
       deletedNotice: 'Strona usunięta.',
@@ -5997,6 +6013,8 @@ export const studio = defineCatalog({
       deleteAsk:
         'Bu site kalıcı olarak silinsin mi? Taslak, sürümler ve yayınlanan sayfa kaldırılır; adres 15 gün boyunca ayrılmış kalır.',
       deleteConfirmLabel: 'Onaylamak için sitenin adını veya adresini yazın',
+      deleteSubscribersAck:
+        'Site silindikten sonra etkin aboneliklerin ücretlendirilmeye devam edeceğini anlıyorum',
       deleteConfirm: 'Kalıcı olarak sil',
       deleteCancel: 'Vazgeç',
       deletedNotice: 'Site silindi.',
@@ -6730,6 +6748,7 @@ export const studio = defineCatalog({
       deleteAsk:
         'このサイトを完全に削除しますか？下書き、バージョン、公開ページが削除され、アドレスは15日間予約されたままになります。',
       deleteConfirmLabel: '確認のため、サイト名またはアドレスを入力してください',
+      deleteSubscribersAck: 'サイトを削除しても有効な購読の請求が続くことを理解しました',
       deleteConfirm: '完全に削除',
       deleteCancel: 'キャンセル',
       deletedNotice: 'サイトを削除しました。',
@@ -7464,6 +7483,7 @@ export const studio = defineCatalog({
       deleteAsk:
         '이 사이트를 완전히 삭제할까요? 초안, 버전, 게시된 페이지가 삭제되며 주소는 15일 동안 예약된 상태로 유지됩니다.',
       deleteConfirmLabel: '확인하려면 사이트 이름 또는 주소를 입력하세요',
+      deleteSubscribersAck: '사이트를 삭제한 뒤에도 활성 구독의 결제가 계속된다는 것을 이해합니다',
       deleteConfirm: '완전히 삭제',
       deleteCancel: '취소',
       deletedNotice: '사이트를 삭제했습니다.',
@@ -8190,6 +8210,7 @@ export const studio = defineCatalog({
       deleting: '正在删除…',
       deleteAsk: '要永久删除此网站吗？草稿、版本和已发布的页面都会被删除，地址将保留 15 天。',
       deleteConfirmLabel: '输入网站名称或地址以确认',
+      deleteSubscribersAck: '我了解删除网站后，有效订阅仍会继续扣款',
       deleteConfirm: '永久删除',
       deleteCancel: '取消',
       deletedNotice: '网站已删除。',

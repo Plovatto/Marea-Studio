@@ -15,6 +15,7 @@ export type DbErrorCode =
   | 'UNPUBLISH_DAILY_LIMIT'
   | 'DELETE_CONFIRMATION_MISMATCH'
   | 'DELETE_DAILY_LIMIT'
+  | 'LIVE_SUBSCRIBERS'
   | 'AI_QUOTA_REACHED'
   | 'DOMAIN_SITE_LIMIT'
   | 'DOMAIN_FULL'
@@ -24,13 +25,18 @@ export class DbError extends Error {
   readonly code: DbErrorCode;
   readonly currentRev: number | undefined;
   readonly availableAt: number | undefined;
+  readonly count: number | undefined;
 
-  constructor(code: DbErrorCode, details: { currentRev?: number; availableAt?: number } = {}) {
+  constructor(
+    code: DbErrorCode,
+    details: { currentRev?: number; availableAt?: number; count?: number } = {},
+  ) {
     super(code);
     this.name = 'DbError';
     this.code = code;
     this.currentRev = details.currentRev;
     this.availableAt = details.availableAt;
+    this.count = details.count;
   }
 }
 
