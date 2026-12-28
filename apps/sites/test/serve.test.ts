@@ -381,6 +381,22 @@ describe('font styles', () => {
   });
 });
 
+async function expectOneReadAndOneValidation(slug: string, stored: string) {
+  const parse = vi.spyOn(JSON, 'parse');
+  const validate = vi.spyOn(siteSchema, 'safeParse');
+  const { objectReads, hostReads } = await stillStorage(
+    { BUCKET, SITE_HOSTS },
+    [`host:${slug}.plovatto.dev`],
+    [`sites/id-${slug}/published.json`],
+  );
+
+  expect((await visit(slug)).status).toBe(200);
+  expect(hostReads).toHaveBeenCalledTimes(1);
+  expect(objectReads).toHaveBeenCalledTimes(1);
+  expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
+  expect(validate).toHaveBeenCalledTimes(1);
+}
+
 describe('work per visit', () => {
   const stored = JSON.stringify(site);
 
@@ -395,19 +411,7 @@ describe('work per visit', () => {
 
   it('reads the stored site once and validates it once on a visit', async () => {
     await publish('contagem');
-    const parse = vi.spyOn(JSON, 'parse');
-    const validate = vi.spyOn(siteSchema, 'safeParse');
-    const { objectReads, hostReads } = await stillStorage(
-      { BUCKET, SITE_HOSTS },
-      ['host:contagem.plovatto.dev'],
-      ['sites/id-contagem/published.json'],
-    );
-
-    expect((await visit('contagem')).status).toBe(200);
-    expect(hostReads).toHaveBeenCalledTimes(1);
-    expect(objectReads).toHaveBeenCalledTimes(1);
-    expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
-    expect(validate).toHaveBeenCalledTimes(1);
+    await expectOneReadAndOneValidation('contagem', stored);
   });
 });
 
@@ -474,5 +478,99 @@ describe('hidden sections', () => {
 
     expect(await (await visit('oculta2')).text()).not.toContain(SECRET);
     expect(await (await visit('outra')).text()).toContain(SECRET);
+  });
+});
+
+describe('hidden items', () => {
+  const PLAN = 'Secret plan of next month';
+  const withPlan = (hide: Record<string, boolean>, hidden = false) => ({
+    ...example,
+    sections: example.sections.map((section) =>
+      section.id === 'pricing0001'
+        ? {
+            ...section,
+            hidden,
+            hide,
+            offsets: { plan000001: { x: 4, y: 4 } },
+            items: section.items.map((item, index) =>
+              index === 0 ? { ...item, name: PLAN } : item,
+            ),
+          }
+        : section,
+    ),
+  });
+
+  it('shows the plans of a pricing section that hides nothing', async () => {
+    await publish('planos1', JSON.stringify(withPlan({})));
+
+    expect(await (await visit('planos1')).text()).toContain(PLAN);
+  });
+
+  it.each([
+    ['hides only its plans', 'soplanos', { itens: true }, false],
+    ['hides its plans and more', 'planosmais', { itens: true, titulo: true, botoes: true }, false],
+    ['is hidden as a whole and its plans too', 'planostudo', { itens: true }, true],
+  ])(
+    'keeps the plans out of the page when a pricing section %s',
+    async (_name, slug, hide, hidden) => {
+      await publish(slug, JSON.stringify(withPlan(hide, hidden)));
+
+      const html = await (await visit(slug)).text();
+
+      expect(html).not.toContain(PLAN);
+      expect(html).not.toContain('plan000001');
+    },
+  );
+
+  it('keeps the plans when other parts are hidden but not the plans', async () => {
+    await publish('planos2', JSON.stringify(withPlan({ titulo: true, botoes: true })));
+
+    expect(await (await visit('planos2')).text()).toContain(PLAN);
+  });
+
+  it('keeps the stored copy whole', async () => {
+    await publish('planos3', JSON.stringify(withPlan({ itens: true })));
+
+    await visit('planos3');
+
+    expect(await (await BUCKET.get('sites/id-planos3/published.json'))?.text()).toContain(PLAN);
+  });
+
+  it('reads and validates the stored site once while stripping the plans', async () => {
+    const stored = JSON.stringify(withPlan({ itens: true }));
+    await publish('planos4', stored);
+    await expectOneReadAndOneValidation('planos4', stored);
+  });
+});
+
+describe('hidden map', () => {
+  const ADDRESS = 'Rua Secreta 1, Centro';
+  const withMap = (hide: Record<string, boolean>) => ({
+    ...example,
+    apps: {
+      location: {
+        enabled: true,
+        config: { sectionId: 'mapsection1', address: ADDRESS, hours: 'Secret hours', phone: '' },
+      },
+    },
+    sections: example.sections.map((section) =>
+      section.id === 'mapsection1' ? { ...section, hide } : section,
+    ),
+  });
+
+  it('shows the place of a map that hides nothing', async () => {
+    await publish('mapavisivel', JSON.stringify(withMap({})));
+
+    expect(await (await visit('mapavisivel')).text()).toContain(ADDRESS);
+  });
+
+  it('keeps the place out of the page and the heading in when the map hides it', async () => {
+    await publish('mapaoculto', JSON.stringify(withMap({ itens: true })));
+
+    const html = await (await visit('mapaoculto')).text();
+
+    expect(html).not.toContain(ADDRESS);
+    expect(html).not.toContain('Secret hours');
+    expect(html).toContain('Onde nos encontrar');
   });
 });
