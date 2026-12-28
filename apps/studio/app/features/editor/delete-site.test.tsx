@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DeleteSite } from './publish.ts';
 import { open } from './render-editor.tsx';
@@ -86,7 +86,7 @@ describe('delete site button', () => {
 
     await submit(user);
 
-    expect(deleteSite).toHaveBeenCalledExactlyOnceWith('loja');
+    expect(deleteSite).toHaveBeenCalledExactlyOnceWith('loja', false);
     expect(onDeleted).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Site apagado.').getAttribute('role')).toBe('status');
     expect(screen.queryByRole('button', { name: 'Apagar site' })).toBeNull();
@@ -130,5 +130,88 @@ describe('delete site button', () => {
     await submit(user);
 
     expect(screen.getByRole('alert').textContent).toContain('Sua sessão expirou');
+  });
+});
+
+describe('delete site button with live subscribers', () => {
+  const acknowledge = () =>
+    screen.getByRole<HTMLInputElement>('checkbox', {
+      name: /assinaturas ativas continuam sendo cobradas/,
+    });
+
+  it('warns, asks for an acknowledgement and then sends it', async () => {
+    const deleteSite = vi
+      .fn<DeleteSite>()
+      .mockResolvedValueOnce({
+        type: 'refused',
+        error: 'delete.live_subscribers',
+        params: { count: 3 },
+      })
+      .mockResolvedValueOnce({ type: 'deleted' });
+    const user = open({ deleteSite });
+
+    await submit(user);
+
+    expect(screen.getByRole('alert').textContent).toMatch(/cobrança ativa: 3/);
+    expect(confirm().disabled).toBe(true);
+    await user.click(acknowledge());
+    expect(confirm().disabled).toBe(false);
+    await user.click(confirm());
+
+    expect(deleteSite).toHaveBeenLastCalledWith('loja', true);
+  });
+
+  it('shows no acknowledgement when there is no warning', async () => {
+    const user = open({ deleteSite: vi.fn<DeleteSite>() });
+
+    await user.click(ask());
+
+    expect(
+      within(screen.getByRole('group', { name: 'Apagar site' })).queryByRole('checkbox'),
+    ).toBeNull();
+  });
+
+  it('keeps the warning and the tick through a failed attempt and sends true on retry', async () => {
+    const deleteSite = vi
+      .fn<DeleteSite>()
+      .mockResolvedValueOnce({
+        type: 'refused',
+        error: 'delete.live_subscribers',
+        params: { count: 3 },
+      })
+      .mockResolvedValueOnce({ type: 'refused', error: 'domain.unavailable' })
+      .mockResolvedValueOnce({ type: 'deleted' });
+    const user = open({ deleteSite });
+
+    await submit(user);
+    await user.click(acknowledge());
+    await user.click(confirm());
+    expect(acknowledge().checked).toBe(true);
+    expect(confirm().disabled).toBe(false);
+    await user.click(confirm());
+
+    expect(deleteSite.mock.calls).toEqual([
+      ['loja', false],
+      ['loja', true],
+      ['loja', true],
+    ]);
+  });
+
+  it('forgets the warning and the tick when cancelled', async () => {
+    const deleteSite = vi.fn<DeleteSite>().mockResolvedValueOnce({
+      type: 'refused',
+      error: 'delete.live_subscribers',
+      params: { count: 3 },
+    });
+    const user = open({ deleteSite });
+
+    await submit(user);
+    await user.click(acknowledge());
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.click(ask());
+
+    expect(
+      within(screen.getByRole('group', { name: 'Apagar site' })).queryByRole('checkbox'),
+    ).toBeNull();
   });
 });
