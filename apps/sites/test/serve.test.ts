@@ -490,6 +490,7 @@ describe('hidden items', () => {
             ...section,
             hidden,
             hide,
+            offsets: { plan000001: { x: 4, y: 4 } },
             items: section.items.map((item, index) =>
               index === 0 ? { ...item, name: PLAN } : item,
             ),
@@ -538,5 +539,37 @@ describe('hidden items', () => {
     const stored = JSON.stringify(withPlan({ itens: true }));
     await publish('planos4', stored);
     await expectOneReadAndOneValidation('planos4', stored);
+  });
+});
+
+describe('hidden map', () => {
+  const ADDRESS = 'Rua Secreta 1, Centro';
+  const withMap = (hide: Record<string, boolean>) => ({
+    ...example,
+    apps: {
+      location: {
+        enabled: true,
+        config: { sectionId: 'mapsection1', address: ADDRESS, hours: 'Secret hours', phone: '' },
+      },
+    },
+    sections: example.sections.map((section) =>
+      section.id === 'mapsection1' ? { ...section, hide } : section,
+    ),
+  });
+
+  it('shows the place of a map that hides nothing', async () => {
+    await publish('mapavisivel', JSON.stringify(withMap({})));
+
+    expect(await (await visit('mapavisivel')).text()).toContain(ADDRESS);
+  });
+
+  it('keeps the place out of the page and the heading in when the map hides it', async () => {
+    await publish('mapaoculto', JSON.stringify(withMap({ itens: true })));
+
+    const html = await (await visit('mapaoculto')).text();
+
+    expect(html).not.toContain(ADDRESS);
+    expect(html).not.toContain('Secret hours');
+    expect(html).toContain('Onde nos encontrar');
   });
 });
