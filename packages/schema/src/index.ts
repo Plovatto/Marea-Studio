@@ -337,7 +337,7 @@ export {
   type Goal,
   type Vibe,
 } from './purpose.ts';
-export { isRecord } from './object-shape.ts';
+export { hasOnlyKeys, isRecord } from './object-shape.ts';
 export {
   HEX_COLOR,
   ID_PATTERN,
