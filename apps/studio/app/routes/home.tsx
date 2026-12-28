@@ -31,12 +31,12 @@ const STATUS = { draft: 'statusDraft', published: 'statusPublished' } as const;
 export const loader = guarded('authenticated', async ({ request }: LoaderFunctionArgs, session) => {
   const next = readNext(request.headers.get('cookie'));
   if (next) throw redirect(next, { headers: { 'set-cookie': forgetNext } });
-  return {
-    email: session.user.email,
-    sites: await sitesOf(session.user.id),
-    panels: await panelsOf(session.user.id),
-    keyInvite: await showKeyInvite(session.user.id),
-  };
+  const [sites, panels, keyInvite] = await Promise.all([
+    sitesOf(session.user.id),
+    panelsOf(session.user.id),
+    showKeyInvite(session.user.id),
+  ]);
+  return { email: session.user.email, sites, panels, keyInvite };
 });
 
 export const action = guarded('authenticated', ({ request }: ActionFunctionArgs, session) =>
