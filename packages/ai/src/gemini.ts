@@ -40,13 +40,17 @@ const partSchema = z.union([
 ]);
 
 const usageSchema = z.object({
-  promptTokenCount: z.number().optional(),
-  candidatesTokenCount: z.number().optional(),
-  cachedContentTokenCount: z.number().optional(),
+  usageMetadata: z
+    .object({
+      promptTokenCount: z.number().optional(),
+      candidatesTokenCount: z.number().optional(),
+      cachedContentTokenCount: z.number().optional(),
+      thoughtsTokenCount: z.number().optional(),
+    })
+    .optional(),
 });
 
 const answerSchema = z.object({
-  usageMetadata: usageSchema.optional(),
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
   candidates: z
     .array(
@@ -72,11 +76,16 @@ const errorSchema = z.object({
 });
 
 function logUsage(model: ModelId, request: ModelRequest, body: unknown) {
-  const usage = answerSchema.safeParse(body).data?.usageMetadata;
+  const usage = usageSchema.safeParse(body).data?.usageMetadata;
   if (usage === undefined) return;
-  const { promptTokenCount = 0, candidatesTokenCount = 0, cachedContentTokenCount = 0 } = usage;
+  const {
+    promptTokenCount = 0,
+    candidatesTokenCount = 0,
+    cachedContentTokenCount = 0,
+    thoughtsTokenCount = 0,
+  } = usage;
   console.info(
-    `gemini usage model=${model} task=${request.task ?? 'none'} tools=${String(request.tools.length)} prompt=${String(promptTokenCount)} cached=${String(cachedContentTokenCount)} output=${String(candidatesTokenCount)}`,
+    `gemini usage model=${model} task=${request.task ?? 'none'} tools=${String(request.tools.length)} prompt=${String(promptTokenCount)} cached=${String(cachedContentTokenCount)} output=${String(candidatesTokenCount)} thoughts=${String(thoughtsTokenCount)}`,
   );
 }
 

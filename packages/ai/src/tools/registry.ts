@@ -1,4 +1,4 @@
-import { CUSTOM_STYLE_KINDS, LIMITS, type Site } from '@marea/schema';
+import { LIMITS, type Site } from '@marea/schema';
 import type { ToolDeclaration } from '../model.ts';
 import declarations from './declarations.json';
 import type { Tool } from './define.ts';
@@ -52,12 +52,6 @@ const WITHOUT_SECTION: ReadonlySet<string> = new Set([
 function refusedOnThisPage(site: Site, name: string) {
   const count = site.sections.length;
   if (name === addSection.name) return count >= LIMITS.sections;
-  if (name === moveSection.name) return count < 2;
-  if (name === createCustomStyle.name) {
-    return CUSTOM_STYLE_KINDS.every(
-      (kind) => site.customStyles[kind].length >= LIMITS.customStyles,
-    );
-  }
   return count === 0 && !WITHOUT_SECTION.has(name);
 }
 

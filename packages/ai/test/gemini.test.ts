@@ -135,15 +135,33 @@ describe('gemini caller', () => {
     const { ask } = answering(
       json(200, {
         candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Done.' }] } }],
-        usageMetadata: { promptTokenCount: 17_300, candidatesTokenCount: 42 },
+        usageMetadata: {
+          promptTokenCount: 17_300,
+          candidatesTokenCount: 42,
+          thoughtsTokenCount: 310,
+        },
       }),
     );
 
     await ask();
 
     expect(info).toHaveBeenCalledWith(
-      'gemini usage model=gemini-3.8-flash task=none tools=1 prompt=17300 cached=0 output=42',
+      'gemini usage model=gemini-3.8-flash task=none tools=1 prompt=17300 cached=0 output=42 thoughts=310',
     );
+    info.mockRestore();
+  });
+
+  it('still returns the parts when the token counts are malformed', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const { ask } = answering(
+      json(200, {
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Done.' }] } }],
+        usageMetadata: null,
+      }),
+    );
+
+    await expect(ask()).resolves.toEqual({ ok: true, parts: [{ text: 'Done.' }] });
+    expect(info).not.toHaveBeenCalled();
     info.mockRestore();
   });
 

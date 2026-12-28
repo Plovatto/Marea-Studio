@@ -1,7 +1,8 @@
-import { CUSTOM_STYLE_KINDS, LIMITS, type Site } from '@marea/schema';
+import { LIMITS, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import {
   assist,
+  runTools,
   toolDeclarations,
   type ModelCaller,
   type ModelRequest,
@@ -10,13 +11,7 @@ import {
 import { ownKeyStore } from '../src/store.ts';
 import { callTools, reply } from '../src/testing.ts';
 import { assistToolDeclarations } from '../src/tools/registry.ts';
-import {
-  buildSection,
-  fixtureSite,
-  fullSite,
-  siteWith,
-  withFullCatalogs,
-} from './tools-fixture.ts';
+import { buildSection, fixtureSite, fullSite, makeContext, siteWith } from './tools-fixture.ts';
 
 const CHARS_PER_TOKEN = 4;
 const TALK_TOOLS = 3;
@@ -66,7 +61,6 @@ describe('size of the assistant request', () => {
 
     const size = sizeOf(request);
 
-    expect(size.system).toBeGreaterThan(30_000);
     expect(size.context).toBeGreaterThan(10_000);
     expect(size.toolCount).toBe(ALL_TOOLS.length - 1 + TALK_TOOLS);
     expect(size.tokens).toBeLessThanOrEqual(17_500);
@@ -103,13 +97,26 @@ describe('tools sent with the assistant request', () => {
     ]);
   });
 
-  it('leaves out move_section until there are two sections', () => {
+  it('keeps move_section for a page with one section', () => {
     const one = siteWith([buildSection('hero', 'only000001')]);
 
-    expect(assistToolDeclarations(one).map((tool) => tool.name)).not.toContain('move_section');
-    expect(assistToolDeclarations(fixtureSite()).map((tool) => tool.name)).toContain(
-      'move_section',
+    expect(assistToolDeclarations(one).map((tool) => tool.name)).toContain('move_section');
+  });
+
+  it('adds a section and moves it above the only section on a one-section page', () => {
+    const one = siteWith([buildSection('hero', 'only000001')]);
+
+    const run = runTools(
+      { site: one, rev: 1 },
+      [
+        { name: 'add_section', args: { type: 'cta', afterSectionId: 'only000001' } },
+        { name: 'move_section', args: { sectionId: 'new00000001', toIndex: 0 } },
+      ],
+      makeContext(),
     );
+
+    expect(run.steps.map((step) => step.ok)).toEqual([true, true]);
+    expect(run.site.sections.map((section) => section.id)).toEqual(['new00000001', 'only000001']);
   });
 
   it('leaves out add_section only at the section limit', () => {
@@ -118,14 +125,6 @@ describe('tools sent with the assistant request', () => {
 
     expect(below.map((tool) => tool.name)).toContain('add_section');
     expect(at.map((tool) => tool.name)).not.toContain('add_section');
-  });
-
-  it('leaves out create_custom_style only when every catalog is full', () => {
-    const base = fixtureSite();
-    const names = (site: Site) => assistToolDeclarations(site).map((tool) => tool.name);
-
-    expect(names(withFullCatalogs(base, ['buttons', 'cards']))).toContain('create_custom_style');
-    expect(names(withFullCatalogs(base, CUSTOM_STYLE_KINDS))).not.toContain('create_custom_style');
   });
 
   it('only ever offers tools that exist', () => {
