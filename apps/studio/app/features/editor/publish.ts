@@ -30,7 +30,10 @@ export type Unpublish = () => Promise<UnpublishResult>;
 
 type DeleteResult = PostFailure | { type: 'deleted' };
 
-export type DeleteSite = (confirmation: string) => Promise<DeleteResult>;
+export type DeleteSite = (
+  confirmation: string,
+  acknowledgeSubscribers: boolean,
+) => Promise<DeleteResult>;
 
 const DELETE_ATTEMPTS = 4;
 
@@ -62,9 +65,9 @@ export const sendUnpublish =
 
 export const sendDelete =
   (url: string): DeleteSite =>
-  async (confirm) => {
+  async (confirm, acknowledgeSubscribers) => {
     for (let attempt = 0; attempt < DELETE_ATTEMPTS; attempt += 1) {
-      const result = await post(url, { confirm });
+      const result = await post(url, { confirm, acknowledgeSubscribers });
       if (result.type !== 'ok') return result;
       if (!result.unfinished) return { type: 'deleted' };
     }

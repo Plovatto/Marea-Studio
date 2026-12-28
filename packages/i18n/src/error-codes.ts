@@ -28,6 +28,7 @@ export const ERROR_CODES = [
   'delete.confirmation_mismatch',
   'delete.daily_limit',
   'delete.incomplete',
+  'delete.live_subscribers',
   'address.daily_limit',
   'image.invalid',
   'image.too_large',
