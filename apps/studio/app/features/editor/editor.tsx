@@ -86,6 +86,7 @@ import { Toast, useToast } from './toast.tsx';
 import { TranslationPreview } from './translation-preview.tsx';
 import { useAutosave } from './use-autosave.ts';
 import { usePublishState } from './use-publish-state.ts';
+import { useSiteMessages } from './use-site-messages.ts';
 import { useTranslation } from './use-translation.ts';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
 import { useStableHandlers } from './use-latest.ts';
@@ -195,6 +196,7 @@ export function Editor(props: Readonly<EditorProps>) {
   const history = useStore(store.temporal);
   const { status, settle, hold, adopt } = useAutosave(store, rev, send);
   const translating = useTranslation({ store, site, change, adopt });
+  useSiteMessages(site.i18n.enabled);
   const publishState = usePublishState({
     site,
     publication,

@@ -5,9 +5,11 @@ import { getAuth } from './auth/auth.server.ts';
 import { guarded } from './auth/guard.server.ts';
 import { useLocale } from './components/use-locale.ts';
 import { useUiThemeChoice } from './components/use-ui-theme.ts';
+import { loadMessages } from './i18n/load-messages.ts';
 import { resolveLocale } from './i18n/locale.server.ts';
 import { keepOnSamePage } from './lib/same-page.ts';
 import { chosenUiTheme } from './lib/ui-theme.ts';
+import type { Route } from './+types/root.ts';
 
 export const loader = guarded('public', async ({ request }: LoaderFunctionArgs) => {
   const session = await getAuth().api.getSession({
@@ -19,6 +21,12 @@ export const loader = guarded('public', async ({ request }: LoaderFunctionArgs) 
     theme: chosenUiTheme(request.headers.get('cookie')),
   };
 });
+
+export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
+  const data = await serverLoader();
+  await loadMessages([data.locale]);
+  return data;
+}
 
 export const shouldRevalidate = keepOnSamePage;
 

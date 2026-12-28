@@ -10,7 +10,7 @@ export {
   type SiteCatalogKey,
   type SiteMessages,
 } from './site-texts.ts';
-export { provideAllSiteMessages, siteMessagesOf } from './site-messages.ts';
+export { provideAllSiteMessages, SITE_CATALOG_FILES, siteMessagesOf } from './site-messages.ts';
 export { testimonialFormText, testimonialFormTextFrom } from './testimonial-form-text.ts';
 export { ERROR_CODES, type ErrorCode } from './error-codes.ts';
 export { LOCALE_NAMES, localeFromHeader, localesFromHeader } from './locale.ts';
