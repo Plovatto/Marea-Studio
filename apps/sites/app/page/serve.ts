@@ -21,6 +21,7 @@ import siteBuild from 'virtual:site-build';
 import { parseEnv } from '../../workers/env.ts';
 import { CHECK_HEADER, hasCheckFrame, messagePage, sitePage, translatedPage } from './documents.ts';
 import { languagesOf, preferredLanguage, type PageLanguages } from './languages.ts';
+import { readPublishedText } from './published-site.ts';
 import { robotsTxt, ROBOTS_PATH, SITEMAP_PATH, sitemapXml } from './seo.ts';
 
 const TTL_SECONDS = 30;
@@ -103,7 +104,7 @@ async function render(address: string) {
   const languages = languagesOf(object.customMetadata);
   const frame = frameOf(target.siteId);
   const etag = await pageTag(address, frame, metadataOf(object), object.etag);
-  const html = sitePage(await object.text(), address, languages, frame);
+  const html = sitePage(await readPublishedText(object), address, languages, frame);
   return pageResponse(
     html,
     etag,
@@ -124,7 +125,7 @@ async function renderLanguage(address: string, language: Language, path: string)
   if (!object) return toOriginal(address, language);
   const frame = frameOf(target.siteId);
   const etag = await pageTag(address, frame, language, metadataOf(published), object.etag);
-  const html = translatedPage(await object.text(), address, languages, frame);
+  const html = translatedPage(await readPublishedText(object), address, languages, frame);
   return pageResponse(html, etag);
 }
 

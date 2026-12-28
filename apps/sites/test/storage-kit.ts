@@ -16,6 +16,7 @@ interface Stores {
 interface Kept {
   text: string;
   etag: string;
+  size: number;
   customMetadata: Record<string, string> | undefined;
 }
 
@@ -35,6 +36,7 @@ export async function stillStorage(
           ? {
               text: await object.text(),
               etag: object.etag,
+              size: object.size,
               customMetadata: object.customMetadata,
             }
           : null;
@@ -48,6 +50,7 @@ export async function stillStorage(
       ? {
           customMetadata: kept.customMetadata,
           etag: kept.etag,
+          size: kept.size,
           text: () => Promise.resolve(kept.text),
         }
       : null;

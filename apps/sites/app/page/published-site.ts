@@ -47,6 +47,11 @@ export function checkedPage(value: unknown): Site {
   return checkedLanguagePage(value) as Site;
 }
 
+export function readPublishedText(object: { size: number; text(): Promise<string> }) {
+  if (object.size > LIMITS.siteBytes) throw new Error(INVALID);
+  return object.text();
+}
+
 export function parsePublished(json: string): unknown {
   if (json.length > LIMITS.siteBytes) throw new Error(INVALID);
   return JSON.parse(json);

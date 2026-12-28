@@ -3,6 +3,7 @@ import { LIMITS, siteSchema } from '@marea/schema';
 import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
+import { readPublishedText } from '../app/page/published-site.ts';
 import worker from '../workers/app.ts';
 import { largeSite } from './large-site.ts';
 import { expectOneShortDigest, stillStorage } from './storage-kit.ts';
@@ -310,10 +311,22 @@ describe('a main page that cannot be trusted', () => {
     },
   );
 
-  it('refuses a page larger than the site limit before reading it', async () => {
-    await publish('grande1', ' '.repeat(LIMITS.siteBytes + 1));
+  it('refuses a valid page padded past the site limit before parsing it', async () => {
+    const padded = `${JSON.stringify(example)}${' '.repeat(LIMITS.siteBytes)}`;
+    await publish('grande1', padded);
+    const parse = vi.spyOn(JSON, 'parse');
 
     await expectFriendlyError(await visit('grande1', ENGLISH));
+
+    expect(parse.mock.calls.filter(([argument]) => argument === padded)).toHaveLength(0);
+  });
+
+  it('does not read the text of a stored page over the site limit', async () => {
+    const text = vi.fn(() => Promise.resolve('{}'));
+
+    expect(() => readPublishedText({ size: LIMITS.siteBytes + 1, text })).toThrow();
+    expect(text).not.toHaveBeenCalled();
+    expect(await readPublishedText({ size: LIMITS.siteBytes, text })).toBe('{}');
   });
 
   it('keeps a page published as an older version going through the full check', async () => {
