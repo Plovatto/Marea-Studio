@@ -1,7 +1,7 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { addressOf } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
-import { AiMeter } from '../editor/index.ts';
+import { AiMeter } from '../../components/ai-meter.tsx';
 import type { Purpose } from '../../lib/purpose.ts';
 import { StartForm } from './start-form.tsx';
 import type { Start } from './start.ts';

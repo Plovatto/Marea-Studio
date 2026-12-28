@@ -19,6 +19,7 @@ import {
   setBackground,
   setPhoto,
   swatches,
+  TYPE_KEYS,
   type Background,
   type BackgroundType,
   type MareEdit,
@@ -32,15 +33,6 @@ import { StyleCatalog, type OwnCatalog } from './style-catalog.tsx';
 
 const t = createTranslator(studio);
 const tAssistant = createTranslator(assistant);
-
-export const TYPE_KEYS = {
-  tema: 'bgTheme',
-  cor: 'bgColor',
-  degrade: 'bgGradient',
-  imagem: 'bgImage',
-  efeito: 'bgEffect',
-  mare: 'bgMare',
-} as const satisfies Record<BackgroundType, string>;
 
 const EFFECT_KEYS = {
   parada: 'bgImageStill',

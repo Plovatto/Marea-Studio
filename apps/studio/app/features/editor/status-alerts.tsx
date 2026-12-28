@@ -1,6 +1,6 @@
 import { createTranslator, studio, translateError, type Locale } from '@marea/i18n';
-import { Button } from '@marea/ui';
 import type { SaveStatus } from './autosave.ts';
+import { ReloadAlert } from './reload-alert.tsx';
 
 const t = createTranslator(studio);
 
@@ -21,22 +21,6 @@ interface StatusAlertsProps {
   status: SaveStatus;
   full: boolean;
   languageFailed: boolean;
-}
-
-function ReloadAlert({ locale, text }: Readonly<{ locale: Locale; text: string }>) {
-  return (
-    <div role="alert" className="flex items-center gap-3 rounded-lg border-2 border-ink p-3">
-      <p className="flex-1 text-sm">{text}</p>
-      <Button
-        size="sm"
-        onClick={() => {
-          window.location.reload();
-        }}
-      >
-        {t(locale, 'reload')}
-      </Button>
-    </div>
-  );
 }
 
 export function StatusAlerts({

@@ -17,7 +17,7 @@ import type { ExhaustionStore } from './store.ts';
 import { splitTalk, talkTools } from './talk/read.ts';
 import { talkSchema, type Clarified, type TalkTool } from './talk/schemas.ts';
 import { callProblems, ruleProblems } from './tools/hints.ts';
-import { findTool, toolDeclarations } from './tools/registry.ts';
+import { assistToolDeclarations, findTool } from './tools/registry.ts';
 import type { ToolCall } from './tools/types.ts';
 import { MAX_TOOL_CALLS } from './tools/run.ts';
 
@@ -100,7 +100,7 @@ function assistRequest(options: AssistOptions, message: string): ModelRequest {
     task: taskOf(options),
     system: assistSystem(site.i18n.main, locale),
     contents: [{ role: 'user', parts: [page, ...purposeParts(site), request] }],
-    tools: [...toolDeclarations(), ...talk],
+    tools: [...assistToolDeclarations(site), ...talk],
   };
 }
 

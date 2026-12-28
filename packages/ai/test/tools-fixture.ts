@@ -160,6 +160,17 @@ export function siteWith(sections: Section[]): Site {
   return { ...base, nav, sections };
 }
 
+export function fullSite(count: number): Site {
+  return siteWith(
+    Array.from({ length: count }, (_unused, index) =>
+      buildSection(
+        SECTION_TYPES[index % SECTION_TYPES.length] ?? 'cta',
+        `full${String(index).padStart(6, '0')}`,
+      ),
+    ),
+  );
+}
+
 export function siteOfSize(count: number): Site {
   const extra = Array.from({ length: count - 5 }, (_unused, index) =>
     buildSection('cta', `filler${String(index).padStart(4, '0')}`),
