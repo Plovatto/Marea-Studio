@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- Sign out of all devices (`apps/studio`, `packages/i18n`, security audit M3): a button on the home page ends every session of the signed-in account at once (`POST /sair/todos`, Better Auth `revokeSessions`) and clears the cookie, also when the session was due for renewal. If the revocation fails the sessions stay, nothing is redirected and the answer is a 500 with `error.unexpected`. Other accounts are untouched and a repeat has no further effect. Texts in the 12 languages. No migration.
+
 ### Changed
 
 - Parallel loaders (`apps/studio`, performance audit P10): the editor load reads the draft, the live version and the AI status together after the ownership check (3 sequential rounds, was 5), and the home page reads sites, panels and the key invite together (1 round, was 3). `publicationOf` now takes the live version already read. A site of another owner or an unknown one still returns 404 before any draft, version or AI read. Tests count the D1 calls in flight and the statements issued. No migration.
