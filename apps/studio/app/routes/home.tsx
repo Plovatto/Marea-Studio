@@ -120,6 +120,11 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
           {t(locale, 'signOut')}
         </Button>
       </Form>
+      <Form method="post" action="/sair/todos" reloadDocument className="grid">
+        <Button type="submit" variant="secondary">
+          {t(locale, 'signOutEverywhere')}
+        </Button>
+      </Form>
       <LanguageSelect />
     </Page>
   );

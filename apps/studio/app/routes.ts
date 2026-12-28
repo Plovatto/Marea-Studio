@@ -4,6 +4,7 @@ export default [
   index('routes/home.tsx'),
   route('entrar', 'routes/sign-in.tsx'),
   route('sair', 'routes/sign-out.ts'),
+  route('sair/todos', 'routes/sign-out-all.ts'),
   route('idioma', 'routes/language.ts'),
   route('endereco', 'routes/address.ts'),
   route('admin/convite/:invitationId', 'routes/admin-invitation.ts'),

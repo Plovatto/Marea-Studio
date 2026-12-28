@@ -196,6 +196,46 @@ describe('access', () => {
     expect(await count('session')).toBe(1);
   });
 
+  it('signs out of every device and clears the cookie', async () => {
+    const first = await signInByCode();
+    later(61_000);
+    const second = await signInByCode();
+
+    const response = await post('/sair/todos', {}, { cookie: first });
+
+    expect(response.headers.get('location')).toBe('/entrar');
+    expect(cookiesOf(response)).toContain(`${SESSION_COOKIE}=`);
+    expect((await get('/', first)).status).toBe(302);
+    expect((await get('/', second)).status).toBe(302);
+    expect(await count('session')).toBe(0);
+  });
+
+  it('keeps the sessions of other users when signing out of every device', async () => {
+    const mine = await signInByCode('me@example.com');
+    later(61_000);
+    const theirs = await signInByCode('them@example.com');
+
+    await post('/sair/todos', {}, { cookie: mine });
+
+    expect((await get('/', theirs)).status).toBe(200);
+    expect(await count('session')).toBe(1);
+  });
+
+  it('refuses to sign out of every device without a session', async () => {
+    const response = await post('/sair/todos', {});
+
+    expect(response.headers.get('location')).toBe('/entrar');
+  });
+
+  it('rejects a sign out of every device from another origin', async () => {
+    const cookie = await signInByCode();
+
+    const response = await post('/sair/todos', {}, { cookie, origin: 'https://evil.test' });
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(await count('session')).toBe(1);
+  });
+
   it('rejects a post from another origin', async () => {
     const cookie = await signInByCode();
 
