@@ -17,8 +17,12 @@ const render = (changes: object) =>
 
 const withTheme = (theme: object) => ({ theme: { ...example.theme, ...theme } });
 
-const withButtons = (buttons: unknown[], theme: object = {}) => ({
-  customStyles: { ...example.customStyles, buttons },
+type Kind = 'buttons' | 'cards';
+
+const KINDS: Kind[] = ['buttons', 'cards'];
+
+const withLooks = (kind: Kind, looks: unknown[], theme: object = {}) => ({
+  customStyles: { ...example.customStyles, [kind]: looks },
   ...withTheme(theme),
 });
 
@@ -27,14 +31,14 @@ const dataOf = (html: string): unknown => {
   return JSON.parse(match?.[1] ?? 'null');
 };
 
-const buttonsOf = (html: string) =>
-  (dataOf(html) as { customStyles: { buttons: unknown[] } }).customStyles.buttons;
+const looksOf = (html: string, kind: Kind) =>
+  (dataOf(html) as { customStyles: Record<Kind, unknown[]> }).customStyles[kind];
 
 describe('language page values', () => {
   it('renders a page whose colors, ids and styles are well formed', () => {
-    const html = render(withButtons([GOOD_LOOK], { customButton: GOOD_ID }));
+    const html = render(withLooks('buttons', [GOOD_LOOK], { customButton: GOOD_ID }));
 
-    expect(buttonsOf(html)).toEqual([GOOD_LOOK]);
+    expect(looksOf(html, 'buttons')).toEqual([GOOD_LOOK]);
   });
 
   it.each([
@@ -96,9 +100,11 @@ describe('language page values', () => {
     ['an id that is malformed', { id: 'x"]' }],
   ])('drops a custom style with %s and keeps the others', (_name, broken) => {
     const other = { ...GOOD_LOOK, id: 'klmnopqrst' };
-    const html = render(withButtons([{ ...GOOD_LOOK, ...broken }, other]));
+    for (const kind of KINDS) {
+      const html = render(withLooks(kind, [{ ...GOOD_LOOK, ...broken }, other]));
 
-    expect(buttonsOf(html)).toEqual([other]);
+      expect(looksOf(html, kind)).toEqual([other]);
+    }
   });
 
   it('accepts a radial gradient and every optional part', () => {
@@ -112,7 +118,9 @@ describe('language page values', () => {
       radius: 8,
     };
 
-    expect(buttonsOf(render(withButtons([full])))).toHaveLength(1);
+    for (const kind of KINDS) {
+      expect(looksOf(render(withLooks(kind, [full])), kind)).toHaveLength(1);
+    }
   });
 
   it('refuses custom styles that are missing or not lists', () => {
@@ -120,5 +128,19 @@ describe('language page values', () => {
     expect(() => render({ customStyles: { ...example.customStyles, cards: 'x' } })).toThrow(
       REFUSED,
     );
+  });
+
+  it.each([1, 2, 3, 4, 5])('accepts an older schema version %i', (schemaVersion) => {
+    expect(() => render({ schemaVersion })).not.toThrow();
+  });
+
+  it('accepts lowercase hex colors and a page without custom backgrounds', () => {
+    const html = render({
+      ...withTheme({ pageBg: '#ffffff', accent: '#0e6e78', accent2: '#ff7a3d' }),
+      customStyles: { cards: [], buttons: [{ ...GOOD_LOOK, fill: '#aabbcc' }] },
+    });
+
+    expect(looksOf(html, 'buttons')).toHaveLength(1);
+    expect(dataOf(html)).not.toHaveProperty('customStyles.backgrounds');
   });
 });
