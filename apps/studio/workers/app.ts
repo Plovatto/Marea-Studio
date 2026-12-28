@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { createWorker, requireEnv, type SecurityOptions } from '@marea/worker-kit';
 import { sendContactNotices } from '../app/apps/contact-notice.server.ts';
+import { purgeAuthData } from '../app/apps/auth-retention.server.ts';
 import { sweepBookings } from '../app/apps/booking-retention.server.ts';
 import { purgeOldMessages } from '../app/apps/contact-retention.server.ts';
 import { purgeOldStatistics } from '../app/apps/statistics-retention.server.ts';
@@ -45,6 +46,7 @@ export default {
     context.waitUntil(purgeOldMessages(now));
     context.waitUntil(purgeOldStatistics(now));
     context.waitUntil(sweepBookings(now));
+    context.waitUntil(purgeAuthData(now));
     context.waitUntil(sendContactNotices(now));
   },
 };

@@ -102,6 +102,7 @@ export const LIMITS = {
   bookingCellMinutes: 15,
   bookingPendingHours: 48,
   bookingRetentionDays: 180,
+  invitationRetentionDays: 30,
   bookingPerIpPerHour: 5,
   bookingPerSitePerDay: 50,
   bookingPerIpPerDay: 10,

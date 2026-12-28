@@ -5,11 +5,10 @@ import { batch, type SiteScope } from '../context.ts';
 import { startOfUtcDay, utcDay } from '../day.ts';
 import { DbError, isMissingSite } from '../errors.ts';
 import { siteIdSchema } from '../ids.ts';
+import { purgeSizeSchema } from '../purge-size.ts';
 import { authLimits, siteStatsDaily } from '../schema/index.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const MAX_PURGE_BATCH = 500;
 
 const MAX_BUTTONS = 20;
 
@@ -136,7 +135,7 @@ export async function purgeSiteStats(
   d1: D1Database,
   input: { now: number; size: number },
 ): Promise<number> {
-  const size = z.int().min(1).max(MAX_PURGE_BATCH).parse(input.size);
+  const size = purgeSizeSchema.parse(input.size);
   const before = utcDay(input.now - LIMITS.statisticsRetentionDays * DAY_MS);
   const [result] = await batch({ d1 }, [
     sql`delete from site_stats_daily where (site_id, day, kind, target) in (

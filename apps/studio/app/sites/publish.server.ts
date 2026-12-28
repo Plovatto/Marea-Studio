@@ -86,11 +86,9 @@ async function standingOf(
 }
 
 export async function publicationOf(
-  context: Context,
-  siteId: string,
+  live: LiveVersion | undefined,
   draft: { site: Site; rev: number },
 ): Promise<Publication> {
-  const live = await findLiveVersion(context, siteId);
   if (!live) return 'never';
   return (await standingOf(live, draft)).live ? 'published' : 'changed';
 }
