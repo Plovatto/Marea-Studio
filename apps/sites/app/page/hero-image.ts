@@ -14,8 +14,10 @@ function photoOf(site: Pick<Site, 'sections'>, device: 'pc' | 'cel') {
   return name.success ? imageSrc(IMAGE_ROOT, name.data) : undefined;
 }
 
-const link = (href: string, media?: string) =>
-  `<link rel="preload" as="image" href="${escapeHtml(href)}"${media === undefined ? '' : ` media="${media}"`} fetchpriority="high">`;
+const link = (href: string, media?: string) => {
+  const mediaAttribute = media === undefined ? '' : ` media="${media}"`;
+  return `<link rel="preload" as="image" href="${escapeHtml(href)}"${mediaAttribute} fetchpriority="high">`;
+};
 
 export function heroImageLink(site: Pick<Site, 'sections'>) {
   const pc = photoOf(site, 'pc');
