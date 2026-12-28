@@ -1,5 +1,8 @@
-import { translateError, type Locale } from '@marea/i18n';
-import { Component, Suspense, use, useEffect, type ComponentType, type ReactNode } from 'react';
+import { createTranslator, testimonials, translateError, type Locale } from '@marea/i18n';
+import { Component, Suspense, use, type ComponentType, type ReactNode } from 'react';
+import { ReloadAlert } from './reload-alert.tsx';
+
+const t = createTranslator(testimonials);
 
 interface PanelProps {
   locale: Locale;
@@ -33,18 +36,20 @@ class PanelBoundary extends Component<BoundaryProps, BoundaryState> {
     return error === undefined ? (
       this.props.children
     ) : (
-      <p role="alert" className="rounded-[14px] border border-line bg-s2 p-3 text-sm">
-        {translateError(this.props.locale, 'error.unexpected')}
-      </p>
+      <ReloadAlert
+        locale={this.props.locale}
+        text={translateError(this.props.locale, 'error.unexpected')}
+      />
     );
   }
 }
 
-function PanelFallback() {
+function PanelFallback({ locale }: Readonly<PanelProps>) {
   return (
     <div
       role="status"
       aria-busy="true"
+      aria-label={t(locale, 'loading')}
       className="h-28 animate-pulse rounded-[14px] bg-s2 motion-reduce:animate-none"
     />
   );
@@ -53,7 +58,6 @@ function PanelFallback() {
 export function lazyPanel<Props extends PanelProps>(load: () => Promise<ComponentType<Props>>) {
   let loaded: ComponentType<Props> | undefined;
   let pending: Promise<ComponentType<Props>> | undefined;
-  let failed = false;
 
   const preload = () => {
     pending ??= load().then(
@@ -62,17 +66,10 @@ export function lazyPanel<Props extends PanelProps>(load: () => Promise<Componen
         return panel;
       },
       (cause: unknown) => {
-        failed = true;
         throw new PanelLoadError(cause);
       },
     );
     return pending;
-  };
-
-  const forgetFailure = () => {
-    if (!failed) return;
-    failed = false;
-    pending = undefined;
   };
 
   function Resolved(props: Props) {
@@ -81,10 +78,9 @@ export function lazyPanel<Props extends PanelProps>(load: () => Promise<Componen
   }
 
   function LazyPanel(props: Props) {
-    useEffect(() => forgetFailure, []);
     return (
       <PanelBoundary locale={props.locale}>
-        <Suspense fallback={<PanelFallback />}>
+        <Suspense fallback={<PanelFallback locale={props.locale} />}>
           <Resolved {...props} />
         </Suspense>
       </PanelBoundary>

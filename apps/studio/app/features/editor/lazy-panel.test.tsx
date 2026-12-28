@@ -1,5 +1,6 @@
 import { translateError, type Locale } from '@marea/i18n';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Component, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { lazyPanel } from './lazy-panel.tsx';
@@ -60,7 +61,8 @@ describe('lazy editor panel', () => {
       return Promise.resolve();
     });
 
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true');
+    const busy = screen.getByRole('status', { name: 'Loading…' });
+    expect(busy.getAttribute('aria-busy')).toBe('true');
     expect(screen.queryByRole('heading')).toBeNull();
 
     await act(async () => {
@@ -85,40 +87,28 @@ describe('lazy editor panel', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the translated error when the chunk fails and retries on the next open', async () => {
-    const attempts = [deferred<typeof Sample>(), deferred<typeof Sample>()];
-    let call = 0;
-    const { Panel } = lazyPanel(
-      () => attempts[call++]?.promise ?? Promise.reject(new Error('none')),
-    );
+  it('shows the translated error with a reload button when the chunk fails', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    const chunk = deferred<typeof Sample>();
+    const { Panel } = lazyPanel(() => chunk.promise);
 
-    let first: ReturnType<typeof render> | undefined;
-    await act(() => {
-      first = render(<Panel locale="pt-BR" title="Apps" />);
-      return Promise.resolve();
-    });
-    await act(async () => {
-      attempts[0]?.reject(new Error('offline'));
-      await attempts[0]?.promise.catch(() => undefined);
-    });
-
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe(translateError('pt-BR', 'error.unexpected'));
-    expect(alert.textContent).not.toBe('');
-    expect(errors).toHaveBeenCalled();
-
-    first?.unmount();
     await act(() => {
       render(<Panel locale="pt-BR" title="Apps" />);
       return Promise.resolve();
     });
     await act(async () => {
-      attempts[1]?.resolve(Sample);
-      await attempts[1]?.promise;
+      chunk.reject(new Error('offline'));
+      await chunk.promise.catch(() => undefined);
     });
 
-    expect(await screen.findByRole('heading', { name: 'Apps' })).toBeTruthy();
-    expect(call).toBe(2);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(translateError('pt-BR', 'error.unexpected'));
+    expect(errors).toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Recarregar' }));
+    expect(reload).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 
   it('does not hide a bug of the panel itself behind the load error', async () => {
