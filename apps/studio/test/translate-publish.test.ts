@@ -577,7 +577,7 @@ describe('publish-time translation', () => {
     expect(asked).toEqual([]);
     expect((await livePage(id))?.translations).toBeUndefined();
     expect(await languageKeys(id)).toEqual([]);
-    expect(await liveMetadata(id)).toEqual({});
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
     expect((await draftOf(id)).site.translations?.fr).toBeDefined();
   });
 
@@ -673,7 +673,7 @@ describe('publish-time translation', () => {
     expect(await (await BUCKET.get(`sites/${id}/published.json`))?.text()).toBe(
       JSON.stringify((await draftOf(id)).site),
     );
-    expect(await liveMetadata(id)).toEqual({});
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
     expect(await languageKeys(id)).toEqual([]);
   });
 });

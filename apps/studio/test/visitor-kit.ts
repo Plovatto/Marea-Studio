@@ -124,8 +124,16 @@ export const countRows = async (table: string) =>
     }>()
   )?.total;
 
-export const publishPage = (siteId: string, json: string) =>
-  visitorTest.BUCKET.put(`sites/${siteId}/published.json`, json);
+export const publishPage = (
+  siteId: string,
+  json: string,
+  customMetadata?: Record<string, string>,
+) =>
+  visitorTest.BUCKET.put(
+    `sites/${siteId}/published.json`,
+    json,
+    customMetadata === undefined ? undefined : { customMetadata },
+  );
 
 export const consoleSpies = () =>
   (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>

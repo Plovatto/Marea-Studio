@@ -51,7 +51,7 @@ export const onceBy = (form: VisitorForm) => ({
 });
 
 interface PublishedEnv extends VisitorEnv {
-  BUCKET: Pick<R2Bucket, 'get'>;
+  BUCKET: Pick<R2Bucket, 'get' | 'head'>;
 }
 
 export interface PublishedDeps extends VisitorDeps {

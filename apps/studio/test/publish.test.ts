@@ -39,6 +39,9 @@ const publish = (id: string, cookie: string, body = '{"rev":1}', origin = ORIGIN
 const save = (id: string, cookie: string, value: unknown, rev: number) =>
   send(`/editar/${id}/rascunho`, cookie, JSON.stringify({ rev, site: value }));
 
+const liveMetadata = async (id: string) =>
+  (await BUCKET.head(`sites/${id}/published.json`))?.customMetadata;
+
 const published = async (id: string) =>
   (await BUCKET.get(`sites/${id}/published.json`))?.json<typeof site>();
 
@@ -145,6 +148,7 @@ describe('publishing', () => {
     expect((await published(id))?.meta).toMatchObject({ noindex: true });
     expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata).toEqual({
       noindex: '1',
+      statistics: '0',
     });
   });
 
@@ -153,7 +157,7 @@ describe('publishing', () => {
 
     expect((await publish(id, cookie)).status).toBe(200);
 
-    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata ?? {}).toEqual({});
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
   });
 
   it('publishes the change of noindex as new content', async () => {
@@ -170,6 +174,7 @@ describe('publishing', () => {
     ]);
     expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata).toEqual({
       noindex: '1',
+      statistics: '0',
     });
   });
 
@@ -599,7 +604,7 @@ describe('unpublishing safety', () => {
 
     expect((await publish(id, cookie)).status).toBe(200);
 
-    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata ?? {}).toEqual({});
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
     expect(await versions()).toHaveLength(1);
   });
 

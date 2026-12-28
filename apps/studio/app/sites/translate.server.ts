@@ -1,3 +1,4 @@
+import { STATISTICS_FLAG, statisticsFlagOf } from '@marea/apps-kit';
 import type { LanguageJob, LanguageResult } from '@marea/ai';
 import { assertCanPublish, DbError, readDraft, saveDraft, type Context } from '@marea/db';
 import {
@@ -83,6 +84,7 @@ export function pageMetadata(site: Site, statuses: LanguageStatuses | undefined)
         }
       : {}),
     ...(site.meta.noindex ? { noindex: '1' } : {}),
+    [STATISTICS_FLAG]: statisticsFlagOf(site),
   };
 }
 

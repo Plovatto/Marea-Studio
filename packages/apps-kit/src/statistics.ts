@@ -18,6 +18,20 @@ const publishedSite = z.object({
 
 const enabledApp = z.object({ enabled: z.literal(true) });
 
+export const STATISTICS_FLAG = 'statistics';
+
+export const statisticsFlagOf = (site: {
+  apps: { statistics?: { enabled: boolean } | undefined };
+}): string => (site.apps.statistics?.enabled === true ? '1' : '0');
+
+export type StatisticsFlagState = 'on' | 'off' | 'unknown';
+
+const FLAG_STATES: Readonly<Record<string, StatisticsFlagState>> = { '1': 'on', '0': 'off' };
+
+export const statisticsFlagState = (flag: string | undefined): StatisticsFlagState =>
+  (flag !== undefined && Object.hasOwn(FLAG_STATES, flag) ? FLAG_STATES[flag] : undefined) ??
+  'unknown';
+
 export interface StatisticsButton {
   id: string;
   text: string;
