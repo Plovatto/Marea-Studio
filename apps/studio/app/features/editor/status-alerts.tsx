@@ -21,7 +21,22 @@ interface StatusAlertsProps {
   status: SaveStatus;
   full: boolean;
   languageFailed: boolean;
-  onRetryLanguage: () => void;
+}
+
+function ReloadAlert({ locale, text }: Readonly<{ locale: Locale; text: string }>) {
+  return (
+    <div role="alert" className="flex items-center gap-3 rounded-lg border-2 border-ink p-3">
+      <p className="flex-1 text-sm">{text}</p>
+      <Button
+        size="sm"
+        onClick={() => {
+          window.location.reload();
+        }}
+      >
+        {t(locale, 'reload')}
+      </Button>
+    </div>
+  );
 }
 
 export function StatusAlerts({
@@ -29,7 +44,6 @@ export function StatusAlerts({
   status,
   full,
   languageFailed,
-  onRetryLanguage,
 }: Readonly<StatusAlertsProps>) {
   const broken = status === 'conflict' || status === 'failed' || status === 'signedOut';
   return (
@@ -41,29 +55,17 @@ export function StatusAlerts({
       }
     >
       {broken ? (
-        <div role="alert" className="flex items-center gap-3 rounded-lg border-2 border-ink p-3">
-          <p className="flex-1 text-sm">
-            {status === 'conflict'
+        <ReloadAlert
+          locale={locale}
+          text={
+            status === 'conflict'
               ? translateError(locale, 'draft.conflict')
-              : t(locale, STATUS_KEYS[status])}
-          </p>
-          <Button
-            size="sm"
-            onClick={() => {
-              window.location.reload();
-            }}
-          >
-            {t(locale, 'reload')}
-          </Button>
-        </div>
+              : t(locale, STATUS_KEYS[status])
+          }
+        />
       ) : null}
       {languageFailed ? (
-        <div role="alert" className="flex items-center gap-3 rounded-lg border-2 border-ink p-3">
-          <p className="flex-1 text-sm">{t(locale, 'languageLoadFailed')}</p>
-          <Button size="sm" onClick={onRetryLanguage}>
-            {t(locale, 'languageLoadRetry')}
-          </Button>
-        </div>
+        <ReloadAlert locale={locale} text={t(locale, 'languageLoadFailed')} />
       ) : null}
       {full ? (
         <p role="alert" className="rounded-lg border-2 border-ink p-3 text-sm">

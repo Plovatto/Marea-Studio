@@ -1,5 +1,5 @@
 import type { Language, Site } from '@marea/schema';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isMessagesLoaded, loadMessages } from '../../i18n/load-messages.ts';
 
 export const siteMessagesReady = (site: Site) => isMessagesLoaded(site.i18n.main);
@@ -11,11 +11,10 @@ interface SiteLanguages {
 
 export function useSiteMessages({ main, enabled }: SiteLanguages) {
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let current = true;
-    loadMessages([main, ...enabled]).then(
+    loadMessages([main]).then(
       () => {
         if (current) setFailed(false);
       },
@@ -26,11 +25,11 @@ export function useSiteMessages({ main, enabled }: SiteLanguages) {
     return () => {
       current = false;
     };
-  }, [main, enabled, attempt]);
+  }, [main]);
 
-  const retry = useCallback(() => {
-    setAttempt((count) => count + 1);
-  }, []);
+  useEffect(() => {
+    loadMessages(enabled.filter((language) => language !== main)).catch(() => undefined);
+  }, [main, enabled]);
 
-  return { failed, retry };
+  return { failed };
 }

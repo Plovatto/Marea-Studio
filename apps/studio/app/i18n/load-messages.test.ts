@@ -80,6 +80,28 @@ describe('loadPageMessages', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it('clears the reload guard once a load succeeds', async () => {
+    sessionStorage.setItem('marea.messages-reload', '1');
+    loadLocaleMessages.mockResolvedValue(undefined);
+    expect(await loadPageMessages('ko')).toBe(true);
+    expect(sessionStorage.getItem('marea.messages-reload')).toBeNull();
+  });
+
+  it('does not reload when the guard cannot be stored', async () => {
+    loadLocaleMessages.mockRejectedValue(new Error('offline'));
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => undefined,
+      removeItem: () => {
+        throw new Error('blocked');
+      },
+    });
+    expect(await loadPageMessages('es')).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it('reloads the page once when both attempts fail, never twice in a row', async () => {
     loadLocaleMessages.mockRejectedValue(new Error('offline'));
     expect(await loadPageMessages('nl')).toBe(false);

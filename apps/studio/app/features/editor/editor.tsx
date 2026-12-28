@@ -251,7 +251,7 @@ export function Editor(props: Readonly<EditorProps>) {
     ai,
     keyConnected: aiKeyConnected,
     onRemove: (kind, id) => {
-      change((current) => removeCustomStyle(current, kind, id));
+      if (!change((current) => removeCustomStyle(current, kind, id))) return;
       const removed = tAssistant(locale, 'removedOwn');
       toast.flash(removed);
       setAnnouncement(removed);
@@ -307,7 +307,7 @@ export function Editor(props: Readonly<EditorProps>) {
   };
 
   const move = (id: string, to: number) => {
-    change((current) => moveSection(current, id, to));
+    if (!change((current) => moveSection(current, id, to))) return;
     const { sections } = store.getState().site;
     const position = sections.findIndex((section) => section.id === id);
     const section = sections[position];
@@ -335,8 +335,7 @@ export function Editor(props: Readonly<EditorProps>) {
       change((current) => toggleHidden(current, id));
     },
     remove: (id) => {
-      change((current) => removeSection(current, id));
-      if (id === selectedId) select(null);
+      if (change((current) => removeSection(current, id)) && id === selectedId) select(null);
     },
     duplicate: (id) => {
       const copyId = newSectionId();
@@ -406,13 +405,7 @@ export function Editor(props: Readonly<EditorProps>) {
     setZoom(value);
   }, []);
   const statusAlerts = (
-    <StatusAlerts
-      locale={locale}
-      status={status}
-      full={full}
-      languageFailed={messages.failed}
-      onRetryLanguage={messages.retry}
-    />
+    <StatusAlerts locale={locale} status={status} full={full} languageFailed={messages.failed} />
   );
   const inspectorPanel = () => {
     if (selected && freeElement && freePicked) {

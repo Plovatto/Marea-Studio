@@ -52,11 +52,10 @@ describe('site messages gate', () => {
     expect(store.getState().site.sections).toHaveLength(sections + 1);
   });
 
-  it('keeps refusing after a failed load and accepts again after a retry', async () => {
+  it('keeps refusing after a failed load of the main language and flags it', async () => {
     const portugueseSite = defaultSite('Loja', 'pt-BR');
     loadLocaleMessages.mockReset();
-    loadLocaleMessages.mockRejectedValueOnce(new Error('offline'));
-    loadLocaleMessages.mockResolvedValue(undefined);
+    loadLocaleMessages.mockRejectedValue(new Error('offline'));
     const store = createEditorStore(portugueseSite, siteMessagesReady);
     const { result } = renderHook(() =>
       useSiteMessages({ main: portugueseSite.i18n.main, enabled: portugueseSite.i18n.enabled }),
@@ -66,33 +65,35 @@ describe('site messages gate', () => {
       expect(result.current.failed).toBe(true);
     });
     expect(insertSection(store)).toBe(false);
-
-    act(() => {
-      result.current.retry();
-    });
-    await waitFor(() => {
-      expect(result.current.failed).toBe(false);
-    });
-    expect(insertSection(store)).toBe(true);
-    expect(loadLocaleMessages).toHaveBeenCalledTimes(2);
   });
-});
 
-describe('language failure alert', () => {
-  it('says the language failed and offers a retry', async () => {
-    const retry = vi.fn();
-    render(
-      <StatusAlerts
-        locale="en"
-        status="saved"
-        full={false}
-        languageFailed
-        onRetryLanguage={retry}
-      />,
+  it('accepts edits when only a secondary language fails to load', async () => {
+    const portugueseSite = defaultSite('Loja', 'pt-BR');
+    loadLocaleMessages.mockReset();
+    loadLocaleMessages.mockImplementation((locale) =>
+      locale === 'pt-BR' ? Promise.resolve() : Promise.reject(new Error('offline')),
+    );
+    const store = createEditorStore(portugueseSite, siteMessagesReady);
+    const { result } = renderHook(() =>
+      useSiteMessages({ main: 'pt-BR', enabled: ['pt-BR', 'ko'] }),
     );
 
+    await waitFor(() => {
+      expect(siteMessagesReady(portugueseSite)).toBe(true);
+    });
+    expect(loadLocaleMessages).toHaveBeenCalledWith('ko');
+    expect(result.current.failed).toBe(false);
+    expect(insertSection(store)).toBe(true);
+  });
+
+  it('shows the failure with a button that reloads the page', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    render(<StatusAlerts locale="en" status="saved" full={false} languageFailed />);
+
     expect(screen.getByRole('alert').textContent).toContain('could not be loaded');
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(retry).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    expect(reload).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 });
