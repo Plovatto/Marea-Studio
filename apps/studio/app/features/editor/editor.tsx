@@ -26,28 +26,32 @@ import { useStore } from 'zustand';
 import { purposeOf, setPurpose } from '../../lib/purpose.ts';
 import { createSection, newSectionId, type Section } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
-import { AiMeter, type AiUsage } from './ai-meter.tsx';
-import { cardOf } from './apps-panel.tsx';
+import { AiMeter, type AiUsage } from '../../components/ai-meter.tsx';
+import { cardOf } from './app-card-texts.ts';
 import { DesktopBar } from './desktop-bar.tsx';
 import { GuidePanel, type GuideStep } from './guide-panel.tsx';
 import { OptionSearch, type SearchOption } from './option-search.tsx';
 import { PreviewFrame } from './preview-frame.tsx';
-import { SeoPanel } from './seo-panel.tsx';
-import { SitePanel } from './site-panel.tsx';
 import { VersionsMenu } from './versions-menu.tsx';
 import type { Assist } from './assist.ts';
-import { AssistantPanel } from './assistant-panel.tsx';
 import { useAssistant } from './use-assistant.ts';
-import { AppearancePanel } from './appearance-panel.tsx';
-import { EditorApps } from './editor-apps.tsx';
 import type { Send } from './autosave.ts';
 import { Canvas } from './canvas.tsx';
 import { FreeCatalog } from './free-catalog.tsx';
 import { visibleAbove } from './decoration-ops.ts';
 import { tStyle } from './element-style-controls.tsx';
-import { FreePanel, type FreeTab } from './free-panel.tsx';
+import type { FreeTab } from './free-panel.tsx';
 import type { UploadImage } from './image-upload.ts';
-import { Inspector } from './inspector.tsx';
+import {
+  AppearancePanel,
+  AssistantPanel,
+  EditorApps,
+  FreePanel,
+  Inspector,
+  SeoPanel,
+  SitePanel,
+  TranslationPreview,
+} from './lazy-panels.tsx';
 import { NavPanel } from './nav-panel.tsx';
 import { NAV_ID } from './nav-selection.ts';
 import {
@@ -83,7 +87,6 @@ import { SectionList, type SectionActions } from './section-list.tsx';
 import { createEditorStore } from './store.ts';
 import type { OwnCatalog } from './style-catalog.tsx';
 import { Toast, useToast } from './toast.tsx';
-import { TranslationPreview } from './translation-preview.tsx';
 import { useAutosave } from './use-autosave.ts';
 import { usePublishState } from './use-publish-state.ts';
 import { siteMessagesReady, useSiteMessages } from './use-site-messages.ts';

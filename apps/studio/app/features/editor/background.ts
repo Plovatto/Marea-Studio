@@ -15,6 +15,15 @@ export const BACKGROUND_TYPES = [
   'mare',
 ] as const satisfies readonly BackgroundType[];
 
+export const TYPE_KEYS = {
+  tema: 'bgTheme',
+  cor: 'bgColor',
+  degrade: 'bgGradient',
+  imagem: 'bgImage',
+  efeito: 'bgEffect',
+  mare: 'bgMare',
+} as const satisfies Record<BackgroundType, string>;
+
 type Photo = Extract<Background, { type: 'imagem' }>;
 export type PaintType = Exclude<BackgroundType, 'imagem'>;
 
