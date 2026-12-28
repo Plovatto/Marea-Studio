@@ -22,7 +22,8 @@ import { CardDeck, CardFan, Carousel, GravityTags, PrizeWheel, ScratchCard } fro
 import { WhatsappButton } from './whatsapp-button.tsx';
 import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
-import { announcementOn, firstOn } from './nav-palette.ts';
+import { firstOn } from './first-on.ts';
+import { announcementOn } from './nav-palette.ts';
 import { SectionFrame } from './section-frame.tsx';
 import { LooksContext } from './section-looks.ts';
 import { compileSiteStyles } from './style-css.ts';

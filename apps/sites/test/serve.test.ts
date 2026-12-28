@@ -434,6 +434,7 @@ describe('CPU budget', () => {
 
     expect(json.length).toBeGreaterThan(200 * 1024);
     expect(json.match(/"kind":"texto"/gu)).toHaveLength(60);
+    expect(sitePage(json, 'loja.plovatto.dev')).toContain('rel="preload" as="image"');
     expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
     await expect(
       assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
