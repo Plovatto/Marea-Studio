@@ -8,6 +8,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 - Sign out of all devices (`apps/studio`, `packages/i18n`, security audit M3): a button on the home page ends every session of the signed-in account at once (`POST /sair/todos`, Better Auth `revokeSessions`) and clears the cookie, also when the session was due for renewal. If the revocation fails the sessions stay, nothing is redirected and the answer is a 500 with `error.unexpected`. Other accounts are untouched and a repeat has no further effect. Texts in the 12 languages. No migration.
 
+### Fixed
+
+- Language pages are shape-checked once (`apps/sites`, security audit follow-up): `translatedPage` now refuses a page whose theme colors are not `#RRGGBB`, whose section ids or chosen custom-style ids are not the 10 to 24 character lowercase form, or whose sections or custom-style lists are not the expected shape, and drops any custom button or card style whose colors, ids or numbers are malformed, with plain readers (no Zod in the page). The published JSON of a language is not schema-validated, so these values reached the section CSS selectors and custom-style variables unchecked. No migration.
+
 ### Changed
 
 - Faster first photo on published pages (`apps/sites`, `packages/blocks`, performance audit P7 fix A): when the first visible section has a photo background, the page head carries a `preload` link for that image with high priority (one link per device with a width media query when the first section differs between computers and phones, one plain link when both show the same photo; a key that is not an uploaded image is skipped), so the browser fetches it while the page script downloads instead of after React draws the section. The link uses the same `/_img/<file>` address as the drawn background, so the preload is reused. Nothing else in the page changes; no migration. Fix B (hero text inside `#root`) stays open.

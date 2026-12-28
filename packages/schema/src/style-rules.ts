@@ -77,6 +77,8 @@ export type StyleTarget = (typeof STYLE_TARGETS)[number];
 
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
+export const ID_PATTERN = /^[a-z0-9]{10,24}$/;
+
 export const RGBA_COLOR = /^rgba\((\d{1,3}), ?(\d{1,3}), ?(\d{1,3}), ?(0|1|0?\.\d{1,3})\)$/;
 
 const MAX_CHANNEL = 255;
