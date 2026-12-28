@@ -120,6 +120,7 @@ describe('locale slices', () => {
       LANGUAGES.length,
     );
     expect(source).toContain('export const LOCALES = ');
+    expect(source).toContain('export const BUNDLED = false;');
   });
 
   it('refuses source without a catalog', () => {

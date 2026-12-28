@@ -6,6 +6,9 @@ import { gzipSync } from 'node:zlib';
 
 const CLIENT = fileURLToPath(new URL('../apps/studio/build/client', import.meta.url));
 const DEFAULT_BUDGET = 260_000;
+const LOCALE_CHUNK_BUDGET = 40_000;
+const LOCALE_CHUNK = /^(?:pt-BR|en|es|fr|de|it|nl|pl|tr|ja|ko|zh-Hans)-[\w-]+\.js$/;
+const LOCALE_COUNT = 12;
 const BUDGETS = { 'routes/editor': 420_000, 'routes/start': 420_000 };
 
 const assets = join(CLIENT, 'assets');
@@ -40,6 +43,17 @@ for (const [id, route] of Object.entries(manifest.routes)) {
   for (const url of urls) total += gzipBytes(url);
   const budget = BUDGETS[id] ?? DEFAULT_BUDGET;
   if (total > budget) failures.push(`${id}: ${total} bytes gzip over the ${budget} budget`);
+}
+
+const localeChunks = readdirSync(assets).filter((name) => LOCALE_CHUNK.test(name));
+if (localeChunks.length !== LOCALE_COUNT) {
+  failures.push(`expected ${LOCALE_COUNT} locale chunks, found ${localeChunks.length}`);
+}
+for (const name of localeChunks) {
+  const total = gzipBytes(join('assets', name));
+  if (total > LOCALE_CHUNK_BUDGET) {
+    failures.push(`${name}: ${total} bytes gzip over the ${LOCALE_CHUNK_BUDGET} locale budget`);
+  }
 }
 
 if (failures.length > 0) {

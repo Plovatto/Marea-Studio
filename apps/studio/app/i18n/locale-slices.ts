@@ -102,6 +102,7 @@ export function loaderModuleSource(locales: readonly string[]) {
   });
   return [
     `export const LOCALES = ${JSON.stringify(locales)};`,
+    'export const BUNDLED = false;',
     `const loaders = { ${loaders.join(', ')} };`,
     'export const loadLocaleMessages = (locale) => loaders[locale]().then(() => undefined);',
   ].join('\n');
@@ -129,7 +130,7 @@ export function localeSlices(options: LocaleSlicesOptions): Plugin {
     load(id) {
       if (!id.startsWith(`${RESOLVED_PREFIX}${MESSAGES_MODULE}`)) return undefined;
       if (this.environment.name !== CLIENT_ENVIRONMENT) {
-        return `export const LOCALES = ${JSON.stringify(options.locales)};\nexport const loadLocaleMessages = () => Promise.resolve();`;
+        return `export const LOCALES = ${JSON.stringify(options.locales)};\nexport const loadLocaleMessages = () => Promise.resolve();\nexport const BUNDLED = true;`;
       }
       const locale = id.slice(`${RESOLVED_PREFIX}${MESSAGES_MODULE}/`.length);
       if (!options.locales.includes(locale)) return loaderModuleSource(options.locales);

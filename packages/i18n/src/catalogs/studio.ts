@@ -4,6 +4,9 @@ export const studio = defineCatalog({
   locales: ['pt-BR', 'en', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'ko', 'zh-Hans'],
   messages: {
     'pt-BR': {
+      languageLoadFailed:
+        'Não foi possível carregar o idioma do site. As edições ficam pausadas até carregar.',
+      languageLoadRetry: 'Tentar de novo',
       editorLoading: 'Abrindo o editor…',
       titleHome: 'Meus sites',
       titleSignIn: 'Entrar',
@@ -739,6 +742,9 @@ export const studio = defineCatalog({
       freeFadeText: 'Se o texto ficar difícil de ler, a página deixa ele mais forte.',
     },
     en: {
+      languageLoadFailed:
+        'The site language could not be loaded. Editing is paused until it loads.',
+      languageLoadRetry: 'Try again',
       editorLoading: 'Opening the editor…',
       titleHome: 'My sites',
       titleSignIn: 'Sign in',
@@ -1474,6 +1480,9 @@ export const studio = defineCatalog({
       freeFadeText: 'If the text gets hard to read, the page makes it stronger.',
     },
     es: {
+      languageLoadFailed:
+        'No se pudo cargar el idioma del sitio. La edición queda en pausa hasta que cargue.',
+      languageLoadRetry: 'Intentar de nuevo',
       editorLoading: 'Abriendo el editor…',
       titleHome: 'Mis sitios',
       titleSignIn: 'Iniciar sesión',
@@ -2212,6 +2221,9 @@ export const studio = defineCatalog({
       freeFadeText: 'Si el texto cuesta leerlo, la página lo hace más fuerte.',
     },
     fr: {
+      languageLoadFailed:
+        'La langue du site n’a pas pu être chargée. La modification est suspendue jusqu’au chargement.',
+      languageLoadRetry: 'Réessayer',
       editorLoading: 'Ouverture de l’éditeur…',
       titleHome: 'Mes sites',
       titleSignIn: 'Connexion',
@@ -2955,6 +2967,9 @@ export const studio = defineCatalog({
       freeFadeText: 'Si le texte devient difficile à lire, la page le renforce.',
     },
     de: {
+      languageLoadFailed:
+        'Die Sprache der Website konnte nicht geladen werden. Das Bearbeiten ist pausiert, bis sie geladen ist.',
+      languageLoadRetry: 'Erneut versuchen',
       editorLoading: 'Editor wird geöffnet…',
       titleHome: 'Meine Websites',
       titleSignIn: 'Anmelden',
@@ -3698,6 +3713,9 @@ export const studio = defineCatalog({
       freeFadeText: 'Wird der Text schwer lesbar, macht die Seite ihn kräftiger.',
     },
     it: {
+      languageLoadFailed:
+        'Impossibile caricare la lingua del sito. Le modifiche sono in pausa finché non viene caricata.',
+      languageLoadRetry: 'Riprova',
       editorLoading: 'Apertura dell’editor…',
       titleHome: 'I miei siti',
       titleSignIn: 'Accedi',
@@ -4439,6 +4457,9 @@ export const studio = defineCatalog({
       freeFadeText: 'Se il testo diventa difficile da leggere, la pagina lo rende più forte.',
     },
     nl: {
+      languageLoadFailed:
+        'De taal van de site kon niet worden geladen. Bewerken is gepauzeerd tot de taal is geladen.',
+      languageLoadRetry: 'Opnieuw proberen',
       editorLoading: 'Editor openen…',
       titleHome: 'Mijn sites',
       titleSignIn: 'Inloggen',
@@ -5180,6 +5201,9 @@ export const studio = defineCatalog({
       freeFadeText: 'Wordt de tekst moeilijk leesbaar, dan maakt de pagina hem sterker.',
     },
     pl: {
+      languageLoadFailed:
+        'Nie udało się wczytać języka strony. Edycja jest wstrzymana do czasu wczytania.',
+      languageLoadRetry: 'Spróbuj ponownie',
       editorLoading: 'Otwieranie edytora…',
       titleHome: 'Moje strony',
       titleSignIn: 'Zaloguj się',
@@ -5918,6 +5942,8 @@ export const studio = defineCatalog({
       freeFadeText: 'Jeśli tekst stanie się trudny do odczytania, strona go wzmocni.',
     },
     tr: {
+      languageLoadFailed: 'Sitenin dili yüklenemedi. Yüklenene kadar düzenleme duraklatıldı.',
+      languageLoadRetry: 'Tekrar dene',
       editorLoading: 'Düzenleyici açılıyor…',
       titleHome: 'Sitelerim',
       titleSignIn: 'Giriş yap',
@@ -6655,6 +6681,9 @@ export const studio = defineCatalog({
       freeFadeText: 'Metin zor okunursa sayfa onu belirginleştirir.',
     },
     ja: {
+      languageLoadFailed:
+        'サイトの言語を読み込めませんでした。読み込まれるまで編集は一時停止します。',
+      languageLoadRetry: 'もう一度試す',
       editorLoading: 'エディターを開いています…',
       titleHome: 'マイサイト',
       titleSignIn: 'ログイン',
@@ -7391,6 +7420,9 @@ export const studio = defineCatalog({
       freeFadeText: '文字が読みにくくなる場合は、ページが自動で濃くします。',
     },
     ko: {
+      languageLoadFailed:
+        '사이트 언어를 불러오지 못했습니다. 불러올 때까지 편집이 일시 중지됩니다.',
+      languageLoadRetry: '다시 시도',
       editorLoading: '편집기를 여는 중…',
       titleHome: '내 사이트',
       titleSignIn: '로그인',
@@ -8124,6 +8156,8 @@ export const studio = defineCatalog({
       freeFadeText: '글자가 읽기 어려워지면 페이지가 더 진하게 만듭니다.',
     },
     'zh-Hans': {
+      languageLoadFailed: '无法加载网站语言。加载完成前编辑已暂停。',
+      languageLoadRetry: '重试',
       editorLoading: '正在打开编辑器…',
       titleHome: '我的网站',
       titleSignIn: '登录',

@@ -45,7 +45,10 @@ const overflows = (before: Site, after: Site) => {
   return siteFull || translationsOverflow(before, after);
 };
 
-export function createEditorStore(initial: Site) {
+export function createEditorStore(
+  initial: Site,
+  messagesReady: (site: Site) => boolean = () => true,
+) {
   const store = createStore<EditorState>()(
     temporal(
       (set, get) => ({
@@ -56,8 +59,9 @@ export function createEditorStore(initial: Site) {
         full: false,
         change: (operation, editing, joined) => {
           const before = get();
+          if (!messagesReady(before.site)) return false;
           const site = operation(before.site);
-          if (site === before.site) return false;
+          if (site === before.site || !messagesReady(site)) return false;
           if (overflows(before.site, site)) {
             set({ full: true });
             return false;

@@ -86,7 +86,7 @@ import { Toast, useToast } from './toast.tsx';
 import { TranslationPreview } from './translation-preview.tsx';
 import { useAutosave } from './use-autosave.ts';
 import { usePublishState } from './use-publish-state.ts';
-import { useSiteMessages } from './use-site-messages.ts';
+import { siteMessagesReady, useSiteMessages } from './use-site-messages.ts';
 import { useTranslation } from './use-translation.ts';
 import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
 import { useStableHandlers } from './use-latest.ts';
@@ -189,14 +189,14 @@ export function Editor(props: Readonly<EditorProps>) {
     upload,
     imageRoot,
   } = props;
-  const [store] = useState(() => createEditorStore(initial));
+  const [store] = useState(() => createEditorStore(initial, siteMessagesReady));
   const { site, selectedId, full, change, endEdit, cancelEdit, select } = useStore(store);
   const selected = site.sections.find((section) => section.id === selectedId);
   const menuSelected = selectedId === NAV_ID;
   const history = useStore(store.temporal);
   const { status, settle, hold, adopt } = useAutosave(store, rev, send);
   const translating = useTranslation({ store, site, change, adopt });
-  useSiteMessages(site.i18n.enabled);
+  const messages = useSiteMessages(site.i18n);
   const publishState = usePublishState({
     site,
     publication,
@@ -326,8 +326,7 @@ export function Editor(props: Readonly<EditorProps>) {
     select,
     add: (type) => {
       const section = createSection(type, newSectionId(), site.i18n.main);
-      change((current) => addSection(current, section, selectedId));
-      select(section.id);
+      if (change((current) => addSection(current, section, selectedId))) select(section.id);
     },
     rename: (id, value) => {
       change((current) => renameSection(current, id, value));
@@ -406,6 +405,15 @@ export function Editor(props: Readonly<EditorProps>) {
   const onZoom = useCallback((value: number) => {
     setZoom(value);
   }, []);
+  const statusAlerts = (
+    <StatusAlerts
+      locale={locale}
+      status={status}
+      full={full}
+      languageFailed={messages.failed}
+      onRetryLanguage={messages.retry}
+    />
+  );
   const inspectorPanel = () => {
     if (selected && freeElement && freePicked) {
       return (
@@ -730,7 +738,7 @@ export function Editor(props: Readonly<EditorProps>) {
           name={name}
           site={site}
           status={label}
-          alerts={<StatusAlerts locale={locale} status={status} full={full} />}
+          alerts={statusAlerts}
           announcement={announcement}
           toast={toast.message}
           canUndo={history.pastStates.length > 0 && moveMode.kind === null}
@@ -807,7 +815,7 @@ export function Editor(props: Readonly<EditorProps>) {
           tools={<ThemeToggle locale={locale} theme={uiTheme.theme} onToggle={uiTheme.toggle} />}
           publish={publishBar}
         />
-        <StatusAlerts locale={locale} status={status} full={full} />
+        {statusAlerts}
         <div className="flex min-h-0">
           {previewing ? (
             <PreviewFrame locale={locale} site={site} device={device} />
