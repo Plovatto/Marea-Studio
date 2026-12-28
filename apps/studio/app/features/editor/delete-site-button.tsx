@@ -10,20 +10,25 @@ export interface DeleteSiteButtonProps {
   name: string;
   address: string;
   busy: boolean;
-  onConfirm: (confirmation: string) => Promise<void>;
+  subscribersWarning: boolean;
+  onCancel: () => void;
+  onConfirm: (confirmation: string, acknowledgeSubscribers: boolean) => Promise<void>;
 }
 
 const normalized = (text: string) => text.trim().toLowerCase();
 
 export function DeleteSiteButton(props: Readonly<DeleteSiteButtonProps>) {
-  const { locale, name, address, busy, onConfirm } = props;
+  const { locale, name, address, busy, subscribersWarning, onConfirm, onCancel } = props;
   const { asking, ask, close, opener, group } = useAsk();
   const [typed, setTyped] = useState('');
+  const [acknowledged, setAcknowledged] = useState(false);
   const accepted = [name, address, address.split('.')[0] ?? ''].map(normalized);
   const matches = typed.trim() !== '' && accepted.includes(normalized(typed));
 
   const cancel = () => {
     setTyped('');
+    setAcknowledged(false);
+    onCancel();
     close();
   };
 
@@ -57,10 +62,27 @@ export function DeleteSiteButton(props: Readonly<DeleteSiteButtonProps>) {
           setTyped(event.target.value);
         }}
       />
+      {subscribersWarning ? (
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={acknowledged}
+            disabled={busy}
+            onChange={(event) => {
+              setAcknowledged(event.target.checked);
+            }}
+          />
+          {t(locale, 'deleteSubscribersAck')}
+        </label>
+      ) : null}
       <Button size="sm" variant="secondary" disabled={busy} onClick={cancel}>
         {t(locale, 'deleteCancel')}
       </Button>
-      <Button size="sm" disabled={busy || !matches} onClick={() => void onConfirm(typed)}>
+      <Button
+        size="sm"
+        disabled={busy || !matches || (subscribersWarning && !acknowledged)}
+        onClick={() => void onConfirm(typed, subscribersWarning && acknowledged)}
+      >
         {t(locale, busy ? 'deleting' : 'deleteConfirm')}
       </Button>
     </div>

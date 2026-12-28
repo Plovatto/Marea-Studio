@@ -20,7 +20,10 @@ const OBJECTS_PER_ROUND = 1000;
 const FIRST_SWEEP_ROUNDS = 6;
 const LAST_SWEEP_ROUNDS = 2;
 
-const body = z.strictObject({ confirm: z.string().max(200) });
+const body = z.strictObject({
+  confirm: z.string().max(200),
+  acknowledgeSubscribers: z.boolean().optional(),
+});
 
 const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
   NOT_FOUND: [404, 'site.not_found'],
@@ -62,12 +65,12 @@ export async function deleteFromRequest(
   const { siteId, data } = input;
   try {
     const context = contextFor(userId);
-    const begun = await beginDeletion(context, siteId, data.confirm);
+    const begun = await beginDeletion(context, siteId, data.confirm, data.acknowledgeSubscribers);
     if (begun.state === 'ready') {
       const deps = domainDeps();
       const released = await releaseSiteDomains(userId, deps, siteId);
       if (!(await emptyStorage(siteId, FIRST_SWEEP_ROUNDS))) return unfinished();
-      await finishDeletion(context, siteId);
+      await finishDeletion(context, siteId, data.acknowledgeSubscribers);
       await unmapReleasedDomains(userId, deps, released);
     }
     if (!(await emptyStorage(siteId, LAST_SWEEP_ROUNDS))) return unfinished();
@@ -75,6 +78,9 @@ export async function deleteFromRequest(
     return Response.json({ deleted: true });
   } catch (error) {
     if (error instanceof ProviderUnavailable) return refuse(503, 'domain.unavailable');
+    if (error instanceof DbError && error.code === 'LIVE_SUBSCRIBERS') {
+      return refuse(409, 'delete.live_subscribers', { count: error.count ?? 0 });
+    }
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
     if (known) return refuse(...known);
     console.error('site deletion failed', errorName(error), siteId);
