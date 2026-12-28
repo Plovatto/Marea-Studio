@@ -39,7 +39,14 @@ const partSchema = z.union([
     ),
 ]);
 
+const usageSchema = z.object({
+  promptTokenCount: z.number().optional(),
+  candidatesTokenCount: z.number().optional(),
+  cachedContentTokenCount: z.number().optional(),
+});
+
 const answerSchema = z.object({
+  usageMetadata: usageSchema.optional(),
   promptFeedback: z.object({ blockReason: z.string().optional() }).optional(),
   candidates: z
     .array(
@@ -63,6 +70,15 @@ const errorSchema = z.object({
       .default([]),
   }),
 });
+
+function logUsage(model: ModelId, request: ModelRequest, body: unknown) {
+  const usage = answerSchema.safeParse(body).data?.usageMetadata;
+  if (usage === undefined) return;
+  const { promptTokenCount = 0, candidatesTokenCount = 0, cachedContentTokenCount = 0 } = usage;
+  console.info(
+    `gemini usage model=${model} task=${request.task ?? 'none'} tools=${String(request.tools.length)} prompt=${String(promptTokenCount)} cached=${String(cachedContentTokenCount)} output=${String(candidatesTokenCount)}`,
+  );
+}
 
 function readAnswer(body: unknown): ModelAnswer {
   const answer = answerSchema.safeParse(body);
@@ -160,6 +176,8 @@ export function createGeminiCaller(options: {
       return failure('unavailable');
     }
     const body: unknown = await response.json().catch(() => null);
-    return response.ok ? readAnswer(body) : failure(classify(response.status, body));
+    if (!response.ok) return failure(classify(response.status, body));
+    logUsage(model, request, body);
+    return readAnswer(body);
   };
 }

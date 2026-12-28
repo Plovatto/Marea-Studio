@@ -1,9 +1,11 @@
 import {
   ANIMATION_PARTS,
+  LIMITS,
   sectionSchema,
   siteSchema,
   STARTER_THEME,
   starterNav,
+  type CustomStyleKind,
   type Site,
 } from '@marea/schema';
 import { expect } from 'vitest';
@@ -158,6 +160,42 @@ export function siteWith(sections: Section[]): Site {
   const base = fixtureSite();
   const nav = { ...base.nav, button: { text: base.nav.button.text }, links: [] };
   return { ...base, nav, sections };
+}
+
+export function fullSite(count: number): Site {
+  return siteWith(
+    Array.from({ length: count }, (_unused, index) =>
+      buildSection(
+        SECTION_TYPES[index % SECTION_TYPES.length] ?? 'cta',
+        `full${String(index).padStart(6, '0')}`,
+      ),
+    ),
+  );
+}
+
+const catalogIds = (prefix: string) =>
+  Array.from(
+    { length: LIMITS.customStyles },
+    (_unused, index) => `${prefix}${String(index).padStart(3, '0')}`,
+  );
+
+export function withFullCatalogs(site: Site, kinds: readonly CustomStyleKind[]): Site {
+  const { buttons, cards, backgrounds } = site.customStyles;
+  const looks = (prefix: string) => catalogIds(prefix).map((id) => ({ name: 'Simples', id }));
+  return {
+    ...site,
+    customStyles: {
+      buttons: kinds.includes('buttons') ? looks('button') : buttons,
+      cards: kinds.includes('cards') ? looks('card') : cards,
+      backgrounds: kinds.includes('backgrounds')
+        ? catalogIds('backg').map((id) => ({
+            id,
+            name: 'Areia',
+            background: { type: 'cor' as const, color: '#F4E9D8' },
+          }))
+        : backgrounds,
+    },
+  };
 }
 
 export function siteOfSize(count: number): Site {

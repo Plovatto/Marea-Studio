@@ -130,6 +130,33 @@ describe('gemini caller', () => {
     });
   });
 
+  it('logs only the token counts of an answer', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const { ask } = answering(
+      json(200, {
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Done.' }] } }],
+        usageMetadata: { promptTokenCount: 17_300, candidatesTokenCount: 42 },
+      }),
+    );
+
+    await ask();
+
+    expect(info).toHaveBeenCalledWith(
+      'gemini usage model=gemini-3.8-flash task=none tools=1 prompt=17300 cached=0 output=42',
+    );
+    info.mockRestore();
+  });
+
+  it('logs nothing when the answer carries no token counts', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const { ask } = answering(json(200, { candidates: [] }));
+
+    await ask();
+
+    expect(info).not.toHaveBeenCalled();
+    info.mockRestore();
+  });
+
   it.each([
     [
       'a daily quota',
