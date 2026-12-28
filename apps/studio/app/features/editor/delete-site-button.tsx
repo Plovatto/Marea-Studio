@@ -11,13 +11,14 @@ export interface DeleteSiteButtonProps {
   address: string;
   busy: boolean;
   subscribersWarning: boolean;
+  onCancel: () => void;
   onConfirm: (confirmation: string, acknowledgeSubscribers: boolean) => Promise<void>;
 }
 
 const normalized = (text: string) => text.trim().toLowerCase();
 
 export function DeleteSiteButton(props: Readonly<DeleteSiteButtonProps>) {
-  const { locale, name, address, busy, subscribersWarning, onConfirm } = props;
+  const { locale, name, address, busy, subscribersWarning, onConfirm, onCancel } = props;
   const { asking, ask, close, opener, group } = useAsk();
   const [typed, setTyped] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
@@ -27,6 +28,7 @@ export function DeleteSiteButton(props: Readonly<DeleteSiteButtonProps>) {
   const cancel = () => {
     setTyped('');
     setAcknowledged(false);
+    onCancel();
     close();
   };
 

@@ -52,7 +52,7 @@ function SiteActions({
   address,
   controls,
 }: Readonly<{ locale: Locale; name: string; address: string; controls: PublishState }>) {
-  const { busy, deleted, ever, takeDown, remove } = controls;
+  const { busy, deleted, ever, takeDown, remove, subscribersWarning, cancelDelete } = controls;
   return (
     <>
       {ever ? (
@@ -72,11 +72,9 @@ function SiteActions({
           name={name}
           address={address}
           busy={busy}
-          subscribersWarning={
-            controls.failure?.type === 'refused' &&
-            controls.failure.error === 'delete.live_subscribers'
-          }
+          subscribersWarning={subscribersWarning}
           onConfirm={remove}
+          onCancel={cancelDelete}
         />
       )}
     </>

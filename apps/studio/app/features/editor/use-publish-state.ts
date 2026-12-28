@@ -37,6 +37,7 @@ export function usePublishState(input: PublishStateInput) {
   const { site, publication, publish, unpublish, deleteSite, onDeleted, settle, latest } = input;
   const { hold, onPublished, onBusy, runRef } = input;
   const [busy, setBusy] = useState(false);
+  const [subscribersWarning, setSubscribersWarning] = useState(false);
   const [offline, setOffline] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [failure, setFailure] = useState<Exclude<PublishResult, { type: 'published' }>>();
@@ -92,12 +93,20 @@ export function usePublishState(input: PublishStateInput) {
     setFailure(undefined);
     const result = await deleteSite(confirmation, acknowledgeSubscribers);
     if (result.type === 'deleted') {
+      setSubscribersWarning(false);
       setDeleted(true);
       onDeleted();
     } else {
+      if (result.type === 'refused' && result.error === 'delete.live_subscribers') {
+        setSubscribersWarning(true);
+      }
       setFailure(result);
       setBusy(false);
     }
+  };
+
+  const cancelDelete = () => {
+    setSubscribersWarning(false);
   };
 
   return {
@@ -111,6 +120,8 @@ export function usePublishState(input: PublishStateInput) {
     run,
     takeDown,
     remove,
+    subscribersWarning,
+    cancelDelete,
   };
 }
 

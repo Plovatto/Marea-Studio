@@ -152,7 +152,7 @@ describe('delete site button with live subscribers', () => {
 
     await submit(user);
 
-    expect(screen.getByRole('alert').textContent).toMatch(/3 assinantes/);
+    expect(screen.getByRole('alert').textContent).toMatch(/cobrança ativa: 3/);
     expect(confirm().disabled).toBe(true);
     await user.click(acknowledge());
     expect(confirm().disabled).toBe(false);
@@ -164,6 +164,50 @@ describe('delete site button with live subscribers', () => {
   it('shows no acknowledgement when there is no warning', async () => {
     const user = open({ deleteSite: vi.fn<DeleteSite>() });
 
+    await user.click(ask());
+
+    expect(
+      within(screen.getByRole('group', { name: 'Apagar site' })).queryByRole('checkbox'),
+    ).toBeNull();
+  });
+
+  it('keeps the warning and the tick through a failed attempt and sends true on retry', async () => {
+    const deleteSite = vi
+      .fn<DeleteSite>()
+      .mockResolvedValueOnce({
+        type: 'refused',
+        error: 'delete.live_subscribers',
+        params: { count: 3 },
+      })
+      .mockResolvedValueOnce({ type: 'refused', error: 'domain.unavailable' })
+      .mockResolvedValueOnce({ type: 'deleted' });
+    const user = open({ deleteSite });
+
+    await submit(user);
+    await user.click(acknowledge());
+    await user.click(confirm());
+    expect(acknowledge().checked).toBe(true);
+    expect(confirm().disabled).toBe(false);
+    await user.click(confirm());
+
+    expect(deleteSite.mock.calls).toEqual([
+      ['loja', false],
+      ['loja', true],
+      ['loja', true],
+    ]);
+  });
+
+  it('forgets the warning and the tick when cancelled', async () => {
+    const deleteSite = vi.fn<DeleteSite>().mockResolvedValueOnce({
+      type: 'refused',
+      error: 'delete.live_subscribers',
+      params: { count: 3 },
+    });
+    const user = open({ deleteSite });
+
+    await submit(user);
+    await user.click(acknowledge());
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     await user.click(ask());
 
     expect(

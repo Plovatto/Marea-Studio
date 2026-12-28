@@ -70,7 +70,7 @@ export async function deleteFromRequest(
       const deps = domainDeps();
       const released = await releaseSiteDomains(userId, deps, siteId);
       if (!(await emptyStorage(siteId, FIRST_SWEEP_ROUNDS))) return unfinished();
-      await finishDeletion(context, siteId);
+      await finishDeletion(context, siteId, data.acknowledgeSubscribers);
       await unmapReleasedDomains(userId, deps, released);
     }
     if (!(await emptyStorage(siteId, LAST_SWEEP_ROUNDS))) return unfinished();

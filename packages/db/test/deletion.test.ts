@@ -19,16 +19,18 @@ const remove = async (context = ana(), id = current.id, confirmation = 'loja') =
   return begun;
 };
 
-const seedSubscriber = (id: string, siteId: string, status: string) =>
+const seedSubscriber = (id: string, siteId: string, status: string, linked = true, createdAt = 1) =>
   exec(
     `insert into subscribers (id, site_id, plan_id, cycle, amount_minor, currency, name, email,
       status, status_at, asaas_customer_id, asaas_subscription_id, created_at, updated_at)
-     values (?, ?, 'basic00001', 'month', 4990, 'BRL', 'Caio', ?, ?, 0, 'cus_1', ?, 1, 1)`,
+     values (?, ?, 'basic00001', 'month', 4990, 'BRL', 'Caio', ?, ?, 0, 'cus_1', ?, ?, ?)`,
     id,
     siteId,
     `${id}@example.com`,
     status,
-    `sub_${id}`,
+    linked ? `sub_${id}` : null,
+    createdAt,
+    createdAt,
   );
 
 const count = async (table: string) =>
@@ -299,5 +301,45 @@ describe('deleting a site with live subscribers', () => {
     await expect(beginDeletion(ana(), current.id, 'loja', true)).resolves.toMatchObject({
       state: 'ready',
     });
+  });
+
+  it('counts an unlinked signup only while it is younger than a day', async () => {
+    await seedSubscriber('s1', current.id, 'pending', false, START - 2 * DAY);
+    await expect(beginDeletion(ana(), current.id, 'loja')).resolves.toMatchObject({
+      state: 'ready',
+    });
+
+    await seedSubscriber('s2', current.id, 'pending', false, START - DAY / 2);
+    await expect(beginDeletion(ana(), current.id, 'loja')).rejects.toMatchObject({
+      code: 'LIVE_SUBSCRIBERS',
+      count: 1,
+    });
+  });
+
+  it('refuses at the last step when a subscriber signed up after the first check', async () => {
+    const context = ana();
+    await beginDeletion(context, current.id, 'loja');
+    await seedSubscriber('s1', current.id, 'active');
+
+    await expect(finishDeletion(context, current.id)).rejects.toMatchObject({
+      code: 'LIVE_SUBSCRIBERS',
+      count: 1,
+    });
+
+    expect(await count('sites')).toBe(1);
+    expect(await count('site_drafts')).toBe(1);
+    expect(await count('deleted_slugs')).toBe(0);
+    expect(await count('subscribers')).toBe(1);
+  });
+
+  it('finishes when the late subscriber is acknowledged', async () => {
+    const context = ana();
+    await beginDeletion(context, current.id, 'loja', true);
+    await seedSubscriber('s1', current.id, 'active');
+
+    await finishDeletion(context, current.id, true);
+
+    expect(await count('sites')).toBe(0);
+    expect(await count('subscribers')).toBe(0);
   });
 });
