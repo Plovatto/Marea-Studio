@@ -12,6 +12,7 @@ import stylesUrl from '../../client/site.css?url';
 import mareUrl from '../../client/mare.ts?worker&url';
 import clientUrl from '../../client/site.tsx?worker&url';
 import { fontLinks } from './font-styles.ts';
+import { heroImageLink } from './hero-image.ts';
 import { escapeHtml, htmlDocument, jsonForScript, stylesheet } from './html.ts';
 import type { PageLanguages } from './languages.ts';
 import { partLinks } from './parts.ts';
@@ -83,7 +84,7 @@ function page(
   return htmlDocument({
     lang,
     title: site.meta.title,
-    head: `${metaTags(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${partLinks(site, clientDirectory)}${script}`,
+    head: `${metaTags(site, address, path)}${check}${canonical}${links}${stylesheet(stylesUrl)}${fontLinks(site)}${heroImageLink(site)}${partLinks(site, clientDirectory)}${script}`,
     body: `<noscript><p class="page-message">${noscript}</p></noscript><div id="root" data-mare="${escapeHtml(mareUrl)}"></div><script type="application/json" id="site-data">${data}</script><script type="application/json" id="site-texts">${textsOf(lang)}</script>${view}`,
   });
 }

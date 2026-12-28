@@ -1,4 +1,5 @@
 import type { Site } from '@marea/schema';
+import { firstOn } from './first-on.ts';
 import { contrast, mix, pagePalette, readable, sectionPalette } from './colors.ts';
 import type { Looks } from './section-looks.ts';
 import { paletteColors, type Variables } from './theme.ts';
@@ -96,11 +97,6 @@ const suffixed = (variables: Variables, suffix: string) =>
 
 export const announcementOn = ({ nav }: Pick<Site, 'nav'>) =>
   nav.announcement.on && nav.announcement.text !== '';
-
-export function firstOn(site: Site, device: 'pc' | 'cel') {
-  const hidden = device === 'pc' ? 'cel' : 'pc';
-  return site.sections.find((section) => !section.hidden && section.showOn !== hidden);
-}
 
 export function navVariables(site: Site, looks: Looks): Variables {
   return {
