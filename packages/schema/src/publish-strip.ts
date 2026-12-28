@@ -1,11 +1,13 @@
 import {
   HOSTED_APP_IDS,
+  type HostedAppId,
   hostsLiveForm,
   isAppOnlyApp,
   isDeadAppSection,
   isStandingFormApp,
 } from './apps-rules.ts';
 import { LANGUAGES } from './enums.ts';
+import { LIMITS } from './limits.ts';
 import { withoutOrphanOffsets } from './offsets.ts';
 import { SECTION_PARTS } from './section.ts';
 import type { Site } from './site.ts';
@@ -118,7 +120,57 @@ function withoutTranslationsOf(
   return Object.keys(kept).length > 0 ? kept : undefined;
 }
 
-function strandedPrefixes(site: Site, gone: ReadonlySet<string>): string[] {
+type SiteSection = Site['sections'][number];
+
+const hidesItems = (section: SiteSection): boolean =>
+  !section.hidden && 'itens' in section.hide && section.hide.itens === true;
+
+const ITEM_HOSTED_APPS = ['plans', 'location'] as const satisfies readonly HostedAppId[];
+
+const ITEM_CONTENT_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  scratch_card: ['reveal'],
+  before_after: ['before', 'after', 'beforeImage', 'afterImage'],
+  countdown: ['endText'],
+};
+
+function withoutItemContent(section: SiteSection): SiteSection {
+  switch (section.type) {
+    case 'scratch_card':
+      return { ...section, content: { ...section.content, reveal: '' } };
+    case 'before_after':
+      return {
+        ...section,
+        content: {
+          ...section.content,
+          before: '',
+          after: '',
+          beforeImage: undefined,
+          afterImage: undefined,
+        },
+      };
+    case 'countdown':
+      return {
+        ...section,
+        content: { ...section.content, target: LIMITS.countdownFrom, endText: '' },
+      };
+    default:
+      return section;
+  }
+}
+
+function withoutHiddenItems(section: SiteSection): SiteSection {
+  if (!hidesItems(section)) return section;
+  return withoutOrphanOffsets(
+    withoutItemContent({ ...section, items: [] }),
+    SECTION_PARTS[section.type] ?? [],
+  );
+}
+
+function strandedPrefixes(
+  site: Site,
+  gone: ReadonlySet<string>,
+  dropped: ReadonlySet<string>,
+): string[] {
   const links = site.nav.links.flatMap((link, index) =>
     isGone(gone, link) ? [`nav.links.${String(index)}.`] : [],
   );
@@ -134,7 +186,21 @@ function strandedPrefixes(site: Site, gone: ReadonlySet<string>): string[] {
         )
       : []),
   ]);
-  return [...[...gone].map((id) => `s.${id}.`), ...links, ...button, ...inSections];
+  const emptied = shown
+    .filter(hidesItems)
+    .flatMap((section) => [
+      `s.${section.id}.i.`,
+      ...(ITEM_CONTENT_FIELDS[section.type] ?? []).map((field) => `s.${section.id}.c.${field}`),
+    ]);
+  const apps = [...dropped].map((app) => `apps.${app}.config.`);
+  return [
+    ...[...gone].map((id) => `s.${id}.`),
+    ...links,
+    ...button,
+    ...inSections,
+    ...emptied,
+    ...apps,
+  ];
 }
 
 const withoutText: Retarget = (button, gone) =>
@@ -142,16 +208,25 @@ const withoutText: Retarget = (button, gone) =>
 
 export function withoutHiddenSections(site: Site): Site {
   const gone = new Set(site.sections.filter((section) => section.hidden).map(({ id }) => id));
-  if (gone.size === 0) return site;
-  const hosted = new Set<string>(
-    HOSTED_APP_IDS.filter((app) => gone.has(site.apps[app]?.config.sectionId ?? '')),
-  );
+  if (gone.size === 0 && !site.sections.some(hidesItems)) return site;
+  const emptied = new Set(site.sections.filter(hidesItems).map(({ id }) => id));
+  const hosted = new Set<string>([
+    ...HOSTED_APP_IDS.filter((app) => gone.has(site.apps[app]?.config.sectionId ?? '')),
+    ...ITEM_HOSTED_APPS.filter((app) => emptied.has(site.apps[app]?.config.sectionId ?? '')),
+  ]);
+  const { nav, sections } = withoutTargets(site, gone, withoutText);
   return {
     ...site,
     apps: Object.fromEntries(Object.entries(site.apps).filter(([app]) => !hosted.has(app))),
-    ...withoutTargets(site, gone, withoutText),
+    nav,
+    sections: sections.map(withoutHiddenItems),
     ...(site.translations === undefined
       ? {}
-      : { translations: withoutTranslationsOf(site.translations, strandedPrefixes(site, gone)) }),
+      : {
+          translations: withoutTranslationsOf(
+            site.translations,
+            strandedPrefixes(site, gone, hosted),
+          ),
+        }),
   };
 }

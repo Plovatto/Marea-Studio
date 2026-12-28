@@ -52,6 +52,14 @@ describe('booking agenda of the published site', () => {
       },
     ],
     [
+      'a section whose items are hidden',
+      (page: Record<string, unknown>) => {
+        for (const section of page.sections as { id: string; hide: Record<string, boolean> }[]) {
+          if (section.id === booking.id) section.hide.itens = true;
+        }
+      },
+    ],
+    [
       'a configuration of another shape',
       (page: Record<string, unknown>) => {
         (page.apps as { booking: { config: { step: number } } }).booking.config.step = 7;

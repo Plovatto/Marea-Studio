@@ -276,3 +276,282 @@ describe('hidden sections on the public page', () => {
     expect(JSON.stringify(draft)).toBe(before);
   });
 });
+
+describe('hidden items on the public page', () => {
+  const hideParts = (site: Site, id: string, parts: Record<string, boolean>): Site =>
+    siteSchema.parse({
+      ...site,
+      sections: site.sections.map((section) =>
+        section.id === id ? { ...section, hide: { ...section.hide, ...parts } } : section,
+      ),
+    });
+
+  const itemsOf = (site: Site, id: string) =>
+    site.sections.find((section) => section.id === id)?.items;
+
+  const listed = base.sections.filter((section) => section.items.length > 0);
+
+  it('covers every section type that lists items', () => {
+    expect(listed.map((section) => section.type)).toEqual(
+      expect.arrayContaining(['benefits', 'pricing', 'faq', 'prize_wheel', 'carousel']),
+    );
+  });
+
+  it.each(listed.map((section) => [section.type, section.id] as const))(
+    'sends no items of a %s section whose items are hidden',
+    (_type, id) => {
+      const draft = hideParts(base, id, { itens: true });
+
+      const page = withoutHiddenSections(draft);
+
+      expect(itemsOf(page, id)).toEqual([]);
+      expect(itemsOf(draft, id)).toEqual(itemsOf(base, id));
+    },
+  );
+
+  it('keeps the heading of the section whose items are hidden', () => {
+    const page = withoutHiddenSections(hideParts(withSecret(base), FAQ, { itens: true }));
+
+    expect(JSON.stringify(page)).toContain(SECRET);
+  });
+
+  it('keeps the plans of a pricing section that hides something else', () => {
+    const draft = hideParts(base, PRICING, { titulo: true, botoes: true, itens: false });
+
+    expect(withoutHiddenSections(draft)).toBe(draft);
+  });
+
+  it('keeps the items of the other sections', () => {
+    const page = withoutHiddenSections(hideParts(base, PRICING, { itens: true }));
+
+    expect(itemsOf(page, FAQ)).toEqual(itemsOf(base, FAQ));
+    expect(itemsOf(page, PRICING)).toEqual([]);
+  });
+
+  it('never shows the plan of a pricing section hidden by both ways', () => {
+    const draft = hide(hideParts(base, PRICING, { itens: true }), PRICING);
+
+    const page = withoutHiddenSections(draft);
+
+    expect(ids(page)).not.toContain(PRICING);
+    expect(JSON.stringify(page)).not.toContain('plan000001');
+  });
+
+  it('drops the translations of the hidden items and keeps the section heading', () => {
+    const draft = hideParts(
+      withTranslations(base, {
+        en: {
+          's.pricing0001.c.title': entry('Prices'),
+          's.pricing0001.i.plan000001.name': entry(SECRET),
+          's.pricing0001.i.plan000001.button.text': entry(SECRET),
+          's.faq0000001.i.ques000001.question': entry('Why'),
+        },
+      }),
+      PRICING,
+      { itens: true },
+    );
+
+    const page = withoutHiddenSections(draft);
+
+    expect(page.translations).toEqual({
+      en: {
+        's.pricing0001.c.title': entry('Prices'),
+        's.faq0000001.i.ques000001.question': entry('Why'),
+      },
+    });
+    expect(JSON.stringify(page)).not.toContain(SECRET);
+  });
+
+  it('gives the same page when it runs twice', () => {
+    const once = withoutHiddenSections(hideParts(base, PRICING, { itens: true }));
+
+    expect(withoutHiddenSections(once)).toEqual(once);
+  });
+
+  it('leaves the published copy whole for the owner panel', () => {
+    const draft = hideParts(base, PRICING, { itens: true });
+
+    expect(itemsOf(publishedSite(draft), PRICING)).toEqual(itemsOf(base, PRICING));
+  });
+});
+
+describe('what hidden items took with them', () => {
+  const ADDRESS = 'Rua Secreta 1, Centro';
+  const HOURS = 'Secret hours: 9 to 18';
+  const PHONE = '+55 11 91234-5678';
+  const IMAGE = 'sites/secretsite/img/aaaaaaaaaaaa.png';
+
+  const MAP_APP: Site['apps'] = {
+    location: {
+      enabled: true,
+      config: { sectionId: 'mapsection1', address: ADDRESS, hours: HOURS, phone: PHONE },
+    },
+  };
+
+  const CONTACT_APP: Site['apps'] = {
+    contact_form: { enabled: true, config: { sectionId: 'contactsec01', notify: true } },
+  };
+
+  const patchSection = (site: Site, id: string, patch: object): Site =>
+    siteSchema.parse({
+      ...site,
+      sections: site.sections.map((section) =>
+        section.id === id ? { ...section, ...patch } : section,
+      ),
+    });
+
+  const contacted = siteSchema.parse({
+    ...example,
+    apps: CONTACT_APP,
+    sections: example.sections.filter(
+      (section) => section.type !== 'newsletter' && section.type !== 'booking',
+    ),
+  });
+
+  const sectionOf = (site: Site, id: string) => site.sections.find((section) => section.id === id);
+
+  describe('a map', () => {
+    const draft = patchSection(siteSchema.parse({ ...base, apps: MAP_APP }), 'mapsection1', {
+      hide: { itens: true },
+    });
+
+    it('sends no address, phone or hours and keeps the heading', () => {
+      const page = withoutHiddenSections(draft);
+      const text = JSON.stringify(page);
+
+      for (const secret of [ADDRESS, HOURS, PHONE]) expect(text).not.toContain(secret);
+      expect(page.apps.location).toBeUndefined();
+      expect(sectionOf(page, 'mapsection1')?.content.title).toBe('Onde nos encontrar');
+    });
+
+    it('drops the translated hours', () => {
+      const page = withoutHiddenSections(
+        withTranslations(draft, {
+          en: { 'apps.location.config.hours': entry(HOURS), 's.hero000001.c.title': entry('Hi') },
+        }),
+      );
+
+      expect(page.translations).toEqual({ en: { 's.hero000001.c.title': entry('Hi') } });
+    });
+
+    it('keeps the place while the map shows it', () => {
+      const shown = siteSchema.parse({ ...base, apps: MAP_APP });
+
+      expect(withoutHiddenSections(shown)).toBe(shown);
+    });
+
+    it('leaves the published copy with the place for the owner panel', () => {
+      expect(publishedSite(draft).apps.location?.config.address).toBe(ADDRESS);
+    });
+  });
+
+  it('sends no billing or trial of the plans when the plan list is hidden', () => {
+    const plans: Site['apps'] = {
+      plans: {
+        enabled: true,
+        config: {
+          sectionId: PRICING,
+          billing: { cycle: 'ambos', annualDiscount: 17 },
+          trial: { on: true, days: 9, askCard: false },
+          rules: { reminder: true, selfCancel: true, planChange: true },
+        },
+      },
+    };
+    const draft = patchSection(siteSchema.parse({ ...base, apps: plans }), PRICING, {
+      hide: { itens: true },
+    });
+
+    const page = withoutHiddenSections(draft);
+
+    expect(page.apps.plans).toBeUndefined();
+    expect(publishedSite(draft).apps.plans?.config.trial).toEqual({
+      on: true,
+      days: 9,
+      askCard: false,
+    });
+  });
+
+  describe('a contact form', () => {
+    const draft = patchSection(contacted, 'contactsec01', { hide: { itens: true } });
+
+    it('sends no fields and keeps the heading and the app', () => {
+      const page = withoutHiddenSections(draft);
+
+      expect(sectionOf(page, 'contactsec01')?.items).toEqual([]);
+      expect(sectionOf(page, 'contactsec01')?.content.title).toBe('Fale com a gente');
+      expect(page.apps.contact_form).toBeDefined();
+      expect(JSON.stringify(page)).not.toContain('contactfld2');
+    });
+
+    it('sends the fields while they are shown', () => {
+      expect(sectionOf(withoutHiddenSections(contacted), 'contactsec01')?.items).toHaveLength(3);
+    });
+  });
+
+  it('blanks the prize of a scratch card whose content is hidden', () => {
+    const draft = withTranslations(patchSection(base, 'scratch0001', { hide: { itens: true } }), {
+      en: {
+        's.scratch0001.c.reveal': entry('10% OFF'),
+        's.scratch0001.c.title': entry('Scratch'),
+      },
+    });
+
+    const page = withoutHiddenSections(draft);
+
+    expect(JSON.stringify(page)).not.toContain('BEMVINDO10');
+    expect(page.translations).toEqual({ en: { 's.scratch0001.c.title': entry('Scratch') } });
+    expect(sectionOf(page, 'scratch0001')?.content.title).toBe('Raspe e ganhe');
+  });
+
+  it('blanks the labels and images of a before and after whose content is hidden', () => {
+    const draft = patchSection(base, 'compare0001', {
+      hide: { itens: true },
+      content: {
+        title: 'Antes e depois',
+        before: 'Antes',
+        after: 'Depois',
+        position: 50,
+        beforeImage: { key: IMAGE, alt: 'secret before' },
+        afterImage: { key: IMAGE, alt: 'secret after' },
+      },
+    });
+
+    const text = JSON.stringify(withoutHiddenSections(draft));
+
+    expect(text).not.toContain('secret');
+    expect(text).not.toContain(IMAGE);
+    expect(text).toContain('Antes e depois');
+  });
+
+  it('blanks the end text and moves the target of a countdown whose content is hidden', () => {
+    const draft = patchSection(base, 'countdown01', { hide: { itens: true } });
+
+    const content = sectionOf(withoutHiddenSections(draft), 'countdown01')?.content;
+
+    expect(JSON.stringify(content)).not.toContain('Já começou');
+    expect(JSON.stringify(content)).not.toContain('2030');
+  });
+
+  it('keeps the content of the sections that hide something else', () => {
+    const draft = patchSection(base, 'scratch0001', { hide: { titulo: true } });
+
+    expect(withoutHiddenSections(draft)).toBe(draft);
+  });
+
+  it('forgets the positions of items that are gone and keeps those of the heading', () => {
+    const draft = patchSection(base, PRICING, {
+      hide: { itens: true },
+      offsets: { titulo: { x: 3, y: 4 }, plan000001: { x: 5, y: 6 } },
+    });
+
+    expect(sectionOf(withoutHiddenSections(draft), PRICING)?.offsets).toEqual({
+      titulo: { x: 3, y: 4 },
+    });
+  });
+
+  it('keeps the positions of items that are shown', () => {
+    const draft = patchSection(base, PRICING, { offsets: { plan000001: { x: 5, y: 6 } } });
+
+    expect(withoutHiddenSections(draft)).toBe(draft);
+  });
+});
