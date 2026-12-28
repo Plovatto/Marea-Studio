@@ -187,6 +187,31 @@ describe('translated page', () => {
     expect(html).not.toContain(secret);
   });
 
+  it('keeps hidden plans out of the language page', async () => {
+    const secret = 'Plan secreto del mes que viene';
+    await publish('planesocultos');
+    await BUCKET.put(
+      'sites/id-planesocultos/published/es.json',
+      JSON.stringify({
+        ...pageOf('es'),
+        sections: example.sections.map((section) =>
+          section.id === 'pricing0001'
+            ? {
+                ...section,
+                hide: { itens: true },
+                items: section.items.map((item) => ({ ...item, name: secret })),
+              }
+            : section,
+        ),
+      }),
+    );
+
+    const html = await (await at('planesocultos', '/es/')).text();
+
+    expect(html).toContain('<html lang="es">');
+    expect(html).not.toContain(secret);
+  });
+
   it('serves the languages in lowercase and keeps mixed case out', async () => {
     await publish('minusc', { public: 'pt-BR,zh-Hans', main: 'en' });
 

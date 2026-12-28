@@ -276,3 +276,101 @@ describe('hidden sections on the public page', () => {
     expect(JSON.stringify(draft)).toBe(before);
   });
 });
+
+describe('hidden items on the public page', () => {
+  const hideParts = (site: Site, id: string, parts: Record<string, boolean>): Site =>
+    siteSchema.parse({
+      ...site,
+      sections: site.sections.map((section) =>
+        section.id === id ? { ...section, hide: { ...section.hide, ...parts } } : section,
+      ),
+    });
+
+  const itemsOf = (site: Site, id: string) =>
+    site.sections.find((section) => section.id === id)?.items;
+
+  const listed = base.sections.filter((section) => section.items.length > 0);
+
+  it('covers every section type that lists items', () => {
+    expect(listed.map((section) => section.type)).toEqual(
+      expect.arrayContaining(['benefits', 'pricing', 'faq', 'prize_wheel', 'carousel']),
+    );
+  });
+
+  it.each(listed.map((section) => [section.type, section.id] as const))(
+    'sends no items of a %s section whose items are hidden',
+    (_type, id) => {
+      const draft = hideParts(base, id, { itens: true });
+
+      const page = withoutHiddenSections(draft);
+
+      expect(itemsOf(page, id)).toEqual([]);
+      expect(itemsOf(draft, id)).toEqual(itemsOf(base, id));
+    },
+  );
+
+  it('keeps the heading of the section whose items are hidden', () => {
+    const page = withoutHiddenSections(hideParts(withSecret(base), FAQ, { itens: true }));
+
+    expect(JSON.stringify(page)).toContain(SECRET);
+  });
+
+  it('keeps the plans of a pricing section that hides something else', () => {
+    const draft = hideParts(base, PRICING, { titulo: true, botoes: true, itens: false });
+
+    expect(withoutHiddenSections(draft)).toBe(draft);
+  });
+
+  it('keeps the items of the other sections', () => {
+    const page = withoutHiddenSections(hideParts(base, PRICING, { itens: true }));
+
+    expect(itemsOf(page, FAQ)).toEqual(itemsOf(base, FAQ));
+    expect(itemsOf(page, PRICING)).toEqual([]);
+  });
+
+  it('never shows the plan of a pricing section hidden by both ways', () => {
+    const draft = hide(hideParts(base, PRICING, { itens: true }), PRICING);
+
+    const page = withoutHiddenSections(draft);
+
+    expect(ids(page)).not.toContain(PRICING);
+    expect(JSON.stringify(page)).not.toContain('plan000001');
+  });
+
+  it('drops the translations of the hidden items and keeps the section heading', () => {
+    const draft = hideParts(
+      withTranslations(base, {
+        en: {
+          's.pricing0001.c.title': entry('Prices'),
+          's.pricing0001.i.plan000001.name': entry(SECRET),
+          's.pricing0001.i.plan000001.button.text': entry(SECRET),
+          's.faq0000001.i.ques000001.question': entry('Why'),
+        },
+      }),
+      PRICING,
+      { itens: true },
+    );
+
+    const page = withoutHiddenSections(draft);
+
+    expect(page.translations).toEqual({
+      en: {
+        's.pricing0001.c.title': entry('Prices'),
+        's.faq0000001.i.ques000001.question': entry('Why'),
+      },
+    });
+    expect(JSON.stringify(page)).not.toContain(SECRET);
+  });
+
+  it('gives the same page when it runs twice', () => {
+    const once = withoutHiddenSections(hideParts(base, PRICING, { itens: true }));
+
+    expect(withoutHiddenSections(once)).toEqual(once);
+  });
+
+  it('leaves the published copy whole for the owner panel', () => {
+    const draft = hideParts(base, PRICING, { itens: true });
+
+    expect(itemsOf(publishedSite(draft), PRICING)).toEqual(itemsOf(base, PRICING));
+  });
+});

@@ -118,6 +118,14 @@ function withoutTranslationsOf(
   return Object.keys(kept).length > 0 ? kept : undefined;
 }
 
+type SiteSection = Site['sections'][number];
+
+const hidesItems = (section: SiteSection): boolean =>
+  !section.hidden && 'itens' in section.hide && section.hide.itens === true;
+
+const withoutHiddenItems = (section: SiteSection): SiteSection =>
+  hidesItems(section) && section.items.length > 0 ? { ...section, items: [] } : section;
+
 function strandedPrefixes(site: Site, gone: ReadonlySet<string>): string[] {
   const links = site.nav.links.flatMap((link, index) =>
     isGone(gone, link) ? [`nav.links.${String(index)}.`] : [],
@@ -134,7 +142,8 @@ function strandedPrefixes(site: Site, gone: ReadonlySet<string>): string[] {
         )
       : []),
   ]);
-  return [...[...gone].map((id) => `s.${id}.`), ...links, ...button, ...inSections];
+  const emptied = shown.filter(hidesItems).map((section) => `s.${section.id}.i.`);
+  return [...[...gone].map((id) => `s.${id}.`), ...links, ...button, ...inSections, ...emptied];
 }
 
 const withoutText: Retarget = (button, gone) =>
@@ -142,14 +151,16 @@ const withoutText: Retarget = (button, gone) =>
 
 export function withoutHiddenSections(site: Site): Site {
   const gone = new Set(site.sections.filter((section) => section.hidden).map(({ id }) => id));
-  if (gone.size === 0) return site;
+  if (gone.size === 0 && !site.sections.some(hidesItems)) return site;
   const hosted = new Set<string>(
     HOSTED_APP_IDS.filter((app) => gone.has(site.apps[app]?.config.sectionId ?? '')),
   );
+  const { nav, sections } = withoutTargets(site, gone, withoutText);
   return {
     ...site,
     apps: Object.fromEntries(Object.entries(site.apps).filter(([app]) => !hosted.has(app))),
-    ...withoutTargets(site, gone, withoutText),
+    nav,
+    sections: sections.map(withoutHiddenItems),
     ...(site.translations === undefined
       ? {}
       : { translations: withoutTranslationsOf(site.translations, strandedPrefixes(site, gone)) }),
