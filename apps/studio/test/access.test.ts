@@ -1,6 +1,7 @@
 import { responseHeadersContext } from '@marea/worker-kit';
 import { RouterContextProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { getAuth } from '../app/auth/auth.server.ts';
 import { guarded } from '../app/auth/guard.server.ts';
 import {
   cookiesOf,
@@ -16,6 +17,17 @@ import {
 withApp();
 
 const DAY = 24 * 60 * 60_000;
+
+const clearingCookies = (response: Response) =>
+  response.headers
+    .getSetCookie()
+    .filter(
+      (value) =>
+        value.startsWith(`${SESSION_COOKIE}=;`) &&
+        /max-age=0/i.test(value) &&
+        /;\s*secure/i.test(value) &&
+        /;\s*path=\/(;|$)/i.test(value),
+    );
 
 const later = (ms: number) => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -193,6 +205,92 @@ describe('access', () => {
 
     expect((await get('/', first)).status).toBe(302);
     expect((await get('/', second)).status).toBe(200);
+    expect(await count('session')).toBe(1);
+  });
+
+  it('signs out of every device and clears the cookie', async () => {
+    const first = await signInByCode();
+    later(61_000);
+    const second = await signInByCode();
+
+    const response = await post('/sair/todos', {}, { cookie: first });
+
+    expect(response.headers.get('location')).toBe('/entrar');
+    expect(clearingCookies(response)).toHaveLength(1);
+    expect((await get('/', first)).status).toBe(302);
+    expect((await get('/', second)).status).toBe(302);
+    expect(await count('session')).toBe(0);
+  });
+
+  it('sends only the clearing cookie when the session was due for renewal', async () => {
+    const cookie = await signInByCode();
+    later(DAY + 1000);
+
+    const response = await post('/sair/todos', {}, { cookie });
+
+    const sessionCookies = response.headers
+      .getSetCookie()
+      .filter((value) => value.startsWith(`${SESSION_COOKIE}=`));
+    expect(sessionCookies).toHaveLength(1);
+    expect(clearingCookies(response)).toHaveLength(1);
+    expect(await count('session')).toBe(0);
+  });
+
+  it('has no further effect when repeated with the same cookie', async () => {
+    const cookie = await signInByCode();
+
+    await post('/sair/todos', {}, { cookie });
+    const second = await post('/sair/todos', {}, { cookie });
+
+    expect(second.headers.get('location')).toBe('/entrar');
+    expect(await count('session')).toBe(0);
+  });
+
+  it.each([
+    ['answers with an error status', () => Promise.resolve(new Response(null, { status: 500 }))],
+    ['throws', () => Promise.reject(new Error('down'))],
+  ])('keeps the sessions and answers 500 when the revocation %s', async (_name, outcome) => {
+    const cookie = await signInByCode();
+    const revoke = vi.spyOn(getAuth().api, 'revokeSessions').mockImplementation(outcome as never);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await post('/sair/todos', {}, { cookie });
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get('location')).toBeNull();
+    expect(await response.json()).toEqual({ error: 'error.unexpected' });
+    expect(log).toHaveBeenCalledOnce();
+    expect(await count('session')).toBe(1);
+    revoke.mockRestore();
+    log.mockRestore();
+  });
+
+  it('keeps the sessions of other users when signing out of every device', async () => {
+    const mine = await signInByCode('me@example.com');
+    later(61_000);
+    const theirs = await signInByCode('them@example.com');
+
+    await post('/sair/todos', {}, { cookie: mine });
+
+    expect((await get('/', theirs)).status).toBe(200);
+    expect(await count('session')).toBe(1);
+  });
+
+  it('refuses to sign out of every device without a session', async () => {
+    await signInByCode('them@example.com');
+
+    const response = await post('/sair/todos', {});
+
+    expect(response.headers.get('location')).toBe('/entrar');
+    expect(await count('session')).toBe(1);
+  });
+
+  it('rejects a sign out of every device from another origin', async () => {
+    const cookie = await signInByCode();
+
+    const response = await post('/sair/todos', {}, { cookie, origin: 'https://evil.test' });
+
+    expect(response.status).toBe(403);
     expect(await count('session')).toBe(1);
   });
 
