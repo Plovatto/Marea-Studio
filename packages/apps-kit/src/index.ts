@@ -107,8 +107,12 @@ export {
 export {
   acceptsStatistics,
   isKnownBot,
+  STATISTICS_FLAG,
   statisticsButtons,
+  statisticsFlagOf,
+  statisticsFlagState,
   type StatisticsButton,
+  type StatisticsFlagState,
 } from './statistics.ts';
 export { asaasWebhookToken, readAsaasEvent, sameToken } from './asaas-webhook.ts';
 export { firstDueDate, listPlanChoices, quotePlan, subscribeSchema } from './subscribe.ts';

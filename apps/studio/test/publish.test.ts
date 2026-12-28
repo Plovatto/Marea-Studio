@@ -1,6 +1,7 @@
 import freeButton from '../../../packages/schema/examples/free-button.json' with { type: 'json' };
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
+import { disableApp, enableSiteWide } from '@marea/apps-kit';
 import { restoreSite, suspendSite } from '@marea/db';
 import { sha256Hex } from '@marea/worker-kit';
 import { createSection } from '../app/lib/sections.ts';
@@ -38,6 +39,9 @@ const publish = (id: string, cookie: string, body = '{"rev":1}', origin = ORIGIN
 
 const save = (id: string, cookie: string, value: unknown, rev: number) =>
   send(`/editar/${id}/rascunho`, cookie, JSON.stringify({ rev, site: value }));
+
+const liveMetadata = async (id: string) =>
+  (await BUCKET.head(`sites/${id}/published.json`))?.customMetadata;
 
 const published = async (id: string) =>
   (await BUCKET.get(`sites/${id}/published.json`))?.json<typeof site>();
@@ -145,6 +149,7 @@ describe('publishing', () => {
     expect((await published(id))?.meta).toMatchObject({ noindex: true });
     expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata).toEqual({
       noindex: '1',
+      statistics: '0',
     });
   });
 
@@ -153,7 +158,7 @@ describe('publishing', () => {
 
     expect((await publish(id, cookie)).status).toBe(200);
 
-    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata ?? {}).toEqual({});
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
   });
 
   it('publishes the change of noindex as new content', async () => {
@@ -170,6 +175,7 @@ describe('publishing', () => {
     ]);
     expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata).toEqual({
       noindex: '1',
+      statistics: '0',
     });
   });
 
@@ -590,16 +596,35 @@ describe('unpublishing safety', () => {
     expect(await versions()).toHaveLength(1);
   });
 
-  it('clears a leftover noindex marker when the same content is published again', async () => {
+  it('writes the statistics marker for the app on and off', async () => {
+    const { cookie, id } = await owner();
+    const on = enableSiteWide(site, 'statistics', { label: 'a', message: 'b' });
+    expect((await save(id, cookie, on, 1)).status).toBe(200);
+
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
+    expect(await liveMetadata(id)).toEqual({ statistics: '1' });
+
+    later();
+    expect((await save(id, cookie, disableApp(on, 'statistics'), 2)).status).toBe(200);
+    expect((await publish(id, cookie, '{"rev":3}')).status).toBe(200);
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
+  });
+
+  it.each([
+    ['adds the statistics marker to a page published without metadata', undefined],
+    ['clears a leftover noindex marker when the same content is published again', { noindex: '1' }],
+  ])('%s, with no new version', async (_name, customMetadata) => {
     const { cookie, id } = await owner();
     await publish(id, cookie);
-    await BUCKET.put(`sites/${id}/published.json`, JSON.stringify(site), {
-      customMetadata: { noindex: '1' },
-    });
+    await BUCKET.put(
+      `sites/${id}/published.json`,
+      JSON.stringify(site),
+      customMetadata && { customMetadata },
+    );
 
     expect((await publish(id, cookie)).status).toBe(200);
 
-    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata ?? {}).toEqual({});
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
     expect(await versions()).toHaveLength(1);
   });
 

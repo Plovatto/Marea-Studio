@@ -125,6 +125,75 @@ describe('counting a visit and a click', () => {
   });
 });
 
+describe('the statistics flag in the published copy metadata', () => {
+  const headSpy = () => vi.spyOn(test.BUCKET, 'head');
+  const getSpy = () => vi.spyOn(test.BUCKET, 'get');
+
+  it('counts a visit with one head and no read of the page when the flag is on', async () => {
+    await publishPage(SITE, pageJson(), { statistics: '1' });
+    const heads = headSpy();
+    const reads = getSpy();
+
+    const answers = [await send(), await send(), await send()];
+
+    expect(answers.map((answer) => answer.status)).toEqual([202, 202, 202]);
+    expect(heads).toHaveBeenCalledTimes(3);
+    expect(reads).not.toHaveBeenCalled();
+    expect((await rows())[0]?.count).toBe(3);
+  });
+
+  it('refuses without reading the page when the flag is off, whatever the body says', async () => {
+    await publishPage(SITE, pageJson(), { statistics: '0' });
+    const reads = getSpy();
+
+    await expectAnswer(await send(), 409, 'statistics.unavailable');
+    await expectAnswer(await send({ kind: 'click', button: HERO }), 409, 'statistics.unavailable');
+
+    expect(reads).not.toHaveBeenCalled();
+    expect(await countRows('site_stats_daily')).toBe(0);
+  });
+
+  it('reads the page once for a click when the flag is on and checks the button list', async () => {
+    await publishPage(SITE, pageJson(), { statistics: '1' });
+    const reads = getSpy();
+
+    const known = await send({ kind: 'click', button: HERO });
+    const unknown = await send({ kind: 'click', button: 'hero000001.button' });
+
+    expect(known.status).toBe(202);
+    await expectAnswer(unknown, 409, 'statistics.unavailable');
+    expect(reads).toHaveBeenCalledTimes(2);
+    expect((await rows()).map((row) => row.target)).toEqual([HERO]);
+  });
+
+  it('keeps the full read for a page published before the flag existed', async () => {
+    const reads = getSpy();
+
+    expect((await send()).status).toBe(202);
+    expect(reads).toHaveBeenCalledTimes(1);
+
+    await publishPage(SITE, pageJson(false));
+    await expectAnswer(await send(), 409, 'statistics.unavailable');
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+
+  it('treats an unknown flag value as an old page', async () => {
+    await publishPage(SITE, pageJson(false), { statistics: 'maybe' });
+    const reads = getSpy();
+
+    await expectAnswer(await send(), 409, 'statistics.unavailable');
+    expect(reads).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a site with no published copy after one head', async () => {
+    await test.BUCKET.delete(`sites/${SITE}/published.json`);
+    const reads = getSpy();
+
+    await expectAnswer(await send(), 409, 'statistics.unavailable');
+    expect(reads).not.toHaveBeenCalled();
+  });
+});
+
 describe('what is not counted', () => {
   it.each([
     ['a button that is not on the page', { kind: 'click', button: 'hero000001.button' }],
