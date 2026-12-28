@@ -20,7 +20,7 @@ const asaasPaymentIdSchema = z.string().regex(/^\w{1,100}$/);
 
 const subscriberIdSchema = z.uuid();
 
-const UNLINKED_TTL_MS = 24 * 60 * 60 * 1000;
+export const UNLINKED_TTL_MS = 24 * 60 * 60 * 1000;
 
 const newSubscriberSchema = z.strictObject({
   planId: z.string().min(1).max(64),
