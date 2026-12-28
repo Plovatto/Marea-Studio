@@ -1,6 +1,7 @@
 import freeButton from '../../../packages/schema/examples/free-button.json' with { type: 'json' };
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
+import { disableApp, enableSiteWide } from '@marea/apps-kit';
 import { restoreSite, suspendSite } from '@marea/db';
 import { sha256Hex } from '@marea/worker-kit';
 import { createSection } from '../app/lib/sections.ts';
@@ -592,6 +593,32 @@ describe('unpublishing safety', () => {
     expect((await publish(id, cookie)).status).toBe(200);
 
     expect(await published(id)).toEqual(site);
+    expect(await versions()).toHaveLength(1);
+  });
+
+  it('writes the statistics marker for the app on and off', async () => {
+    const { cookie, id } = await owner();
+    const on = enableSiteWide(site, 'statistics', { label: 'a', message: 'b' });
+    expect((await save(id, cookie, on, 1)).status).toBe(200);
+
+    expect((await publish(id, cookie, '{"rev":2}')).status).toBe(200);
+    expect(await liveMetadata(id)).toEqual({ statistics: '1' });
+
+    later();
+    expect((await save(id, cookie, disableApp(on, 'statistics'), 2)).status).toBe(200);
+    expect((await publish(id, cookie, '{"rev":3}')).status).toBe(200);
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
+  });
+
+  it('adds the statistics marker to a page published without metadata, with no new version', async () => {
+    const { cookie, id } = await owner();
+    await publish(id, cookie);
+    await BUCKET.put(`sites/${id}/published.json`, JSON.stringify(site));
+    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata ?? {}).toEqual({});
+
+    expect((await publish(id, cookie)).status).toBe(200);
+
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
     expect(await versions()).toHaveLength(1);
   });
 
