@@ -1,6 +1,16 @@
-import { acceptsStatistics, isKnownBot } from '@marea/apps-kit';
+import {
+  acceptsStatistics,
+  isKnownBot,
+  STATISTICS_FLAG,
+  statisticsFlagState,
+} from '@marea/apps-kit';
 import { closedLimit, countSiteEvent, openSiteScope, utcDay } from '@marea/db';
-import { LIMITS, statisticsRequestSchema } from '@marea/schema';
+import {
+  LIMITS,
+  publishedKey,
+  statisticsRequestSchema,
+  type StatisticsRequest,
+} from '@marea/schema';
 import { readBody, refuse } from './public-response.server.ts';
 import {
   answerVisitor,
@@ -42,6 +52,19 @@ async function withinSourceCaps(
   return false;
 }
 
+async function acceptedByPublishedCopy(
+  deps: StatisticsDeps,
+  siteId: string,
+  event: StatisticsRequest,
+): Promise<boolean> {
+  const stored = await deps.env.BUCKET.head(publishedKey(siteId));
+  if (stored === null) return false;
+  const flag = statisticsFlagState(stored.customMetadata?.[STATISTICS_FLAG]);
+  if (flag === 'off') return false;
+  if (flag === 'on' && event.kind === 'visit') return true;
+  return acceptsStatistics(await readPublishedJson(deps, siteId), event);
+}
+
 async function receive(request: Request, visitor: Visitor, deps: StatisticsDeps) {
   const body = await readBody(request, MAX_BODY_BYTES);
   if (body === 'too_large') return refuse(413, 'request.invalid');
@@ -62,8 +85,9 @@ async function receive(request: Request, visitor: Visitor, deps: StatisticsDeps)
   if (!brake.allow(siteId, source, now) || !brake.allowAcrossSites(source, now)) {
     return refuse(429, 'request.rate_limited');
   }
-  const published = await readPublishedJson(deps, siteId);
-  if (!acceptsStatistics(published, input.data)) return refuse(409, 'statistics.unavailable');
+  if (!(await acceptedByPublishedCopy(deps, siteId, input.data))) {
+    return refuse(409, 'statistics.unavailable');
+  }
   if (!(await withinSourceCaps(request, deps, brake, now)))
     return refuse(429, 'request.rate_limited');
   const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
