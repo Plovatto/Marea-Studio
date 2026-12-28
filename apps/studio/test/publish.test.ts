@@ -610,24 +610,17 @@ describe('unpublishing safety', () => {
     expect(await liveMetadata(id)).toEqual({ statistics: '0' });
   });
 
-  it('adds the statistics marker to a page published without metadata, with no new version', async () => {
+  it.each([
+    ['adds the statistics marker to a page published without metadata', undefined],
+    ['clears a leftover noindex marker when the same content is published again', { noindex: '1' }],
+  ])('%s, with no new version', async (_name, customMetadata) => {
     const { cookie, id } = await owner();
     await publish(id, cookie);
-    await BUCKET.put(`sites/${id}/published.json`, JSON.stringify(site));
-    expect((await BUCKET.head(`sites/${id}/published.json`))?.customMetadata ?? {}).toEqual({});
-
-    expect((await publish(id, cookie)).status).toBe(200);
-
-    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
-    expect(await versions()).toHaveLength(1);
-  });
-
-  it('clears a leftover noindex marker when the same content is published again', async () => {
-    const { cookie, id } = await owner();
-    await publish(id, cookie);
-    await BUCKET.put(`sites/${id}/published.json`, JSON.stringify(site), {
-      customMetadata: { noindex: '1' },
-    });
+    await BUCKET.put(
+      `sites/${id}/published.json`,
+      JSON.stringify(site),
+      customMetadata && { customMetadata },
+    );
 
     expect((await publish(id, cookie)).status).toBe(200);
 
