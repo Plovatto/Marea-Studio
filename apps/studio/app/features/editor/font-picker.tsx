@@ -172,7 +172,7 @@ export function FontCatalog({
           aria-controls={listId}
           aria-activedescendant={follow && focused && fonts[active] ? optionId(active) : undefined}
           autoComplete="off"
-          placeholder={t(locale, 'fontSearchPlaceholder', { count: String(FONTS.length) })}
+          placeholder={t(locale, 'fontSearchPlaceholder', { count: FONTS.length })}
           value={query}
           className="h-[39px] w-full rounded-[11px] border border-line bg-surface pr-3 pl-[33px] text-[13px]"
           onKeyDown={onKeyDown}

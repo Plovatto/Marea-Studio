@@ -8,7 +8,11 @@ export const STUDIO = 'http://localhost:5173';
 const studioText = createTranslator(studio);
 type Messages = (typeof studio)['messages']['pt-BR'];
 type PlainKey = {
-  [K in keyof Messages]: Messages[K] extends `${string}{${string}` ? never : K;
+  [K in keyof Messages]: Messages[K] extends `${string}{${string}`
+    ? never
+    : Messages[K] extends string
+      ? K
+      : never;
 }[keyof Messages];
 export const ui = (key: PlainKey) => studioText('en', key);
 
