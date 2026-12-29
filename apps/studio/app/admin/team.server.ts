@@ -11,6 +11,7 @@ import {
 import { invitationEmail } from '@marea/email';
 import { hasWebAddress, INVITE_ROLES, visibleText } from '@marea/schema';
 import type { ErrorCode } from '@marea/i18n';
+import { logFailure } from '@marea/worker-kit';
 import { APIError } from 'better-auth/api';
 import { z } from 'zod';
 import { allowInvitation, allowInvitationFrom, allowInvitationTo } from '../ai/limits.server.ts';
@@ -102,8 +103,8 @@ export async function inviteToTeam(
         url: invitationUrl(invitationId),
       }),
     });
-  } catch {
-    console.error('invitation e-mail was not sent');
+  } catch (error) {
+    logFailure('invitation e-mail was not sent', error, siteId);
     await releaseEmail(DB, slot);
     await getAuth().api.cancelInvitation({ body: { invitationId }, headers: request.headers });
     return refused('team.send_failed');

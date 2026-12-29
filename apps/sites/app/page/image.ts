@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { addressOf, imageName, imagePrefix, imageTypeOf, smallImagePrefix } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { parseEnv } from '../../workers/env.ts';
 import { answer, fromCache, addressOfRequest, hostAt } from './serve.ts';
 
@@ -43,8 +44,8 @@ export async function serveImage(request: Request, file: string | undefined, sma
       () => load(siteId, name.data, small),
     );
     return image ? answer(request, image) : missing();
-  } catch {
-    console.error('image serving failed');
+  } catch (error) {
+    logFailure('image serving failed', error);
     return new Response(null, { status: 500, headers: { 'cache-control': 'no-store' } });
   }
 }

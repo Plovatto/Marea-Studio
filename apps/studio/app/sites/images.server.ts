@@ -16,6 +16,7 @@ import {
   publishedKey,
   smallImagePrefix,
 } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { appEnv } from '../auth/services.server.ts';
 import { declaredLength } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
@@ -208,7 +209,7 @@ export async function uploadFromRequest(
     if (error instanceof DbError && error.code === 'SITE_SUSPENDED') {
       return refuse(403, 'site.suspended');
     }
-    console.error('image upload failed');
+    logFailure('image upload failed', error, siteId);
     return refuse(500, 'error.unexpected');
   }
 }
@@ -237,7 +238,7 @@ export async function imageFromRequest(
     return new Response(object.body, { headers });
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND') return missing();
-    console.error('image read failed');
+    logFailure('image read failed', error, siteId);
     return new Response(null, { status: 500, headers: { 'cache-control': 'no-store' } });
   }
 }

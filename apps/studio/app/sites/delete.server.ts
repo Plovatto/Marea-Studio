@@ -7,11 +7,11 @@ import {
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { addressOf, hostKey, readHost, siteStoragePrefix } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { domainDeps, releaseSiteDomains, unmapReleasedDomains } from '../domains/domains.server.ts';
 import { ProviderUnavailable } from '../domains/provider.server.ts';
-import { errorName } from '../lib/error-name.ts';
 import { contextFor } from './context.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
 
@@ -83,7 +83,7 @@ export async function deleteFromRequest(
     }
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
     if (known) return refuse(...known);
-    console.error('site deletion failed', errorName(error), siteId);
+    logFailure('site deletion failed', error, siteId);
     return refuse(500, 'error.unexpected');
   }
 }

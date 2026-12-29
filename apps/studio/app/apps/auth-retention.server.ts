@@ -1,4 +1,5 @@
 import { purgeExpiredSessions, purgeExpiredVerifications, purgeStaleInvitations } from '@marea/db';
+import { failureName } from '@marea/worker-kit';
 import { appEnv } from '../auth/services.server.ts';
 import { PURGE_BATCH, PURGE_BATCHES_PER_RUN, purgeInBatches } from './purge-batches.server.ts';
 
@@ -24,8 +25,7 @@ export async function purgeAuthData(now: number): Promise<number> {
   results.forEach((result, index) => {
     const kind = KINDS[index]?.[0] ?? '';
     if (result.status === 'rejected') {
-      const failure: unknown = result.reason;
-      console.error('auth purge failed', kind, failure instanceof Error ? failure.name : 'unknown');
+      console.error('auth purge failed', kind, failureName(result.reason));
       return;
     }
     removed += result.value;

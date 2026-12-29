@@ -7,6 +7,7 @@ import {
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
 import { LANGUAGES, publishedKey, publishedLanguageKeys } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from './context.server.ts';
@@ -46,7 +47,7 @@ export async function unpublishFromRequest(
   } catch (error) {
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
     if (known) return refuse(...known);
-    console.error('unpublish failed');
+    logFailure('unpublish failed', error, siteId);
     return refuse(500, 'error.unexpected');
   }
 }
