@@ -42,6 +42,11 @@ export function forgetBrowserCode(scope: string, binding: string) {
   return forgetSignInCode(appEnv().DB, { scope, binding });
 }
 
+export async function forgetEarlierBrowserCode(request: Request, scope: string) {
+  const token = tokenIn(request);
+  if (token !== undefined) await forgetBrowserCode(scope, await sha256Hex(token));
+}
+
 export async function checkBrowserCode(
   request: Request,
   scope: string,

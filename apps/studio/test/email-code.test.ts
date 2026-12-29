@@ -227,6 +227,23 @@ describe('code bound to the browser', () => {
     expect((await withCode(code, 'ana@example.com', { binding: mine })).status).toBe(302);
   });
 
+  it('replaces the code of a browser that asks again and leaves other browsers alone', async () => {
+    const other = cookiesOf(await askCode('ana@example.com', '203.0.113.2'));
+    const otherCode = lastCode();
+    const first = cookiesOf(await askCode('ana@example.com', '203.0.113.1'));
+    const firstCode = lastCode();
+    later(61_000);
+    const second = cookiesOf(await askCode('ana@example.com', '203.0.113.1', { cookie: first }));
+    const secondCode = lastCode();
+
+    expect(await bindingKeys()).toHaveLength(2);
+    expect(await errorOf(await withCode(firstCode, 'ana@example.com', { binding: first }))).toBe(
+      'code.invalid',
+    );
+    expect((await withCode(otherCode, 'ana@example.com', { binding: other })).status).toBe(302);
+    expect((await withCode(secondCode, 'ana@example.com', { binding: second })).status).toBe(302);
+  });
+
   it('does not let a stranger who asked for a code wear out the code of the owner', async () => {
     const mine = cookiesOf(await askCode('ana@example.com', '203.0.113.1'));
     const code = lastCode();

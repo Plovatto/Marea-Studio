@@ -94,7 +94,11 @@ function createAuth() {
         expiresIn: CODE_SECONDS,
         allowedAttempts: 3,
         storeOTP: { hash: (otp) => keyedHash(env.BETTER_AUTH_SECRET, otp) },
-        generateOTP: () => issued.getStore()?.code ?? '',
+        generateOTP: () => {
+          const code = issued.getStore()?.code;
+          if (!code) throw new Error('sign-in code was not provided');
+          return code;
+        },
         sendVerificationOTP: () => Promise.resolve(),
       }),
       organization({

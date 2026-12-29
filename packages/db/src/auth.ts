@@ -1,5 +1,5 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
-import { and, eq, gt, like, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, lt, lte, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { startOfUtcDay, utcDay } from './day.ts';
 import {
@@ -97,7 +97,13 @@ export async function storeSignInCode(
   await db.batch([
     db
       .delete(verification)
-      .where(and(like(verification.identifier, 'signin:%'), lte(verification.expiresAt, now))),
+      .where(
+        and(
+          gte(verification.identifier, 'signin:'),
+          lt(verification.identifier, 'signin;'),
+          lte(verification.expiresAt, now),
+        ),
+      ),
     db.delete(authLimits).where(eq(authLimits.key, attemptsKey(input))),
     db
       .insert(verification)

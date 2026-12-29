@@ -10,7 +10,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
-- Sign-in code kept per browser (`apps/studio`, `packages/db`, security audit follow-up of #139): each code request stores its own code hash and its own three attempts under the browser binding, so a stranger asking for a code for someone else's address no longer replaces that person's pending code or spends its attempts; the cookie now lasts as long as the code (5 minutes). Removing a person from the mailing list asks for a recent sign-in (`guarded('recent')`).
+- Sign-in code kept per browser (`apps/studio`, `packages/db`, security audit follow-up of #139): each code request stores its own code hash and its own three attempts under the browser binding, so a stranger asking for a code for someone else's address no longer replaces that person's pending code or spends its attempts; the cookie now lasts as long as the code (5 minutes). A browser that asks for a new code drops its own earlier one. Removing a person from the mailing list asks for a recent sign-in (`guarded('recent')`) and returns to the list after signing in again.
 - Language pages are shape-checked once (`apps/sites`, security audit follow-up): `translatedPage` now refuses a page whose theme colors are not `#RRGGBB`, whose section ids or chosen custom-style ids are not the 10 to 24 character lowercase form, or whose sections or custom-style lists are not the expected shape, and drops any custom button or card style whose colors, ids or numbers are malformed, with plain readers (no Zod in the page). The published JSON of a language is not schema-validated, so these values reached the section CSS selectors and custom-style variables unchecked. No migration.
 
 ### Changed

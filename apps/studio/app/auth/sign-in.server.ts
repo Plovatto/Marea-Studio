@@ -18,6 +18,7 @@ import {
   bindCodeToBrowser,
   checkBrowserCode,
   forgetBrowserCode,
+  forgetEarlierBrowserCode,
   spentCodeCookie,
   type BrowserCode,
 } from './code-binding.server.ts';
@@ -73,6 +74,14 @@ function consumeToday(key: string, max: number) {
   return consumeDailyLimit(appEnv().DB, { key, max, now: Date.now() });
 }
 
+async function forgetEarlierCode(request: Request, who: string) {
+  try {
+    await forgetEarlierBrowserCode(request, who);
+  } catch (error) {
+    logFailure('earlier sign-in code was not forgotten', error);
+  }
+}
+
 async function sendCode(request: Request, address: string, token: string) {
   if (!(await passesTurnstile(token, ipOf(request))))
     return failure(400, { error: 'captcha.failed' });
@@ -104,10 +113,15 @@ async function sendCode(request: Request, address: string, token: string) {
     browser = await bindCodeToBrowser(who, code);
     const locale = await resolveLocale(request, { email: address });
     await emailSender()({ to: address, ...loginCodeEmail(locale, code) });
+    await forgetEarlierCode(request, who);
     return data<SignInState>({ email: address }, { headers: { 'set-cookie': browser.cookie } });
   } catch (error) {
     logFailure('sign-in e-mail was not sent', error);
-    if (browser) await forgetBrowserCode(who, browser.binding);
+    try {
+      if (browser) await forgetBrowserCode(who, browser.binding);
+    } catch (forgetError) {
+      logFailure('sign-in code was not forgotten', forgetError);
+    }
     await releaseEmail(appEnv().DB, slot);
     return failure(502, { error: 'code.send_failed' });
   }
