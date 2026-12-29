@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSection } from '../../lib/sections.ts';
 import { addSection } from './ops.ts';
 import { expectTurnOnUndone, found, open, site } from './render-editor.tsx';
+import { switchOf } from './editor-queries-kit.ts';
 
 const manual = createSection('testimonials', 'testimsec1', 'pt-BR');
 const withManual = addSection(site, manual, null);
@@ -61,7 +62,6 @@ const addedIdsOf = (call: Parameters<typeof fetch> | undefined) =>
 const form = () => document.querySelector<HTMLElement>('.mb-testimonial-form');
 const quotes = () =>
   Array.from(document.querySelectorAll('blockquote'), (quote) => quote.textContent);
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 
 async function openApp(target = withManual) {
   const user = open({ site: target });

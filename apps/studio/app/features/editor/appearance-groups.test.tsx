@@ -11,6 +11,7 @@ import {
   type OpenGroups,
 } from './layout-prefs.ts';
 import { open, site } from './render-editor.tsx';
+import { undo } from './editor-queries-kit.ts';
 import type { OwnCatalog } from './style-catalog.tsx';
 import { useOpenGroups } from './use-layout.ts';
 
@@ -60,7 +61,6 @@ const style = () =>
   document.querySelector('[data-testid="canvas"] .mb-site')?.getAttribute('style') ?? '';
 const canvasCase = () =>
   document.querySelector('[data-testid="canvas"] .mb-site')?.getAttribute('data-title-case');
-const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 
 async function openAppearance() {
   const user = open();

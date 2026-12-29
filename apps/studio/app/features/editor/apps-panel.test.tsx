@@ -1,10 +1,9 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { open } from './render-editor.tsx';
+import { switchOf } from './editor-queries-kit.ts';
 
 afterEach(cleanup);
-
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 
 async function openPlans() {
   const user = open();

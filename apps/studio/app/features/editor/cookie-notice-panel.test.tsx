@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { found, open } from './render-editor.tsx';
+import { switchOf } from './editor-queries-kit.ts';
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
 });
 
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 const linkOf = () =>
   screen.getByLabelText<HTMLInputElement>('Endereço da política de privacidade (opcional)');
 const notice = () => document.querySelector<HTMLElement>('.mb-notice');

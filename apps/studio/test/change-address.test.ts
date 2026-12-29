@@ -9,6 +9,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import worker from '../workers/app.ts';
 import * as app from './setup.ts';
+import { later } from './shared-kit.ts';
 
 const { DB, ORIGIN, signInByCode, withApp } = app;
 const { createOwnedSite: owner, jsonErrorOf: errorOf, postBody: send } = app;
@@ -32,11 +33,6 @@ const kvWrites = async () =>
   (await DB.prepare('select sum(count) as total from kv_writes').first<{ total: number }>())?.total;
 
 const today = () => new Date().toISOString().slice(0, 10);
-
-const later = (ms: number) => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + ms);
-};
 
 const userId = async () =>
   (await DB.prepare('select id from user').first<{ id: string }>())?.id ?? '';

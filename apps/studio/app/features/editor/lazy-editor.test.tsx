@@ -1,6 +1,7 @@
 import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { found, open } from './render-editor.tsx';
+import { rows } from './editor-queries-kit.ts';
 
 const gate = vi.hoisted(() => {
   let release: () => void = () => undefined;
@@ -28,7 +29,6 @@ vi.mock('./lazy-panels.tsx', async (importOriginal) => {
 
 afterEach(cleanup);
 
-const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
 const row = (index: number) => within(found(rows()[index]));
 const names = () => rows().map((item) => item.querySelector('button')?.textContent);
 const pressed = () => row(0).getByRole('button', { name: 'Topo' }).getAttribute('aria-pressed');

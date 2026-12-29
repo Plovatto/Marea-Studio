@@ -1,10 +1,10 @@
 import { restoreSite, suspendSite } from '@marea/db';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { siteOfOrigin } from '../app/apps/public-visitor.server.ts';
+import { SITE_ID as FIRST } from './shared-kit.ts';
 import { resetTables } from './setup.ts';
 import { addressOf, countingDb, seedHostedSites, visitorTest } from './visitor-kit.ts';
 
-const FIRST = '01890000-0000-7000-8000-000000000001';
 const SECOND = '01890000-0000-7000-8000-000000000002';
 const NOW = Date.UTC(2026, 1, 1, 12);
 

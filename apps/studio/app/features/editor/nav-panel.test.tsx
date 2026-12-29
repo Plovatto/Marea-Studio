@@ -5,16 +5,15 @@ import type { EditorProps } from './editor.tsx';
 import { NavLinksPanel } from './nav-links-panel.tsx';
 import { NavPanel } from './nav-panel.tsx';
 import { found, open, site } from './render-editor.tsx';
+import { radio, undo } from './editor-queries-kit.ts';
 
 const announced = () => document.querySelector('[aria-live="polite"]')?.textContent;
 const textbox = (name: string) => screen.getByRole<HTMLInputElement>('textbox', { name });
-const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 const links = () => screen.queryAllByRole('listitem', { name: /^Link \d+$/ });
 const link = (position: number) =>
   within(screen.getByRole('listitem', { name: `Link ${String(position)}` }));
 const header = () => document.querySelector('[data-testid="canvas"] header.mb-header');
 const canvasNav = () => document.querySelector('[data-testid="canvas"] nav')?.textContent ?? '';
-const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name });
 const toggle = (name: string) => screen.getByRole('switch', { name });
 const add = () => screen.getByRole<HTMLButtonElement>('button', { name: /Adicionar link/ });
 

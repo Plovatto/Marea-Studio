@@ -1,8 +1,8 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { expectConflictNotice, found, open, openWithConflict } from './render-editor.tsx';
+import { rows } from './editor-queries-kit.ts';
 
-const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
 const names = () => rows().map((row) => row.querySelector('button')?.textContent);
 const row = (index: number) => within(found(rows()[index]));
 const announced = () => document.querySelector('[aria-live="polite"]')?.textContent;

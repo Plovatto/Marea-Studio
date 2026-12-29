@@ -1,6 +1,7 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { found, open } from './render-editor.tsx';
+import { open } from './render-editor.tsx';
+import { rows } from './editor-queries-kit.ts';
 
 const hold = vi.hoisted(() => {
   let release: () => void = () => undefined;
@@ -20,8 +21,6 @@ vi.mock('virtual:marea-messages', () => ({
   LOCALES: ['pt-BR', 'en'],
   loadLocaleMessages: () => hold.promise,
 }));
-
-const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
 
 afterEach(cleanup);
 

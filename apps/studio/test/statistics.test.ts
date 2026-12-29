@@ -21,8 +21,8 @@ import {
   visitorRequest,
   visitorTest as test,
 } from './visitor-kit.ts';
+import { SITE_ID } from './shared-kit.ts';
 
-const SITE = '01890000-0000-7000-8000-000000000001';
 const OTHER = '01890000-0000-7000-8000-000000000002';
 const ORIGIN = `https://${addressOf(0)}`;
 const OTHER_ORIGIN = `https://${addressOf(1)}`;
@@ -46,7 +46,7 @@ const send = (
   payload: unknown = { kind: 'visit' },
   headers: Record<string, string> = {},
   origin = ORIGIN,
-  siteId = SITE,
+  siteId = SITE_ID,
 ) =>
   countStatistics(
     visitorRequest(PATH, origin, payload, { 'user-agent': BROWSER, ...headers }),
@@ -71,8 +71,8 @@ const rows = async () =>
 beforeEach(async () => {
   brake = createBrake();
   await resetTables();
-  await seedHostedSites([SITE, OTHER]);
-  await publishPage(SITE, pageJson());
+  await seedHostedSites([SITE_ID, OTHER]);
+  await publishPage(SITE_ID, pageJson());
   await publishPage(OTHER, pageJson());
 });
 
@@ -98,7 +98,7 @@ describe('counting a visit and a click', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
     expect(response.headers.get('set-cookie')).toBeNull();
     expect(await rows()).toEqual([
-      { site_id: SITE, day: '2026-02-01', kind: 'visit', target: '', count: 1 },
+      { site_id: SITE_ID, day: '2026-02-01', kind: 'visit', target: '', count: 1 },
     ]);
   });
 
@@ -118,7 +118,7 @@ describe('counting a visit and a click', () => {
   });
 
   it('works on the page made by the real publish step', async () => {
-    await publishPage(SITE, pageJson(true, true));
+    await publishPage(SITE_ID, pageJson(true, true));
 
     expect((await send()).status).toBe(202);
     expect(await countRows('site_stats_daily')).toBe(1);
@@ -130,7 +130,7 @@ describe('the statistics flag in the published copy metadata', () => {
   const getSpy = () => vi.spyOn(test.BUCKET, 'get');
 
   it('counts a visit with one head and no read of the page when the flag is on', async () => {
-    await publishPage(SITE, pageJson(), { statistics: '1' });
+    await publishPage(SITE_ID, pageJson(), { statistics: '1' });
     const heads = headSpy();
     const reads = getSpy();
 
@@ -143,7 +143,7 @@ describe('the statistics flag in the published copy metadata', () => {
   });
 
   it('refuses without reading the page when the flag is off, whatever the body says', async () => {
-    await publishPage(SITE, pageJson(), { statistics: '0' });
+    await publishPage(SITE_ID, pageJson(), { statistics: '0' });
     const reads = getSpy();
 
     await expectAnswer(await send(), 409, 'statistics.unavailable');
@@ -154,7 +154,7 @@ describe('the statistics flag in the published copy metadata', () => {
   });
 
   it('reads the page once for a click when the flag is on and checks the button list', async () => {
-    await publishPage(SITE, pageJson(), { statistics: '1' });
+    await publishPage(SITE_ID, pageJson(), { statistics: '1' });
     const reads = getSpy();
 
     const known = await send({ kind: 'click', button: HERO });
@@ -172,13 +172,13 @@ describe('the statistics flag in the published copy metadata', () => {
     expect((await send()).status).toBe(202);
     expect(reads).toHaveBeenCalledTimes(1);
 
-    await publishPage(SITE, pageJson(false));
+    await publishPage(SITE_ID, pageJson(false));
     await expectAnswer(await send(), 409, 'statistics.unavailable');
     expect(reads).toHaveBeenCalledTimes(2);
   });
 
   it('treats an unknown flag value as an old page', async () => {
-    await publishPage(SITE, pageJson(false), { statistics: 'maybe' });
+    await publishPage(SITE_ID, pageJson(false), { statistics: 'maybe' });
     const reads = getSpy();
 
     await expectAnswer(await send(), 409, 'statistics.unavailable');
@@ -186,7 +186,7 @@ describe('the statistics flag in the published copy metadata', () => {
   });
 
   it('refuses a site with no published copy after one head', async () => {
-    await test.BUCKET.delete(`sites/${SITE}/published.json`);
+    await test.BUCKET.delete(`sites/${SITE_ID}/published.json`);
     const reads = getSpy();
 
     await expectAnswer(await send(), 409, 'statistics.unavailable');
@@ -204,9 +204,9 @@ describe('what is not counted', () => {
   });
 
   it('refuses while the app is off and counts again after a new publish with it on', async () => {
-    await publishPage(SITE, pageJson(false));
+    await publishPage(SITE_ID, pageJson(false));
     const off = await send();
-    await publishPage(SITE, pageJson());
+    await publishPage(SITE_ID, pageJson());
 
     expect([off.status, await errorOf(off)]).toEqual([409, 'statistics.unavailable']);
     expect((await send()).status).toBe(202);
@@ -214,7 +214,7 @@ describe('what is not counted', () => {
   });
 
   it('refuses a site that has no published copy', async () => {
-    await test.BUCKET.delete(`sites/${SITE}/published.json`);
+    await test.BUCKET.delete(`sites/${SITE_ID}/published.json`);
 
     await expectAnswer(await send(), 409, 'statistics.unavailable');
     expect(await countRows('site_stats_daily')).toBe(0);
@@ -229,7 +229,7 @@ describe('what is not counted', () => {
     const queries: string[] = [];
     const response = await countStatistics(
       visitorRequest(PATH, ORIGIN, { kind: 'visit' }, { 'user-agent': agent }),
-      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
+      deps(SITE_ID, NOW, {}, { DB: countingDb(queries) }),
     );
 
     expect(response.status).toBe(202);
@@ -257,7 +257,7 @@ describe('what is not counted', () => {
         headers: { origin: ORIGIN, 'user-agent': BROWSER, 'content-type': 'text/plain' },
         body: 'visit',
       }),
-      deps(SITE, NOW),
+      deps(SITE_ID, NOW),
     );
 
     await expectAnswer(big, 413, 'request.invalid');
@@ -276,7 +276,7 @@ describe('what is not counted', () => {
   it('answers the preflight of a published page and writes nothing', async () => {
     const response = await countStatistics(
       visitorRequest(PATH, ORIGIN, null, {}, 'OPTIONS'),
-      deps(SITE, NOW),
+      deps(SITE_ID, NOW),
     );
 
     expect(response.status).toBe(204);
@@ -292,7 +292,7 @@ describe('each site counts for itself', () => {
     await send({ kind: 'click', button: HERO }, {}, OTHER_ORIGIN, OTHER);
 
     expect((await rows()).map((row) => [row.site_id, row.kind, row.count])).toEqual([
-      [SITE, 'visit', 1],
+      [SITE_ID, 'visit', 1],
       [OTHER, 'click', 1],
       [OTHER, 'visit', 1],
     ]);
@@ -302,7 +302,7 @@ describe('each site counts for itself', () => {
     await test.DB.prepare(
       "insert into site_stats_daily (site_id, day, kind, target, count) values (?, '2026-02-01', 'visit', '', ?)",
     )
-      .bind(SITE, LIMITS.statisticsPerSitePerDay)
+      .bind(SITE_ID, LIMITS.statisticsPerSitePerDay)
       .run();
 
     const over = await send();
@@ -313,7 +313,7 @@ describe('each site counts for itself', () => {
       'request.rate_limited',
       202,
     ]);
-    expect((await rows()).find((row) => row.site_id === SITE)?.count).toBe(
+    expect((await rows()).find((row) => row.site_id === SITE_ID)?.count).toBe(
       LIMITS.statisticsPerSitePerDay,
     );
   });
@@ -335,11 +335,11 @@ describe('cost and privacy', () => {
 
     await countStatistics(
       visitorRequest(PATH, ORIGIN, { kind: 'visit' }, { 'user-agent': BROWSER }),
-      deps(SITE, NOW, {}, { DB: countingDb(counted) }),
+      deps(SITE_ID, NOW, {}, { DB: countingDb(counted) }),
     );
     await countStatistics(
       visitorRequest(PATH, ORIGIN, { kind: 'click', button: 'nope' }, { 'user-agent': BROWSER }),
-      deps(SITE, NOW, {}, { DB: countingDb(refused) }),
+      deps(SITE_ID, NOW, {}, { DB: countingDb(refused) }),
     );
 
     expect(counted).toHaveLength(2);
@@ -373,12 +373,12 @@ describe('cost and privacy', () => {
         { kind: 'click', button: 'nav' },
         { 'user-agent': BROWSER, 'cf-connecting-ip': '198.51.100.77' },
       ),
-      deps(SITE, NOW, {}, { DB: failingDb('boom 198.51.100.77') }),
+      deps(SITE_ID, NOW, {}, { DB: failingDb('boom 198.51.100.77') }),
     );
 
     expect([response.status, await errorOf(response)]).toEqual([500, 'error.unexpected']);
     const text = printed(logs);
-    expect(text).toContain(SITE);
+    expect(text).toContain(SITE_ID);
     expect(text).not.toContain('198.51.100.77');
     expect(text).not.toContain('nav');
     expect(text).not.toContain('Chrome');
@@ -393,7 +393,10 @@ describe('the brakes kept in memory', () => {
     const reads = vi.spyOn(test.BUCKET, 'get');
     const queries: string[] = [];
 
-    const over = await countStatistics(visit(), deps(SITE, NOW, {}, { DB: countingDb(queries) }));
+    const over = await countStatistics(
+      visit(),
+      deps(SITE_ID, NOW, {}, { DB: countingDb(queries) }),
+    );
 
     await expectAnswer(over, 429, 'request.rate_limited');
     expect(reads).not.toHaveBeenCalled();
@@ -419,7 +422,7 @@ describe('the brakes kept in memory', () => {
     const elsewhere = await send({ kind: 'visit' }, { 'cf-connecting-ip': '198.51.100.5' });
     const otherSite = await send({ kind: 'visit' }, {}, OTHER_ORIGIN, OTHER);
     const later = await countStatistics(visit(), {
-      ...visitorDeps(SITE, NOW + 60_000),
+      ...visitorDeps(SITE_ID, NOW + 60_000),
       brake,
     });
 
@@ -430,16 +433,19 @@ describe('the brakes kept in memory', () => {
     await test.DB.prepare(
       "insert into site_stats_daily (site_id, day, kind, target, count) values (?, '2026-02-01', 'visit', '', ?)",
     )
-      .bind(SITE, LIMITS.statisticsPerSitePerDay)
+      .bind(SITE_ID, LIMITS.statisticsPerSitePerDay)
       .run();
 
     const first = await send({ kind: 'visit' }, { 'cf-connecting-ip': '198.51.100.1' });
     const reads = vi.spyOn(test.BUCKET, 'get');
     const queries: string[] = [];
-    const again = await countStatistics(visit(), deps(SITE, NOW, {}, { DB: countingDb(queries) }));
+    const again = await countStatistics(
+      visit(),
+      deps(SITE_ID, NOW, {}, { DB: countingDb(queries) }),
+    );
     const other = await send({ kind: 'visit' }, {}, OTHER_ORIGIN, OTHER);
     const tomorrow = await countStatistics(visit(), {
-      ...visitorDeps(SITE, NOW + 86_400_000),
+      ...visitorDeps(SITE_ID, NOW + 86_400_000),
       brake,
     });
 
@@ -466,7 +472,7 @@ describe('the brakes kept in memory', () => {
   it('keeps a bounded number of entries however many sources and sites write', () => {
     const small = createBrake();
     for (let index = 0; index < 5000; index += 1) {
-      small.allow(SITE, `198.51.100.${String(index)}`, NOW);
+      small.allow(SITE_ID, `198.51.100.${String(index)}`, NOW);
       small.allowAcrossSites(`198.51.100.${String(index)}`, NOW);
       small.close(`site-${String(index)}`, 'site', '2026-02-01');
     }
@@ -561,7 +567,7 @@ describe('one source against the shared daily counter', () => {
 
   it('writes nothing for a source when the statistics app is off on the published copy', async () => {
     warm(IP);
-    await publishPage(SITE, pageJson(false));
+    await publishPage(SITE_ID, pageJson(false));
 
     const refused = await sendFrom(IP);
 
@@ -599,7 +605,7 @@ describe('one source against the shared daily counter', () => {
         { kind: 'visit' },
         { 'user-agent': BROWSER, 'cf-connecting-ip': IP },
       ),
-      deps(SITE, NOW, {}, { DB: countingDb(queries) }),
+      deps(SITE_ID, NOW, {}, { DB: countingDb(queries) }),
     );
 
     expect([first.status, again.status]).toEqual([429, 429]);
@@ -631,7 +637,7 @@ describe('one source against the shared daily counter', () => {
         { kind: 'visit' },
         { 'user-agent': BROWSER, 'cf-connecting-ip': IP },
       ),
-      { ...visitorDeps(SITE, NOW + 86_400_000), brake },
+      { ...visitorDeps(SITE_ID, NOW + 86_400_000), brake },
     );
 
     expect(tomorrow.status).toBe(202);

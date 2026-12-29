@@ -3,8 +3,7 @@ import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { removeSection } from './ops.ts';
 import { found, open, site } from './render-editor.tsx';
-
-const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
+import { rows } from './editor-queries-kit.ts';
 
 const art = {
   tag: 'svg',
