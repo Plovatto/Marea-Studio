@@ -18,7 +18,7 @@ import {
 import { publishedKey } from '@marea/schema';
 import { logFailure } from '@marea/worker-kit';
 import type { z } from 'zod';
-import { parseJson, refuse } from './public-response.server.ts';
+import { parseJson, refuse } from '../lib/responses.server.ts';
 import {
   admitVisitor,
   answerVisitor,

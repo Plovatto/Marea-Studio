@@ -1,7 +1,7 @@
 import { publishedConsent } from '@marea/apps-kit';
 import { openSiteScope, storeMailingContact } from '@marea/db';
 import { consentVersion, newsletterEmailSchema, newsletterRequestSchema } from '@marea/schema';
-import { refuse } from './public-response.server.ts';
+import { refuse } from '../lib/responses.server.ts';
 import {
   admitReady,
   answerVisitor,

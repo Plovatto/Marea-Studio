@@ -11,7 +11,8 @@ import {
   statisticsRequestSchema,
   type StatisticsRequest,
 } from '@marea/schema';
-import { readBody, refuse } from './public-response.server.ts';
+import { refuse } from '../lib/responses.server.ts';
+import { readBody } from './public-response.server.ts';
 import {
   answerVisitor,
   readPublishedJson,
