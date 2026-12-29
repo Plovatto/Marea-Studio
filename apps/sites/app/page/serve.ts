@@ -16,7 +16,7 @@ import {
   type Language,
 } from '@marea/schema';
 import { SiteError } from '@marea/schema/migrations';
-import { sha256Hex } from '@marea/worker-kit';
+import { logFailure, sha256Hex } from '@marea/worker-kit';
 import siteBuild from 'virtual:site-build';
 import { parseEnv } from '../../workers/env.ts';
 import { CHECK_HEADER, hasCheckFrame, messagePage, sitePage, translatedPage } from './documents.ts';
@@ -295,7 +295,7 @@ export async function servePage(request: Request) {
       console.error('page needs a newer worker');
       return message(request, 503);
     }
-    console.error('page rendering failed');
+    logFailure('page rendering failed', error);
     return message(request, 500);
   }
 }

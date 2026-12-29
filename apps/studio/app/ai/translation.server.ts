@@ -10,7 +10,7 @@ import {
   type TranslateOptions,
 } from '@marea/ai';
 import { consumeCredits, DbError, readCreditUsage, type Context } from '@marea/db';
-import { sha256Hex } from '@marea/worker-kit';
+import { logFailure, sha256Hex } from '@marea/worker-kit';
 import { refreshDailyQuota } from './credits.server.ts';
 import { resolveGeminiKey } from './key.server.ts';
 import { modelAccess } from './run.server.ts';
@@ -74,8 +74,8 @@ export async function runTranslation(
       credits,
     });
     return own ? results.map(onOwnKey) : results;
-  } catch {
-    console.error('translation failed');
+  } catch (error) {
+    logFailure('translation failed', error, context.userId);
     return failed(jobs, 'error.unexpected');
   }
 }

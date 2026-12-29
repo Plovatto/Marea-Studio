@@ -1,8 +1,7 @@
-import { responseHeadersContext } from '@marea/worker-kit';
+import { failureName, responseHeadersContext } from '@marea/worker-kit';
 import { redirectDocument, type ActionFunctionArgs } from 'react-router';
 import { cookiesOf, getAuth, SIGN_IN_PATH } from '../auth/auth.server.ts';
 import { guarded } from '../auth/guard.server.ts';
-import { errorName } from '../lib/error-name.ts';
 
 async function revoke(
   request: Request,
@@ -14,7 +13,7 @@ async function revoke(
     });
     return { response: response.ok ? response : undefined, reason: String(response.status) };
   } catch (error) {
-    return { response: undefined, reason: errorName(error) };
+    return { response: undefined, reason: failureName(error) };
   }
 }
 

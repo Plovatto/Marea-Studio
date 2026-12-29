@@ -16,6 +16,7 @@ import {
   startSubscriber,
 } from '@marea/db';
 import { publishedKey } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import type { z } from 'zod';
 import { parseJson, refuse } from './public-response.server.ts';
 import {
@@ -106,8 +107,13 @@ async function enroll(request: Request, visitor: Visitor, deps: PlansDeps): Prom
       : refuse(502, 'asaas.unavailable');
   }
   const link = { customerId: result.customerId, subscriptionId: result.subscriptionId };
-  const linked = await linkAsaasSubscription(scope, siteId, started.id, link).catch(() => false);
-  if (!linked) console.error('subscriber link deferred to the Asaas webhook');
+  const linked = await linkAsaasSubscription(scope, siteId, started.id, link).catch(
+    (error: unknown) => {
+      logFailure('subscriber link failed', error, siteId, started.id);
+      return false;
+    },
+  );
+  if (!linked) console.error('subscriber link deferred to the Asaas webhook', siteId);
   return Response.json(
     { ok: true, status: started.status },
     { status: 201, headers: { 'cache-control': 'no-store' } },
