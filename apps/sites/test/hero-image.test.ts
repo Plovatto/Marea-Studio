@@ -10,11 +10,13 @@ const PHOTO = {
   overlay: 0,
 };
 const OTHER = { ...PHOTO, imageKey: 'sites/abc-123/img/klmnopqrst.png' };
-const PRELOAD = '<link rel="preload" as="image" href="/_img/abcdefghij.jpg" fetchpriority="high">';
 const ON_PC =
   '<link rel="preload" as="image" href="/_img/abcdefghij.jpg" media="(width >= 600px)" fetchpriority="high">';
+const PRELOAD = ON_PC;
+const SAME_ON_PHONE =
+  '<link rel="preload" as="image" href="/_img/s/abcdefghij.jpg" media="(width < 600px)" fetchpriority="high">';
 const ON_PHONE =
-  '<link rel="preload" as="image" href="/_img/klmnopqrst.png" media="(width < 600px)" fetchpriority="high">';
+  '<link rel="preload" as="image" href="/_img/s/klmnopqrst.png" media="(width < 600px)" fetchpriority="high">';
 const ANY_PRELOAD = 'rel="preload" as="image"';
 
 interface Change {
@@ -62,14 +64,16 @@ describe('hero photo preload', () => {
     const page = html(withChanges([{ background: PHOTO, hidden: true }, { background: OTHER }]));
 
     expect(page).toContain('href="/_img/klmnopqrst.png"');
+    expect(page).toContain('href="/_img/s/klmnopqrst.png"');
     expect(page).not.toContain('abcdefghij');
   });
 
-  it('writes one link when both devices show the same section', () => {
+  it('writes the full photo for wide screens and the small one for phones when both show the same section', () => {
     const page = html(withChanges([{ background: PHOTO, showOn: 'todos' }]));
 
-    expect(page.split(ANY_PRELOAD)).toHaveLength(2);
-    expect(page).not.toContain('media="(width');
+    expect(page.split(ANY_PRELOAD)).toHaveLength(3);
+    expect(page).toContain(ON_PC);
+    expect(page).toContain(SAME_ON_PHONE);
   });
 
   it('limits the photo of a first section shown only on computers to wide screens', () => {

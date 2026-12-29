@@ -23,6 +23,12 @@
   background-size: cover;
 }
 
+@media (width < 600px) {
+  .mb-photo[data-phone] {
+    background-image: var(--mb-photo-phone) !important;
+  }
+}
+
 .mb-photo + .mb-inner {
   position: relative;
 }
