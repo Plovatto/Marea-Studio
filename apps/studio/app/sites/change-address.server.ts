@@ -48,14 +48,14 @@ async function syncHosts(context: Context, siteId: string, changed: boolean) {
   }
 }
 
-function refusal(error: unknown, now: number) {
+function refusal(error: unknown, now: number, siteId: string) {
   if (error instanceof DbError && error.code === 'SLUG_CHANGE_TOO_SOON') {
     const days = Math.max(1, Math.ceil(((error.availableAt ?? now) - now) / DAY_MS));
     return refuse(429, 'slug.change_too_soon', { days });
   }
   const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
   if (known) return refuse(...known);
-  logFailure('address change failed', error);
+  logFailure('address change failed', error, siteId);
   return refuse(500, 'error.unexpected');
 }
 
@@ -76,6 +76,6 @@ export async function changeAddressFromRequest(
     if (!(await syncHosts(context, siteId, changed))) return refuse(503, 'address.incomplete');
     return Response.json({ slug: data.slug });
   } catch (error) {
-    return refusal(error, context.now());
+    return refusal(error, context.now(), siteId);
   }
 }

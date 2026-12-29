@@ -149,7 +149,7 @@ describe('e-mail notice of new contact messages', () => {
     expect(await notices()).toEqual([{ site_id: id, day: '2026-06-10', sent_at: 0 }]);
     expect(JSON.stringify(error.mock.calls)).not.toContain(SECRET);
     expect(JSON.stringify(error.mock.calls)).not.toContain('ana@example.com');
-    expect(error.mock.calls[0]).toEqual(['contact notice was not sent', expect.any(String), id]);
+    expect(error.mock.calls[0]).toEqual(['contact notice was not sent', 'Error', id]);
 
     outside.mailStatus = 200;
     await runCron(NOW + 3600_000);

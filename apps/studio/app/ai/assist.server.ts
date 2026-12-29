@@ -75,17 +75,17 @@ async function localeOf(request: Request, userId: string): Promise<Locale> {
   }
 }
 
-async function ask(draft: OwnedDraft, asked: Asked, key: GeminiKey) {
+async function ask(draft: OwnedDraft, asked: Asked, key: GeminiKey, userId: string) {
   try {
     return await assist({ site: draft.site, ...asked, ...modelAccess(key) });
   } catch (error) {
-    logFailure('assistant request failed', error);
+    logFailure('assistant request failed', error, userId);
     return { ok: false, error: 'error.unexpected' } as const;
   }
 }
 
 async function answerAndStore(run: AiRun, draft: OwnedDraft, asked: Asked, key: GeminiKey) {
-  const result = await ask(draft, asked, key);
+  const result = await ask(draft, asked, key, run.context.userId);
   if (!result.ok) return run.fail(result.error);
   const stored = await completePageRun(run.context, {
     requestId: run.requestId,

@@ -53,7 +53,7 @@ async function create(userId: string, name: string, slug: string, locale: Locale
     return redirect('/');
   } catch (error) {
     const code = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
-    if (!code) logFailure('site creation failed', error);
+    if (!code) logFailure('site creation failed', error, userId);
     const status = code ? 409 : 500;
     const params = code === 'site.limit_reached' ? { params: { max: maxSitesPerOwner } } : {};
     return failure(status, { error: code ?? 'error.unexpected', ...params, name, slug });

@@ -109,7 +109,7 @@ async function enroll(request: Request, visitor: Visitor, deps: PlansDeps): Prom
   const link = { customerId: result.customerId, subscriptionId: result.subscriptionId };
   const linked = await linkAsaasSubscription(scope, siteId, started.id, link).catch(
     (error: unknown) => {
-      logFailure('subscriber link failed', error, siteId);
+      logFailure('subscriber link failed', error, siteId, started.id);
       return false;
     },
   );

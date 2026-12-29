@@ -116,7 +116,12 @@ const respond = (intent: AssistantIntent, totals: PanelTotals, prepared?: Prepar
     : refuse(500, 'error.unexpected');
 };
 
-async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promise<Asked> {
+async function ask(
+  message: string,
+  totals: PanelTotals,
+  key: GeminiKey,
+  siteId: string,
+): Promise<Asked> {
   try {
     const result = await askPanel({
       message,
@@ -135,7 +140,7 @@ async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promis
       ...(isActionIntent(intent.data) && result.search ? { search: result.search } : {}),
     };
   } catch (error) {
-    logFailure('panel assistant request failed', error);
+    logFailure('panel assistant request failed', error, siteId);
     return { ok: false, error: 'error.unexpected' };
   }
 }
@@ -145,7 +150,7 @@ async function answerAndStore(run: AiRun, question: Question, key: GeminiKey) {
   if (panel.role !== 'owner' && !(await takeMemberQuestion(panel.siteId))) {
     return run.fail('assistant.daily_limit');
   }
-  const asked = await ask(message, totals, key);
+  const asked = await ask(message, totals, key, panel.siteId);
   if (!asked.ok) return run.fail(asked.error);
   const ids =
     isActionIntent(asked.intent) && totals.plans
