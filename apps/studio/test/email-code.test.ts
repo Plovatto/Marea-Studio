@@ -536,6 +536,21 @@ describe('sending limits', () => {
     expect((await askCode('bia@example.com', '2001:db8:0:9::1')).status).toBe(200);
   });
 
+  it('refuses the owner for the rest of the day once three networks spent the twelve codes', async () => {
+    for (let index = 0; index < 3; index += 1) {
+      for (let round = 0; round < 4; round += 1) {
+        at(round * 61 * MINUTES);
+        await askCode('ana@example.com', `198.51.100.${String(index)}`);
+      }
+    }
+    at(5 * HOURS);
+
+    expect(outbox).toHaveLength(12);
+    expect(await errorOf(await askCode('ana@example.com', '203.0.113.99'))).toBe(
+      'request.rate_limited',
+    );
+  });
+
   it('never lets one address use more of the account reserve than its ceiling', async () => {
     for (let index = 0; index < 20; index += 1) {
       await askCode('ana@example.com', `198.51.100.${String(index)}`);
@@ -544,7 +559,7 @@ describe('sending limits', () => {
     expect(outbox.length).toBeLessThan(15);
   });
 
-  it('lets the owner ask again after ten other networks asked for the address', async () => {
+  it('lets the owner ask again while the address is below twelve codes a day', async () => {
     for (let index = 0; index < 10; index += 1) {
       await askCode('ana@example.com', `198.51.100.${String(index)}`);
     }
