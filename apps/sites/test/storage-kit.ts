@@ -2,10 +2,10 @@ import { expect, vi } from 'vitest';
 
 const SHORT_KEY_BYTES = 1024;
 
-export function expectOneShortDigest(digest: { mock: { calls: unknown[][] } }) {
+export function expectShortDigests(digest: { mock: { calls: unknown[][] } }, count: number) {
   const sizes = digest.mock.calls.map(([, data]) => (data as ArrayBuffer).byteLength);
-  expect(sizes).toHaveLength(1);
-  expect(sizes[0]).toBeLessThan(SHORT_KEY_BYTES);
+  expect(sizes).toHaveLength(count);
+  for (const size of sizes) expect(size).toBeLessThan(SHORT_KEY_BYTES);
 }
 
 interface Stores {

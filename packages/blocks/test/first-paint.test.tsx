@@ -4,10 +4,12 @@ import { firstPaintOf } from '../src/first-paint.ts';
 import { renderSite } from '../src/index.ts';
 import { cta, hero, site } from './fixtures.ts';
 
-const styleOf = (style: object) =>
-  /style="([^"]*)"/u.exec(renderToStaticMarkup(<i style={style} />))?.[1] ?? '';
-
 const withSections = (sections: (typeof site)['sections']) => ({ ...site, sections });
+
+const attributesOf = (data: Record<string, string | undefined>) =>
+  Object.entries(data).flatMap(([name, value]) =>
+    value === undefined ? [] : [` ${name}="${value}"`],
+  );
 
 describe('first paint', () => {
   it('describes the first visible hero with the page and section colors', () => {
@@ -15,22 +17,20 @@ describe('first paint', () => {
 
     expect(paint?.title).toBe(hero.content.title);
     expect(paint?.lead).toBe(hero.content.subtitle);
-    expect(paint?.section.type).toBe('hero');
-    expect(paint?.siteStyle.background).toBeTypeOf('string');
-    expect(paint?.sectionStyle.color).toBeTypeOf('string');
+    expect(paint?.section['data-type']).toBe('hero');
+    expect(paint?.siteStyle['--mb-accent']).toBeTypeOf('string');
+    expect(paint?.sectionStyle['--mb-fg']).toBeTypeOf('string');
   });
 
-  it('matches what the page draws, so the swap does not move anything', () => {
+  it('carries the same layout attributes and wrapper chain the page draws', () => {
     const paint = firstPaintOf(withSections([hero, cta]));
     const page = renderToStaticMarkup(renderSite(withSections([hero, cta]), 'pt-BR'));
 
     if (paint === undefined) throw new Error('the first hero has no first paint');
-    expect(page).toContain(`style="${styleOf(paint.siteStyle)}"`);
-    expect(page).toContain(`style="${styleOf(paint.sectionStyle)}`);
-    expect(page).toContain(`data-variant="${paint.section.variant}"`);
-    expect(page).toContain(`data-padding="${paint.section.padding}"`);
-    expect(page).toContain(`data-align="${paint.section.align}"`);
-    expect(page).toContain('<div class="mb-hero"><div class="mb-stack">');
+    for (const attribute of [...attributesOf(paint.site), ...attributesOf(paint.section)]) {
+      expect(page).toContain(attribute);
+    }
+    expect(page).toContain('<div class="mb-inner"><div class="mb-hero"><div class="mb-stack">');
     expect(page).toContain(`<h1 class="mb-title">${hero.content.title ?? ''}</h1>`);
   });
 
@@ -48,5 +48,29 @@ describe('first paint', () => {
 
     expect(firstPaintOf(withSections([hidden]))).toBeUndefined();
     expect(firstPaintOf(withSections([empty]))).toBeUndefined();
+  });
+
+  it('is absent when a text is moved by an offset', () => {
+    const moved = { ...hero, offsets: { ...hero.offsets, titulo: { x: 12, y: 0 } } };
+
+    expect(firstPaintOf(withSections([moved]))).toBeUndefined();
+  });
+
+  it('is absent when the hero enters with motion, so the real entrance still plays', () => {
+    const rise = { entrance: 'surgir', duration: 700, delay: 0, easing: 'suave', loop: 'nenhuma' };
+    const animated = { ...hero, animation: { ...hero.animation, titulo: rise } };
+
+    expect(firstPaintOf(withSections([hero]))).toBeDefined();
+    expect(firstPaintOf(withSections([animated as typeof hero]))).toBeUndefined();
+  });
+
+  it('keeps the eyebrow unless the owner hid it', () => {
+    const withEyebrow = { ...hero, content: { ...hero.content, eyebrow: 'new' } };
+
+    expect(firstPaintOf(withSections([withEyebrow]))?.eyebrow).toBe('new');
+    expect(
+      firstPaintOf(withSections([{ ...withEyebrow, hide: { ...withEyebrow.hide, selo: true } }]))
+        ?.eyebrow,
+    ).toBeUndefined();
   });
 });

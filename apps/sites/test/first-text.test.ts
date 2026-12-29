@@ -35,15 +35,62 @@ describe('first paint text', () => {
     expect(root.indexOf('<h1')).toBeGreaterThan(root.indexOf('id="root"'));
   });
 
-  it('paints the page and section colors from the theme', () => {
+  it('paints the page and section colors from one style element, never an inline style', () => {
     const root = rootOf(sitePage(JSON.stringify(example), 'loja.plovatto.dev'));
 
-    expect(root).toContain('class="mb-site"');
+    expect(root.match(/<style data-first-paint>/gu)).toHaveLength(1);
+    expect(root).toContain('[data-first-paint="site"]{');
     expect(root).toContain('--mb-accent:');
     expect(root).toContain('--mb-fg:');
+    expect(root).not.toContain(' style="');
     expect(root).toContain('data-type="hero"');
     expect(root).toContain('data-align="center"');
     expect(root).toContain(example.sections[0]?.content.title);
+  });
+
+  it('wraps the text like the page does, inner, hero and stack', () => {
+    const root = rootOf(sitePage(JSON.stringify(example), 'loja.plovatto.dev'));
+
+    expect(root).toMatch(
+      /<div class="mb-site"[^>]*><section class="mb-section"[^>]*><div class="mb-inner"><div class="mb-hero"><div class="mb-stack">.*<h1 class="mb-title">/u,
+    );
+  });
+
+  it('writes only checked values into the style element', () => {
+    const base = withHero({}) as never as Parameters<typeof firstText>[0];
+    const html = firstText({
+      ...base,
+      theme: { ...base.theme, accent: 'red;}</style><script>x()</script>' },
+    });
+    const css = /<style data-first-paint>(.*?)<\/style>/su.exec(html)?.[1] ?? '';
+
+    expect(css).not.toContain('<');
+    expect(css).not.toContain('script');
+    expect(css).not.toContain('red;}');
+  });
+
+  it('shows the eyebrow when there is one, and escapes it', () => {
+    const html = firstText(withHero({}, { eyebrow: HOSTILE }) as never);
+
+    expect(html).toContain(`<span class="mb-eyebrow">${ESCAPED}</span>`);
+    expect(firstText(withHero({ hide: { selo: true } }, { eyebrow: 'x' }) as never)).not.toContain(
+      'mb-eyebrow',
+    );
+  });
+
+  it('keeps the top padding and nav attributes the page uses', () => {
+    const html = firstText(withHero({}) as never);
+
+    expect(html).toContain('data-lead-pc="true"');
+    expect(html).toContain('data-lead-cel="true"');
+    expect(html).toContain('data-nav-size="');
+    expect(html).toContain('data-title-case="');
+  });
+
+  it('is left out when a text is moved or the hero enters with motion', () => {
+    expect(firstText(withHero({ offsets: { titulo: { x: 8, y: 0 } } }) as never)).toBe('');
+    const rise = { entrance: 'surgir', duration: 700, delay: 0, easing: 'suave', loop: 'nenhuma' };
+    expect(firstText(withHero({ animation: { titulo: rise } }) as never)).toBe('');
   });
 
   it('leaves it out when the first visible section is not a hero', () => {
@@ -88,12 +135,13 @@ describe('first paint text', () => {
     expect(rootOf(html)).toContain(ESCAPED);
   });
 
-  it('adds a bounded amount of markup however large the site is', () => {
-    const large = largeSite();
-    const added = firstText(large as never).length;
+  it('adds a bounded amount of markup however hostile and long the text is', () => {
+    const base = withHero({}, { title: '&'.repeat(120), subtitle: '&'.repeat(600) });
+    const added = firstText(base as never).length;
+    const escapedText = (120 + 600) * '&amp;'.length;
 
-    expect(added).toBeGreaterThan(0);
-    expect(added).toBeLessThan(2048);
-    expect(firstText(large as never).match(/<h1/gu)?.length ?? 0).toBeLessThanOrEqual(1);
+    expect(added).toBeGreaterThan(escapedText);
+    expect(added).toBeLessThan(escapedText + 4096);
+    expect(firstText(largeSite() as never).match(/<h1/gu)?.length ?? 0).toBeLessThanOrEqual(1);
   });
 });

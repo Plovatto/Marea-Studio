@@ -14,7 +14,7 @@ describe('first paint text in the page root', () => {
   it('is replaced by the real page when the script mounts, leaving one title', () => {
     const container = document.createElement('div');
     container.innerHTML = PLACEHOLDER;
-    document.body.append(container);
+    document.body.appendChild(container);
     const before = container.querySelector('h1');
     const root = createRoot(container);
 

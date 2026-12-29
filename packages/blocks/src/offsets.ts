@@ -1,4 +1,5 @@
 import type { Offset } from '@marea/schema';
+import { isMoved, layerOf } from './offset-moved.ts';
 import type { Variables } from './theme.ts';
 
 const OFFSET_WIDTH = 1200;
@@ -45,11 +46,6 @@ export function sideRoom(part: number, centered: boolean, edited: number): Span 
 
 export const offsetAt = (offsets: Readonly<Record<string, Offset>>, key: string) =>
   Object.hasOwn(offsets, key) ? offsets[key] : undefined;
-
-const layerOf = (offset: Offset) => offset.layer ?? 0;
-
-const isMoved = (offset: Offset | undefined): offset is Offset =>
-  offset !== undefined && (offset.x !== 0 || offset.y !== 0 || layerOf(offset) !== 0);
 
 export function moved(offset: Offset | undefined) {
   if (!isMoved(offset)) return undefined;

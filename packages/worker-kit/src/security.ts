@@ -4,6 +4,7 @@ export interface SecurityOptions {
   connects?: readonly string[];
   frameAncestors?: readonly string[];
   forms?: readonly string[];
+  styles?: readonly string[];
   development?: boolean;
   inlineScripts?: false;
   referrerPolicy?: string;
@@ -15,6 +16,7 @@ function policy(nonce: string, options: SecurityOptions) {
     frames = [],
     connects = [],
     forms = [],
+    styles = [],
     frameAncestors = [],
     development = false,
   } = options;
@@ -23,7 +25,7 @@ function policy(nonce: string, options: SecurityOptions) {
   return [
     ["default-src 'none'"],
     ["script-src 'self'", ...inline, ...scripts],
-    ["style-src 'self'", ...(development ? ["'unsafe-inline'"] : [])],
+    ["style-src 'self'", ...(development ? ["'unsafe-inline'"] : []), ...styles],
     ["connect-src 'self'", ...(development ? ['ws:'] : []), ...connects],
     ["img-src 'self' data:"],
     ["font-src 'self'"],

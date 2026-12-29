@@ -6,7 +6,7 @@ import example from '../../../packages/schema/examples/basic-site.json';
 import { readPublishedText } from '../app/page/published-site.ts';
 import worker from '../workers/app.ts';
 import { largeSite } from './large-site.ts';
-import { expectOneShortDigest, stillStorage } from './storage-kit.ts';
+import { expectShortDigests, stillStorage } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -408,8 +408,8 @@ describe('a language page that cannot be trusted', () => {
 });
 
 describe('work of the whole page route', () => {
-  it('serves the largest page with one parse, no validation and one short digest', async () => {
-    const json = JSON.stringify(largeSite());
+  it('serves the largest page with one parse, no validation and two short digests (etag and placeholder style)', async () => {
+    const json = JSON.stringify(largeSite(false));
     expect(json.length).toBeGreaterThan(200 * 1024);
     await publish('custo2', json);
     const parse = vi.spyOn(JSON, 'parse');
@@ -420,7 +420,7 @@ describe('work of the whole page route', () => {
 
     expect(parse.mock.calls.filter(([text]) => text === json)).toHaveLength(1);
     expect(validate).not.toHaveBeenCalled();
-    expectOneShortDigest(digest);
+    expectShortDigests(digest, 2);
   });
 
   it('answers a repeated visit with 304 from the cached copy, with no reads and no digest', async () => {
