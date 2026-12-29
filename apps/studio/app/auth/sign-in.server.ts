@@ -22,7 +22,7 @@ import {
   spentCodeCookie,
   type BrowserCode,
 } from './code-binding.server.ts';
-import { ipOf, networkOf, sourceKeyOf } from '../apps/visitor-source.server.ts';
+import { ipOf, networkOf, sourceKeyOf, sourceOf } from '../apps/visitor-source.server.ts';
 import { resolveLocale } from '../i18n/locale.server.ts';
 import { readFormUpTo, refuseLargeForm } from '../lib/read-form.ts';
 import { appEnv, emailSender, passesTurnstile } from './services.server.ts';
@@ -89,17 +89,19 @@ async function sendCode(request: Request, address: string, token: string) {
 
   const who = await digest(address);
   const source = await sourceKeyOf(request);
-  const network = await digest(networkOf(ipOf(request)));
+  const ip = ipOf(request);
+  const widerNetwork = networkOf(ip) === sourceOf(ip) ? undefined : await digest(networkOf(ip));
   const allowed =
     (await consume(`code:ip:${source}`, SEND_PER_NETWORK_HOUR, HOUR)) &&
     (await consumeToday(`code:ip-day:${source}`, SEND_PER_NETWORK_DAY)) &&
     (await consume(`code:cooldown:${who}:${source}`, 1, MINUTE)) &&
     (await consume(`code:hour:${who}:${source}`, SEND_PER_ADDRESS_NETWORK_HOUR, HOUR)) &&
     (await consumeToday(`code:address-network:${who}:${source}`, SEND_PER_ADDRESS_NETWORK_DAY)) &&
-    (await consumeToday(
-      `code:address-wide:${who}:${network}`,
-      SEND_PER_ADDRESS_WIDE_NETWORK_DAY,
-    )) &&
+    (widerNetwork === undefined ||
+      (await consumeToday(
+        `code:address-wide:${who}:${widerNetwork}`,
+        SEND_PER_ADDRESS_WIDE_NETWORK_DAY,
+      ))) &&
     (await consumeToday(`code:address:${who}`, SEND_PER_ADDRESS_DAY));
   if (!allowed) return failure(429, { error: 'request.rate_limited' });
   const hasAccount = await userExists(appEnv().DB, address);
