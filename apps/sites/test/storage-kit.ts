@@ -67,3 +67,13 @@ export async function stillStorage(
       .mockImplementation(((key: string) => Promise.resolve(open(key))) as never),
   };
 }
+
+export const styleSourceOf = (response: Response) =>
+  /(?:^|; )style-src ([^;]*)/u.exec(response.headers.get('content-security-policy') ?? '')?.[1];
+
+export async function styleHashOf(html: string) {
+  const css = /<style data-first-paint>(.*?)<\/style>/su.exec(html)?.[1];
+  if (css === undefined) return undefined;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(css));
+  return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`;
+}

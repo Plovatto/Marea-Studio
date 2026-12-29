@@ -1,9 +1,9 @@
 import type { Site } from '@marea/schema';
+import { STYLE_TARGETS } from '@marea/schema/values';
 import { sectionPalette } from './colors.ts';
 import { sectionMotion } from './motion.ts';
 import { announcementOn } from './nav-palette.ts';
 import { isMoved } from './offset-moved.ts';
-import { animatesStyle } from './style-match.ts';
 import { pageStyle, paletteVariables, type Variables } from './theme.ts';
 
 export interface FirstPaint {
@@ -15,6 +15,9 @@ export interface FirstPaint {
   title: string | undefined;
   lead: string | undefined;
 }
+
+const stylesAny = (style: Site['sections'][number]['style']) =>
+  STYLE_TARGETS.some((target) => style?.[target] !== undefined);
 
 const present = (text: string | undefined) =>
   text === undefined || text === '' ? undefined : text;
@@ -31,7 +34,7 @@ export function firstPaintOf(
   const lead = hide.texto ? undefined : present(content.subtitle);
   if (title === undefined && lead === undefined) return undefined;
   if (isMoved(offsets.selo) || isMoved(offsets.titulo) || isMoved(offsets.texto)) return undefined;
-  if (sectionMotion(first, theme.energy).moving || animatesStyle(first.style)) return undefined;
+  if (sectionMotion(first, theme.energy).moving || stylesAny(first.style)) return undefined;
   const palette = sectionPalette(first.background, theme.pageBg, theme.accent);
   return {
     siteStyle: pageStyle(theme),

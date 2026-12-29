@@ -9,7 +9,7 @@ import { jsonForScript } from '../app/page/html.ts';
 import worker from '../workers/app.ts';
 import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { largeSite } from './large-site.ts';
-import { expectShortDigests, stillStorage } from './storage-kit.ts';
+import { expectShortDigests, stillStorage, styleHashOf, styleSourceOf } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -141,25 +141,36 @@ describe('published site', () => {
   it('ties the placeholder style to the style-src hash on 200, 304 and HEAD', async () => {
     const response = await visit('loja');
     const html = await response.text();
-    const css = /<style data-first-paint>(.*?)<\/style>/su.exec(html)?.[1] ?? '';
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(css));
-    const hash = `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`;
-    const styleSource = (answer: Response) =>
-      /(?:^|; )style-src ([^;]*)/u.exec(answer.headers.get('content-security-policy') ?? '')?.[1];
+    const hash = await styleHashOf(html);
 
-    expect(css).toContain('[data-first-paint="site"]');
+    expect(hash).toBeDefined();
     expect(
       html.slice(html.indexOf('<div id="root"'), html.indexOf('id="site-data"')),
     ).not.toContain(' style="');
-    expect(styleSource(response)).toBe(`'self' ${hash}`);
+    expect(styleSourceOf(response)).toBe(`'self' ${String(hash)}`);
 
     const etag = response.headers.get('etag') ?? '';
     const unchanged = await visit('loja', { 'if-none-match': etag });
     const head = await request('https://loja.plovatto.dev/', {}, 'HEAD');
 
     expect(unchanged.status).toBe(304);
-    expect(styleSource(unchanged)).toBe(`'self' ${hash}`);
-    expect(styleSource(head)).toBe(`'self' ${hash}`);
+    expect(styleSourceOf(unchanged)).toBe(`'self' ${String(hash)}`);
+    expect(styleSourceOf(head)).toBe(`'self' ${String(hash)}`);
+  });
+
+  it('adds no style source when there is no placeholder, and no internal header ever', async () => {
+    const [hero, ...rest] = example.sections;
+    await publish('semtexto', JSON.stringify({ ...example, sections: [...rest, hero] }));
+    const page = await visit('semtexto');
+    const missing = await visit('naoexiste');
+
+    expect(await styleHashOf(await page.text())).toBeUndefined();
+    expect(styleSourceOf(page)).toBe("'self'");
+    expect(missing.status).toBe(404);
+    expect(styleSourceOf(missing)).toBe("'self'");
+    for (const answer of [page, missing]) {
+      expect(answer.headers.has('x-mb-style-hash')).toBe(false);
+    }
   });
 
   it('answers HEAD without a body and refuses other methods', async () => {

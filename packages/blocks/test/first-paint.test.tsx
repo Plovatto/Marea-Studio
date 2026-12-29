@@ -64,6 +64,19 @@ describe('first paint', () => {
     expect(firstPaintOf(withSections([animated as typeof hero]))).toBeUndefined();
   });
 
+  it('is absent when the hero sets any element style the page would apply', () => {
+    const styled = {
+      ...hero,
+      style: {
+        card: {
+          glass: { blur: 12, saturation: 100, tint: '#000000', opacity: 40, highlight: false },
+        },
+      },
+    };
+
+    expect(firstPaintOf(withSections([styled as unknown as typeof hero]))).toBeUndefined();
+  });
+
   it('keeps the eyebrow unless the owner hid it', () => {
     const withEyebrow = { ...hero, content: { ...hero.content, eyebrow: 'new' } };
 

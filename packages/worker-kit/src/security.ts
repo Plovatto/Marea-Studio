@@ -25,7 +25,7 @@ function policy(nonce: string, options: SecurityOptions) {
   return [
     ["default-src 'none'"],
     ["script-src 'self'", ...inline, ...scripts],
-    ["style-src 'self'", ...(development ? ["'unsafe-inline'"] : []), ...styles],
+    ["style-src 'self'", ...(development ? ["'unsafe-inline'"] : styles)],
     ["connect-src 'self'", ...(development ? ['ws:'] : []), ...connects],
     ["img-src 'self' data:"],
     ["font-src 'self'"],
