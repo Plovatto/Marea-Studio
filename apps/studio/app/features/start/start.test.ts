@@ -9,7 +9,7 @@ afterEach(() => {
 describe('start answer', () => {
   itChecksTheAnswer(
     () => sendStart('/x')(newRequestId(), 'A bakery', false, { goals: [], vibe: undefined }),
-    [{ siteId: 's1' }, { type: 'created' }],
+    [[{ siteId: 's1' }, { type: 'created' }]],
     [{ siteId: 5 }, {}, null, { siteId: '' }],
   );
 });

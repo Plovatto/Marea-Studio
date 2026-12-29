@@ -1,8 +1,8 @@
-import { slugSchema } from '@marea/schema';
+import { slugFormatSchema } from '@marea/schema';
 import { z } from 'zod';
 import { postJson, type PostFailure } from '../../lib/post-json.ts';
 
-const addressAnswerSchema = z.object({ slug: slugSchema });
+const addressAnswerSchema = z.object({ slug: slugFormatSchema });
 
 type AddressResult = { type: 'changed'; slug: string } | PostFailure;
 

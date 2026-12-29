@@ -17,7 +17,7 @@ afterEach(() => {
 describe('assist answer', () => {
   itChecksTheAnswer(
     () => sendAssist('/x')({ requestId: 'r', rev: 1, message: 'Mude o titulo' }),
-    [good, { type: 'ok', status: 200, body: good }],
+    [[good, { type: 'ok', status: 200, body: good }]],
     [
       {},
       null,

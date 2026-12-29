@@ -9,7 +9,10 @@ afterEach(() => {
 describe('address answer', () => {
   itChecksTheAnswer(
     () => sendAddress('/x')('nova'),
-    [{ slug: 'nova' }, { type: 'changed', slug: 'nova' }],
+    [
+      [{ slug: 'nova' }, { type: 'changed', slug: 'nova' }],
+      [{ slug: 'login' }, { type: 'changed', slug: 'login' }],
+    ],
     [{ slug: 5 }, {}, null, 'text', { slug: 'Not Valid!' }],
   );
 });

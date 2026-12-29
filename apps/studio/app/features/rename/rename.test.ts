@@ -9,7 +9,7 @@ afterEach(() => {
 describe('rename answer', () => {
   itChecksTheAnswer(
     () => sendRename('/x')('Novo nome'),
-    [{ name: 'Novo nome' }, { type: 'renamed', name: 'Novo nome' }],
+    [[{ name: 'Novo nome' }, { type: 'renamed', name: 'Novo nome' }]],
     [{ name: 5 }, {}, null, 'text', { name: '' }],
   );
 });
