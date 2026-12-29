@@ -10,7 +10,7 @@ import {
   type Context,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { sha256Hex } from '@marea/worker-kit';
+import { logFailure, sha256Hex } from '@marea/worker-kit';
 import {
   fontsMissingGlyphs,
   hasVisibleSection,
@@ -97,8 +97,8 @@ async function removeOldVersion(siteId: string, version: number) {
   if (version <= KEPT_VERSIONS) return;
   try {
     await appEnv().BUCKET.delete(versionKey(siteId, version - KEPT_VERSIONS));
-  } catch {
-    console.error('old version cleanup failed');
+  } catch (error) {
+    logFailure('old version cleanup failed', error, siteId);
   }
 }
 
@@ -124,8 +124,8 @@ async function pruneLanguages(siteId: string, step: TranslationStep) {
   const gone = LANGUAGES.filter((language) => !step.complete.includes(language));
   try {
     await appEnv().BUCKET.delete(publishedLanguageKeys(siteId, gone));
-  } catch {
-    console.error('language cleanup failed');
+  } catch (error) {
+    logFailure('language cleanup failed', error, siteId);
   }
 }
 
@@ -209,7 +209,7 @@ export async function publishFromRequest(
   } catch (error) {
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
     if (known) return refuse(...known);
-    console.error('publish failed');
+    logFailure('publish failed', error, input.siteId);
     return refuse(500, 'error.unexpected');
   }
 }

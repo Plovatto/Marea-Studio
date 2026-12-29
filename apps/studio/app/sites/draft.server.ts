@@ -12,6 +12,7 @@ import { fitsLimits, LIMITS, styleOverBudget } from '@marea/schema';
 import { migrate, SiteError, type SiteErrorCode, type ValidSite } from '@marea/schema/migrations';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { aiStatus } from '../ai/credits.server.ts';
 import { readTextUpTo } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
@@ -81,7 +82,7 @@ async function save(userId: string, siteId: string, site: ValidSite, rev: number
   } catch (error) {
     const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
     if (known) return refuse(...known);
-    console.error('draft save failed');
+    logFailure('draft save failed', error, siteId);
     return refuse(500, 'error.unexpected');
   }
 }

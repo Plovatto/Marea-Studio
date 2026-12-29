@@ -12,6 +12,7 @@ import {
   readMembership,
 } from '@marea/db';
 import { publishedKey } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { orNotFound, ownedSiteId } from '../sites/json.server.ts';
@@ -36,8 +37,8 @@ async function readPublished(siteId: string): Promise<unknown> {
   try {
     const object = await appEnv().BUCKET.get(publishedKey(siteId));
     return object ? await object.json() : null;
-  } catch {
-    console.error('published copy unreadable', siteId);
+  } catch (error) {
+    logFailure('published copy unreadable', error, siteId);
     return null;
   }
 }

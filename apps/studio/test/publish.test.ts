@@ -213,12 +213,14 @@ describe('publishing', () => {
 
   it('keeps the version pending when storage fails and finishes on retry', async () => {
     const { cookie, id } = await owner();
-    vi.spyOn(BUCKET, 'put').mockRejectedValueOnce(new Error('r2'));
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(BUCKET, 'put').mockRejectedValueOnce(new Error('bucket detail'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const failed = await publish(id, cookie);
 
     expect(failed.status).toBe(500);
+    expect(logged).toHaveBeenCalledWith('publish failed', 'Error', id);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('bucket detail');
     expect(await versions()).toEqual([{ version: 1, state: 'pending' }]);
     expect((await publish(id, cookie)).status).toBe(200);
     expect(await versions()).toEqual([{ version: 1, state: 'live' }]);
