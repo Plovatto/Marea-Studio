@@ -497,20 +497,28 @@ describe('sending limits', () => {
     expect(await emailLogTotal()).toBe(0);
   });
 
-  it('allows ten codes per day for one address, from any network', async () => {
+  it('allows forty codes per day for one address, from any network', async () => {
+    for (let index = 0; index < 40; index += 1) {
+      await askCode('ana@example.com', `198.51.100.${String(index)}`);
+    }
+
+    expect(await errorOf(await askCode('ana@example.com', '198.51.100.200'))).toBe(
+      'request.rate_limited',
+    );
+    expect((await askCode('bia@example.com', '198.51.100.200')).status).toBe(200);
+    expect(outbox).toHaveLength(41);
+
+    later(25 * 60 * 60_000);
+
+    expect((await askCode('ana@example.com', '198.51.100.201')).status).toBe(200);
+  });
+
+  it('lets the owner ask again after ten other networks asked for the address', async () => {
     for (let index = 0; index < 10; index += 1) {
       await askCode('ana@example.com', `198.51.100.${String(index)}`);
     }
 
-    expect(await errorOf(await askCode('ana@example.com', '198.51.100.50'))).toBe(
-      'request.rate_limited',
-    );
-    expect((await askCode('bia@example.com', '198.51.100.50')).status).toBe(200);
-    expect(outbox).toHaveLength(11);
-
-    later(25 * 60 * 60_000);
-
-    expect((await askCode('ana@example.com', '198.51.100.51')).status).toBe(200);
+    expect((await askCode('ana@example.com', '203.0.113.99')).status).toBe(200);
   });
 
   it('does not let a stranger use up the one minute wait of an address', async () => {
@@ -533,7 +541,7 @@ describe('sending limits', () => {
     expect((await askCode('ana@example.com', '203.0.113.1')).status).toBe(200);
   });
 
-  it('does not let one network reach the ten codes per day of an address', async () => {
+  it('does not let one network reach the four codes per day of an address', async () => {
     for (let index = 0; index < 3; index += 1) {
       at(index * 61_000);
       await askCode('ana@example.com', '198.51.100.7');
