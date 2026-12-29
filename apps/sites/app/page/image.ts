@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { addressOf, imageName, imagePrefix, imageTypeOf } from '@marea/schema';
+import { addressOf, imageName, imagePrefix, imageTypeOf, smallImagePrefix } from '@marea/schema';
 import { parseEnv } from '../../workers/env.ts';
 import { answer, fromCache, addressOfRequest, hostAt } from './serve.ts';
 
@@ -8,8 +8,11 @@ const IMMUTABLE = 'public, max-age=31536000, s-maxage=86400, immutable';
 
 const missing = () => new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
 
-async function load(siteId: string, name: string) {
-  const object = await parseEnv(env).BUCKET.get(`${imagePrefix(siteId)}${name}`);
+async function load(siteId: string, name: string, small: boolean) {
+  const { BUCKET } = parseEnv(env);
+  const object =
+    (small ? await BUCKET.get(`${smallImagePrefix(siteId)}${name}`) : null) ??
+    (await BUCKET.get(`${imagePrefix(siteId)}${name}`));
   if (!object) return undefined;
   return new Response(object.body, {
     headers: {
@@ -28,7 +31,7 @@ async function liveSiteOf(address: string) {
   return current?.siteId === host.siteId ? host.siteId : undefined;
 }
 
-export async function serveImage(request: Request, file: string | undefined) {
+export async function serveImage(request: Request, file: string | undefined, small = false) {
   const address = addressOfRequest(new URL(request.url));
   const name = imageName.safeParse(file);
   if (!address || !name.success) return missing();
@@ -36,8 +39,8 @@ export async function serveImage(request: Request, file: string | undefined) {
     const siteId = await liveSiteOf(address);
     if (!siteId) return missing();
     const image = await fromCache(
-      `https://${address}/_img/${IMAGE_CACHE_VERSION}/${name.data}`,
-      () => load(siteId, name.data),
+      `https://${address}/_img/${IMAGE_CACHE_VERSION}/${small ? 's/' : ''}${name.data}`,
+      () => load(siteId, name.data, small),
     );
     return image ? answer(request, image) : missing();
   } catch {

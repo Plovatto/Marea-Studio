@@ -14,6 +14,7 @@ import {
   imageTypeOf,
   LIMITS,
   publishedKey,
+  smallImagePrefix,
 } from '@marea/schema';
 import { appEnv } from '../auth/services.server.ts';
 import { declaredLength } from '../lib/read-up-to.ts';
@@ -58,6 +59,9 @@ async function readBytes(request: Request, maxBytes: number) {
 }
 
 const MEGABYTE = 1024 * 1024;
+const SMALL_SHARE_OF_SITE = 4;
+
+const nameOf = (key: string) => key.slice(key.lastIndexOf('/') + 1);
 
 async function referencedKeys(context: Context, siteId: string) {
   const { json } = await findDraft(context, siteId);
@@ -79,7 +83,10 @@ async function sweepOrphans(context: Context, siteId: string, objects: R2Object[
   const orphans = objects.filter(
     (object) => !kept.has(object.key) && object.uploaded.getTime() < cutoff,
   );
-  if (orphans.length > 0) await appEnv().BUCKET.delete(orphans.map((object) => object.key));
+  if (orphans.length > 0) {
+    const smalls = orphans.map((object) => `${smallImagePrefix(siteId)}${nameOf(object.key)}`);
+    await appEnv().BUCKET.delete([...orphans.map((object) => object.key), ...smalls]);
+  }
   const gone = new Set(orphans.map((object) => object.key));
   return objects.filter((object) => !gone.has(object.key));
 }
@@ -133,6 +140,33 @@ async function store(context: Context, siteId: string, bytes: Uint8Array) {
   return Response.json({ key }, { status: 201 });
 }
 
+async function storeSmall(siteId: string, rawName: string, bytes: Uint8Array) {
+  const name = imageName.safeParse(rawName);
+  if (!name.success) return refuse(404, 'image.invalid');
+  const info = sniffImage(bytes);
+  if (!info || !name.data.endsWith(`.${info.format}`)) return refuse(415, 'image.invalid');
+  if ([info.width, info.height].some((side) => side < 1 || side > LIMITS.smallImageSide)) {
+    return tooLarge();
+  }
+  const { BUCKET } = appEnv();
+  if (!(await BUCKET.head(`${imagePrefix(siteId)}${name.data}`)))
+    return refuse(404, 'image.invalid');
+  const target = `${smallImagePrefix(siteId)}${name.data}`;
+  if (await BUCKET.head(target)) return Response.json({ key: name.data });
+  const { objects } = await BUCKET.list({ prefix: smallImagePrefix(siteId), limit: LIST_LIMIT });
+  const total = objects.reduce((sum, object) => sum + object.size, bytes.byteLength);
+  if (
+    objects.length >= LIMITS.imagesPerSite ||
+    total > LIMITS.siteImageBytes / SMALL_SHARE_OF_SITE
+  ) {
+    return refuse(409, 'image.storage_full', { max: LIMITS.siteImageBytes / MEGABYTE });
+  }
+  await BUCKET.put(target, bytes, {
+    httpMetadata: { contentType: imageTypeOf(name.data), cacheControl: IMMUTABLE },
+  });
+  return Response.json({ key: name.data }, { status: 201 });
+}
+
 export async function uploadFromRequest(
   request: Request,
   userId: string,
@@ -140,13 +174,17 @@ export async function uploadFromRequest(
 ) {
   const siteId = siteIdOf(rawSiteId);
   if (!siteId) return refuse(404, 'site.not_found');
-  if (declaredLength(request) > LIMITS.imageBytes) return tooLarge();
+  const small = new URL(request.url).searchParams.get('small');
+  const maxBytes = small === null ? LIMITS.imageBytes : LIMITS.smallImageBytes;
+  if (declaredLength(request) > maxBytes) return tooLarge();
   try {
     const context = contextFor(userId);
     assertNotSuspended(await getSite(context, siteId));
-    const bytes = await readBytes(request, LIMITS.imageBytes);
+    const bytes = await readBytes(request, maxBytes);
     if (!bytes) return tooLarge();
-    return await store(context, siteId, bytes);
+    return small === null
+      ? await store(context, siteId, bytes)
+      : await storeSmall(siteId, small, bytes);
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND') {
       return refuse(404, 'site.not_found');

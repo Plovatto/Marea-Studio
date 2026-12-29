@@ -1,17 +1,24 @@
 import { firstOn } from '@marea/blocks/first-on';
-import { IMAGE_ROOT, imageSrc } from '@marea/blocks/image-src';
+import { IMAGE_ROOT, imageSrc, PHONE_QUERY, smallImageSrc } from '@marea/blocks/image-src';
 import { imageName, type Site } from '@marea/schema';
 import { escapeHtml } from './html.ts';
 
-const MEDIA = { pc: '(width >= 600px)', cel: '(width < 600px)' } as const;
+const PC_QUERY = '(width >= 600px)';
 
-function photoOf(site: Pick<Site, 'sections'>, device: 'pc' | 'cel') {
+interface Photo {
+  full: string;
+  phone: string;
+}
+
+function photoOf(site: Pick<Site, 'sections'>, device: 'pc' | 'cel'): Photo | undefined {
   const background = firstOn(site, device)?.background;
   if (background?.type !== 'imagem') return undefined;
   const key: unknown = background.imageKey;
   if (typeof key !== 'string') return undefined;
   const name = imageName.safeParse(key.slice(key.lastIndexOf('/') + 1));
-  return name.success ? imageSrc(IMAGE_ROOT, name.data) : undefined;
+  if (!name.success) return undefined;
+  const phone = smallImageSrc(IMAGE_ROOT, name.data);
+  return phone === undefined ? undefined : { full: imageSrc(IMAGE_ROOT, name.data), phone };
 }
 
 const link = (href: string, media?: string) => {
@@ -22,9 +29,8 @@ const link = (href: string, media?: string) => {
 export function heroImageLink(site: Pick<Site, 'sections'>) {
   const pc = photoOf(site, 'pc');
   const cel = photoOf(site, 'cel');
-  if (pc !== undefined && pc === cel) return link(pc);
   return [
-    ...(pc === undefined ? [] : [link(pc, MEDIA.pc)]),
-    ...(cel === undefined ? [] : [link(cel, MEDIA.cel)]),
+    ...(pc === undefined ? [] : [link(pc.full, PC_QUERY)]),
+    ...(cel === undefined ? [] : [link(cel.phone, PHONE_QUERY)]),
   ].join('');
 }

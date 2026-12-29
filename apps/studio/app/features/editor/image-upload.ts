@@ -9,7 +9,16 @@ type UploadResult = PostFailure | { type: 'uploaded'; key: string };
 
 export type UploadImage = (file: Blob, use: ImageUse) => Promise<UploadResult>;
 
-type SendImage = (image: Blob) => Promise<UploadResult>;
+type SendImage = (image: Blob, smallOf?: string) => Promise<UploadResult>;
+
+type Prepare = (file: Blob, use: ImageUse, limits?: PrepareLimits) => Promise<Blob | ErrorCode>;
+
+interface PrepareLimits {
+  side: number;
+  maxBytes: number;
+}
+
+const SMALL_USES = new Set<ImageUse>(['background', 'free']);
 
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 export const LONGEST_SIDE = {
@@ -42,11 +51,15 @@ async function decode(file: Blob) {
   }
 }
 
-export async function prepareImage(file: Blob, use: ImageUse): Promise<Blob | ErrorCode> {
+export async function prepareImage(
+  file: Blob,
+  use: ImageUse,
+  limits: PrepareLimits = { side: LONGEST_SIDE[use], maxBytes: LIMITS.imageBytes },
+): Promise<Blob | ErrorCode> {
   if (file.size > MAX_SOURCE_BYTES) return 'image.too_large';
   const bitmap = await decode(file);
   if (!bitmap) return 'image.invalid';
-  const scale = Math.min(1, LONGEST_SIDE[use] / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, limits.side / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -65,15 +78,16 @@ export async function prepareImage(file: Blob, use: ImageUse): Promise<Blob | Er
   bitmap.close();
   for (const type of FORMATS[use]) {
     const blob = await encode(canvas, type);
-    if (blob?.type === type && blob.size <= LIMITS.imageBytes) return blob;
+    if (blob?.type === type && blob.size <= limits.maxBytes) return blob;
   }
   return 'image.too_large';
 }
 
 export const sendImage =
   (url: string): SendImage =>
-  async (image) => {
-    const result = await postBody<{ key: string }>(url, image, image.type);
+  async (image, smallOf) => {
+    const target = smallOf === undefined ? url : `${url}?small=${encodeURIComponent(smallOf)}`;
+    const result = await postBody<{ key: string }>(target, image, image.type);
     return result.type === 'ok' ? { type: 'uploaded', key: result.body.key } : result;
   };
 
@@ -111,9 +125,28 @@ export async function uploadPhotos(files: readonly Blob[], room: number, upload:
   return { keys, failure, capped };
 }
 
+async function sendSmall(
+  send: SendImage,
+  prepare: Prepare,
+  file: Blob,
+  use: ImageUse,
+  key: string,
+) {
+  const prepared = await prepare(file, use, {
+    side: LIMITS.smallImageSide,
+    maxBytes: LIMITS.smallImageBytes,
+  });
+  if (typeof prepared !== 'string') await send(prepared, key.slice(key.lastIndexOf('/') + 1));
+}
+
 export const uploadWith =
-  (send: SendImage, prepare = prepareImage): UploadImage =>
+  (send: SendImage, prepare: Prepare = prepareImage): UploadImage =>
   async (file, use) => {
     const prepared = await prepare(file, use);
-    return typeof prepared === 'string' ? { type: 'refused', error: prepared } : send(prepared);
+    if (typeof prepared === 'string') return { type: 'refused', error: prepared };
+    const result = await send(prepared);
+    if (result.type === 'uploaded' && SMALL_USES.has(use)) {
+      await sendSmall(send, prepare, file, use, result.key);
+    }
+    return result;
   };

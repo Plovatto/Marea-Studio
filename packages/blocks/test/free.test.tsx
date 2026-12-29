@@ -216,6 +216,14 @@ describe('free images', () => {
     expect(markup).not.toContain('role="presentation"');
   });
 
+  it('offers the small copy to phones and the full one to wide screens', () => {
+    const markup = drawn('imagem');
+    expect(markup).toContain(
+      'srcSet="/_img/s/freephoto01.webp 828w, /_img/freephoto01.webp 1600w"',
+    );
+    expect(markup).toContain('sizes="(width &lt; 600px) 414px, 1600px"');
+  });
+
   it('marks a photo without a description as decorative', () => {
     const markup = drawn('imagem', { image: { key: KEY, alt: '' } });
     expect(markup).toContain('alt=""');

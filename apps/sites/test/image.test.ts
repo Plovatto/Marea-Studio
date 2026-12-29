@@ -109,6 +109,44 @@ describe('published images', () => {
     expect((await fetchImage('https://velho.plovatto.dev/_img/abcdefghij12.png')).status).toBe(404);
   });
 
+  it('serves the small copy when it exists and the original when it does not', async () => {
+    const SMALL = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9]);
+    await BUCKET.put('sites/id-fotos/img-small/zyxwvutsrq12.png', SMALL);
+    await BUCKET.put('sites/id-fotos/img/zyxwvutsrq12.png', PNG);
+
+    const small = await fetchImage('https://fotos.plovatto.dev/_img/s/zyxwvutsrq12.png');
+    const old = await fetchImage('https://fotos.plovatto.dev/_img/s/abcdefghij12.png');
+
+    expect(small.status).toBe(200);
+    expect(small.headers.get('content-type')).toBe('image/png');
+    expect(new Uint8Array(await small.arrayBuffer())).toEqual(SMALL);
+    expect(new Uint8Array(await old.arrayBuffer())).toEqual(PNG);
+  });
+
+  it('keeps the small and the full image apart in the edge cache', async () => {
+    const SMALL = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7]);
+    await BUCKET.put('sites/id-fotos/img-small/qwertyuiop12.png', SMALL);
+    await BUCKET.put('sites/id-fotos/img/qwertyuiop12.png', PNG);
+
+    const full = await fetchImage('https://fotos.plovatto.dev/_img/qwertyuiop12.png');
+    const small = await fetchImage('https://fotos.plovatto.dev/_img/s/qwertyuiop12.png');
+
+    expect(new Uint8Array(await full.arrayBuffer())).toEqual(PNG);
+    expect(new Uint8Array(await small.arrayBuffer())).toEqual(SMALL);
+  });
+
+  it.each([
+    'https://outra.plovatto.dev/_img/s/abcdefghij12.png',
+    'https://fotos.plovatto.dev/_img/s/abcdefghij99.png',
+    'https://fotos.plovatto.dev/_img/s/..%2Fpublished.json',
+    'https://fotos.plovatto.dev/_img/s/short.png',
+  ])('answers 404 without a cache for the small copy at %s', async (url) => {
+    const response = await fetchImage(url);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+
   it('answers 304 to a matching etag and no body to HEAD', async () => {
     const url = 'https://fotos.plovatto.dev/_img/abcdefghij12.png';
     const etag = (await fetchImage(url)).headers.get('etag') ?? '';

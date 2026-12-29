@@ -28,6 +28,7 @@ export {
   siteStoragePrefix,
   slugOfHost,
   slugFormatSchema,
+  smallImagePrefix,
   slugSchema,
 } from './address.ts';
 export {

@@ -98,6 +98,8 @@ export const publishedLanguageKeys = (siteId: string, languages: readonly string
 
 export const imagePrefix = (siteId: string) => `${siteStoragePrefix(siteId)}img/`;
 
+export const smallImagePrefix = (siteId: string) => `${siteStoragePrefix(siteId)}img-small/`;
+
 export function slugOfHost(hostname: string, allowLocalhost: boolean): string | undefined {
   const name = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
   const suffixes = allowLocalhost ? [SITE_DOMAIN, 'localhost'] : [SITE_DOMAIN];
