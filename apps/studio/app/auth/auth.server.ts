@@ -16,6 +16,9 @@ export const RECENT_SECONDS = 15 * 60;
 
 const DAY_SECONDS = 24 * 60 * 60;
 const CODE_SECONDS = 5 * 60;
+const CODE_DIGITS = 8;
+const CODE_RANGE = 10 ** CODE_DIGITS;
+const UNIFORM_LIMIT = CODE_RANGE * Math.floor(2 ** 32 / CODE_RANGE);
 
 export const cookiesOf = (response: Response) =>
   response.headers.getSetCookie().map((value): [string, string] => ['set-cookie', value]);
@@ -87,15 +90,16 @@ function createAuth() {
     },
     plugins: [
       emailOTP({
-        otpLength: 8,
+        otpLength: CODE_DIGITS,
         expiresIn: CODE_SECONDS,
         allowedAttempts: 3,
         storeOTP: { hash: (otp) => keyedHash(env.BETTER_AUTH_SECRET, otp) },
-        sendVerificationOTP: ({ otp }) => {
-          const store = issued.getStore();
-          if (store) store.code = otp;
-          return Promise.resolve();
+        generateOTP: () => {
+          const code = issued.getStore()?.code;
+          if (!code) throw new Error('sign-in code was not provided');
+          return code;
         },
+        sendVerificationOTP: () => Promise.resolve(),
       }),
       organization({
         ac: teamAccess,
@@ -121,13 +125,21 @@ export function getAuth() {
   return instance;
 }
 
-export async function issueSignInCode(email: string): Promise<string> {
-  const store: { code?: string } = {};
-  await issued.run(store, () =>
+export function newSignInCode(): string {
+  const buffer = new Uint32Array(1);
+  let value = UNIFORM_LIMIT;
+  while (value >= UNIFORM_LIMIT) value = crypto.getRandomValues(buffer)[0] ?? UNIFORM_LIMIT;
+  return String(value % CODE_RANGE).padStart(CODE_DIGITS, '0');
+}
+
+export const signInCodeHash = (code: string) => keyedHash(appEnv().BETTER_AUTH_SECRET, code);
+
+export const CODE_WINDOW_SECONDS = CODE_SECONDS;
+
+export async function openSignInCode(email: string, code: string): Promise<void> {
+  await issued.run({ code }, () =>
     getAuth().api.sendVerificationOTP({ body: { email, type: 'sign-in' } }),
   );
-  if (!store.code) throw new Error('sign-in code was not issued');
-  return store.code;
 }
 
 export async function createTeamInvitation(

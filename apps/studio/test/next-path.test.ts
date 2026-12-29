@@ -7,6 +7,7 @@ describe('where a sign-in may return to', () => {
   it.each([
     `/admin/convite/abc_DEF-123`,
     `/admin/${SITE}/lista/baixar`,
+    `/admin/${SITE}/lista`,
     `/admin/${SITE}/assinantes`,
     `/editar/${SITE}/equipe`,
   ])('allows %s', (path) => {
@@ -18,10 +19,15 @@ describe('where a sign-in may return to', () => {
     expect(safeNext(`/admin/${SITE}/acao`)).toBeNull();
   });
 
+  it('sends the mailing list action back to the list, never to the action', () => {
+    expect(returnPathFor(`/admin/${SITE}/lista/acao`)).toBe(`/admin/${SITE}/lista`);
+  });
+
   it.each([
     `/admin/${SITE}/acao/`,
     `/admin/${SITE}/acao?x=1`,
     `/admin/${SITE}/mensagens/acao`,
+    `/admin/${SITE}/lista/acao/`,
     '/admin/not-a-site/acao',
     '/admin/0189ABCD-0000-7000-8000-000000000001/acao',
     `//evil.test/admin/${SITE}/acao`,
@@ -38,7 +44,9 @@ describe('where a sign-in may return to', () => {
     '/',
     '/admin',
     `/admin/${SITE}`,
-    `/admin/${SITE}/lista`,
+    `/admin/${SITE}/lista/`,
+    `/admin/${SITE}/lista/acao`,
+    `/admin/${SITE}/lista?x=1`,
     `/admin/${SITE}/lista/baixar/`,
     `/admin/${SITE}/lista/baixar?x=1`,
     `/admin/${SITE}/mensagens/baixar`,
