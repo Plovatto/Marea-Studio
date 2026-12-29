@@ -18,7 +18,8 @@ export const fill = (message: string, values: Values = {}) =>
 function render(message: Message, locale: Locale, values: Values) {
   if (!isPluralMessage(message)) return fill(message, values);
   const count = Number(values[message.by]);
-  return fill(pluralText(message, locale, Number.isFinite(count) ? count : 0), values);
+  const text = Number.isFinite(count) ? pluralText(message, locale, count) : message.other;
+  return fill(text, values);
 }
 
 const anyLoaded = (catalog: Catalog, key: string) =>

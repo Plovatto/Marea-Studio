@@ -85,6 +85,7 @@ describe('plural messages', () => {
 
   it('uses the other form when the number is missing or not a number', () => {
     expect(t('en', 'left', { count: 'many' })).toBe('many items');
+    expect(t('pt-BR', 'left', { count: 'muitos' })).toBe('muitos itens');
   });
 });
 
