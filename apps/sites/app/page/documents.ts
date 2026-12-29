@@ -1,22 +1,22 @@
 import { createTranslator, LOCALE_NAMES, siteMessagesOf, sites, type Locale } from '@marea/i18n';
 import {
   CHECK_META,
-  LANGUAGES,
   siteNeedsVisitorCheck,
   withoutHiddenSections,
   type Site,
   type SwitcherView,
 } from '@marea/schema';
-import { isKnownVersion, isNewer, migrate, SiteError } from '@marea/schema/migrations';
+import { isKnownVersion, isNewer, SiteError } from '@marea/schema/migrations';
 import stylesUrl from '../../client/site.css?url';
 import mareUrl from '../../client/mare.ts?worker&url';
 import clientUrl from '../../client/site.tsx?worker&url';
 import { fontLinks } from './font-styles.ts';
 import { heroImageLink } from './hero-image.ts';
 import { escapeHtml, htmlDocument, jsonForScript, stylesheet } from './html.ts';
-import { checkedLanguagePage } from './language-values.ts';
+import { INVALID } from './language-values.ts';
 import type { PageLanguages } from './languages.ts';
 import { partLinks } from './parts.ts';
+import { checkedPage, parsePublished, readPublishedSite } from './published-site.ts';
 import { alternateLinks, metaTags, pathOf } from './seo.ts';
 
 const t = createTranslator(sites);
@@ -95,15 +95,7 @@ export const sitePage = (
   address: string,
   languages?: PageLanguages,
   frame?: string,
-) => page(migrate(JSON.parse(json)), address, languages, frame);
-
-function hasPageLanguage(value: unknown): boolean {
-  const i18n: unknown =
-    typeof value === 'object' && value !== null ? Reflect.get(value, 'i18n') : undefined;
-  const main: unknown =
-    typeof i18n === 'object' && i18n !== null ? Reflect.get(i18n, 'main') : undefined;
-  return LANGUAGES.some((language) => language === main);
-}
+) => page(readPublishedSite(json), address, languages, frame);
 
 export function translatedPage(
   json: string,
@@ -111,11 +103,10 @@ export function translatedPage(
   languages: PageLanguages,
   frame?: string,
 ) {
-  const value = JSON.parse(json) as Partial<Site> | null;
+  const value = parsePublished(json) as Partial<Site> | null;
   if (isNewer(value?.schemaVersion)) throw new SiteError('NEWER_VERSION');
-  if (!isKnownVersion(value?.schemaVersion)) throw new Error('invalid language page');
-  if (!hasPageLanguage(value)) throw new Error('invalid language page');
-  return page(checkedLanguagePage(value as Site), address, languages, frame);
+  if (!isKnownVersion(value?.schemaVersion)) throw new Error(INVALID);
+  return page(checkedPage(value), address, languages, frame);
 }
 
 export function messagePage(locale: Locale, kind: 'notFound' | 'error' | 'unavailable') {
