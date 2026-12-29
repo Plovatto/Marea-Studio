@@ -28,6 +28,7 @@ import {
   type PageRun,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { creditUsage } from '../ai/credits.server.ts';
 import { appEnv } from '../auth/services.server.ts';
@@ -133,8 +134,8 @@ async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promis
       intent: intent.data,
       ...(isActionIntent(intent.data) && result.search ? { search: result.search } : {}),
     };
-  } catch {
-    console.error('panel assistant request failed');
+  } catch (error) {
+    logFailure('panel assistant request failed', error);
     return { ok: false, error: 'error.unexpected' };
   }
 }

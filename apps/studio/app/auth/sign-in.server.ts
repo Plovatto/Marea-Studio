@@ -9,7 +9,7 @@ import {
 import { loginCodeEmail } from '@marea/email';
 import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
-import { codeFor, failure, type Failure } from '@marea/worker-kit';
+import { codeFor, failure, logFailure, type Failure } from '@marea/worker-kit';
 import { data, redirect, redirectDocument } from 'react-router';
 import { z } from 'zod';
 import { cookiesOf, getAuth, issueSignInCode, SIGN_IN_PATH } from './auth.server.ts';
@@ -97,8 +97,8 @@ async function sendCode(request: Request, address: string, token: string) {
     const locale = await resolveLocale(request, { email: address });
     await emailSender()({ to: address, ...loginCodeEmail(locale, code) });
     return data<SignInState>({ email: address }, { headers: { 'set-cookie': binding } });
-  } catch {
-    console.error('sign-in e-mail was not sent');
+  } catch (error) {
+    logFailure('sign-in e-mail was not sent', error);
     await releaseEmail(appEnv().DB, slot);
     return failure(502, { error: 'code.send_failed' });
   }
@@ -163,8 +163,8 @@ export async function signIn(request: Request) {
     if (input.intent === 'google') return await startGoogle(request);
     if (input.intent === 'verify') return await verifyCode(request, input.email, input.code);
     return await sendCode(request, input.email, input['cf-turnstile-response']);
-  } catch {
-    console.error('sign-in failed');
+  } catch (error) {
+    logFailure('sign-in failed', error);
     const email = input.intent === 'verify' ? { email: input.email } : {};
     return failure(500, { error: 'error.unexpected', ...email });
   }

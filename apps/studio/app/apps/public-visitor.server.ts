@@ -18,6 +18,7 @@ import {
   readHost,
   slugOfHost,
 } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import type { z } from 'zod';
 import { parseJson, readBody, refuse } from './public-response.server.ts';
 import {
@@ -260,11 +261,7 @@ export async function answerVisitor(
   if (!visitor) return refuse(403, 'request.forbidden');
   if (request.method === 'OPTIONS') return preflight(visitor.origin);
   const response = await handle(visitor).catch((error: unknown) => {
-    console.error(
-      'visitor handler failed',
-      error instanceof Error ? error.name : 'unknown',
-      visitor.siteId,
-    );
+    logFailure('visitor handler failed', error, visitor.siteId);
     return refuse(500, 'error.unexpected');
   });
   response.headers.set('access-control-allow-origin', visitor.origin);

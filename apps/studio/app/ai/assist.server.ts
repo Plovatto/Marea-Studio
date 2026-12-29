@@ -10,6 +10,7 @@ import {
 import { CUSTOM_STYLE_KINDS, LIMITS, type CustomStyleKind } from '@marea/schema';
 import { completePageRun, requestIdSchema, revSchema, type Context, type PageRun } from '@marea/db';
 import type { ErrorCode, Locale } from '@marea/i18n';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { detectedLocale, resolveLocale } from '../i18n/locale.server.ts';
 import { contextFor } from '../sites/context.server.ts';
@@ -68,8 +69,8 @@ type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style' | 'clarified
 async function localeOf(request: Request, userId: string): Promise<Locale> {
   try {
     return await resolveLocale(request, { id: userId });
-  } catch {
-    console.error('assistant locale lookup failed');
+  } catch (error) {
+    logFailure('assistant locale lookup failed', error, userId);
     return detectedLocale(request.headers);
   }
 }
@@ -77,8 +78,8 @@ async function localeOf(request: Request, userId: string): Promise<Locale> {
 async function ask(draft: OwnedDraft, asked: Asked, key: GeminiKey) {
   try {
     return await assist({ site: draft.site, ...asked, ...modelAccess(key) });
-  } catch {
-    console.error('assistant request failed');
+  } catch (error) {
+    logFailure('assistant request failed', error);
     return { ok: false, error: 'error.unexpected' } as const;
   }
 }

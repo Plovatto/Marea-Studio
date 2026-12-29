@@ -8,6 +8,7 @@ import {
   type DbErrorCode,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { slugFormatError } from './address.ts';
@@ -41,8 +42,8 @@ async function syncHosts(context: Context, siteId: string, changed: boolean) {
   try {
     for (const write of writes) await applyHostWrite(write);
     return true;
-  } catch {
-    console.error('address host write failed');
+  } catch (error) {
+    logFailure('address host write failed', error, siteId);
     return false;
   }
 }
@@ -54,7 +55,7 @@ function refusal(error: unknown, now: number) {
   }
   const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
   if (known) return refuse(...known);
-  console.error('address change failed');
+  logFailure('address change failed', error);
   return refuse(500, 'error.unexpected');
 }
 

@@ -31,8 +31,8 @@ import {
   type DomainReason,
   type DomainState,
 } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { appEnv, http } from '../auth/services.server.ts';
-import { errorName } from '../lib/error-name.ts';
 import { contextFor } from '../sites/context.server.ts';
 import { createCloudflareHostnames } from './cloudflare.server.ts';
 import { hasChallenge } from './dns-proof.server.ts';
@@ -115,7 +115,7 @@ function refusal(error: unknown, ...ids: string[]): DomainResult {
   if (error instanceof ProviderUnavailable) return failed(503, 'domain.unavailable');
   const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
   if (known) return known;
-  console.error('domain request failed', errorName(error), ...ids);
+  logFailure('domain request failed', error, ...ids);
   return failed(500, 'error.unexpected');
 }
 
@@ -152,8 +152,8 @@ async function reconcileRow(scope: SiteScope, deps: DomainDeps, row: DomainRow, 
   try {
     await reconcileHost(scope, deps, row.hostname, sync);
   } catch (error) {
-    await makeDomainDue(scope, row.id).catch(() => {
-      console.error('domain retry mark failed', row.id);
+    await makeDomainDue(scope, row.id).catch((markError: unknown) => {
+      logFailure('domain retry mark failed', markError, row.id);
     });
     throw error;
   }
@@ -190,7 +190,7 @@ async function forgetLost(
 ) {
   if (!seen.providerId || !deps.provider || (await hasProofElsewhere(scope, row))) return;
   await deps.provider.remove(seen.providerId).catch((error: unknown) => {
-    console.error('domain provider cleanup failed', errorName(error), row.id);
+    logFailure('domain provider cleanup failed', error, row.id);
   });
 }
 
@@ -400,7 +400,7 @@ export async function syncDomains(now: number) {
     claimed += rows.length;
     for (const row of rows) {
       await inspect(scope, counted, row, true).catch((error: unknown) => {
-        console.error('domain check failed', errorName(error), row.id);
+        logFailure('domain check failed', error, row.id);
       });
     }
   }

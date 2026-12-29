@@ -1,5 +1,6 @@
 import { DbError, renameSite } from '@marea/db';
 import { siteNameSchema } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { readTextUpTo } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
@@ -28,7 +29,7 @@ export async function renameFromRequest(
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND')
       return refuse(404, 'site.not_found');
-    console.error('rename failed');
+    logFailure('rename failed', error, siteId);
     return refuse(500, 'error.unexpected');
   }
 }
