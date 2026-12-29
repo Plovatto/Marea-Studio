@@ -593,6 +593,25 @@ function withoutFreeFade(section: Section, style: SectionStyle): SectionStyle {
   return { ...style, section: { ...style.section, opacity: undefined } };
 }
 
+const sectionKeys = new WeakMap<Section, string>();
+
+function sectionKey(section: Section) {
+  const known = sectionKeys.get(section);
+  if (known !== undefined) return known;
+  const built = JSON.stringify([
+    section.id,
+    section.type,
+    section.background,
+    section.style,
+    section.variant,
+    section.free.length,
+    [matchedElements(section, 'card'), matchedElements(section, 'button')],
+    matchedElements(section, 'image'),
+  ]);
+  sectionKeys.set(section, built);
+  return built;
+}
+
 const EMPTY: StyledSection = { rules: [], look: undefined, glass: 0 };
 
 function compileUncached(
@@ -623,22 +642,14 @@ export function compileSectionStyle(
   custom: CustomInks = NO_CUSTOM,
 ): StyledSection {
   if (section.style === undefined) return EMPTY;
-  const key = JSON.stringify([
-    section.id,
-    section.type,
-    section.background,
-    section.style,
-    section.variant,
-    section.free.length,
+  const key = `${sectionKey(section)}${JSON.stringify([
     theme.card,
     theme.accent2,
-    [matchedElements(section, 'card'), matchedElements(section, 'button')],
-    matchedElements(section, 'image'),
     theme.pageBg,
     theme.accent,
     budget.glass,
     custom,
-  ]);
+  ])}`;
   const result = remember(compiled, key, () =>
     compileUncached(section, theme, custom, budget.glass),
   );
