@@ -14,7 +14,7 @@ import {
   panelStyles,
   parseClosed,
   parseWidth,
-} from './layout-prefs.ts';
+} from './shared/index.ts';
 import {
   expectConflictNotice,
   found,

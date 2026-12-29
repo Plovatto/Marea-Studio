@@ -1,14 +1,18 @@
 import { lazyPanel } from './lazy-panel.tsx';
 
-const appearance = lazyPanel(() => import('./appearance-panel.tsx').then((m) => m.AppearancePanel));
-const apps = lazyPanel(() => import('./editor-apps.tsx').then((m) => m.EditorApps));
-const assistant = lazyPanel(() => import('./assistant-panel.tsx').then((m) => m.AssistantPanel));
-const freeElement = lazyPanel(() => import('./free-panel.tsx').then((m) => m.FreePanel));
+const appearance = lazyPanel(() =>
+  import('./appearance/appearance-panel.tsx').then((m) => m.AppearancePanel),
+);
+const apps = lazyPanel(() => import('./apps/editor-apps.tsx').then((m) => m.EditorApps));
+const assistant = lazyPanel(() =>
+  import('./assistant/assistant-panel.tsx').then((m) => m.AssistantPanel),
+);
+const freeElement = lazyPanel(() => import('./free/free-panel.tsx').then((m) => m.FreePanel));
 const inspector = lazyPanel(() => import('./inspector.tsx').then((m) => m.Inspector));
-const seo = lazyPanel(() => import('./seo-panel.tsx').then((m) => m.SeoPanel));
+const seo = lazyPanel(() => import('./seo/seo-panel.tsx').then((m) => m.SeoPanel));
 const site = lazyPanel(() => import('./site-panel.tsx').then((m) => m.SitePanel));
 const translationPreview = lazyPanel(() =>
-  import('./translation-preview.tsx').then((m) => m.TranslationPreview),
+  import('./translation/translation-preview.tsx').then((m) => m.TranslationPreview),
 );
 
 export const AppearancePanel = appearance.Panel;

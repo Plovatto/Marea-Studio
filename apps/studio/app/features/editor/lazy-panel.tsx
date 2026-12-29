@@ -1,6 +1,6 @@
 import { createTranslator, testimonials, translateError, type Locale } from '@marea/i18n';
 import { Component, Suspense, use, type ComponentType, type ReactNode } from 'react';
-import { ReloadAlert } from './reload-alert.tsx';
+import { ReloadAlert } from './publish/index.ts';
 
 const t = createTranslator(testimonials);
 

@@ -14,12 +14,12 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { animationPartOf, partsOf } from './animation.ts';
-import { useFreeCanvas, type FreeHandlers } from './free-canvas.tsx';
-import { setHidden } from './items.ts';
-import { DEVICE_WIDTHS, frameZoom, type Device } from './layout-prefs.ts';
-import { NAV_ID } from './nav-selection.ts';
-import { gestureOf, usePhoneEditing } from './phone-context.ts';
+import { animationPartOf, partsOf } from './appearance/index.ts';
+import { useFreeCanvas, type FreeHandlers } from './free/index.ts';
+import { setHidden } from './shared/index.ts';
+import { DEVICE_WIDTHS, frameZoom, type Device } from './shared/index.ts';
+import { NAV_ID } from './nav/index.ts';
+import { gestureOf, usePhoneEditing } from './move/index.ts';
 import {
   activePart,
   closestPart,
@@ -38,14 +38,14 @@ import {
   writePart,
   type PartRef,
   type SectionTab,
-} from './part-edit.ts';
-import { both, type ItemRef } from './item-move.ts';
-import { PartLayer } from './part-layer.tsx';
-import type { CloseResult } from './part-overlay.tsx';
-import { readLook, usePartBox } from './use-part-box.ts';
-import { useItemMove } from './use-item-move.tsx';
-import { usePartMove } from './use-part-move.ts';
-import { usePhoneCanvas } from './use-phone-canvas.tsx';
+} from './move/index.ts';
+import { both, type ItemRef } from './move/index.ts';
+import { PartLayer } from './move/index.ts';
+import type { CloseResult } from './move/index.ts';
+import { readLook, usePartBox } from './move/index.ts';
+import { useItemMove } from './move/index.ts';
+import { usePartMove } from './move/index.ts';
+import { usePhoneCanvas } from './phone/index.ts';
 
 const t = createTranslator(studio);
 

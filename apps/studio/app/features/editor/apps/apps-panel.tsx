@@ -1,0 +1,377 @@
+import {
+  APPS,
+  type ContactFormSettings,
+  type BookingSettings,
+  type LocationSettings,
+  type PlansSettings,
+  type SiteWideConfigs,
+} from '@marea/apps-kit';
+import { apps as appsCatalog, createTranslator, type Locale } from '@marea/i18n';
+import {
+  APP_IDS,
+  LIMITS,
+  planFitsApp,
+  type AppId,
+  type Language,
+  type Site,
+  type SiteWideAppId,
+} from '@marea/schema';
+import { Button, Switch } from '@marea/ui';
+import { cardOf } from './app-card-texts.ts';
+import { AppCards } from './app-cards.tsx';
+import { BookingPanel } from '../booking/index.ts';
+import { ContactFormPanel } from './contact-form-panel.tsx';
+import { CookieNoticePanel } from './cookie-notice-panel.tsx';
+import { CouponPanel } from './coupon-panel.tsx';
+import { LocationPanel } from './location-panel.tsx';
+import { MailingListPanel } from './mailing-list-panel.tsx';
+import { TestimonialRequestsPanel } from './testimonials-panel.tsx';
+import { PlansSettingsForm } from './plans-settings.tsx';
+import { StatisticsPanel } from './statistics-panel.tsx';
+import type { Translated } from '../publish/index.ts';
+import { TranslationPanel, type TranslationActions } from '../translation/translation-panel.tsx';
+import { WhatsappPanel } from './whatsapp-panel.tsx';
+
+const t = createTranslator(appsCatalog);
+
+export type TranslationTools = Omit<TranslationActions, 'onEnable' | 'onDisable'>;
+
+export interface TranslationState {
+  statuses: Translated['languages'] | undefined;
+  publishing: boolean;
+  previewing: Language | null;
+  tools: TranslationTools;
+}
+
+const STEPS = ['1', '2', '3'] as const;
+
+interface AppsPanelProps {
+  open: AppId | null;
+  onOpenChange: (app: AppId | null) => void;
+  locale: Locale;
+  site: Site;
+  siteId: string;
+  published: boolean;
+  onEnable: (app: AppId) => void;
+  onDisable: (app: AppId) => void;
+  onPlansChange: (settings: PlansSettings) => void;
+  onLocationChange: (settings: LocationSettings, editing?: string) => void;
+  onContactFormChange: (settings: ContactFormSettings) => void;
+  onBookingChange: (settings: BookingSettings, editing?: string) => void;
+  onSiteWideChange: <App extends SiteWideAppId>(
+    app: App,
+    config: SiteWideConfigs[App],
+    editing?: string,
+  ) => void;
+  onEditDone: () => void;
+  translation: TranslationState;
+}
+
+interface DetailProps extends AppsPanelProps {
+  app: 'plans';
+  onBack: () => void;
+}
+
+function AppDetail({
+  locale,
+  site,
+  siteId,
+  app,
+  onEnable,
+  onDisable,
+  onPlansChange,
+  onBack,
+}: Readonly<DetailProps>) {
+  const entry = site.apps[app];
+  const host = site.sections.find((section) => section.id === entry?.config.sectionId);
+  const hasHost = site.sections.some((section) => section.type === APPS[app].sectionType);
+  const blocked = !entry && !hasHost && site.sections.length >= LIMITS.sections;
+
+  return (
+    <div className="grid gap-3 text-sm">
+      <Button variant="secondary" onClick={onBack}>
+        {t(locale, 'back')}
+      </Button>
+      <h3 className="text-base font-semibold">{t(locale, `${app}Name`)}</h3>
+      <p className="text-muted">{t(locale, `${app}Summary`)}</p>
+      {blocked ? (
+        <p role="alert" className="rounded-lg border-2 border-ink p-3">
+          {t(locale, 'full')}
+        </p>
+      ) : (
+        <Switch
+          label={t(locale, 'enable')}
+          checked={entry?.enabled === true}
+          onChange={(checked) => {
+            if (checked) onEnable(app);
+            else onDisable(app);
+          }}
+        />
+      )}
+      {host ? <p className="text-muted">{t(locale, 'host', { name: host.name })}</p> : null}
+      {entry?.enabled && host?.type === 'pricing' && !host.items.every(planFitsApp) ? (
+        <p role="alert" className="rounded-lg border-2 border-ink p-3">
+          {t(locale, 'plansNeedsPrice')}
+        </p>
+      ) : null}
+      <ol aria-label={t(locale, 'stepsLabel')} className="grid list-decimal gap-2 pl-5">
+        {STEPS.map((step) => (
+          <li key={step}>{t(locale, `${app}Step${step}`)}</li>
+        ))}
+      </ol>
+      {entry?.enabled ? (
+        <PlansSettingsForm locale={locale} config={entry.config} onChange={onPlansChange} />
+      ) : null}
+      {entry?.enabled ? (
+        <a href={`/editar/${siteId}/asaas`} className="underline">
+          {t(locale, 'asaasOpen')}
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+export function AppsPanel(props: Readonly<AppsPanelProps>) {
+  const { locale, site, translation, open, onOpenChange: setOpen } = props;
+
+  if (open === 'translation') {
+    return (
+      <TranslationPanel
+        locale={locale}
+        site={site}
+        statuses={translation.statuses}
+        publishing={translation.publishing}
+        previewing={translation.previewing}
+        actions={{
+          ...translation.tools,
+          onEnable: () => {
+            props.onEnable('translation');
+          },
+          onDisable: () => {
+            props.onDisable('translation');
+          },
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'whatsapp') {
+    return (
+      <WhatsappPanel
+        locale={locale}
+        entry={site.apps.whatsapp}
+        actions={{
+          onEnable: () => {
+            props.onEnable('whatsapp');
+          },
+          onDisable: () => {
+            props.onDisable('whatsapp');
+          },
+          onConfig: (config, editing) => {
+            props.onSiteWideChange('whatsapp', config, editing);
+          },
+          onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'cookie_notice') {
+    return (
+      <CookieNoticePanel
+        locale={locale}
+        entry={site.apps.cookie_notice}
+        actions={{
+          onEnable: () => {
+            props.onEnable('cookie_notice');
+          },
+          onDisable: () => {
+            props.onDisable('cookie_notice');
+          },
+          onConfig: (config, editing) => {
+            props.onSiteWideChange('cookie_notice', config, editing);
+          },
+          onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'coupon') {
+    return (
+      <CouponPanel
+        locale={locale}
+        entry={site.apps.coupon}
+        actions={{
+          onEnable: () => {
+            props.onEnable('coupon');
+          },
+          onDisable: () => {
+            props.onDisable('coupon');
+          },
+          onConfig: (config, editing) => {
+            props.onSiteWideChange('coupon', config, editing);
+          },
+          onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'statistics') {
+    return (
+      <StatisticsPanel
+        locale={locale}
+        siteId={props.siteId}
+        published={props.published}
+        entry={site.apps.statistics}
+        actions={{
+          onEnable: () => {
+            props.onEnable('statistics');
+          },
+          onDisable: () => {
+            props.onDisable('statistics');
+          },
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'location') {
+    return (
+      <LocationPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('location');
+          },
+          onDisable: () => {
+            props.onDisable('location');
+          },
+          onConfig: props.onLocationChange,
+          onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'contact_form') {
+    return (
+      <ContactFormPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('contact_form');
+          },
+          onDisable: () => {
+            props.onDisable('contact_form');
+          },
+          onConfig: props.onContactFormChange,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'mailing_list') {
+    return (
+      <MailingListPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('mailing_list');
+          },
+          onDisable: () => {
+            props.onDisable('mailing_list');
+          },
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'testimonial_requests') {
+    return (
+      <TestimonialRequestsPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('testimonial_requests');
+          },
+          onDisable: () => {
+            props.onDisable('testimonial_requests');
+          },
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open === 'booking') {
+    return (
+      <BookingPanel
+        locale={locale}
+        site={site}
+        actions={{
+          onEnable: () => {
+            props.onEnable('booking');
+          },
+          onDisable: () => {
+            props.onDisable('booking');
+          },
+          onConfig: props.onBookingChange,
+          onDone: props.onEditDone,
+        }}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  if (open) {
+    return (
+      <AppDetail
+        {...props}
+        app={open}
+        onBack={() => {
+          setOpen(null);
+        }}
+      />
+    );
+  }
+  return (
+    <AppCards
+      cards={APP_IDS.map((app) => {
+        const card = cardOf(locale, app);
+        const enabled = Boolean(site.apps[app]?.enabled);
+        return {
+          app,
+          ...card,
+          enabled,
+          state: t(locale, enabled ? 'on' : 'off'),
+          openLabel: `${t(locale, 'open')}: ${card.name}`,
+        };
+      })}
+      onOpen={setOpen}
+    />
+  );
+}

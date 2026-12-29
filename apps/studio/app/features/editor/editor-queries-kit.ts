@@ -10,3 +10,7 @@ export const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 
 
 export const radio = (name: string | RegExp) =>
   screen.getByRole<HTMLInputElement>('radio', { name });
+
+export const panel = () => within(found(document.querySelectorAll('aside')[1]));
+export const items = () => panel().getAllByRole('listitem');
+export const item = (index: number) => within(found(items()[index]));

@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
 import { createSection } from '../../lib/sections.ts';
-import { addSection } from './ops.ts';
-import { StatusAlerts } from './status-alerts.tsx';
-import { createEditorStore } from './store.ts';
+import { addSection } from './shared/index.ts';
+import { StatusAlerts } from './publish/index.ts';
+import { createEditorStore } from './shared/index.ts';
 
 const loadLocaleMessages = vi.hoisted(() => vi.fn<(locale: string) => Promise<void>>());
 

@@ -27,21 +27,21 @@ import { purposeOf, setPurpose } from '../../lib/purpose.ts';
 import { createSection, newSectionId, type Section } from '../../lib/sections.ts';
 import type { UiTheme } from '../../lib/ui-theme.ts';
 import { AiMeter, type AiUsage } from '../../components/ai-meter.tsx';
-import { cardOf } from './app-card-texts.ts';
+import { cardOf } from './apps/index.ts';
 import { DesktopBar } from './desktop-bar.tsx';
 import { GuidePanel, type GuideStep } from './guide-panel.tsx';
-import { OptionSearch, type SearchOption } from './option-search.tsx';
-import { PreviewFrame } from './preview-frame.tsx';
-import { VersionsMenu } from './versions-menu.tsx';
-import type { Assist } from './assist.ts';
-import { useAssistant } from './use-assistant.ts';
-import type { Send } from './autosave.ts';
+import { OptionSearch, type SearchOption } from './shared/index.ts';
+import { PreviewFrame } from './shared/index.ts';
+import { VersionsMenu } from './publish/index.ts';
+import type { Assist } from './assistant/index.ts';
+import { useAssistant } from './assistant/index.ts';
+import type { Send } from './shared/index.ts';
 import { Canvas } from './canvas.tsx';
-import { FreeCatalog } from './free-catalog.tsx';
-import { visibleAbove } from './decoration-ops.ts';
-import { tStyle } from './element-style-controls.tsx';
-import type { FreeTab } from './free-panel.tsx';
-import type { UploadImage } from './image-upload.ts';
+import { FreeCatalog } from './free/index.ts';
+import { visibleAbove } from './element-style/index.ts';
+import { tStyle } from './element-style/index.ts';
+import type { FreeTab } from './free/index.ts';
+import type { UploadImage } from './shared/index.ts';
 import {
   AppearancePanel,
   AssistantPanel,
@@ -52,8 +52,8 @@ import {
   SitePanel,
   TranslationPreview,
 } from './lazy-panels.tsx';
-import { NavPanel } from './nav-panel.tsx';
-import { NAV_ID } from './nav-selection.ts';
+import { NavPanel } from './nav/index.ts';
+import { NAV_ID } from './nav/index.ts';
 import {
   addSection,
   duplicateSection,
@@ -64,7 +64,7 @@ import {
   setFonts,
   setTheme,
   toggleHidden,
-} from './ops.ts';
+} from './shared/index.ts';
 import {
   CANVAS_MIN,
   frameWidthOf,
@@ -73,36 +73,36 @@ import {
   panelStyles,
   RIGHT_PANEL,
   type Device,
-} from './layout-prefs.ts';
-import type { AppHintView } from './app-hint.tsx';
+} from './shared/index.ts';
+import type { AppHintView } from './apps/app-hint.tsx';
 import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
-import type { PartRef } from './part-edit.ts';
-import { placingOf } from './part-position.tsx';
-import { PurposePanel } from './purpose-panel.tsx';
-import { PublishControls } from './publish-controls.tsx';
-import type { DeleteSite, Publication, Publish, Unpublish } from './publish.ts';
-import { applyReadyStyle } from './ready-styles.ts';
+import type { PartRef } from './move/index.ts';
+import { placingOf } from './move/index.ts';
+import { PurposePanel } from './appearance/index.ts';
+import { PublishControls } from './publish/index.ts';
+import type { DeleteSite, Publication, Publish, Unpublish } from './publish/index.ts';
+import { applyReadyStyle } from './appearance/index.ts';
 import { SectionList, type SectionActions } from './section-list.tsx';
-import { createEditorStore } from './store.ts';
-import type { OwnCatalog } from './style-catalog.tsx';
-import { Toast, useToast } from './toast.tsx';
-import { useAutosave } from './use-autosave.ts';
-import { usePublishState } from './use-publish-state.ts';
+import { createEditorStore } from './shared/index.ts';
+import type { OwnCatalog } from './appearance/index.ts';
+import { Toast, useToast } from './shared/index.ts';
+import { useAutosave } from './shared/index.ts';
+import { usePublishState } from './publish/index.ts';
 import { siteMessagesReady, useSiteMessages } from './use-site-messages.ts';
-import { useTranslation } from './use-translation.ts';
-import { freeName, INSPECTOR_TAB, useFreeActions } from './use-free-actions.ts';
-import { useStableHandlers } from './use-latest.ts';
+import { useTranslation } from './apps/index.ts';
+import { freeName, INSPECTOR_TAB, useFreeActions } from './free/index.ts';
+import { useStableHandlers } from './shared/index.ts';
 import { useUiTheme } from '../../components/use-ui-theme.ts';
-import { useOpenGroups, usePanelOpen, usePanelWidth } from './use-layout.ts';
+import { useOpenGroups, usePanelOpen, usePanelWidth } from './shared/index.ts';
 import { useShortcuts } from './use-shortcuts.ts';
-import { useViewport } from './use-compact.ts';
-import { useHints } from './use-hints.ts';
-import { useMoveMode } from './use-move-mode.ts';
-import { usePhoneSheets } from './use-phone-sheets.ts';
-import { PhoneMenu } from './phone-menu.tsx';
-import { contextOf, PhoneShell } from './phone-shell.tsx';
-import { StatusAlerts, statusText } from './status-alerts.tsx';
+import { useViewport } from './shared/index.ts';
+import { useHints } from './shared/index.ts';
+import { useMoveMode } from './move/index.ts';
+import { usePhoneSheets } from './phone/index.ts';
+import { PhoneMenu } from './phone/index.ts';
+import { contextOf, PhoneShell } from './phone/index.ts';
+import { StatusAlerts, statusText } from './publish/index.ts';
 import {
   ADD_ICON,
   APPEARANCE_ICON,
@@ -111,7 +111,7 @@ import {
   PAGE_ICON,
   SITE_ICON,
   ThemeToggle,
-} from './view-controls.tsx';
+} from './shared/index.ts';
 
 const t = createTranslator(studio);
 const tAssistant = createTranslator(assistant);

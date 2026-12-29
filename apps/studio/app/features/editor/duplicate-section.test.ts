@@ -3,7 +3,7 @@ import { decorationArtSchema, LIMITS, siteSchema, type Decoration, type Site } f
 import { describe, expect, it } from 'vitest';
 import { createSection, newSectionId } from '../../lib/sections.ts';
 import { defaultSite } from '../../sites/default-site.ts';
-import { addSection, duplicateSection } from './ops.ts';
+import { addSection, duplicateSection } from './shared/index.ts';
 
 const drawing = (id: string, anchor: Decoration['anchor'] = 'corner-tl'): Decoration => ({
   id,

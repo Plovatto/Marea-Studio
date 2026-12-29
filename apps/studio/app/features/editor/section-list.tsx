@@ -11,9 +11,9 @@ import { LIMITS, type Site } from '@marea/schema';
 import { Button, Field, Select } from '@marea/ui';
 import { memo, useState } from 'react';
 import { SECTION_TYPES, type Section, type SectionType } from '../../lib/sections.ts';
-import { TYPE_KEYS } from './background.ts';
-import { MoveButtons } from './move-buttons.tsx';
-import { NAV_ID } from './nav-selection.ts';
+import { TYPE_KEYS } from './appearance/index.ts';
+import { MoveButtons } from './move/index.ts';
+import { NAV_ID } from './nav/index.ts';
 
 const t = createTranslator(studio);
 const tChrome = createTranslator(chrome);

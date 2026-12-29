@@ -1,8 +1,8 @@
 import { apps, chrome, createTranslator, type Locale } from '@marea/i18n';
 import { isSiteWideApp, APP_IDS, type AppId, type Site } from '@marea/schema';
-import { APP_ICONS } from './app-icons.tsx';
-import { cardOf } from './app-card-texts.ts';
-import { Icon } from './view-controls.tsx';
+import { APP_ICONS } from './apps/app-icons.tsx';
+import { cardOf } from './apps/index.ts';
+import { Icon } from './shared/index.ts';
 
 const t = createTranslator(chrome);
 const tApps = createTranslator(apps);
