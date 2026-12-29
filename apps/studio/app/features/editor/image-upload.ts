@@ -1,7 +1,10 @@
 import type { ErrorCode } from '@marea/i18n';
-import { LIMITS } from '@marea/schema';
+import { imageKey, imageName, LIMITS } from '@marea/schema';
+import { z } from 'zod';
 import { postBody, type PostFailure } from '../../lib/post-json.ts';
 import { sniffImage } from '../../sites/image-format.ts';
+
+const uploadAnswerSchema = z.object({ key: z.union([imageKey, imageName]) });
 
 export type ImageUse = 'background' | 'compare' | 'logo' | 'free' | 'avatar' | 'share';
 
@@ -93,7 +96,7 @@ export const sendImage =
   (url: string): SendImage =>
   async (image, smallOf) => {
     const target = smallOf === undefined ? url : `${url}?small=${encodeURIComponent(smallOf)}`;
-    const result = await postBody<{ key: string }>(target, image, image.type);
+    const result = await postBody(target, image, image.type, uploadAnswerSchema);
     return result.type === 'ok' ? { type: 'uploaded', key: result.body.key } : result;
   };
 

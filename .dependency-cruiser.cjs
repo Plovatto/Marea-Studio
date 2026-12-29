@@ -50,10 +50,47 @@ module.exports = {
       to: { path: '^packages/effects/|^@marea/effects(/|$)' },
     },
     {
-      name: 'puck-only-through-adapter',
+      name: 'no-drizzle-in-apps',
       severity: 'error',
-      from: { pathNot: '^apps/studio/app/editor/puck-adapter/' },
-      to: { path: '(^|/)@puckeditor/' },
+      from: { path: '^apps/' },
+      to: { path: '(^|/)drizzle-orm(/|$)' },
+    },
+    {
+      name: 'server-packages-only-from-server-side',
+      severity: 'error',
+      from: {
+        path: '^apps/[^/]+/(app|client)/',
+        pathNot: [
+          '[.]server[.]tsx?$',
+          '^apps/[^/]+/app/(routes|test)/',
+          '^apps/[^/]+/app/entry[.]server[.]tsx?$',
+          '[.](test|spec)[.]tsx?$',
+        ],
+      },
+      to: { path: '^packages/(db|crypto|email)/|^@marea/(db|crypto|email)(/|$)' },
+    },
+    {
+      name: 'client-code-never-imports-server-files',
+      severity: 'error',
+      from: {
+        path: '^apps/[^/]+/(app/(components|lib|features)|client)/|^apps/[^/]+/app/admin/[^/]+[.]tsx$',
+        pathNot: '[.](test|spec)[.]tsx?$',
+      },
+      to: { path: '[.]server[.]tsx?$' },
+    },
+    {
+      name: 'sites-isolated',
+      severity: 'error',
+      from: { path: '^apps/sites/' },
+      to: {
+        path: '^apps/studio/|^packages/(db|ai|crypto)/|^@marea/(db|ai|crypto)(/|$)',
+      },
+    },
+    {
+      name: 'db-not-to-ui-packages',
+      severity: 'error',
+      from: { path: '^packages/db/' },
+      to: { path: '^packages/(blocks|effects|ui|ai)/|^@marea/(blocks|effects|ui|ai)(/|$)' },
     },
     {
       name: 'feature-only-through-index',
@@ -76,7 +113,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(dist|build|coverage|[.]wrangler|[.]react-router|[.]turbo)/' },
+    exclude: { path: '(^|/)(dist|build|coverage|[.]wrangler|[.]react-router|[.]turbo|[.]claude)/' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ['exports'],
