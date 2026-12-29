@@ -3,8 +3,7 @@ import { LIMITS } from '@marea/schema';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { open, site } from './render-editor.tsx';
-
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
+import { switchOf } from './editor-queries-kit.ts';
 
 afterEach(cleanup);
 

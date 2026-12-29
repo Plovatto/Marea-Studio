@@ -1,16 +1,14 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { found, open } from './render-editor.tsx';
+import { radio, rows, undo } from './editor-queries-kit.ts';
 
-const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
 const canvasSection = (type: string) =>
   found(document.querySelector<HTMLElement>(`[data-testid="canvas"] section[data-type="${type}"]`));
 const motion = (type: string, name: string) =>
   canvasSection(type).style.getPropertyValue(`--mb-an-${name}`);
-const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name });
 const group = (name: string) => within(screen.getByRole('group', { name }));
 const heading = () => within(screen.getByTestId('canvas')).getByRole('heading', { level: 1 });
-const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 
 async function openAnimation(row = 0, name = 'Topo', locale: 'pt-BR' | 'en' = 'pt-BR') {
   const user = open({ locale });

@@ -13,6 +13,7 @@ import {
   signInByCode,
   withApp,
 } from './setup.ts';
+import { later } from './shared-kit.ts';
 
 withApp();
 
@@ -28,11 +29,6 @@ const clearingCookies = (response: Response) =>
         /;\s*secure/i.test(value) &&
         /;\s*path=\/(;|$)/i.test(value),
     );
-
-const later = (ms: number) => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + ms);
-};
 
 function args(cookie: string) {
   const context = new RouterContextProvider();

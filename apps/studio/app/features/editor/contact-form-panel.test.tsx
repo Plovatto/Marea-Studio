@@ -6,10 +6,10 @@ import { createSection, newContactField } from '../../lib/sections.ts';
 import { addItem } from './items.ts';
 import { addSection } from './ops.ts';
 import { expectTurnOnUndone, found, open, site } from './render-editor.tsx';
+import { switchOf } from './editor-queries-kit.ts';
 
 afterEach(cleanup);
 
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 const notifyOf = () =>
   screen.getByRole<HTMLButtonElement>('switch', {
     name: 'Avisar por e-mail quando chegar uma mensagem',

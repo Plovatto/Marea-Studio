@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Send } from './autosave.ts';
 import { found, open } from './render-editor.tsx';
+import { switchOf } from './editor-queries-kit.ts';
 
 afterEach(() => {
   cleanup();
@@ -10,7 +11,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 const selectOf = (label: string) => screen.getByRole('combobox', { name: label });
 const optionValues = (label: string) =>
   Array.from(selectOf(label).querySelectorAll('option'), (option) => option.value);

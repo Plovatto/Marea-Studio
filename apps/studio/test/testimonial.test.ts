@@ -20,10 +20,10 @@ import {
   addressOf,
 } from './visitor-kit.ts';
 import { visitorSuite } from './visitor-suite.ts';
+import { SITE_ID } from './shared-kit.ts';
 
 const SECTION = 'testimsec01';
 const SECRET = 'Ana Private Núñez 😀';
-const SITE = '01890000-0000-7000-8000-000000000001';
 const OTHER = '01890000-0000-7000-8000-000000000002';
 const ORIGIN = `https://${addressOf(0)}`;
 const NOW = Date.UTC(2026, 1, 1, 12);
@@ -109,7 +109,7 @@ const { request, deps, send } = visitorSuite({
   scope: 'testimonial',
   table: 'testimonial_submissions',
   secret: SECRET,
-  site: SITE,
+  site: SITE_ID,
   other: OTHER,
   origin: ORIGIN,
   now: NOW,
@@ -118,7 +118,7 @@ const { request, deps, send } = visitorSuite({
   path: '/api/depoimento/enviar',
   page: pageJson,
   call: sendTestimonial,
-  turnOff: () => publishPage(SITE, pageJson({ enabled: false })),
+  turnOff: () => publishPage(SITE_ID, pageJson({ enabled: false })),
   badPatches: [
     ['no choice for the name', { showName: undefined }],
     ['the choice as text', { showName: 'true' }],
@@ -149,7 +149,7 @@ describe('sending a testimonial', () => {
     const [row, ...rest] = await rows();
     expect(rest).toEqual([]);
     expect(row).toMatchObject({
-      site_id: SITE,
+      site_id: SITE_ID,
       status: 'pending',
       author: 'Ana',
       role: 'Owner',
@@ -212,7 +212,7 @@ describe('sending a testimonial', () => {
     );
 
     expect(other.status).toBe(201);
-    expect(new Set((await rows()).map((row) => row.site_id))).toEqual(new Set([SITE, OTHER]));
+    expect(new Set((await rows()).map((row) => row.site_id))).toEqual(new Set([SITE_ID, OTHER]));
   });
 });
 
@@ -234,18 +234,18 @@ describe('the form of the page', () => {
   });
 
   it('answers unavailable once the app was turned off and works again after a new publish', async () => {
-    await publishPage(SITE, pageJson({ enabled: false }));
+    await publishPage(SITE_ID, pageJson({ enabled: false }));
     const off = await send();
-    await publishPage(SITE, pageJson());
+    await publishPage(SITE_ID, pageJson());
 
     expect(await errorOf(off)).toBe('testimonial.unavailable');
     expect((await send()).status).toBe(201);
   });
 
   it('works on a page made by the real publish step and refuses one it stripped', async () => {
-    await publishPage(SITE, pageJson({ stripped: true }));
+    await publishPage(SITE_ID, pageJson({ stripped: true }));
     const live = await send();
-    await publishPage(SITE, pageJson({ enabled: false, stripped: true }));
+    await publishPage(SITE_ID, pageJson({ enabled: false, stripped: true }));
     const gone = await send();
 
     expect(live.status).toBe(201);
@@ -254,9 +254,9 @@ describe('the form of the page', () => {
 });
 
 async function publishLanguage(options: PageOptions = {}) {
-  await publishPage(SITE, pageJson());
+  await publishPage(SITE_ID, pageJson());
   const languagePages = pagesOf(siteSchema.parse(JSON.parse(pageJson(options))), ['pt-BR']);
-  await test.BUCKET.put(publishedLanguageKey(SITE, 'pt-BR'), languagePages['pt-BR'] ?? '');
+  await test.BUCKET.put(publishedLanguageKey(SITE_ID, 'pt-BR'), languagePages['pt-BR'] ?? '');
 }
 
 describe('a page in another language', () => {
@@ -299,7 +299,7 @@ describe('a page in another language', () => {
 
 describe('the waiting list of a site', () => {
   it('takes 200 waiting and answers its own error code for the next', async () => {
-    await fill(SITE, LIMITS.testimonialPending - 1, 'pending');
+    await fill(SITE_ID, LIMITS.testimonialPending - 1, 'pending');
 
     const last = await send();
     const over = await send();
@@ -310,7 +310,7 @@ describe('the waiting list of a site', () => {
   });
 
   it('answers success to the retry of the request that filled the list', async () => {
-    await fill(SITE, LIMITS.testimonialPending - 1, 'pending');
+    await fill(SITE_ID, LIMITS.testimonialPending - 1, 'pending');
     const payload = body();
     await send(payload);
 
@@ -319,7 +319,7 @@ describe('the waiting list of a site', () => {
   });
 
   it('does not count the approved and refused ones, nor another site', async () => {
-    await fill(SITE, LIMITS.testimonialPending, 'approved');
+    await fill(SITE_ID, LIMITS.testimonialPending, 'approved');
     await fill(OTHER, LIMITS.testimonialPending, 'pending');
 
     expect((await send()).status).toBe(201);

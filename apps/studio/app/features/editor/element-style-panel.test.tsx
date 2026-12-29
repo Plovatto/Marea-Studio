@@ -3,9 +3,8 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NEW_SHADOW } from './element-style.ts';
 import { found, open } from './render-editor.tsx';
+import { rows, undo } from './editor-queries-kit.ts';
 
-const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
-const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 const redo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Refazer' });
 const slider = (name: string) => screen.getByRole<HTMLInputElement>('slider', { name });
 const combo = (name: string) => screen.getByRole('combobox', { name });

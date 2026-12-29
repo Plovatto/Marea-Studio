@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorProps } from './editor.tsx';
 import { found, hideAll, lightSystem, mare, open, revealAll, site } from './render-editor.tsx';
+import { radio, rows, undo } from './editor-queries-kit.ts';
 
 const rgb = (hex: string) =>
   `rgb(${[1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)).join(', ')})`;
@@ -9,16 +10,13 @@ const rgb = (hex: string) =>
 const ACCENT = rgb(site.theme.accent);
 const PAGE = rgb(site.theme.pageBg);
 
-const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
 const section = () =>
   found(
     document.querySelector<HTMLElement>('[data-testid="canvas"] section[data-type="benefits"]'),
   );
 const painted = () => section().style.background;
-const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name });
 const picked = () =>
   screen.getByRole<HTMLInputElement>('radio', { name: /^Cor, selecionado, ative de novo/ });
-const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 
 async function openBackground(
   locale: 'pt-BR' | 'en' = 'pt-BR',

@@ -2,6 +2,7 @@ import { suspendSite } from '@marea/db';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import * as app from './setup.ts';
+import { later } from './shared-kit.ts';
 
 const { DB, ORIGIN, get, post, seedSubscriber, signInByCode, withApp } = app;
 const { createOwnedSite: owner, jsonErrorOf: errorOf, postBody: send } = app;
@@ -28,11 +29,6 @@ const rows = async (table: string) =>
 const idOf = async (slug: string) =>
   (await DB.prepare('select id from sites where slug = ?').bind(slug).first<{ id: string }>())
     ?.id ?? '';
-
-const later = (ms: number) => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + ms);
-};
 
 const goneBeforeUpload = (id: string) => {
   const put = BUCKET.put.bind(BUCKET);

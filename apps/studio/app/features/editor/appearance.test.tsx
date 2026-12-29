@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setTheme } from './ops.ts';
 import { open, site } from './render-editor.tsx';
+import { undo } from './editor-queries-kit.ts';
 
 async function openAppearance(...groups: string[]) {
   const user = open();
@@ -15,7 +16,6 @@ const style = () =>
   document.querySelector('[data-testid="canvas"] .mb-site')?.getAttribute('style') ?? '';
 const field = (role: string, name: string) => screen.getByRole<HTMLInputElement>(role, { name });
 const picker = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
-const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 
 beforeEach(() => {
   window.localStorage.clear();

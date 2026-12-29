@@ -11,6 +11,7 @@ import worker from '../workers/app.ts';
 import { cloudflare, TOKEN, ZONE } from './cloudflare-fake.ts';
 import { dns } from './dns-fake.ts';
 import * as app from './setup.ts';
+import { later } from './shared-kit.ts';
 
 const { DB, ORIGIN, errorOf, get, post, withApp, withSetting } = app;
 const { createOwnedSite: owner, postBody: send } = app;
@@ -62,11 +63,6 @@ const kv = (hostname = HOST) => SITE_HOSTS.get(`host:${hostname}`);
 const kvWrites = async () =>
   (await DB.prepare('select sum(count) as total from kv_writes').first<{ total: number }>())
     ?.total ?? 0;
-
-const later = (ms: number) => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + ms);
-};
 
 const providerCalls = (method: string) =>
   cloudflare.calls.filter((call) => call.method === method).length;

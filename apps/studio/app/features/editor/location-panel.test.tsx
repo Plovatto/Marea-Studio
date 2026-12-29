@@ -2,10 +2,10 @@ import { LIMITS, siteSchema } from '@marea/schema';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { found, open, site } from './render-editor.tsx';
+import { switchOf } from './editor-queries-kit.ts';
 
 afterEach(cleanup);
 
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 const addressOf = () => screen.getByLabelText<HTMLInputElement>('Endereço');
 const hoursOf = () => screen.getByLabelText<HTMLTextAreaElement>('Horário de atendimento');
 const phoneOf = () => screen.getByLabelText<HTMLInputElement>('Telefone');

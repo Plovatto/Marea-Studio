@@ -4,11 +4,11 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
 import { open } from './render-editor.tsx';
+import { switchOf } from './editor-queries-kit.ts';
 import { whatsappTexts } from './whatsapp-panel.tsx';
 
 afterEach(cleanup);
 
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 const phoneOf = () => screen.getByLabelText<HTMLInputElement>('Número do WhatsApp');
 const labelOf = () => screen.getByLabelText<HTMLInputElement>('Texto do botão');
 const messageOf = () => screen.getByLabelText<HTMLTextAreaElement>('Mensagem inicial');

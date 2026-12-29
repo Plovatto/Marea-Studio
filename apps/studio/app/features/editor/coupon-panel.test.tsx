@@ -1,13 +1,12 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { found, open } from './render-editor.tsx';
+import { radio, switchOf } from './editor-queries-kit.ts';
 
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 const codeField = () => screen.getByLabelText<HTMLInputElement>('Código do cupom');
 const popup = () => document.querySelector<HTMLElement>('.mb-coupon');
 const codeShown = () => popup()?.querySelector('.mb-coupon-code')?.textContent;
 const complaint = () => screen.queryByText(/Código inválido/);
-const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name });
 
 afterEach(() => {
   cleanup();

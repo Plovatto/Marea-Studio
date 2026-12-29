@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createSection } from '../../lib/sections.ts';
 import { addSection } from './ops.ts';
 import { expectTurnOnUndone, found, open, site } from './render-editor.tsx';
+import { switchOf } from './editor-queries-kit.ts';
 
 afterEach(cleanup);
 
-const switchOf = () => screen.getByRole<HTMLButtonElement>('switch', { name: 'Ligar este app' });
 const list = () => document.querySelector<HTMLElement>('.mb-contact');
 const newsletter = createSection('newsletter', 'newslettr01', 'pt-BR');
 if (newsletter.type !== 'newsletter') throw new Error('fixture');

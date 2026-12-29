@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Shared test kits (`apps/studio`, audit M10): `editor-queries-kit.ts` holds `switchOf`, `rows`, `undo` and `radio` for the editor tests and `test/shared-kit.ts` holds the fixed site id and the clock helper `later`; the tests that retyped them import them. Tests only, no behavior change.
 - Architecture rules (`.dependency-cruiser.cjs`, audit M8): no `drizzle-orm` in apps; `db`, `crypto` and `email` only from server-side files; client code and panel components never import `.server` files; `apps/sites` never imports studio, `db`, `ai` or `crypto`; `db` never imports UI packages. The dead Puck rule is gone.
 - Sign out of all devices (`apps/studio`, `packages/i18n`, security audit M3): a button on the home page ends every session of the signed-in account at once (`POST /sair/todos`, Better Auth `revokeSessions`) and clears the cookie, also when the session was due for renewal. If the revocation fails the sessions stay, nothing is redirected and the answer is a 500 with `error.unexpected`. Other accounts are untouched and a repeat has no further effect. Texts in the 12 languages. No migration.
 

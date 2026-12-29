@@ -3,6 +3,7 @@ import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyReadyStyle, matchingReadyStyle, READY_STYLES } from './ready-styles.ts';
 import { open, site } from './render-editor.tsx';
+import { undo } from './editor-queries-kit.ts';
 
 const other = {
   ...site,
@@ -25,7 +26,6 @@ const checked = () =>
     .filter((entry) => entry.checked);
 const canvasStyle = () =>
   document.querySelector('[data-testid="canvas"] .mb-site')?.getAttribute('style') ?? '';
-const undo = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Desfazer' });
 
 afterEach(cleanup);
 

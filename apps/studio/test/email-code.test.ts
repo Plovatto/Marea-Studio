@@ -18,6 +18,7 @@ import {
   withApp,
   withCode,
 } from './setup.ts';
+import { later } from './shared-kit.ts';
 
 withApp();
 
@@ -70,11 +71,6 @@ const expectOnlyAccountsPass = async () => {
   expect(stranger.status).toBe(429);
   expect(await errorOf(stranger)).toBe('code.daily_limit');
   expect(customer.status).toBe(200);
-};
-
-const later = (ms: number) => {
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(Date.now() + ms);
 };
 
 describe('sign in with an e-mail code', () => {
