@@ -147,7 +147,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         'Outra parte desta seção já tem uma animação contínua, então aqui só aparecem as de uma vez.',
       limitMax: 'Máximo atingido: {max}.',
-      limitMin: 'Mínimo: {min}.',
     },
     en: {
       tab: 'Style',
@@ -292,7 +291,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         'Another part of this section already has a continuous animation, so only one-time ones are offered here.',
       limitMax: 'Maximum reached: {max}.',
-      limitMin: 'Minimum: {min}.',
     },
     es: {
       tab: 'Estilo',
@@ -439,7 +437,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         'Otra parte de esta sección ya tiene una animación continua, así que aquí solo se ofrecen las de una vez.',
       limitMax: 'Máximo alcanzado: {max}.',
-      limitMin: 'Mínimo: {min}.',
     },
     fr: {
       tab: 'Style',
@@ -586,7 +583,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         'Une autre partie de cette section a déjà une animation continue, seules celles à lecture unique sont proposées ici.',
       limitMax: 'Maximum atteint : {max}.',
-      limitMin: 'Minimum : {min}.',
     },
     de: {
       tab: 'Stil',
@@ -732,7 +728,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         'Ein anderer Teil dieses Abschnitts hat schon eine dauerhafte Animation, daher gibt es hier nur einmalige.',
       limitMax: 'Maximum erreicht: {max}.',
-      limitMin: 'Minimum: {min}.',
     },
     it: {
       tab: 'Stile',
@@ -879,7 +874,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         "Un'altra parte di questa sezione ha già un'animazione continua, quindi qui si offrono solo quelle singole.",
       limitMax: 'Massimo raggiunto: {max}.',
-      limitMin: 'Minimo: {min}.',
     },
     nl: {
       tab: 'Stijl',
@@ -1025,7 +1019,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         'Een ander onderdeel van deze sectie heeft al een doorlopende animatie, dus hier staan alleen eenmalige.',
       limitMax: 'Maximum bereikt: {max}.',
-      limitMin: 'Minimum: {min}.',
     },
     pl: {
       tab: 'Styl',
@@ -1170,7 +1163,6 @@ export const elementStyle = defineCatalog({
       duration: 'Czas trwania',
       animTaken: 'Inna część tej sekcji ma już animację ciągłą, więc tutaj są tylko jednorazowe.',
       limitMax: 'Osiągnięto maksimum: {max}.',
-      limitMin: 'Minimum: {min}.',
     },
     tr: {
       tab: 'Stil',
@@ -1314,7 +1306,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         'Bu bölümün başka bir parçasında zaten sürekli bir animasyon var, bu yüzden burada yalnızca tek seferlikler sunulur.',
       limitMax: 'En fazla sayıya ulaşıldı: {max}.',
-      limitMin: 'En az: {min}.',
     },
     ja: {
       tab: 'スタイル',
@@ -1459,7 +1450,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         'このセクションの別の部分にすでに連続アニメーションがあるため、ここでは1回だけのものを選べます。',
       limitMax: '上限に達しました: {max}。',
-      limitMin: '下限: {min}。',
     },
     ko: {
       tab: '스타일',
@@ -1605,7 +1595,6 @@ export const elementStyle = defineCatalog({
       animTaken:
         '이 섹션의 다른 부분에 이미 계속되는 애니메이션이 있어 여기서는 한 번만 재생되는 것만 고를 수 있습니다.',
       limitMax: '최대에 도달했습니다: {max}.',
-      limitMin: '최소: {min}.',
     },
     'zh-Hans': {
       tab: '样式',
@@ -1744,7 +1733,6 @@ export const elementStyle = defineCatalog({
       duration: '时长',
       animTaken: '此版块的其他部分已有持续动画，因此这里只提供一次性动画。',
       limitMax: '已达上限：{max}。',
-      limitMin: '最少：{min}。',
     },
   },
 });

@@ -8,12 +8,13 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run --reporter=dot",
-    "i18n:check": "vitest run test/catalogs.test.ts --reporter=dot"
+    "i18n:check": "vitest run test/catalogs.test.ts test/unused-keys.test.ts --reporter=dot"
   },
   "dependencies": {
     "@marea/schema": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "26.6.12",
     "vitest": "catalog:"
   }
 }

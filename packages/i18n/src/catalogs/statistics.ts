@@ -433,7 +433,7 @@ export const statistics = defineCatalog({
     'zh-Hans': {
       name: '访问统计',
       summary: '按天统计网站被打开的次数和主要按钮收到的点击数。不使用 Cookie，也不识别任何人。',
-      step1: '打开该应用。',
+      step1: '打开此应用。',
       step2: '发布网站。',
       step3: '在面板中查看数字。',
       settings: '关于统计',
