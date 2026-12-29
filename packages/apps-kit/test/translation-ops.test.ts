@@ -321,6 +321,22 @@ describe('machine texts of an older source', () => {
   });
 });
 
+describe('reviewAll and hidden sections', () => {
+  it('leaves a stale human entry of a hidden section untouched', () => {
+    const field = `s.${hero.id}.c.title`;
+    const stale = entry('manual', 'Old source', 'Owner wording');
+    const site = siteSchema.parse({
+      ...enabled({ fr: { [field]: stale } }),
+      sections: base.sections.map((section) =>
+        section.id === hero.id ? { ...section, hidden: true } : section,
+      ),
+    });
+
+    expect(reviewAll(site, 'fr')).toBe(site);
+    expect(site.translations?.fr?.[field]).toEqual(stale);
+  });
+});
+
 describe('dropTranslation', () => {
   it('removes one entry so it can be translated again, and the language when it empties', () => {
     const site = enabled({ fr: { [TITLE]: entry('stale') } });
@@ -349,6 +365,20 @@ describe('pruneTranslations', () => {
     const next = pruneTranslations(site);
 
     expect(Object.keys(next.translations?.fr ?? {})).toEqual([TITLE]);
+  });
+
+  it('keeps the entries of a hidden section for when it returns', () => {
+    const field = `s.${hero.id}.c.title`;
+    const manual = entry('manual', 'x', 'Owner wording');
+    const site = siteSchema.parse({
+      ...enabled({ fr: { [field]: manual } }),
+      sections: base.sections.map((section) =>
+        section.id === hero.id ? { ...section, hidden: true } : section,
+      ),
+    });
+
+    expect(pruneTranslations(site)).toBe(site);
+    expect(pruneTranslations(site).translations?.fr?.[field]).toEqual(manual);
   });
 
   it('returns the same site when nothing is stale', () => {

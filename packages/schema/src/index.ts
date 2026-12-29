@@ -80,6 +80,7 @@ export {
 } from './translation.ts';
 export {
   charsOf,
+  collectAllFields,
   collectFields,
   sourceHashOf,
   type SourceField,

@@ -1,5 +1,10 @@
 name: Setup
 description: Install pnpm, Node and dependencies from the lockfile
+inputs:
+  turbo-cache:
+    description: Name of the Turborepo cache to restore and save, empty for none
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -8,6 +13,13 @@ runs:
       with:
         node-version-file: .nvmrc
         cache: pnpm
+    - name: Restore the Turborepo cache
+      if: inputs.turbo-cache != ''
+      uses: actions/cache@v6
+      with:
+        path: .turbo/cache
+        key: turbo-${{ inputs.turbo-cache }}-${{ github.sha }}
+        restore-keys: turbo-${{ inputs.turbo-cache }}-
     - name: Install dependencies
       shell: bash
       run: pnpm install --frozen-lockfile

@@ -1,11 +1,14 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": ["tsconfig.base.json", ".nvmrc"],
+  "cacheMaxAge": "7d",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "build/**"]
     },
     "@marea/sites#test": {
+      "cache": false,
       "dependsOn": ["^build", "build"]
     },
     "i18n:check": {},
@@ -13,6 +16,13 @@
       "dependsOn": ["^build", "typegen"]
     },
     "test": {
+      "dependsOn": ["^build"]
+    },
+    "test:worker": {
+      "cache": false,
+      "dependsOn": ["^build"]
+    },
+    "test:editor": {
       "dependsOn": ["^build"]
     },
     "typegen": {
