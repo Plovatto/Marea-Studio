@@ -1,4 +1,4 @@
-import { bookingSend, contactSend, createTranslator } from '@marea/i18n';
+import { bookingSend, contactSend, createTranslator, formatDuration } from '@marea/i18n';
 import {
   BOOKING_ERRORS,
   bookingVersion,
@@ -707,7 +707,7 @@ describe('sending a request', () => {
       text('pt-BR', 'pendingText', {
         service: `Corte (${COST})`,
         when,
-        hours: LIMITS.bookingPendingHours,
+        duration: formatDuration('pt-BR', 'hour', LIMITS.bookingPendingHours),
       }),
     );
     expect(document.activeElement).toBe(notice);

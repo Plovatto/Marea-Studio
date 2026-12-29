@@ -1,4 +1,4 @@
-import { bookingPanel, createTranslator, type Locale } from '@marea/i18n';
+import { bookingPanel, createTranslator, formatDuration, type Locale } from '@marea/i18n';
 import { adminPath, LIMITS, type BookingTimeZone } from '@marea/schema';
 import { guestChatLink } from '@marea/schema/booking-zone-country';
 import type { LoaderFunctionArgs } from 'react-router';
@@ -114,7 +114,9 @@ function Actions({ entry, siteId, day }: Readonly<Omit<CardProps, 'zone'>>) {
   if (entry.expired) {
     return (
       <p className={NOTE_CLASS}>
-        {tBooking(locale, 'expiredNote', { hours: LIMITS.bookingPendingHours })}
+        {tBooking(locale, 'expiredNote', {
+          duration: formatDuration(locale, 'hour', LIMITS.bookingPendingHours),
+        })}
       </p>
     );
   }
