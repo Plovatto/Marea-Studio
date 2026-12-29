@@ -163,6 +163,7 @@ export const LIMITS = {
   imageBytes: 1024 * 1024,
   imageSide: 2048,
   smallImageSide: 828,
+  smallImageLongSide: 1920,
   smallImageBytes: 512 * 1024,
   imagesPerSite: 40,
   siteImageBytes: 20 * 1024 * 1024,

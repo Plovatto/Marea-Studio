@@ -505,12 +505,12 @@ describe('uploading the small copy of an image', () => {
     expect([landscape.status, portrait.status, square.status]).toEqual([201, 201, 201]);
   });
 
-  it('refuses a copy longer than the full side', async () => {
+  it('accepts a copy of 1920 px on the long side and refuses 1921', async () => {
     const { cookie, id } = await owner();
     const name = nameOf(await keyOf(await upload(id, cookie, png(1600, 900))));
 
-    const edge = await uploadSmall(id, cookie, name, png(LIMITS.imageSide, 100));
-    const over = await uploadSmall(id, cookie, name, png(100, LIMITS.imageSide + 1));
+    const edge = await uploadSmall(id, cookie, name, png(LIMITS.smallImageLongSide, 100));
+    const over = await uploadSmall(id, cookie, name, png(100, LIMITS.smallImageLongSide + 1));
 
     expect(edge.status).toBe(201);
     expect(over.status).toBe(413);

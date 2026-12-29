@@ -24,8 +24,8 @@ const SMALL_USES = new Set<ImageUse>(['background', 'free']);
 
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 export const LONGEST_SIDE = {
-  background: 1920,
-  compare: 1920,
+  background: LIMITS.smallImageLongSide,
+  compare: LIMITS.smallImageLongSide,
   logo: 512,
   free: 1600,
   avatar: 160,

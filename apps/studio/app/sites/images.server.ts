@@ -148,7 +148,7 @@ async function storeSmall(context: Context, siteId: string, rawName: string, byt
   if (!info || !name.data.endsWith(`.${info.format}`)) return refuse(415, 'image.invalid');
   const sides = [info.width, info.height];
   if (
-    sides.some((side) => side < 1 || side > LIMITS.imageSide) ||
+    sides.some((side) => side < 1 || side > LIMITS.smallImageLongSide) ||
     Math.min(...sides) > LIMITS.smallImageSide
   ) {
     return tooLarge();
