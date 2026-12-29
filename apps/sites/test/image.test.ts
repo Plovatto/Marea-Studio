@@ -135,18 +135,6 @@ describe('published images', () => {
     expect(new Uint8Array(await small.arrayBuffer())).toEqual(SMALL);
   });
 
-  it.each([
-    'https://outra.plovatto.dev/_img/s/abcdefghij12.png',
-    'https://fotos.plovatto.dev/_img/s/abcdefghij99.png',
-    'https://fotos.plovatto.dev/_img/s/..%2Fpublished.json',
-    'https://fotos.plovatto.dev/_img/s/short.png',
-  ])('answers 404 without a cache for the small copy at %s', async (url) => {
-    const response = await fetchImage(url);
-
-    expect(response.status).toBe(404);
-    expect(response.headers.get('cache-control')).toBe('no-store');
-  });
-
   it('answers 304 to a matching etag and no body to HEAD', async () => {
     const url = 'https://fotos.plovatto.dev/_img/abcdefghij12.png';
     const etag = (await fetchImage(url)).headers.get('etag') ?? '';
@@ -168,6 +156,10 @@ describe('published images', () => {
     'https://fotos.plovatto.dev/_img/short.png',
     'https://fotos.plovatto.dev/_img/..%2Fpublished.json',
     'https://example.com/_img/abcdefghij12.png',
+    'https://outra.plovatto.dev/_img/s/abcdefghij12.png',
+    'https://fotos.plovatto.dev/_img/s/abcdefghij99.png',
+    'https://fotos.plovatto.dev/_img/s/..%2Fpublished.json',
+    'https://fotos.plovatto.dev/_img/s/short.png',
   ])('answers 404 without a cache for %s', async (url) => {
     const response = await fetchImage(url);
 
