@@ -555,7 +555,7 @@ describe('sending limits', () => {
     later(61_000);
     outside.mailStatus = 500;
 
-    const failed = await askCode();
+    const failed = await askCode('ana@example.com', '203.0.113.1', { cookie: first });
 
     expect(failed.status).toBe(502);
     expect(failed.headers.getSetCookie()).toEqual([]);
