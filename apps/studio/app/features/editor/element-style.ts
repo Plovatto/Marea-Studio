@@ -1,4 +1,5 @@
 import {
+  isRecord,
   jsonBytes,
   LIMITS,
   sectionStyleSchema,
@@ -18,9 +19,6 @@ export type Refusal = 'part' | 'cross';
 
 export type NextStyle =
   { ok: true; style: SectionStyle | undefined } | { ok: false; reason: Refusal };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function prune(value: unknown): unknown {
   if (Array.isArray(value)) {

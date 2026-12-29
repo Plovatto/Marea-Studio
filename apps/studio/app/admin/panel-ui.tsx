@@ -1,6 +1,6 @@
 import type { PanelModuleId } from '@marea/apps-kit';
 import { admin, createTranslator, type Locale } from '@marea/i18n';
-import { adminPath, LIMITS } from '@marea/schema';
+import { adminPath, LIMITS, SUBSCRIPTION_CURRENCY } from '@marea/schema';
 import { MareaLogo } from '@marea/ui';
 import type { ReactNode } from 'react';
 import {
@@ -12,6 +12,7 @@ import {
   useSearchParams,
 } from 'react-router';
 import { useLocale } from '../components/use-locale.ts';
+import { numberFormat } from '../lib/number-format.ts';
 import { pageTitle } from '../lib/page-title.ts';
 import { SECONDARY_BUTTON } from './panel-kit.tsx';
 
@@ -53,11 +54,14 @@ export const MESSAGE_LABELS = {
 
 export const CYCLE_LABELS = { month: 'cycleMonth', year: 'cycleYear' } as const;
 
-export const formatMoney = (locale: Locale, amountMinor: number) =>
-  new Intl.NumberFormat(locale, { style: 'currency', currency: 'BRL' }).format(amountMinor / 100);
+export const formatMoney = (
+  locale: Locale,
+  amountMinor: number,
+  currency: string = SUBSCRIPTION_CURRENCY,
+) => numberFormat(locale, { style: 'currency', currency }).format(amountMinor / 100);
 
 export const formatCount = (locale: Locale, total: number) => {
-  const numbers = new Intl.NumberFormat(locale);
+  const numbers = numberFormat(locale);
   return total > LIMITS.panelHomeCount
     ? `${numbers.format(LIMITS.panelHomeCount)}+`
     : numbers.format(total);

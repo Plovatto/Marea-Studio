@@ -1,16 +1,15 @@
 import { and, eq } from 'drizzle-orm';
+import { ASAAS_ENVIRONMENTS } from '@marea/schema';
 import { z } from 'zod';
 import { inOwnedSite, type Context, type SiteScope } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
 import { appSecrets } from '../schema/index.ts';
 import { getSite } from './sites.ts';
 
-export const SECRET_ENVIRONMENTS = ['sandbox', 'production'] as const;
-
 const appIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
 
 const secretSchema = z.strictObject({
-  environment: z.enum(SECRET_ENVIRONMENTS),
+  environment: z.enum(ASAAS_ENVIRONMENTS),
   ciphertext: z
     .string()
     .regex(/^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/)

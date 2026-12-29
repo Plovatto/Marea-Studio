@@ -15,7 +15,7 @@ import {
   readSiteAppSecret,
   startSubscriber,
 } from '@marea/db';
-import { publishedKey } from '@marea/schema';
+import { LIMITS, publishedKey } from '@marea/schema';
 import { logFailure } from '@marea/worker-kit';
 import type { z } from 'zod';
 import { parseJson, refuse } from '../lib/responses.server.ts';
@@ -28,8 +28,6 @@ import {
 } from './public-visitor.server.ts';
 
 const MAX_BODY_BYTES = 4096;
-const PER_IP_PER_HOUR = 10;
-const PER_SITE_PER_DAY = 100;
 const APP_ID = 'plans';
 
 export interface PlansEnv extends VisitorEnv {
@@ -56,8 +54,8 @@ const RULES = {
   schema: subscribeSchema,
   tokenOf: (input: z.infer<typeof subscribeSchema>) => input.turnstile,
   maxBodyBytes: MAX_BODY_BYTES,
-  perIpPerHour: PER_IP_PER_HOUR,
-  perSitePerDay: PER_SITE_PER_DAY,
+  perIpPerHour: LIMITS.visitorFormPerIpPerHour,
+  perSitePerDay: LIMITS.visitorFormPerSitePerDay,
 };
 
 async function enroll(request: Request, visitor: Visitor, deps: PlansDeps): Promise<Response> {

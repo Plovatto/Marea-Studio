@@ -1,14 +1,10 @@
-import { BOOKING_STATUSES, LIMITS, type BookingStatus } from '@marea/schema';
+import { BOOKING_STATUSES, type BookingStatus, DAY_MS, HOUR_MS, LIMITS } from '@marea/schema';
 import { and, asc, eq, gt, gte, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SiteScope } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
 import { bookings } from '../schema/index.ts';
 import { countUpTo } from './count-up-to.ts';
-
-const HOUR_MS = 60 * 60 * 1000;
-
-const DAY_MS = 24 * HOUR_MS;
 
 const PENDING_LOOKBACK_MS = 72 * HOUR_MS;
 

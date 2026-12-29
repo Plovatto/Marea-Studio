@@ -52,6 +52,21 @@ export function StatGrid({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
+export function HomeCard({
+  id,
+  title,
+  children,
+}: Readonly<{ id: string; title: string; children: ReactNode }>) {
+  return (
+    <section aria-labelledby={`card-${id}`} className="grid gap-3">
+      <h2 id={`card-${id}`} className="text-lg font-bold">
+        {title}
+      </h2>
+      <StatGrid>{children}</StatGrid>
+    </section>
+  );
+}
+
 export function Stat({ term, value }: Readonly<{ term: string; value: string | number }>) {
   return (
     <div className="grid min-w-0 gap-1.5 rounded-2xl border border-line bg-surface p-4 shadow-sm">
