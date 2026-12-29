@@ -46,7 +46,7 @@ describe('answerDbError', () => {
     expect(log).toHaveBeenCalledExactlyOnceWith('publish failed', 'CONFLICT', 's1');
   });
 
-  it('answers 500 for any other error and logs only its class name and the id', async () => {
+  it('answers 500 for any other error and logs only its class name and the id', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const response = answerDbError(new TypeError('secret detail'), MAP, 'publish failed', 's1');
     expect(response.status).toBe(500);
