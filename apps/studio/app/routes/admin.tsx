@@ -10,11 +10,12 @@ import {
   MODULE_NAMES,
   t,
 } from '../admin/panel-ui.tsx';
-import { Card, Stat, StatGrid } from '../admin/panel-kit.tsx';
+import { Card, HomeCard, Stat } from '../admin/panel-kit.tsx';
 import { PanelShell } from '../admin/panel-shell.tsx';
 import { tStats } from '../admin/statistics-chart.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
+import { numberFormat } from '../lib/number-format.ts';
 import type { Route } from './+types/admin.ts';
 
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
@@ -37,23 +38,18 @@ type PlansHome = NonNullable<Cards['plans']>;
 function PlansCard({ home }: Readonly<{ home: PlansHome }>) {
   const locale = useLocale();
   return (
-    <section aria-labelledby="card-plans" className="grid gap-3">
-      <h2 id="card-plans" className="text-lg font-bold">
-        {t(locale, MODULE_NAMES.plans)}
-      </h2>
-      <StatGrid>
-        <Stat term={t(locale, 'homeMonthly')} value={formatMoney(locale, home.monthlyMinor)} />
-        {COUNTED.map((status) => (
-          <Stat
-            key={status}
-            term={t(locale, COUNT_LABELS[status])}
-            value={home.byStatus[status] ?? 0}
-          />
-        ))}
-        <Stat term={t(locale, 'homeOverdueCharges')} value={home.overdueCharges} />
-        <Stat term={t(locale, 'homePendingCharges')} value={home.pendingCharges} />
-      </StatGrid>
-    </section>
+    <HomeCard id="plans" title={t(locale, MODULE_NAMES.plans)}>
+      <Stat term={t(locale, 'homeMonthly')} value={formatMoney(locale, home.monthlyMinor)} />
+      {COUNTED.map((status) => (
+        <Stat
+          key={status}
+          term={t(locale, COUNT_LABELS[status])}
+          value={home.byStatus[status] ?? 0}
+        />
+      ))}
+      <Stat term={t(locale, 'homeOverdueCharges')} value={home.overdueCharges} />
+      <Stat term={t(locale, 'homePendingCharges')} value={home.pendingCharges} />
+    </HomeCard>
   );
 }
 
@@ -62,84 +58,56 @@ type ContactHome = NonNullable<Cards['contact']>;
 function ContactCard({ home }: Readonly<{ home: ContactHome }>) {
   const locale = useLocale();
   return (
-    <section aria-labelledby="card-contact" className="grid gap-3">
-      <h2 id="card-contact" className="text-lg font-bold">
-        {t(locale, MODULE_NAMES.contact)}
-      </h2>
-      <StatGrid>
-        <Stat term={t(locale, 'homeMessagesNew')} value={formatCount(locale, home.unread)} />
-        <Stat term={t(locale, 'homeMessagesTotal')} value={formatCount(locale, home.total)} />
-      </StatGrid>
-    </section>
+    <HomeCard id="contact" title={t(locale, MODULE_NAMES.contact)}>
+      <Stat term={t(locale, 'homeMessagesNew')} value={formatCount(locale, home.unread)} />
+      <Stat term={t(locale, 'homeMessagesTotal')} value={formatCount(locale, home.total)} />
+    </HomeCard>
   );
 }
 
 function MailingCard({ total }: Readonly<{ total: number }>) {
   const locale = useLocale();
   return (
-    <section aria-labelledby="card-mailing" className="grid gap-3">
-      <h2 id="card-mailing" className="text-lg font-bold">
-        {t(locale, MODULE_NAMES.mailing)}
-      </h2>
-      <StatGrid>
-        <Stat term={t(locale, 'homeMailingTotal')} value={formatCount(locale, total)} />
-      </StatGrid>
-    </section>
+    <HomeCard id="mailing" title={t(locale, MODULE_NAMES.mailing)}>
+      <Stat term={t(locale, 'homeMailingTotal')} value={formatCount(locale, total)} />
+    </HomeCard>
   );
 }
 
 function TestimonialsCard({ counts }: Readonly<{ counts: { pending: number; approved: number } }>) {
   const locale = useLocale();
   return (
-    <section aria-labelledby="card-testimonials" className="grid gap-3">
-      <h2 id="card-testimonials" className="text-lg font-bold">
-        {t(locale, MODULE_NAMES.testimonials)}
-      </h2>
-      <StatGrid>
-        <Stat
-          term={t(locale, 'homeTestimonialsPending')}
-          value={formatCount(locale, counts.pending)}
-        />
-        <Stat
-          term={t(locale, 'homeTestimonialsApproved')}
-          value={formatCount(locale, counts.approved)}
-        />
-      </StatGrid>
-    </section>
+    <HomeCard id="testimonials" title={t(locale, MODULE_NAMES.testimonials)}>
+      <Stat
+        term={t(locale, 'homeTestimonialsPending')}
+        value={formatCount(locale, counts.pending)}
+      />
+      <Stat
+        term={t(locale, 'homeTestimonialsApproved')}
+        value={formatCount(locale, counts.approved)}
+      />
+    </HomeCard>
   );
 }
 
 function BookingHomeCard({ counts }: Readonly<{ counts: { pending: number; upcoming: number } }>) {
   const locale = useLocale();
   return (
-    <section aria-labelledby="card-booking" className="grid gap-3">
-      <h2 id="card-booking" className="text-lg font-bold">
-        {t(locale, MODULE_NAMES.booking)}
-      </h2>
-      <StatGrid>
-        <Stat term={t(locale, 'homeBookingPending')} value={formatCount(locale, counts.pending)} />
-        <Stat
-          term={t(locale, 'homeBookingUpcoming')}
-          value={formatCount(locale, counts.upcoming)}
-        />
-      </StatGrid>
-    </section>
+    <HomeCard id="booking" title={t(locale, MODULE_NAMES.booking)}>
+      <Stat term={t(locale, 'homeBookingPending')} value={formatCount(locale, counts.pending)} />
+      <Stat term={t(locale, 'homeBookingUpcoming')} value={formatCount(locale, counts.upcoming)} />
+    </HomeCard>
   );
 }
 
 function StatisticsCard({ totals }: Readonly<{ totals: { visits: number; clicks: number } }>) {
   const locale = useLocale();
-  const numbers = new Intl.NumberFormat(locale);
+  const numbers = numberFormat(locale);
   return (
-    <section aria-labelledby="card-statistics" className="grid gap-3">
-      <h2 id="card-statistics" className="text-lg font-bold">
-        {t(locale, MODULE_NAMES.statistics)}
-      </h2>
-      <StatGrid>
-        <Stat term={tStats(locale, 'homeVisits')} value={numbers.format(totals.visits)} />
-        <Stat term={tStats(locale, 'homeClicks')} value={numbers.format(totals.clicks)} />
-      </StatGrid>
-    </section>
+    <HomeCard id="statistics" title={t(locale, MODULE_NAMES.statistics)}>
+      <Stat term={tStats(locale, 'homeVisits')} value={numbers.format(totals.visits)} />
+      <Stat term={tStats(locale, 'homeClicks')} value={numbers.format(totals.clicks)} />
+    </HomeCard>
   );
 }
 

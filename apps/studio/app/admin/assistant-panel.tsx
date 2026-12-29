@@ -5,6 +5,7 @@ import { adminPath } from '@marea/schema';
 import { useEffect, useRef, type RefObject } from 'react';
 import { Link } from 'react-router';
 import { useLocale } from '../components/use-locale.ts';
+import { numberFormat } from '../lib/number-format.ts';
 import {
   acceptNotice,
   ask,
@@ -53,8 +54,7 @@ const CHIPS = [
   { key: 'chipMailing', module: 'mailing' },
 ] as const satisfies readonly { key: string; module: PanelModuleId | null }[];
 
-const countOf = (locale: Locale, value: number | null) =>
-  new Intl.NumberFormat(locale).format(value ?? 0);
+const countOf = (locale: Locale, value: number | null) => numberFormat(locale).format(value ?? 0);
 
 function answerText(locale: Locale, answer: AssistantAnswer) {
   const { intent, available, value, prepared } = answer;
