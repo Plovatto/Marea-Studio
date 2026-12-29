@@ -7,7 +7,7 @@ import {
   worstContrast,
   type StyleFill,
 } from '@marea/schema';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { groundsPalette, luminance, mix } from '../src/colors.ts';
 import {
   compileSectionStyle,
@@ -707,10 +707,14 @@ describe('markup', () => {
 describe('style sheet of the document', () => {
   class FakeSheet {
     text = '';
+    writes = 0;
     replaceSync(text: string) {
       this.text = text;
+      this.writes += 1;
     }
   }
+
+  const flush = () => Promise.resolve();
 
   const fakeDocument = () => {
     const doc = {
@@ -720,31 +724,61 @@ describe('style sheet of the document', () => {
     return doc as unknown as Document & { adoptedStyleSheets: FakeSheet[] };
   };
 
-  it('adopts one sheet per document and joins the rules of every owner', () => {
+  it('rewrites the sheet once for all the owners of one render', async () => {
+    const doc = fakeDocument();
+    for (let index = 0; index < 20; index += 1) {
+      setStyleRules(doc, `owner-${String(index)}`, `.s${String(index)} { opacity: 1 }`);
+    }
+    await flush();
+    expect(doc.adoptedStyleSheets[0]?.writes).toBe(1);
+    expect(doc.adoptedStyleSheets[0]?.text.split('\n')).toHaveLength(20);
+    setStyleRules(doc, 'owner-0', undefined);
+    await flush();
+    expect(doc.adoptedStyleSheets[0]?.writes).toBe(2);
+  });
+
+  it('is written before a microtask queued after the render, such as the first hash scroll', async () => {
+    const doc = fakeDocument();
+    let seen = '';
+    setStyleRules(doc, 'a', '.a { opacity: 1 }');
+    queueMicrotask(() => {
+      seen = doc.adoptedStyleSheets[0]?.text ?? '';
+    });
+    await flush();
+    await flush();
+    expect(seen).toBe('.a { opacity: 1 }');
+  });
+
+  it('adopts one sheet per document and joins the rules of every owner', async () => {
     const doc = fakeDocument();
     setStyleRules(doc, 'a', '.a { opacity: 1 }');
     setStyleRules(doc, 'b', '.b { opacity: 0.5 }');
+    await flush();
     expect(doc.adoptedStyleSheets).toHaveLength(1);
     expect(doc.adoptedStyleSheets[0]?.text).toBe('.a { opacity: 1 }\n.b { opacity: 0.5 }');
   });
 
-  it('replaces the rules of an owner and drops them when the owner leaves', () => {
+  it('replaces the rules of an owner and drops them when the owner leaves', async () => {
     const doc = fakeDocument();
     setStyleRules(doc, 'a', '.a { opacity: 1 }');
     setStyleRules(doc, 'b', '.b { opacity: 0.5 }');
     setStyleRules(doc, 'a', '.a { opacity: 0.2 }');
+    await flush();
     expect(doc.adoptedStyleSheets[0]?.text).toBe('.a { opacity: 0.2 }\n.b { opacity: 0.5 }');
     setStyleRules(doc, 'a', undefined);
+    await flush();
     expect(doc.adoptedStyleSheets[0]?.text).toBe('.b { opacity: 0.5 }');
     setStyleRules(doc, 'b', undefined);
+    await flush();
     expect(doc.adoptedStyleSheets[0]?.text).toBe('');
   });
 
-  it('keeps documents apart', () => {
+  it('keeps documents apart', async () => {
     const first = fakeDocument();
     const second = fakeDocument();
     setStyleRules(first, 'a', '.a { opacity: 1 }');
     setStyleRules(second, 'a', '.b { opacity: 0.5 }');
+    await flush();
     expect(first.adoptedStyleSheets[0]?.text).toBe('.a { opacity: 1 }');
     expect(second.adoptedStyleSheets[0]?.text).toBe('.b { opacity: 0.5 }');
   });
@@ -759,5 +793,30 @@ describe('style sheet of the document', () => {
     expect(
       (noView as unknown as { adoptedStyleSheets: unknown[] }).adoptedStyleSheets,
     ).toHaveLength(0);
+  });
+});
+
+describe('work of compiling styled sections on every key press', () => {
+  it('builds the identity of a section once, however often it is compiled', () => {
+    const section = styled(hero, { title: { opacity: 90 } });
+    const serialized = vi.spyOn(JSON, 'stringify');
+    compileSectionStyle(section, site.theme, newStyleBudget());
+    const withSection = () =>
+      serialized.mock.calls.filter(
+        ([value]) => Array.isArray(value) && value.includes(section.style),
+      ).length;
+    const first = withSection();
+    compileSectionStyle(section, site.theme, newStyleBudget());
+    compileSectionStyle(section, site.theme, newStyleBudget());
+    const total = withSection();
+    serialized.mockRestore();
+    expect(first).toBe(1);
+    expect(total).toBe(1);
+  });
+
+  it('still tells two sections with different styles apart', () => {
+    const quiet = styled(hero, { section: { background: [solid('#112233')] } });
+    const loud = styled(hero, { section: { background: [solid('#ddeeff')] } });
+    expect(compile(quiet)).not.toEqual(compile(loud));
   });
 });
