@@ -1,12 +1,17 @@
 import { createTranslator, studio, translateError } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
 import { Button, Field } from '@marea/ui';
+import type { Failure } from '@marea/worker-kit';
 import { useEffect, useRef, useState } from 'react';
 import { Form, useFetcher } from 'react-router';
 import { addressOf } from '@marea/schema';
 import { slugError } from '../sites/address.ts';
-import type { CreateSiteState } from '../sites/sites.server.ts';
 import { useLocale } from './use-locale.ts';
+
+interface CreateSiteState extends Failure {
+  name: string;
+  slug: string;
+}
 
 const t = createTranslator(studio);
 const CHECK_DELAY_MS = 400;

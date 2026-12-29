@@ -297,6 +297,7 @@ export {
 export {
   color as colorSchema,
   id as idSchema,
+  imageKey,
   imageKeysIn,
   imageName,
   imageTypeOf,

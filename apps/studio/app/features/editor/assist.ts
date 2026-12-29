@@ -1,7 +1,7 @@
-import type { AssistDepth, Clarified, Talk, ToolCall } from '@marea/ai/browser';
+import { talkSchema, type AssistDepth, type Clarified } from '@marea/ai/browser';
 import type { CustomStyleKind } from '@marea/schema';
+import { z } from 'zod';
 import { postJson } from '../../lib/post-json.ts';
-import type { AiUsage } from '../../components/ai-meter.tsx';
 
 export interface AssistRequest {
   requestId: string;
@@ -12,15 +12,15 @@ export interface AssistRequest {
   depth?: AssistDepth;
 }
 
-export interface AssistReply {
-  calls: ToolCall[];
-  reply: string | null;
-  limited: boolean;
-  talk: Talk | null;
-  usage: AiUsage;
-}
+const assistReplySchema = z.object({
+  calls: z.array(z.object({ name: z.string(), args: z.unknown() })),
+  reply: z.string().nullable(),
+  limited: z.boolean(),
+  talk: talkSchema.nullable(),
+  usage: z.object({ used: z.int().min(0), quota: z.int().min(0) }),
+});
 
 export const sendAssist = (url: string) => (request: AssistRequest) =>
-  postJson<AssistReply>(url, request);
+  postJson(url, request, assistReplySchema);
 
 export type Assist = ReturnType<typeof sendAssist>;
