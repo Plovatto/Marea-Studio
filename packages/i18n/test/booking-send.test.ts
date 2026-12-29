@@ -40,7 +40,7 @@ const STATES = [
 
 const PLACEHOLDERS: Record<string, readonly string[]> = {
   confirmedText: ['{service}', '{when}'],
-  pendingText: ['{service}', '{when}', '{hours}'],
+  pendingText: ['{service}', '{when}', '{duration}'],
   zoneNote: ['{zone}'],
   timesCount: ['{count}'],
 };
