@@ -30,6 +30,17 @@ function assertSameOrigin(request: Request) {
   }
 }
 
+const returnInit = (request: Request) => {
+  const next = returnPathFor(new URL(request.url).pathname);
+  return next ? { headers: { 'set-cookie': rememberNext(next) } } : {};
+};
+
+export function requireRecent(request: Request, session: Session) {
+  if (Date.now() - session.session.createdAt.getTime() > RECENT_SECONDS * 1000) {
+    throw redirectDocument(`${SIGN_IN_PATH}?reauth=1`, returnInit(request));
+  }
+}
+
 export function guarded<A extends Args, R, L extends Access>(
   access: L,
   handler: (args: A, session: L extends 'public' | 'external' ? null : Session) => R,
@@ -39,16 +50,8 @@ export function guarded<A extends Args, R, L extends Access>(
     if (access !== 'external') assertSameOrigin(args.request);
     const anonymous = access === 'public' || access === 'external';
     const session = anonymous ? null : await readSession(args);
-    const next = returnPathFor(new URL(args.request.url).pathname);
-    const init = next ? { headers: { 'set-cookie': rememberNext(next) } } : {};
-    if (!anonymous && !session) throw redirectDocument(SIGN_IN_PATH, init);
-    if (
-      access === 'recent' &&
-      session &&
-      Date.now() - session.session.createdAt.getTime() > RECENT_SECONDS * 1000
-    ) {
-      throw redirectDocument(`${SIGN_IN_PATH}?reauth=1`, init);
-    }
+    if (!anonymous && !session) throw redirectDocument(SIGN_IN_PATH, returnInit(args.request));
+    if (access === 'recent' && session) requireRecent(args.request, session);
     return await handler(args, session as L extends 'public' | 'external' ? null : Session);
   };
   return Object.assign(run, { access });

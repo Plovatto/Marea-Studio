@@ -9,6 +9,9 @@ describe('where a sign-in may return to', () => {
     `/admin/${SITE}/lista/baixar`,
     `/admin/${SITE}/lista`,
     `/admin/${SITE}/assinantes`,
+    `/admin/${SITE}/mensagens`,
+    `/admin/${SITE}/depoimentos`,
+    `/admin/${SITE}/agenda`,
     `/editar/${SITE}/equipe`,
   ])('allows %s', (path) => {
     expect(safeNext(path)).toBe(path);
@@ -23,10 +26,18 @@ describe('where a sign-in may return to', () => {
     expect(returnPathFor(`/admin/${SITE}/lista/acao`)).toBe(`/admin/${SITE}/lista`);
   });
 
+  it.each(['mensagens', 'depoimentos', 'agenda'])(
+    'sends the %s action back to its panel, never to the action',
+    (panel) => {
+      expect(returnPathFor(`/admin/${SITE}/${panel}/acao`)).toBe(`/admin/${SITE}/${panel}`);
+      expect(safeNext(`/admin/${SITE}/${panel}/acao`)).toBeNull();
+    },
+  );
+
   it.each([
     `/admin/${SITE}/acao/`,
     `/admin/${SITE}/acao?x=1`,
-    `/admin/${SITE}/mensagens/acao`,
+    `/admin/${SITE}/mensagens/acao/`,
     `/admin/${SITE}/lista/acao/`,
     '/admin/not-a-site/acao',
     '/admin/0189ABCD-0000-7000-8000-000000000001/acao',
