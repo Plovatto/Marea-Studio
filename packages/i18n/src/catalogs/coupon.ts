@@ -102,7 +102,7 @@ export const coupon = defineCatalog({
       name: 'Rabattgutschein',
       summary:
         'Ein Fenster mit einem Rabattcode, das jeder Person, die die Website besucht, einmal angezeigt wird.',
-      step1: 'Schalte die App ein.',
+      step1: 'Schalten Sie die App ein.',
       step2: 'Wählen Sie den Rabatt und geben Sie den Code ein.',
       step3: 'Wählen Sie, wann das Fenster erscheint.',
       settings: 'Gutschein-Einstellungen',
@@ -197,7 +197,7 @@ export const coupon = defineCatalog({
       name: 'İndirim kuponu',
       summary:
         'Siteyi ziyaret eden her kişiye bir kez gösterilen, indirim kodu içeren bir pencere.',
-      step1: 'Uygulamayı aç.',
+      step1: 'Uygulamayı açın.',
       step2: 'İndirimi seçin ve kodu yazın.',
       step3: 'Pencerenin ne zaman görüneceğini seçin.',
       settings: 'Kupon ayarları',

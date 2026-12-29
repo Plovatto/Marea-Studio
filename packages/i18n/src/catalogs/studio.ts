@@ -3807,7 +3807,7 @@ export const studio = defineCatalog({
       unpublishing: 'Annullamento…',
       unpublishAsk: 'Mettere il sito offline? L’indirizzo resta tuo e puoi pubblicare di nuovo.',
       unpublishConfirm: 'Sì, annulla la pubblicazione',
-      unpublishCancel: 'Annulla',
+      unpublishCancel: 'No, mantieni online',
       deleteSite: 'Elimina sito',
       deleting: 'Eliminazione…',
       deleteAsk:
