@@ -2,6 +2,7 @@ export { DEFAULT_LOCALE, defineCatalog, type Catalog, type Locale } from './cata
 export * from './catalogs/index.ts';
 export { SECTION_NAME_KEYS } from './section-names.ts';
 export { createTranslator, translateError } from './translator.ts';
+export { formatDuration, type DurationUnit } from './duration.ts';
 export {
   createSiteTranslator,
   parseSiteMessages,

@@ -36,11 +36,25 @@ interface SliceProperty {
   value: unknown;
 }
 
-const literalText = (node: unknown): string => {
-  const value = node as { type: string; value?: unknown; quasis?: { value: { cooked: string } }[] };
+type MessageValue = string | { [form: string]: MessageValue };
+
+const literalText = (node: unknown): unknown => {
+  const value = node as {
+    type: string;
+    value?: unknown;
+    quasis?: { value: { cooked: string } }[];
+    properties?: SliceProperty[];
+  };
   if (value.type === 'Literal' && typeof value.value === 'string') return value.value;
   if (value.type === 'TemplateLiteral' && value.quasis?.length === 1)
     return value.quasis[0]?.value.cooked ?? '';
+  if (value.type === 'ObjectExpression')
+    return Object.fromEntries(
+      (value.properties ?? []).map((property) => [
+        property.key.value ?? property.key.name ?? '',
+        literalText(property.value),
+      ]),
+    );
   throw new Error(`unexpected message node ${value.type}`);
 };
 
@@ -60,7 +74,7 @@ const realMessages = (file: string, locale: string) => {
     ([path]) => basename(path) === basename(file),
   )?.[1];
   const catalog = Object.values(module ?? {}).find(
-    (value): value is { messages: Record<string, Record<string, string>> } =>
+    (value): value is { messages: Record<string, Record<string, MessageValue>> } =>
       typeof value === 'object' && value !== null && 'messages' in value,
   );
   return catalog?.messages[locale];

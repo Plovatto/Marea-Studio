@@ -172,9 +172,10 @@ describe('languages, progress and estimate', () => {
     const chars = fields.reduce((total, field) => total + field.text.length, 0);
     const lines = within(screen.getByRole('region', { name: 'Estimativa ao publicar' }));
     const credits = translationCredits(chars);
+    const creditsWord = credits === 1 ? 'crédito' : 'créditos';
     expect(
       lines.getByText(
-        `English: ${String(chars)} caracteres, cerca de ${String(credits)} créditos de IA.`,
+        `English: ${String(chars)} caracteres, cerca de ${String(credits)} ${creditsWord} de IA.`,
       ),
     ).toBeTruthy();
     expect(lines.getByText(/Español: .* caracteres/)).toBeTruthy();

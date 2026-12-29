@@ -1,4 +1,4 @@
-import type { Locale } from '@marea/i18n';
+import { formatDuration, type Locale } from '@marea/i18n';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Interactive } from './interactive.tsx';
 import { translate } from './labels.ts';
@@ -23,9 +23,11 @@ export function timeLeft(target: string, now: number) {
 type Left = ReturnType<typeof timeLeft>;
 
 export function spokenLeft(lang: Locale, left: Left) {
-  const unit = (unit: 'day' | 'hour' | 'minute', value: number) =>
-    new Intl.NumberFormat(lang, { style: 'unit', unit, unitDisplay: 'long' }).format(value);
-  const parts = [unit('day', left.days), unit('hour', left.hours), unit('minute', left.minutes)];
+  const parts = [
+    formatDuration(lang, 'day', left.days),
+    formatDuration(lang, 'hour', left.hours),
+    formatDuration(lang, 'minute', left.minutes),
+  ];
   const time = new Intl.ListFormat(lang, { type: 'conjunction' }).format(parts);
   return translate(lang, 'countdown.left', { time });
 }

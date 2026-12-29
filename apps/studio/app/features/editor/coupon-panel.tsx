@@ -1,4 +1,4 @@
-import { coupon, createTranslator, type Locale } from '@marea/i18n';
+import { coupon, createTranslator, formatDuration, type Locale } from '@marea/i18n';
 import {
   COUPON_DELAY_SECONDS,
   COUPON_PERCENTS,
@@ -21,8 +21,6 @@ const TRIGGER_LABELS = {
   scroll: 'triggerScroll',
 } as const;
 
-const SECONDS = { seconds: COUPON_DELAY_SECONDS };
-
 const LENGTHS = { min: LIMITS.couponCodeMin, max: LIMITS.couponCodeMax };
 
 const percentLabel = (locale: Locale, percent: number) =>
@@ -42,6 +40,7 @@ interface SettingsProps {
 }
 
 function CouponSettings({ locale, config, actions }: Readonly<SettingsProps>) {
+  const delay = { duration: formatDuration(locale, 'second', COUPON_DELAY_SECONDS) };
   return (
     <div className="grid gap-3">
       <h4 className="font-semibold">{t(locale, 'settings')}</h4>
@@ -82,13 +81,13 @@ function CouponSettings({ locale, config, actions }: Readonly<SettingsProps>) {
         value={config.trigger}
         options={COUPON_TRIGGERS.map((value) => ({
           value,
-          label: t(locale, TRIGGER_LABELS[value], SECONDS),
+          label: t(locale, TRIGGER_LABELS[value], delay),
         }))}
         onChange={(trigger) => {
           actions.onConfig({ ...config, trigger });
         }}
       />
-      <p className="text-muted">{t(locale, 'triggerHint', SECONDS)}</p>
+      <p className="text-muted">{t(locale, 'triggerHint', delay)}</p>
       <p className="text-muted">{t(locale, 'displayOnly')}</p>
     </div>
   );
