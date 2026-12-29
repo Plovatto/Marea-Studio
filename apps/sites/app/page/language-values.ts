@@ -1,6 +1,6 @@
 import { HEX_COLOR, ID_PATTERN, isRecord } from '@marea/schema';
 
-const INVALID = 'invalid language page';
+export const INVALID = 'invalid published page';
 
 const THEME_COLORS = ['pageBg', 'accent', 'accent2'] as const;
 

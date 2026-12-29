@@ -1,4 +1,12 @@
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
+
+const SHORT_KEY_BYTES = 1024;
+
+export function expectOneShortDigest(digest: { mock: { calls: unknown[][] } }) {
+  const sizes = digest.mock.calls.map(([, data]) => (data as ArrayBuffer).byteLength);
+  expect(sizes).toHaveLength(1);
+  expect(sizes[0]).toBeLessThan(SHORT_KEY_BYTES);
+}
 
 interface Stores {
   BUCKET: R2Bucket;
@@ -7,6 +15,8 @@ interface Stores {
 
 interface Kept {
   text: string;
+  etag: string;
+  size: number;
   customMetadata: Record<string, string> | undefined;
 }
 
@@ -23,7 +33,12 @@ export async function stillStorage(
       objectKeys.map(async (key) => {
         const object = await BUCKET.get(key);
         const kept = object
-          ? { text: await object.text(), customMetadata: object.customMetadata }
+          ? {
+              text: await object.text(),
+              etag: object.etag,
+              size: object.size,
+              customMetadata: object.customMetadata,
+            }
           : null;
         return [key, kept] as const;
       }),
@@ -32,7 +47,12 @@ export async function stillStorage(
   const open = (key: string) => {
     const kept = objects.get(key);
     return kept
-      ? { customMetadata: kept.customMetadata, text: () => Promise.resolve(kept.text) }
+      ? {
+          customMetadata: kept.customMetadata,
+          etag: kept.etag,
+          size: kept.size,
+          text: () => Promise.resolve(kept.text),
+        }
       : null;
   };
   return {
