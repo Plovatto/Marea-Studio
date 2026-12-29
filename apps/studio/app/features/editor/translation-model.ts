@@ -1,6 +1,7 @@
 import { translationCredits } from '@marea/ai/browser';
 import {
   charsOf,
+  collectAllFields,
   collectFields,
   fitLanguages,
   planTranslation,
@@ -39,6 +40,9 @@ export interface FieldRow {
 const fieldsOf = (site: Site) =>
   collectFields(site, site.apps.translation?.config.doNotTranslate ?? []);
 
+const allFieldsOf = (site: Site) =>
+  collectAllFields(site, site.apps.translation?.config.doNotTranslate ?? []);
+
 const targetsOf = (site: Site): readonly Language[] =>
   site.apps.translation?.config.languages ?? [];
 
@@ -52,7 +56,7 @@ export function estimateTranslation(site: Site): LanguageEstimate[] {
   const jobs = plans
     .filter((plan) => plan.send.length > 0)
     .map(({ language, send }) => ({ language, fields: send }));
-  const { tooLarge } = fitLanguages(site, jobs, fields.length);
+  const { tooLarge } = fitLanguages(site, jobs, allFieldsOf(site).length);
   return plans.map(({ language, send }) => {
     const blocked = tooLarge.includes(language);
     const chars = blocked ? 0 : charsOf(send);

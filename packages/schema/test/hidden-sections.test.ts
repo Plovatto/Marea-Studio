@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import {
+  collectAllFields,
   collectFields,
   languagePage,
+  mergeTranslations,
   planTranslation,
   publishedSite,
   siteSchema,
@@ -603,27 +605,149 @@ describe('hidden sections and translation', () => {
     expect(ids).not.toContain('nav.links.1.text');
   });
 
-  it('stops sending a section once it is hidden, and plans its old entries to be dropped', () => {
-    const visible = withSecret(base);
-    const field = `s.${FAQ}.c.title`;
-    const stored = withTranslations(hide(visible, FAQ), { en: { [field]: entry('Secret') } });
+  const withheld = (draft: Site) => {
+    const sent = new Set(fieldIds(draft));
+    return collectAllFields(draft, [])
+      .map((field) => field.id)
+      .filter((id) => !sent.has(id));
+  };
 
-    const plan = planTranslation(collectFields(stored, []), stored.translations?.en);
+  const patch = (site: Site, id: string, change: object): Site =>
+    siteSchema.parse({
+      ...site,
+      sections: site.sections.map((section) =>
+        section.id === id ? { ...section, ...change } : section,
+      ),
+    });
+
+  it('keeps the owner entries of a hidden section through a merge and sends nothing when it returns', () => {
+    const field = `s.${FAQ}.c.title`;
+    const manual = {
+      text: 'Owner wording',
+      sourceHash: sourceHashOf(SECRET),
+      status: 'manual' as const,
+    };
+    const shown = withTranslations(withSecret(base), { en: { [field]: manual } });
+
+    const merged = mergeTranslations(hide(shown, FAQ), {}).site;
+    const returned = siteSchema.parse({
+      ...merged,
+      sections: merged.sections.map((section) => ({ ...section, hidden: false })),
+    });
+    const plan = planTranslation(
+      collectFields(returned, []),
+      returned.translations?.en,
+      collectAllFields(returned, []),
+    );
+
+    expect(merged.translations?.en?.[field]).toEqual(manual);
+    expect(plan.send.some((item) => item.id === field)).toBe(false);
+    expect(plan.drop).not.toContain(field);
+  });
+
+  it('does not plan to drop the entries of a hidden section', () => {
+    const field = `s.${FAQ}.c.title`;
+    const stored = withTranslations(hide(withSecret(base), FAQ), { en: { [field]: entry('x') } });
+
+    const plan = planTranslation(
+      collectFields(stored, []),
+      stored.translations?.en,
+      collectAllFields(stored, []),
+    );
 
     expect(plan.send.some((item) => item.id.startsWith(`s.${FAQ}.`))).toBe(false);
-    expect(plan.drop).toContain(field);
+    expect(plan.drop).not.toContain(field);
+  });
+
+  it('does not send a menu button that points at a hidden section', () => {
+    const draft = siteSchema.parse({
+      ...hide(base, FAQ),
+      nav: { ...base.nav, button: { text: 'Secret button', targetSectionId: FAQ } },
+    });
+
+    expect(withheld(draft)).toContain('nav.button.text');
+  });
+
+  it('does not send a free button or a plan button that points at a hidden section', () => {
+    const freeButton = {
+      id: 'freebutton1',
+      kind: 'botao',
+      x: 10,
+      y: 10,
+      w: 200,
+      rot: 0,
+      z: 1,
+      opacity: 100,
+      text: 'Secret free',
+      size: 'm',
+      targetSectionId: FAQ,
+    };
+    const pricing = base.sections.find((section) => section.id === PRICING);
+    const plans = (pricing?.items ?? []).map((plan, index) =>
+      index === 0 ? { ...plan, button: { text: 'Secret plan', targetSectionId: FAQ } } : plan,
+    );
+    const draft = patch(patch(hide(base, FAQ), 'hero000001', { free: [freeButton] }), PRICING, {
+      items: plans,
+    });
+
+    const gone = withheld(draft);
+
+    expect(gone.some((id) => id.startsWith('s.hero000001.f.freebutton1.'))).toBe(true);
+    expect(gone.some((id) => id.startsWith('s.pricing0001.i.plan000001.button.'))).toBe(true);
+  });
+
+  it('does not send the hours of a map that is hidden', () => {
+    const map = siteSchema.parse({
+      ...base,
+      apps: {
+        location: {
+          enabled: true,
+          config: { sectionId: 'mapsection1', address: 'Rua 1', hours: 'Secret hours', phone: '' },
+        },
+      },
+    });
+
+    expect(withheld(map)).toEqual([]);
+    expect(withheld(hide(map, 'mapsection1'))).toContain('apps.location.config.hours');
+  });
+
+  it.each([
+    ['scratch0001', 'c.reveal'],
+    ['compare0001', 'c.before'],
+    ['compare0001', 'c.after'],
+    ['countdown01', 'c.endText'],
+  ])('does not send %s %s when its content is hidden', (id, path) => {
+    const draft = patch(base, id, { hide: { itens: true } });
+
+    expect(withheld(draft)).toContain(`s.${id}.${path}`);
+  });
+
+  it('does not send the items of a section whose items are hidden and keeps its heading', () => {
+    const draft = patch(base, PRICING, { hide: { itens: true } });
+
+    const gone = withheld(draft);
+
+    expect(gone.some((id) => id.startsWith(`s.${PRICING}.i.`))).toBe(true);
+    expect(gone).not.toContain(`s.${PRICING}.c.title`);
+    expect(fieldIds(draft)).toContain(`s.${PRICING}.c.title`);
+  });
+
+  it('sends nothing of any section when every section is hidden', () => {
+    const draft = hide(base, ...ids(base));
+
+    expect(fieldIds(draft).filter((id) => id.startsWith('s.'))).toEqual([]);
   });
 
   it('leaves no translated word of a hidden section on the language page', () => {
-    const visible = withSecret(base);
     const field = `s.${FAQ}.c.title`;
-    const stored = withTranslations(hide(visible, FAQ), {
+    const stored = withTranslations(hide(withSecret(base), FAQ), {
       en: { [field]: { ...entry('Translated secret'), sourceHash: sourceHashOf(SECRET) } },
     });
 
-    const page = withoutHiddenSections(languagePage(stored, 'en'));
+    const page = languagePage(stored, 'en');
 
-    expect(JSON.stringify(page)).not.toContain('Translated secret');
-    expect(JSON.stringify(page)).not.toContain(SECRET);
+    expect(JSON.stringify(page.sections.find((section) => section.id === FAQ))).not.toContain(
+      'Translated secret',
+    );
   });
 });

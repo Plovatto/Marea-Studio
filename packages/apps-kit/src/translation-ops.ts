@@ -1,4 +1,5 @@
 import {
+  collectAllFields,
   collectFields,
   LIMITS,
   sourceHashOf,
@@ -22,6 +23,9 @@ const defaultTranslationConfig = (main: Language): TranslationConfig => ({
 const fieldsOf = (site: Site): SourceField[] =>
   collectFields(site, site.apps.translation?.config.doNotTranslate ?? []);
 
+const allFieldsOf = (site: Site): SourceField[] =>
+  collectAllFields(site, site.apps.translation?.config.doNotTranslate ?? []);
+
 const isTarget = (site: Site, language: Language) =>
   site.apps.translation?.config.languages.includes(language) === true;
 
@@ -41,7 +45,7 @@ function withEntries(site: Site, language: Language, entries: Entries): Site {
 export function pruneTranslations(site: Site): Site {
   const stored = site.translations;
   if (!stored) return site;
-  const known = new Set(fieldsOf(site).map((field) => field.id));
+  const known = new Set(allFieldsOf(site).map((field) => field.id));
   const kept: Translations = {};
   for (const language of site.apps.translation?.config.languages ?? []) {
     const entries = Object.entries(stored[language] ?? {}).filter(([id]) => known.has(id));
@@ -111,7 +115,7 @@ function review(site: Site, language: Language, only?: string): Site {
   if (!isTarget(site, language)) return site;
   const entries = site.translations?.[language];
   if (!entries) return site;
-  const hashes = new Map(fieldsOf(site).map((field) => [field.id, sourceHashOf(field.text)]));
+  const hashes = new Map(allFieldsOf(site).map((field) => [field.id, sourceHashOf(field.text)]));
   const next: Entries = { ...entries };
   let changed = false;
   for (const [id, entry] of Object.entries(entries)) {

@@ -351,6 +351,20 @@ describe('pruneTranslations', () => {
     expect(Object.keys(next.translations?.fr ?? {})).toEqual([TITLE]);
   });
 
+  it('keeps the entries of a hidden section for when it returns', () => {
+    const field = `s.${hero.id}.c.title`;
+    const manual = entry('manual', 'x', 'Owner wording');
+    const site = siteSchema.parse({
+      ...enabled({ fr: { [field]: manual } }),
+      sections: base.sections.map((section) =>
+        section.id === hero.id ? { ...section, hidden: true } : section,
+      ),
+    });
+
+    expect(pruneTranslations(site)).toBe(site);
+    expect(pruneTranslations(site).translations?.fr?.[field]).toEqual(manual);
+  });
+
   it('returns the same site when nothing is stale', () => {
     const site = enabled({ fr: { [TITLE]: entry('translated') } });
 

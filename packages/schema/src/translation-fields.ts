@@ -125,11 +125,15 @@ function pageFields(site: Site): SourceField[] {
   ];
 }
 
-export function collectFields(site: Site, doNotTranslate: readonly string[]): SourceField[] {
+export function collectAllFields(site: Site, doNotTranslate: readonly string[]): SourceField[] {
   const skipped = new Set(doNotTranslate);
+  return [...pageFields(site), ...sectionFields(site)].filter((field) => !skipped.has(field.text));
+}
+
+export function collectFields(site: Site, doNotTranslate: readonly string[]): SourceField[] {
   const hidden = hiddenFieldPrefixes(site);
-  return [...pageFields(site), ...sectionFields(site)].filter(
-    (field) => !skipped.has(field.text) && !hidden.some((prefix) => field.id.startsWith(prefix)),
+  return collectAllFields(site, doNotTranslate).filter(
+    (field) => !hidden.some((prefix) => field.id.startsWith(prefix)),
   );
 }
 
