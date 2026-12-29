@@ -5,23 +5,22 @@ import {
   reserveHostWrites,
   SLUG_CHANGE_DAILY_LIMIT,
   type Context,
-  type DbErrorCode,
 } from '@marea/db';
-import type { ErrorCode } from '@marea/i18n';
+import { DAY_MS } from '@marea/schema';
 import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { slugFormatError } from './address.ts';
+import { answerDbError, refuse, type DbErrorMap } from '../lib/responses.server.ts';
 import { contextFor } from './context.server.ts';
 import { applyHostWrite, hostWrites, outdated } from './hosts.server.ts';
-import { parseSiteRequest, refuse } from './json.server.ts';
-import { DAY_MS } from '@marea/schema';
+import { parseSiteRequest } from './json.server.ts';
 
 const MAX_ADDRESS_BYTES = 1000;
 
 const body = z.strictObject({ slug: z.string().max(200) });
 
-const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
+const DB_ERRORS: DbErrorMap = {
   NOT_FOUND: [404, 'site.not_found'],
   SITE_SUSPENDED: [403, 'site.suspended'],
   SLUG_TAKEN: [409, 'slug.taken'],
@@ -53,10 +52,7 @@ function refusal(error: unknown, now: number, siteId: string) {
     const days = Math.max(1, Math.ceil(((error.availableAt ?? now) - now) / DAY_MS));
     return refuse(429, 'slug.change_too_soon', { days });
   }
-  const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
-  if (known) return refuse(...known);
-  logFailure('address change failed', error, siteId);
-  return refuse(500, 'error.unexpected');
+  return answerDbError(error, DB_ERRORS, 'address change failed', siteId);
 }
 
 export async function changeAddressFromRequest(

@@ -13,7 +13,7 @@ import {
   LIMITS,
 } from '@marea/schema';
 import { canonicalPhone } from '@marea/schema/booking-phone';
-import { refuse } from './public-response.server.ts';
+import { refuse } from '../lib/responses.server.ts';
 import {
   admitReady,
   answerVisitor,

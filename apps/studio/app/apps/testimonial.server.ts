@@ -2,7 +2,7 @@ import { publishedTestimonialForm } from '@marea/apps-kit';
 import { testimonialFormText } from '@marea/i18n';
 import { openSiteScope, storeTestimonial } from '@marea/db';
 import { consentVersion, testimonialFieldsSchema, testimonialRequestSchema } from '@marea/schema';
-import { refuse } from './public-response.server.ts';
+import { refuse } from '../lib/responses.server.ts';
 import {
   admitReady,
   readPublishedPage,

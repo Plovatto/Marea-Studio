@@ -2,6 +2,7 @@ import { failureName, responseHeadersContext } from '@marea/worker-kit';
 import { redirectDocument, type ActionFunctionArgs } from 'react-router';
 import { cookiesOf, getAuth, SIGN_IN_PATH } from '../auth/auth.server.ts';
 import { guarded } from '../auth/guard.server.ts';
+import { refuse } from '../lib/responses.server.ts';
 
 async function revoke(
   request: Request,
@@ -23,7 +24,7 @@ export const action = guarded(
     const { response, reason } = await revoke(request);
     if (!response) {
       console.error('sign out of all devices failed', reason, session.user.id);
-      return Response.json({ error: 'error.unexpected' }, { status: 500 });
+      return refuse(500, 'error.unexpected');
     }
     context.get(responseHeadersContext).delete('set-cookie');
     return redirectDocument(SIGN_IN_PATH, { headers: cookiesOf(response) });

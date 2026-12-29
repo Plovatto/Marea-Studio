@@ -22,7 +22,8 @@ import { appEnv } from '../auth/services.server.ts';
 import { declaredLength } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
 import { sniffImage } from './image-format.ts';
-import { refuse, siteIdOf } from './json.server.ts';
+import { answerDbError, refuse, type DbErrorMap } from '../lib/responses.server.ts';
+import { siteIdOf } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
 
 export const UPLOADS_PER_HOUR = 30;
@@ -30,6 +31,11 @@ export const UPLOADS_PER_DAY = 100;
 export const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000;
 const LIST_LIMIT = 1000;
 const IMMUTABLE = 'private, no-cache';
+
+const UPLOAD_DB_ERRORS: DbErrorMap = {
+  NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
+};
 
 const tooLarge = () => refuse(413, 'image.too_large');
 
@@ -203,14 +209,7 @@ export async function uploadFromRequest(
       ? await store(context, siteId, bytes)
       : await storeSmall(context, siteId, small, bytes);
   } catch (error) {
-    if (error instanceof DbError && error.code === 'NOT_FOUND') {
-      return refuse(404, 'site.not_found');
-    }
-    if (error instanceof DbError && error.code === 'SITE_SUSPENDED') {
-      return refuse(403, 'site.suspended');
-    }
-    logFailure('image upload failed', error, siteId);
-    return refuse(500, 'error.unexpected');
+    return answerDbError(error, UPLOAD_DB_ERRORS, 'image upload failed', siteId);
   }
 }
 

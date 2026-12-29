@@ -1,18 +1,7 @@
 import { DbError, siteIdSchema } from '@marea/db';
-import type { ErrorCode } from '@marea/i18n';
 import type { z } from 'zod';
 import { readTextUpTo } from '../lib/read-up-to.ts';
-
-export const refuse = (status: number, error: ErrorCode, params?: Record<string, number>) =>
-  Response.json({ error, params }, { status });
-
-export function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
+import { parseJson, refuse } from '../lib/responses.server.ts';
 
 export const siteIdOf = (raw: string | undefined) => {
   const parsed = siteIdSchema.safeParse(raw);
@@ -36,7 +25,7 @@ export function ownedSiteId(rawSiteId: string | undefined) {
   return siteId;
 }
 
-export async function readSmallJson(request: Request, maxBytes: number): Promise<unknown> {
+async function readSmallJson(request: Request, maxBytes: number): Promise<unknown> {
   const text = await readTextUpTo(request, maxBytes);
   return text === undefined ? undefined : parseJson(text);
 }

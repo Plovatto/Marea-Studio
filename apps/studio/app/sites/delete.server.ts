@@ -1,19 +1,12 @@
-import {
-  beginDeletion,
-  DbError,
-  DELETE_DAILY_LIMIT,
-  finishDeletion,
-  type DbErrorCode,
-} from '@marea/db';
-import type { ErrorCode } from '@marea/i18n';
+import { beginDeletion, DbError, DELETE_DAILY_LIMIT, finishDeletion } from '@marea/db';
 import { addressOf, hostKey, readHost, siteStoragePrefix } from '@marea/schema';
-import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { domainDeps, releaseSiteDomains, unmapReleasedDomains } from '../domains/domains.server.ts';
 import { ProviderUnavailable } from '../domains/provider.server.ts';
+import { answerDbError, refuse, type DbErrorMap } from '../lib/responses.server.ts';
 import { contextFor } from './context.server.ts';
-import { parseSiteRequest, refuse } from './json.server.ts';
+import { parseSiteRequest } from './json.server.ts';
 
 const MAX_DELETE_BYTES = 1000;
 const OBJECTS_PER_ROUND = 1000;
@@ -25,7 +18,7 @@ const body = z.strictObject({
   acknowledgeSubscribers: z.boolean().optional(),
 });
 
-const DB_ERRORS: Partial<Record<DbErrorCode, [number, ErrorCode, Record<string, number>?]>> = {
+const DB_ERRORS: DbErrorMap = {
   NOT_FOUND: [404, 'site.not_found'],
   SITE_SUSPENDED: [403, 'site.suspended'],
   DELETE_CONFIRMATION_MISMATCH: [400, 'delete.confirmation_mismatch'],
@@ -81,9 +74,6 @@ export async function deleteFromRequest(
     if (error instanceof DbError && error.code === 'LIVE_SUBSCRIBERS') {
       return refuse(409, 'delete.live_subscribers', { count: error.count ?? 0 });
     }
-    const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
-    if (known) return refuse(...known);
-    logFailure('site deletion failed', error, siteId);
-    return refuse(500, 'error.unexpected');
+    return answerDbError(error, DB_ERRORS, 'site deletion failed', siteId);
   }
 }
