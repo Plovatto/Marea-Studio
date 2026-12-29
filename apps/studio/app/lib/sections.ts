@@ -1,5 +1,5 @@
 import { createTranslator, SECTION_NAME_KEYS, templates, type Locale } from '@marea/i18n';
-import { presetAnimation, sectionSchema, type Site } from '@marea/schema';
+import { HOUR_MS, presetAnimation, sectionSchema, type Site } from '@marea/schema';
 
 export type Section = Site['sections'][number];
 
@@ -33,11 +33,10 @@ const t = createTranslator(templates);
 
 type TemplateKey = Parameters<typeof t>[1];
 
-const HOUR = 60 * 60 * 1000;
 const COUNTDOWN_DAYS = 7;
 
 export const countdownTarget = (now: number) =>
-  new Date(Math.ceil(now / HOUR) * HOUR + COUNTDOWN_DAYS * 24 * HOUR).toISOString();
+  new Date(Math.ceil(now / HOUR_MS) * HOUR_MS + COUNTDOWN_DAYS * 24 * HOUR_MS).toISOString();
 
 export const newContactField = (id: string, locale: Locale) => ({
   id,

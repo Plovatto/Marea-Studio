@@ -1,11 +1,10 @@
-import type { Site } from '@marea/schema';
+import { AI_ACTIONS, type Site } from '@marea/schema';
 import { and, eq, gt, lte, notLike, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, ownedSite, type Context } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
 import { draftJson, revSchema } from './drafts.ts';
 import { aiLedger, aiPageRuns, sites } from '../schema/index.ts';
-import { AI_RUN_ACTIONS } from '../schema/ai-page-runs.ts';
 import {
   chargeStatements,
   dayKey,
@@ -28,7 +27,7 @@ const startSchema = z.strictObject({
   credits: z.int().min(0).max(100),
   fallbackQuota: quotaValue,
   liveSince: z.int().min(0),
-  action: z.enum(AI_RUN_ACTIONS).default('create_page'),
+  action: z.enum(AI_ACTIONS).default('create_page'),
   exclusive: z.boolean().default(true),
 });
 

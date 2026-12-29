@@ -1,5 +1,6 @@
 import {
   billingCycles,
+  DAY_MS,
   planAmountMinor,
   plansConfigSchema,
   subscriberDocument,
@@ -82,8 +83,6 @@ export function listPlanChoices(published: unknown) {
       .map((cycle) => ({ planId: plan.id, name: plan.name, cycle })),
   );
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const brazilDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Sao_Paulo',

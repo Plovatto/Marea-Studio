@@ -1,4 +1,4 @@
-const DAY_MS = 86_400_000;
+import { DAY_MS, utcDay } from '@marea/schema';
 
 const pacific = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles',
@@ -36,16 +36,14 @@ export function nextQuotaReset(now: number): number {
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-const isoDay = (at: number) => new Date(at).toISOString().slice(0, 10);
-
 export function quotaDay(now: number): string {
-  return isoDay(pacificWallClock(now));
+  return utcDay(pacificWallClock(now));
 }
 
 export function previousQuotaDay(day: string): string {
   const parsed = Date.parse(day);
-  if (!DAY_PATTERN.test(day) || Number.isNaN(parsed) || isoDay(parsed) !== day) {
+  if (!DAY_PATTERN.test(day) || Number.isNaN(parsed) || utcDay(parsed) !== day) {
     throw new RangeError('invalid quota day');
   }
-  return isoDay(parsed - DAY_MS);
+  return utcDay(parsed - DAY_MS);
 }

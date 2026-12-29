@@ -1,4 +1,7 @@
 import {
+  asaasCustomerIdSchema,
+  asaasPaymentIdSchema,
+  asaasSubscriptionIdSchema,
   CHARGE_MOVES,
   CHARGE_STATUSES,
   LIMITS,
@@ -13,10 +16,6 @@ import { batch, type SiteScope } from '../context.ts';
 import { DbError, isMissingSite } from '../errors.ts';
 import { siteIdSchema, uuidv7 } from '../ids.ts';
 import { charges, MAX_SUBSCRIPTION_MINOR, subscribers } from '../schema/index.ts';
-
-const asaasCustomerIdSchema = z.string().regex(/^cus_[A-Za-z0-9]{1,64}$/);
-const asaasSubscriptionIdSchema = z.string().regex(/^sub_[A-Za-z0-9]{1,64}$/);
-const asaasPaymentIdSchema = z.string().regex(/^\w{1,100}$/);
 
 const subscriberIdSchema = z.uuid();
 

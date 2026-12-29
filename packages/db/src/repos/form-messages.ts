@@ -1,4 +1,4 @@
-import { contactMessageBytes, contactRequestSchema, LIMITS } from '@marea/schema';
+import { contactMessageBytes, contactRequestSchema, DAY_MS, LIMITS } from '@marea/schema';
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, type SiteScope } from '../context.ts';
@@ -8,8 +8,6 @@ import { formMessages } from '../schema/index.ts';
 import { countUpTo } from './count-up-to.ts';
 import { insertOnce, type InsertOutcome } from './insert-outcome.ts';
 import { pageOf, pageQuery } from './paging.ts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const newMessageSchema = z.strictObject({
   requestId: contactRequestSchema.shape.requestId,

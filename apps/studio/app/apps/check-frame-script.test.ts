@@ -1,8 +1,8 @@
+import { TURNSTILE_API } from '@marea/schema/check-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   loadTurnstile,
   startCheckFrame,
-  TURNSTILE_API,
   type CheckFrameHost,
   type TurnstileApi,
 } from './check-frame-script.ts';

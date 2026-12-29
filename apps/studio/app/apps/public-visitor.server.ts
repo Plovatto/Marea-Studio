@@ -12,6 +12,7 @@ import {
   addressOf,
   CHECK_ACTION,
   hostKey,
+  HOUR_MS,
   parseCustomHostname,
   publishedKey,
   publishedLanguageKey,
@@ -28,8 +29,6 @@ import {
   spendProductFormSource,
 } from './visitor-limits.server.ts';
 import { ipOf, sourceKeyOf } from './visitor-source.server.ts';
-
-const HOUR_MS = 60 * 60 * 1000;
 
 export interface VisitorEnv {
   DB: D1Database;

@@ -1,7 +1,6 @@
-import { LIMITS } from '@marea/schema';
+import { LIMITS, MINUTE_MS } from '@marea/schema';
 
 const LOCAL_MINUTE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-const MINUTE_MS = 60_000;
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
