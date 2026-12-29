@@ -19,11 +19,11 @@ export const coupon = defineCatalog({
         'Código inválido: use de {min} a {max} letras sem acento, números ou hífen, sem começar nem terminar com hífen.',
       noCode: 'Sem o código, o cupom não aparece no site.',
       triggerLabel: 'Quando aparece',
-      triggerDelay: 'Depois de {seconds} segundos',
+      triggerDelay: 'Depois de {duration}',
       triggerExit: 'Ao sair da página',
       triggerScroll: 'No meio da página',
       triggerHint:
-        'Ao sair da página vale para o mouse saindo pelo topo; no celular, aparece quando a pessoa rola até o meio da página (ou depois de {seconds} segundos, se a página não rola). Cada pessoa vê o cupom uma vez; se você mudar o desconto, o código ou o momento, ele volta a aparecer.',
+        'Ao sair da página vale para o mouse saindo pelo topo; no celular, aparece quando a pessoa rola até o meio da página (ou depois de {duration}, se a página não rola). Cada pessoa vê o cupom uma vez; se você mudar o desconto, o código ou o momento, ele volta a aparecer.',
       displayOnly:
         'O cupom só mostra o código: nada aplica o desconto sozinho. Você aplica o desconto na hora do pagamento.',
     },
@@ -42,11 +42,11 @@ export const coupon = defineCatalog({
         'Invalid code: use {min} to {max} letters without accents, numbers or hyphens, and do not start or end with a hyphen.',
       noCode: 'Without the code, the coupon does not show on the site.',
       triggerLabel: 'When it appears',
-      triggerDelay: 'After {seconds} seconds',
+      triggerDelay: 'After {duration}',
       triggerExit: 'When leaving the page',
       triggerScroll: 'Halfway down the page',
       triggerHint:
-        'Leaving the page works when the mouse leaves through the top; on a phone it appears when the visitor scrolls halfway down (or after {seconds} seconds if the page does not scroll). Each person sees the coupon once; if you change the discount, the code or the moment, it shows again.',
+        'Leaving the page works when the mouse leaves through the top; on a phone it appears when the visitor scrolls halfway down (or after {duration} if the page does not scroll). Each person sees the coupon once; if you change the discount, the code or the moment, it shows again.',
       displayOnly:
         'The coupon only shows the code: nothing applies the discount by itself. You apply the discount when the customer pays.',
     },
@@ -66,11 +66,11 @@ export const coupon = defineCatalog({
         'Código no válido: usa de {min} a {max} letras sin tildes, números o guiones, sin empezar ni terminar con guion.',
       noCode: 'Sin el código, el cupón no aparece en el sitio.',
       triggerLabel: 'Cuándo aparece',
-      triggerDelay: 'Después de {seconds} segundos',
+      triggerDelay: 'Después de {duration}',
       triggerExit: 'Al salir de la página',
       triggerScroll: 'A mitad de la página',
       triggerHint:
-        'Al salir de la página vale cuando el ratón sale por arriba; en el móvil aparece al bajar hasta la mitad de la página (o después de {seconds} segundos si la página no se desplaza). Cada persona ve el cupón una vez; si cambias el descuento, el código o el momento, vuelve a aparecer.',
+        'Al salir de la página vale cuando el ratón sale por arriba; en el móvil aparece al bajar hasta la mitad de la página (o después de {duration} si la página no se desplaza). Cada persona ve el cupón una vez; si cambias el descuento, el código o el momento, vuelve a aparecer.',
       displayOnly:
         'El cupón solo muestra el código: nada aplica el descuento por sí solo. Tú aplicas el descuento al cobrar.',
     },
@@ -90,11 +90,11 @@ export const coupon = defineCatalog({
         'Code invalide : utilisez de {min} à {max} lettres sans accent, chiffres ou tirets, sans commencer ni finir par un tiret.',
       noCode: 'Sans le code, le coupon n’apparaît pas sur le site.',
       triggerLabel: 'Quand il apparaît',
-      triggerDelay: 'Après {seconds} secondes',
+      triggerDelay: 'Après {duration}',
       triggerExit: 'En quittant la page',
       triggerScroll: 'À mi-page',
       triggerHint:
-        'En quittant la page vaut pour la souris qui sort par le haut ; sur mobile, il apparaît quand la personne fait défiler jusqu’à mi-page (ou après {seconds} secondes si la page ne défile pas). Chaque personne voit le coupon une fois ; si vous changez la réduction, le code ou le moment, il réapparaît.',
+        'En quittant la page vaut pour la souris qui sort par le haut ; sur mobile, il apparaît quand la personne fait défiler jusqu’à mi-page (ou après {duration} si la page ne défile pas). Chaque personne voit le coupon une fois ; si vous changez la réduction, le code ou le moment, il réapparaît.',
       displayOnly:
         'Le coupon affiche seulement le code : rien n’applique la réduction tout seul. Vous appliquez la réduction au moment du paiement.',
     },
@@ -114,11 +114,11 @@ export const coupon = defineCatalog({
         'Ungültiger Code: Verwenden Sie {min} bis {max} Buchstaben ohne Akzente, Ziffern oder Bindestriche, ohne Bindestrich am Anfang oder Ende.',
       noCode: 'Ohne den Code erscheint der Gutschein nicht auf der Website.',
       triggerLabel: 'Wann er erscheint',
-      triggerDelay: 'Nach {seconds} Sekunden',
+      triggerDelay: 'Nach {duration}',
       triggerExit: 'Beim Verlassen der Seite',
       triggerScroll: 'Auf halber Seite',
       triggerHint:
-        'Beim Verlassen der Seite gilt, wenn die Maus oben hinausfährt; auf dem Handy erscheint er, sobald bis zur Seitenmitte gescrollt wird (oder nach {seconds} Sekunden, wenn die Seite nicht scrollt). Jede Person sieht den Gutschein einmal; ändern Sie Rabatt, Code oder Zeitpunkt, erscheint er erneut.',
+        'Beim Verlassen der Seite gilt, wenn die Maus oben hinausfährt; auf dem Handy erscheint er, sobald bis zur Seitenmitte gescrollt wird (oder nach {duration}, wenn die Seite nicht scrollt). Jede Person sieht den Gutschein einmal; ändern Sie Rabatt, Code oder Zeitpunkt, erscheint er erneut.',
       displayOnly:
         'Der Gutschein zeigt nur den Code: nichts wendet den Rabatt automatisch an. Sie gewähren den Rabatt beim Bezahlen.',
     },
@@ -138,11 +138,11 @@ export const coupon = defineCatalog({
         'Codice non valido: usa da {min} a {max} lettere senza accenti, numeri o trattini, senza iniziare né finire con un trattino.',
       noCode: 'Senza il codice, il coupon non compare sul sito.',
       triggerLabel: 'Quando compare',
-      triggerDelay: 'Dopo {seconds} secondi',
+      triggerDelay: 'Dopo {duration}',
       triggerExit: 'Quando si lascia la pagina',
       triggerScroll: 'A metà pagina',
       triggerHint:
-        'Lasciando la pagina vale quando il mouse esce dall’alto; sul telefono compare quando si scorre fino a metà pagina (o dopo {seconds} secondi se la pagina non scorre). Ogni persona vede il coupon una volta; se cambi sconto, codice o momento, compare di nuovo.',
+        'Lasciando la pagina vale quando il mouse esce dall’alto; sul telefono compare quando si scorre fino a metà pagina (o dopo {duration} se la pagina non scorre). Ogni persona vede il coupon una volta; se cambi sconto, codice o momento, compare di nuovo.',
       displayOnly:
         'Il coupon mostra solo il codice: niente applica lo sconto da solo. Lo sconto lo applichi tu al momento del pagamento.',
     },
@@ -162,11 +162,11 @@ export const coupon = defineCatalog({
         'Ongeldige code: gebruik {min} tot {max} letters zonder accenten, cijfers of streepjes, zonder streepje aan het begin of einde.',
       noCode: 'Zonder de code verschijnt de kortingsbon niet op de site.',
       triggerLabel: 'Wanneer hij verschijnt',
-      triggerDelay: 'Na {seconds} seconden',
+      triggerDelay: 'Na {duration}',
       triggerExit: 'Bij het verlaten van de pagina',
       triggerScroll: 'Halverwege de pagina',
       triggerHint:
-        'Bij het verlaten van de pagina geldt als de muis aan de bovenkant naar buiten gaat; op een telefoon verschijnt hij zodra tot halverwege de pagina is gescrold (of na {seconds} seconden als de pagina niet scrolt). Iedereen ziet de kortingsbon één keer; verander je de korting, de code of het moment, dan verschijnt hij opnieuw.',
+        'Bij het verlaten van de pagina geldt als de muis aan de bovenkant naar buiten gaat; op een telefoon verschijnt hij zodra tot halverwege de pagina is gescrold (of na {duration} als de pagina niet scrolt). Iedereen ziet de kortingsbon één keer; verander je de korting, de code of het moment, dan verschijnt hij opnieuw.',
       displayOnly:
         'De kortingsbon toont alleen de code: niets past de korting vanzelf toe. Jij past de korting toe bij het betalen.',
     },
@@ -185,11 +185,11 @@ export const coupon = defineCatalog({
         'Nieprawidłowy kod: użyj od {min} do {max} liter bez znaków diakrytycznych, cyfr lub myślników, bez myślnika na początku i na końcu.',
       noCode: 'Bez kodu kupon nie pojawia się na stronie.',
       triggerLabel: 'Kiedy się pojawia',
-      triggerDelay: 'Po {seconds} sekundach',
+      triggerDelay: 'Opóźnienie: {duration}',
       triggerExit: 'Przy opuszczaniu strony',
       triggerScroll: 'W połowie strony',
       triggerHint:
-        'Opuszczenie strony działa, gdy mysz wyjeżdża górą; na telefonie kupon pojawia się po przewinięciu do połowy strony (lub po {seconds} sekundach, jeśli strona się nie przewija). Każda osoba widzi kupon raz; jeśli zmienisz rabat, kod lub moment, pojawi się ponownie.',
+        'Opuszczenie strony działa, gdy mysz wyjeżdża górą; na telefonie kupon pojawia się po przewinięciu do połowy strony (a gdy strona się nie przewija, po upływie czasu: {duration}). Każda osoba widzi kupon raz; jeśli zmienisz rabat, kod lub moment, pojawi się ponownie.',
       displayOnly:
         'Kupon tylko pokazuje kod: nic nie naliczy rabatu samo. Rabat naliczasz Ty przy płatności.',
     },
@@ -209,11 +209,11 @@ export const coupon = defineCatalog({
         'Geçersiz kod: {min} ile {max} arası aksansız harf, rakam veya tire kullanın; tire ile başlamasın ve bitmesin.',
       noCode: 'Kod olmadan kupon sitede görünmez.',
       triggerLabel: 'Ne zaman görünür',
-      triggerDelay: '{seconds} saniye sonra',
+      triggerDelay: '{duration} sonra',
       triggerExit: 'Sayfadan çıkarken',
       triggerScroll: 'Sayfanın ortasında',
       triggerHint:
-        'Sayfadan çıkarken, fare üstten çıktığında geçerlidir; telefonda sayfanın ortasına kadar kaydırınca görünür (sayfa kaymıyorsa {seconds} saniye sonra). Her kişi kuponu bir kez görür; indirimi, kodu veya zamanı değiştirirseniz yeniden görünür.',
+        'Sayfadan çıkarken, fare üstten çıktığında geçerlidir; telefonda sayfanın ortasına kadar kaydırınca görünür (sayfa kaymıyorsa {duration} sonra). Her kişi kuponu bir kez görür; indirimi, kodu veya zamanı değiştirirseniz yeniden görünür.',
       displayOnly:
         'Kupon yalnızca kodu gösterir: hiçbir şey indirimi kendiliğinden uygulamaz. İndirimi ödeme sırasında siz uygularsınız.',
     },
@@ -232,11 +232,11 @@ export const coupon = defineCatalog({
         'コードが正しくありません。アクセント記号のない英字、数字、ハイフンを{min}〜{max}文字で入力してください。ハイフンで始めたり終えたりはできません。',
       noCode: 'コードがないと、クーポンはサイトに表示されません。',
       triggerLabel: '表示するタイミング',
-      triggerDelay: '{seconds}秒後',
+      triggerDelay: '{duration}後',
       triggerExit: 'ページを離れるとき',
       triggerScroll: 'ページの中ほど',
       triggerHint:
-        '「ページを離れるとき」は、マウスが上から出たときに働きます。スマートフォンではページの中ほどまでスクロールすると表示されます（ページがスクロールしない場合は{seconds}秒後）。クーポンは一人につき一度だけ表示され、割引率・コード・タイミングを変えると再び表示されます。',
+        '「ページを離れるとき」は、マウスが上から出たときに働きます。スマートフォンではページの中ほどまでスクロールすると表示されます（ページがスクロールしない場合は{duration}後）。クーポンは一人につき一度だけ表示され、割引率・コード・タイミングを変えると再び表示されます。',
       displayOnly:
         'クーポンはコードを表示するだけで、割引が自動で適用されることはありません。割引はお支払いの際にご自身で適用してください。',
     },
@@ -254,11 +254,11 @@ export const coupon = defineCatalog({
         '코드가 올바르지 않습니다. 악센트 없는 영문자, 숫자, 하이픈을 {min}~{max}자로 입력하고, 하이픈으로 시작하거나 끝내지 마세요.',
       noCode: '코드가 없으면 쿠폰이 사이트에 나타나지 않습니다.',
       triggerLabel: '나타나는 시점',
-      triggerDelay: '{seconds}초 후',
+      triggerDelay: '{duration} 후',
       triggerExit: '페이지를 떠날 때',
       triggerScroll: '페이지 중간',
       triggerHint:
-        '페이지를 떠날 때는 마우스가 위쪽으로 나갈 때 작동하며, 휴대폰에서는 페이지 중간까지 스크롤하면 나타납니다(페이지가 스크롤되지 않으면 {seconds}초 후). 쿠폰은 한 사람에게 한 번만 보이고, 할인율·코드·시점을 바꾸면 다시 나타납니다.',
+        '페이지를 떠날 때는 마우스가 위쪽으로 나갈 때 작동하며, 휴대폰에서는 페이지 중간까지 스크롤하면 나타납니다(페이지가 스크롤되지 않으면 {duration} 후). 쿠폰은 한 사람에게 한 번만 보이고, 할인율·코드·시점을 바꾸면 다시 나타납니다.',
       displayOnly:
         '쿠폰은 코드만 보여 줄 뿐, 할인이 자동으로 적용되지 않습니다. 할인은 결제할 때 직접 적용하세요.',
     },
@@ -276,11 +276,11 @@ export const coupon = defineCatalog({
         '优惠码无效：请使用 {min} 到 {max} 个不带重音的字母、数字或连字符，且不能以连字符开头或结尾。',
       noCode: '没有优惠码，优惠券不会显示在网站上。',
       triggerLabel: '出现时机',
-      triggerDelay: '{seconds} 秒后',
+      triggerDelay: '{duration}后',
       triggerExit: '离开页面时',
       triggerScroll: '页面中部',
       triggerHint:
-        '“离开页面时”在鼠标从顶部移出时生效；在手机上，滚动到页面中部时出现（如果页面不能滚动，则在 {seconds} 秒后出现）。每个人只会看到一次优惠券；如果您更改折扣、优惠码或时机，它会再次出现。',
+        '“离开页面时”在鼠标从顶部移出时生效；在手机上，滚动到页面中部时出现（如果页面不能滚动，则在{duration}后出现）。每个人只会看到一次优惠券；如果您更改折扣、优惠码或时机，它会再次出现。',
       displayOnly: '优惠券只显示优惠码，不会自动应用折扣。折扣由您在顾客付款时应用。',
     },
   },

@@ -1,4 +1,4 @@
-import { createSiteTranslator, type Locale } from '@marea/i18n';
+import { createSiteTranslator, formatDuration, type Locale } from '@marea/i18n';
 import {
   bookableDays,
   bookingGuestSchema,
@@ -217,7 +217,11 @@ export function BookingLive({ section, config, lang, frame, theme }: Readonly<Bo
 
   const when = done ? whenText(lang, timeZone, done.start) : '';
   const confirmed = done?.status === 'confirmed';
-  const params = { service: done?.service ?? '', when, hours: LIMITS.bookingPendingHours };
+  const params = {
+    service: done?.service ?? '',
+    when,
+    duration: formatDuration(lang, 'hour', LIMITS.bookingPendingHours),
+  };
   const message = form.problem && say(lang, form.problem);
   const notice = {
     title: own(lang, confirmed ? 'confirmedTitle' : 'pendingTitle'),
