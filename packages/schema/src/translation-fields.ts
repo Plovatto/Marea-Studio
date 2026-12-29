@@ -2,6 +2,7 @@ import { hostsLiveForm, isDeadAppSection } from './apps-rules.ts';
 import { isObjectLike } from './fields.ts';
 import { freeForm, sectionForm, type FormField } from './form.ts';
 import { LIMITS } from './limits.ts';
+import { hiddenFieldPrefixes } from './publish-strip.ts';
 import type { Site } from './site.ts';
 
 export type SourceKind = 'line' | 'paragraph';
@@ -126,7 +127,10 @@ function pageFields(site: Site): SourceField[] {
 
 export function collectFields(site: Site, doNotTranslate: readonly string[]): SourceField[] {
   const skipped = new Set(doNotTranslate);
-  return [...pageFields(site), ...sectionFields(site)].filter((field) => !skipped.has(field.text));
+  const hidden = hiddenFieldPrefixes(site);
+  return [...pageFields(site), ...sectionFields(site)].filter(
+    (field) => !skipped.has(field.text) && !hidden.some((prefix) => field.id.startsWith(prefix)),
+  );
 }
 
 const PLACEHOLDER = String.raw`\{[^{}\s]{1,40}\}|%\d{0,2}\$?[sd]`;

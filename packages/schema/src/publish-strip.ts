@@ -206,14 +206,24 @@ function strandedPrefixes(
 const withoutText: Retarget = (button, gone) =>
   isGone(gone, button) ? { ...button, text: '' } : button;
 
-export function withoutHiddenSections(site: Site): Site {
+function hiddenScope(site: Site) {
   const gone = new Set(site.sections.filter((section) => section.hidden).map(({ id }) => id));
-  if (gone.size === 0 && !site.sections.some(hidesItems)) return site;
   const emptied = new Set(site.sections.filter(hidesItems).map(({ id }) => id));
   const hosted = new Set<string>([
     ...HOSTED_APP_IDS.filter((app) => gone.has(site.apps[app]?.config.sectionId ?? '')),
     ...ITEM_HOSTED_APPS.filter((app) => emptied.has(site.apps[app]?.config.sectionId ?? '')),
   ]);
+  return { gone, hosted };
+}
+
+export function hiddenFieldPrefixes(site: Site): string[] {
+  const { gone, hosted } = hiddenScope(site);
+  return strandedPrefixes(site, gone, hosted);
+}
+
+export function withoutHiddenSections(site: Site): Site {
+  const { gone, hosted } = hiddenScope(site);
+  if (gone.size === 0 && !site.sections.some(hidesItems)) return site;
   const { nav, sections } = withoutTargets(site, gone, withoutText);
   return {
     ...site,

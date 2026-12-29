@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import example from '../examples/basic-site.json' with { type: 'json' };
 import {
+  collectFields,
+  languagePage,
+  planTranslation,
   publishedSite,
   siteSchema,
+  sourceHashOf,
   withoutHiddenSections,
   type Site,
   type Translations,
@@ -553,5 +557,73 @@ describe('what hidden items took with them', () => {
     const draft = patchSection(base, PRICING, { offsets: { plan000001: { x: 5, y: 6 } } });
 
     expect(withoutHiddenSections(draft)).toBe(draft);
+  });
+});
+
+describe('hidden sections and translation', () => {
+  const fieldIds = (site: Site) => collectFields(site, []).map((field) => field.id);
+
+  it('sends the text of a visible section to the model', () => {
+    expect(fieldIds(withSecret(base))).toContain(`s.${FAQ}.c.title`);
+  });
+
+  it('never sends the words of a hidden section to the model', () => {
+    const draft = hide(withSecret(base), FAQ);
+
+    const fields = collectFields(draft, []);
+
+    expect(fields.some((field) => field.text.includes(SECRET))).toBe(false);
+    expect(fields.some((field) => field.id.startsWith(`s.${FAQ}.`))).toBe(false);
+  });
+
+  it('keeps the text of the other sections', () => {
+    const hidden = fieldIds(hide(base, FAQ));
+
+    const kept = fieldIds(base).filter((id) => !id.startsWith('nav.links.'));
+    expect(hidden.filter((id) => !id.startsWith('nav.links.'))).toEqual(
+      kept.filter((id) => !id.startsWith(`s.${FAQ}.`)),
+    );
+  });
+
+  it('does not send a menu link that points at a hidden section', () => {
+    const draft = siteSchema.parse({
+      ...hide(base, FAQ),
+      nav: {
+        ...base.nav,
+        links: [
+          { text: 'Visible link', targetSectionId: 'hero000001' },
+          { text: 'Secret link', targetSectionId: FAQ },
+        ],
+      },
+    });
+
+    const ids = fieldIds(draft);
+
+    expect(ids).toContain('nav.links.0.text');
+    expect(ids).not.toContain('nav.links.1.text');
+  });
+
+  it('stops sending a section once it is hidden, and plans its old entries to be dropped', () => {
+    const visible = withSecret(base);
+    const field = `s.${FAQ}.c.title`;
+    const stored = withTranslations(hide(visible, FAQ), { en: { [field]: entry('Secret') } });
+
+    const plan = planTranslation(collectFields(stored, []), stored.translations?.en);
+
+    expect(plan.send.some((item) => item.id.startsWith(`s.${FAQ}.`))).toBe(false);
+    expect(plan.drop).toContain(field);
+  });
+
+  it('leaves no translated word of a hidden section on the language page', () => {
+    const visible = withSecret(base);
+    const field = `s.${FAQ}.c.title`;
+    const stored = withTranslations(hide(visible, FAQ), {
+      en: { [field]: { ...entry('Translated secret'), sourceHash: sourceHashOf(SECRET) } },
+    });
+
+    const page = withoutHiddenSections(languagePage(stored, 'en'));
+
+    expect(JSON.stringify(page)).not.toContain('Translated secret');
+    expect(JSON.stringify(page)).not.toContain(SECRET);
   });
 });

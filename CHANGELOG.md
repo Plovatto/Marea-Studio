@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- Hidden sections stay out of translation (`packages/schema`, security audit follow-up): `collectFields` no longer returns the text of a hidden section, of a menu link or button that points at one, of an app hosted by one or of hidden items, so none of it is sent to the translation model, no entry is stored for it, entries stored before the section was hidden are planned to be dropped, and no translated word of it reaches a language page. The prefix list is the one `withoutHiddenSections` already used for stored translations, now shared. No migration.
 - Language pages are shape-checked once (`apps/sites`, security audit follow-up): `translatedPage` now refuses a page whose theme colors are not `#RRGGBB`, whose section ids or chosen custom-style ids are not the 10 to 24 character lowercase form, or whose sections or custom-style lists are not the expected shape, and drops any custom button or card style whose colors, ids or numbers are malformed, with plain readers (no Zod in the page). The published JSON of a language is not schema-validated, so these values reached the section CSS selectors and custom-style variables unchecked. No migration.
 
 ### Changed
