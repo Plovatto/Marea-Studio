@@ -12,13 +12,13 @@ const FIRST_PHOTO = {
   overlay: 0,
 };
 
-export function largeSite() {
-  const room = LIMITS.siteBytes - HEADROOM_BYTES - jsonBytes(withAnswers(0));
+export function largeSite(animatedFirst = true) {
+  const room = LIMITS.siteBytes - HEADROOM_BYTES - jsonBytes(withAnswers(0, animatedFirst));
   const fit = Math.floor(room / (FAQ_COUNT * ANSWER_COUNT));
-  return withAnswers(Math.min(LIMITS.answer, fit));
+  return withAnswers(Math.min(LIMITS.answer, fit), animatedFirst);
 }
 
-function withAnswers(answerLength: number) {
+function withAnswers(answerLength: number, animatedFirst: boolean) {
   const answers = Array.from({ length: ANSWER_COUNT }, (_, index) => ({
     id: `question${String(index).padStart(4, '0')}`,
     question: 'q'.repeat(160),
@@ -40,13 +40,16 @@ function withAnswers(answerLength: number) {
       font: 'mao',
       weight: 'forte',
       color: '#777777',
-      animation: {
-        entrance: 'elastico',
-        duration: 2000,
-        delay: 1500,
-        easing: 'elastico',
-        loop: 'girar',
-      },
+      animation:
+        section === 0 && !animatedFirst
+          ? undefined
+          : {
+              entrance: 'elastico',
+              duration: 2000,
+              delay: 1500,
+              easing: 'elastico',
+              loop: 'girar',
+            },
     }));
   return {
     ...example,

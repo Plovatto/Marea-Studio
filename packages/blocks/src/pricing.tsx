@@ -1,4 +1,4 @@
-import type { Locale } from '@marea/i18n';
+import { formatDuration, type Locale } from '@marea/i18n';
 import { gridColumns, ItemList } from './item-list.tsx';
 import { privacyLinkOf, yearlyAmountMinor } from '@marea/schema/values';
 import { translate } from './labels.ts';
@@ -72,7 +72,9 @@ export function Pricing({
             ) : null}
             {billing?.trial.on ? (
               <p className="mb-per">
-                {translate(lang, 'pricing.trial', { days: billing.trial.days })}
+                {translate(lang, 'pricing.trial', {
+                  duration: formatDuration(lang, 'day', billing.trial.days),
+                })}
               </p>
             ) : null}
             <ul className="mb-features">

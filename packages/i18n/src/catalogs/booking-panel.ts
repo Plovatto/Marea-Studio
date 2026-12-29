@@ -27,8 +27,7 @@ export const bookingPanel = defineCatalog({
       whatsappHello: 'Olá, {name}! Sobre o seu agendamento de {service} em {when}.',
       whatsappHelloNoTime: 'Olá, {name}! Sobre o seu agendamento de {service}.',
       startPassed: 'O horário de início já passou, então este pedido não pode mais ser aprovado.',
-      expiredNote:
-        'Este pedido expirou após {hours} horas sem resposta e não segura mais o horário.',
+      expiredNote: 'Este pedido expirou após {duration} sem resposta e não segura mais o horário.',
       more: 'Mostrando só os primeiros {max}.',
       actionsLabel: 'Ações para {name}',
     },
@@ -57,7 +56,7 @@ export const bookingPanel = defineCatalog({
       whatsappHelloNoTime: 'Hi {name}! About your booking for {service}.',
       startPassed: 'The start time has passed, so this request can no longer be approved.',
       expiredNote:
-        'This request expired after {hours} hours without an answer and no longer holds the time.',
+        'This request expired after {duration} without an answer and no longer holds the time.',
       more: 'Showing only the first {max}.',
       actionsLabel: 'Actions for {name}',
     },
@@ -86,7 +85,7 @@ export const bookingPanel = defineCatalog({
       whatsappHelloNoTime: '¡Hola, {name}! Sobre tu reserva de {service}.',
       startPassed: 'La hora de inicio ya pasó, así que esta solicitud ya no se puede aprobar.',
       expiredNote:
-        'Esta solicitud caducó tras {hours} horas sin respuesta y ya no reserva el horario.',
+        'Esta solicitud caducó tras {duration} sin respuesta y ya no reserva el horario.',
       more: 'Mostrando solo las primeras {max}.',
       actionsLabel: 'Acciones para {name}',
     },
@@ -115,7 +114,7 @@ export const bookingPanel = defineCatalog({
       whatsappHelloNoTime: 'Bonjour {name} ! À propos de votre réservation de {service}.',
       startPassed: 'L’heure de début est déjà passée : cette demande ne peut plus être approuvée.',
       expiredNote:
-        'Cette demande a expiré après {hours} heures sans réponse et ne retient plus le créneau.',
+        'Cette demande a expiré après {duration} sans réponse et ne retient plus le créneau.',
       more: 'Seules les {max} premières sont affichées.',
       actionsLabel: 'Actions pour {name}',
     },
@@ -145,7 +144,7 @@ export const bookingPanel = defineCatalog({
       startPassed:
         'Der Beginn liegt schon in der Vergangenheit, deshalb kann diese Anfrage nicht mehr bestätigt werden.',
       expiredNote:
-        'Diese Anfrage ist nach {hours} Stunden ohne Antwort abgelaufen und hält den Termin nicht mehr frei.',
+        'Diese Anfrage ist nach {duration} ohne Antwort abgelaufen und hält den Termin nicht mehr frei.',
       more: 'Es werden nur die ersten {max} angezeigt.',
       actionsLabel: 'Aktionen für {name}',
     },
@@ -175,7 +174,7 @@ export const bookingPanel = defineCatalog({
       startPassed:
         'L’orario di inizio è già passato, quindi questa richiesta non si può più approvare.',
       expiredNote:
-        'Questa richiesta è scaduta dopo {hours} ore senza risposta e non blocca più l’orario.',
+        'Questa richiesta è scaduta dopo {duration} senza risposta e non blocca più l’orario.',
       more: 'Sono mostrate solo le prime {max}.',
       actionsLabel: 'Azioni per {name}',
     },
@@ -205,7 +204,7 @@ export const bookingPanel = defineCatalog({
       startPassed:
         'De starttijd is al voorbij, dus deze aanvraag kan niet meer worden goedgekeurd.',
       expiredNote:
-        'Deze aanvraag is na {hours} uur zonder antwoord verlopen en houdt het tijdstip niet meer vast.',
+        'Deze aanvraag is na {duration} zonder antwoord verlopen en houdt het tijdstip niet meer vast.',
       more: 'Alleen de eerste {max} worden getoond.',
       actionsLabel: 'Acties voor {name}',
     },
@@ -234,7 +233,7 @@ export const bookingPanel = defineCatalog({
       whatsappHelloNoTime: 'Cześć {name}! W sprawie Twojej rezerwacji usługi {service}.',
       startPassed: 'Czas rozpoczęcia już minął, więc tej prośby nie można już zatwierdzić.',
       expiredNote:
-        'Ta prośba wygasła po {hours} godzinach bez odpowiedzi i nie blokuje już terminu.',
+        'Ta prośba wygasła i nie blokuje już terminu. Czas oczekiwania na odpowiedź: {duration}.',
       more: 'Pokazano tylko pierwsze {max}.',
       actionsLabel: 'Działania dla: {name}',
     },
@@ -263,7 +262,7 @@ export const bookingPanel = defineCatalog({
       whatsappHelloNoTime: 'Merhaba {name}! {service} randevunuz hakkında.',
       startPassed: 'Başlangıç saati geçti, bu talep artık onaylanamaz.',
       expiredNote:
-        'Bu talep {hours} saat yanıtsız kaldığı için süresi doldu ve artık saati tutmuyor.',
+        'Bu talep {duration} yanıtsız kaldığı için süresi doldu ve artık saati tutmuyor.',
       more: 'Yalnızca ilk {max} gösteriliyor.',
       actionsLabel: '{name} için işlemler',
     },
@@ -291,7 +290,7 @@ export const bookingPanel = defineCatalog({
       whatsappHello: '{name}さん、こんにちは。{when}の{service}のご予約についてです。',
       whatsappHelloNoTime: '{name}さん、こんにちは。{service}のご予約についてです。',
       startPassed: '開始時刻をすぎているため、この依頼はもう承認できません。',
-      expiredNote: 'この依頼は{hours}時間返答がなく期限切れになり、時間を確保していません。',
+      expiredNote: 'この依頼は{duration}返答がなく期限切れになり、時間を確保していません。',
       more: '最初の{max}件のみ表示しています。',
       actionsLabel: '{name}さんの操作',
     },
@@ -320,7 +319,7 @@ export const bookingPanel = defineCatalog({
       whatsappHelloNoTime: '{name}님, 안녕하세요! {service} 예약 관련 문의입니다.',
       startPassed: '시작 시간이 지나서 이 요청은 더 이상 승인할 수 없습니다.',
       expiredNote:
-        '이 요청은 {hours}시간 동안 답이 없어 만료되었고 더 이상 시간을 잡고 있지 않습니다.',
+        '이 요청은 {duration} 동안 답이 없어 만료되었고 더 이상 시간을 잡고 있지 않습니다.',
       more: '처음 {max}건만 표시합니다.',
       actionsLabel: '{name} 작업',
     },
@@ -348,7 +347,7 @@ export const bookingPanel = defineCatalog({
       whatsappHello: '{name}，你好！关于你在 {when} 预约的 {service}。',
       whatsappHelloNoTime: '{name}，你好！关于你预约的 {service}。',
       startPassed: '开始时间已过，这条请求无法再批准。',
-      expiredNote: '这条请求超过 {hours} 小时未回复，已过期，不再占用时间。',
+      expiredNote: '这条请求超过{duration}未回复，已过期，不再占用时间。',
       more: '仅显示前 {max} 条。',
       actionsLabel: '{name} 的操作',
     },

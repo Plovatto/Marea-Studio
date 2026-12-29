@@ -1,3 +1,4 @@
+import { formatDuration } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link, redirect } from 'react-router';
@@ -51,7 +52,11 @@ export default function AdminMessages({ loaderData }: Route.ComponentProps) {
 
   return (
     <PanelShell siteId={siteId} name={name} modules={modules}>
-      <p className={NOTE_CLASS}>{t(locale, 'messagesRetention', { days: retentionDays })}</p>
+      <p className={NOTE_CLASS}>
+        {t(locale, 'messagesRetention', {
+          duration: formatDuration(locale, 'day', retentionDays),
+        })}
+      </p>
       {messages.length === 0 ? <p className={NOTE_CLASS}>{t(locale, 'messagesEmpty')}</p> : null}
       <ItemList>
         {messages.map((message) => {

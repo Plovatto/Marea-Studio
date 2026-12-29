@@ -1,6 +1,6 @@
 import type { Site } from '@marea/schema';
 import type { CSSProperties } from 'react';
-import { gradientEnd, keepsText, mix, onColor, prefersLight, type pagePalette } from './colors.ts';
+import { gradientEnd, keepsText, mix, onColor, pagePalette, prefersLight } from './colors.ts';
 
 const TITLE_SCALE = { p: 0.82, m: 1, g: 1.16, gg: 1.32 } as const;
 
@@ -57,4 +57,15 @@ export function themeVariables(theme: Site['theme']): Variables {
     '--mb-radius': `${String(theme.radius)}px`,
     '--mb-title-scale': TITLE_SCALE[theme.titleSize],
   };
+}
+
+const pageStyles = new WeakMap<Site['theme'], Variables>();
+
+export function pageStyle(theme: Site['theme']): Variables {
+  const known = pageStyles.get(theme);
+  if (known) return known;
+  const page = pagePalette(theme.pageBg, theme.accent);
+  const style = { ...themeVariables(theme), background: page.background, color: page.fg };
+  pageStyles.set(theme, style);
+  return style;
 }

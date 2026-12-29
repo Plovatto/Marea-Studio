@@ -2,10 +2,10 @@ import { expect, vi } from 'vitest';
 
 const SHORT_KEY_BYTES = 1024;
 
-export function expectOneShortDigest(digest: { mock: { calls: unknown[][] } }) {
+export function expectShortDigests(digest: { mock: { calls: unknown[][] } }, count: number) {
   const sizes = digest.mock.calls.map(([, data]) => (data as ArrayBuffer).byteLength);
-  expect(sizes).toHaveLength(1);
-  expect(sizes[0]).toBeLessThan(SHORT_KEY_BYTES);
+  expect(sizes).toHaveLength(count);
+  for (const size of sizes) expect(size).toBeLessThan(SHORT_KEY_BYTES);
 }
 
 interface Stores {
@@ -66,4 +66,14 @@ export async function stillStorage(
       .spyOn(BUCKET, 'head')
       .mockImplementation(((key: string) => Promise.resolve(open(key))) as never),
   };
+}
+
+export const styleSourceOf = (response: Response) =>
+  /(?:^|; )style-src ([^;]*)/u.exec(response.headers.get('content-security-policy') ?? '')?.[1];
+
+export async function styleHashOf(html: string) {
+  const css = /<style data-first-paint>(.*?)<\/style>/su.exec(html)?.[1];
+  if (css === undefined) return undefined;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(css));
+  return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`;
 }

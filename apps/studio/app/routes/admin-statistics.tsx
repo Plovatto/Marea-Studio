@@ -1,3 +1,4 @@
+import { formatDuration } from '@marea/i18n';
 import { adminPath, NAV_BUTTON, STATISTICS_RANGES } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link } from 'react-router';
@@ -37,7 +38,7 @@ export default function AdminStatistics({ loaderData }: Route.ComponentProps) {
             aria-current={option === range ? 'page' : undefined}
             className={`${RANGE_LINK} ${option === range ? 'border-actx bg-acbg text-actx' : 'border-line-strong bg-surface text-ink'}`}
           >
-            {tStats(locale, 'rangeOption', { days: option })}
+            {tStats(locale, 'rangeOption', { duration: formatDuration(locale, 'day', option) })}
           </Link>
         ))}
       </nav>

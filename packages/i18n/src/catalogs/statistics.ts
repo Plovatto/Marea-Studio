@@ -27,7 +27,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Visitas e cliques por dia',
       dayColumn: 'Dia',
       rangeLabel: 'Período',
-      rangeOption: 'Últimos {days} dias',
+      rangeOption: 'Últimos {duration}',
       paused:
         'A contagem de hoje parou porque o limite diário foi atingido. Ela volta à meia-noite (UTC).',
       utcNote:
@@ -66,7 +66,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Visits and clicks per day',
       dayColumn: 'Day',
       rangeLabel: 'Period',
-      rangeOption: 'Last {days} days',
+      rangeOption: 'Last {duration}',
       paused:
         'Counting stopped for today because the daily limit was reached. It starts again at midnight (UTC).',
       utcNote:
@@ -105,7 +105,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Visitas y clics por día',
       dayColumn: 'Día',
       rangeLabel: 'Periodo',
-      rangeOption: 'Últimos {days} días',
+      rangeOption: 'Últimos {duration}',
       paused:
         'El conteo de hoy se detuvo porque se alcanzó el límite diario. Vuelve a medianoche (UTC).',
       utcNote:
@@ -144,7 +144,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Visites et clics par jour',
       dayColumn: 'Jour',
       rangeLabel: 'Période',
-      rangeOption: '{days} derniers jours',
+      rangeOption: 'Sur {duration}',
       paused:
         'Le comptage d’aujourd’hui s’est arrêté car la limite quotidienne a été atteinte. Il reprend à minuit (UTC).',
       utcNote:
@@ -183,7 +183,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Besuche und Klicks pro Tag',
       dayColumn: 'Tag',
       rangeLabel: 'Zeitraum',
-      rangeOption: 'Letzte {days} Tage',
+      rangeOption: 'Letzte {duration}',
       paused:
         'Die Zählung für heute wurde angehalten, weil das Tageslimit erreicht ist. Sie läuft um Mitternacht (UTC) weiter.',
       utcNote:
@@ -222,7 +222,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Visite e clic al giorno',
       dayColumn: 'Giorno',
       rangeLabel: 'Periodo',
-      rangeOption: 'Ultimi {days} giorni',
+      rangeOption: 'Ultimi {duration}',
       paused:
         'Il conteggio di oggi si è fermato perché è stato raggiunto il limite giornaliero. Riparte a mezzanotte (UTC).',
       utcNote:
@@ -261,7 +261,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Bezoeken en klikken per dag',
       dayColumn: 'Dag',
       rangeLabel: 'Periode',
-      rangeOption: 'Laatste {days} dagen',
+      rangeOption: 'Laatste {duration}',
       paused:
         'Het tellen van vandaag is gestopt omdat de daglimiet is bereikt. Het gaat om middernacht (UTC) weer verder.',
       utcNote:
@@ -300,7 +300,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Wizyty i kliknięcia dziennie',
       dayColumn: 'Dzień',
       rangeLabel: 'Okres',
-      rangeOption: 'Ostatnie {days} dni',
+      rangeOption: 'Ostatnie {duration}',
       paused:
         'Liczenie na dziś zostało zatrzymane, bo osiągnięto dzienny limit. Wznowi się o północy (UTC).',
       utcNote:
@@ -339,7 +339,7 @@ export const statistics = defineCatalog({
       tableLabel: 'Günlük ziyaret ve tıklamalar',
       dayColumn: 'Gün',
       rangeLabel: 'Dönem',
-      rangeOption: 'Son {days} gün',
+      rangeOption: 'Son {duration}',
       paused:
         'Günlük sınıra ulaşıldığı için bugünün sayımı durdu. Gece yarısı (UTC) yeniden başlar.',
       utcNote:
@@ -378,7 +378,7 @@ export const statistics = defineCatalog({
       tableLabel: '日ごとの訪問とクリック',
       dayColumn: '日',
       rangeLabel: '期間',
-      rangeOption: '直近{days}日間',
+      rangeOption: '直近{duration}',
       paused: '1日の上限に達したため、今日の集計は止まっています。UTCの午前0時に再開します。',
       utcNote:
         '日付はUTCの午前0時に切り替わります。ページが開かれるたびに1回の訪問で、同じ人が複数回数えられることがあります。Cookieなし、IPアドレスなし、訪問者の特定もしません。',
@@ -416,7 +416,7 @@ export const statistics = defineCatalog({
       tableLabel: '일별 방문과 클릭',
       dayColumn: '날짜',
       rangeLabel: '기간',
-      rangeOption: '최근 {days}일',
+      rangeOption: '최근 {duration}',
       paused: '일일 한도에 도달해 오늘의 집계가 멈췄습니다. 자정(UTC)에 다시 시작합니다.',
       utcNote:
         '날짜는 UTC 자정에 바뀝니다. 페이지를 열 때마다 방문 1회이며, 같은 사람이 여러 번 집계될 수 있습니다. 쿠키도, IP 주소도 없고 방문자를 식별하지 않습니다.',
@@ -453,7 +453,7 @@ export const statistics = defineCatalog({
       tableLabel: '每日访问和点击',
       dayColumn: '日期',
       rangeLabel: '时间范围',
-      rangeOption: '最近 {days} 天',
+      rangeOption: '最近 {duration}',
       paused: '已达到每日上限，今天的统计已暂停。将在午夜（UTC）恢复。',
       utcNote:
         '日期在 UTC 午夜切换。每次打开页面算一次访问，同一个人可能被多次统计。没有 Cookie，没有 IP 地址，也不识别访问者。',
