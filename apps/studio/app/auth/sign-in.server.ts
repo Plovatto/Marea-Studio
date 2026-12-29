@@ -9,7 +9,7 @@ import {
 } from '@marea/db';
 import { loginCodeEmail } from '@marea/email';
 import type { ErrorCode } from '@marea/i18n';
-import { LIMITS } from '@marea/schema';
+import { HOUR_MS, LIMITS, MINUTE_MS } from '@marea/schema';
 import { codeFor, failure, logFailure, type Failure } from '@marea/worker-kit';
 import { data, redirect, redirectDocument } from 'react-router';
 import { z } from 'zod';
@@ -26,9 +26,6 @@ import { ipOf, networkOf, sourceKeyOf, sourceOf } from '../apps/visitor-source.s
 import { resolveLocale } from '../i18n/locale.server.ts';
 import { readFormUpTo, refuseLargeForm } from '../lib/read-form.ts';
 import { appEnv, emailSender, passesTurnstile } from './services.server.ts';
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
 
 const CODE_PATTERN = /^\d{8}$/u;
 const SEND_PER_NETWORK_HOUR = 20;
@@ -92,10 +89,10 @@ async function sendCode(request: Request, address: string, token: string) {
   const ip = ipOf(request);
   const widerNetwork = networkOf(ip) === sourceOf(ip) ? undefined : await digest(networkOf(ip));
   const allowed =
-    (await consume(`code:ip:${source}`, SEND_PER_NETWORK_HOUR, HOUR)) &&
+    (await consume(`code:ip:${source}`, SEND_PER_NETWORK_HOUR, HOUR_MS)) &&
     (await consumeToday(`code:ip-day:${source}`, SEND_PER_NETWORK_DAY)) &&
-    (await consume(`code:cooldown:${who}:${source}`, 1, MINUTE)) &&
-    (await consume(`code:hour:${who}:${source}`, SEND_PER_ADDRESS_NETWORK_HOUR, HOUR)) &&
+    (await consume(`code:cooldown:${who}:${source}`, 1, MINUTE_MS)) &&
+    (await consume(`code:hour:${who}:${source}`, SEND_PER_ADDRESS_NETWORK_HOUR, HOUR_MS)) &&
     (await consumeToday(`code:address-network:${who}:${source}`, SEND_PER_ADDRESS_NETWORK_DAY)) &&
     (widerNetwork === undefined ||
       (await consumeToday(
@@ -152,7 +149,7 @@ async function verifyCode(request: Request, address: string, code: string) {
   const check = CODE_PATTERN.test(code) ? await checkBrowserCode(request, scope, code) : 'missing';
   if (check === 'missing') {
     const source = await sourceKeyOf(request);
-    if (!(await consume(`verify:ip:${source}`, VERIFY_PER_NETWORK_HOUR, HOUR)))
+    if (!(await consume(`verify:ip:${source}`, VERIFY_PER_NETWORK_HOUR, HOUR_MS)))
       return failure(429, { email: address, error: 'request.rate_limited' });
     return failure(400, { email: address, error: 'code.invalid' });
   }
@@ -177,7 +174,7 @@ async function verifyCode(request: Request, address: string, code: string) {
 }
 
 async function startGoogle(request: Request) {
-  const allowed = await consume(`google:ip:${await sourceKeyOf(request)}`, 20, HOUR);
+  const allowed = await consume(`google:ip:${await sourceKeyOf(request)}`, 20, HOUR_MS);
   if (!allowed) return failure(429, { error: 'request.rate_limited' });
 
   const response = await getAuth().api.signInSocial({

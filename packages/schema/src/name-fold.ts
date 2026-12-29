@@ -6,11 +6,12 @@ const TAB = 9;
 
 const NO_BREAK_SPACE = 0xa0;
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const foldText = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export const NAME_SEARCH_WORD_MAX = 100;
 
-export const nameWords = (text: string) => fold(text).split(/\s+/u).filter(Boolean);
+export const nameWords = (text: string) => foldText(text).split(/\s+/u).filter(Boolean);
 
 type FoldPair = readonly [string, string];
 
@@ -20,7 +21,7 @@ function foldPairs() {
   const pairs: FoldPair[] = [];
   for (let code = FIRST_LETTER; code <= LAST_LETTER; code += 1) {
     const form = String.fromCodePoint(code);
-    const letter = fold(form);
+    const letter = foldText(form);
     if (Array.from(letter).length === 1 && letter !== form) pairs.push([form, letter]);
   }
   return pairs;

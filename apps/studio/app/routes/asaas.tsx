@@ -1,6 +1,5 @@
-import { ASAAS_ENVIRONMENTS } from '@marea/apps-kit';
 import { apps, createTranslator, studio } from '@marea/i18n';
-import { LIMITS } from '@marea/schema';
+import { ASAAS_ENVIRONMENTS, LIMITS } from '@marea/schema';
 import { data, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { asaasStatus, connectAsaas, disconnectAsaas } from '../apps/asaas.server.ts';
 import { guarded } from '../auth/guard.server.ts';

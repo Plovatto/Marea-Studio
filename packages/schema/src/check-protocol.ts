@@ -5,6 +5,9 @@ export const CHECK_ACTION = 'visitor-check';
 
 export const SIGN_IN_ACTION = 'sign-in';
 
+export const TURNSTILE_API =
+  'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
 export const CHECK_ERRORS = ['script', 'failed', 'timeout'] as const;
 
 export const CHECK_MESSAGE = {

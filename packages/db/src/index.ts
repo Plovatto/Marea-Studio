@@ -129,7 +129,6 @@ export {
   readSiteAppSecret,
   removeAppSecret,
   saveAppSecret,
-  SECRET_ENVIRONMENTS,
 } from './repos/app-secrets.ts';
 export {
   addDomain,

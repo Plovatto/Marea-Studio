@@ -18,8 +18,7 @@ import { LIMITS } from './limits.ts';
 import { isPhone } from './contact-links.ts';
 import { consentVersion, formVersion, newsletterEmail } from './newsletter.ts';
 import { price } from './section.ts';
-
-const HOUR_MS = 3_600_000;
+import { HOUR_MS } from './time.ts';
 
 const LAST_INSTANT = 4_102_444_800_000;
 

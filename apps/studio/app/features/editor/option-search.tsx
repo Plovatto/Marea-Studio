@@ -1,4 +1,5 @@
 import { chrome, createTranslator, type Locale } from '@marea/i18n';
+import { foldText } from '@marea/schema';
 import { useCallback, useId, useRef, useState } from 'react';
 import { useDismiss } from './use-dismiss.ts';
 import { Icon } from './view-controls.tsx';
@@ -15,13 +16,14 @@ export interface SearchOption {
   go: () => void;
 }
 
-const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
-
 function matchOptions(options: readonly SearchOption[], query: string) {
-  const needle = fold(query.trim());
+  const needle = foldText(query.trim());
   if (needle.length < SEARCH_MIN) return [];
   return options
-    .filter((option) => fold(option.label).includes(needle) || fold(option.where).includes(needle))
+    .filter(
+      (option) =>
+        foldText(option.label).includes(needle) || foldText(option.where).includes(needle),
+    )
     .slice(0, SEARCH_MAX);
 }
 

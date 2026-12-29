@@ -1,4 +1,4 @@
-import { LIMITS, STATISTICS_RANGES, type StatisticsRequest } from '@marea/schema';
+import { DAY_MS, LIMITS, STATISTICS_RANGES, type StatisticsRequest } from '@marea/schema';
 import { and, between, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, type SiteScope } from '../context.ts';
@@ -7,8 +7,6 @@ import { DbError, isMissingSite } from '../errors.ts';
 import { siteIdSchema } from '../ids.ts';
 import { purgeSizeSchema } from '../purge-size.ts';
 import { authLimits, siteStatsDaily } from '../schema/index.ts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const MAX_BUTTONS = 20;
 

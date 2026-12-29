@@ -1,7 +1,5 @@
-import { SIGN_IN_ACTION } from '@marea/schema/check-protocol';
+import { SIGN_IN_ACTION, TURNSTILE_API } from '@marea/schema/check-protocol';
 import { useEffect, useRef } from 'react';
-
-const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 interface TurnstileApi {
   render: (container: HTMLElement, options: { sitekey: string; action: string }) => string;
@@ -15,10 +13,10 @@ declare global {
 }
 
 function turnstileScript() {
-  const found = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT}"]`);
+  const found = document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_API}"]`);
   if (found) return found;
   const script = document.createElement('script');
-  script.src = SCRIPT;
+  script.src = TURNSTILE_API;
   script.async = true;
   document.head.appendChild(script);
   return script;

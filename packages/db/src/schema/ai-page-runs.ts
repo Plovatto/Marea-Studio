@@ -1,11 +1,10 @@
+import { AI_ACTIONS } from '@marea/schema';
 import { sql } from 'drizzle-orm';
 import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { sites } from './sites.ts';
 import { user } from './users.ts';
 
 export const PAGE_RUN_STATUSES = ['running', 'created', 'failed'] as const;
-
-export const AI_RUN_ACTIONS = ['create_page', 'adjust'] as const;
 
 export const aiPageRuns = sqliteTable(
   'ai_page_runs',
@@ -25,7 +24,7 @@ export const aiPageRuns = sqliteTable(
     refunded: integer('refunded').notNull(),
     startedAt: integer('started_at').notNull(),
     finishedAt: integer('finished_at'),
-    action: text('action', { enum: AI_RUN_ACTIONS }).notNull().default('create_page'),
+    action: text('action', { enum: AI_ACTIONS }).notNull().default('create_page'),
     result: text('result'),
   },
   (table) => [

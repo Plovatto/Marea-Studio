@@ -1,5 +1,5 @@
 import { publishedBookingConfig } from '@marea/apps-kit';
-import { bookingStore, openSiteScope, uuidv7 } from '@marea/db';
+import { bookingStore, uuidv7 } from '@marea/db';
 import {
   bookingCells,
   bookingGuestSchema,
@@ -14,14 +14,7 @@ import {
 } from '@marea/schema';
 import { canonicalPhone } from '@marea/schema/booking-phone';
 import { refuse } from '../lib/responses.server.ts';
-import {
-  admitReady,
-  answerVisitor,
-  FORM_LIMITS,
-  readPublishedJson,
-  type PublishedDeps,
-  type Visitor,
-} from './public-visitor.server.ts';
+import { FORM_LIMITS, readPublishedJson, visitorForm } from './public-visitor.server.ts';
 
 const MAX_BODY_BYTES = 8192;
 
@@ -66,10 +59,10 @@ function answerCreate(
   return refuse(409, result.outcome === 'full' ? 'booking.full' : 'booking.taken');
 }
 
-async function receive(request: Request, visitor: Visitor, deps: PublishedDeps): Promise<Response> {
-  const store = bookingStore(openSiteScope({ d1: deps.env.DB, now: deps.now }));
-  const admitted = await admitReady(request, visitor, deps, RULES, async (input) => {
-    const first = await store.byRequest(visitor.siteId, input.requestId);
+export const sendBooking = visitorForm({
+  rules: RULES,
+  prepare: async (input, { visitor, deps, scope }) => {
+    const first = await bookingStore(scope).byRequest(visitor.siteId, input.requestId);
     if (first !== undefined) return repeated(first, input);
     const config = publishedBookingConfig(await readPublishedJson(deps, visitor.siteId));
     if (!config) return refuse(409, 'booking.unavailable');
@@ -84,28 +77,25 @@ async function receive(request: Request, visitor: Visitor, deps: PublishedDeps):
     const refusal = checkBooking(config, service.id, input.start, deps.now(), []);
     if (refusal !== undefined) return refuse(409, 'booking.not_offered');
     return { config, guest: guest.data, service };
-  });
-  if (admitted instanceof Response) return admitted;
-  const { input, now, ready } = admitted;
-  const { config, guest, service } = ready;
-  const status = initialBookingStatus(config.confirm);
-  const result = await store.create(
-    visitor.siteId,
-    {
-      id: uuidv7(now),
-      requestId: input.requestId,
-      serviceId: service.id,
-      serviceName: service.name,
-      minutes: service.minutes,
-      start: input.start,
-      status,
-      ...guest,
-      createdAt: now,
-    },
-    bookingCells(input.start, service.minutes),
-  );
-  return answerCreate(result, { status, serviceName: service.name }, input);
-}
-
-export const sendBooking = (request: Request, deps: PublishedDeps): Promise<Response> =>
-  answerVisitor(request, deps, (visitor) => receive(request, visitor, deps));
+  },
+  store: async ({ input, now, ready, visitor, scope }) => {
+    const { config, guest, service } = ready;
+    const status = initialBookingStatus(config.confirm);
+    const result = await bookingStore(scope).create(
+      visitor.siteId,
+      {
+        id: uuidv7(now),
+        requestId: input.requestId,
+        serviceId: service.id,
+        serviceName: service.name,
+        minutes: service.minutes,
+        start: input.start,
+        status,
+        ...guest,
+        createdAt: now,
+      },
+      bookingCells(input.start, service.minutes),
+    );
+    return answerCreate(result, { status, serviceName: service.name }, input);
+  },
+});
