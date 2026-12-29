@@ -19,11 +19,12 @@ const refusalSchema = z.object({
 
 const UNANSWERED: PostFailure = { type: 'refused', error: 'error.unexpected', unanswered: true };
 
-export async function postBody<T>(
+export async function postBody<Answer extends z.ZodType>(
   url: string,
   body: BodyInit,
   contentType: string,
-): Promise<PostResult<T>> {
+  answer: Answer,
+): Promise<PostResult<z.output<Answer>>> {
   try {
     const response = await fetch(url, {
       method: 'POST',
@@ -32,7 +33,12 @@ export async function postBody<T>(
       body,
     });
     if (response.type === 'opaqueredirect') return { type: 'signedOut' };
-    if (response.ok) return { type: 'ok', status: response.status, body: await response.json<T>() };
+    if (response.ok) {
+      const parsed = answer.safeParse(await response.json());
+      return parsed.success
+        ? { type: 'ok', status: response.status, body: parsed.data }
+        : UNANSWERED;
+    }
     const refusal = refusalSchema.safeParse(await response.json());
     if (!refusal.success) return UNANSWERED;
     const { error, params } = refusal.data;
@@ -42,5 +48,5 @@ export async function postBody<T>(
   }
 }
 
-export const postJson = <T>(url: string, payload: object) =>
-  postBody<T>(url, JSON.stringify(payload), 'application/json');
+export const postJson = <Answer extends z.ZodType>(url: string, payload: object, answer: Answer) =>
+  postBody(url, JSON.stringify(payload), 'application/json', answer);
