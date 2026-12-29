@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { ANIMATION_PARTS, animationOf, ITEM_MOTION, type AnimatedType } from './animation.ts';
+import {
+  ANIMATION_PARTS,
+  animationOf,
+  ITEM_MOTION,
+  LIST_PARTS,
+  type AnimatedType,
+} from './animation.ts';
 import { button } from './button.ts';
 import {
   ALIGNS,
@@ -210,8 +216,6 @@ function section<
     free: freeElements,
   });
 }
-
-const LIST_PARTS = ['titulo', 'texto', 'itens'] as const;
 
 const sections = z.discriminatedUnion('type', [
   section(

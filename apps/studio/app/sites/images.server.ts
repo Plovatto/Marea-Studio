@@ -8,6 +8,7 @@ import {
   type Context,
 } from '@marea/db';
 import {
+  HOUR_MS,
   imageKeysIn,
   imageName,
   imagePrefix,
@@ -27,7 +28,6 @@ import { discardWhenGone } from './storage.server.ts';
 export const UPLOADS_PER_HOUR = 30;
 export const UPLOADS_PER_DAY = 100;
 export const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000;
-const HOUR_MS = 60 * 60 * 1000;
 const LIST_LIMIT = 1000;
 const IMMUTABLE = 'private, no-cache';
 

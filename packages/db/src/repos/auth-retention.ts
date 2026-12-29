@@ -1,9 +1,7 @@
-import { LIMITS } from '@marea/schema';
+import { DAY_MS, LIMITS } from '@marea/schema';
 import { sql, type SQL } from 'drizzle-orm';
 import { batch } from '../context.ts';
 import { purgeSizeSchema } from '../purge-size.ts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface PurgeInput {
   now: number;

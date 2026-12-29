@@ -339,7 +339,17 @@ export {
   type Goal,
   type Vibe,
 } from './purpose.ts';
+export { AI_ACTIONS, type AiAction } from './ai-actions.ts';
+export {
+  ASAAS_CYCLES,
+  ASAAS_ENVIRONMENTS,
+  asaasCustomerIdSchema,
+  asaasPaymentIdSchema,
+  asaasSubscriptionIdSchema,
+  type AsaasEnvironment,
+} from './asaas-contract.ts';
 export { hasKeyList, isRecord } from './object-shape.ts';
+export { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS, utcDay } from './time.ts';
 export { PAGE_KEYS, SECTION_KEYS } from './page-keys.ts';
 export {
   HEX_COLOR,
@@ -397,7 +407,13 @@ export {
   type CheckTheme,
 } from './check-protocol.ts';
 export { checkFramePath, readCheckFrameQuery, siteNeedsVisitorCheck } from './visitor-check.ts';
-export { NAME_SEARCH_WORD_MAX, nameFoldPairs, nameKeyWords, nameWords } from './name-fold.ts';
+export {
+  foldText,
+  NAME_SEARCH_WORD_MAX,
+  nameFoldPairs,
+  nameKeyWords,
+  nameWords,
+} from './name-fold.ts';
 export {
   documentDigits,
   isValidDocument,

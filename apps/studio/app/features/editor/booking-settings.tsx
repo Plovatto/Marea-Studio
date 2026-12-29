@@ -5,12 +5,13 @@ import {
   BOOKING_MINUTES,
   BOOKING_STEPS,
   BOOKING_TIME_ZONES,
-  bookingConfigSchema,
-  LIMITS,
   type BookingConfig,
+  bookingConfigSchema,
   type BookingConfirm,
   type BookingService,
+  DAY_MS,
   type Language,
+  LIMITS,
 } from '@marea/schema';
 import { Button, Segmented, Select, ToggleChips } from '@marea/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -33,8 +34,6 @@ const t = createTranslator(bookingCatalog);
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 const SUNDAY = Date.UTC(2021, 0, 3);
-
-const DAY_MS = 86_400_000;
 
 const weekdayName = (locale: Locale, day: number) =>
   new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(

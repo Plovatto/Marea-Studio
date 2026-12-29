@@ -1,9 +1,7 @@
 import { consumeDailyLimit, consumeLimit, dailyCap } from '@marea/db';
 import { sha256Hex } from '@marea/worker-kit';
 import { appEnv } from '../auth/services.server.ts';
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
+import { HOUR_MS, MINUTE_MS } from '@marea/schema';
 
 const AI_RUNS_PER_MINUTE = 10;
 const AI_RUNS_PER_HOUR = 60;

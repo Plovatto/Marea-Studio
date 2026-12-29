@@ -1,8 +1,5 @@
-import { CHECK_ACTION, CHECK_MESSAGE } from '@marea/schema/check-protocol';
+import { CHECK_ACTION, CHECK_MESSAGE, TURNSTILE_API } from '@marea/schema/check-protocol';
 import type { CheckError, CheckMessage } from '@marea/schema';
-
-export const TURNSTILE_API =
-  'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 interface WidgetOptions {
   sitekey: string;

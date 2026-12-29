@@ -15,9 +15,9 @@ import { slugFormatError } from './address.ts';
 import { contextFor } from './context.server.ts';
 import { applyHostWrite, hostWrites, outdated } from './hosts.server.ts';
 import { parseSiteRequest, refuse } from './json.server.ts';
+import { DAY_MS } from '@marea/schema';
 
 const MAX_ADDRESS_BYTES = 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const body = z.strictObject({ slug: z.string().max(200) });
 

@@ -1,10 +1,9 @@
+import { AI_ACTIONS, type AiAction } from '@marea/schema';
 import { z } from 'zod';
 
-const ACTIONS = ['create_page', 'adjust'] as const;
+export type CreditAction = AiAction;
 
-export type CreditAction = (typeof ACTIONS)[number];
-
-export const creditActionSchema = z.enum(ACTIONS);
+export const creditActionSchema = z.enum(AI_ACTIONS);
 
 export const CREDIT_WEIGHTS: Record<CreditAction, number> = {
   create_page: 10,
