@@ -15,6 +15,11 @@
   color: var(--mb-fg);
 }
 
+.mb-section ~ .mb-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
 .mb-photo {
   position: absolute;
   inset: 0;
