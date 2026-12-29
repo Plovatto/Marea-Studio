@@ -40,7 +40,7 @@ export const whatsapp = defineCatalog({
       labelLabel: 'Button text',
       messageLabel: 'First message',
       messageHint: 'It comes written in the chat. Up to {max} characters.',
-      textInvalid: 'Invalid text (up to {max} characters).',
+      textInvalid: 'Invalid text (maximum of {max} characters).',
       positionLabel: 'Side of the screen',
       positionRight: 'Right',
       positionLeft: 'Left',

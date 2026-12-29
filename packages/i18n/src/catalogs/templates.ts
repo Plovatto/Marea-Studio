@@ -202,7 +202,7 @@ export const templates = defineCatalog({
       newsletterConsent:
         'I agree to receive e-mails from this site and can ask to be removed at any time.',
       contactName: 'Contact form',
-      contactTitle: 'Talk to us',
+      contactTitle: 'Contact us',
       contactButton: 'Send message',
       contactFieldName: 'Name',
       contactFieldEmail: 'E-mail',

@@ -31,7 +31,7 @@ export const testimonials = defineCatalog({
       name: 'Testimonials with approval',
       summary: 'Visitors send testimonials; you approve them.',
       step1: 'Turn it on: a form appears below the testimonials.',
-      step2: 'Approve or refuse them in the panel.',
+      step2: 'Approve or decline them in the panel.',
       step3: 'Add approved ones in the section; publish.',
       note: 'Nothing shows on your site until you approve it, add it to the section and publish.',
       settings: 'Form settings',
