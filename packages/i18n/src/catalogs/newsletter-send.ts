@@ -16,7 +16,7 @@ export const newsletterSend = defineCatalog({
     },
     en: {
       emailLabel: 'E-mail',
-      invalidEmail: 'Enter a valid e-mail address.',
+      invalidEmail: 'Enter a valid e-mail.',
       consentMissing: 'Tick the box to agree before signing up.',
       sentTitle: 'Sign-up received',
       sent: 'Thank you! We received your e-mail.',

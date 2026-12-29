@@ -265,7 +265,7 @@ export const coupon = defineCatalog({
     'zh-Hans': {
       name: '优惠券',
       summary: '带有优惠码的弹窗，对每位访问网站的人只显示一次。',
-      step1: '打开应用。',
+      step1: '打开此应用。',
       step2: '选择折扣并输入优惠码。',
       step3: '选择弹窗出现的时机。',
       settings: '优惠券设置',
