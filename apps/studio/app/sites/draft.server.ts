@@ -48,7 +48,7 @@ async function readOpenableDraft(context: Context, siteId: string) {
     return await readDraft(context, siteId);
   } catch (error) {
     if (error instanceof SiteError && error.code === 'NEWER_VERSION') {
-      throw Response.json({ error: 'site.update_required' }, { status: 409 });
+      throw refuse(409, 'site.update_required');
     }
     throw error;
   }
