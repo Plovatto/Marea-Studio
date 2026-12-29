@@ -15,6 +15,12 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "test:worker": {
+      "dependsOn": ["^build"]
+    },
+    "test:editor": {
+      "dependsOn": ["^build"]
+    },
     "typegen": {
       "outputs": [".react-router/**"]
     },
