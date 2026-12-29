@@ -7,7 +7,7 @@ import {
   contactSignature,
   LIMITS,
 } from '@marea/schema';
-import { refuse } from './public-response.server.ts';
+import { refuse } from '../lib/responses.server.ts';
 import {
   admitReady,
   answerVisitor,

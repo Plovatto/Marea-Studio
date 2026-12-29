@@ -12,6 +12,7 @@ import {
   setFormMessageStatus,
 } from '@marea/db';
 import { LIMITS } from '@marea/schema';
+import { parseJson } from '../lib/responses.server.ts';
 import { refused } from './module-action.server.ts';
 import { moduleStaysOpen, openPanel, scopeOf } from './panel.server.ts';
 
@@ -30,7 +31,7 @@ export async function panelMessages(
   });
   const entriesOf = messages.map((message) => ({
     message,
-    answers: contactMessageFields.safeParse(safeJson(message.answers)).data ?? {},
+    answers: contactMessageFields.safeParse(parseJson(message.answers)).data ?? {},
   }));
   const live = publishedContactLabels(published);
   const missing = entriesOf.some(({ answers }) => Object.keys(answers).some((id) => !live[id]));
@@ -51,14 +52,6 @@ export async function panelMessages(
         .map(([id, value]) => ({ id, label: labels[id] ?? null, value })),
     })),
   };
-}
-
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
 }
 
 export async function runMessageAction(

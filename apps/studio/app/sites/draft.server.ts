@@ -1,5 +1,4 @@
 import {
-  DbError,
   findLiveVersion,
   getSite,
   readDraft,
@@ -12,11 +11,11 @@ import { fitsLimits, LIMITS, styleOverBudget } from '@marea/schema';
 import { migrate, SiteError, type SiteErrorCode, type ValidSite } from '@marea/schema/migrations';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
-import { logFailure } from '@marea/worker-kit';
 import { aiStatus } from '../ai/credits.server.ts';
 import { readTextUpTo } from '../lib/read-up-to.ts';
+import { answerDbError, parseJson, refuse, type DbErrorMap } from '../lib/responses.server.ts';
 import { contextFor } from './context.server.ts';
-import { orNotFound, ownedSiteId, parseJson, refuse, siteIdOf } from './json.server.ts';
+import { orNotFound, ownedSiteId, siteIdOf } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
 
 export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
@@ -70,7 +69,7 @@ export function loadEditor(userId: string, rawSiteId: string | undefined) {
   });
 }
 
-const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode]>> = {
+const DB_ERRORS: DbErrorMap = {
   NOT_FOUND: [404, 'site.not_found'],
   CONFLICT: [409, 'draft.conflict'],
   FOREIGN_IMAGE: [400, 'request.invalid'],
@@ -80,10 +79,7 @@ async function save(userId: string, siteId: string, site: ValidSite, rev: number
   try {
     return Response.json(await saveValidDraft(contextFor(userId), siteId, site, rev));
   } catch (error) {
-    const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
-    if (known) return refuse(...known);
-    logFailure('draft save failed', error, siteId);
-    return refuse(500, 'error.unexpected');
+    return answerDbError(error, DB_ERRORS, 'draft save failed', siteId);
   }
 }
 

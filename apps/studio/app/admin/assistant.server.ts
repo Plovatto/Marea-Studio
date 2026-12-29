@@ -40,7 +40,8 @@ import {
 } from '../ai/limits.server.ts';
 import { modelAccess, runAiTaskOn, type AiRun, type GeminiKey } from '../ai/run.server.ts';
 import { contextFor } from '../sites/context.server.ts';
-import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
+import { parseJson, refuse } from '../lib/responses.server.ts';
+import { parseSiteRequest } from '../sites/json.server.ts';
 import { openPanel, scopeOf } from './panel.server.ts';
 import { panelCards } from './plans-panel.server.ts';
 import { findPersonIds, prepareFor, type PreparingPanel } from './prepared-action.server.ts';

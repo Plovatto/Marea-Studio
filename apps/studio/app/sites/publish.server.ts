@@ -9,7 +9,6 @@ import {
   revSchema,
   type Context,
 } from '@marea/db';
-import type { ErrorCode } from '@marea/i18n';
 import { logFailure, sha256Hex } from '@marea/worker-kit';
 import {
   fontsMissingGlyphs,
@@ -26,8 +25,9 @@ import {
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
+import { answerDbError, refuse, type DbErrorMap } from '../lib/responses.server.ts';
 import { contextFor } from './context.server.ts';
-import { parseSiteRequest, refuse } from './json.server.ts';
+import { parseSiteRequest } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
 import {
   pageMetadata,
@@ -41,7 +41,7 @@ const MAX_PUBLISH_BYTES = 100;
 
 const body = z.strictObject({ rev: revSchema });
 
-const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<string, number>?]>> = {
+const DB_ERRORS: DbErrorMap = {
   NOT_FOUND: [404, 'site.not_found'],
   SITE_SUSPENDED: [403, 'site.suspended'],
   CONFLICT: [409, 'draft.conflict'],
@@ -207,9 +207,6 @@ export async function publishFromRequest(
   try {
     return await publish(contextFor(userId), input.siteId, input.data.rev);
   } catch (error) {
-    const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
-    if (known) return refuse(...known);
-    logFailure('publish failed', error, input.siteId);
-    return refuse(500, 'error.unexpected');
+    return answerDbError(error, DB_ERRORS, 'publish failed', input.siteId);
   }
 }

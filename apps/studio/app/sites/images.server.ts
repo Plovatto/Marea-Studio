@@ -21,7 +21,8 @@ import { appEnv } from '../auth/services.server.ts';
 import { declaredLength } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
 import { sniffImage } from './image-format.ts';
-import { refuse, siteIdOf } from './json.server.ts';
+import { refuse } from '../lib/responses.server.ts';
+import { siteIdOf } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
 
 export const UPLOADS_PER_HOUR = 30;

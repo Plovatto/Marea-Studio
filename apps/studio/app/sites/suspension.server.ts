@@ -1,6 +1,6 @@
 import { assertNotSuspended, DbError, getSite } from '@marea/db';
 import { contextFor } from './context.server.ts';
-import { refuse } from './json.server.ts';
+import { refuse } from '../lib/responses.server.ts';
 
 export async function refusalWhenSuspended(userId: string, siteId: string) {
   try {

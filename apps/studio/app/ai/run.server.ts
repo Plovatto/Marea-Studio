@@ -26,7 +26,7 @@ import type { Site } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import { contextFor } from '../sites/context.server.ts';
-import { refuse } from '../sites/json.server.ts';
+import { refuse } from '../lib/responses.server.ts';
 import { refreshDailyQuota } from './credits.server.ts';
 import { resolveGeminiKey } from './key.server.ts';
 import { allowAiRun } from './limits.server.ts';
