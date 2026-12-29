@@ -3,7 +3,7 @@ import { LIMITS } from '@marea/schema';
 import { postBody, type PostFailure } from '../../lib/post-json.ts';
 import { sniffImage } from '../../sites/image-format.ts';
 
-export type ImageUse = 'background' | 'logo' | 'free' | 'avatar' | 'share';
+export type ImageUse = 'background' | 'compare' | 'logo' | 'free' | 'avatar' | 'share';
 
 type UploadResult = PostFailure | { type: 'uploaded'; key: string };
 
@@ -16,6 +16,8 @@ type Prepare = (file: Blob, use: ImageUse, limits?: PrepareLimits) => Promise<Bl
 interface PrepareLimits {
   side: number;
   maxBytes: number;
+  shortest?: boolean;
+  types?: readonly string[];
 }
 
 const SMALL_USES = new Set<ImageUse>(['background', 'free']);
@@ -23,6 +25,7 @@ const SMALL_USES = new Set<ImageUse>(['background', 'free']);
 export const MAX_SOURCE_BYTES = 25 * 1024 * 1024;
 export const LONGEST_SIDE = {
   background: 1920,
+  compare: 1920,
   logo: 512,
   free: 1600,
   avatar: 160,
@@ -30,6 +33,7 @@ export const LONGEST_SIDE = {
 } as const satisfies Record<ImageUse, number>;
 const FORMATS = {
   background: ['image/webp', 'image/jpeg'],
+  compare: ['image/webp', 'image/jpeg'],
   logo: ['image/webp', 'image/png'],
   free: ['image/webp', 'image/png', 'image/jpeg'],
   avatar: ['image/webp', 'image/jpeg'],
@@ -59,7 +63,9 @@ export async function prepareImage(
   if (file.size > MAX_SOURCE_BYTES) return 'image.too_large';
   const bitmap = await decode(file);
   if (!bitmap) return 'image.invalid';
-  const scale = Math.min(1, limits.side / Math.max(bitmap.width, bitmap.height));
+  const longest = Math.max(bitmap.width, bitmap.height);
+  const bounded = limits.shortest ? Math.min(bitmap.width, bitmap.height) : longest;
+  const scale = Math.min(1, limits.side / bounded, LONGEST_SIDE[use] / longest);
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -76,7 +82,7 @@ export async function prepareImage(
   context.imageSmoothingQuality = 'high';
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  for (const type of FORMATS[use]) {
+  for (const type of limits.types ?? FORMATS[use]) {
     const blob = await encode(canvas, type);
     if (blob?.type === type && blob.size <= limits.maxBytes) return blob;
   }
@@ -125,16 +131,28 @@ export async function uploadPhotos(files: readonly Blob[], room: number, upload:
   return { keys, failure, capped };
 }
 
+async function alreadySmall(full: Blob, shortest: boolean) {
+  const info = sniffImage(new Uint8Array(await full.arrayBuffer()));
+  if (!info) return false;
+  const sides = [info.width, info.height];
+  return (shortest ? Math.min(...sides) : Math.max(...sides)) <= LIMITS.smallImageSide;
+}
+
 async function sendSmall(
   send: SendImage,
   prepare: Prepare,
   file: Blob,
   use: ImageUse,
+  full: Blob,
   key: string,
 ) {
+  const shortest = use === 'background';
+  if (await alreadySmall(full, shortest)) return;
   const prepared = await prepare(file, use, {
     side: LIMITS.smallImageSide,
     maxBytes: LIMITS.smallImageBytes,
+    shortest,
+    types: [full.type],
   });
   if (typeof prepared !== 'string') await send(prepared, key.slice(key.lastIndexOf('/') + 1));
 }
@@ -146,7 +164,7 @@ export const uploadWith =
     if (typeof prepared === 'string') return { type: 'refused', error: prepared };
     const result = await send(prepared);
     if (result.type === 'uploaded' && SMALL_USES.has(use)) {
-      await sendSmall(send, prepare, file, use, result.key);
+      await sendSmall(send, prepare, file, use, prepared, result.key);
     }
     return result;
   };

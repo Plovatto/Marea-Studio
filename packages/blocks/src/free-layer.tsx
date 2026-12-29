@@ -18,6 +18,8 @@ const LAYER_STEP = 100;
 
 const BREATH_LOW = 0.65;
 
+const PHONE_FREE_SLOT = SMALL_IMAGE_WIDTH / 3;
+
 interface Look {
   body: ReactNode;
   data?: Partial<Record<`data-${string}`, string | boolean | undefined>>;
@@ -64,7 +66,9 @@ function FreeImage({ image: { key, alt } }: Readonly<{ image: Picture }>) {
           : `${small} ${String(SMALL_IMAGE_WIDTH)}w, ${src} ${String(FREE_IMAGE_WIDTH)}w`
       }
       sizes={
-        small === undefined ? undefined : `${PHONE_QUERY} 414px, ${String(FREE_IMAGE_WIDTH)}px`
+        small === undefined
+          ? undefined
+          : `${PHONE_QUERY} ${String(PHONE_FREE_SLOT)}px, ${String(FREE_IMAGE_WIDTH)}px`
       }
       alt={alt}
       role={alt ? undefined : 'presentation'}

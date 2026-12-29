@@ -56,7 +56,7 @@ function CompareFields({
             <ImageUploadField
               locale={locale}
               label={t(locale, current ? 'imageReplace' : 'imageUpload')}
-              use="background"
+              use="compare"
               upload={upload}
               announce={announce}
               onUploaded={(key) => {

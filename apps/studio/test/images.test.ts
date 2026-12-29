@@ -26,6 +26,21 @@ const { BUCKET } = env as unknown as { BUCKET: R2Bucket };
 const upload = (id: string, cookie: string, body: BodyInit, type = 'image/png', origin?: string) =>
   postBody(`/editar/${id}/imagens`, cookie, body, origin, type);
 
+const beforeNextPut = (act: () => Promise<unknown>) => {
+  const spy = vi.spyOn(BUCKET, 'put').mockImplementation(async (...args) => {
+    spy.mockRestore();
+    await act();
+    return BUCKET.put(...args);
+  });
+};
+
+const deleteSites = () =>
+  DB.batch(
+    ['site_slugs', 'site_versions', 'site_drafts', 'sites'].map((table) =>
+      DB.prepare(`delete from ${table}`),
+    ),
+  );
+
 const KEY = /^sites\/[0-9a-f-]{36}\/img\/[a-z0-9]{24}\.(webp|png|jpg)$/;
 
 const stored = async (id: string) =>
@@ -362,15 +377,7 @@ describe('image limits', () => {
 
   it('removes the stored image when the site is deleted during the upload', async () => {
     const { cookie, id } = await owner();
-    const remove = vi.spyOn(BUCKET, 'put').mockImplementation(async (...args) => {
-      await DB.batch(
-        ['site_slugs', 'site_versions', 'site_drafts', 'sites'].map((table) =>
-          DB.prepare(`delete from ${table}`),
-        ),
-      );
-      remove.mockRestore();
-      return BUCKET.put(...args);
-    });
+    beforeNextPut(deleteSites);
 
     const response = await upload(id, cookie, png(10, 10));
 
@@ -408,10 +415,34 @@ describe('uploading the small copy of an image', () => {
     expect(response.status).toBe(201);
     expect(await smallKeys(id)).toEqual([`sites/${id}/img-small/${name}`]);
     expect(await stored(id)).toHaveLength(1);
-    const used = await DB.prepare('select count from auth_limits where key = ?')
-      .bind(`image:${user}`)
-      .first<{ count: number }>();
-    expect(used?.count).toBe(1);
+    const counted = async (kind: string) =>
+      (
+        await DB.prepare('select count from auth_limits where key = ?')
+          .bind(`${kind}:${user}`)
+          .first<{ count: number }>()
+      )?.count;
+    expect(await counted('image')).toBe(1);
+    expect(await counted('image-small')).toBe(1);
+  });
+
+  it('limits small copies per hour apart from the upload allowance', async () => {
+    const { cookie, id } = await owner();
+    const name = nameOf(await keyOf(await upload(id, cookie, png(1600, 900))));
+    const head = vi.spyOn(BUCKET, 'head');
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt <= UPLOADS_PER_HOUR; attempt += 1) {
+      statuses.push((await uploadSmall(id, cookie, name, png(800, 450))).status);
+    }
+    head.mockClear();
+
+    const blocked = await uploadSmall(id, cookie, name, png(800, 450));
+
+    expect(statuses.filter((status) => status === 429)).toHaveLength(1);
+    expect(blocked.status).toBe(429);
+    expect(await errorOf(blocked)).toBe('request.rate_limited');
+    expect(head).not.toHaveBeenCalled();
+    head.mockRestore();
+    expect((await upload(id, cookie, png(10, 10))).status).toBe(201);
   });
 
   it('answers again without writing when the small copy exists', async () => {
@@ -446,17 +477,73 @@ describe('uploading the small copy of an image', () => {
     expect(await smallKeys(id)).toEqual([]);
   });
 
-  it('refuses a copy wider than the small side by one pixel and accepts the limit', async () => {
+  it('refuses a copy whose shortest side is over the small side by one pixel', async () => {
+    const { cookie, id } = await owner();
+    const name = nameOf(await keyOf(await upload(id, cookie, png(1600, 900))));
+    const side = LIMITS.smallImageSide;
+
+    const square = await uploadSmall(id, cookie, name, png(side + 1, side + 1));
+    const landscape = await uploadSmall(id, cookie, name, png(1600, side + 1));
+    const portrait = await uploadSmall(id, cookie, name, png(side + 1, 1600));
+
+    expect([square.status, landscape.status, portrait.status]).toEqual([413, 413, 413]);
+    expect(await smallKeys(id)).toEqual([]);
+  });
+
+  it('accepts a landscape, a portrait and a square copy on the shortest side limit', async () => {
+    const { cookie, id } = await owner();
+    const side = LIMITS.smallImageSide;
+    const names = [] as string[];
+    for (const size of [png(1600, 900), png(900, 1600), png(900, 900)]) {
+      names.push(nameOf(await keyOf(await upload(id, cookie, size))));
+    }
+
+    const landscape = await uploadSmall(id, cookie, names[0] ?? '', png(1472, side));
+    const portrait = await uploadSmall(id, cookie, names[1] ?? '', png(side, 1472));
+    const square = await uploadSmall(id, cookie, names[2] ?? '', png(side, side));
+
+    expect([landscape.status, portrait.status, square.status]).toEqual([201, 201, 201]);
+  });
+
+  it('refuses a copy longer than the full side', async () => {
     const { cookie, id } = await owner();
     const name = nameOf(await keyOf(await upload(id, cookie, png(1600, 900))));
 
-    const over = await uploadSmall(id, cookie, name, png(LIMITS.smallImageSide + 1, 10));
-    const tall = await uploadSmall(id, cookie, name, png(10, LIMITS.smallImageSide + 1));
-    const edge = await uploadSmall(id, cookie, name, png(LIMITS.smallImageSide, 10));
+    const edge = await uploadSmall(id, cookie, name, png(LIMITS.imageSide, 100));
+    const over = await uploadSmall(id, cookie, name, png(100, LIMITS.imageSide + 1));
 
-    expect(over.status).toBe(413);
-    expect(tall.status).toBe(413);
     expect(edge.status).toBe(201);
+    expect(over.status).toBe(413);
+  });
+
+  it.each([
+    ['the site is deleted', () => deleteSites()],
+    [
+      'the original is freed',
+      (id: string, name: string) => BUCKET.delete(`sites/${id}/img/${name}`),
+    ],
+  ])('removes the small copy when %s during the write', async (_case, interfere) => {
+    const { cookie, id } = await owner();
+    const name = nameOf(await keyOf(await upload(id, cookie, png(1600, 900))));
+    beforeNextPut(() => interfere(id, name));
+
+    const response = await uploadSmall(id, cookie, name, png(800, 450));
+
+    expect(response.status).toBe(404);
+    expect(await smallKeys(id)).toEqual([]);
+  });
+
+  it('keeps the first small copy when two requests race to write it', async () => {
+    const { cookie, id } = await owner();
+    const name = nameOf(await keyOf(await upload(id, cookie, png(1600, 900))));
+    const first = png(800, 450);
+    beforeNextPut(() => BUCKET.put(`sites/${id}/img-small/${name}`, first));
+
+    const response = await uploadSmall(id, cookie, name, png(700, 400));
+
+    expect(response.status).toBe(200);
+    const kept = await BUCKET.get(`sites/${id}/img-small/${name}`);
+    expect(new Uint8Array((await kept?.arrayBuffer()) ?? new ArrayBuffer(0))).toEqual(first);
   });
 
   it('refuses a copy in another format than the original', async () => {
@@ -504,6 +591,9 @@ describe('uploading the small copy of an image', () => {
     const response = await uploadSmall(id, cookie, name, png(800, 450));
 
     expect(response.status).toBe(409);
-    expect(await errorOf(response)).toBe('image.storage_full');
+    expect(await response.json()).toEqual({
+      error: 'image.storage_full',
+      params: { max: LIMITS.siteImageBytes / 4 / (1024 * 1024) },
+    });
   });
 });

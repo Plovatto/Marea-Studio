@@ -221,7 +221,7 @@ describe('free images', () => {
     expect(markup).toContain(
       'srcSet="/_img/s/freephoto01.webp 828w, /_img/freephoto01.webp 1600w"',
     );
-    expect(markup).toContain('sizes="(width &lt; 600px) 414px, 1600px"');
+    expect(markup).toContain('sizes="(width &lt; 600px) 276px, 1600px"');
   });
 
   it('marks a photo without a description as decorative', () => {

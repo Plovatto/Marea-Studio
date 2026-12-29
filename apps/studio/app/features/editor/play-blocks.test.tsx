@@ -238,7 +238,7 @@ describe('before and after', () => {
     const file = new File(['photo'], 'antes.webp', { type: 'image/webp' });
     const [beforeField] = screen.getAllByLabelText('Enviar imagem do computador');
     await user.upload(found(beforeField), file);
-    expect(upload).toHaveBeenCalledWith(file, 'background');
+    expect(upload).toHaveBeenCalledWith(file, 'compare');
     const image = () => sectionEl('before_after').querySelector('img');
     expect(found(image()).getAttribute('src')).toBe('/editar/site-1/imagens/beforephoto1.webp');
     expect(found(image()).getAttribute('alt')).toBe('Antes');

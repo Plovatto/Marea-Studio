@@ -1,3 +1,4 @@
+import { FREE_IMAGE_WIDTH } from '@marea/blocks/image-src';
 import { LIMITS } from '@marea/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -7,6 +8,7 @@ import {
   sendImage,
   uploadWith,
 } from './image-upload.ts';
+import { png } from '../../../test/images.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -222,6 +224,8 @@ describe('sending an image', () => {
     expect(prepare).toHaveBeenNthCalledWith(2, photo, 'background', {
       side: LIMITS.smallImageSide,
       maxBytes: LIMITS.smallImageBytes,
+      shortest: true,
+      types: ['image/webp'],
     });
     expect(send).toHaveBeenNthCalledWith(1, image);
     expect(send).toHaveBeenNthCalledWith(2, small, 'abcdefghij12.webp');
@@ -266,15 +270,74 @@ describe('sending an image', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('prepares a small copy within the small side and byte limit', async () => {
+  const smallLimits = { side: LIMITS.smallImageSide, maxBytes: LIMITS.smallImageBytes };
+
+  it('prepares a small free copy within the longest side', async () => {
     const { draws } = fakeBrowser(3000, 1500, (type) => sized(10, type));
 
-    await prepareImage(photo, 'background', {
-      side: LIMITS.smallImageSide,
-      maxBytes: LIMITS.smallImageBytes,
-    });
+    await prepareImage(photo, 'free', smallLimits);
 
     expect(draws).toEqual([[LIMITS.smallImageSide, LIMITS.smallImageSide / 2]]);
+  });
+
+  it.each([
+    ['landscape', 1920, 1080, [1472, 828]],
+    ['portrait', 1080, 1920, [828, 1472]],
+    ['already at the boundary', 1472, 828, [1472, 828]],
+    ['wider than the full side allows', 5000, 900, [1920, 346]],
+    ['smaller than the boundary', 600, 400, [600, 400]],
+  ])('bounds the shortest side of a %s background copy', async (_name, width, height, expected) => {
+    const { draws } = fakeBrowser(width, height, (type) => sized(10, type));
+
+    await prepareImage(photo, 'background', { ...smallLimits, shortest: true });
+
+    expect(draws).toEqual([expected]);
+  });
+
+  it('writes the small copy only in the requested formats', async () => {
+    const types: string[] = [];
+    fakeBrowser(3000, 1500, (type) => {
+      types.push(type);
+      return sized(10, type);
+    });
+
+    await prepareImage(photo, 'free', { ...smallLimits, types: ['image/png'] });
+
+    expect(types).toEqual(['image/png']);
+  });
+
+  it('sends no small copy when the full image is already within the small side', async () => {
+    const send = vi.fn(() => Promise.resolve({ type: 'uploaded' as const, key: 'k' }));
+    const prepare = vi.fn(() => Promise.resolve(new Blob([png(828, 1472)], { type: 'image/png' })));
+    const fits = vi.fn(() => Promise.resolve(new Blob([png(1472, 828)], { type: 'image/png' })));
+
+    await uploadWith(send, prepare)(photo, 'background');
+    await uploadWith(send, fits)(photo, 'background');
+
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends no small copy of a free image whose longest side is already small', async () => {
+    const send = vi.fn(() => Promise.resolve({ type: 'uploaded' as const, key: 'k' }));
+    const tiny = () => Promise.resolve(new Blob([png(828, 400)], { type: 'image/png' }));
+    const tall = () => Promise.resolve(new Blob([png(400, 829)], { type: 'image/png' }));
+
+    await uploadWith(send, tiny)(photo, 'free');
+    await uploadWith(send, tall)(photo, 'free');
+
+    expect(send).toHaveBeenCalledTimes(3);
+  });
+
+  it('sends no small copy of a before and after photo', async () => {
+    const send = vi.fn(() => Promise.resolve({ type: 'uploaded' as const, key: 'k' }));
+
+    await uploadWith(send, () => Promise.resolve(image))(photo, 'compare');
+
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the free image width of the page equal to the free upload side', () => {
+    expect(FREE_IMAGE_WIDTH).toBe(LONGEST_SIDE.free);
   });
 
   it('refuses a small copy over the small byte limit', async () => {
