@@ -1,10 +1,15 @@
-import { dropBinding, isBound, replaceBinding } from '@marea/db';
+import {
+  checkSignInCode,
+  forgetSignInCode,
+  storeSignInCode,
+  type SignInCodeCheck,
+} from '@marea/db';
 import { sha256Hex } from '@marea/worker-kit';
+import { CODE_WINDOW_SECONDS, signInCodeHash } from './auth.server.ts';
 import { appEnv } from './services.server.ts';
 
 const CODE_COOKIE = '__Host-marea.code';
 
-const BINDING_SECONDS = 10 * 60;
 const ATTRIBUTES = 'Path=/; HttpOnly; Secure; SameSite=Lax';
 
 const tokenIn = (request: Request) => {
@@ -12,27 +17,47 @@ const tokenIn = (request: Request) => {
   return new RegExp(`(?:^|;\\s*)${CODE_COOKIE}=([0-9a-f]{64})(?:;|$)`, 'u').exec(cookies)?.[1];
 };
 
-export async function bindCodeToBrowser(scope: string): Promise<string> {
+export interface BrowserCode {
+  binding: string;
+  cookie: string;
+}
+
+export async function bindCodeToBrowser(scope: string, code: string): Promise<BrowserCode> {
   const token = `${crypto.randomUUID()}${crypto.randomUUID()}`.replaceAll('-', '');
-  await replaceBinding(appEnv().DB, {
+  const binding = await sha256Hex(token);
+  await storeSignInCode(appEnv().DB, {
     scope,
-    token: await sha256Hex(token),
-    windowMs: BINDING_SECONDS * 1000,
+    binding,
+    codeHash: await signInCodeHash(code),
+    windowMs: CODE_WINDOW_SECONDS * 1000,
     now: Date.now(),
   });
-  return `${CODE_COOKIE}=${token}; Max-Age=${String(BINDING_SECONDS)}; ${ATTRIBUTES}`;
+  return {
+    binding,
+    cookie: `${CODE_COOKIE}=${token}; Max-Age=${String(CODE_WINDOW_SECONDS)}; ${ATTRIBUTES}`,
+  };
 }
 
-export async function browserHoldsCode(request: Request, scope: string): Promise<boolean> {
-  const token = tokenIn(request);
-  if (token === undefined) return false;
-  return isBound(appEnv().DB, { scope, token: await sha256Hex(token), now: Date.now() });
+export function forgetBrowserCode(scope: string, binding: string) {
+  return forgetSignInCode(appEnv().DB, { scope, binding });
 }
 
-export async function spendBinding(request: Request, scope: string): Promise<[string, string]> {
+export async function checkBrowserCode(
+  request: Request,
+  scope: string,
+  code: string,
+): Promise<SignInCodeCheck> {
   const token = tokenIn(request);
-  if (token !== undefined) {
-    await dropBinding(appEnv().DB, { scope, token: await sha256Hex(token) });
-  }
-  return ['set-cookie', `${CODE_COOKIE}=; Max-Age=0; ${ATTRIBUTES}`];
+  if (token === undefined) return 'missing';
+  return checkSignInCode(appEnv().DB, {
+    scope,
+    binding: await sha256Hex(token),
+    codeHash: await signInCodeHash(code),
+    now: Date.now(),
+  });
 }
+
+export const spentCodeCookie = (): [string, string] => [
+  'set-cookie',
+  `${CODE_COOKIE}=; Max-Age=0; ${ATTRIBUTES}`,
+];

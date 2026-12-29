@@ -198,10 +198,11 @@ export {
   authDatabase,
   consumeDailyLimit,
   consumeLimit,
+  checkSignInCode,
   dailyCap,
-  dropBinding,
-  isBound,
-  replaceBinding,
+  forgetSignInCode,
+  storeSignInCode,
+  type SignInCodeCheck,
 } from './auth.ts';
 export { findUserLocale, saveChosenLocale, saveDetectedLocale, userExists } from './repos/users.ts';
 export { utcDay } from './day.ts';
