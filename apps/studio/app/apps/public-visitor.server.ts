@@ -5,6 +5,7 @@ import {
   findActiveDomainSite,
   openSiteScope,
   visitorRequestSeen,
+  type SiteScope,
   type VisitorForm,
 } from '@marea/db';
 import { createHttpClient, passesTurnstile, TURNSTILE_HOST } from '@marea/http';
@@ -13,6 +14,7 @@ import {
   CHECK_ACTION,
   hostKey,
   HOUR_MS,
+  LIMITS,
   parseCustomHostname,
   publishedKey,
   publishedLanguageKey,
@@ -44,7 +46,11 @@ export interface VisitorDeps {
   fetcher?: typeof fetch;
 }
 
-export const FORM_LIMITS = { perIpPerHour: 10, perSitePerDay: 100, product: true } as const;
+export const FORM_LIMITS = {
+  perIpPerHour: LIMITS.visitorFormPerIpPerHour,
+  perSitePerDay: LIMITS.visitorFormPerSitePerDay,
+  product: true,
+} as const;
 
 export const onceBy = (form: VisitorForm) => ({
   form,
@@ -222,7 +228,7 @@ export async function admitVisitor<Input>(
   return typeof settled === 'number' ? { input, now: settled } : settled;
 }
 
-export async function admitReady<Input, Ready>(
+async function admitReady<Input, Ready>(
   request: Request,
   visitor: Visitor,
   deps: VisitorDeps,
@@ -235,6 +241,40 @@ export async function admitReady<Input, Ready>(
   if (prepared instanceof Response) return prepared;
   const settled = await settleLimits(request, visitor, deps, rules, input);
   return typeof settled === 'number' ? { input, now: settled, ready: prepared } : settled;
+}
+
+export const visitorCreated = () =>
+  Response.json({ ok: true }, { status: 201, headers: { 'cache-control': 'no-store' } });
+
+interface PreparedContext {
+  request: Request;
+  visitor: Visitor;
+  deps: PublishedDeps;
+  scope: SiteScope;
+}
+
+interface StoredContext<Input, Ready> extends PreparedContext {
+  input: Input;
+  now: number;
+  ready: Ready;
+}
+
+export function visitorForm<Input, Ready>(form: {
+  rules: VisitorRules<Input>;
+  prepare: (input: Input, context: PreparedContext) => Promise<Response | Ready>;
+  store: (context: StoredContext<Input, Ready>) => Promise<Response>;
+}) {
+  const receive = async (request: Request, visitor: Visitor, deps: PublishedDeps) => {
+    const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
+    const context = { request, visitor, deps, scope };
+    const admitted = await admitReady(request, visitor, deps, form.rules, (input) =>
+      form.prepare(input, context),
+    );
+    if (admitted instanceof Response) return admitted;
+    return form.store({ ...context, ...admitted });
+  };
+  return (request: Request, deps: PublishedDeps): Promise<Response> =>
+    answerVisitor(request, deps, (visitor) => receive(request, visitor, deps));
 }
 
 const PREFLIGHT_SECONDS = 600;
