@@ -73,7 +73,7 @@ module.exports = {
       name: 'client-code-never-imports-server-files',
       severity: 'error',
       from: {
-        path: '^apps/[^/]+/(app/(components|lib|features)|client)/',
+        path: '^apps/[^/]+/(app/(components|lib|features)|client)/|^apps/[^/]+/app/admin/[^/]+[.]tsx$',
         pathNot: '[.](test|spec)[.]tsx?$',
       },
       to: { path: '[.]server[.]tsx?$' },
@@ -84,7 +84,6 @@ module.exports = {
       from: { path: '^apps/sites/' },
       to: {
         path: '^apps/studio/|^packages/(db|ai|crypto)/|^@marea/(db|ai|crypto)(/|$)',
-        pathNot: '[.](test|spec)[.]tsx?$',
       },
     },
     {
