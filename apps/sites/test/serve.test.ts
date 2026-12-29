@@ -9,7 +9,7 @@ import { jsonForScript } from '../app/page/html.ts';
 import worker from '../workers/app.ts';
 import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { largeSite } from './large-site.ts';
-import { expectOneShortDigest, stillStorage } from './storage-kit.ts';
+import { expectShortDigests, stillStorage, styleHashOf, styleSourceOf } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -18,6 +18,8 @@ warmUpWorker(worker);
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+const MAX_ROOT_BYTES = (LIMITS.title + LIMITS.text) * '&amp;'.length + 4096;
 
 const hostile = `</script><script>alert("x")</script>&'`;
 const site = { ...example, meta: { ...example.meta, title: hostile, description: hostile } };
@@ -74,7 +76,7 @@ describe('published site', () => {
 
   it('points to the animated background library without loading it', async () => {
     const html = await (await visit('loja')).text();
-    const root = /<div id="root" data-mare="([^"]+)"><\/div>/.exec(html)?.[1] ?? '';
+    const root = /<div id="root" data-mare="([^"]+)">/.exec(html)?.[1] ?? '';
 
     expect(root).toContain('mare');
     expect(html).not.toContain(`src="${root}"`);
@@ -110,11 +112,13 @@ describe('published site', () => {
       expect.arrayContaining([
         "default-src 'none'",
         "script-src 'self'",
-        "style-src 'self'",
         "font-src 'self'",
         "frame-ancestors 'none'",
       ]),
     );
+    expect(policy).toMatch(/(?:^|; )style-src 'self' 'sha256-[A-Za-z0-9+/]{43}='(?:;|$)/u);
+    expect(policy).not.toContain('unsafe-inline');
+    expect(response.headers.has('x-mb-style-hash')).toBe(false);
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
     expect(response.headers.get('cache-control')).toBe('public, max-age=30');
@@ -132,6 +136,41 @@ describe('published site', () => {
 
     expect(response.status).toBe(304);
     expect(await response.text()).toBe('');
+  });
+
+  it('ties the placeholder style to the style-src hash on 200, 304 and HEAD', async () => {
+    const response = await visit('loja');
+    const html = await response.text();
+    const hash = await styleHashOf(html);
+
+    expect(hash).toBeDefined();
+    expect(
+      html.slice(html.indexOf('<div id="root"'), html.indexOf('id="site-data"')),
+    ).not.toContain(' style="');
+    expect(styleSourceOf(response)).toBe(`'self' ${String(hash)}`);
+
+    const etag = response.headers.get('etag') ?? '';
+    const unchanged = await visit('loja', { 'if-none-match': etag });
+    const head = await request('https://loja.plovatto.dev/', {}, 'HEAD');
+
+    expect(unchanged.status).toBe(304);
+    expect(styleSourceOf(unchanged)).toBe(`'self' ${String(hash)}`);
+    expect(styleSourceOf(head)).toBe(`'self' ${String(hash)}`);
+  });
+
+  it('adds no style source when there is no placeholder, and no internal header ever', async () => {
+    const [hero, ...rest] = example.sections;
+    await publish('semtexto', JSON.stringify({ ...example, sections: [...rest, hero] }));
+    const page = await visit('semtexto');
+    const missing = await visit('naoexiste');
+
+    expect(await styleHashOf(await page.text())).toBeUndefined();
+    expect(styleSourceOf(page)).toBe("'self'");
+    expect(missing.status).toBe(404);
+    expect(styleSourceOf(missing)).toBe("'self'");
+    for (const answer of [page, missing]) {
+      expect(answer.headers.has('x-mb-style-hash')).toBe(false);
+    }
   });
 
   it('answers HEAD without a body and refuses other methods', async () => {
@@ -422,13 +461,13 @@ describe('work per visit', () => {
     await expectOneReadAndNoValidation('contagem', stored);
   });
 
-  it('hashes a short key for the etag, never the page', async () => {
+  it('hashes only the short etag key and the short placeholder style, never the page', async () => {
     await publish('selo');
     const digest = vi.spyOn(crypto.subtle, 'digest');
 
     expect((await visit('selo')).status).toBe(200);
 
-    expectOneShortDigest(digest);
+    expectShortDigests(digest, 2);
   });
 });
 
@@ -456,6 +495,17 @@ describe('CPU budget', () => {
     await expect(
       assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
     ).resolves.toBeUndefined();
+  });
+
+  it('serves the largest site with the first paint text through the whole route', async () => {
+    await publish('grande', JSON.stringify(largeSite(false)));
+    const html = await (await visit('grande')).text();
+
+    expect(html.match(/<h1 class="mb-title">/gu)).toHaveLength(1);
+    expect(
+      html.slice(html.indexOf('<div id="root"'), html.indexOf('id="site-data"')).length,
+    ).toBeLessThan(MAX_ROOT_BYTES);
+    await expect(assertCpuBudget(() => visit('grande'))).resolves.toBeUndefined();
   });
 });
 

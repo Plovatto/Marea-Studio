@@ -7,6 +7,7 @@
     "./styles.css": "./src/styles.css",
     "./fonts": "./src/fonts.ts",
     "./first-on": "./src/first-on.ts",
+    "./first-paint": "./src/first-paint.ts",
     "./image-src": "./src/image-src.ts",
     "./font-face": "./src/font-face.ts",
     "./assets": "./src/assets.ts",

@@ -7,7 +7,7 @@ import example from '../../../packages/schema/examples/basic-site.json';
 import { translatedPage } from '../app/page/documents.ts';
 import worker from '../workers/app.ts';
 import { largeSite } from './large-site.ts';
-import { stillStorage } from './storage-kit.ts';
+import { stillStorage, styleHashOf, styleSourceOf } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -143,6 +143,16 @@ describe('original page of a translated site', () => {
 });
 
 describe('translated page', () => {
+  it('hashes the placeholder style of a language page into style-src', async () => {
+    await publish('idiomaestilo');
+    const response = await at('idiomaestilo', '/es/');
+    const hash = await styleHashOf(await response.text());
+
+    expect(hash).toBeDefined();
+    expect(styleSourceOf(response)).toBe(`'self' ${String(hash)}`);
+    expect(response.headers.has('x-mb-style-hash')).toBe(false);
+  });
+
   it('serves the language with its own lang, canonical, alternates and switcher', async () => {
     await publish('idioma');
     const response = await at('idioma', '/es/');
