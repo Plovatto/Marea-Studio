@@ -1,6 +1,6 @@
 import { createTranslator, translation, type Locale } from '@marea/i18n';
 import type { Language, Site, TranslationConfig } from '@marea/schema';
-import { AppFrame } from '../shared/index.ts';
+import { AppFrame } from '../shared/app-frame.tsx';
 import type { Translated } from '../publish/index.ts';
 import { TranslationLanguages, type LanguageActions } from './translation-languages.tsx';
 import { TranslationSettings } from './translation-settings.tsx';

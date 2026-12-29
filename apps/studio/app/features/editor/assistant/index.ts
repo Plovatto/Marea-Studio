@@ -1,4 +1,5 @@
-export { type Assist, sendAssist } from './assist.ts';
-export { TalkMessage } from './talk-message.tsx';
+export { sendAssist } from './assist.ts';
+export type { Assist } from './assist.ts';
 export { useAsk } from './use-ask.ts';
-export { type Assistant, useAssistant } from './use-assistant.ts';
+export { useAssistant } from './use-assistant.ts';
+export type { Assistant } from './use-assistant.ts';

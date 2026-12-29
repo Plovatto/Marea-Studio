@@ -8,8 +8,8 @@ import {
   type LocationConfig,
   type Site,
 } from '@marea/schema';
-import { AppSettings, HostedAppFrame } from '../shared/index.ts';
-import { DraftText } from '../shared/index.ts';
+import { AppSettings, HostedAppFrame } from '../shared/app-frame.tsx';
+import { DraftText } from '../shared/draft-text.tsx';
 
 const t = createTranslator(locationCatalog);
 

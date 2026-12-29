@@ -29,7 +29,7 @@ import { TestimonialRequestsPanel } from './testimonials-panel.tsx';
 import { PlansSettingsForm } from './plans-settings.tsx';
 import { StatisticsPanel } from './statistics-panel.tsx';
 import type { Translated } from '../publish/index.ts';
-import { TranslationPanel, type TranslationActions } from '../translation/index.ts';
+import { TranslationPanel, type TranslationActions } from '../translation/translation-panel.tsx';
 import { WhatsappPanel } from './whatsapp-panel.tsx';
 
 const t = createTranslator(appsCatalog);

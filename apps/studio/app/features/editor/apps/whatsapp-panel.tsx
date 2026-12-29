@@ -11,8 +11,8 @@ import {
   type WhatsappConfig,
 } from '@marea/schema';
 import { Field, Segmented } from '@marea/ui';
-import { AppFrame } from '../shared/index.ts';
-import { DraftText, useDraft } from '../shared/index.ts';
+import { AppFrame } from '../shared/app-frame.tsx';
+import { DraftText, useDraft } from '../shared/draft-text.tsx';
 
 const t = createTranslator(whatsapp);
 

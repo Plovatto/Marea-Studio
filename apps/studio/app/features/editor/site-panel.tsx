@@ -1,6 +1,6 @@
 import { apps, chrome, createTranslator, type Locale } from '@marea/i18n';
 import { isSiteWideApp, APP_IDS, type AppId, type Site } from '@marea/schema';
-import { APP_ICONS } from './apps/index.ts';
+import { APP_ICONS } from './apps/app-icons.tsx';
 import { cardOf } from './apps/index.ts';
 import { Icon } from './shared/index.ts';
 

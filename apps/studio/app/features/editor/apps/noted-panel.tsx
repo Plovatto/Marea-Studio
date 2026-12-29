@@ -1,5 +1,5 @@
 import type { Locale } from '@marea/i18n';
-import { AppSettings, HostedAppFrame, type HostedAppFrameProps } from '../shared/index.ts';
+import { AppSettings, HostedAppFrame, type HostedAppFrameProps } from '../shared/app-frame.tsx';
 
 type NotedTexts = (
   locale: Locale,

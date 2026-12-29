@@ -14,7 +14,7 @@ import {
   renderOnPage,
   requestOf,
   stubFetch,
-} from '../shared/index.ts';
+} from '../shared/visitor-frame.ts';
 
 const SECTION = 'newslettr01';
 const EMAIL = 'ana.private@example.test';

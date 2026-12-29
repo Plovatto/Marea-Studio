@@ -2,7 +2,7 @@ import type { ContactFormSettings } from '@marea/apps-kit';
 import { contact as contactCatalog, createTranslator, type Locale } from '@marea/i18n';
 import { APP_SECTION_TYPES, type ContactFormConfig, type Site } from '@marea/schema';
 import { Switch } from '@marea/ui';
-import { AppSettings, HostedAppFrame } from '../shared/index.ts';
+import { AppSettings, HostedAppFrame } from '../shared/app-frame.tsx';
 
 const t = createTranslator(contactCatalog);
 

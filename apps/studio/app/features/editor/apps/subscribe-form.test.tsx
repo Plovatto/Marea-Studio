@@ -12,7 +12,7 @@ import {
   requestOf,
   SITE_ID,
   STUDIO,
-} from '../shared/index.ts';
+} from '../shared/visitor-frame.ts';
 
 const CPF = '52998224725';
 

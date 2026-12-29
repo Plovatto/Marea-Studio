@@ -1,6 +1,6 @@
 import { newsletter as newsletterCatalog, createTranslator, type Locale } from '@marea/i18n';
 import { APP_SECTION_TYPES, type Site } from '@marea/schema';
-import { AppSettings, HostedAppFrame } from '../shared/index.ts';
+import { AppSettings, HostedAppFrame } from '../shared/app-frame.tsx';
 
 const t = createTranslator(newsletterCatalog);
 

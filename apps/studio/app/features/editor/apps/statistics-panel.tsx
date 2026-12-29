@@ -1,6 +1,6 @@
 import { createTranslator, statistics, type Locale } from '@marea/i18n';
 import { adminPath, LIMITS, type Site } from '@marea/schema';
-import { AppFrame } from '../shared/index.ts';
+import { AppFrame } from '../shared/app-frame.tsx';
 
 const t = createTranslator(statistics);
 

@@ -23,7 +23,7 @@ import {
   requestOf,
   STUDIO,
   stubFetch,
-} from '../shared/index.ts';
+} from '../shared/visitor-frame.ts';
 
 const SECTION = 'contactsec1';
 const EMAIL = 'ana.private@example.test';

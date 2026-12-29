@@ -74,7 +74,7 @@ import {
   RIGHT_PANEL,
   type Device,
 } from './shared/index.ts';
-import type { AppHintView } from './apps/index.ts';
+import type { AppHintView } from './apps/app-hint.tsx';
 import { PanelResizer } from './panel-resizer.tsx';
 import { PanelTabs } from './panel-tabs.tsx';
 import type { PartRef } from './move/index.ts';

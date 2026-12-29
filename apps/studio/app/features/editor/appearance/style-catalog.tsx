@@ -4,7 +4,7 @@ import { LIMITS, type CustomStyleKind } from '@marea/schema';
 import { Button, ChoiceGrid, TextArea } from '@marea/ui';
 import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { KeyOffer } from '../../../components/connect-key.tsx';
-import { TalkMessage } from '../assistant/index.ts';
+import { TalkMessage } from '../assistant/talk-message.tsx';
 import type { Assistant } from '../assistant/index.ts';
 
 const t = createTranslator(assistant);

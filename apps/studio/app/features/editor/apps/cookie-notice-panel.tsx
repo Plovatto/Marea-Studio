@@ -7,8 +7,8 @@ import {
   type Site,
 } from '@marea/schema';
 import { Segmented } from '@marea/ui';
-import { AppFrame } from '../shared/index.ts';
-import { DraftText } from '../shared/index.ts';
+import { AppFrame } from '../shared/app-frame.tsx';
+import { DraftText } from '../shared/draft-text.tsx';
 
 const t = createTranslator(cookieNotice);
 

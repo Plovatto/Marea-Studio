@@ -6,7 +6,7 @@ import {
   fullEntries,
   sourceFields,
   translating,
-} from '../translation/index.ts';
+} from '../translation/translation-fixture.ts';
 import { estimateTranslation, fieldRows, languageProgress, totalOf } from './translation-model.ts';
 
 const TITLE = 'meta.title';

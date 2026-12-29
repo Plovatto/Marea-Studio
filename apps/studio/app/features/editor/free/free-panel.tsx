@@ -2,7 +2,7 @@ import { createTranslator, studio, type Locale } from '@marea/i18n';
 import type { Site } from '@marea/schema';
 import { useEffect, useState, type RefObject } from 'react';
 import type { Section } from '../../../lib/sections.ts';
-import { MotionPanel } from '../appearance/index.ts';
+import { MotionPanel } from '../appearance/animation-panel.tsx';
 import { FreeFields } from './free-fields.tsx';
 import {
   freeHovers,

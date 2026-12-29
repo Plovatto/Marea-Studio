@@ -1,6 +1,6 @@
 import { booking as bookingCatalog, createTranslator, type Locale } from '@marea/i18n';
 import { APP_SECTION_TYPES, type Site } from '@marea/schema';
-import { HostedAppFrame } from '../shared/index.ts';
+import { HostedAppFrame } from '../shared/app-frame.tsx';
 import { BookingSettingsForm, type BookingActions } from './booking-settings.tsx';
 
 const t = createTranslator(bookingCatalog);

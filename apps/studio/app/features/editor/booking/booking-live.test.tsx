@@ -24,7 +24,7 @@ import {
   SIMPLE_POST,
   STUDIO,
   stubFetch,
-} from '../shared/index.ts';
+} from '../shared/visitor-frame.ts';
 
 const SECTION = 'bookingsec1';
 const NOW = Date.UTC(2027, 1, 25, 12);

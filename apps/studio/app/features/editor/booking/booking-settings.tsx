@@ -15,7 +15,7 @@ import {
 } from '@marea/schema';
 import { Button, Segmented, Select, ToggleChips } from '@marea/ui';
 import { useEffect, useRef, useState } from 'react';
-import { AppSettings } from '../shared/index.ts';
+import { AppSettings } from '../shared/app-frame.tsx';
 import {
   fits,
   settingsOf,
@@ -27,7 +27,7 @@ import {
   withService,
   zoneLabel,
 } from './booking-form.ts';
-import { DraftText } from '../shared/index.ts';
+import { DraftText } from '../shared/draft-text.tsx';
 
 const t = createTranslator(bookingCatalog);
 
