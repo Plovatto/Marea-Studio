@@ -41,14 +41,14 @@ async function post(
   url: string,
   payload: object,
 ): Promise<PostFailure | { type: 'ok'; unfinished: boolean }> {
-  const result = await postJson<unknown>(url, payload);
+  const result = await postJson(url, payload, z.unknown());
   return result.type === 'ok' ? { type: 'ok', unfinished: result.status === 202 } : result;
 }
 
 export const sendPublish =
   (url: string): Publish =>
   async (rev) => {
-    const result = await postJson<unknown>(url, { rev });
+    const result = await postJson(url, { rev }, z.unknown());
     if (result.type !== 'ok') return result;
     const translated = translatedSchema.safeParse(result.body);
     return translated.success
