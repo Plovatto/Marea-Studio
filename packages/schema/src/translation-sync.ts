@@ -22,7 +22,11 @@ export interface TranslationPlan {
   drop: string[];
 }
 
-export function planTranslation(fields: readonly SourceField[], entries: Entries = {}) {
+export function planTranslation(
+  fields: readonly SourceField[],
+  entries: Entries = {},
+  kept: readonly SourceField[] = fields,
+) {
   const plan: TranslationPlan = { send: [], stale: [], drop: [] };
   for (const field of fields) {
     const entry = entries[field.id];
@@ -32,7 +36,7 @@ export function planTranslation(fields: readonly SourceField[], entries: Entries
       else if (entry.status !== 'stale') plan.stale.push(field.id);
     }
   }
-  const known = new Set(fields.map((field) => field.id));
+  const known = new Set(kept.map((field) => field.id));
   plan.drop = Object.keys(entries).filter((id) => !known.has(id));
   return plan;
 }
