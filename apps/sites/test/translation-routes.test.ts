@@ -517,6 +517,31 @@ describe('first visit to the root', () => {
   });
 });
 
+describe('remembered language decision', () => {
+  it('stops sending visitors to a language that went offline after the language page answers', async () => {
+    await publish('lembra');
+    expect((await at('lembra', '/', { 'accept-language': 'es' })).status).toBe(302);
+    await publish('lembra', { public: 'en', offline: 'es' });
+
+    const stale = await at('lembra', '/', { 'accept-language': 'es' });
+    const back = await at('lembra', '/es/');
+    const settled = await at('lembra', '/', { 'accept-language': 'es' });
+
+    expect(stale.status).toBe(302);
+    expect(back.headers.get('location')).toBe('/');
+    expect(settled.status).toBe(200);
+  });
+
+  it('keeps the answer of one address and language apart from the others', async () => {
+    await publish('lembra3');
+    await publish('lembra4', { public: 'en' });
+
+    expect((await at('lembra3', '/', { 'accept-language': 'es' })).status).toBe(302);
+    expect((await at('lembra4', '/', { 'accept-language': 'es' })).status).toBe(200);
+    expect((await at('lembra3', '/', { 'accept-language': 'en' })).status).toBe(302);
+  });
+});
+
 describe('language cookie', () => {
   const cookie = (value: string, extra: Record<string, string> = {}) =>
     at('biscoito', '/', { cookie: value, ...extra });
@@ -588,6 +613,12 @@ describe('CPU budget of translated routes', () => {
     expect(hostReads).toHaveBeenCalledTimes(2);
     expect(objectReads).toHaveBeenCalledTimes(1);
     expect(objectHeads).toHaveBeenCalledTimes(2);
+
+    vi.clearAllMocks();
+    expect((await at('orcamento', '/', { 'accept-language': 'es' })).status).toBe(302);
+    expect(hostReads).not.toHaveBeenCalled();
+    expect(objectReads).not.toHaveBeenCalled();
+    expect(objectHeads).not.toHaveBeenCalled();
     await expect(
       assertCpuBudget(() => at('orcamento', '/', { 'accept-language': 'es' })),
     ).resolves.toBeUndefined();

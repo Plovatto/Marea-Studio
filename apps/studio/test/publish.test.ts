@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it, vi } from 'vitest';
 import { disableApp, enableSiteWide } from '@marea/apps-kit';
 import { restoreSite, suspendSite } from '@marea/db';
+import { collectFields, siteSchema, sourceHashOf } from '@marea/schema';
 import { sha256Hex } from '@marea/worker-kit';
 import { createSection } from '../app/lib/sections.ts';
 import { loadEditor } from '../app/sites/draft.server.ts';
@@ -838,5 +839,48 @@ describe('contact form at publish', () => {
     expect(stripped.en).not.toContain('contact_form');
     expect(hostedPages.en).toContain(CONTACT);
     expect(hostedPages.en).not.toContain(SECOND);
+  });
+
+  it('writes language pages that the site schema accepts, so visits need not validate them', () => {
+    const hosted = withContact(hosting()) as unknown as Parameters<typeof pagesOf>[0];
+
+    const pages = [
+      ...Object.values(pagesOf(site, ['es', 'fr'])),
+      ...Object.values(pagesOf(hosted, ['en'])),
+    ];
+
+    expect(pages).toHaveLength(3);
+    for (const page of pages) {
+      expect(siteSchema.safeParse(JSON.parse(page)).error).toBeUndefined();
+    }
+  });
+
+  it('writes accepted translations into language pages that the site schema accepts', () => {
+    const base = siteSchema.parse({
+      ...site,
+      apps: {
+        ...site.apps,
+        translation: {
+          enabled: true,
+          config: { languages: ['fr'], switcher: 'top', doNotTranslate: [] },
+        },
+      },
+    });
+    const entries = Object.fromEntries(
+      collectFields(base, []).map((field) => [
+        field.id,
+        {
+          text: field.text.toUpperCase(),
+          sourceHash: sourceHashOf(field.text),
+          status: 'translated',
+        },
+      ]),
+    );
+    const translated = siteSchema.parse({ ...base, translations: { fr: entries } });
+
+    const page: unknown = JSON.parse(pagesOf(translated, ['fr']).fr ?? '');
+
+    expect(siteSchema.safeParse(page).error).toBeUndefined();
+    expect(siteSchema.parse(page).meta.title).toBe(translated.meta.title.toUpperCase());
   });
 });
