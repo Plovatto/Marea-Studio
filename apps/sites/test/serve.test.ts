@@ -74,7 +74,7 @@ describe('published site', () => {
 
   it('points to the animated background library without loading it', async () => {
     const html = await (await visit('loja')).text();
-    const root = /<div id="root" data-mare="([^"]+)"><\/div>/.exec(html)?.[1] ?? '';
+    const root = /<div id="root" data-mare="([^"]+)">/.exec(html)?.[1] ?? '';
 
     expect(root).toContain('mare');
     expect(html).not.toContain(`src="${root}"`);
@@ -456,6 +456,17 @@ describe('CPU budget', () => {
     await expect(
       assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
     ).resolves.toBeUndefined();
+  });
+
+  it('serves the largest site with the first paint text through the whole route', async () => {
+    await publish('grande', JSON.stringify(largeSite()));
+    const html = await (await visit('grande')).text();
+
+    expect(html.match(/<h1 class="mb-title">/gu)).toHaveLength(1);
+    expect(
+      html.slice(html.indexOf('<div id="root"'), html.indexOf('id="site-data"')).length,
+    ).toBeLessThan(2048);
+    await expect(assertCpuBudget(() => visit('grande'))).resolves.toBeUndefined();
   });
 });
 
