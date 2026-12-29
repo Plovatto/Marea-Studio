@@ -115,7 +115,7 @@ function review(site: Site, language: Language, only?: string): Site {
   if (!isTarget(site, language)) return site;
   const entries = site.translations?.[language];
   if (!entries) return site;
-  const hashes = new Map(allFieldsOf(site).map((field) => [field.id, sourceHashOf(field.text)]));
+  const hashes = new Map(fieldsOf(site).map((field) => [field.id, sourceHashOf(field.text)]));
   const next: Entries = { ...entries };
   let changed = false;
   for (const [id, entry] of Object.entries(entries)) {
