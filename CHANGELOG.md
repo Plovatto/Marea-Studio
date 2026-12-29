@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Architecture rules (`.dependency-cruiser.cjs`, audit M8): no `drizzle-orm` in apps; `db`, `crypto` and `email` only from server-side files; client code and panel components never import `.server` files; `apps/sites` never imports studio, `db`, `ai` or `crypto`; `db` never imports UI packages. The dead Puck rule is gone.
 - Sign out of all devices (`apps/studio`, `packages/i18n`, security audit M3): a button on the home page ends every session of the signed-in account at once (`POST /sair/todos`, Better Auth `revokeSessions`) and clears the cookie, also when the session was due for renewal. If the revocation fails the sessions stay, nothing is redirected and the answer is a 500 with `error.unexpected`. Other accounts are untouched and a repeat has no further effect. Texts in the 12 languages. No migration.
 
 ### Fixed
@@ -194,7 +195,6 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - `section.offsets` stores the position of each movable part as integer pixels from -2000 to 2000.
 - `i18n` package: typed UI catalogs with per-catalog locales, a translator that falls back to pt-BR, the first published-site text in 6 locales and `i18n:check` in CI.
 - A test that keeps the visual editor out of the published sites bundle.
-- An architecture rule that lets only the studio editor adapter import Puck.
 - Interface languages: the 12 locales in every catalog and in the site language list, detection from the browser, a selector on the sign-in and home pages, the choice saved in `user.locale`, `<html lang>` and CJK system font fallbacks.
 - Errors are stable codes translated by the interface in the visitor's language; sign-in and code errors use them.
 - Sign in with Google or a 6-digit e-mail code, with 30-day sessions, route access guards, send limits behind Cloudflare Turnstile and security headers on every response.
