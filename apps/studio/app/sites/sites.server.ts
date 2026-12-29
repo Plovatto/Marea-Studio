@@ -1,7 +1,7 @@
 import { createSite, DbError, discardSite, isSlugFree, listSites, type Context } from '@marea/db';
 import type { ErrorCode, Locale } from '@marea/i18n';
 import { addressOf, hostKey, LIMITS, siteNameSchema } from '@marea/schema';
-import { failure, logFailure, type Failure } from '@marea/worker-kit';
+import { failure, logFailure } from '@marea/worker-kit';
 import { redirect } from 'react-router';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
@@ -14,11 +14,6 @@ import { defaultSite } from './default-site.ts';
 const field = z.string().max(LIMITS.siteFormField);
 
 const form = z.strictObject({ name: field, slug: field });
-
-export interface CreateSiteState extends Failure {
-  name: string;
-  slug: string;
-}
 
 export const sitesOf = (userId: string) => listSites(contextFor(userId));
 
