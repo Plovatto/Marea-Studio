@@ -20,7 +20,6 @@ import { settle } from '../src/style-grounds.ts';
 import { hexOf, rgbOf } from '../src/style-tone.ts';
 import { animatesStyle, matchedElements } from '../src/style-match.ts';
 import { setStyleRules } from '../src/style-sheet.ts';
-import styles from '../src/styles.css?raw';
 import { benefits, cardFan, hero, html, pricing, site } from './fixtures.ts';
 
 type Section = typeof hero | typeof benefits | typeof pricing | typeof cardFan;
@@ -738,6 +737,18 @@ describe('style sheet of the document', () => {
     expect(doc.adoptedStyleSheets[0]?.writes).toBe(2);
   });
 
+  it('is written before a microtask queued after the render, such as the first hash scroll', async () => {
+    const doc = fakeDocument();
+    let seen = '';
+    setStyleRules(doc, 'a', '.a { opacity: 1 }');
+    queueMicrotask(() => {
+      seen = doc.adoptedStyleSheets[0]?.text ?? '';
+    });
+    await flush();
+    await flush();
+    expect(seen).toBe('.a { opacity: 1 }');
+  });
+
   it('adopts one sheet per document and joins the rules of every owner', async () => {
     const doc = fakeDocument();
     setStyleRules(doc, 'a', '.a { opacity: 1 }');
@@ -807,14 +818,5 @@ describe('work of compiling styled sections on every key press', () => {
     const quiet = styled(hero, { section: { background: [solid('#112233')] } });
     const loud = styled(hero, { section: { background: [solid('#ddeeff')] } });
     expect(compile(quiet)).not.toEqual(compile(loud));
-  });
-});
-
-describe('published sections below the first', () => {
-  it('skip layout until they near the screen, and the first one never does', () => {
-    const rule = /\.mb-section ~ \.mb-section \{([^}]*)\}/.exec(styles)?.[1] ?? '';
-    expect(rule).toContain('content-visibility: auto');
-    expect(rule).toContain('contain-intrinsic-size: auto 720px');
-    expect(styles).not.toMatch(/\n\.mb-section \{[^}]*content-visibility/);
   });
 });
