@@ -6,7 +6,7 @@ const LANGUAGES = { main: 'pt-BR', position: 'top', public: ['en'] } as const;
 
 const GOOD_ID = 'abcdefghij';
 const GOOD_LOOK = { id: GOOD_ID, name: 'Own', fill: '#112233', text: '#FFFFFF' };
-const REFUSED = 'invalid language page';
+const REFUSED = 'invalid published page';
 
 const render = (changes: object) =>
   translatedPage(

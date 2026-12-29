@@ -9,7 +9,7 @@ import { jsonForScript } from '../app/page/html.ts';
 import worker from '../workers/app.ts';
 import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { largeSite } from './large-site.ts';
-import { stillStorage } from './storage-kit.ts';
+import { expectOneShortDigest, stillStorage } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -381,7 +381,7 @@ describe('font styles', () => {
   });
 });
 
-async function expectOneReadAndOneValidation(slug: string, stored: string) {
+async function expectOneReadAndNoValidation(slug: string, stored: string) {
   const parse = vi.spyOn(JSON, 'parse');
   const validate = vi.spyOn(siteSchema, 'safeParse');
   const { objectReads, hostReads } = await stillStorage(
@@ -394,24 +394,41 @@ async function expectOneReadAndOneValidation(slug: string, stored: string) {
   expect(hostReads).toHaveBeenCalledTimes(1);
   expect(objectReads).toHaveBeenCalledTimes(1);
   expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
-  expect(validate).toHaveBeenCalledTimes(1);
+  expect(validate).not.toHaveBeenCalled();
 }
 
 describe('work per visit', () => {
   const stored = JSON.stringify(site);
 
-  it('parses the stored site once and validates it in full once when rendering it', () => {
+  it('parses the stored site once and does not validate a current page in full', () => {
     const parse = vi.spyOn(JSON, 'parse');
     const validate = vi.spyOn(siteSchema, 'safeParse');
 
     expect(sitePage(stored, 'loja.plovatto.dev')).toContain('site-data');
     expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
+    expect(validate).not.toHaveBeenCalled();
+  });
+
+  it('validates a page of an older version in full once, as before', () => {
+    const older = JSON.stringify({ ...site, schemaVersion: 1 });
+    const validate = vi.spyOn(siteSchema, 'safeParse');
+
+    expect(sitePage(older, 'loja.plovatto.dev')).toContain('site-data');
     expect(validate).toHaveBeenCalledTimes(1);
   });
 
-  it('reads the stored site once and validates it once on a visit', async () => {
+  it('reads the stored site once and does not validate it on a visit', async () => {
     await publish('contagem');
-    await expectOneReadAndOneValidation('contagem', stored);
+    await expectOneReadAndNoValidation('contagem', stored);
+  });
+
+  it('hashes a short key for the etag, never the page', async () => {
+    await publish('selo');
+    const digest = vi.spyOn(crypto.subtle, 'digest');
+
+    expect((await visit('selo')).status).toBe(200);
+
+    expectOneShortDigest(digest);
   });
 });
 
@@ -536,10 +553,10 @@ describe('hidden items', () => {
     expect(await (await BUCKET.get('sites/id-planos3/published.json'))?.text()).toContain(PLAN);
   });
 
-  it('reads and validates the stored site once while stripping the plans', async () => {
+  it('reads the stored site once, without a full validation, while stripping the plans', async () => {
     const stored = JSON.stringify(withPlan({ itens: true }));
     await publish('planos4', stored);
-    await expectOneReadAndOneValidation('planos4', stored);
+    await expectOneReadAndNoValidation('planos4', stored);
   });
 });
 
