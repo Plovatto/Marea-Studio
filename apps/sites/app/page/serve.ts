@@ -20,6 +20,7 @@ import { logFailure, sha256Hex } from '@marea/worker-kit';
 import siteBuild from 'virtual:site-build';
 import { parseEnv } from '../../workers/env.ts';
 import { CHECK_HEADER, hasCheckFrame, messagePage, sitePage, translatedPage } from './documents.ts';
+import { firstTextHash, STYLE_HASH_HEADER } from './first-text.ts';
 import { languagesOf, preferredLanguage, type PageLanguages } from './languages.ts';
 import { readPublishedText } from './published-site.ts';
 import { robotsTxt, ROBOTS_PATH, SITEMAP_PATH, sitemapXml } from './seo.ts';
@@ -81,13 +82,15 @@ const pageTag = async (...parts: readonly string[]) =>
 const metadataOf = (object: { customMetadata?: Record<string, string> | undefined }) =>
   JSON.stringify(object.customMetadata ?? {});
 
-function pageResponse(html: string, etag: string, extra: Record<string, string> = {}) {
+async function pageResponse(html: string, etag: string, extra: Record<string, string> = {}) {
+  const styleHash = await firstTextHash(html);
   return new Response(html, {
     headers: {
       'content-type': HTML,
       'cache-control': shortCache,
       etag,
       ...(hasCheckFrame(html) ? { [CHECK_HEADER]: '1' } : {}),
+      ...(styleHash === undefined ? {} : { [STYLE_HASH_HEADER]: styleHash }),
       ...extra,
     },
   });
@@ -105,7 +108,7 @@ async function render(address: string) {
   const frame = frameOf(target.siteId);
   const etag = await pageTag(address, frame, metadataOf(object), object.etag);
   const html = sitePage(await readPublishedText(object), address, languages, frame);
-  return pageResponse(
+  return await pageResponse(
     html,
     etag,
     languages ? { [LANGUAGES_HEADER]: [languages.main, ...languages.public].join(',') } : {},
@@ -126,7 +129,7 @@ async function renderLanguage(address: string, language: Language, path: string)
   const frame = frameOf(target.siteId);
   const etag = await pageTag(address, frame, language, metadataOf(published), object.etag);
   const html = translatedPage(await readPublishedText(object), address, languages, frame);
-  return pageResponse(html, etag);
+  return await pageResponse(html, etag);
 }
 
 const CRAWL_FILES = {
