@@ -8,7 +8,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { DEVICE_WIDTHS } from './layout-prefs.ts';
+import { DEVICE_WIDTHS } from './shared/index.ts';
 import { found, open, site } from './render-editor.tsx';
 import { rows } from './editor-queries-kit.ts';
 

@@ -4,19 +4,19 @@ import { Button } from '@marea/ui';
 import { useId, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { newSectionId, type Section } from '../../lib/sections.ts';
-import { AnimationPanel } from './animation-panel.tsx';
-import { BackgroundPanel } from './background-panel.tsx';
-import type { OwnCatalog } from './style-catalog.tsx';
-import { AppHint, type AppHintView } from './app-hint.tsx';
-import { ApprovedTestimonials, type ApprovedSource } from './approved-testimonials.tsx';
+import { AnimationPanel } from './appearance/index.ts';
+import { BackgroundPanel } from './appearance/index.ts';
+import type { OwnCatalog } from './appearance/index.ts';
+import { AppHint, type AppHintView } from './apps/index.ts';
+import { ApprovedTestimonials, type ApprovedSource } from './apps/index.ts';
 import { BlockFields } from './block-fields.tsx';
-import { ContactFieldControls } from './contact-fields.tsx';
-import { tStyle } from './element-style-controls.tsx';
-import { ElementStylePanel } from './element-style-panel.tsx';
-import { FormFields } from './form-fields.tsx';
-import type { UploadImage } from './image-upload.ts';
-import { InspectorHeader } from './inspector-header.tsx';
-import { InspectorTabs } from './inspector-tabs.tsx';
+import { ContactFieldControls } from './apps/index.ts';
+import { tStyle } from './element-style/index.ts';
+import { ElementStylePanel } from './element-style/index.ts';
+import { FormFields } from './shared/index.ts';
+import type { UploadImage } from './shared/index.ts';
+import { InspectorHeader } from './shared/index.ts';
+import { InspectorTabs } from './shared/index.ts';
 import {
   addItem,
   isContactField,
@@ -30,14 +30,14 @@ import {
   setItem,
   type Item,
   type Plan,
-} from './items.ts';
-import { MoveButtons } from './move-buttons.tsx';
-import { PANEL } from './nav-fields.tsx';
-import { placeKey, type Change } from './part-place.ts';
-import { PartPosition, type Placing } from './part-position.tsx';
-import { PlanFields, type PlanActions } from './plan-fields.tsx';
+} from './shared/index.ts';
+import { MoveButtons } from './move/index.ts';
+import { PANEL } from './nav/index.ts';
+import { placeKey, type Change } from './move/index.ts';
+import { PartPosition, type Placing } from './move/index.ts';
+import { PlanFields, type PlanActions } from './apps/index.ts';
 import { ShowParts } from './show-parts.tsx';
-import { TestimonialPhoto } from './testimonial-photo.tsx';
+import { TestimonialPhoto } from './apps/index.ts';
 import { arrowDelta } from './use-shortcuts.ts';
 
 const t = createTranslator(studio);

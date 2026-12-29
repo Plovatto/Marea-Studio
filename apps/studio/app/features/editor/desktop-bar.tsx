@@ -2,8 +2,8 @@ import { createTranslator, phone, studio, type Locale } from '@marea/i18n';
 import { MareaLogo } from '@marea/ui';
 import type { ReactNode } from 'react';
 import { numberFormat } from '../../lib/number-format.ts';
-import type { Device } from './layout-prefs.ts';
-import { BAR_BUTTON, DeviceSwitch, Icon } from './view-controls.tsx';
+import type { Device } from './shared/index.ts';
+import { BAR_BUTTON, DeviceSwitch, Icon } from './shared/index.ts';
 
 const t = createTranslator(studio);
 const tPhone = createTranslator(phone);

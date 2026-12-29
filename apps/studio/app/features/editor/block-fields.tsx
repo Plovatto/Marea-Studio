@@ -3,11 +3,11 @@ import { COUNTDOWN_ENDS, LIMITS, type Site } from '@marea/schema';
 import { Button, Field, Segmented, Slider } from '@marea/ui';
 import { useState } from 'react';
 import type { Section } from '../../lib/sections.ts';
-import { editorTimeZone, instantOf, localInput, targetRange } from './countdown-time.ts';
-import { ImageUploadField } from './image-upload-field.tsx';
-import type { UploadImage } from './image-upload.ts';
-import { setContent } from './items.ts';
-import { textError, TextInput } from './text-input.tsx';
+import { editorTimeZone, instantOf, localInput, targetRange } from './apps/index.ts';
+import { ImageUploadField } from './shared/index.ts';
+import type { UploadImage } from './shared/index.ts';
+import { setContent } from './shared/index.ts';
+import { textError, TextInput } from './shared/index.ts';
 
 const t = createTranslator(studio);
 

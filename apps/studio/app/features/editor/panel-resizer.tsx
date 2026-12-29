@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { PANEL_BIG_STEP, PANEL_STEP, type PanelRange } from './layout-prefs.ts';
+import { PANEL_BIG_STEP, PANEL_STEP, type PanelRange } from './shared/index.ts';
 
 interface PanelResizerProps {
   label: string;
