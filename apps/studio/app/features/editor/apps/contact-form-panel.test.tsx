@@ -6,7 +6,7 @@ import { createSection, newContactField } from '../../../lib/sections.ts';
 import { addItem } from '../shared/index.ts';
 import { addSection } from '../shared/index.ts';
 import { expectTurnOnUndone, found, open, site } from '../render-editor.tsx';
-import { switchOf } from '../editor-queries-kit.ts';
+import { item, items, panel, switchOf } from '../editor-queries-kit.ts';
 
 afterEach(cleanup);
 
@@ -120,10 +120,6 @@ describe('contact form app card and switch', () => {
     expect(controls()).toHaveLength(0);
   });
 });
-
-const panel = () => within(found(document.querySelectorAll('aside')[1]));
-const items = () => panel().getAllByRole('listitem');
-const item = (index: number) => within(found(items()[index]));
 
 async function selectSection() {
   const user = open({ site: withApp });

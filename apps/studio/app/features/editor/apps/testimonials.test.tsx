@@ -4,6 +4,7 @@ import { createSection } from '../../../lib/sections.ts';
 import type { UploadImage } from '../shared/index.ts';
 import { addSection } from '../shared/index.ts';
 import { found, open, site } from '../render-editor.tsx';
+import { item, items, panel } from '../editor-queries-kit.ts';
 
 const withTestimonials = addSection(
   site,
@@ -12,9 +13,6 @@ const withTestimonials = addSection(
 );
 
 const canvas = () => within(screen.getByTestId('canvas'));
-const panel = () => within(found(document.querySelectorAll('aside')[1]));
-const items = () => panel().getAllByRole('listitem');
-const item = (index: number) => within(found(items()[index]));
 const section = () => found(document.querySelector<HTMLElement>('[data-type="testimonials"]'));
 const quotes = () =>
   Array.from(section().querySelectorAll('blockquote'), (quote) => quote.textContent);
