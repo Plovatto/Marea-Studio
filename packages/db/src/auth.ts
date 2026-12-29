@@ -12,6 +12,7 @@ import {
   user,
   verification,
 } from './schema/index.ts';
+import { DAY_MS } from '@marea/schema';
 
 export function authDatabase(d1: D1Database) {
   return drizzleAdapter(drizzle(d1), {
@@ -40,8 +41,6 @@ export async function consumeLimit(
   ]);
   return (row[0]?.count ?? Number.POSITIVE_INFINITY) <= limit.max;
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function dailyCap(d1: D1Database, limit: { key: string; max: number; now: number }) {
   const key = `${limit.key}:${utcDay(limit.now)}`;

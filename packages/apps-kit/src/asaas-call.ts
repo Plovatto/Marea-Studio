@@ -1,6 +1,7 @@
 import { createHttpClient } from '@marea/http';
+import type { AsaasEnvironment } from '@marea/schema';
 import type { z } from 'zod';
-import { ASAAS_HOSTS, asaasClientHeaders, type AsaasEnvironment } from './asaas.ts';
+import { ASAAS_HOSTS, asaasClientHeaders } from './asaas.ts';
 
 export const CALL_TIMEOUT_MS = 8_000;
 

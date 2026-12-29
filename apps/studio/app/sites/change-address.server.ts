@@ -6,6 +6,7 @@ import {
   SLUG_CHANGE_DAILY_LIMIT,
   type Context,
 } from '@marea/db';
+import { DAY_MS } from '@marea/schema';
 import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
@@ -16,7 +17,6 @@ import { applyHostWrite, hostWrites, outdated } from './hosts.server.ts';
 import { parseSiteRequest } from './json.server.ts';
 
 const MAX_ADDRESS_BYTES = 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const body = z.strictObject({ slug: z.string().max(200) });
 

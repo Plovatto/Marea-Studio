@@ -1,3 +1,5 @@
-export const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
+import { utcDay } from '@marea/schema';
+
+export { utcDay };
 
 export const startOfUtcDay = (now: number) => Date.parse(utcDay(now));

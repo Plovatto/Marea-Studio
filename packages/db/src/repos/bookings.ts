@@ -2,20 +2,22 @@ import {
   BOOKING_MINUTES,
   BOOKING_STATUSES,
   bookingCells,
-  bookingGuestSchema,
-  bookingMove,
-  idSchema,
-  LIMITS,
-  pendingExpired,
-  phoneDigits,
   type BookingCreateResult,
   type BookingFirst,
-  type BookingMover,
+  bookingGuestSchema,
+  bookingMove,
   type BookingMoveOutcome,
+  type BookingMover,
   type BookingMoveResult,
   type BookingRecord,
   type BookingStatus,
   type BookingStore,
+  DAY_MS,
+  HOUR_MS,
+  idSchema,
+  LIMITS,
+  pendingExpired,
+  phoneDigits,
 } from '@marea/schema';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -25,10 +27,6 @@ import { DbError, isMissingSite, isTakenSlot } from '../errors.ts';
 import { siteIdSchema } from '../ids.ts';
 import { purgeSizeSchema } from '../purge-size.ts';
 import { bookings } from '../schema/index.ts';
-
-const HOUR_MS = 60 * 60 * 1000;
-
-const DAY_MS = 24 * HOUR_MS;
 
 const MAX_BUSY_RANGE_MS = 26 * HOUR_MS;
 

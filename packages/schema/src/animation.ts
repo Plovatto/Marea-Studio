@@ -58,7 +58,7 @@ export type AnimationCombo = (typeof ANIMATION_COMBOS)[number];
 export type Animation = z.infer<typeof PART_SCHEMAS.titulo> & { hover?: Hover; stagger?: number };
 export type SectionAnimation = Partial<Record<AnimationPart, Animation | undefined>>;
 
-const LIST_PARTS = ['titulo', 'texto', 'itens'] as const;
+export const LIST_PARTS = ['titulo', 'texto', 'itens'] as const;
 
 export const ANIMATION_PARTS = {
   hero: ['titulo', 'texto', 'botoes', 'midia'],

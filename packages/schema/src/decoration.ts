@@ -11,6 +11,7 @@ import {
 } from './decoration-rules.ts';
 import { id, uniqueIds } from './fields.ts';
 import { LIMITS } from './limits.ts';
+import { isRecord } from './object-shape.ts';
 import { jsonBytes } from './size.ts';
 
 export interface DecorationNode {
@@ -30,9 +31,6 @@ type Path = (string | number)[];
 type Report = (path: Path, message: string) => void;
 
 const NODE_KEYS = ['tag', 'attrs', 'children'];
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function attributesHold(tag: DecorationTag, attrs: Record<string, unknown>, report: Report) {
   const { attrs: allowed, required } = RULES[tag];
@@ -59,7 +57,7 @@ function collect(value: unknown, place: Place, into: Walked[], report: Report) {
     report(path, 'is nested too deep');
     return;
   }
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     report(path, 'must be an object');
     return;
   }
@@ -74,7 +72,7 @@ function collect(value: unknown, place: Place, into: Walked[], report: Report) {
   if (parent !== undefined && !decorationCanContain(parent, tag)) {
     report([...path, 'tag'], 'is not allowed here');
   }
-  if (isObject(attrs))
+  if (isRecord(attrs))
     attributesHold(tag, attrs, (inner, message) => {
       report([...path, ...inner], message);
     });
@@ -218,14 +216,14 @@ export const decorationIdsHold = (sections: readonly Decorated[]) =>
 const DATA_ATTRIBUTES = ['d', 'points'];
 
 const childrenOf = (node: unknown): readonly unknown[] =>
-  isObject(node) && Array.isArray(node.children) ? (node.children as unknown[]) : [];
+  isRecord(node) && Array.isArray(node.children) ? (node.children as unknown[]) : [];
 
 function sumTree(
   node: unknown,
   depth: number,
   count: (node: Record<string, unknown>) => number,
 ): number {
-  if (!isObject(node) || depth >= LIMITS.decorationDepth) return 0;
+  if (!isRecord(node) || depth >= LIMITS.decorationDepth) return 0;
   return (
     count(node) +
     childrenOf(node).reduce<number>((sum, child) => sum + sumTree(child, depth + 1, count), 0)
@@ -233,7 +231,7 @@ function sumTree(
 }
 
 const dataChars = (node: Record<string, unknown>) =>
-  isObject(node.attrs)
+  isRecord(node.attrs)
     ? DATA_ATTRIBUTES.reduce((sum, name) => {
         const value = (node.attrs as Record<string, unknown>)[name];
         return typeof value === 'string' ? sum + value.length : sum;

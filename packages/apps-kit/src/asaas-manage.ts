@@ -1,4 +1,9 @@
-import type { SubscriptionCycle } from '@marea/schema';
+import {
+  ASAAS_CYCLES,
+  asaasPaymentIdSchema,
+  asaasSubscriptionIdSchema,
+  type SubscriptionCycle,
+} from '@marea/schema';
 import { z } from 'zod';
 import {
   AsaasCallError,
@@ -6,14 +11,6 @@ import {
   type AsaasAccount,
   type AsaasCallFailure,
 } from './asaas-call.ts';
-
-const ASAAS_CYCLES = { month: 'MONTHLY', year: 'YEARLY' } as const satisfies Record<
-  SubscriptionCycle,
-  string
->;
-
-const subscriptionIdSchema = z.string().regex(/^sub_[A-Za-z0-9]{1,64}$/);
-const paymentIdSchema = z.string().regex(/^\w{1,100}$/);
 
 const idReply = z.object({ id: z.string().min(1).max(100) });
 const deleteReply = z.object({ deleted: z.boolean() });
@@ -49,7 +46,7 @@ export function updateAsaasSubscription(
     asaasCall(
       account,
       'PUT',
-      `/v3/subscriptions/${subscriptionIdSchema.parse(subscriptionId)}`,
+      `/v3/subscriptions/${asaasSubscriptionIdSchema.parse(subscriptionId)}`,
       body,
       idReply,
     ),
@@ -61,7 +58,7 @@ export function removeAsaasSubscription(account: AsaasAccount, subscriptionId: s
     asaasCall(
       account,
       'DELETE',
-      `/v3/subscriptions/${subscriptionIdSchema.parse(subscriptionId)}`,
+      `/v3/subscriptions/${asaasSubscriptionIdSchema.parse(subscriptionId)}`,
       undefined,
       deleteReply,
     ),
@@ -73,7 +70,7 @@ export function refundAsaasPayment(account: AsaasAccount, paymentId: string) {
     asaasCall(
       account,
       'POST',
-      `/v3/payments/${paymentIdSchema.parse(paymentId)}/refund`,
+      `/v3/payments/${asaasPaymentIdSchema.parse(paymentId)}/refund`,
       {},
       idReply,
     ),
@@ -89,7 +86,7 @@ export function reissueAsaasPayment(
     asaasCall(
       account,
       'PUT',
-      `/v3/payments/${paymentIdSchema.parse(paymentId)}`,
+      `/v3/payments/${asaasPaymentIdSchema.parse(paymentId)}`,
       { billingType: 'UNDEFINED', value: charge.amountMinor / 100, dueDate: charge.dueDate },
       idReply,
     ),
