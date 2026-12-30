@@ -33,7 +33,16 @@ import {
 } from './item-move.ts';
 import { createGuideStore, ItemBar, ItemGuides, type Guides } from './item-overlay.tsx';
 import { MoveHandle } from './move-handle.tsx';
-import { clampOffset, isDrag, keyOffset, ORIGIN, sameOffset } from './part-move.ts';
+import {
+  beginGesture,
+  driveGesture,
+  gestureDelta,
+  ownsPointer,
+  pointOf,
+  pulled,
+  type Gesture,
+} from './move-engine.ts';
+import { clampOffset, keyOffset, ORIGIN, sameOffset, shiftOffset } from './part-move.ts';
 import { measureElement, type Change, type Measured } from './part-place.ts';
 import { useEdgeScroll } from './use-edge-scroll.ts';
 import { useLatest } from '../shared/index.ts';
@@ -51,7 +60,7 @@ interface Origin {
   top: number;
 }
 
-interface Session {
+interface Session extends Gesture {
   ref: ItemRef;
   element: HTMLElement;
   capture: Element;
@@ -60,12 +69,8 @@ interface Session {
   current: Offset;
   measured: Measured;
   origin: Origin;
-  pointer: number;
   reports: boolean;
-  x: number;
-  y: number;
-  last: { x: number; y: number; alt: boolean };
-  dragged: boolean;
+  alt: boolean;
 }
 
 interface Burst {
@@ -375,12 +380,9 @@ export function useItemMove({
       current: start,
       measured: { ...measured, range: rangeFor(found, element, start) },
       origin: { left: outer.left, top: outer.top },
-      pointer: event.pointerId,
       reports: false,
-      x: event.clientX,
-      y: event.clientY,
-      last: { x: event.clientX, y: event.clientY, alt: false },
-      dragged: false,
+      alt: false,
+      ...beginGesture(event),
     };
     edge.begin();
     listen();
@@ -413,22 +415,21 @@ export function useItemMove({
 
   const place = (current: Session) => {
     const { zoom, scale, rect, holder, range } = current.measured;
-    const { last } = current;
+    const { dx, dy } = gestureDelta(current, edge.offset());
     const raw = {
       ...current.start,
-      x: Math.round(current.start.x + (last.x - current.x) / zoom / scale),
-      y: Math.round(current.start.y + (last.y - current.y + edge.offset()) / zoom),
+      x: Math.round(current.start.x + dx / zoom / scale),
+      y: Math.round(current.start.y + dy / zoom),
     };
-    const placed = last.alt ? raw : snapOffset(current.start, raw, rect, holder, zoom, scale);
+    const placed = current.alt ? raw : snapOffset(current.start, raw, rect, holder, zoom, scale);
     current.current = clampOffset(placed, range);
     paintOffset(current.element, current.current);
     setGuides(guidesOf(current));
   };
 
   const drag = (current: Session, event: PointerEvent<HTMLElement>) => {
-    current.last = { x: event.clientX, y: event.clientY, alt: event.altKey };
-    place(current);
-    edge.follow(event.clientY, () => {
+    current.alt = event.altKey;
+    driveGesture(current, pointOf(event), edge, () => {
       place(current);
     });
   };
@@ -448,7 +449,7 @@ export function useItemMove({
 
   latest.current = {
     pointerEnded: (event) => {
-      if (session.current?.pointer === event.pointerId) finish(event.type === 'pointerup');
+      if (ownsPointer(session.current, event)) finish(event.type === 'pointerup');
     },
     stop: () => {
       finish(false);
@@ -456,7 +457,7 @@ export function useItemMove({
   };
 
   const abort = (event: PointerEvent<HTMLElement>) => {
-    if (session.current?.pointer === event.pointerId) finish(false);
+    if (ownsPointer(session.current, event)) finish(false);
   };
 
   const handlers = {
@@ -472,14 +473,14 @@ export function useItemMove({
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const current = session.current;
-      if (current?.pointer !== event.pointerId) return;
+      if (!ownsPointer(current, event)) return;
       if (event.buttons !== 0) current.reports = true;
       if (current.reports && !current.touch && event.buttons === 0) {
         finish(current.dragged);
         return;
       }
       if (!current.dragged) {
-        if (!isDrag(event.clientX - current.x, event.clientY - current.y)) return;
+        if (!pulled(current, pointOf(event))) return;
         current.dragged = true;
         if (!current.touch) current.capture.setPointerCapture(event.pointerId);
         current.element.style.setProperty(USER_SELECT, 'none');
@@ -487,7 +488,7 @@ export function useItemMove({
       drag(current, event);
     },
     onPointerUp: (event: PointerEvent<HTMLElement>) => {
-      if (session.current?.pointer === event.pointerId) finish(true);
+      if (ownsPointer(session.current, event)) finish(true);
     },
     onPointerCancel: abort,
     onLostPointerCapture: abort,
@@ -558,7 +559,7 @@ export function useItemMove({
   };
 
   const nudgeBy = (dx: number, dy: number) => {
-    if (stored) stepTo({ ...stored, x: stored.x + dx, y: stored.y + dy });
+    if (stored) stepTo(shiftOffset(stored, dx, dy));
   };
 
   const openBar = (target: Element) => {

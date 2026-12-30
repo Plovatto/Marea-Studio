@@ -15,22 +15,28 @@ import {
   type FreeFrame,
 } from './free-place.ts';
 import type { Change } from '../move/index.ts';
-import { isDrag, keyOffset, ORIGIN } from '../move/index.ts';
-import { useEdgeScroll } from '../move/index.ts';
-import { measureBox, type Box } from '../move/index.ts';
+import {
+  beginGesture,
+  driveGesture,
+  gestureDelta,
+  measureBox,
+  ORIGIN,
+  ownsPointer,
+  pointOf,
+  pulled,
+  useEdgeScroll,
+  useHeldNudge,
+  type Box,
+  type Gesture,
+} from '../move/index.ts';
 
 type Mode = 'move' | 'size';
 
-interface Drag {
+interface Drag extends Gesture {
   capture: Element;
   ref: FreeRef;
   mode: Mode;
-  pointer: number;
-  x: number;
-  y: number;
-  last: { x: number; y: number };
   frame: FreeFrame;
-  dragged: boolean;
   spot: FreeSpot | null;
   width: number | null;
 }
@@ -95,7 +101,6 @@ export function useFreeEdit({
 }: FreeEditOptions) {
   const edge = useEdgeScroll(frame, autoScroll);
   const drag = useRef<Drag | null>(null);
-  const held = useRef<FreeSpot | null>(null);
   const [box, setBox] = useState<Box | null>(null);
   const tools = (): FreeHost => ({ host: frame.current, width, change });
 
@@ -132,15 +137,11 @@ export function useFreeEdit({
     if (!measured) return;
     target.setPointerCapture(event.pointerId);
     drag.current = {
+      ...beginGesture(event),
       ref,
       mode,
       capture: target,
-      pointer: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      last: { x: event.clientX, y: event.clientY },
       frame: measured,
-      dragged: false,
       spot: null,
       width: null,
     };
@@ -148,10 +149,7 @@ export function useFreeEdit({
   };
 
   const apply = (current: Drag) => {
-    const dx = current.last.x - current.x;
-    const dy = current.last.y - current.y + edge.offset();
-    if (!current.dragged && !isDrag(dx, dy)) return false;
-    current.dragged = true;
+    const { dx, dy } = gestureDelta(current, edge.offset());
     const measured = current.frame;
     if (current.mode === 'move') {
       current.spot = spotAt(
@@ -165,32 +163,32 @@ export function useFreeEdit({
       paintFree(measured, null, current.width);
     }
     follow(current);
-    return true;
   };
 
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const current = drag.current;
-    if (current?.pointer !== event.pointerId) return;
-    current.last = { x: event.clientX, y: event.clientY };
-    if (!apply(current)) return;
-    edge.follow(event.clientY, () => {
+    if (!ownsPointer(current, event)) return;
+    const point = pointOf(event);
+    if (!current.dragged && !pulled(current, point, edge.offset())) return;
+    current.dragged = true;
+    driveGesture(current, point, edge, () => {
       apply(current);
     });
   };
 
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     const current = drag.current;
-    if (current?.pointer === event.pointerId) stop(current, true);
+    if (ownsPointer(current, event)) stop(current, true);
   };
 
   const onPointerCancel = (event: PointerEvent<HTMLElement>) => {
     const current = drag.current;
-    if (current?.pointer === event.pointerId) stop(current, false);
+    if (ownsPointer(current, event)) stop(current, false);
   };
 
   const onLostCapture = (event: PointerEvent<HTMLElement>) => {
     const current = drag.current;
-    if (current?.pointer === event.pointerId && event.target === current.capture) {
+    if (ownsPointer(current, event) && event.target === current.capture) {
       stop(current, false);
     }
   };
@@ -221,32 +219,22 @@ export function useFreeEdit({
     return true;
   };
 
-  const letGo = () => {
-    const placed = held.current;
-    if (!placed) return;
-    held.current = null;
-    endEdit();
-    announce(freePositionText(locale, placed));
-  };
+  const held = useHeldNudge<FreeSpot>({
+    endEdit,
+    report: (placed) => {
+      announce(freePositionText(locale, placed));
+    },
+  });
 
   const nudge = {
     onKeyDown: (event: KeyboardEvent, ref: FreeRef) => {
-      if (!sameFree(ref, picked) || event.altKey || event.ctrlKey || event.metaKey) return false;
-      const step = keyOffset(ORIGIN, event.key, event.shiftKey);
-      if (!step) return false;
-      event.preventDefault();
-      if (!event.repeat) endEdit();
-      const moved = placeFree(
-        tools(),
-        ref,
-        (measured) => stepSpot(measured, step),
-        freeKey(ref, 'place'),
+      if (!sameFree(ref, picked)) return false;
+      return held.press(event, ORIGIN, (step) =>
+        placeFree(tools(), ref, (measured) => stepSpot(measured, step), freeKey(ref, 'place')),
       );
-      held.current = moved ?? held.current;
-      return true;
     },
-    onKeyUp: letGo,
-    onBlur: letGo,
+    onKeyUp: held.release,
+    onBlur: held.release,
   };
 
   const nudgeBy = (ref: FreeRef, dx: number, dy: number) => {

@@ -13,12 +13,21 @@ import type { Section } from '../../../lib/sections.ts';
 import { setOffset } from '../shared/index.ts';
 import { partKey, samePart, type PartRef } from './part-edit.ts';
 import {
+  beginGesture,
+  driveGesture,
+  gestureDelta,
+  ownsPointer,
+  pointOf,
+  pulled,
+  type Gesture,
+} from './move-engine.ts';
+import {
   clampOffset,
   dragOffset,
-  isDrag,
   keyOffset,
   ORIGIN,
   sameOffset,
+  shiftOffset,
   type MoveRange,
 } from './part-move.ts';
 import {
@@ -32,17 +41,13 @@ import {
   type MoveTarget,
 } from './part-place.ts';
 import { useEdgeScroll } from './use-edge-scroll.ts';
+import { useHeldNudge } from './use-held-nudge.ts';
 import type { Box } from './use-part-box.ts';
 
 const t = createTranslator(studio);
 
-interface Pointer {
-  id: number;
-  x: number;
-  y: number;
+interface Pointer extends Gesture {
   base: Offset;
-  last: { x: number; y: number };
-  dragged: boolean;
 }
 
 interface Session extends MoveTarget {
@@ -118,7 +123,6 @@ export function usePartMove({
   const edge = useEdgeScroll(frame, autoScroll);
   const session = useRef<Session | null>(null);
   const dragged = useRef(false);
-  const held = useRef<Offset | null>(null);
   const [view, setView] = useState<{ box: Box; keyboard: boolean } | null>(null);
   const key = keyOf(target);
   const start = target?.start;
@@ -188,7 +192,7 @@ export function usePartMove({
   const release = (event: PointerEvent<HTMLElement>) => {
     const current = session.current;
     const pointer = current?.pointer;
-    if (!current || pointer?.id !== event.pointerId) return undefined;
+    if (!current || !ownsPointer(pointer, event)) return undefined;
     current.pointer = undefined;
     edge.end();
     return { current, moved: pointer.dragged };
@@ -201,8 +205,7 @@ export function usePartMove({
   };
 
   const drive = (current: Session, pointer: Pointer) => {
-    const dx = pointer.last.x - pointer.x;
-    const dy = pointer.last.y - pointer.y + edge.offset();
+    const { dx, dy } = gestureDelta(pointer, edge.offset());
     place(current, dragOffset(pointer.base, dx, dy, current.zoom, current.scale));
   };
 
@@ -214,27 +217,17 @@ export function usePartMove({
       const current = session.current ?? begin(false);
       if (!current) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      current.pointer = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        base: current.current,
-        last: { x: event.clientX, y: event.clientY },
-        dragged: false,
-      };
+      current.pointer = { ...beginGesture(event), base: current.current };
       edge.begin();
     },
     onPointerMove: (event) => {
       const current = session.current;
       const pointer = current?.pointer;
-      if (!current || pointer?.id !== event.pointerId) return;
-      const dx = event.clientX - pointer.x;
-      const dy = event.clientY - pointer.y;
-      if (!pointer.dragged && !isDrag(dx, dy)) return;
+      if (!current || !ownsPointer(pointer, event)) return;
+      const point = pointOf(event);
+      if (!pointer.dragged && !pulled(pointer, point)) return;
       pointer.dragged = true;
-      pointer.last = { x: event.clientX, y: event.clientY };
-      drive(current, pointer);
-      edge.follow(event.clientY, () => {
+      driveGesture(pointer, point, edge, () => {
         drive(current, pointer);
       });
     },
@@ -300,38 +293,27 @@ export function usePartMove({
       }
     : undefined;
 
-  const letGo = () => {
-    const placed = held.current;
-    if (!placed) return;
-    held.current = null;
-    endEdit();
-    announce(positionText(locale, placed));
-  };
+  const held = useHeldNudge<Offset>({
+    endEdit,
+    report: (placed) => {
+      announce(positionText(locale, placed));
+    },
+  });
 
   const nudge = {
     onKeyDown: (event: KeyboardEvent, ref: PartRef) => {
       if (!target || !samePart(ref, target.ref)) return false;
-      if (event.altKey || event.ctrlKey || event.metaKey) return false;
-      const next = keyOffset(target.start, event.key, event.shiftKey);
-      if (!next) return false;
-      event.preventDefault();
-      if (!event.repeat) endEdit();
-      const placed = placePart(
-        { host: frame.current, width, change },
-        target,
-        next,
-        placeKey(target),
+      return held.press(event, target.start, (next) =>
+        placePart({ host: frame.current, width, change }, target, next, placeKey(target)),
       );
-      held.current = placed ?? held.current;
-      return true;
     },
-    onKeyUp: letGo,
-    onBlur: letGo,
+    onKeyUp: held.release,
+    onBlur: held.release,
   };
 
   const nudgeBy = (dx: number, dy: number) => {
     if (!target) return;
-    const next = { ...target.start, x: target.start.x + dx, y: target.start.y + dy };
+    const next = shiftOffset(target.start, dx, dy);
     placePart({ host: frame.current, width, change }, target, next, placeKey(target));
   };
 

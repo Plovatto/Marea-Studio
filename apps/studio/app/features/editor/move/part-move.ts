@@ -100,6 +100,12 @@ export function dragOffset(
   return { ...start, x: snap(start.x + dx / zoom / scale), y: snap(start.y + dy / zoom) };
 }
 
+export const shiftOffset = (offset: Offset, dx: number, dy: number): Offset => ({
+  ...offset,
+  x: offset.x + dx,
+  y: offset.y + dy,
+});
+
 const DIRECTIONS: Partial<Record<string, Offset>> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
@@ -123,5 +129,5 @@ export function keyOffset(
   const direction = DIRECTIONS[key];
   if (!direction) return undefined;
   const step = far ? steps.far : steps.near;
-  return { ...current, x: current.x + direction.x * step, y: current.y + direction.y * step };
+  return shiftOffset(current, direction.x * step, direction.y * step);
 }

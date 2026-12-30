@@ -4,6 +4,15 @@ export { both, sameItem } from './item-move.ts';
 export type { ItemRef, LayerStep } from './item-move.ts';
 export { MoveBar } from './move-bar.tsx';
 export { MoveButtons } from './move-buttons.tsx';
+export {
+  beginGesture,
+  driveGesture,
+  gestureDelta,
+  ownsPointer,
+  pointOf,
+  pulled,
+} from './move-engine.ts';
+export type { Gesture } from './move-engine.ts';
 export { MoveHandle } from './move-handle.tsx';
 export {
   activePart,
@@ -25,7 +34,7 @@ export {
 } from './part-edit.ts';
 export type { PartRef, SectionTab } from './part-edit.ts';
 export { PartLayer } from './part-layer.tsx';
-export { clamp, isDrag, keyOffset, ORIGIN } from './part-move.ts';
+export { clamp, keyOffset, ORIGIN } from './part-move.ts';
 export { PartOverlay } from './part-overlay.tsx';
 export type { CloseResult } from './part-overlay.tsx';
 export { placeKey, stillRect, targetOf } from './part-place.ts';
@@ -37,6 +46,7 @@ export type { MoveKind, MoveMode } from './phone-context.ts';
 export { NumberField, PositionBox } from './position-box.tsx';
 export type { NudgeKey } from './position-box.tsx';
 export { useEdgeScroll } from './use-edge-scroll.ts';
+export { useHeldNudge } from './use-held-nudge.ts';
 export { useHoldDrag } from './use-hold-drag.ts';
 export { useItemMove } from './use-item-move.tsx';
 export type { ItemMove } from './use-item-move.tsx';
