@@ -3,6 +3,7 @@ import type { Locale } from '@marea/i18n';
 import type { CustomStyleKind, Site } from '@marea/schema';
 import type { ChainResult } from './chain.ts';
 import type { AssistDepth } from './credits.ts';
+import type { AssistAnswer } from './assist-answer.ts';
 import { messageSchema } from './message.ts';
 import { modelText } from './model-text.ts';
 import { toolCalls, type ModelCaller, type ModelRequest, type Part } from './model.ts';
@@ -15,7 +16,7 @@ import { purposeParts } from './prompts/purpose.ts';
 import { askWithRepair, type Judgement } from './repair.ts';
 import type { ExhaustionStore } from './store.ts';
 import { splitTalk, talkTools } from './talk/read.ts';
-import { talkSchema, type Clarified, type TalkTool } from './talk/schemas.ts';
+import type { Clarified, TalkTool } from './talk/schemas.ts';
 import { callProblems, ruleProblems } from './tools/hints.ts';
 import { assistToolDeclarations, findTool } from './tools/registry.ts';
 import type { ToolCall } from './tools/types.ts';
@@ -27,15 +28,6 @@ const ASSIST_TALK: readonly TalkTool[] = ['answer_help', 'ask_clarification', 'c
 const CLARIFIED_TALK: readonly TalkTool[] = ['answer_help', 'cannot_do'];
 const STYLE_TALK: readonly TalkTool[] = ['cannot_do'];
 export const ANSWER_MAX_CHARS = 32_000;
-
-export const assistAnswerSchema = z.strictObject({
-  calls: z.array(z.strictObject({ name: z.string(), args: z.unknown() })).max(MAX_TOOL_CALLS),
-  reply: z.string().nullable(),
-  limited: z.boolean(),
-  talk: talkSchema.nullable().default(null),
-});
-
-export type AssistAnswer = z.infer<typeof assistAnswerSchema>;
 
 export type AssistError =
   Extract<ChainResult, { ok: false }>['error'] | 'ai.answer_invalid' | 'ai.tool_unknown';

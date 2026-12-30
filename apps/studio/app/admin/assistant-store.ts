@@ -34,6 +34,7 @@ const INITIAL: AssistantState = {
 };
 
 const stateSchema = z.strictObject({ accepted: z.boolean() });
+const acceptedSchema = z.strictObject({ accepted: z.literal(true) });
 
 const states = new Map<string, AssistantState>();
 const listeners = new Set<() => void>();
@@ -111,7 +112,7 @@ export async function loadNotice(siteId: string) {
 }
 
 export async function acceptNotice(siteId: string) {
-  const result = await postJson(endpoint(siteId), { kind: 'accept' }, z.unknown());
+  const result = await postJson(endpoint(siteId), { kind: 'accept' }, acceptedSchema);
   if (result.type === 'ok') {
     focusRequested = true;
     change(siteId, { accepted: true, noticeError: null });
@@ -158,10 +159,8 @@ function answerFailed(siteId: string, text: string, typed: boolean, result: Fail
   appendFailure(siteId, result);
 }
 
-function received(siteId: string, body: unknown) {
-  const answer = assistantAnswerSchema.safeParse(body);
-  if (answer.success) append(siteId, { who: 'ai', answer: answer.data });
-  else append(siteId, { who: 'ai', error: 'error.unexpected', refunded: false });
+function received(siteId: string, answer: AssistantAnswer) {
+  append(siteId, { who: 'ai', answer });
 }
 
 export async function ask(siteId: string, text: string, typed = false) {
@@ -175,7 +174,7 @@ export async function ask(siteId: string, text: string, typed = false) {
       requestId: requestIdFor(siteId, text),
       message: text,
     },
-    z.unknown(),
+    assistantAnswerSchema,
   );
   if (result.type === 'ok') {
     unanswered = null;
@@ -196,7 +195,7 @@ export async function prepare(siteId: string, intent: ActionIntent, subscriberId
       intent,
       subscriberId,
     },
-    z.unknown(),
+    assistantAnswerSchema,
   );
   if (result.type === 'ok') received(siteId, result.body);
   else appendFailure(siteId, result);

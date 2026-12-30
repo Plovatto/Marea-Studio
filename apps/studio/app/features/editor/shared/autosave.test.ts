@@ -249,6 +249,12 @@ describe('draft request', () => {
     vi.stubGlobal('fetch', () => Promise.resolve({ type: 'opaqueredirect' }));
     await expect(send(site, 1)).resolves.toEqual({ type: 'signedOut' });
 
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ rev: 'x' })));
+    await expect(send(site, 1)).resolves.toEqual({ type: 'failed' });
+
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json({})));
+    await expect(send(site, 1)).resolves.toEqual({ type: 'failed' });
+
     vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
     await expect(send(site, 1)).resolves.toEqual({ type: 'offline' });
   });

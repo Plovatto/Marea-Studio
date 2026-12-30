@@ -1,4 +1,5 @@
 import {
+  DAY_MS,
   isReservedSlug,
   siteNameSchema,
   slugFormatSchema,
@@ -18,7 +19,7 @@ import { siteSlugs, sites } from '../schema/index.ts';
 import { freeExpiredReservation, isSlugReserved, slugNotReserved } from './deletion.ts';
 import { assertNotSuspended } from './suspension.ts';
 
-const SLUG_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
+const SLUG_PERIOD_MS = 30 * DAY_MS;
 
 const limitSchema = z.int().min(1).max(100);
 

@@ -1,4 +1,4 @@
-import { addressOf } from '@marea/schema';
+import { addressOf, DAY_MS } from '@marea/schema';
 import { and, count, eq, gt, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { consumeDailyLimit } from '../auth.ts';
 import { batch, ownedSite, type Context } from '../context.ts';
@@ -9,7 +9,7 @@ import { assertNotSuspended } from './suspension.ts';
 
 export const DELETE_DAILY_LIMIT = 20;
 
-const SLUG_RESERVATION_MS = 15 * 24 * 60 * 60 * 1000;
+const SLUG_RESERVATION_MS = 15 * DAY_MS;
 
 export const slugNotReserved = (slug: string, now: number) =>
   sql`not exists (select 1 from deleted_slugs where slug = ${slug} and reserved_until > ${now})`;

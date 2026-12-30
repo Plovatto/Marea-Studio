@@ -24,10 +24,13 @@ import type { ErrorCode } from '@marea/i18n';
 import {
   canMoveDomain,
   challengeNameOf,
+  DAY_MS,
   DOMAIN_CNAME_TARGET,
   DOMAIN_LIMITS,
   hostKey,
+  MINUTE_MS,
   parseCustomHostname,
+  SECOND_MS,
   type DomainReason,
   type DomainState,
 } from '@marea/schema';
@@ -42,11 +45,11 @@ import {
   type ProviderHostname,
 } from './provider.server.ts';
 
-const CHECK_GAP_MS = 30_000;
-const PENDING_GAP_MS = 10 * 60_000;
-const STALE_MS = 24 * 60 * 60_000;
-const PENDING_EXPIRES_MS = 7 * 24 * 60 * 60_000;
-const ERROR_EXPIRES_MS = 30 * 24 * 60 * 60_000;
+const CHECK_GAP_MS = 30 * SECOND_MS;
+const PENDING_GAP_MS = 10 * MINUTE_MS;
+const STALE_MS = DAY_MS;
+const PENDING_EXPIRES_MS = 7 * DAY_MS;
+const ERROR_EXPIRES_MS = 30 * DAY_MS;
 const SWEEP_LIMIT = 20;
 const SWEEP_CALL_BUDGET = 35;
 const WORST_ROW_CALLS = 3;
