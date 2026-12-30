@@ -6,8 +6,6 @@ import tseslint from 'typescript-eslint';
 
 const LARGE_FUNCTION_FILES = [
   'apps/studio/app/features/editor/editor.tsx',
-  'apps/studio/app/features/editor/canvas.tsx',
-  'apps/studio/app/features/editor/inspector.tsx',
   'apps/studio/app/features/editor/move/use-item-move.tsx',
   'apps/studio/app/features/editor/free/free-canvas.tsx',
 ];
