@@ -34,15 +34,15 @@ export const documentLocale = (): Locale =>
   LOCALES.find((locale): locale is Locale => locale === document.documentElement.lang) ??
   FALLBACK_LOCALE;
 
-const attemptLoad = (locale: Locale) =>
-  loadMessages([locale]).then(
+const settles = (load: () => Promise<void>) =>
+  load().then(
     () => true,
     () => false,
   );
 
-export async function loadPageMessages(locale: Locale) {
+export async function loadWithReload(load: () => Promise<void>) {
   for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt += 1) {
-    if (await attemptLoad(locale)) {
+    if (await settles(load)) {
       clearReloadFlag();
       return true;
     }
@@ -50,3 +50,5 @@ export async function loadPageMessages(locale: Locale) {
   reloadOnce();
   return false;
 }
+
+export const loadPageMessages = (locale: Locale) => loadWithReload(() => loadMessages([locale]));

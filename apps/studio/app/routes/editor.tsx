@@ -1,7 +1,7 @@
 import { mareEngineFrom, MareLoader } from '@marea/blocks';
 import { blocksStylesUrl } from '@marea/blocks/assets';
 import { createTranslator, studio, translateError } from '@marea/i18n';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   isRouteErrorResponse,
   Link,
@@ -23,6 +23,7 @@ import {
   sendUnpublish,
   uploadWith,
 } from '../features/editor/index.ts';
+import { useSiteMessagesBeforeMount } from '../i18n/use-site-messages-status.ts';
 import { pageTitle } from '../lib/page-title.ts';
 import { keepOnSamePage } from '../lib/same-page.ts';
 import { loadEditor } from '../sites/draft.server.ts';
@@ -66,10 +67,7 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
   const navigate = useNavigate();
   const uiTheme = useUiThemeChoice();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSiteMessagesBeforeMount(loaderData.site.i18n.main, locale);
   const upload = useMemo(
     () => uploadWith(sendImage(`/editar/${loaderData.id}/imagens`)),
     [loaderData.id],

@@ -5,6 +5,7 @@ export { createTranslator, translateError } from './translator.ts';
 export { formatDuration, type DurationUnit } from './duration.ts';
 export {
   createSiteTranslator,
+  hasSiteMessages,
   parseSiteMessages,
   provideSiteMessages,
   SITE_CATALOG_KEYS,

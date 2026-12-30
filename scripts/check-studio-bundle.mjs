@@ -8,8 +8,10 @@ const CLIENT = fileURLToPath(new URL('../apps/studio/build/client', import.meta.
 const DEFAULT_BUDGET = 223_000;
 const LOCALE_CHUNK_BUDGET = 40_000;
 const LOCALE_CHUNK = /^(?:pt-BR|en|es|fr|de|it|nl|pl|tr|ja|ko|zh-Hans)-[\w-]+\.js$/;
+const SITE_CHUNK_BUDGET = 4_200;
+const SITE_CHUNK = /^site-(?:pt-BR|en|es|fr|de|it|nl|pl|tr|ja|ko|zh-Hans)-[\w-]+\.js$/;
 const LOCALE_COUNT = 12;
-const BUDGETS = { 'routes/editor': 366_000, 'routes/start': 197_000 };
+const BUDGETS = { 'routes/editor': 305_000, 'routes/start': 197_000 };
 
 const assets = join(CLIENT, 'assets');
 const manifestFile = readdirSync(assets).find((name) => name.startsWith('manifest-'));
@@ -53,6 +55,17 @@ for (const name of localeChunks) {
   const total = gzipBytes(join('assets', name));
   if (total > LOCALE_CHUNK_BUDGET) {
     failures.push(`${name}: ${total} bytes gzip over the ${LOCALE_CHUNK_BUDGET} locale budget`);
+  }
+}
+
+const siteChunks = readdirSync(assets).filter((name) => SITE_CHUNK.test(name));
+if (siteChunks.length !== LOCALE_COUNT) {
+  failures.push(`expected ${LOCALE_COUNT} site text chunks, found ${siteChunks.length}`);
+}
+for (const name of siteChunks) {
+  const total = gzipBytes(join('assets', name));
+  if (total > SITE_CHUNK_BUDGET) {
+    failures.push(`${name}: ${total} bytes gzip over the ${SITE_CHUNK_BUDGET} site text budget`);
   }
 }
 

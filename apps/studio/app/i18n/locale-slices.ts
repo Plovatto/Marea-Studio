@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { normalizePath, parseSync, type Plugin } from 'vite';
 
 const MESSAGES_MODULE = 'virtual:marea-messages';
+const SITE_MESSAGES_MODULE = 'virtual:marea-site-messages';
+const SITE_CHUNK_PREFIX = 'site-';
 
 const RESOLVED_PREFIX = '\0';
 const CLIENT_ENVIRONMENT = 'client';
@@ -17,7 +19,7 @@ export interface CatalogSplit {
 
 export interface LocaleSlicesOptions {
   catalogsDirectory: string;
-  eagerCatalogs: readonly string[];
+  siteCatalogs: readonly string[];
   locales: readonly string[];
 }
 
@@ -95,46 +97,97 @@ export function localeModuleSource(
   return [...imports, ...assignments].join('\n');
 }
 
-export function loaderModuleSource(locales: readonly string[]) {
+const loadersSource = (
+  module: string,
+  chunkPrefix: string,
+  locales: readonly string[],
+  exportName: string,
+) => {
   const loaders = locales.map((locale) => {
-    const target = JSON.stringify([MESSAGES_MODULE, locale].join('/'));
+    const target = JSON.stringify(`${module}/${chunkPrefix}${locale}`);
     return `${JSON.stringify(locale)}: () => import(${target})`;
   });
   return [
+    `const loaders = { ${loaders.join(', ')} };`,
+    `export const ${exportName} = (locale) => loaders[locale]().then(() => undefined);`,
+  ];
+};
+
+export function loaderModuleSource(locales: readonly string[]) {
+  return [
     `export const LOCALES = ${JSON.stringify(locales)};`,
     'export const BUNDLED = false;',
-    `const loaders = { ${loaders.join(', ')} };`,
-    'export const loadLocaleMessages = (locale) => loaders[locale]().then(() => undefined);',
+    ...loadersSource(MESSAGES_MODULE, '', locales, 'loadLocaleMessages'),
   ].join('\n');
 }
 
+export function siteLoaderModuleSource(locales: readonly string[]) {
+  return loadersSource(
+    SITE_MESSAGES_MODULE,
+    SITE_CHUNK_PREFIX,
+    locales,
+    'loadSiteLocaleMessages',
+  ).join('\n');
+}
+
 export function slicedCatalogFiles(options: LocaleSlicesOptions) {
-  const eager = new Set([CATALOG_BARREL, ...options.eagerCatalogs]);
+  const site = new Set([CATALOG_BARREL, ...options.siteCatalogs]);
   return readdirSync(options.catalogsDirectory)
-    .filter((name) => name.endsWith('.ts') && !eager.has(name))
+    .filter((name) => name.endsWith('.ts') && !site.has(name))
     .map((name) => join(options.catalogsDirectory, name));
 }
 
+const siteCatalogFiles = (options: LocaleSlicesOptions) =>
+  options.siteCatalogs.map((name) => join(options.catalogsDirectory, name));
+
+interface MessageFamily {
+  module: string;
+  chunkPrefix: string;
+  files: ReadonlySet<string>;
+  loaderSource: (locales: readonly string[]) => string;
+  serverSource: string;
+}
+
+const messageFamilies = (options: LocaleSlicesOptions): MessageFamily[] => [
+  {
+    module: MESSAGES_MODULE,
+    chunkPrefix: '',
+    files: new Set(slicedCatalogFiles(options).map(normalizePath)),
+    loaderSource: loaderModuleSource,
+    serverSource: `export const LOCALES = ${JSON.stringify(options.locales)};\nexport const loadLocaleMessages = () => Promise.resolve();\nexport const BUNDLED = true;`,
+  },
+  {
+    module: SITE_MESSAGES_MODULE,
+    chunkPrefix: SITE_CHUNK_PREFIX,
+    files: new Set(siteCatalogFiles(options).map(normalizePath)),
+    loaderSource: siteLoaderModuleSource,
+    serverSource: 'export const loadSiteLocaleMessages = () => Promise.resolve();',
+  },
+];
+
 export function localeSlices(options: LocaleSlicesOptions): Plugin {
-  const sliced = new Set(slicedCatalogFiles(options).map(normalizePath));
+  const families = messageFamilies(options);
+  const sliced = new Set(families.flatMap((family) => [...family.files]));
+  const familyOf = (id: string) =>
+    families.find((family) => id.startsWith(`${RESOLVED_PREFIX}${family.module}`));
 
   return {
     name: 'marea-locale-slices',
     enforce: 'pre',
     resolveId(id) {
-      if (id === MESSAGES_MODULE || id.startsWith(`${MESSAGES_MODULE}/`)) {
-        return `${RESOLVED_PREFIX}${id}`;
-      }
-      return undefined;
+      const family = families.find(({ module }) => id === module || id.startsWith(`${module}/`));
+      return family ? `${RESOLVED_PREFIX}${id}` : undefined;
     },
     load(id) {
-      if (!id.startsWith(`${RESOLVED_PREFIX}${MESSAGES_MODULE}`)) return undefined;
-      if (this.environment.name !== CLIENT_ENVIRONMENT) {
-        return `export const LOCALES = ${JSON.stringify(options.locales)};\nexport const loadLocaleMessages = () => Promise.resolve();\nexport const BUNDLED = true;`;
-      }
-      const locale = id.slice(`${RESOLVED_PREFIX}${MESSAGES_MODULE}/`.length);
-      if (!options.locales.includes(locale)) return loaderModuleSource(options.locales);
-      const catalogs = [...sliced].flatMap((file) => {
+      const family = familyOf(id);
+      if (!family) return undefined;
+      if (this.environment.name !== CLIENT_ENVIRONMENT) return family.serverSource;
+      const name = id.slice(`${RESOLVED_PREFIX}${family.module}/`.length);
+      const locale = name.startsWith(family.chunkPrefix)
+        ? name.slice(family.chunkPrefix.length)
+        : '';
+      if (!options.locales.includes(locale)) return family.loaderSource(options.locales);
+      const catalogs = [...family.files].flatMap((file) => {
         this.addWatchFile(file);
         const split = splitCatalog(readFileSync(file, 'utf8'));
         return split ? [{ file, split }] : [];
