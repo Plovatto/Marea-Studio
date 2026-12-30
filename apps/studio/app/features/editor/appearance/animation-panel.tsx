@@ -1,25 +1,19 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import {
-  ANIMATION_COMBOS,
-  EASINGS,
   ENTRANCES,
-  LIMITS,
   LOOPS,
   ITEM_MOTION,
   PART_HOVERS,
   type Animation,
-  type AnimationCombo,
   type AnimationPart,
   type Hover,
   type Site,
 } from '@marea/schema';
-import { ChoiceGrid, Chips, Segmented, Slider } from '@marea/ui';
-import { useId, useState } from 'react';
+import { ChoiceGrid, Chips, Segmented } from '@marea/ui';
 import type { Section } from '../../../lib/sections.ts';
 import {
   animateEverywhere,
   animationAt,
-  applyCombo,
   FIRST_DURATION,
   partsOf,
   setPartAnimation,
@@ -28,6 +22,7 @@ import {
   type Speed,
 } from './animation.ts';
 import { replayAnimations } from './animation-replay.ts';
+import { Caption, ComboPicker, MoreSettings } from './motion-settings.tsx';
 import { PANEL } from '../nav/index.ts';
 
 const t = createTranslator(studio);
@@ -79,39 +74,14 @@ const HOVER_KEYS = {
   magnetico: 'hoverMagnet',
 } as const satisfies Record<Hover, string>;
 
-const EASING_KEYS = {
-  suave: 'easeSmooth',
-  elastico: 'easeSpring',
-  rapido: 'easeQuick',
-  linear: 'easeSteady',
-} as const satisfies Record<Animation['easing'], string>;
-
 const SPEED_KEYS = {
   fast: 'speedFast',
   normal: 'speedNormal',
   slow: 'speedSlow',
 } as const satisfies Record<Speed, string>;
 
-const COMBO_KEYS = {
-  elegante: ['comboElegant', 'comboElegantHint'],
-  divertido: ['comboFun', 'comboFunHint'],
-  discreto: ['comboSubtle', 'comboSubtleHint'],
-  impactante: ['comboBold', 'comboBoldHint'],
-  nenhuma: ['entranceNone', 'comboNoneHint'],
-} as const satisfies Record<AnimationCombo, readonly [string, string]>;
-
 const SAMPLE_CURVE = 'cubic-bezier(.2,.7,.2,1)';
 const GLOW = 'brightness(var(--mb-glow, 1)) saturate(var(--mb-glow-sat, 1))';
-const DURATION_MIN = 200;
-const LABEL = 'text-xs font-semibold text-text-2';
-
-function Caption({ text }: Readonly<{ text: string }>) {
-  return (
-    <span aria-hidden="true" className={LABEL}>
-      {text}
-    </span>
-  );
-}
 const SPRING_CURVE = 'cubic-bezier(.34,1.56,.64,1)';
 
 const entranceSample = (entrance: Animation['entrance']) => {
@@ -214,21 +184,7 @@ export function MotionPanel({
   note,
   comboNote,
 }: Readonly<MotionPanelProps>) {
-  const [more, setMore] = useState(false);
-  const moreId = useId();
-  const comboNoteId = useId();
   const { current, hovers, label: partLabel } = target;
-  const seconds = (value: number, digits: number) =>
-    new Intl.NumberFormat(locale, {
-      style: 'unit',
-      unit: 'second',
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    }).format(value / 1000);
-  const duration = Math.max(current.duration, DURATION_MIN);
-  const millis = (value: number) =>
-    new Intl.NumberFormat(locale, { style: 'unit', unit: 'millisecond' }).format(value);
-
   const replay = () => {
     requestAnimationFrame(() => {
       replayAnimations(sectionId);
@@ -320,116 +276,14 @@ export function MotionPanel({
           />
         </>
       ) : null}
-      <div className="grid gap-4">
-        <button
-          type="button"
-          aria-expanded={more}
-          aria-controls={more ? moreId : undefined}
-          onClick={() => {
-            setMore(!more);
-          }}
-          className="flex items-center justify-between border-0 bg-transparent py-1.5 text-[12.5px] font-semibold text-actx"
-        >
-          {t(locale, 'animMore')}
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            aria-hidden="true"
-            className={`transition-transform duration-[250ms] ${more ? 'rotate-180' : ''}`}
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-        {more ? (
-          <div id={moreId} className="grid gap-4">
-            <Caption text={t(locale, 'animEasing')} />
-            <Segmented<Animation['easing']>
-              label={t(locale, 'animEasing')}
-              value={current.easing}
-              options={EASINGS.map((easing) => ({
-                value: easing,
-                label: t(locale, EASING_KEYS[easing]),
-              }))}
-              onChange={(easing) => {
-                edit({ easing });
-              }}
-            />
-            {current.entrance === 'nenhuma' ? null : (
-              <Slider
-                label={t(locale, 'animDuration')}
-                min={DURATION_MIN}
-                max={LIMITS.animationDuration}
-                step={50}
-                value={duration}
-                shown={seconds(duration, 1)}
-                onChange={(value) => {
-                  edit({ duration: value }, 'duration');
-                }}
-                onCommit={onDone}
-              />
-            )}
-            <Slider
-              label={t(locale, 'animDelay')}
-              min={0}
-              max={LIMITS.animationDelay}
-              step={50}
-              value={current.delay}
-              shown={seconds(current.delay, 2)}
-              onChange={(delay) => {
-                edit({ delay }, 'delay');
-              }}
-              onCommit={onDone}
-            />
-            {current.stagger === undefined ? null : (
-              <Slider
-                label={t(locale, 'animStagger')}
-                min={0}
-                max={LIMITS.animationStagger}
-                step={10}
-                value={current.stagger}
-                shown={millis(current.stagger)}
-                onChange={(stagger) => {
-                  edit({ stagger }, 'stagger');
-                }}
-                onCommit={onDone}
-              />
-            )}
-          </div>
-        ) : null}
-      </div>
-      <Caption text={t(locale, 'animCombos')} />
-      <fieldset aria-describedby={comboNote ? comboNoteId : undefined}>
-        <legend className="sr-only">{t(locale, 'animCombos')}</legend>
-        {comboNote ? (
-          <p id={comboNoteId} className="mb-1.5 text-xs leading-normal text-muted">
-            {comboNote}
-          </p>
-        ) : null}
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-1.5">
-          {ANIMATION_COMBOS.map((combo) => {
-            const [name, hint] = COMBO_KEYS[combo];
-            return (
-              <button
-                key={combo}
-                type="button"
-                onClick={() => {
-                  change((site) => applyCombo(site, sectionId, combo));
-                  replay();
-                }}
-                className="flex w-full min-w-0 flex-col items-start gap-[3px] rounded-xl border-[1.5px] border-line bg-surface p-2.5 text-left text-[11.5px] font-medium text-text-2 focus-visible:outline-2 focus-visible:outline-ink"
-              >
-                <span className="text-[12.5px] font-semibold">{t(locale, name)}</span>
-                <span className="text-[11px] leading-[1.35] text-muted">{t(locale, hint)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <MoreSettings locale={locale} current={current} edit={edit} onDone={onDone} />
+      <ComboPicker
+        locale={locale}
+        sectionId={sectionId}
+        note={comboNote}
+        change={change}
+        replay={replay}
+      />
       <div className="flex gap-1.5">
         <button
           type="button"

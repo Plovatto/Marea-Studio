@@ -10,11 +10,6 @@ const LARGE_FUNCTION_FILES = [
   'apps/studio/app/features/editor/inspector.tsx',
   'apps/studio/app/features/editor/move/use-item-move.tsx',
   'apps/studio/app/features/editor/free/free-canvas.tsx',
-  'apps/studio/app/features/editor/appearance/appearance-panel.tsx',
-  'apps/studio/app/features/editor/appearance/animation-panel.tsx',
-  'apps/studio/app/features/editor/appearance/background-panel.tsx',
-  'apps/studio/app/features/editor/apps/apps-panel.tsx',
-  'apps/studio/app/lib/sections.ts',
 ];
 
 export default defineConfig(

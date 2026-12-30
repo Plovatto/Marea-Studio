@@ -1,14 +1,7 @@
 import { BackgroundPreview, mareOverlay } from '@marea/blocks';
 import { assistant, createTranslator, studio, type Locale } from '@marea/i18n';
-import {
-  BACKGROUND_PATTERNS,
-  GRADIENT_ANGLES,
-  IMAGE_EFFECTS,
-  IMAGE_OVERLAYS,
-  LIMITS,
-  type Site,
-} from '@marea/schema';
-import { ChoiceGrid, Segmented } from '@marea/ui';
+import { LIMITS, type Site } from '@marea/schema';
+import { ChoiceGrid } from '@marea/ui';
 import { useState } from 'react';
 import type { Section } from '../../../lib/sections.ts';
 import {
@@ -24,28 +17,16 @@ import {
   type BackgroundType,
   type MareEdit,
 } from './background.ts';
-import { ColorBox, ColorSwatches } from '../shared/index.ts';
+import { ColorSwatches } from '../shared/index.ts';
 import { ImageUploadField } from '../shared/index.ts';
 import type { UploadImage } from '../shared/index.ts';
+import { GradientFields, ImageFields, OverlayField, PatternField } from './background-fields.tsx';
 import { MareFields } from './mare-fields.tsx';
 import { PANEL } from '../nav/index.ts';
 import { StyleCatalog, type OwnCatalog } from './style-catalog.tsx';
 
 const t = createTranslator(studio);
 const tAssistant = createTranslator(assistant);
-
-const EFFECT_KEYS = {
-  parada: 'bgImageStill',
-  zoom: 'bgImageZoom',
-  paralaxe: 'bgImageFixed',
-} as const satisfies Record<(typeof IMAGE_EFFECTS)[number], string>;
-
-const OVERLAY_KEYS = {
-  0: 'bgOverlayNone',
-  25: 'bgOverlayLow',
-  45: 'bgOverlayMid',
-  65: 'bgOverlayHigh',
-} as const satisfies Record<(typeof IMAGE_OVERLAYS)[number], string>;
 
 const NO_IMAGE = {
   height: 34,
@@ -54,26 +35,6 @@ const NO_IMAGE = {
   background:
     'repeating-linear-gradient(135deg,var(--color-line-strong) 0 5px,var(--color-dot) 5px 10px)',
 };
-
-const ANGLE_KEYS = {
-  135: 'bgAngleDiagonal',
-  180: 'bgAngleDown',
-  90: 'bgAngleSide',
-  radial: 'bgAngleRadial',
-} as const satisfies Record<(typeof GRADIENT_ANGLES)[number], string>;
-
-const ENDS = [
-  { key: 'from', text: 'bgFrom', label: 'bgFromLabel' },
-  { key: 'to', text: 'bgTo', label: 'bgToLabel' },
-] as const;
-
-const PATTERN_KEYS = {
-  pontos: 'bgDots',
-  grade: 'bgGrid',
-  listras: 'bgStripes',
-  granulado: 'bgGrain',
-  holofote: 'bgSpot',
-} as const satisfies Record<(typeof BACKGROUND_PATTERNS)[number], string>;
 
 interface BackgroundPanelProps {
   locale: Locale;
@@ -87,38 +48,6 @@ interface BackgroundPanelProps {
   flash: (message: string) => void;
   announce: (message: string) => void;
   upload: UploadImage;
-}
-
-const LEGEND = 'mb-2.5 text-xs font-semibold text-text-2';
-
-type Overlay = (typeof IMAGE_OVERLAYS)[number];
-
-interface OverlayFieldProps {
-  locale: Locale;
-  value: Overlay;
-  hint: string | undefined;
-  onChange: (overlay: Overlay) => void;
-}
-
-function OverlayField({ locale, value, hint, onChange }: Readonly<OverlayFieldProps>) {
-  return (
-    <div className="grid gap-1.5">
-      <Segmented
-        showLabel
-        label={t(locale, 'bgOverlay')}
-        value={String(value)}
-        options={IMAGE_OVERLAYS.map((overlay) => ({
-          value: String(overlay),
-          label: t(locale, OVERLAY_KEYS[overlay]),
-        }))}
-        onChange={(picked) => {
-          const overlay = IMAGE_OVERLAYS.find((entry) => String(entry) === picked);
-          if (overlay !== undefined) onChange(overlay);
-        }}
-      />
-      {hint ? <p className="text-xs text-muted">{hint}</p> : null}
-    </div>
-  );
 }
 
 export function BackgroundPanel({
@@ -215,28 +144,7 @@ export function BackgroundPanel({
         />
       ) : null}
       {background.type === 'imagem' ? (
-        <>
-          <Segmented<(typeof IMAGE_EFFECTS)[number]>
-            showLabel
-            label={t(locale, 'bgImageEffect')}
-            value={background.effect}
-            options={IMAGE_EFFECTS.map((effect) => ({
-              value: effect,
-              label: t(locale, EFFECT_KEYS[effect]),
-            }))}
-            onChange={(effect) => {
-              set({ ...background, effect });
-            }}
-          />
-          <OverlayField
-            locale={locale}
-            value={background.overlay}
-            hint={t(locale, 'bgOverlayHint')}
-            onChange={(overlay) => {
-              set({ ...background, overlay });
-            }}
-          />
-        </>
+        <ImageFields locale={locale} background={background} set={set} />
       ) : null}
       {background.type === 'mare' ? (
         <>
@@ -279,61 +187,10 @@ export function BackgroundPanel({
         />
       ) : null}
       {background.type === 'degrade' ? (
-        <>
-          <fieldset>
-            <legend className={LEGEND}>{t(locale, 'bgGradientColors')}</legend>
-            <div className="flex items-center gap-3">
-              {ENDS.map(({ key, text, label }) => (
-                <label key={key} className="flex items-center gap-2 text-[12.5px]">
-                  {t(locale, text)}
-                  <ColorBox
-                    label={t(locale, label)}
-                    value={background[key]}
-                    onPick={(color) => {
-                      set({ ...background, [key]: color }, key);
-                    }}
-                    onCommit={onDone}
-                  />
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <Segmented
-            showLabel
-            label={t(locale, 'bgDirection')}
-            value={String(background.angle)}
-            options={GRADIENT_ANGLES.map((angle) => ({
-              value: String(angle),
-              label: t(locale, ANGLE_KEYS[angle]),
-            }))}
-            onChange={(value) => {
-              const angle = GRADIENT_ANGLES.find((entry) => String(entry) === value);
-              if (angle !== undefined) set({ ...background, angle });
-            }}
-          />
-        </>
+        <GradientFields locale={locale} background={background} set={set} onDone={onDone} />
       ) : null}
       {background.type === 'efeito' ? (
-        <ChoiceGrid<(typeof BACKGROUND_PATTERNS)[number]>
-          look="fill"
-          showLabel
-          label={t(locale, 'bgPattern')}
-          value={background.pattern}
-          options={BACKGROUND_PATTERNS.map((pattern) => ({
-            value: pattern,
-            label: t(locale, PATTERN_KEYS[pattern]),
-            preview: (
-              <BackgroundPreview
-                background={{ type: 'efeito', pattern }}
-                theme={theme}
-                framed={false}
-              />
-            ),
-          }))}
-          onChange={(pattern) => {
-            set({ type: 'efeito', pattern });
-          }}
-        />
+        <PatternField locale={locale} theme={theme} background={background} set={set} />
       ) : null}
       <StyleCatalog
         locale={locale}
