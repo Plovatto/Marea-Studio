@@ -4,6 +4,19 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
 
+const LARGE_FUNCTION_FILES = [
+  'apps/studio/app/features/editor/editor.tsx',
+  'apps/studio/app/features/editor/canvas.tsx',
+  'apps/studio/app/features/editor/inspector.tsx',
+  'apps/studio/app/features/editor/move/use-item-move.tsx',
+  'apps/studio/app/features/editor/free/free-canvas.tsx',
+  'apps/studio/app/features/editor/appearance/appearance-panel.tsx',
+  'apps/studio/app/features/editor/appearance/animation-panel.tsx',
+  'apps/studio/app/features/editor/appearance/background-panel.tsx',
+  'apps/studio/app/features/editor/apps/apps-panel.tsx',
+  'apps/studio/app/lib/sections.ts',
+];
+
 export default defineConfig(
   {
     ignores: [
@@ -40,6 +53,23 @@ export default defineConfig(
     rules: {
       '@typescript-eslint/only-throw-error': ['error', { allow: ['Response'] }],
     },
+  },
+  {
+    files: ['**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.test.{ts,tsx}',
+      '**/test/**',
+      'e2e/**',
+      '**/*-kit.{ts,tsx}',
+      '**/*fixture*.{ts,tsx}',
+    ],
+    rules: {
+      'max-lines-per-function': ['error', { max: 210, skipBlankLines: true }],
+    },
+  },
+  {
+    files: LARGE_FUNCTION_FILES,
+    rules: { 'max-lines-per-function': 'off' },
   },
   {
     files: ['**/*.{js,mjs,cjs}'],
