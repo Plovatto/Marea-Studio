@@ -56,13 +56,7 @@ export default defineConfig(
   },
   {
     files: ['**/*.{ts,tsx}'],
-    ignores: [
-      '**/*.test.{ts,tsx}',
-      '**/test/**',
-      'e2e/**',
-      '**/*-kit.{ts,tsx}',
-      '**/*fixture*.{ts,tsx}',
-    ],
+    ignores: ['**/*.test.{ts,tsx}', '**/test/**', 'e2e/**', '**/*-kit.ts', '**/*fixture*.{ts,tsx}'],
     rules: {
       'max-lines-per-function': ['error', { max: 210, skipBlankLines: true }],
     },
