@@ -4,7 +4,9 @@ const stylePartSources = import.meta.glob<string>('../src/styles/*.css', {
   eager: true,
 });
 
-const orderedPaths = Object.keys(stylePartSources).sort((left, right) => left.localeCompare(right));
+export const orderedPaths = Object.keys(stylePartSources).sort((left, right) =>
+  left.localeCompare(right),
+);
 
 export const orderedPartTexts = orderedPaths.map((path) => stylePartSources[path]);
 

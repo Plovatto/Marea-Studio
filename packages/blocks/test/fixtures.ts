@@ -40,8 +40,11 @@ function rulesOf(selector: string, css = styles) {
   return found;
 }
 
-export const partIndexOf = (selector: string) =>
-  orderedPartTexts.findIndex((text) => rulesOf(selector, text).length > 0);
+export function partIndexOf(selector: string) {
+  const index = orderedPartTexts.findIndex((text) => rulesOf(selector, text).length > 0);
+  if (index === -1) throw new Error(`no stylesheet part has a rule for ${selector}`);
+  return index;
+}
 
 export const rule = (selector: string) => rulesOf(selector)[0] ?? '';
 
