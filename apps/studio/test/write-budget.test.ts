@@ -81,7 +81,7 @@ const ROWS_READ = {
   visit: 130,
   panelHome: 681,
   cron: 1231,
-  authPurgeCron: 9244,
+  authPurgeCron: 5244,
 };
 
 const AUTH_ROWS_KEPT = 2000;
@@ -91,7 +91,7 @@ const SEARCHED_SUBSCRIBERS = 2000;
 const ROWS_READ_SEARCH = {
   nobody: SEARCHED_SUBSCRIBERS,
   firstCandidates: 50,
-  recentNames: 4 * (SEARCHED_SUBSCRIBERS / 2),
+  recentNames: 1000,
 };
 
 type Cost = Awaited<ReturnType<typeof metered>>;
