@@ -2,8 +2,8 @@ import { LANGUAGES, siteSchema, type CookieNoticeConfig, type Site } from '@mare
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
-import { rule, site } from './fixtures.ts';
+import { stylePart, styles } from './styles-source.ts';
+import { partIndexOf, rule, site } from './fixtures.ts';
 
 const config = (patch: Partial<CookieNoticeConfig> = {}): CookieNoticeConfig => ({
   position: 'bar',
@@ -127,10 +127,9 @@ describe('cookie notice styles', () => {
   it('stays below the menu and out of print', () => {
     const level = Number(/z-index: (\d+)/u.exec(rule('.mb-dock'))?.[1]);
     const header = Number(/z-index: (\d+)/u.exec(rule('.mb-header'))?.[1]);
-    const start = styles.indexOf('@media print {');
 
     expect(level).toBeLessThan(header);
-    expect(styles.slice(start, styles.indexOf('\n}\n', start))).toContain('.mb-dock');
+    expect(rule('@media print')).toContain('.mb-dock');
   });
 
   it('respects the safe areas and has a visible focus ring', () => {
@@ -141,15 +140,12 @@ describe('cookie notice styles', () => {
   });
 
   it('has no animation or transition, so reduced motion has nothing to turn off', () => {
-    const start = styles.indexOf('.mb-notice {');
-    const end = styles.indexOf('@keyframes mb-confetti', start);
-
-    expect(styles.slice(start, end)).not.toMatch(/animation|transition|transform/u);
+    expect(stylePart('notice')).not.toMatch(/animation|transition|transform/u);
   });
 
   it('comes after the built-in blocks and before the motion rules', () => {
-    expect(styles.indexOf('.mb-notice {')).toBeGreaterThan(styles.indexOf('.mb-place-pin circle'));
-    expect(styles.indexOf('.mb-notice {')).toBeLessThan(styles.indexOf('@keyframes mb-confetti'));
+    expect(partIndexOf('.mb-notice')).toBeGreaterThan(partIndexOf('.mb-place-pin circle'));
+    expect(partIndexOf('.mb-notice')).toBeLessThan(partIndexOf('@keyframes mb-confetti'));
   });
 
   it('has a touch target of at least 44 px on the button', () => {

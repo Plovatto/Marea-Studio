@@ -1,3 +1,4 @@
+import { LIMITS, type Site } from '@marea/schema';
 import type { ToolDeclaration } from '../model.ts';
 import declarations from './declarations.json';
 import type { Tool } from './define.ts';
@@ -40,3 +41,19 @@ export const toolDeclarations = (): readonly ToolDeclaration[] => declarations;
 
 export const pageToolDeclarations = (): readonly ToolDeclaration[] =>
   declarations.filter((entry) => !STYLE_TOOLS.some((tool) => tool.name === entry.name));
+
+const WITHOUT_SECTION: ReadonlySet<string> = new Set([
+  setTheme.name,
+  setMeta.name,
+  addSection.name,
+  createCustomStyle.name,
+]);
+
+function refusedOnThisPage(site: Site, name: string) {
+  const count = site.sections.length;
+  if (name === addSection.name) return count >= LIMITS.sections;
+  return count === 0 && !WITHOUT_SECTION.has(name);
+}
+
+export const assistToolDeclarations = (site: Site): readonly ToolDeclaration[] =>
+  declarations.filter((entry) => !refusedOnThisPage(site, entry.name));

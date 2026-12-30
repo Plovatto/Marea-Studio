@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   checkFramePath,
   checkFrameUrl,
-  checkMessageSchema,
+  isCheckSiteId,
+  readCheckMessage,
   readCheckFrameQuery,
   siteNeedsVisitorCheck,
   type Apps,
@@ -19,7 +20,7 @@ describe('visitor check messages', () => {
     { type: 'marea.check.error', code: 'failed' },
     { type: 'marea.check.error', code: 'timeout' },
   ])('accepts %j', (message) => {
-    expect(checkMessageSchema.safeParse(message).success).toBe(true);
+    expect(readCheckMessage(message)).toEqual(message);
   });
 
   it.each([
@@ -35,7 +36,17 @@ describe('visitor check messages', () => {
     { type: 'marea.check.error', code: '110200' },
     { type: 'other' },
   ])('rejects %j', (message) => {
-    expect(checkMessageSchema.safeParse(message).success).toBe(false);
+    expect(readCheckMessage(message)).toBeUndefined();
+  });
+});
+
+describe('visitor check site id', () => {
+  it.each([SITE, 'a', 'A_b-9', 'x'.repeat(64)])('accepts %j', (siteId) => {
+    expect(isCheckSiteId(siteId)).toBe(true);
+  });
+
+  it.each(['', 'a b', 'x'.repeat(65), 'a/b', 1, null, undefined])('rejects %j', (siteId) => {
+    expect(isCheckSiteId(siteId)).toBe(false);
   });
 });
 

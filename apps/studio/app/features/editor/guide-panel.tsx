@@ -1,6 +1,6 @@
 import { chrome, createTranslator, type Locale } from '@marea/i18n';
 import { useState } from 'react';
-import { AccordionGroup } from './accordion-group.tsx';
+import { AccordionGroup } from './shared/index.ts';
 
 const t = createTranslator(chrome);
 

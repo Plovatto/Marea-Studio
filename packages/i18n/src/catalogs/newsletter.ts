@@ -61,15 +61,15 @@ export const newsletter = defineCatalog({
     },
     de: {
       name: 'Mailingliste',
-      summary: 'Sammle E-Mails von Besuchern, die Neuigkeiten wollen.',
-      step1: 'Schalte die App ein: Sie nutzt den Anmeldebereich.',
-      step2: 'Schreibe den Einwilligungstext.',
-      step3: 'Sieh und lade die Liste im Panel.',
+      summary: 'Sammeln Sie E-Mails von Besuchern, die Neuigkeiten wollen.',
+      step1: 'Schalten Sie die App ein: Sie nutzt den Anmeldebereich.',
+      step2: 'Schreiben Sie den Einwilligungstext.',
+      step3: 'Sehen Sie die Liste im Panel ein und laden Sie sie herunter.',
       settings: 'Einstellungen der Liste',
       hint: 'Dieser Anmeldebereich zeigt nur seinen Titel. Das Formular erscheint, wenn die App Mailingliste eingeschaltet ist und diesen Bereich nutzt.',
       hintOpen: 'App Mailingliste öffnen',
       noSend:
-        'Marea sendet keine E-Mails an diese Liste. Lade sie im Panel herunter und nutze dein eigenes E-Mail-Tool.',
+        'Marea sendet keine E-Mails an diese Liste. Laden Sie sie im Panel herunter und nutzen Sie Ihr eigenes E-Mail-Tool.',
       consentHint:
         'Besucher müssen den Einwilligungstext ankreuzen, um sich anzumelden. Eine Änderung des Textes fordert Besucher auf, die Seite neu zu laden, und der gültige Text wird bei jeder neuen Anmeldung gespeichert.',
     },

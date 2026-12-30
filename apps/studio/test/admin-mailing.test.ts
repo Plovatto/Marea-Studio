@@ -1,17 +1,23 @@
+import { restoreSite, suspendSite } from '@marea/db';
 import { LIMITS } from '@marea/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messageId } from './contact-kit.ts';
-import { createOtherSiteMember, DB, get, post, useApp } from './setup.ts';
+import { createOtherSiteMember, DB, get, post, withApp } from './setup.ts';
 import { setupPanel } from './panel-kit.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
 const LIST = (id: string) => `/admin/${id}/lista`;
 const ACT = (id: string) => `${LIST(id)}/acao`;
 const CSV = (id: string) => `${LIST(id)}/baixar`;
 const MINUTE = 60_000;
+
+const ageSession = () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + 16 * MINUTE);
+};
 
 const published = (enabled = true) =>
   JSON.stringify({
@@ -205,6 +211,20 @@ describe('removing one person', () => {
     expect((await remaining()).map((row) => row.email)).toEqual(['person2@example.test']);
   });
 
+  it('keeps the list untouched while the site is suspended and deletes again after a restore', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1);
+    await suspendSite(DB, id, 1);
+
+    const blocked = await remove(cookie, id, messageId(1));
+    expect(where(blocked)).toContain('erro=site.suspended');
+    expect(await remaining()).toHaveLength(1);
+
+    await restoreSite(DB, id);
+    await remove(cookie, id, messageId(1));
+    expect(await remaining()).toHaveLength(0);
+  });
+
   it('lets the team remove as well', async () => {
     const { id, team } = await setup();
     await seed(id, 1);
@@ -258,6 +278,18 @@ describe('removing one person', () => {
 
     expect((await remove(intruder, id, messageId(1))).status).toBe(404);
     expect((await remove('', id, messageId(1))).status).toBe(302);
+    expect(await remaining()).toHaveLength(1);
+  });
+
+  it('asks for a recent sign-in and keeps the person while the session is old', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1);
+    ageSession();
+
+    const response = await remove(cookie, id, messageId(1));
+
+    expect(response.status).toBe(302);
+    expect(where(response)).toBe('/entrar?reauth=1');
     expect(await remaining()).toHaveLength(1);
   });
 
@@ -364,8 +396,7 @@ describe('downloading the list as CSV', () => {
   it('asks for a recent sign-in and sends nothing else', async () => {
     const { cookie, id } = await setup();
     await seed(id, 1);
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(Date.now() + 16 * MINUTE);
+    ageSession();
 
     const response = await get(CSV(id), cookie);
 

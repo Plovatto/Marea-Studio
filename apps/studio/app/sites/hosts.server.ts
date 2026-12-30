@@ -1,8 +1,8 @@
 import { listHeldHosts, reserveSystemKvWrite } from '@marea/db';
-import { addressOf, hostKey, hostRedirect, readHost } from '@marea/schema';
+import { addressOf, hostKey, hostRedirect, MINUTE_MS, readHost, SECOND_MS } from '@marea/schema';
 import { appEnv } from '../auth/services.server.ts';
 
-const MIN_REDIRECT_MS = 5 * 60 * 1000;
+const MIN_REDIRECT_MS = 5 * MINUTE_MS;
 const HELD_PER_RUN = 100;
 
 interface HostWrite {
@@ -29,7 +29,7 @@ export function hostWrites(site: { id: string; slug: string }, held: Held[], now
             key,
             siteId: site.id,
             value: hostRedirect(site.id, site.slug),
-            expiration: Math.floor(old.releasedAt / 1000),
+            expiration: Math.floor(old.releasedAt / SECOND_MS),
           }
         : { key, siteId: site.id, value: null },
     );

@@ -12,6 +12,7 @@ const devServer = (app: 'studio' | 'sites', port: number, log: string) => ({
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './support/warm-up.ts',
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   timeout: 180_000,

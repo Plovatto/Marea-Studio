@@ -1,9 +1,6 @@
 import { createHttpClient } from '@marea/http';
+import { ASAAS_ENVIRONMENTS, type AsaasEnvironment } from '@marea/schema';
 import { z } from 'zod';
-
-export const ASAAS_ENVIRONMENTS = ['sandbox', 'production'] as const;
-
-export type AsaasEnvironment = (typeof ASAAS_ENVIRONMENTS)[number];
 
 export const asaasEnvironmentSchema = z.enum(ASAAS_ENVIRONMENTS);
 

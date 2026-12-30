@@ -17,6 +17,8 @@ export const errors = defineCatalog({
         'O texto digitado não confere com o nome ou o endereço do site.',
       'delete.daily_limit': 'Você já apagou {max} sites hoje. Tente de novo amanhã.',
       'delete.incomplete': 'Ainda restam arquivos a remover. Tente apagar de novo.',
+      'delete.live_subscribers':
+        'Assinantes com cobrança ativa: {count}. Apagar o site não cancela as assinaturas no Asaas, e as cobranças continuam. Confirme que entende para apagar mesmo assim.',
       'image.invalid': 'Este arquivo não é uma imagem que dá para usar. Envie JPG, PNG ou WebP.',
       'image.too_large': 'A imagem é grande demais. Tente uma menor.',
       'image.daily_limit': 'Você já enviou {max} imagens hoje. Tente de novo amanhã.',
@@ -40,6 +42,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'O Asaas não respondeu agora. Tente de novo em instantes.',
       'team.daily_limit': 'O envio de convites atingiu o limite de hoje. Tente amanhã.',
       'team.send_failed': 'Não foi possível enviar o convite agora. Tente de novo em instantes.',
+      'team.name_has_link':
+        'O nome do site tem um endereço de internet. Troque o nome do site para enviar convites.',
       'team.already_member': 'Esta pessoa já faz parte da equipe.',
       'team.invitation_invalid':
         'Este convite não é válido, expirou ou foi feito para outro e-mail.',
@@ -110,6 +114,7 @@ export const errors = defineCatalog({
       'slug.taken': 'Este endereço já está em uso. Escolha outro.',
       'site.limit_reached': 'Você já tem {max} sites, o limite do seu plano.',
       'site.not_found': 'Este site não existe.',
+      'site.suspended': 'Este site foi suspenso. Fale com o suporte.',
       'site.update_required':
         'Este site usa um formato mais novo do que esta versão do editor consegue abrir. Recarregue a página em alguns minutos.',
       'draft.conflict': 'Este site foi salvo em outra aba. Recarregue para continuar.',
@@ -131,6 +136,13 @@ export const errors = defineCatalog({
         'Não consegui entender. Tente perguntar sobre assinantes, cobranças, mensagens ou a lista de contatos.',
       'assistant.owner_unavailable':
         'O assistente não pode responder agora por causa dos limites de IA do site. Fale com o dono do site.',
+      'domain.invalid':
+        'Informe só o endereço do domínio, como www.minhaloja.com.br, sem https:// nem barras.',
+      'domain.limit_site': 'Cada site pode ter até {max} domínios próprios.',
+      'domain.limit_full': 'As vagas para domínio próprio esgotaram. Use o endereço grátis.',
+      'domain.daily_limit': 'Você já conectou {max} domínios hoje. Tente de novo amanhã.',
+      'domain.unavailable':
+        'Não foi possível falar com o serviço de domínios agora. Tente de novo em instantes.',
     },
     en: {
       'email.invalid': 'Enter a valid e-mail.',
@@ -145,6 +157,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': 'The text you typed does not match the site name or address.',
       'delete.daily_limit': 'You already deleted {max} sites today. Try again tomorrow.',
       'delete.incomplete': 'Some files are still being removed. Try deleting again.',
+      'delete.live_subscribers':
+        'Subscribers with active billing: {count}. Deleting the site does not cancel their subscriptions in Asaas, so they keep being charged. Confirm you understand to delete anyway.',
       'image.invalid': 'This file is not an image we can use. Send a JPG, PNG or WebP.',
       'image.too_large': 'The image is too large. Try a smaller one.',
       'image.daily_limit': 'You already uploaded {max} images today. Try again tomorrow.',
@@ -168,6 +182,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas did not answer right now. Try again in a moment.',
       'team.daily_limit': "Invitations reached today's limit. Try again tomorrow.",
       'team.send_failed': 'The invitation could not be sent right now. Try again in a moment.',
+      'team.name_has_link':
+        'The site name contains a web address. Rename the site to send invitations.',
       'team.already_member': 'This person is already on the team.',
       'team.invitation_invalid':
         'This invitation is not valid, has expired or was made for another e-mail.',
@@ -240,6 +256,7 @@ export const errors = defineCatalog({
       'slug.taken': 'This address is already in use. Choose another one.',
       'site.limit_reached': 'You already have {max} sites, the limit of your plan.',
       'site.not_found': 'This site does not exist.',
+      'site.suspended': 'This site is suspended. Contact support.',
       'site.update_required':
         'This site uses a newer format than this version of the editor can open. Reload the page in a few minutes.',
       'draft.conflict': 'This site was saved in another tab. Reload to continue.',
@@ -261,6 +278,13 @@ export const errors = defineCatalog({
         'I could not understand that. Try asking about subscribers, charges, messages or the mailing list.',
       'assistant.owner_unavailable':
         "The assistant cannot answer right now because of the site's AI limits. Ask the site owner.",
+      'domain.invalid':
+        'Enter only the domain name, like www.mystore.com, without https:// or slashes.',
+      'domain.limit_site': 'Each site can have up to {max} custom domains.',
+      'domain.limit_full': 'Custom domain slots are full. Use the free address.',
+      'domain.daily_limit': 'You already connected {max} domains today. Try again tomorrow.',
+      'domain.unavailable':
+        'We could not reach the domain service right now. Try again in a moment.',
     },
     es: {
       'email.invalid': 'Escribe un correo válido.',
@@ -276,6 +300,8 @@ export const errors = defineCatalog({
         'El texto escrito no coincide con el nombre ni con la dirección del sitio.',
       'delete.daily_limit': 'Ya eliminaste {max} sitios hoy. Inténtalo mañana.',
       'delete.incomplete': 'Aún quedan archivos por eliminar. Vuelve a intentar eliminar el sitio.',
+      'delete.live_subscribers':
+        'Suscriptores con cobro activo: {count}. Eliminar el sitio no cancela sus suscripciones en Asaas y los cobros continúan. Confirma que lo entiendes para eliminarlo igualmente.',
       'image.invalid': 'Este archivo no es una imagen que podamos usar. Envía un JPG, PNG o WebP.',
       'image.too_large': 'La imagen es demasiado grande. Prueba con una más pequeña.',
       'image.daily_limit': 'Ya subiste {max} imágenes hoy. Inténtalo mañana.',
@@ -299,6 +325,8 @@ export const errors = defineCatalog({
       'team.daily_limit': 'Las invitaciones alcanzaron el límite de hoy. Inténtalo mañana.',
       'team.send_failed':
         'No se pudo enviar la invitación ahora. Inténtalo de nuevo en un momento.',
+      'team.name_has_link':
+        'El nombre del sitio contiene una dirección web. Cambia el nombre del sitio para enviar invitaciones.',
       'team.already_member': 'Esta persona ya forma parte del equipo.',
       'team.invitation_invalid': 'Esta invitación no es válida, caducó o es para otro correo.',
       'subscribe.unavailable': 'Este sitio no acepta suscripciones ahora.',
@@ -370,6 +398,7 @@ export const errors = defineCatalog({
       'slug.taken': 'Esta dirección ya está en uso. Elige otra.',
       'site.limit_reached': 'Ya tienes {max} sitios, el límite de tu plan.',
       'site.not_found': 'Este sitio no existe.',
+      'site.suspended': 'Este sitio está suspendido. Contacta con soporte.',
       'site.update_required':
         'Este sitio usa un formato más nuevo del que esta versión del editor puede abrir. Recarga la página en unos minutos.',
       'draft.conflict': 'Este sitio se guardó en otra pestaña. Recarga para continuar.',
@@ -391,6 +420,13 @@ export const errors = defineCatalog({
         'No pude entenderlo. Prueba a preguntar por suscriptores, cobros, mensajes o la lista de contactos.',
       'assistant.owner_unavailable':
         'El asistente no puede responder ahora por los límites de IA del sitio. Habla con el dueño del sitio.',
+      'domain.invalid':
+        'Escribe solo el nombre del dominio, como www.mitienda.com, sin https:// ni barras.',
+      'domain.limit_site': 'Cada sitio puede tener hasta {max} dominios propios.',
+      'domain.limit_full': 'Se agotaron los cupos de dominio propio. Usa la dirección gratuita.',
+      'domain.daily_limit': 'Ya conectaste {max} dominios hoy. Inténtalo de nuevo mañana.',
+      'domain.unavailable':
+        'No pudimos comunicarnos con el servicio de dominios ahora. Inténtalo de nuevo en unos instantes.',
     },
     fr: {
       'email.invalid': 'Saisissez un e-mail valide.',
@@ -408,6 +444,8 @@ export const errors = defineCatalog({
         'Le texte saisi ne correspond ni au nom ni à l’adresse du site.',
       'delete.daily_limit': 'Vous avez déjà supprimé {max} sites aujourd’hui. Réessayez demain.',
       'delete.incomplete': 'Il reste des fichiers à supprimer. Réessayez de supprimer le site.',
+      'delete.live_subscribers':
+        'Abonnés avec facturation active : {count}. Supprimer le site n’annule pas leurs abonnements dans Asaas : ils continuent d’être facturés. Confirmez que vous le comprenez pour supprimer quand même.',
       'image.invalid': 'Ce fichier n’est pas une image utilisable. Envoyez un JPG, PNG ou WebP.',
       'image.too_large': 'L’image est trop grande. Essayez-en une plus petite.',
       'image.daily_limit': 'Vous avez déjà envoyé {max} images aujourd’hui. Réessayez demain.',
@@ -432,6 +470,8 @@ export const errors = defineCatalog({
       'team.daily_limit': 'Les invitations ont atteint la limite du jour. Réessayez demain.',
       'team.send_failed':
         "L'invitation n'a pas pu être envoyée maintenant. Réessayez dans un instant.",
+      'team.name_has_link':
+        'Le nom du site contient une adresse web. Renommez le site pour envoyer des invitations.',
       'team.already_member': "Cette personne fait déjà partie de l'équipe.",
       'team.invitation_invalid':
         "Cette invitation n'est pas valide, a expiré ou est destinée à un autre e-mail.",
@@ -510,6 +550,7 @@ export const errors = defineCatalog({
       'slug.taken': 'Cette adresse est déjà utilisée. Choisissez-en une autre.',
       'site.limit_reached': 'Vous avez déjà {max} sites, la limite de votre offre.',
       'site.not_found': "Ce site n'existe pas.",
+      'site.suspended': 'Ce site est suspendu. Contactez le support.',
       'site.update_required':
         'Ce site utilise un format plus récent que cette version de l’éditeur ne peut ouvrir. Rechargez la page dans quelques minutes.',
       'draft.conflict': 'Ce site a été enregistré dans un autre onglet. Rechargez pour continuer.',
@@ -532,6 +573,14 @@ export const errors = defineCatalog({
         "Je n'ai pas compris. Essayez de poser une question sur les abonnés, les paiements, les messages ou la liste de contacts.",
       'assistant.owner_unavailable':
         "L'assistant ne peut pas répondre maintenant à cause des limites d'IA du site. Contactez le propriétaire du site.",
+      'domain.invalid':
+        'Saisissez uniquement le nom de domaine, comme www.maboutique.com, sans https:// ni barres obliques.',
+      'domain.limit_site': 'Chaque site peut avoir jusqu’à {max} domaines personnalisés.',
+      'domain.limit_full':
+        'Les places de domaine personnalisé sont épuisées. Utilisez l’adresse gratuite.',
+      'domain.daily_limit': 'Vous avez déjà connecté {max} domaines aujourd’hui. Réessayez demain.',
+      'domain.unavailable':
+        'Impossible de joindre le service de domaines pour le moment. Réessayez dans un instant.',
     },
     de: {
       'email.invalid': 'Geben Sie eine gültige E-Mail-Adresse ein.',
@@ -549,9 +598,11 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch':
         'Der eingegebene Text stimmt weder mit dem Namen noch mit der Adresse der Website überein.',
       'delete.daily_limit':
-        'Du hast heute bereits {max} Websites gelöscht. Versuche es morgen erneut.',
+        'Sie haben heute bereits {max} Websites gelöscht. Versuchen Sie es morgen erneut.',
       'delete.incomplete':
-        'Es müssen noch Dateien entfernt werden. Versuche, die Website erneut zu löschen.',
+        'Es müssen noch Dateien entfernt werden. Versuchen Sie, die Website erneut zu löschen.',
+      'delete.live_subscribers':
+        'Abonnenten mit aktiver Abrechnung: {count}. Das Löschen der Website kündigt deren Abos in Asaas nicht, sie werden weiter belastet. Bestätigen Sie, dass Sie das verstehen, um trotzdem zu löschen.',
       'image.invalid': 'Diese Datei ist kein verwendbares Bild. Senden Sie ein JPG, PNG oder WebP.',
       'image.too_large': 'Das Bild ist zu groß. Versuchen Sie ein kleineres.',
       'image.daily_limit':
@@ -573,32 +624,37 @@ export const errors = defineCatalog({
       'ai.own_key_exhausted':
         'Ihr Gemini-Schlüssel hat sein Google-Limit für heute erreicht. Kommen Sie morgen wieder oder bearbeiten Sie von Hand weiter.',
       'asaas.key_rejected':
-        'Asaas hat deinen Schlüssel abgelehnt. Prüfe den Schlüssel und die Umgebung (Sandbox oder Produktion).',
-      'asaas.unavailable': 'Asaas hat gerade nicht geantwortet. Versuche es gleich noch einmal.',
+        'Asaas hat Ihren Schlüssel abgelehnt. Prüfen Sie den Schlüssel und die Umgebung (Sandbox oder Produktion).',
+      'asaas.unavailable':
+        'Asaas hat gerade nicht geantwortet. Versuchen Sie es gleich noch einmal.',
       'team.daily_limit':
         'Die Einladungen haben das heutige Limit erreicht. Versuchen Sie es morgen erneut.',
       'team.send_failed':
         'Die Einladung konnte gerade nicht gesendet werden. Versuchen Sie es gleich erneut.',
+      'team.name_has_link':
+        'Der Name der Website enthält eine Webadresse. Benennen Sie die Website um, um Einladungen zu senden.',
       'team.already_member': 'Diese Person gehört bereits zum Team.',
       'team.invitation_invalid':
         'Diese Einladung ist ungültig, abgelaufen oder für eine andere E-Mail-Adresse.',
       'subscribe.unavailable': 'Diese Seite nimmt gerade keine Abos an.',
       'subscribe.duplicate': 'Mit dieser E-Mail gibt es bereits ein aktives Abo.',
       'contact.unavailable': 'Diese Seite nimmt gerade keine Nachrichten an.',
-      'contact.stale': 'Das Formular hat sich geändert. Lade die Seite neu und sende es erneut.',
-      'contact.inbox_full': 'Das Postfach dieser Seite ist voll. Versuche es später noch einmal.',
+      'contact.stale':
+        'Das Formular hat sich geändert. Laden Sie die Seite neu und senden Sie es erneut.',
+      'contact.inbox_full':
+        'Das Postfach dieser Seite ist voll. Versuchen Sie es später noch einmal.',
       'translation.output_invalid':
         'Die Übersetzung dieses Felds war ungültig und bleibt ausstehend.',
       'translation.language_incomplete':
         'Eine Sprache wird erst öffentlich, wenn alle Felder übersetzt sind.',
       'translation.batch_limit':
-        'Zu viele Übersetzungsanfragen in einer Veröffentlichung. Veröffentliche erneut, um fortzufahren.',
+        'Zu viele Übersetzungsanfragen in einer Veröffentlichung. Veröffentlichen Sie erneut, um fortzufahren.',
       'panel.state_invalid':
-        'Diese Aktion ist im aktuellen Zustand nicht möglich. Lade die Seite neu.',
+        'Diese Aktion ist im aktuellen Zustand nicht möglich. Laden Sie die Seite neu.',
       'panel.due_date_changed':
-        'Das Fälligkeitsdatum hat sich geändert, nachdem diese Aktion vorbereitet wurde. Lade die Seite neu und prüfe es.',
+        'Das Fälligkeitsdatum hat sich geändert, nachdem diese Aktion vorbereitet wurde. Laden Sie die Seite neu und prüfen Sie es.',
       'subscribe.rejected':
-        'Asaas hat die Angaben abgelehnt. Prüfe CPF oder CNPJ und versuche es erneut.',
+        'Asaas hat die Angaben abgelehnt. Prüfen Sie CPF oder CNPJ und versuchen Sie es erneut.',
       'ai.unavailable':
         'Die KI hat gerade nicht geantwortet. Versuchen Sie es gleich noch einmal. Sie können von Hand weiterbearbeiten.',
       'ai.key_rejected':
@@ -633,13 +689,14 @@ export const errors = defineCatalog({
         'Die Antwort der KI konnte nicht verwendet werden, es wurde nichts geändert. Versuchen Sie es erneut oder bearbeiten Sie von Hand.',
       'booking.unavailable': 'Diese Seite nimmt gerade keine Buchungen an.',
       'booking.stale':
-        'Die Buchungsoptionen haben sich geändert. Lade die Seite neu und versuche es erneut.',
-      'booking.taken': 'Dieser Termin wurde gerade vergeben. Wähle einen anderen Termin.',
-      'booking.not_offered': 'Dieser Termin ist nicht mehr verfügbar. Wähle einen anderen Termin.',
+        'Die Buchungsoptionen haben sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+      'booking.taken': 'Dieser Termin wurde gerade vergeben. Wählen Sie einen anderen Termin.',
+      'booking.not_offered':
+        'Dieser Termin ist nicht mehr verfügbar. Wählen Sie einen anderen Termin.',
       'booking.full':
-        'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuche es morgen noch einmal.',
+        'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuchen Sie es morgen noch einmal.',
       'booking.changed':
-        'Diese Buchung hat sich geändert, seit du die Liste geöffnet hast. Die Liste wurde aktualisiert: Prüfe sie und versuche es erneut.',
+        'Diese Buchung hat sich geändert, seit Sie die Liste geöffnet haben. Die Liste wurde aktualisiert: Prüfen Sie sie und versuchen Sie es erneut.',
       'booking.expired':
         'Diese Anfrage ist nach mehr als 48 Stunden ohne Antwort abgelaufen. Sie hält den Termin nicht mehr frei.',
       'booking.start_passed':
@@ -647,15 +704,15 @@ export const errors = defineCatalog({
       'statistics.unavailable': 'Diese Seite zählt gerade keine Besuche.',
       'testimonial.unavailable': 'Diese Seite nimmt gerade keine Testimonials an.',
       'testimonial.stale':
-        'Das Formular hat sich geändert. Lade die Seite neu und versuche es erneut.',
+        'Das Formular hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
       'testimonial.changed':
-        'Dieses Testimonial hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe es.',
+        'Dieses Testimonial hat sich geändert, seit Sie die Liste geöffnet haben. Laden Sie die Seite neu und prüfen Sie es.',
       'testimonial.full':
-        'Auf dieser Seite warten viele Testimonials auf Prüfung. Versuche es später noch einmal.',
+        'Auf dieser Seite warten viele Testimonials auf Prüfung. Versuchen Sie es später noch einmal.',
       'newsletter.unavailable': 'Diese Seite nimmt gerade keine Anmeldungen an.',
       'newsletter.stale':
-        'Das Anmeldeformular hat sich geändert. Lade die Seite neu und versuche es erneut.',
-      'newsletter.full': 'Die Liste dieser Seite ist voll. Versuche es später noch einmal.',
+        'Das Anmeldeformular hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+      'newsletter.full': 'Die Liste dieser Seite ist voll. Versuchen Sie es später noch einmal.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
       'name.invalid': 'Geben Sie einen Namen mit höchstens 60 Zeichen ein.',
       'slug.invalid':
@@ -664,26 +721,27 @@ export const errors = defineCatalog({
       'slug.taken': 'Diese Adresse ist bereits vergeben. Wählen Sie eine andere.',
       'site.limit_reached': 'Sie haben bereits {max} Websites, das Limit Ihres Tarifs.',
       'site.not_found': 'Diese Website existiert nicht.',
+      'site.suspended': 'Diese Website ist gesperrt. Wenden Sie sich an den Support.',
       'site.update_required':
-        'Diese Website nutzt ein neueres Format, als diese Version des Editors öffnen kann. Lade die Seite in ein paar Minuten neu.',
+        'Diese Website nutzt ein neueres Format, als diese Version des Editors öffnen kann. Laden Sie die Seite in ein paar Minuten neu.',
       'draft.conflict':
-        'Diese Website wurde in einem anderen Tab gespeichert. Lade neu, um fortzufahren.',
+        'Diese Website wurde in einem anderen Tab gespeichert. Laden Sie neu, um fortzufahren.',
       'draft.too_large': 'Die Website ist zu groß zum Speichern.',
       'draft.style_too_large':
         'Die Elementstile überschreiten das Limit der Website. Entfernen Sie einen Effekt und versuchen Sie es erneut.',
       'publish.no_visible_section':
-        'Lass mindestens einen Abschnitt sichtbar, um zu veröffentlichen.',
+        'Lassen Sie mindestens einen Abschnitt sichtbar, um zu veröffentlichen.',
       'publish.font_missing_glyphs':
         'Wechseln Sie die Schrift: Ihr fehlen Buchstaben der Website-Sprache.',
-      'publish.too_soon': 'Warte ein paar Sekunden, bevor du erneut veröffentlichst.',
+      'publish.too_soon': 'Warten Sie ein paar Sekunden, bevor Sie erneut veröffentlichen.',
       'unpublish.too_soon':
-        'Warte ein paar Sekunden, bevor du die Veröffentlichung erneut zurückziehst.',
+        'Warten Sie ein paar Sekunden, bevor Sie die Veröffentlichung erneut zurückziehen.',
       'unpublish.daily_limit':
-        'Du hast heute schon {max}-mal die Veröffentlichung zurückgezogen. Versuche es morgen erneut.',
+        'Sie haben heute schon {max}-mal die Veröffentlichung zurückgezogen. Versuchen Sie es morgen erneut.',
       'publish.daily_limit':
-        'Du hast heute schon {max}-mal veröffentlicht. Versuche es morgen erneut.',
+        'Sie haben heute schon {max}-mal veröffentlicht. Versuchen Sie es morgen erneut.',
       'address.daily_limit':
-        'Heute können keine Adressen mehr erstellt oder geändert werden. Versuche es morgen erneut.',
+        'Heute können keine Adressen mehr erstellt oder geändert werden. Versuchen Sie es morgen erneut.',
       'assistant.notice_required':
         'Lesen und akzeptieren Sie den Hinweis, bevor Sie den Assistenten nutzen.',
       'assistant.daily_limit':
@@ -692,6 +750,15 @@ export const errors = defineCatalog({
         'Das habe ich nicht verstanden. Fragen Sie nach Abonnenten, Zahlungen, Nachrichten oder der Kontaktliste.',
       'assistant.owner_unavailable':
         'Der Assistent kann wegen der KI-Grenzen der Website gerade nicht antworten. Fragen Sie den Website-Inhaber.',
+      'domain.invalid':
+        'Geben Sie nur den Domainnamen ein, etwa www.meinshop.de, ohne https:// und ohne Schrägstriche.',
+      'domain.limit_site': 'Jede Website kann bis zu {max} eigene Domains haben.',
+      'domain.limit_full':
+        'Die Plätze für eigene Domains sind belegt. Nutzen Sie die kostenlose Adresse.',
+      'domain.daily_limit':
+        'Sie haben heute schon {max} Domains verbunden. Versuchen Sie es morgen wieder.',
+      'domain.unavailable':
+        'Der Domain-Dienst ist gerade nicht erreichbar. Versuchen Sie es gleich noch einmal.',
     },
     it: {
       'email.invalid': 'Inserisci una e-mail valida.',
@@ -708,6 +775,8 @@ export const errors = defineCatalog({
         'Il testo inserito non corrisponde al nome né all’indirizzo del sito.',
       'delete.daily_limit': 'Hai già eliminato {max} siti oggi. Riprova domani.',
       'delete.incomplete': 'Restano ancora file da rimuovere. Riprova a eliminare il sito.',
+      'delete.live_subscribers':
+        'Abbonati con fatturazione attiva: {count}. Eliminare il sito non annulla i loro abbonamenti in Asaas, quindi continuano a essere addebitati. Conferma di averlo capito per eliminare comunque.',
       'image.invalid': 'Questo file non è un’immagine utilizzabile. Invia un JPG, PNG o WebP.',
       'image.too_large': 'L’immagine è troppo grande. Prova con una più piccola.',
       'image.daily_limit': 'Hai già caricato {max} immagini oggi. Riprova domani.',
@@ -730,6 +799,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas non ha risposto ora. Riprova tra poco.',
       'team.daily_limit': 'Gli inviti hanno raggiunto il limite di oggi. Riprova domani.',
       'team.send_failed': "Non è stato possibile inviare l'invito ora. Riprova tra un momento.",
+      'team.name_has_link':
+        'Il nome del sito contiene un indirizzo web. Rinomina il sito per inviare inviti.',
       'team.already_member': 'Questa persona fa già parte del team.',
       'team.invitation_invalid': "Questo invito non è valido, è scaduto o è per un'altra e-mail.",
       'subscribe.unavailable': 'Questo sito non accetta abbonamenti in questo momento.',
@@ -808,6 +879,7 @@ export const errors = defineCatalog({
       'slug.taken': 'Questo indirizzo è già in uso. Scegline un altro.',
       'site.limit_reached': 'Hai già {max} siti, il limite del tuo piano.',
       'site.not_found': 'Questo sito non esiste.',
+      'site.suspended': "Questo sito è sospeso. Contatta l'assistenza.",
       'site.update_required':
         'Questo sito usa un formato più recente di quello che questa versione dell’editor può aprire. Ricarica la pagina tra qualche minuto.',
       'draft.conflict': "Questo sito è stato salvato in un'altra scheda. Ricarica per continuare.",
@@ -830,6 +902,14 @@ export const errors = defineCatalog({
         'Non ho capito. Prova a chiedere di abbonati, addebiti, messaggi o elenco contatti.',
       'assistant.owner_unavailable':
         "L'assistente non può rispondere ora a causa dei limiti di IA del sito. Contatta il proprietario del sito.",
+      'domain.invalid':
+        'Inserisci solo il nome del dominio, come www.mionegozio.it, senza https:// né barre.',
+      'domain.limit_site': 'Ogni sito può avere fino a {max} domini personalizzati.',
+      'domain.limit_full':
+        'I posti per i domini personalizzati sono esauriti. Usa l’indirizzo gratuito.',
+      'domain.daily_limit': 'Hai già collegato {max} domini oggi. Riprova domani.',
+      'domain.unavailable':
+        'Al momento non riusciamo a contattare il servizio dei domini. Riprova tra poco.',
     },
     nl: {
       'email.invalid': 'Vul een geldig e-mailadres in.',
@@ -849,6 +929,8 @@ export const errors = defineCatalog({
         'Je hebt vandaag al {max} sites verwijderd. Probeer het morgen opnieuw.',
       'delete.incomplete':
         'Er moeten nog bestanden worden verwijderd. Probeer de site opnieuw te verwijderen.',
+      'delete.live_subscribers':
+        'Abonnees met actieve facturering: {count}. Het verwijderen van de site zegt hun abonnementen in Asaas niet op, dus ze blijven betalen. Bevestig dat je dit begrijpt om toch te verwijderen.',
       'image.invalid': 'Dit bestand is geen bruikbare afbeelding. Stuur een JPG, PNG of WebP.',
       'image.too_large': 'De afbeelding is te groot. Probeer een kleinere.',
       'image.daily_limit':
@@ -874,6 +956,8 @@ export const errors = defineCatalog({
       'team.daily_limit':
         'Uitnodigingen hebben de limiet van vandaag bereikt. Probeer het morgen opnieuw.',
       'team.send_failed': 'De uitnodiging kon nu niet worden verstuurd. Probeer het zo opnieuw.',
+      'team.name_has_link':
+        'De naam van de site bevat een webadres. Hernoem de site om uitnodigingen te versturen.',
       'team.already_member': 'Deze persoon hoort al bij het team.',
       'team.invitation_invalid':
         'Deze uitnodiging is ongeldig, verlopen of bedoeld voor een ander e-mailadres.',
@@ -957,6 +1041,7 @@ export const errors = defineCatalog({
       'slug.taken': 'Dit adres is al in gebruik. Kies een ander.',
       'site.limit_reached': 'U hebt al {max} sites, de limiet van uw abonnement.',
       'site.not_found': 'Deze site bestaat niet.',
+      'site.suspended': 'Deze site is opgeschort. Neem contact op met support.',
       'site.update_required':
         'Deze site gebruikt een nieuwer formaat dan deze versie van de editor kan openen. Laad de pagina over een paar minuten opnieuw.',
       'draft.conflict':
@@ -982,6 +1067,13 @@ export const errors = defineCatalog({
         'Ik begreep dat niet. Vraag naar abonnees, betalingen, berichten of de contactlijst.',
       'assistant.owner_unavailable':
         'De assistent kan nu niet antwoorden vanwege de AI-limieten van de site. Vraag het aan de eigenaar van de site.',
+      'domain.invalid':
+        'Vul alleen de domeinnaam in, zoals www.mijnwinkel.nl, zonder https:// of schuine strepen.',
+      'domain.limit_site': 'Elke site kan maximaal {max} eigen domeinen hebben.',
+      'domain.limit_full': 'De plekken voor eigen domeinen zijn vol. Gebruik het gratis adres.',
+      'domain.daily_limit':
+        'Je hebt vandaag al {max} domeinen gekoppeld. Probeer het morgen opnieuw.',
+      'domain.unavailable': 'De domeindienst is nu niet bereikbaar. Probeer het zo meteen opnieuw.',
     },
     pl: {
       'email.invalid': 'Podaj poprawny adres e-mail.',
@@ -997,6 +1089,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': 'Wpisany tekst nie pasuje do nazwy ani adresu strony.',
       'delete.daily_limit': 'Dzisiaj usunięto już {max} stron. Spróbuj ponownie jutro.',
       'delete.incomplete': 'Zostały jeszcze pliki do usunięcia. Spróbuj usunąć stronę ponownie.',
+      'delete.live_subscribers':
+        'Subskrybenci z aktywnymi opłatami: {count}. Usunięcie strony nie anuluje ich subskrypcji w Asaas, więc opłaty nadal będą pobierane. Potwierdź, że to rozumiesz, aby mimo to usunąć.',
       'image.invalid': 'Ten plik nie jest obrazem, którego można użyć. Wyślij JPG, PNG lub WebP.',
       'image.too_large': 'Obraz jest za duży. Spróbuj mniejszego.',
       'image.daily_limit': 'Dzisiaj wysłano już {max} obrazów. Spróbuj ponownie jutro.',
@@ -1019,6 +1113,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas nie odpowiedział w tej chwili. Spróbuj ponownie za moment.',
       'team.daily_limit': 'Zaproszenia osiągnęły dzisiejszy limit. Spróbuj jutro.',
       'team.send_failed': 'Nie udało się teraz wysłać zaproszenia. Spróbuj ponownie za chwilę.',
+      'team.name_has_link':
+        'Nazwa witryny zawiera adres internetowy. Zmień nazwę witryny, aby wysyłać zaproszenia.',
       'team.already_member': 'Ta osoba jest już w zespole.',
       'team.invitation_invalid':
         'To zaproszenie jest nieprawidłowe, wygasło lub dotyczy innego adresu e-mail.',
@@ -1092,6 +1188,7 @@ export const errors = defineCatalog({
       'slug.taken': 'Ten adres jest już zajęty. Wybierz inny.',
       'site.limit_reached': 'Masz już {max} strony, to limit Twojego planu.',
       'site.not_found': 'Ta strona nie istnieje.',
+      'site.suspended': 'Ta strona jest zawieszona. Skontaktuj się z pomocą.',
       'site.update_required':
         'Ta strona używa nowszego formatu, niż ta wersja edytora potrafi otworzyć. Odśwież stronę za kilka minut.',
       'draft.conflict': 'Ta strona została zapisana w innej karcie. Odśwież, aby kontynuować.',
@@ -1114,6 +1211,13 @@ export const errors = defineCatalog({
         'Nie zrozumiałem. Zapytaj o subskrybentów, płatności, wiadomości lub listę kontaktów.',
       'assistant.owner_unavailable':
         'Asystent nie może teraz odpowiedzieć z powodu limitów AI strony. Skontaktuj się z właścicielem strony.',
+      'domain.invalid':
+        'Wpisz tylko nazwę domeny, na przykład www.mojsklep.pl, bez https:// i ukośników.',
+      'domain.limit_site': 'Każda strona może mieć do {max} własnych domen.',
+      'domain.limit_full': 'Miejsca na własne domeny się skończyły. Użyj darmowego adresu.',
+      'domain.daily_limit': 'Dziś podłączono już {max} domen. Spróbuj ponownie jutro.',
+      'domain.unavailable':
+        'Nie udało się teraz połączyć z usługą domen. Spróbuj ponownie za chwilę.',
     },
     tr: {
       'email.invalid': 'Geçerli bir e-posta girin.',
@@ -1129,6 +1233,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': 'Girilen metin sitenin adıyla veya adresiyle eşleşmiyor.',
       'delete.daily_limit': 'Bugün zaten {max} site sildiniz. Yarın tekrar deneyin.',
       'delete.incomplete': 'Hâlâ kaldırılacak dosyalar var. Siteyi yeniden silmeyi deneyin.',
+      'delete.live_subscribers':
+        'Faturalandırması etkin aboneler: {count}. Siteyi silmek Asaas içindeki aboneliklerini iptal etmez, ödemeler alınmaya devam eder. Yine de silmek için bunu anladığınızı onaylayın.',
       'image.invalid': 'Bu dosya kullanılabilir bir görsel değil. JPG, PNG veya WebP gönderin.',
       'image.too_large': 'Görsel çok büyük. Daha küçük bir tane deneyin.',
       'image.daily_limit': 'Bugün zaten {max} görsel yüklediniz. Yarın tekrar deneyin.',
@@ -1152,6 +1258,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas şu anda yanıt vermedi. Birazdan tekrar dene.',
       'team.daily_limit': 'Davetler bugünkü sınıra ulaştı. Yarın tekrar deneyin.',
       'team.send_failed': 'Davet şu anda gönderilemedi. Birazdan tekrar deneyin.',
+      'team.name_has_link':
+        'Site adı bir web adresi içeriyor. Davet göndermek için siteyi yeniden adlandırın.',
       'team.already_member': 'Bu kişi zaten ekipte.',
       'team.invitation_invalid':
         'Bu davet geçersiz, süresi dolmuş veya başka bir e-posta için hazırlanmış.',
@@ -1225,6 +1333,7 @@ export const errors = defineCatalog({
       'slug.taken': 'Bu adres kullanımda. Başka bir adres seçin.',
       'site.limit_reached': 'Planınızın sınırı olan {max} siteye ulaştınız.',
       'site.not_found': 'Bu site mevcut değil.',
+      'site.suspended': 'Bu site askıya alındı. Destek ile iletişime geçin.',
       'site.update_required':
         'Bu site, editörün bu sürümünün açabileceğinden daha yeni bir biçim kullanıyor. Sayfayı birkaç dakika sonra yeniden yükleyin.',
       'draft.conflict': 'Bu site başka bir sekmede kaydedildi. Devam etmek için yeniden yükleyin.',
@@ -1245,6 +1354,12 @@ export const errors = defineCatalog({
         'Bunu anlayamadım. Aboneler, tahsilatlar, mesajlar veya kişi listesi hakkında sormayı deneyin.',
       'assistant.owner_unavailable':
         'Sitenin yapay zeka sınırları nedeniyle asistan şu anda yanıt veremiyor. Site sahibine danışın.',
+      'domain.invalid':
+        'Yalnızca alan adını yazın, örneğin www.magazam.com; https:// ve eğik çizgi olmadan.',
+      'domain.limit_site': 'Her site en fazla {max} özel alan adına sahip olabilir.',
+      'domain.limit_full': 'Özel alan adı kontenjanı doldu. Ücretsiz adresi kullanın.',
+      'domain.daily_limit': 'Bugün zaten {max} alan adı bağladınız. Yarın tekrar deneyin.',
+      'domain.unavailable': 'Alan adı hizmetine şu anda ulaşılamıyor. Birazdan tekrar deneyin.',
     },
     ja: {
       'email.invalid': '有効なメールアドレスを入力してください。',
@@ -1261,6 +1376,8 @@ export const errors = defineCatalog({
       'delete.daily_limit':
         '今日はすでに {max} 件のサイトを削除しました。明日もう一度お試しください。',
       'delete.incomplete': '削除されていないファイルが残っています。もう一度削除してください。',
+      'delete.live_subscribers':
+        '課金が有効な購読者: {count}。サイトを削除してもAsaasの購読は解約されず、請求は続きます。それでも削除するには、内容を理解したことを確認してください。',
       'image.invalid': 'このファイルは使える画像ではありません。JPG、PNG、WebP を送ってください。',
       'image.too_large': '画像が大きすぎます。もっと小さい画像を試してください。',
       'image.daily_limit': '今日はすでに {max} 枚の画像を送りました。明日もう一度お試しください。',
@@ -1287,6 +1404,8 @@ export const errors = defineCatalog({
       'team.daily_limit': '招待の送信が本日の上限に達しました。明日もう一度お試しください。',
       'team.send_failed':
         'いま招待を送信できませんでした。しばらくしてからもう一度お試しください。',
+      'team.name_has_link':
+        'サイト名にウェブアドレスが含まれています。招待を送るにはサイト名を変更してください。',
       'team.already_member': 'この人はすでにチームにいます。',
       'team.invitation_invalid': 'この招待は無効、期限切れ、または別のメールアドレス宛てです。',
       'subscribe.unavailable': 'このサイトは現在、定期購読を受け付けていません。',
@@ -1363,6 +1482,7 @@ export const errors = defineCatalog({
       'slug.taken': 'このアドレスは使われています。別のものを選んでください。',
       'site.limit_reached': 'プランの上限である{max}件のサイトがすでにあります。',
       'site.not_found': 'このサイトは存在しません。',
+      'site.suspended': 'このサイトは停止されています。サポートにお問い合わせください。',
       'site.update_required':
         'このサイトは、このバージョンのエディターで開ける形式より新しい形式です。数分後にページを再読み込みしてください。',
       'draft.conflict': 'このサイトは別のタブで保存されました。再読み込みして続けてください。',
@@ -1386,6 +1506,14 @@ export const errors = defineCatalog({
         '理解できませんでした。購読者、請求、メッセージ、連絡先リストについて聞いてみてください。',
       'assistant.owner_unavailable':
         'サイトの AI の上限のため、アシスタントは今は答えられません。サイトの所有者にご連絡ください。',
+      'domain.invalid':
+        'https:// やスラッシュを付けず、www.mystore.com のようにドメイン名だけを入力してください。',
+      'domain.limit_site': '1つのサイトに接続できる独自ドメインは最大{max}件です。',
+      'domain.limit_full': '独自ドメインの空きがなくなりました。無料のアドレスをご利用ください。',
+      'domain.daily_limit':
+        '今日はすでに{max}件のドメインを接続しました。明日もう一度お試しください。',
+      'domain.unavailable':
+        'ドメインのサービスに接続できませんでした。しばらくしてからもう一度お試しください。',
     },
     ko: {
       'email.invalid': '올바른 이메일을 입력하세요.',
@@ -1400,6 +1528,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': '입력한 텍스트가 사이트 이름 또는 주소와 일치하지 않습니다.',
       'delete.daily_limit': '오늘 이미 사이트를 {max}개 삭제했습니다. 내일 다시 시도하세요.',
       'delete.incomplete': '아직 삭제할 파일이 남아 있습니다. 사이트를 다시 삭제해 주세요.',
+      'delete.live_subscribers':
+        '결제가 활성화된 구독자: {count}. 사이트를 삭제해도 Asaas의 구독은 해지되지 않아 결제가 계속됩니다. 그래도 삭제하려면 이해했음을 확인해 주세요.',
       'image.invalid': '사용할 수 있는 이미지가 아닙니다. JPG, PNG 또는 WebP를 보내 주세요.',
       'image.too_large': '이미지가 너무 큽니다. 더 작은 이미지를 사용해 보세요.',
       'image.daily_limit': '오늘 이미 이미지 {max}개를 올렸습니다. 내일 다시 시도해 주세요.',
@@ -1422,6 +1552,8 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas가 지금 응답하지 않았습니다. 잠시 후 다시 시도하세요.',
       'team.daily_limit': '초대 발송이 오늘 한도에 도달했습니다. 내일 다시 시도하세요.',
       'team.send_failed': '지금은 초대를 보낼 수 없습니다. 잠시 후 다시 시도하세요.',
+      'team.name_has_link':
+        '사이트 이름에 웹 주소가 들어 있습니다. 초대를 보내려면 사이트 이름을 바꾸세요.',
       'team.already_member': '이 사람은 이미 팀에 있습니다.',
       'team.invitation_invalid': '이 초대는 유효하지 않거나 만료되었거나 다른 이메일용입니다.',
       'subscribe.unavailable': '이 사이트는 지금 구독을 받지 않습니다.',
@@ -1491,6 +1623,7 @@ export const errors = defineCatalog({
       'slug.taken': '이미 사용 중인 주소입니다. 다른 주소를 선택해 주세요.',
       'site.limit_reached': '이미 요금제 한도인 {max}개의 사이트가 있습니다.',
       'site.not_found': '존재하지 않는 사이트입니다.',
+      'site.suspended': '이 사이트는 정지되었습니다. 지원팀에 문의하세요.',
       'site.update_required':
         '이 사이트는 이 버전의 편집기가 열 수 있는 형식보다 새로운 형식입니다. 몇 분 후에 페이지를 새로고침해 주세요.',
       'draft.conflict': '이 사이트는 다른 탭에서 저장되었습니다. 새로고침 후 계속하세요.',
@@ -1512,6 +1645,11 @@ export const errors = defineCatalog({
         '이해하지 못했습니다. 구독자, 청구, 메시지, 연락처 목록에 대해 물어보세요.',
       'assistant.owner_unavailable':
         '사이트의 AI 한도 때문에 지금은 어시스턴트가 답할 수 없습니다. 사이트 소유자에게 문의하세요.',
+      'domain.invalid': 'https://나 슬래시 없이 www.mystore.com처럼 도메인 이름만 입력하세요.',
+      'domain.limit_site': '사이트마다 사용자 도메인을 최대 {max}개까지 연결할 수 있습니다.',
+      'domain.limit_full': '사용자 도메인 자리가 모두 찼습니다. 무료 주소를 사용하세요.',
+      'domain.daily_limit': '오늘 이미 도메인을 {max}개 연결했습니다. 내일 다시 시도하세요.',
+      'domain.unavailable': '지금은 도메인 서비스에 연결할 수 없습니다. 잠시 후 다시 시도하세요.',
     },
     'zh-Hans': {
       'email.invalid': '请输入有效的邮箱地址。',
@@ -1526,6 +1664,8 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch': '输入的文字与网站名称或地址不一致。',
       'delete.daily_limit': '你今天已删除 {max} 个网站。请明天再试。',
       'delete.incomplete': '仍有文件待删除。请再次尝试删除网站。',
+      'delete.live_subscribers':
+        '仍在计费的订阅者：{count}。删除网站不会取消他们在 Asaas 中的订阅，扣款会继续。请确认你已了解，以便仍然删除。',
       'image.invalid': '此文件不是可用的图片。请发送 JPG、PNG 或 WebP。',
       'image.too_large': '图片太大了。请换一张小一点的。',
       'image.daily_limit': '你今天已上传 {max} 张图片。请明天再试。',
@@ -1546,6 +1686,7 @@ export const errors = defineCatalog({
       'asaas.unavailable': 'Asaas 暂时没有响应。请稍后再试。',
       'team.daily_limit': '邀请已达到今日上限。请明天再试。',
       'team.send_failed': '暂时无法发送邀请。请稍后再试。',
+      'team.name_has_link': '网站名称包含网址。请先修改网站名称再发送邀请。',
       'team.already_member': '此人已在团队中。',
       'team.invitation_invalid': '此邀请无效、已过期，或是发给其他邮箱的。',
       'subscribe.unavailable': '此网站目前不接受订阅。',
@@ -1601,6 +1742,7 @@ export const errors = defineCatalog({
       'slug.taken': '该地址已被使用，请换一个。',
       'site.limit_reached': '您已有 {max} 个网站，达到套餐上限。',
       'site.not_found': '该网站不存在。',
+      'site.suspended': '该网站已被暂停。请联系支持团队。',
       'site.update_required':
         '该网站使用的格式比此版本编辑器能打开的更新。请几分钟后重新加载页面。',
       'draft.conflict': '该网站已在另一个标签页中保存。请重新加载后继续。',
@@ -1617,6 +1759,11 @@ export const errors = defineCatalog({
       'assistant.daily_limit': '您的团队今天已达到助手的使用上限。请明天再试。',
       'assistant.not_understood': '我没能理解。请试着询问订阅者、扣款、消息或联系人名单。',
       'assistant.owner_unavailable': '由于网站的 AI 限额，助手现在无法回答。请联系网站所有者。',
+      'domain.invalid': '只需填写域名，例如 www.mystore.com，不要带 https:// 或斜杠。',
+      'domain.limit_site': '每个网站最多可绑定 {max} 个自有域名。',
+      'domain.limit_full': '自有域名名额已满，请使用免费地址。',
+      'domain.daily_limit': '你今天已经绑定了 {max} 个域名，请明天再试。',
+      'domain.unavailable': '暂时无法连接域名服务，请稍后再试。',
     },
   },
 });

@@ -18,11 +18,12 @@ import {
   outside,
   post,
   postBody as send,
-  useApp,
+  untilGeminiHeld,
+  withApp,
   userId,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const { BUCKET } = env as unknown as { BUCKET: R2Bucket };
 
@@ -73,7 +74,7 @@ const versionCount = async () =>
   (await DB.prepare('select count(*) as total from site_versions').first<{ total: number }>())
     ?.total;
 
-const withApp = (site: Site, terms: string[] = [], languages = ['fr']): Site =>
+const withTranslation = (site: Site, terms: string[] = [], languages = ['fr']): Site =>
   siteSchema.parse({
     ...site,
     apps: {
@@ -99,7 +100,7 @@ const longer = (site: Site): Site =>
 
 const prepare = async (change: (site: Site) => Site = (site) => site) => {
   const { cookie, id } = await owner();
-  const site = change(withApp((await draftOf(id)).site));
+  const site = change(withTranslation((await draftOf(id)).site));
   expect((await save(id, cookie, site, 1)).status).toBe(200);
   return { cookie, id, site };
 };
@@ -307,6 +308,27 @@ describe('publish-time translation', () => {
     expect(await translateRows()).toEqual([]);
   });
 
+  it('publishes again when translating moves the revision past the one the live version holds', async () => {
+    const { cookie, id } = await prepare();
+    translating();
+    await fixQuota(10, 10);
+    expect((await publishedBody(await publishing(id, cookie, 2))).rev).toBe(2);
+    expect(await versionCount()).toBe(1);
+    await fixQuota(100);
+    later();
+
+    const body = await publishedBody(await publishing(id, cookie, 2));
+
+    expect(body.rev).toBe(3);
+    expect(body.languages?.fr?.state).toBe('public');
+    expect(await versionCount()).toBe(2);
+    const stored = await DB.prepare('select draft_rev from site_versions order by version').all<{
+      draft_rev: number;
+    }>();
+    expect(stored.results).toEqual([{ draft_rev: 2 }, { draft_rev: 3 }]);
+    expect(await languageObject(id, 'fr')).toBeDefined();
+  });
+
   it('keeps the batches already paid when the credits run out midway', async () => {
     const { cookie, id, site } = await prepare(longer);
     translating();
@@ -503,7 +525,7 @@ describe('publish-time translation', () => {
       release = resolve;
     });
     const running = publishing(id, cookie, 2);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await untilGeminiHeld();
     const stored = await draftOf(id);
     const renamed = {
       ...stored.site,
@@ -555,7 +577,7 @@ describe('publish-time translation', () => {
     expect(asked).toEqual([]);
     expect((await livePage(id))?.translations).toBeUndefined();
     expect(await languageKeys(id)).toEqual([]);
-    expect(await liveMetadata(id)).toEqual({});
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
     expect((await draftOf(id)).site.translations?.fr).toBeDefined();
   });
 
@@ -651,7 +673,7 @@ describe('publish-time translation', () => {
     expect(await (await BUCKET.get(`sites/${id}/published.json`))?.text()).toBe(
       JSON.stringify((await draftOf(id)).site),
     );
-    expect(await liveMetadata(id)).toEqual({});
+    expect(await liveMetadata(id)).toEqual({ statistics: '0' });
     expect(await languageKeys(id)).toEqual([]);
   });
 });

@@ -1,12 +1,13 @@
 import { env } from 'cloudflare:workers';
-import { siteMessagesOf } from '@marea/i18n';
+import { siteMessagesOf } from '@marea/i18n/site';
 import { hostRedirect } from '@marea/schema';
-import { assertCpuBudget } from '@marea/worker-kit/testing';
-import { describe, expect, it } from 'vitest';
+import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { translatedPage } from '../app/page/documents.ts';
 import worker from '../workers/app.ts';
 import { largeSite } from './large-site.ts';
+import { stillStorage, styleHashOf, styleSourceOf } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
 
@@ -48,6 +49,12 @@ async function publish(slug: string, setup: Setup = {}) {
     );
   }
 }
+
+warmUpWorker(worker);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const request = (url: string, headers: Record<string, string> = {}, method = 'GET') =>
   worker.fetch(new Request(url, { headers, method }));
@@ -136,6 +143,16 @@ describe('original page of a translated site', () => {
 });
 
 describe('translated page', () => {
+  it('hashes the placeholder style of a language page into style-src', async () => {
+    await publish('idiomaestilo');
+    const response = await at('idiomaestilo', '/es/');
+    const hash = await styleHashOf(await response.text());
+
+    expect(hash).toBeDefined();
+    expect(styleSourceOf(response)).toBe(`'self' ${String(hash)}`);
+    expect(response.headers.has('x-mb-style-hash')).toBe(false);
+  });
+
   it('serves the language with its own lang, canonical, alternates and switcher', async () => {
     await publish('idioma');
     const response = await at('idioma', '/es/');
@@ -157,6 +174,52 @@ describe('translated page', () => {
     ]);
     expect(viewOf(html)).toMatchObject({ current: 'es', label: 'Idioma', position: 'top' });
     expect(html).toContain('<noscript>');
+  });
+
+  it('keeps a hidden section out of the language page', async () => {
+    const secret = 'Secreto del mes que viene';
+    await publish('ocultaes');
+    await BUCKET.put(
+      'sites/id-ocultaes/published/es.json',
+      JSON.stringify({
+        ...pageOf('es'),
+        sections: example.sections.map((section) =>
+          section.id === 'faq0000001'
+            ? { ...section, hidden: true, content: { ...section.content, title: secret } }
+            : section,
+        ),
+      }),
+    );
+
+    const html = await (await at('ocultaes', '/es/')).text();
+
+    expect(html).toContain('<html lang="es">');
+    expect(html).not.toContain(secret);
+  });
+
+  it('keeps hidden plans out of the language page', async () => {
+    const secret = 'Plan secreto del mes que viene';
+    await publish('planesocultos');
+    await BUCKET.put(
+      'sites/id-planesocultos/published/es.json',
+      JSON.stringify({
+        ...pageOf('es'),
+        sections: example.sections.map((section) =>
+          section.id === 'pricing0001'
+            ? {
+                ...section,
+                hide: { itens: true },
+                items: section.items.map((item) => ({ ...item, name: secret })),
+              }
+            : section,
+        ),
+      }),
+    );
+
+    const html = await (await at('planesocultos', '/es/')).text();
+
+    expect(html).toContain('<html lang="es">');
+    expect(html).not.toContain(secret);
   });
 
   it('serves the languages in lowercase and keeps mixed case out', async () => {
@@ -249,7 +312,7 @@ describe('translated page of another schema version', () => {
     await publish('futuro');
     await BUCKET.put(
       'sites/id-futuro/published/es.json',
-      JSON.stringify({ ...pageOf('es'), schemaVersion: 6 }),
+      JSON.stringify({ ...pageOf('es'), schemaVersion: 7 }),
     );
 
     const response = await at('futuro', '/es/', { 'accept-language': 'en' });
@@ -464,6 +527,31 @@ describe('first visit to the root', () => {
   });
 });
 
+describe('remembered language decision', () => {
+  it('stops sending visitors to a language that went offline after the language page answers', async () => {
+    await publish('lembra');
+    expect((await at('lembra', '/', { 'accept-language': 'es' })).status).toBe(302);
+    await publish('lembra', { public: 'en', offline: 'es' });
+
+    const stale = await at('lembra', '/', { 'accept-language': 'es' });
+    const back = await at('lembra', '/es/');
+    const settled = await at('lembra', '/', { 'accept-language': 'es' });
+
+    expect(stale.status).toBe(302);
+    expect(back.headers.get('location')).toBe('/');
+    expect(settled.status).toBe(200);
+  });
+
+  it('keeps the answer of one address and language apart from the others', async () => {
+    await publish('lembra3');
+    await publish('lembra4', { public: 'en' });
+
+    expect((await at('lembra3', '/', { 'accept-language': 'es' })).status).toBe(302);
+    expect((await at('lembra4', '/', { 'accept-language': 'es' })).status).toBe(200);
+    expect((await at('lembra3', '/', { 'accept-language': 'en' })).status).toBe(302);
+  });
+});
+
 describe('language cookie', () => {
   const cookie = (value: string, extra: Record<string, string> = {}) =>
     at('biscoito', '/', { cookie: value, ...extra });
@@ -523,13 +611,33 @@ describe('CPU budget of translated routes', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('answers the first-visit redirect and a language route within the budget', async () => {
+  it('answers the first-visit redirect and a language route with bounded reads, within the CPU budget', async () => {
     await publish('orcamento');
-    await at('orcamento', '/es/');
+    const { hostReads, objectReads, objectHeads } = await stillStorage(
+      { BUCKET, SITE_HOSTS },
+      ['host:orcamento.plovatto.dev'],
+      ['sites/id-orcamento/published.json', 'sites/id-orcamento/published/es.json'],
+    );
 
+    expect((await at('orcamento', '/', { 'accept-language': 'es' })).status).toBe(302);
+    expect(hostReads).toHaveBeenCalledTimes(2);
+    expect(objectReads).toHaveBeenCalledTimes(1);
+    expect(objectHeads).toHaveBeenCalledTimes(2);
+
+    vi.clearAllMocks();
+    expect((await at('orcamento', '/', { 'accept-language': 'es' })).status).toBe(302);
+    expect(hostReads).not.toHaveBeenCalled();
+    expect(objectReads).not.toHaveBeenCalled();
+    expect(objectHeads).not.toHaveBeenCalled();
     await expect(
       assertCpuBudget(() => at('orcamento', '/', { 'accept-language': 'es' })),
     ).resolves.toBeUndefined();
+
+    vi.clearAllMocks();
+    expect((await at('orcamento', '/es/')).status).toBe(200);
+    expect(hostReads).toHaveBeenCalledTimes(1);
+    expect(objectHeads).toHaveBeenCalledTimes(1);
+    expect(objectReads).toHaveBeenCalledTimes(1);
     await expect(assertCpuBudget(() => at('orcamento', '/es/'))).resolves.toBeUndefined();
   });
 });

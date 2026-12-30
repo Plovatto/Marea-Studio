@@ -1,0 +1,70 @@
+.mb-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 0.875rem calc(1rem + env(safe-area-inset-right, 0px))
+    calc(0.875rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
+  background: #1f2328;
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  pointer-events: auto;
+}
+
+.mb-notice p {
+  flex: 1 1 18rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mb-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.mb-notice a {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.mb-notice button {
+  min-height: 44px;
+  padding: 0.5rem 1.125rem;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2328;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mb-notice button:disabled {
+  cursor: default;
+}
+
+.mb-notice a:focus-visible,
+.mb-notice button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #1f2328;
+}
+
+.mb-notice[data-position='corner'] {
+  flex-direction: column;
+  align-items: stretch;
+  align-self: flex-start;
+  width: min(24rem, calc(100cqw - 2rem));
+  margin: 0 0 1rem calc(1rem + env(safe-area-inset-left, 0px));
+  padding: 1rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 28%);
+}
+
+.mb-notice[data-position='corner'] p {
+  flex: none;
+}

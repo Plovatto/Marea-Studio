@@ -10,9 +10,9 @@ import { creditUsage, refreshDailyQuota, spendCredits } from '../app/ai/credits.
 import { contextFor } from '../app/sites/context.server.ts';
 import { loadEditor } from '../app/sites/draft.server.ts';
 import worker from '../workers/app.ts';
-import { createOwnedSite as owner, DB, get, useApp } from './setup.ts';
+import { createOwnedSite as owner, DB, get, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const NOON = Date.parse('2026-12-20T20:00:00Z');
 const TODAY = '2026-12-20';

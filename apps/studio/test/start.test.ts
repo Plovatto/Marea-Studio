@@ -13,12 +13,13 @@ import {
   outside,
   post,
   postBody,
-  useApp,
+  untilGeminiHeld,
+  withApp,
   userId,
 } from './setup.ts';
 import { creditsUsed, OWN_KEY, PLATFORM_KEY, runCount, withPlatformKey } from './ai-support.ts';
 
-useApp();
+withApp();
 
 const DESCRIPTION = 'Padaria artesanal em Curitiba com pães de fermentação natural.';
 const NEW_TITLE = 'Pão de verdade, feito todo dia';
@@ -96,12 +97,6 @@ const hold = () => {
   return () => {
     opened.open();
   };
-};
-
-const untilCalled = async () => {
-  for (let tries = 0; tries < 400 && outside.geminiKeys.length === 0; tries += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
 };
 
 describe('start screen', () => {
@@ -211,7 +206,7 @@ describe('start screen', () => {
     await withPlatformKey(async () => {
       const release = hold();
       const first = create(cookie, id, ONE);
-      await untilCalled();
+      await untilGeminiHeld();
 
       const other = await create(cookie, id, TWO);
       const same = await create(cookie, id, ONE);
@@ -236,7 +231,7 @@ describe('start screen', () => {
     await withPlatformKey(async () => {
       const release = hold();
       const pending = create(cookie, id);
-      await untilCalled();
+      await untilGeminiHeld();
       const saved = await postBody(
         `/editar/${id}/rascunho`,
         cookie,

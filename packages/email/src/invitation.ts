@@ -6,10 +6,10 @@ const ROLE_KEYS = { equipe: 'roleEquipe', financeiro: 'roleFinanceiro' } as cons
 
 export function invitationEmail(
   locale: Locale,
-  input: { inviter: string; site: string; role: keyof typeof ROLE_KEYS; url: string },
+  input: { inviter: string | null; site: string; role: keyof typeof ROLE_KEYS; url: string },
 ) {
   const params = {
-    inviter: input.inviter,
+    inviter: input.inviter ?? t(locale, 'invitationUnknownInviter'),
     site: input.site,
     role: t(locale, ROLE_KEYS[input.role]),
     url: input.url,

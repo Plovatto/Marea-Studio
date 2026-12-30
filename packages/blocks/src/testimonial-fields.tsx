@@ -1,5 +1,5 @@
 import { createSiteTranslator, type Locale } from '@marea/i18n';
-import { LIMITS } from '@marea/schema';
+import { LIMITS } from '@marea/schema/values';
 
 type Choice = 'show' | 'hide';
 

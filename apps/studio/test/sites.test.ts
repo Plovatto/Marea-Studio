@@ -2,9 +2,9 @@ import { createTranslator, studio, templates, translateError } from '@marea/i18n
 import { LANGUAGES, LIMITS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { defaultSite } from '../app/sites/default-site.ts';
-import { DB, errorOf, get, post, signInByCode, useApp } from './setup.ts';
+import { DB, errorOf, get, post, signInByCode, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const t = createTranslator(studio);
 
@@ -106,6 +106,29 @@ describe('site list', () => {
 
     expect(response.status).toBe(400);
     expect(await errorOf(response)).toBe(code);
+    expect(await total()).toBe(0);
+  });
+
+  it('keeps the name.invalid answer and the typed text for the longest name the form accepts', async () => {
+    const name = 'é'.repeat(LIMITS.siteFormField);
+
+    const response = await create(await signInByCode(), 'loja', name);
+
+    expect(response.status).toBe(400);
+    expect(await errorOf(response.clone())).toBe('name.invalid');
+    expect(await response.text()).toContain(name);
+    expect(await total()).toBe(0);
+  });
+
+  it('refuses a name past what the form accepts with request.invalid', async () => {
+    const response = await create(
+      await signInByCode(),
+      'loja',
+      'a'.repeat(LIMITS.siteFormField + 1),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await errorOf(response)).toBe('request.invalid');
     expect(await total()).toBe(0);
   });
 

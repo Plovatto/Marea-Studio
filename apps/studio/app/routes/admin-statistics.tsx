@@ -1,3 +1,4 @@
+import { formatDuration } from '@marea/i18n';
 import { adminPath, NAV_BUTTON, STATISTICS_RANGES } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link } from 'react-router';
@@ -8,6 +9,7 @@ import { panelStatistics } from '../admin/statistics-panel.server.ts';
 import { StatisticsChart, tStats } from '../admin/statistics-chart.tsx';
 import { guarded } from '../auth/guard.server.ts';
 import { useLocale } from '../components/use-locale.ts';
+import { numberFormat } from '../lib/number-format.ts';
 import type { Route } from './+types/admin-statistics.ts';
 
 export const loader = guarded('authenticated', ({ params, request }: LoaderFunctionArgs, session) =>
@@ -23,7 +25,7 @@ const RANGE_LINK =
 export default function AdminStatistics({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
   const { siteId, name, modules, range, days, paused, totals, buttons } = loaderData;
-  const numbers = new Intl.NumberFormat(locale);
+  const numbers = numberFormat(locale);
   const empty = totals.visits === 0 && totals.clicks === 0;
 
   return (
@@ -37,7 +39,7 @@ export default function AdminStatistics({ loaderData }: Route.ComponentProps) {
             aria-current={option === range ? 'page' : undefined}
             className={`${RANGE_LINK} ${option === range ? 'border-actx bg-acbg text-actx' : 'border-line-strong bg-surface text-ink'}`}
           >
-            {tStats(locale, 'rangeOption', { days: option })}
+            {tStats(locale, 'rangeOption', { duration: formatDuration(locale, 'day', option) })}
           </Link>
         ))}
       </nav>

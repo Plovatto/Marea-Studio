@@ -19,6 +19,8 @@ export const ownKeyStore: ExhaustionStore = {
   markExhausted: () => Promise.resolve(),
 };
 
+const nameOf = (error: unknown) => (error instanceof Error ? error.name : 'unknown');
+
 export function kvExhaustionStore(kv: MarkerKv, memo = isolateMemo): ExhaustionStore {
   return {
     async isExhausted(model, now) {
@@ -26,8 +28,8 @@ export function kvExhaustionStore(kv: MarkerKv, memo = isolateMemo): ExhaustionS
       let stored: string | null;
       try {
         stored = await kv.get(markerKey(model));
-      } catch {
-        console.warn(`ai marker not read for ${model}`);
+      } catch (error) {
+        console.warn('ai marker not read', model, nameOf(error));
         return false;
       }
       const until = Number(stored);
@@ -41,8 +43,8 @@ export function kvExhaustionStore(kv: MarkerKv, memo = isolateMemo): ExhaustionS
       if (until - now < KV_MIN_LIFETIME_MS) return;
       try {
         await kv.put(markerKey(model), String(until), { expiration: Math.ceil(until / 1000) });
-      } catch {
-        console.warn(`ai marker not saved for ${model}`);
+      } catch (error) {
+        console.warn('ai marker not saved', model, nameOf(error));
       }
     },
   };

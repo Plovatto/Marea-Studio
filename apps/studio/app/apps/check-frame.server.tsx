@@ -1,5 +1,5 @@
 import {
-  checkSiteIdSchema,
+  isCheckSiteId,
   publishedKey,
   readCheckFrameQuery,
   type CheckTheme,
@@ -18,7 +18,7 @@ const CAPTCHA_LANGUAGES: Partial<Record<Language, string>> = {
 const NO_STORE = { 'cache-control': 'no-store' };
 
 interface CheckFrameDeps {
-  env: Pick<VisitorEnv, 'SITE_HOSTS'> & {
+  env: Pick<VisitorEnv, 'SITE_HOSTS' | 'DB'> & {
     BUCKET: Pick<R2Bucket, 'head'>;
     TURNSTILE_SITE_KEY: string;
   };
@@ -76,7 +76,7 @@ export async function checkFrame(
   assets: CheckFrameAssets,
 ): Promise<Response> {
   const query = readCheckFrameQuery(new URL(request.url).searchParams);
-  if (!checkSiteIdSchema.safeParse(siteId).success || !query) return notFound();
+  if (!isCheckSiteId(siteId) || !query) return notFound();
   const visitor = await siteOfOrigin(query.origin, deps);
   if (visitor?.siteId !== siteId) return notFound();
   if (!(await deps.env.BUCKET.head(publishedKey(siteId)))) return notFound();

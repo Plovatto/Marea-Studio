@@ -1,6 +1,13 @@
-import { siteNameSchema, slugSchema, type Site } from '@marea/schema';
+import {
+  DAY_MS,
+  isReservedSlug,
+  siteNameSchema,
+  slugFormatSchema,
+  slugSchema,
+  type Site,
+} from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
-import { and, asc, desc, eq, gt, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { z } from 'zod';
 import { dailyCap } from '../auth.ts';
@@ -10,8 +17,9 @@ import { uuidv7 } from '../ids.ts';
 import { utcDay } from '../day.ts';
 import { siteSlugs, sites } from '../schema/index.ts';
 import { freeExpiredReservation, isSlugReserved, slugNotReserved } from './deletion.ts';
+import { assertNotSuspended } from './suspension.ts';
 
-const SLUG_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
+const SLUG_PERIOD_MS = 30 * DAY_MS;
 
 const limitSchema = z.int().min(1).max(100);
 
@@ -119,13 +127,13 @@ export async function getSite(context: Context, siteId: string) {
 
 export async function renameSite(context: Context, siteId: string, input: string) {
   const name = siteNameSchema.parse(input);
-  const changed = await context.db
-    .update(sites)
-    .set({ name })
-    .where(and(ownedSite(context, siteId), ne(sites.name, name)))
-    .returning({ id: sites.id });
-  if (changed.length === 0) await getSite(context, siteId);
-  return { name, changed: changed.length > 0 };
+  const [renamed] = await batch(context, [
+    sql`update sites set name = ${name} where id = ${siteId} and owner_user_id = ${context.userId} and name <> ${name}`,
+    sql`update organization set name = ${name} where id = ${siteId} and exists (select 1 from sites where id = ${siteId} and owner_user_id = ${context.userId})`,
+  ]);
+  const changed = (renamed?.meta.changes ?? 0) > 0;
+  if (!changed) await getSite(context, siteId);
+  return { name, changed };
 }
 
 type SiteRow = Awaited<ReturnType<typeof getSite>>;
@@ -227,9 +235,10 @@ export async function changeSlug(
   input: string,
   options: { kvDailyLimit: number },
 ) {
-  const slug = slugSchema.parse(input);
+  const slug = slugFormatSchema.parse(input);
   const kvLimit = kvLimitSchema.parse(options.kvDailyLimit);
   const site = await getSite(context, siteId);
+  assertNotSuspended(site);
   if (site.slug === slug) return { ...site, changed: false };
   const now = context.now();
   const owned = await context.db
@@ -238,6 +247,7 @@ export async function changeSlug(
     .where(and(eq(siteSlugs.slug, slug), eq(siteSlugs.siteId, siteId)))
     .get();
   const takingBack = (owned?.releasedAt ?? 0) > now;
+  if (!takingBack && isReservedSlug(slug)) throw new DbError('SLUG_RESERVED');
   if (!takingBack && !(await isSlugFree(context, slug))) throw new DbError('SLUG_TAKEN');
   const availableAt = site.slugChangedAt === null ? now : site.slugChangedAt + SLUG_PERIOD_MS;
   if (!takingBack && availableAt > now) {
@@ -298,7 +308,7 @@ export function listHeldHosts(d1: D1Database, now: number, limit: number) {
     })
     .from(siteSlugs)
     .innerJoin(sites, eq(sites.id, siteSlugs.siteId))
-    .where(gt(siteSlugs.releasedAt, now))
+    .where(and(gt(siteSlugs.releasedAt, now), isNull(sites.suspendedAt)))
     .orderBy(asc(siteSlugs.releasedAt))
     .limit(heldLimitSchema.parse(limit));
 }

@@ -1,10 +1,5 @@
-import {
-  remember,
-  STYLE_RANGES,
-  TEXT_CONTRAST,
-  type StyleFill,
-  type StyleGlass,
-} from '@marea/schema';
+import { remember, STYLE_RANGES, TEXT_CONTRAST } from '@marea/schema/values';
+import type { StyleFill, StyleGlass } from '@marea/schema';
 import { GROUNDS_FLOOR, groundsPalette } from './colors.ts';
 import { paletteVariables } from './theme.ts';
 import {

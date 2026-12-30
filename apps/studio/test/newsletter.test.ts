@@ -20,8 +20,8 @@ import {
   publishPage,
   visitorTest as test,
 } from './visitor-kit.ts';
+import { SITE_ID } from './shared-kit.ts';
 
-const SITE = '01890000-0000-7000-8000-000000000001';
 const OTHER = '01890000-0000-7000-8000-000000000002';
 const NOW = Date.UTC(2026, 1, 1, 12);
 const ORIGIN = `https://${addressOf(0)}`;
@@ -138,7 +138,7 @@ const { request, deps, send } = visitorSuite({
   scope: 'newsletter',
   table: 'mailing_contacts',
   secret: EMAIL,
-  site: SITE,
+  site: SITE_ID,
   other: OTHER,
   origin: ORIGIN,
   now: NOW,
@@ -147,7 +147,7 @@ const { request, deps, send } = visitorSuite({
   path: '/api/lista/entrar',
   page: pageJson,
   call: joinMailingList,
-  turnOff: () => publish(SITE, pageJson({ enabled: false })),
+  turnOff: () => publish(SITE_ID, pageJson({ enabled: false })),
   badPatches: [
     ['consent missing', { consent: undefined }],
     ['consent false', { consent: false }],
@@ -179,7 +179,7 @@ describe('signing up to the mailing list', () => {
     const [row, ...rest] = await contacts();
     expect(rest).toEqual([]);
     expect(row).toMatchObject({
-      site_id: SITE,
+      site_id: SITE_ID,
       email: EMAIL,
       consent_text: CONSENT,
       consent_version: consentVersion(CONSENT),
@@ -265,7 +265,7 @@ describe('the same person signing up again', () => {
 
     expect(other.status).toBe(201);
     expect((await contacts()).map((row) => row.site_id)).toEqual(
-      expect.arrayContaining([SITE, OTHER]),
+      expect.arrayContaining([SITE_ID, OTHER]),
     );
     expect(await total()).toBe(2);
   });
@@ -284,7 +284,7 @@ describe('the same person signing up again', () => {
 describe('the consent text', () => {
   it('answers stale when the owner changed the text after the page was opened', async () => {
     const changed = 'A new consent text';
-    await publish(SITE, pageJson({ consent: changed }));
+    await publish(SITE_ID, pageJson({ consent: changed }));
 
     const stale = await send(body());
     const fresh = await send(body({}, changed));
@@ -310,9 +310,9 @@ const TRANSLATED = 'Concordo em receber as novidades, com acentuação: ação.'
 
 async function publishWithLanguage(options: PageOptions = {}) {
   const json = pageJson({ translated: TRANSLATED, ...options });
-  await publish(SITE, json);
+  await publish(SITE_ID, json);
   const pages = pagesOf(siteSchema.parse(JSON.parse(json)), ['pt-BR']);
-  await test.BUCKET.put(publishedLanguageKey(SITE, 'pt-BR'), pages['pt-BR'] ?? '');
+  await test.BUCKET.put(publishedLanguageKey(SITE_ID, 'pt-BR'), pages['pt-BR'] ?? '');
 }
 
 describe('a page in another language', () => {
@@ -347,8 +347,8 @@ describe('a page in another language', () => {
     ['a language with no published page', 'es'],
     ['a language of the translation app that is not published yet', 'pt-BR'],
   ])('answers unavailable for %s', async (_label, lang) => {
-    await publish(SITE, pageJson({ translated: TRANSLATED }));
-    await test.BUCKET.delete(publishedLanguageKey(SITE, 'pt-BR'));
+    await publish(SITE_ID, pageJson({ translated: TRANSLATED }));
+    await test.BUCKET.delete(publishedLanguageKey(SITE_ID, 'pt-BR'));
 
     const response = await send(body({ lang }, TRANSLATED));
 
@@ -365,13 +365,13 @@ describe('a page in another language', () => {
 
 describe('a page published by the real publish step', () => {
   it('takes a sign-up from a default newsletter section', async () => {
-    await publish(SITE, pageJson({ stripped: true }));
+    await publish(SITE_ID, pageJson({ stripped: true }));
 
     expect((await send()).status).toBe(201);
   });
 
   it('answers unavailable once the publish step stripped the section', async () => {
-    await publish(SITE, pageJson({ enabled: false, stripped: true }));
+    await publish(SITE_ID, pageJson({ enabled: false, stripped: true }));
 
     const response = await send();
 
@@ -381,9 +381,9 @@ describe('a page published by the real publish step', () => {
 
 describe('the app and the page', () => {
   it('works again after the page is published again', async () => {
-    await publish(SITE, pageJson({ enabled: false }));
+    await publish(SITE_ID, pageJson({ enabled: false }));
     await send();
-    await publish(SITE, pageJson());
+    await publish(SITE_ID, pageJson());
 
     expect((await send()).status).toBe(201);
   });
@@ -391,7 +391,7 @@ describe('the app and the page', () => {
 
 describe('the list of a site', () => {
   it('takes 2,000 contacts and answers its own error code for the next', async () => {
-    await fill(SITE, LIMITS.newsletterContacts - 1);
+    await fill(SITE_ID, LIMITS.newsletterContacts - 1);
 
     const last = await send();
     const over = await send(body({ email: 'next@example.test' }));
@@ -404,7 +404,7 @@ describe('the list of a site', () => {
 
   it('answers a listed and an unlisted e-mail alike when the list is full', async () => {
     await send();
-    await fill(SITE, LIMITS.newsletterContacts - 1);
+    await fill(SITE_ID, LIMITS.newsletterContacts - 1);
 
     const listed = await send(body());
     const unlisted = await send(body({ email: 'next@example.test' }));
@@ -416,7 +416,7 @@ describe('the list of a site', () => {
   });
 
   it('answers success to the retry of the request that filled the list', async () => {
-    await fill(SITE, LIMITS.newsletterContacts - 1);
+    await fill(SITE_ID, LIMITS.newsletterContacts - 1);
     const payload = body();
     await send(payload);
 

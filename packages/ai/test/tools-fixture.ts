@@ -136,7 +136,7 @@ export const buildSection = (type: SectionType, id: string): Section =>
 
 export const fixtureSite = (): Site =>
   siteSchema.parse({
-    schemaVersion: 5,
+    schemaVersion: 6,
     meta: { title: 'Shop', description: '' },
     theme: STARTER_THEME,
     nav: starterNav('Shop', { text: 'Plans', targetSectionId: PRICING }, [
@@ -158,6 +158,17 @@ export function siteWith(sections: Section[]): Site {
   const base = fixtureSite();
   const nav = { ...base.nav, button: { text: base.nav.button.text }, links: [] };
   return { ...base, nav, sections };
+}
+
+export function fullSite(count: number): Site {
+  return siteWith(
+    Array.from({ length: count }, (_unused, index) =>
+      buildSection(
+        SECTION_TYPES[index % SECTION_TYPES.length] ?? 'cta',
+        `full${String(index).padStart(6, '0')}`,
+      ),
+    ),
+  );
 }
 
 export function siteOfSize(count: number): Site {

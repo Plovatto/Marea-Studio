@@ -1,11 +1,20 @@
 import { faviconUrl, figtreeUrl, themeUrl } from '@marea/ui/assets';
-import type { ReactNode } from 'react';
-import { Links, Meta, Scripts, ScrollRestoration, type LoaderFunctionArgs } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import {
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  type LoaderFunctionArgs,
+} from 'react-router';
 import { getAuth } from './auth/auth.server.ts';
 import { guarded } from './auth/guard.server.ts';
 import { useLocale } from './components/use-locale.ts';
 import { useUiThemeChoice } from './components/use-ui-theme.ts';
+import { isMessagesLoaded } from './i18n/load-messages.ts';
 import { resolveLocale } from './i18n/locale.server.ts';
+import { reloadOnce } from './i18n/reload-once.ts';
 import { keepOnSamePage } from './lib/same-page.ts';
 import { chosenUiTheme } from './lib/ui-theme.ts';
 
@@ -46,4 +55,12 @@ export function Layout({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-export { Outlet as default } from 'react-router';
+export default function App() {
+  const locale = useLocale();
+
+  useEffect(() => {
+    if (!isMessagesLoaded(locale)) reloadOnce();
+  }, [locale]);
+
+  return <Outlet />;
+}

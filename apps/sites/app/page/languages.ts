@@ -1,6 +1,11 @@
 import { localesFromHeader } from '@marea/i18n';
-import { isLanguage, languageOfCookie, type Language } from '@marea/schema';
-import type { PageLanguages } from './documents.ts';
+import { isLanguage, languageOfCookie, type Language, type SwitcherView } from '@marea/schema';
+
+export interface PageLanguages {
+  main: Language;
+  position: SwitcherView['position'];
+  public: readonly Language[];
+}
 
 const BOT =
   /(?<!cu)bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|skype|embedly|quora|pinterest|lighthouse|curl|wget|python-requests|go-http-client/iu;

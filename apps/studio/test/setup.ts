@@ -2,6 +2,8 @@ import { applyD1Migrations } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import worker from '../workers/app.ts';
+import { answerCloudflare, resetCloudflare } from './cloudflare-fake.ts';
+import { answerDns, resetDns } from './dns-fake.ts';
 
 export const ORIGIN = 'https://studio.test';
 export const SESSION_COOKIE = '__Host-marea.session';
@@ -28,6 +30,7 @@ export const outside = {
   asaas: 'ok' as 'ok' | 'invalid' | 'down' | 'gone',
   asaasCalls: [] as { host: string; key: string; path: string; method: string; body: string }[],
   geminiGate: null as Promise<void> | null,
+  geminiHeld: 0,
 };
 
 const base64url = (value: unknown) =>
@@ -47,34 +50,43 @@ function answerAsaas(url: URL, headers: Headers, method: string, body: string) {
   return Response.json({ balance: 0, id: 'asaas_ok', deleted: true });
 }
 
-function answer(url: URL, body: string, headers: Headers, method: string): Response {
-  if (url.hostname === 'generativelanguage.googleapis.com') {
-    outside.geminiKeys.push(headers.get('x-goog-api-key') ?? '');
-    if (outside.gemini === 'down') return Response.json({}, { status: 503 });
-    if (outside.gemini === 'spent') {
-      return Response.json(
-        {
-          error: {
-            code: 429,
-            details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel' }] }],
-          },
+function answerGemini(body: string, headers: Headers): Response {
+  outside.geminiKeys.push(headers.get('x-goog-api-key') ?? '');
+  if (outside.gemini === 'down') return Response.json({}, { status: 503 });
+  if (outside.gemini === 'spent') {
+    return Response.json(
+      {
+        error: {
+          code: 429,
+          details: [{ violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel' }] }],
         },
-        { status: 429 },
-      );
-    }
-    if (outside.gemini === 'invalid') {
-      return Response.json(
-        { error: { code: 400, details: [{ reason: 'API_KEY_INVALID' }] } },
-        { status: 400 },
-      );
-    }
-    const reply = outside.geminiAnswer?.(body) ?? outside.geminiReply;
-    if (reply !== null) return Response.json(reply);
-    return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
+      },
+      { status: 429 },
+    );
   }
+  if (outside.gemini === 'invalid') {
+    return Response.json(
+      { error: { code: 400, details: [{ reason: 'API_KEY_INVALID' }] } },
+      { status: 400 },
+    );
+  }
+  const reply = outside.geminiAnswer?.(body) ?? outside.geminiReply;
+  if (reply !== null) return Response.json(reply);
+  return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
+}
+
+function answer(
+  url: URL,
+  body: string,
+  headers: Headers,
+  method: string,
+): Response | Promise<Response> {
+  if (url.hostname === 'generativelanguage.googleapis.com') return answerGemini(body, headers);
   if (url.hostname === 'api.asaas.com' || url.hostname === 'api-sandbox.asaas.com') {
     return answerAsaas(url, headers, method, body);
   }
+  if (url.hostname === 'cloudflare-dns.com') return answerDns(url);
+  if (url.hostname === 'api.cloudflare.com') return answerCloudflare(url, headers, method, body);
   if (url.hostname === 'challenges.cloudflare.com') {
     return Response.json({ success: outside.human, ...outside.captcha });
   }
@@ -98,6 +110,7 @@ export async function resetTables() {
   await applyD1Migrations(DB, tables.__TEST_MIGRATIONS);
   await DB.batch(
     [
+      'domains',
       'booking_slots',
       'bookings',
       'form_messages',
@@ -135,13 +148,26 @@ export async function resetTables() {
 
 const WARM_UP_MS = 180_000;
 
-export function useApp() {
+export function warmUpApp() {
   beforeAll(async () => {
-    await resetTables();
     await get('/');
   }, WARM_UP_MS);
+}
+
+const HELD_TRIES = 4000;
+
+export async function untilGeminiHeld() {
+  for (let tries = 0; tries < HELD_TRIES && outside.geminiHeld === 0; tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  if (outside.geminiHeld === 0) throw new Error('the request never reached the held model call');
+}
+
+export function withApp() {
+  warmUpApp();
   beforeEach(async () => {
     outbox.length = 0;
+    codeCookie = '';
     outside.human = true;
     outside.captcha = { hostname: 'studio.test', action: 'sign-in' };
     outside.mailStatus = 200;
@@ -150,12 +176,16 @@ export function useApp() {
     outside.geminiKeys.length = 0;
     outside.asaas = 'ok';
     outside.asaasCalls.length = 0;
+    resetCloudflare();
+    resetDns();
     outside.geminiReply = null;
     outside.geminiAnswer = null;
     outside.geminiGate = null;
+    outside.geminiHeld = 0;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const request = new Request(input, init);
       if (outside.geminiGate && request.url.includes('generativelanguage')) {
+        outside.geminiHeld += 1;
         await outside.geminiGate;
       }
       return answer(new URL(request.url), await request.text(), request.headers, request.method);
@@ -213,17 +243,50 @@ export const cookiesOf = (response: Response) =>
 export const errorOf = async (response: Response) =>
   /data-error="([\w.]+)"/.exec(await response.text())?.[1];
 
-export const askCode = (email = 'ana@example.com', ip = '203.0.113.1') =>
-  post('/entrar', { intent: 'send', email, 'cf-turnstile-response': 'token' }, { ip });
+export const CODE_COOKIE = '__Host-marea.code';
 
-export const lastCode = () => /\d{6}/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
+let codeCookie = '';
 
-export const useCode = (code: string, email = 'ana@example.com') =>
-  post('/entrar', { intent: 'verify', email, code });
+export const askCode = async (
+  email = 'ana@example.com',
+  ip = '203.0.113.1',
+  options: { cookie?: string; language?: string } = {},
+) => {
+  const response = await post(
+    '/entrar',
+    { intent: 'send', email, 'cf-turnstile-response': 'token' },
+    { ...options, ip },
+  );
+  codeCookie = cookiesOf(response) || codeCookie;
+  return response;
+};
+
+export const fillEmailLog = (total: number) =>
+  DB.batch(
+    Array.from({ length: total }, (_, index) =>
+      DB.prepare("insert into email_log (id, kind, sent_at) values (?, 'login_code', ?)").bind(
+        `filler-${String(index)}`,
+        Date.now(),
+      ),
+    ),
+  );
+
+export const lastCode = () => /\d{8}/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
+
+export const withCode = (
+  code: string,
+  email = 'ana@example.com',
+  { binding = codeCookie, cookie = '', ip = '203.0.113.1', language = '' } = {},
+) =>
+  post(
+    '/entrar',
+    { intent: 'verify', email, code },
+    { cookie: [binding, cookie].filter(Boolean).join('; '), ip, language },
+  );
 
 export async function signInByCode(email = 'ana@example.com') {
   await askCode(email);
-  return cookiesOf(await useCode(lastCode(), email));
+  return cookiesOf(await withCode(lastCode(), email));
 }
 
 export async function createOwnedSite(email = 'ana@example.com', slug = 'loja') {

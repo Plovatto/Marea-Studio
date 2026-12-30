@@ -10,10 +10,13 @@ import {
 import { CUSTOM_STYLE_KINDS, LIMITS, type CustomStyleKind } from '@marea/schema';
 import { completePageRun, requestIdSchema, revSchema, type Context, type PageRun } from '@marea/db';
 import type { ErrorCode, Locale } from '@marea/i18n';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { detectedLocale, resolveLocale } from '../i18n/locale.server.ts';
 import { contextFor } from '../sites/context.server.ts';
-import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
+import { parseJson, refuse } from '../lib/responses.server.ts';
+import { parseSiteRequest } from '../sites/json.server.ts';
+import { refusalWhenSuspended } from '../sites/suspension.server.ts';
 import { creditUsage } from './credits.server.ts';
 import {
   modelAccess,
@@ -67,23 +70,23 @@ type Asked = Pick<z.infer<typeof assistSchema>, 'message' | 'style' | 'clarified
 async function localeOf(request: Request, userId: string): Promise<Locale> {
   try {
     return await resolveLocale(request, { id: userId });
-  } catch {
-    console.error('assistant locale lookup failed');
+  } catch (error) {
+    logFailure('assistant locale lookup failed', error, userId);
     return detectedLocale(request.headers);
   }
 }
 
-async function ask(draft: OwnedDraft, asked: Asked, key: GeminiKey) {
+async function ask(draft: OwnedDraft, asked: Asked, key: GeminiKey, userId: string) {
   try {
     return await assist({ site: draft.site, ...asked, ...modelAccess(key) });
-  } catch {
-    console.error('assistant request failed');
+  } catch (error) {
+    logFailure('assistant request failed', error, userId);
     return { ok: false, error: 'error.unexpected' } as const;
   }
 }
 
 async function answerAndStore(run: AiRun, draft: OwnedDraft, asked: Asked, key: GeminiKey) {
-  const result = await ask(draft, asked, key);
+  const result = await ask(draft, asked, key, run.context.userId);
   if (!result.ok) return run.fail(result.error);
   const stored = await completePageRun(run.context, {
     requestId: run.requestId,
@@ -100,6 +103,8 @@ export async function assistFromRequest(
   const parsed = await parseSiteRequest(request, rawSiteId, assistSchema, MAX_BODY_BYTES);
   if (parsed instanceof Response) return parsed;
   const { siteId, data } = parsed;
+  const suspended = await refusalWhenSuspended(userId, siteId);
+  if (suspended) return suspended;
   const { message, style, clarified, depth } = data;
   const locale = await localeOf(request, userId);
   const replay = ({ result }: PageRun) =>

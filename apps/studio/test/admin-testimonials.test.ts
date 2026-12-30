@@ -2,10 +2,15 @@ import { LIMITS } from '@marea/schema';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messageId } from './contact-kit.ts';
 import { actionAt, setupPanel, where } from './panel-kit.ts';
-import { createOtherSiteMember, DB, get, useApp } from './setup.ts';
+import { createOtherSiteMember, DB, get, withApp } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
+
+const ageSession = () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + 16 * 60_000);
+};
 
 const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
 const PAGE = (id: string) => `/admin/${id}/depoimentos`;
@@ -327,5 +332,51 @@ describe('approving, refusing and deleting', () => {
     const response = await decide(cookie, id, 'approve', 2, { antes: messageId(9) });
 
     expect(where(response)).toBe(`${PAGE(id)}?feito=1&antes=${messageId(9)}`);
+  });
+});
+
+describe('recent sign-in for destructive testimonial actions', () => {
+  it('sends an old session back to sign in and keeps the testimonial on delete', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { status: 'approved' });
+    ageSession();
+
+    const response = await decide(cookie, id, 'delete', 1, { confirm: 'yes', live: 'yes' });
+
+    expect(response.status).toBe(302);
+    expect(where(response)).toBe('/entrar?reauth=1');
+    expect(await statusOf(1)).toBe('approved');
+  });
+
+  it('sends an old session back to sign in when it refuses a live testimonial', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { status: 'approved' });
+    ageSession();
+
+    const response = await decide(cookie, id, 'refuse', 1, { live: 'yes' });
+
+    expect(where(response)).toBe('/entrar?reauth=1');
+    expect(await statusOf(1)).toBe('approved');
+  });
+
+  it('still lets an old session approve and refuse a waiting testimonial', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1);
+    await seed(id, 2);
+    ageSession();
+
+    expect(where(await decide(cookie, id, 'approve', 1))).toBe(`${PAGE(id)}?feito=1`);
+    expect(where(await decide(cookie, id, 'refuse', 2))).toBe(`${PAGE(id)}?feito=1`);
+    expect(await statusOf(1)).toBe('approved');
+    expect(await statusOf(2)).toBe('refused');
+  });
+
+  it('answers 404 to a member of another site on a fresh session', async () => {
+    const { id } = await setup();
+    await seed(id, 1);
+    const { intruder } = await createOtherSiteMember();
+
+    expect((await decide(intruder, id, 'delete', 1, { confirm: 'yes' })).status).toBe(404);
+    expect(await statusOf(1)).toBe('pending');
   });
 });

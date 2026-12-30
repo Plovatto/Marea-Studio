@@ -77,21 +77,23 @@ export const contactSend = defineCatalog({
     },
     de: {
       sentTitle: 'Nachricht gesendet',
-      sent: 'Wir haben deine Nachricht erhalten. Danke!',
+      sent: 'Wir haben Ihre Nachricht erhalten. Danke!',
       another: 'Weitere Nachricht senden',
-      invalidField: 'Prüfe dieses Feld.',
-      tooLong: 'Die Nachricht ist zu lang. Kürze die Texte und versuche es erneut.',
+      invalidField: 'Prüfen Sie dieses Feld.',
+      tooLong: 'Die Nachricht ist zu lang. Kürzen Sie die Texte und versuchen Sie es erneut.',
       network: 'Der Dienst ist nicht erreichbar. Versuchen Sie es gleich noch einmal.',
       timeout:
-        'Der Dienst hat zu lange gebraucht. Versuche es erneut: Die Nachricht wird nicht doppelt gesendet.',
+        'Der Dienst hat zu lange gebraucht. Versuchen Sie es erneut: Die Nachricht wird nicht doppelt gesendet.',
       'request.invalid': 'Ungültige Anfrage. Laden Sie die Seite neu und versuchen Sie es erneut.',
       'captcha.failed':
         'Wir konnten nicht bestätigen, dass Sie kein Roboter sind. Versuchen Sie es erneut.',
       'request.rate_limited': 'Zu viele Anfragen. Warten Sie kurz und versuchen Sie es erneut.',
       'request.forbidden': 'Diese Anfrage ist nicht erlaubt.',
       'contact.unavailable': 'Diese Seite nimmt gerade keine Nachrichten an.',
-      'contact.stale': 'Das Formular hat sich geändert. Lade die Seite neu und sende es erneut.',
-      'contact.inbox_full': 'Das Postfach dieser Seite ist voll. Versuche es später noch einmal.',
+      'contact.stale':
+        'Das Formular hat sich geändert. Laden Sie die Seite neu und senden Sie es erneut.',
+      'contact.inbox_full':
+        'Das Postfach dieser Seite ist voll. Versuchen Sie es später noch einmal.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
     },
     it: {

@@ -2,9 +2,9 @@ import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { sectionForm, type Site } from '@marea/schema';
 import { flushSync } from 'react-dom';
 import type { Section } from '../../lib/sections.ts';
-import { setHidden } from './items.ts';
-import { PANEL_BUTTON } from './nav-fields.tsx';
-import { focusHidePart } from './part-edit.ts';
+import { setHidden } from './shared/index.ts';
+import { PANEL_BUTTON } from './nav/index.ts';
+import { focusHidePart } from './move/index.ts';
 
 const t = createTranslator(studio);
 

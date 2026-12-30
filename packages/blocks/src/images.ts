@@ -1,15 +1,17 @@
 import type { Site } from '@marea/schema';
 import { createContext, use } from 'react';
+import { IMAGE_ROOT, imageSrc, smallImageSrc } from './image-src.ts';
 
 export type Photo = Extract<Site['sections'][number]['background'], { type: 'imagem' }>;
 
-export const ImageRoot = createContext('/_img/');
-
-export const imageSrc = (root: string, key: string) =>
-  `${root}${key.slice(key.lastIndexOf('/') + 1)}`;
+export const ImageRoot = createContext(IMAGE_ROOT);
 
 export function useImageSrc(key: string) {
   return imageSrc(use(ImageRoot), key);
+}
+
+export function useSmallImageSrc(key: string) {
+  return smallImageSrc(use(ImageRoot), key);
 }
 
 export function photoLayers(src: string, overlay: Photo['overlay']) {

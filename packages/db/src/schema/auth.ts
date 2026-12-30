@@ -21,7 +21,10 @@ export const session = sqliteTable(
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
-  (table) => [index('session_user_idx').on(table.userId)],
+  (table) => [
+    index('session_user_idx').on(table.userId),
+    index('session_expires_idx').on(table.expiresAt),
+  ],
 );
 
 export const account = sqliteTable(
@@ -57,5 +60,8 @@ export const verification = sqliteTable(
     createdAt: moment('created_at').notNull(),
     updatedAt: moment('updated_at').notNull(),
   },
-  (table) => [index('verification_identifier_idx').on(table.identifier)],
+  (table) => [
+    index('verification_identifier_idx').on(table.identifier),
+    index('verification_expires_idx').on(table.expiresAt),
+  ],
 );

@@ -8,12 +8,12 @@ import {
   outside,
   post,
   signInByCode,
-  useApp,
+  withApp,
   userId,
   withSetting,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const KEY = `asaas_${'a'.repeat(30)}Z9x2`;
 const OTHER_KEY = `asaas_${'b'.repeat(30)}Q7r1`;

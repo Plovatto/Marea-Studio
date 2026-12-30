@@ -29,6 +29,22 @@ describe('slug', () => {
     'painel-marea',
     'smoke-test',
     'marea-studio',
+    'marea',
+    'mareacrm',
+    'marea-login',
+    'login',
+    'entrar',
+    'conta',
+    'suporte',
+    'seguranca',
+    'pagamento',
+    'billing',
+    'security',
+    'account',
+    'support',
+    'mta-sts',
+    'autoconfig',
+    'autodiscover',
     '',
   ])('rejects %j', (slug) => {
     expect(slugSchema.safeParse(slug).success).toBe(false);
@@ -39,6 +55,33 @@ describe('reserved slug', () => {
   it('tells reserved names apart', () => {
     expect(isReservedSlug('www')).toBe(true);
     expect(isReservedSlug('loja')).toBe(false);
+    expect(isReservedSlug('amarea')).toBe(false);
+    expect(isReservedSlug('mare')).toBe(false);
+  });
+});
+
+describe('hosts of sites stored before a name was reserved', () => {
+  it.each(['login', 'marea-x', 'suporte'])(
+    'still reads %s as a host and a redirect target',
+    (slug) => {
+      expect(slugOfHost(`${slug}.plovatto.dev`, false)).toBe(slug);
+      expect(readHost(hostRedirect('site-1', slug))).toEqual({
+        siteId: 'site-1',
+        redirectTo: slug,
+      });
+      expect(slugSchema.safeParse(slug).success).toBe(false);
+    },
+  );
+
+  it.each(['www', 'app', 'studio', 'marea', 'marea-studio'])(
+    'still refuses %s as a host',
+    (slug) => {
+      expect(slugOfHost(`${slug}.plovatto.dev`, false)).toBeUndefined();
+    },
+  );
+
+  it('refuses a redirect to a malformed slug', () => {
+    expect(readHost('redirect:site-1:-bad-')).toBeUndefined();
   });
 });
 

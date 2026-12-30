@@ -1,5 +1,6 @@
 import type { Locale } from '@marea/i18n';
-import { billingCycles, planAmountMinor, type PlansConfig } from '@marea/schema';
+import { billingCycles, planAmountMinor } from '@marea/schema/values';
+import type { PlansConfig } from '@marea/schema';
 import { useContext, useState } from 'react';
 import { ActionLink, buttonTarget } from './action-link.tsx';
 import { SubscribeDialog } from './parts.tsx';

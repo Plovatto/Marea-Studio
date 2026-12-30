@@ -1,4 +1,5 @@
 import { createRequestHandler, RouterContextProvider, type ServerBuild } from 'react-router';
+import { applyExtraHeaders } from './extra-headers.ts';
 import { nonceContext, responseHeadersContext } from './nonce.ts';
 import { withSecurityHeaders, type SecurityOptions, type SecurityPicker } from './security.ts';
 
@@ -27,7 +28,7 @@ export function createWorker(
       context.set(responseHeadersContext, extra);
       const { handled, options } = choose(security, request, await handle(request, context));
       const response = withSecurityHeaders(handled, nonce, { ...options, development });
-      for (const [name, value] of extra) response.headers.append(name, value);
+      applyExtraHeaders(response, extra);
       return response;
     },
   };

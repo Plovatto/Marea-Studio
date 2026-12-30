@@ -134,6 +134,34 @@
       "when": 1798298225909,
       "tag": "0018_panel_counts_and_search",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1798317246792,
+      "tag": "0019_domains",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798395212397,
+      "tag": "0020_site_suspension",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1798405835882,
+      "tag": "0021_booking_guest_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1798566914439,
+      "tag": "0022_panel_list_indexes",
+      "breakpoints": true
     }
   ]
 }

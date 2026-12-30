@@ -2,95 +2,36 @@ import { z } from 'zod';
 import { color } from './fields.ts';
 import { LIMITS } from './limits.ts';
 import { jsonBytes } from './size.ts';
-
-export const STYLE_TARGETS = ['section', 'background', 'card', 'button', 'title', 'image'] as const;
-
-export const STYLE_BORDER_STYLES = ['solid', 'dashed', 'dotted', 'double'] as const;
-
-export const STYLE_BLEND_MODES = [
-  'multiply',
-  'screen',
-  'overlay',
-  'soft-light',
-  'hard-light',
-  'darken',
-  'lighten',
-  'color-dodge',
-  'color-burn',
-] as const;
-
-export const STYLE_RADIAL_SHAPES = ['circle', 'ellipse'] as const;
-
-export const STYLE_ANIMATIONS = {
-  continuous: ['float', 'pulse', 'sway', 'shimmer', 'gradient_shift'],
-  once: ['fade_in', 'rise', 'pop'],
-  calm: ['gradient_shift', 'fade_in'],
-  steady: ['float', 'pulse', 'sway', 'gradient_shift', 'fade_in', 'rise', 'pop'],
-} as const;
-
-export const STYLE_ANIMATION_IDS = [
-  ...STYLE_ANIMATIONS.continuous,
-  ...STYLE_ANIMATIONS.once,
-] as const;
-
-export type AnimationPreset = (typeof STYLE_ANIMATION_IDS)[number];
-
-const CONTINUOUS: readonly AnimationPreset[] = STYLE_ANIMATIONS.continuous;
-
-export const isContinuous = (preset: AnimationPreset) => CONTINUOUS.includes(preset);
-
-export const STYLE_RANGES = {
-  layers: { min: 1, max: 3 },
-  stops: { min: 2, max: 6 },
-  position: { min: 0, max: 100 },
-  angle: { min: 0, max: 360 },
-  glassBlur: { min: 0, max: 24 },
-  glassSaturation: { min: 50, max: 200 },
-  glassOpacity: { min: 15, max: 90 },
-  shadows: { min: 0, max: 4 },
-  shadowOffset: { min: -16, max: 16 },
-  shadowBlur: { min: 0, max: 64 },
-  shadowSpread: { min: -50, max: 16 },
-  borderWidth: { min: 0, max: 8 },
-  radius: { min: 0, max: 64 },
-  titleRadius: { min: 0, max: 12 },
-  opacity: { min: 10, max: 100 },
-  contentOpacity: { min: 40, max: 100 },
-  blur: { min: 0, max: 20 },
-  brightness: { min: 50, max: 150 },
-  contrast: { min: 50, max: 150 },
-  saturate: { min: 0, max: 200 },
-  grayscale: { min: 0, max: 100 },
-  rotate: { min: -5, max: 5 },
-  scale: { min: 80, max: 120 },
-  contentScale: { min: 80, max: 100 },
-  contentTranslate: { min: -24, max: 24 },
-  continuousDuration: { min: 2000, max: 30_000 },
-  onceDuration: { min: 200, max: 2000 },
-} as const;
-
-export const STYLE_MAX_CONTINUOUS = 1;
-
-export const STYLE_SHADOW_REACH = { outer: 16, inset: 4 } as const;
-
-type RangeName = keyof typeof STYLE_RANGES;
+import {
+  continuousCount,
+  durationFits,
+  elementFits,
+  fadesTooMuch,
+  FULL_SCALE,
+  gapSpent,
+  RGBA_COLOR,
+  rgbaOf,
+  shadowReach,
+  STYLE_LINE_GAP,
+  STYLE_ANIMATION_IDS,
+  STYLE_ANIMATIONS,
+  STYLE_BLEND_MODES,
+  STYLE_BORDER_STYLES,
+  STYLE_MAX_CONTINUOUS,
+  STYLE_RADIAL_SHAPES,
+  STYLE_RANGES,
+  STYLE_SHADOW_REACH,
+  type AnimationPreset,
+  type RangeName,
+} from './style-rules.ts';
 
 const span = (name: RangeName) => z.int().min(STYLE_RANGES[name].min).max(STYLE_RANGES[name].max);
 
-const RGBA = /^rgba\((\d{1,3}), ?(\d{1,3}), ?(\d{1,3}), ?(0|1|0?\.\d{1,3})\)$/;
-
-const MAX_CHANNEL = 255;
-
-const channelsOf = (value: string) => RGBA.exec(value)?.slice(1, 5).map(Number) ?? [];
-
 const rgba = z
   .string()
-  .regex(RGBA)
-  .refine((value) => {
-    const [red = 0, green = 0, blue = 0, alpha = 0] = channelsOf(value);
-    return [red, green, blue].every((channel) => channel <= MAX_CHANNEL) && alpha <= 1;
-  }, 'is not a valid rgba color')
-  .transform((value) => `rgba(${channelsOf(value).join(', ')})`);
+  .regex(RGBA_COLOR)
+  .refine((value) => rgbaOf(value) !== undefined, 'is not a valid rgba color')
+  .transform((value) => rgbaOf(value) ?? value);
 
 export const styleColor = z.union([color, rgba]);
 
@@ -143,10 +84,6 @@ const rawShadow = z.strictObject({
 
 export type StyleShadow = z.infer<typeof rawShadow>;
 
-const offsetOf = (shadow: StyleShadow) => Math.max(Math.abs(shadow.x), Math.abs(shadow.y));
-
-export const shadowReach = (shadow: StyleShadow) => offsetOf(shadow) + shadow.spread + shadow.blur;
-
 const shadow = rawShadow.refine(
   (value) => value.inset || shadowReach(value) <= STYLE_SHADOW_REACH.outer,
   'casts a hard shadow too far from the element',
@@ -191,8 +128,6 @@ const transform = z.strictObject({
   translateY: span('contentTranslate').optional(),
 });
 
-const FULL_SCALE = 100;
-
 const imageTransform = z
   .strictObject({
     rotate: span('rotate').optional(),
@@ -205,14 +140,10 @@ const imageTransform = z
 
 const animation = z
   .strictObject({ preset: z.enum(STYLE_ANIMATION_IDS), duration: z.int() })
-  .refine(({ preset, duration }) => {
-    const range = isContinuous(preset)
-      ? STYLE_RANGES.continuousDuration
-      : STYLE_RANGES.onceDuration;
-    return duration >= range.min && duration <= range.max;
-  }, 'has a duration out of range for its preset');
-
-const fits = (value: object) => jsonBytes(value) <= LIMITS.styleElementBytes;
+  .refine(
+    ({ preset, duration }) => durationFits(preset, duration),
+    'has a duration out of range for its preset',
+  );
 
 const TOO_LARGE = 'is too large';
 
@@ -251,7 +182,7 @@ export const elementStyle = z
     blend: z.enum(STYLE_BLEND_MODES).optional(),
     animation: animation.optional(),
   })
-  .refine(fits, TOO_LARGE);
+  .refine(elementFits, TOO_LARGE);
 
 const overlayPaint = {
   background: framePaint.background,
@@ -266,18 +197,7 @@ const backgroundStyle = z
     opacity: span('opacity').optional(),
     animation: calmAnimation.optional(),
   })
-  .refine(fits, TOO_LARGE);
-
-export const STYLE_LINE_GAP = 16;
-
-interface Spent {
-  shadows?: readonly StyleShadow[] | undefined;
-  transform?: { translateY?: number | undefined } | undefined;
-}
-
-const gapSpent = ({ shadows = [], transform: moved }: Spent) =>
-  Math.abs(moved?.translateY ?? 0) +
-  Math.max(0, ...shadows.filter((value) => !value.inset).map(shadowReach));
+  .refine(elementFits, TOO_LARGE);
 
 const contentStyle = <R extends z.ZodType>(radius: R) =>
   z
@@ -287,7 +207,7 @@ const contentStyle = <R extends z.ZodType>(radius: R) =>
       transform: transform.optional(),
       animation: steadyAnimation.optional(),
     })
-    .refine(fits, TOO_LARGE);
+    .refine(elementFits, TOO_LARGE);
 
 const lineStyle = <R extends z.ZodType>(radius: R) =>
   contentStyle(radius).refine(
@@ -301,27 +221,7 @@ const frameStyle = z
     opacity: span('contentOpacity').optional(),
     animation: calmAnimation.optional(),
   })
-  .refine(fits, TOO_LARGE);
-
-const continuousCount = (style: Partial<Record<StyleTarget, ElementStyle | undefined>>) =>
-  STYLE_TARGETS.filter((target) => {
-    const preset = style[target]?.animation?.preset;
-    return preset !== undefined && isContinuous(preset);
-  }).length;
-
-type Faded = Partial<
-  Record<'section' | 'card' | 'button' | 'title', { opacity?: number | undefined } | undefined>
->;
-
-const FADED_TARGETS = ['card', 'button', 'title'] as const;
-
-const MIN_TEXT_VISIBILITY = STYLE_RANGES.contentOpacity.min * 100;
-
-const fadesTooMuch = (style: Faded) =>
-  FADED_TARGETS.some(
-    (target) =>
-      (style.section?.opacity ?? 100) * (style[target]?.opacity ?? 100) < MIN_TEXT_VISIBILITY,
-  );
+  .refine(elementFits, TOO_LARGE);
 
 export const sectionStyle = z
   .strictObject({
@@ -342,7 +242,6 @@ export type ElementStyle = z.infer<typeof elementStyle> & {
   transform?: z.infer<typeof transform> | undefined;
 };
 export type SectionStyle = z.infer<typeof sectionStyle>;
-export type StyleTarget = (typeof STYLE_TARGETS)[number];
 export type StyleFill = z.infer<typeof fill>;
 export type StyleGlass = z.infer<typeof glass>;
 
@@ -367,25 +266,3 @@ export function styleOverBudget(site: unknown): boolean {
     .reduce<number>((sum, style) => sum + (style === undefined ? 0 : jsonBytes(style)), 0);
   return total > LIMITS.styleBytes;
 }
-
-const ALPHA = /^rgba\(\d{1,3}, ?\d{1,3}, ?\d{1,3}, ?([0-9.]+)\)$/;
-const FULL_OPACITY = 100;
-const SURFACE_TARGETS = ['section', 'card', 'button', 'title'] as const;
-
-function hasAlpha(value: unknown): boolean {
-  if (typeof value === 'string') return Number(ALPHA.exec(value)?.[1] ?? 1) < 1;
-  if (typeof value !== 'object' || value === null) return false;
-  return Object.values(value).some(hasAlpha);
-}
-
-type Surface = { background?: unknown; glass?: unknown; opacity?: number | undefined } | undefined;
-
-const translucentSurface = (surface: Surface) =>
-  surface !== undefined &&
-  (surface.glass !== undefined ||
-    (surface.opacity ?? FULL_OPACITY) < FULL_OPACITY ||
-    hasAlpha(surface.background));
-
-export const styleHidesDecorations = (style: SectionStyle | undefined) =>
-  style?.background !== undefined ||
-  SURFACE_TARGETS.some((target) => translucentSurface(style?.[target]));

@@ -5,7 +5,7 @@ import {
   publishedConsent,
   publishedContactFields,
 } from '@marea/apps-kit';
-import { testimonialFormText } from '@marea/i18n';
+import { testimonialFormText } from '@marea/i18n/site';
 import {
   addressOf,
   BOOKING_BUSY_PATH,

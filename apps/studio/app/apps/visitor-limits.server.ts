@@ -1,5 +1,6 @@
 import { consumeDailyLimit, dailyCap } from '@marea/db';
 import { LIMITS } from '@marea/schema';
+import { spendSourceDay } from './visitor-source.server.ts';
 
 const PRODUCT_FORMS = { key: 'forms:product', max: LIMITS.formsPerProductPerDay } as const;
 
@@ -8,3 +9,13 @@ export const productFormsClosed = (d1: D1Database, now: number): Promise<boolean
 
 export const spendProductForm = (d1: D1Database, now: number): Promise<boolean> =>
   consumeDailyLimit(d1, { ...PRODUCT_FORMS, now });
+
+export const spendProductFormSource = (request: Request, d1: D1Database, now: number) =>
+  spendSourceDay({
+    d1,
+    request,
+    now,
+    scope: 'forms',
+    perSource: LIMITS.formsPerIpPerDay,
+    perNetwork: LIMITS.formsPerNetworkPerDay,
+  }).then((closedBy) => closedBy === undefined);

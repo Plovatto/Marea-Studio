@@ -6,7 +6,9 @@ import {
   isCouponCode,
   isSiteWideApp,
   normalizeCouponCode,
+  readCouponOffer,
   siteSchema,
+  couponConfigSchema,
 } from '../src/index.ts';
 
 const base = siteSchema.parse(example);
@@ -106,5 +108,32 @@ describe('coupon code', () => {
   it('is normalized by trimming and upper-casing what the owner types', () => {
     expect(normalizeCouponCode('  welcome-10 ')).toBe('WELCOME-10');
     expect(isCouponCode(normalizeCouponCode('  welcome-10 '))).toBe(true);
+  });
+});
+
+describe('coupon offer without Zod', () => {
+  const offer = { percent: 10, code: 'WELCOME10', trigger: 'delay' };
+
+  it.each([
+    ['a full offer', offer],
+    ['a trigger of each kind', { ...offer, trigger: 'exit' }],
+    ['the biggest percent', { ...offer, percent: 20 }],
+  ])('reads %s like the schema', (_name, value) => {
+    expect(couponConfigSchema.safeParse(value).success).toBe(true);
+    expect(readCouponOffer(value)).toEqual(value);
+  });
+
+  it.each([
+    ['an empty code', { ...offer, code: '' }],
+    ['a lowercase code', { ...offer, code: 'welcome' }],
+    ['markup as a code', { ...offer, code: '<B>X</B>' }],
+    ['an unknown trigger', { ...offer, trigger: 'click' }],
+    ['an unknown percent', { ...offer, percent: 25 }],
+    ['an extra field', { ...offer, extra: 'x' }],
+    ['a missing field', { percent: 10, code: 'WELCOME10' }],
+    ['a number', 1],
+    ['nothing', null],
+  ])('refuses %s', (_name, value) => {
+    expect(readCouponOffer(value)).toBeUndefined();
   });
 });

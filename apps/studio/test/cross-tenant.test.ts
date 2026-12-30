@@ -12,10 +12,10 @@ import {
   postBody,
   seedSubscriber,
   SUBSCRIBER,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const NOW = Date.UTC(2026, 5, 10, 15);
 const ASAAS_KEY = `asaas_${'a'.repeat(30)}Z9x2`;
@@ -77,6 +77,7 @@ const ACTIONS: Record<string, Send> = {
   'editar/:siteId/endereco': json({ slug: 'taken-address' }),
   'editar/:siteId/asaas': form({ apiKey: ASAAS_KEY, environment: 'sandbox' }),
   'editar/:siteId/equipe': form({ email: 'eve@example.com', role: 'equipe' }),
+  'editar/:siteId/dominios': form({ intent: 'connect', hostname: 'www.taken.com.br' }),
   'editar/:siteId/comecar/criar': json({
     requestId: REQUEST_ID,
     description: 'A bakery with bread made every morning',
@@ -145,6 +146,9 @@ async function twoTenants() {
     ).bind(mine.id, SUBSCRIBER),
     DB.prepare(
       "insert into site_notices (site_id, day, sent_at, created_at) values (?, '2026-06-10', 1, 1)",
+    ).bind(mine.id),
+    DB.prepare(
+      "insert into domains (id, site_id, hostname, state, challenge, created_at, updated_at) values ('domain-1', ?, 'www.mine.com.br', 'pending', 'marea-00000000000000000000000000000000', 1, 1)",
     ).bind(mine.id),
   ]);
   const theirs = await filledSite('bob@example.com', 'outra');

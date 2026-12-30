@@ -1,6 +1,8 @@
+import { STATISTICS_FLAG, statisticsFlagOf } from '@marea/apps-kit';
 import type { LanguageJob, LanguageResult } from '@marea/ai';
 import { assertCanPublish, DbError, readDraft, saveDraft, type Context } from '@marea/db';
 import {
+  collectAllFields,
   collectFields,
   fitLanguages,
   mergeTranslations,
@@ -67,20 +69,24 @@ async function previouslyPublic(siteId: string) {
   return [...listed(stored?.customMetadata?.public), ...listed(stored?.customMetadata?.offline)];
 }
 
-export function languageMetadata(site: Site, statuses: LanguageStatuses | undefined) {
+export function pageMetadata(site: Site, statuses: LanguageStatuses | undefined) {
   const named = (state: string) =>
     Object.entries(statuses ?? {})
       .filter(([, status]) => status.state === state)
       .map(([language]) => language)
       .join(',');
-  return statuses
-    ? {
-        public: named('public'),
-        offline: named('offline'),
-        main: site.i18n.main,
-        switcher: site.apps.translation?.config.switcher ?? 'top',
-      }
-    : {};
+  return {
+    ...(statuses
+      ? {
+          public: named('public'),
+          offline: named('offline'),
+          main: site.i18n.main,
+          switcher: site.apps.translation?.config.switcher ?? 'top',
+        }
+      : {}),
+    ...(site.meta.noindex ? { noindex: '1' } : {}),
+    [STATISTICS_FLAG]: statisticsFlagOf(site),
+  };
 }
 
 async function statusesOf(
@@ -155,9 +161,10 @@ export async function translateForPublish(
   }
   const { languages, doNotTranslate } = app.config;
   const fields = collectFields(draft.site, doNotTranslate);
+  const stored = collectAllFields(draft.site, doNotTranslate);
   const plans = languages.map((language) => ({
     language,
-    plan: planTranslation(fields, draft.site.translations?.[language]),
+    plan: planTranslation(fields, draft.site.translations?.[language], stored),
   }));
   const jobs: LanguageJob[] = plans
     .filter(({ plan }) => plan.send.length > 0)
@@ -167,7 +174,7 @@ export async function translateForPublish(
     siteId,
     draft,
     jobs,
-    fields.length,
+    stored.length,
   );
   const changed =
     results.some(({ accepted }) => Object.keys(accepted).length > 0) ||

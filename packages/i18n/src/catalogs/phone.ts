@@ -201,19 +201,22 @@ export const phone = defineCatalog({
       cancel: 'Abbrechen',
       help: 'Hilfe',
       hintsTitle: 'Erste Schritte',
-      hint1Title: 'Tippe etwas an, um es zu bearbeiten',
+      hint1Title: 'Tippen Sie etwas an, um es zu bearbeiten',
       hint1Body:
-        'Tippe auf einen Text, ein Bild, eine Schaltfläche oder eine Karte. Ein Blatt fährt hoch und zeigt, was du tun kannst.',
+        'Tippen Sie auf einen Text, ein Bild, eine Schaltfläche oder eine Karte. Ein Blatt fährt hoch und zeigt, was Sie tun können.',
       hint2Title: 'Gedrückt halten zum Verschieben',
-      hint2Body: 'Halte ein Element gedrückt und zieh es dann. Fertig und Abbrechen bleiben unten.',
+      hint2Body:
+        'Halten Sie ein Element gedrückt und ziehen Sie es dann. Fertig und Abbrechen bleiben unten.',
       hint3Title: 'Plus zum Hinzufügen',
-      hint3Body: 'Nutze Hinzufügen in der unteren Leiste, um neue Teile auf die Seite zu setzen.',
+      hint3Body:
+        'Nutzen Sie Hinzufügen in der unteren Leiste, um neue Teile auf die Seite zu setzen.',
       hintNext: 'Weiter',
       hintBack: 'Zurück',
       hintDone: 'Verstanden',
       hintStep: 'Schritt {step} von {total}',
       moveStart: 'Verschieben',
-      moveHint: 'Zieh das Element mit dem Finger oder verschiebe es mit den Pfeilen um 1 Pixel.',
+      moveHint:
+        'Ziehen Sie das Element mit dem Finger oder verschieben Sie es mit den Pfeilen um 1 Pixel.',
       moveDone: 'Fertig',
       moveCancel: 'Abbrechen',
       nudgeLeft: '1 Pixel nach links',

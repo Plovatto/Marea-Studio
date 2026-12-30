@@ -14,6 +14,7 @@ export const ERROR_CODES = [
   'slug.taken',
   'site.limit_reached',
   'site.not_found',
+  'site.suspended',
   'site.update_required',
   'draft.conflict',
   'draft.too_large',
@@ -27,6 +28,7 @@ export const ERROR_CODES = [
   'delete.confirmation_mismatch',
   'delete.daily_limit',
   'delete.incomplete',
+  'delete.live_subscribers',
   'address.daily_limit',
   'image.invalid',
   'image.too_large',
@@ -47,6 +49,7 @@ export const ERROR_CODES = [
   'asaas.unavailable',
   'team.daily_limit',
   'team.send_failed',
+  'team.name_has_link',
   'team.already_member',
   'team.invitation_invalid',
   'subscribe.unavailable',
@@ -95,6 +98,11 @@ export const ERROR_CODES = [
   'assistant.daily_limit',
   'assistant.not_understood',
   'assistant.owner_unavailable',
+  'domain.invalid',
+  'domain.limit_site',
+  'domain.limit_full',
+  'domain.daily_limit',
+  'domain.unavailable',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

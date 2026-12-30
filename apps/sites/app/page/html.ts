@@ -9,6 +9,8 @@ const ENTITIES: Readonly<Record<string, string>> = {
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (char) => ENTITIES[char] ?? char);
 
+export const stylesheet = (href: string) => `<link rel="stylesheet" href="${escapeHtml(href)}">`;
+
 export const jsonForScript = (json: string) =>
   json.replace(
     /[<\p{Zl}\p{Zp}]/gu,

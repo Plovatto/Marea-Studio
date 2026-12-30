@@ -1,11 +1,9 @@
-import { LIMITS } from '@marea/schema';
+import { DAY_MS, LIMITS } from '@marea/schema';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch } from '../context.ts';
 import { startOfUtcDay, utcDay } from '../day.ts';
 import { siteIdSchema, uuidv7Floor } from '../ids.ts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const KEPT_DAYS = 7;
 

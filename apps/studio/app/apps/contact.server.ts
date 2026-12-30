@@ -1,5 +1,5 @@
 import { publishedContactFields } from '@marea/apps-kit';
-import { openSiteScope, storeFormMessage } from '@marea/db';
+import { storeFormMessage } from '@marea/db';
 import {
   cleanAnswers,
   contactAnswersFit,
@@ -7,15 +7,13 @@ import {
   contactSignature,
   LIMITS,
 } from '@marea/schema';
-import { refuse } from './public-response.server.ts';
+import { refuse } from '../lib/responses.server.ts';
 import {
-  admitReady,
-  answerVisitor,
   FORM_LIMITS,
   onceBy,
   readPublishedJson,
-  type PublishedDeps,
-  type Visitor,
+  visitorCreated,
+  visitorForm,
 } from './public-visitor.server.ts';
 
 const OVERHEAD_BYTES = 3072;
@@ -29,25 +27,20 @@ const RULES = {
   once: onceBy('contact'),
 };
 
-async function receive(request: Request, visitor: Visitor, deps: PublishedDeps): Promise<Response> {
-  const { siteId } = visitor;
-  const admitted = await admitReady(request, visitor, deps, RULES, async (input) => {
-    const fields = publishedContactFields(await readPublishedJson(deps, siteId));
+export const sendContact = visitorForm({
+  rules: RULES,
+  prepare: async (input, { visitor, deps }) => {
+    const fields = publishedContactFields(await readPublishedJson(deps, visitor.siteId));
     if (!fields) return refuse(409, 'contact.unavailable');
     if (input.form !== contactSignature(fields)) return refuse(409, 'contact.stale');
     const answers = cleanAnswers(fields, input.answers);
     return !answers || !contactAnswersFit(answers) ? refuse(400, 'request.invalid') : answers;
-  });
-  if (admitted instanceof Response) return admitted;
-  const { input, ready: answers } = admitted;
-  const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
-  const outcome = await storeFormMessage(scope, siteId, {
-    requestId: input.requestId,
-    answers: JSON.stringify(answers),
-  });
-  if (outcome === 'full') return refuse(409, 'contact.inbox_full');
-  return Response.json({ ok: true }, { status: 201, headers: { 'cache-control': 'no-store' } });
-}
-
-export const sendContact = (request: Request, deps: PublishedDeps): Promise<Response> =>
-  answerVisitor(request, deps, (visitor) => receive(request, visitor, deps));
+  },
+  store: async ({ input, ready: answers, visitor, scope }) => {
+    const outcome = await storeFormMessage(scope, visitor.siteId, {
+      requestId: input.requestId,
+      answers: JSON.stringify(answers),
+    });
+    return outcome === 'full' ? refuse(409, 'contact.inbox_full') : visitorCreated();
+  },
+});

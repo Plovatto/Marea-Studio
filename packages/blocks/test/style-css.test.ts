@@ -2,11 +2,12 @@ import {
   contrast,
   LIMITS,
   sectionSchema,
+  sectionStyleSchema,
   TEXT_CONTRAST,
   worstContrast,
   type StyleFill,
 } from '@marea/schema';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { groundsPalette, luminance, mix } from '../src/colors.ts';
 import {
   compileSectionStyle,
@@ -543,6 +544,7 @@ describe('transparency and motion preferences', () => {
       { background: { blend: 'multiply' } },
       { background: { filter: { blur: 4 } } },
     ]) {
+      expect(sectionStyleSchema.safeParse(style).success).toBe(false);
       expect(compile({ ...hero, style } as unknown as Section)).toEqual([]);
     }
   });
@@ -621,18 +623,59 @@ describe('budgets of the compiler', () => {
     expect(budget.glass).toBe(LIMITS.glassElements - pricing.items.length);
   });
 
-  it('draws nothing for an old site and for a style the schema refuses', () => {
+  it('draws nothing for an old site, and the schema refuses what would break the budgets', () => {
     expect(compileSiteStyles(site.sections, site.theme).css.size).toBe(0);
-    const broken = { ...hero, style: { title: { opacity: 5 } } } as unknown as Section;
-    expect(compile(broken)).toEqual([]);
+    const broken = { title: { opacity: 5 } };
     const twice = {
+      card: { animation: { preset: 'float', duration: 4000 } },
+      title: { animation: { preset: 'pulse', duration: 4000 } },
+    };
+    expect(sectionStyleSchema.safeParse(broken).success).toBe(false);
+    expect(sectionStyleSchema.safeParse(twice).success).toBe(false);
+    expect(compile({ ...hero, style: broken })).toEqual([]);
+    expect(compile({ ...hero, style: twice } as unknown as Section)).toEqual([]);
+  });
+
+  it('draws nothing for a value that would break out of its rule or crash the page', () => {
+    const color = 'red) } body { display: none } .x { a: b(';
+    const hostile = [
+      {
+        card: {
+          background: [
+            {
+              type: 'linear',
+              angle: 0,
+              stops: [
+                { color, position: 0 },
+                { color: '#000000', position: 100 },
+              ],
+            },
+          ],
+        },
+      },
+      { card: { border: { width: 1, style: 'solid', color } } },
+      { image: { shadows: [{ x: 0, y: 0, blur: 0, spread: 0, color, inset: false }] } },
+      { image: { animation: { preset: 5, duration: 4000 } } },
+      { image: { animation: { preset: {}, duration: 4000 } } },
+    ];
+    for (const style of hostile) {
+      expect(() => compile({ ...hero, style } as unknown as Section)).not.toThrow();
+      expect(compile({ ...hero, style } as unknown as Section)).toEqual([]);
+    }
+  });
+
+  it('allows one continuous animation in a section and refuses two', () => {
+    const one = styled(hero, { title: { animation: { preset: 'float', duration: 4000 } } });
+    const two = {
       ...hero,
       style: {
-        card: { animation: { preset: 'float', duration: 4000 } },
-        title: { animation: { preset: 'pulse', duration: 4000 } },
+        title: { animation: { preset: 'float', duration: 4000 } },
+        image: { animation: { preset: 'pulse', duration: 4000 } },
       },
     } as unknown as Section;
-    expect(compile(twice)).toEqual([]);
+
+    expect(compile(one).join('\n')).toContain('animation:');
+    expect(compile(two)).toEqual([]);
   });
 
   it('compiles a styled page far inside the time of a frame set aside for it', () => {
@@ -664,10 +707,14 @@ describe('markup', () => {
 describe('style sheet of the document', () => {
   class FakeSheet {
     text = '';
+    writes = 0;
     replaceSync(text: string) {
       this.text = text;
+      this.writes += 1;
     }
   }
+
+  const flush = () => Promise.resolve();
 
   const fakeDocument = () => {
     const doc = {
@@ -677,31 +724,61 @@ describe('style sheet of the document', () => {
     return doc as unknown as Document & { adoptedStyleSheets: FakeSheet[] };
   };
 
-  it('adopts one sheet per document and joins the rules of every owner', () => {
+  it('rewrites the sheet once for all the owners of one render', async () => {
+    const doc = fakeDocument();
+    for (let index = 0; index < 20; index += 1) {
+      setStyleRules(doc, `owner-${String(index)}`, `.s${String(index)} { opacity: 1 }`);
+    }
+    await flush();
+    expect(doc.adoptedStyleSheets[0]?.writes).toBe(1);
+    expect(doc.adoptedStyleSheets[0]?.text.split('\n')).toHaveLength(20);
+    setStyleRules(doc, 'owner-0', undefined);
+    await flush();
+    expect(doc.adoptedStyleSheets[0]?.writes).toBe(2);
+  });
+
+  it('is written before a microtask queued after the render, such as the first hash scroll', async () => {
+    const doc = fakeDocument();
+    let seen = '';
+    setStyleRules(doc, 'a', '.a { opacity: 1 }');
+    queueMicrotask(() => {
+      seen = doc.adoptedStyleSheets[0]?.text ?? '';
+    });
+    await flush();
+    await flush();
+    expect(seen).toBe('.a { opacity: 1 }');
+  });
+
+  it('adopts one sheet per document and joins the rules of every owner', async () => {
     const doc = fakeDocument();
     setStyleRules(doc, 'a', '.a { opacity: 1 }');
     setStyleRules(doc, 'b', '.b { opacity: 0.5 }');
+    await flush();
     expect(doc.adoptedStyleSheets).toHaveLength(1);
     expect(doc.adoptedStyleSheets[0]?.text).toBe('.a { opacity: 1 }\n.b { opacity: 0.5 }');
   });
 
-  it('replaces the rules of an owner and drops them when the owner leaves', () => {
+  it('replaces the rules of an owner and drops them when the owner leaves', async () => {
     const doc = fakeDocument();
     setStyleRules(doc, 'a', '.a { opacity: 1 }');
     setStyleRules(doc, 'b', '.b { opacity: 0.5 }');
     setStyleRules(doc, 'a', '.a { opacity: 0.2 }');
+    await flush();
     expect(doc.adoptedStyleSheets[0]?.text).toBe('.a { opacity: 0.2 }\n.b { opacity: 0.5 }');
     setStyleRules(doc, 'a', undefined);
+    await flush();
     expect(doc.adoptedStyleSheets[0]?.text).toBe('.b { opacity: 0.5 }');
     setStyleRules(doc, 'b', undefined);
+    await flush();
     expect(doc.adoptedStyleSheets[0]?.text).toBe('');
   });
 
-  it('keeps documents apart', () => {
+  it('keeps documents apart', async () => {
     const first = fakeDocument();
     const second = fakeDocument();
     setStyleRules(first, 'a', '.a { opacity: 1 }');
     setStyleRules(second, 'a', '.b { opacity: 0.5 }');
+    await flush();
     expect(first.adoptedStyleSheets[0]?.text).toBe('.a { opacity: 1 }');
     expect(second.adoptedStyleSheets[0]?.text).toBe('.b { opacity: 0.5 }');
   });
@@ -716,5 +793,30 @@ describe('style sheet of the document', () => {
     expect(
       (noView as unknown as { adoptedStyleSheets: unknown[] }).adoptedStyleSheets,
     ).toHaveLength(0);
+  });
+});
+
+describe('work of compiling styled sections on every key press', () => {
+  it('builds the identity of a section once, however often it is compiled', () => {
+    const section = styled(hero, { title: { opacity: 90 } });
+    const serialized = vi.spyOn(JSON, 'stringify');
+    compileSectionStyle(section, site.theme, newStyleBudget());
+    const withSection = () =>
+      serialized.mock.calls.filter(
+        ([value]) => Array.isArray(value) && value.includes(section.style),
+      ).length;
+    const first = withSection();
+    compileSectionStyle(section, site.theme, newStyleBudget());
+    compileSectionStyle(section, site.theme, newStyleBudget());
+    const total = withSection();
+    serialized.mockRestore();
+    expect(first).toBe(1);
+    expect(total).toBe(1);
+  });
+
+  it('still tells two sections with different styles apart', () => {
+    const quiet = styled(hero, { section: { background: [solid('#112233')] } });
+    const loud = styled(hero, { section: { background: [solid('#ddeeff')] } });
+    expect(compile(quiet)).not.toEqual(compile(loud));
   });
 });

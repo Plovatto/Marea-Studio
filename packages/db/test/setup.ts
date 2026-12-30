@@ -74,6 +74,7 @@ export function useDatabase() {
         'member',
         'organization',
         'email_log',
+        'domains',
         'booking_slots',
         'bookings',
         'form_messages',

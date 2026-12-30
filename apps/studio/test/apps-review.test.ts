@@ -5,6 +5,7 @@ import {
   statisticsButtons,
 } from '@marea/apps-kit';
 import { LIMITS, siteSchema, type Site } from '@marea/schema';
+import { sha256Hex } from '@marea/worker-kit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   allAppsSite,
@@ -19,10 +20,10 @@ import {
 import { withPlatformKey } from './ai-support.ts';
 import { at, runCron } from './cron-kit.ts';
 import { setupPanel, where } from './panel-kit.ts';
-import { DB, get, outbox, outside, post, postBody, signInByCode, useApp } from './setup.ts';
+import { DB, get, outbox, outside, post, postBody, signInByCode, withApp } from './setup.ts';
 import { countRows, errorOf, printed, consoleSpies } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const NOW = Date.UTC(2026, 5, 10, 15);
 const HOUR = 60 * 60 * 1000;
@@ -275,6 +276,51 @@ describe('the daily brake of the visitor forms in the whole product', () => {
       bookings: 0,
     });
     expect(await (await get(`/admin/${id}`, cookie)).text()).toContain(CLOSED);
+  });
+
+  it('stops one source at its daily forms cap across all four forms before it spends the site or the product counter', async () => {
+    const { visitors } = await openSite();
+    const source = await sha256Hex('198.51.100.88');
+    await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(`forms:ip:${source}:2026-06-10`, LIMITS.formsPerIpPerDay, NOW + DAY)
+      .run();
+
+    const answers = [
+      await visitors.contact('198.51.100.88'),
+      await visitors.newsletter(GUEST_EMAIL, '198.51.100.88'),
+      await visitors.testimonial('198.51.100.88'),
+      await visitors.book(undefined, '198.51.100.88'),
+    ];
+
+    expect(answers.map((response) => response.status)).toEqual([429, 429, 429, 429]);
+    expect(await totals()).toEqual({
+      form_messages: 0,
+      mailing_contacts: 0,
+      testimonial_submissions: 0,
+      bookings: 0,
+    });
+    const product = await DB.prepare('select count from auth_limits where key = ?')
+      .bind('forms:product:2026-06-10')
+      .first();
+    expect(product).toBeNull();
+    const perSite = await DB.prepare('select count(*) as total from auth_limits where key like ?')
+      .bind('%:site:%')
+      .first<{ total: number }>();
+    expect(perSite?.total).toBe(0);
+  });
+
+  it('stops one /48 network at its daily forms cap however many /64 networks it uses', async () => {
+    const { visitors } = await openSite();
+    const network = await sha256Hex('2001:db8:9::/48');
+    await DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
+      .bind(`forms:net:${network}:2026-06-10`, LIMITS.formsPerNetworkPerDay, NOW + DAY)
+      .run();
+
+    const first = await visitors.contact('2001:db8:9:1::1');
+    const second = await visitors.contact('2001:db8:9:2::1');
+    const elsewhere = await visitors.contact('2001:db8:a::1');
+
+    expect([first.status, second.status, elsewhere.status]).toEqual([429, 429, 201]);
   });
 
   it('counts one send of each of the four forms against the day of the product', async () => {

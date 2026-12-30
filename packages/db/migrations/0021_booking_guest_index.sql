@@ -1,0 +1,3 @@
+ALTER TABLE `bookings` ADD `phone_digits` text GENERATED ALWAYS AS (replace(replace(replace(replace(replace(replace(phone, ' ', ''), '+', ''), '(', ''), ')', ''), '.', ''), '-', '')) VIRTUAL;--> statement-breakpoint
+CREATE INDEX `bookings_guest_phone_idx` ON `bookings` (`site_id`,`phone_digits`,`start_at`) WHERE phone_digits <> '';--> statement-breakpoint
+CREATE INDEX `bookings_guest_email_idx` ON `bookings` (`site_id`,`email`,`start_at`) WHERE email <> '';

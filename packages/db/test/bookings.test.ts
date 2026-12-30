@@ -420,6 +420,49 @@ describe('the live bookings of one guest', () => {
     ]);
   });
 
+  it('counts a booking once when both its phone and its e-mail match', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const both = { phone: GUEST.phone, email: GUEST.email };
+    expect(await book(id, 1, both)).toEqual({ outcome: 'created' });
+    expect(await book(id, 2, both)).toEqual({ outcome: 'created' });
+
+    const third = await book(id, 3, both);
+    const fourth = await book(id, 4, both);
+
+    expect([third, fourth]).toEqual([{ outcome: 'created' }, { outcome: 'guest_limit' }]);
+  });
+
+  it('adds up the bookings found by phone and the ones found by e-mail', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    expect(await book(id, 1, { phone: GUEST.phone, email: '' })).toEqual({ outcome: 'created' });
+    expect(await book(id, 2, { phone: '', email: GUEST.email })).toEqual({ outcome: 'created' });
+    expect(await book(id, 3, { phone: '55 11 91234 5678', email: 'bia@example.com' })).toEqual({
+      outcome: 'created',
+    });
+
+    expect(await book(id, 4, GUEST)).toEqual({ outcome: 'guest_limit' });
+  });
+
+  it('refuses a guest whose phone has no digits and who gave no e-mail, creating nothing', async () => {
+    const { id } = await create(ana(), 'ana-site');
+
+    await expect(book(id, 1, { phone: '+ ( ) - .', email: '' })).rejects.toThrow();
+
+    expect(await DB.prepare('select count(*) as total from bookings').first('total')).toBe(0);
+  });
+
+  it('keeps the phone digits of every booking in a generated column', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    await book(id, 1, { phone: GUEST.phone, email: '' });
+    await book(id, 2, { phone: '', email: GUEST.email });
+
+    const rows = await DB.prepare(
+      'select phone_digits as digits from bookings order by start_at',
+    ).all();
+
+    expect(rows.results).toEqual([{ digits: '5511912345678' }, { digits: '' }]);
+  });
+
   it('counts the same e-mail even when the phone changes, and ignores an empty value', async () => {
     const { id } = await create(ana(), 'ana-site');
     await fillGuest(id, { phone: '', email: GUEST.email });

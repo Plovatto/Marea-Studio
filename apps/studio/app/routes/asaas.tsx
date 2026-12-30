@@ -1,5 +1,5 @@
-import { ASAAS_ENVIRONMENTS } from '@marea/apps-kit';
 import { apps, createTranslator, studio } from '@marea/i18n';
+import { ASAAS_ENVIRONMENTS, LIMITS } from '@marea/schema';
 import { data, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { asaasStatus, connectAsaas, disconnectAsaas } from '../apps/asaas.server.ts';
 import { guarded } from '../auth/guard.server.ts';
@@ -8,6 +8,7 @@ import { KeyForm, KeySteps } from '../components/key-form.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { pageTitle } from '../lib/page-title.ts';
+import { readFormUpTo, refuseLargeForm } from '../lib/read-form.ts';
 import type { Route } from './+types/asaas.ts';
 
 const t = createTranslator(apps);
@@ -24,7 +25,8 @@ export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, 
 export const action = guarded(
   'recent',
   async ({ request, params }: ActionFunctionArgs, session) => {
-    const fields = Object.fromEntries(await request.formData());
+    const fields = await readFormUpTo(request, LIMITS.asaasFormBytes);
+    if (!fields) return refuseLargeForm();
     const back = `/editar/${ownedSiteId(params.siteId)}/asaas`;
     if (fields.intent === 'remove') {
       await disconnectAsaas(session.user.id, params.siteId);

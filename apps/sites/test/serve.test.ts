@@ -1,16 +1,26 @@
 import { env } from 'cloudflare:workers';
-import { SITE_CATALOG_KEYS, siteMessagesOf, type Locale } from '@marea/i18n';
-import { hostRedirect, LIMITS } from '@marea/schema';
-import { assertCpuBudget } from '@marea/worker-kit/testing';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { SITE_CATALOG_KEYS, type Locale } from '@marea/i18n';
+import { siteMessagesOf } from '@marea/i18n/site';
+import { hostRedirect, LIMITS, siteSchema } from '@marea/schema';
+import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { sitePage } from '../app/page/documents.ts';
 import { jsonForScript } from '../app/page/html.ts';
 import worker from '../workers/app.ts';
 import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { largeSite } from './large-site.ts';
+import { expectShortDigests, stillStorage, styleHashOf, styleSourceOf } from './storage-kit.ts';
 
 const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
+
+warmUpWorker(worker);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const MAX_ROOT_BYTES = (LIMITS.title + LIMITS.text) * '&amp;'.length + 4096;
 
 const hostile = `</script><script>alert("x")</script>&'`;
 const site = { ...example, meta: { ...example.meta, title: hostile, description: hostile } };
@@ -49,9 +59,25 @@ describe('published site', () => {
     expect(html).not.toContain('noindex');
   });
 
+  it('keeps serving a site stored under a name that is now reserved for new sites', async () => {
+    await publish('login');
+    await publish('marea-x');
+    await SITE_HOSTS.put('host:conta.plovatto.dev', hostRedirect('id-login', 'login'));
+
+    for (const slug of ['login', 'marea-x']) {
+      const response = await visit(slug);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain(`https://${slug}.plovatto.dev/`);
+    }
+    const moved = await request('https://conta.plovatto.dev/', {});
+    expect(moved.status).toBe(302);
+    expect(moved.headers.get('location')).toBe('https://login.plovatto.dev/');
+    expect((await visit('www')).status).toBe(404);
+  });
+
   it('points to the animated background library without loading it', async () => {
     const html = await (await visit('loja')).text();
-    const root = /<div id="root" data-mare="([^"]+)"><\/div>/.exec(html)?.[1] ?? '';
+    const root = /<div id="root" data-mare="([^"]+)">/.exec(html)?.[1] ?? '';
 
     expect(root).toContain('mare');
     expect(html).not.toContain(`src="${root}"`);
@@ -87,11 +113,13 @@ describe('published site', () => {
       expect.arrayContaining([
         "default-src 'none'",
         "script-src 'self'",
-        "style-src 'self'",
         "font-src 'self'",
         "frame-ancestors 'none'",
       ]),
     );
+    expect(policy).toMatch(/(?:^|; )style-src 'self' 'sha256-[A-Za-z0-9+/]{43}='(?:;|$)/u);
+    expect(policy).not.toContain('unsafe-inline');
+    expect(response.headers.has('x-mb-style-hash')).toBe(false);
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
     expect(response.headers.get('cache-control')).toBe('public, max-age=30');
@@ -109,6 +137,41 @@ describe('published site', () => {
 
     expect(response.status).toBe(304);
     expect(await response.text()).toBe('');
+  });
+
+  it('ties the placeholder style to the style-src hash on 200, 304 and HEAD', async () => {
+    const response = await visit('loja');
+    const html = await response.text();
+    const hash = await styleHashOf(html);
+
+    expect(hash).toBeDefined();
+    expect(
+      html.slice(html.indexOf('<div id="root"'), html.indexOf('id="site-data"')),
+    ).not.toContain(' style="');
+    expect(styleSourceOf(response)).toBe(`'self' ${String(hash)}`);
+
+    const etag = response.headers.get('etag') ?? '';
+    const unchanged = await visit('loja', { 'if-none-match': etag });
+    const head = await request('https://loja.plovatto.dev/', {}, 'HEAD');
+
+    expect(unchanged.status).toBe(304);
+    expect(styleSourceOf(unchanged)).toBe(`'self' ${String(hash)}`);
+    expect(styleSourceOf(head)).toBe(`'self' ${String(hash)}`);
+  });
+
+  it('adds no style source when there is no placeholder, and no internal header ever', async () => {
+    const [hero, ...rest] = example.sections;
+    await publish('semtexto', JSON.stringify({ ...example, sections: [...rest, hero] }));
+    const page = await visit('semtexto');
+    const missing = await visit('naoexiste');
+
+    expect(await styleHashOf(await page.text())).toBeUndefined();
+    expect(styleSourceOf(page)).toBe("'self'");
+    expect(missing.status).toBe(404);
+    expect(styleSourceOf(missing)).toBe("'self'");
+    for (const answer of [page, missing]) {
+      expect(answer.headers.has('x-mb-style-hash')).toBe(false);
+    }
   });
 
   it('answers HEAD without a body and refuses other methods', async () => {
@@ -167,7 +230,17 @@ describe('old address', () => {
     expect((await request('https://velha.plovatto.dev/', {}, 'HEAD')).status).toBe(302);
   });
 
-  it('answers the redirect within the CPU budget', async () => {
+  it('answers the redirect with one address read and no page work, within the CPU budget', async () => {
+    const { hostReads, objectReads, objectHeads } = await stillStorage(
+      { BUCKET, SITE_HOSTS },
+      ['host:velha.plovatto.dev'],
+      [],
+    );
+
+    expect((await visit('velha')).status).toBe(302);
+    expect(hostReads).toHaveBeenCalledTimes(1);
+    expect(objectReads).not.toHaveBeenCalled();
+    expect(objectHeads).not.toHaveBeenCalled();
     await expect(assertCpuBudget(() => visit('velha'))).resolves.toBeUndefined();
   });
 
@@ -224,6 +297,16 @@ describe('site admin address', () => {
   });
 
   it('keeps the redirect out of the page cache and within the CPU budget', async () => {
+    const { hostReads, objectReads, objectHeads } = await stillStorage(
+      { BUCKET, SITE_HOSTS },
+      ['host:painel.plovatto.dev'],
+      ['sites/id-painel/published.json'],
+    );
+
+    expect((await request('https://painel.plovatto.dev/admin')).status).toBe(302);
+    expect(hostReads).toHaveBeenCalledTimes(1);
+    expect(objectReads).not.toHaveBeenCalled();
+    expect(objectHeads).toHaveBeenCalledTimes(1);
     await expect(
       assertCpuBudget(() => request('https://painel.plovatto.dev/admin')),
     ).resolves.toBeUndefined();
@@ -295,7 +378,7 @@ describe('missing site', () => {
 
 describe('site published by a newer version', () => {
   it('answers unavailable, not an error, and asks to try again later', async () => {
-    await publish('futuro', JSON.stringify({ ...example, schemaVersion: 6 }));
+    await publish('futuro', JSON.stringify({ ...example, schemaVersion: 7 }));
 
     const response = await visit('futuro', { 'accept-language': 'en' });
 
@@ -306,7 +389,7 @@ describe('site published by a newer version', () => {
   });
 
   it('says it in the language of the visitor', async () => {
-    await publish('futuro-es', JSON.stringify({ ...example, schemaVersion: 6 }));
+    await publish('futuro-es', JSON.stringify({ ...example, schemaVersion: 7 }));
 
     const response = await visit('futuro-es', { 'accept-language': 'es' });
 
@@ -327,26 +410,66 @@ describe('site published before version 2', () => {
   });
 });
 
-describe('font stylesheet', () => {
-  const fonts = (query: string) => request(`https://loja.plovatto.dev/_fonts.css?${query}`);
+describe('font styles', () => {
+  it('no longer answers a Worker route for the font stylesheet', async () => {
+    await publish('fonte');
 
-  it('declares only the chosen families', async () => {
-    const response = await fonts('family=Inter&family=Lora');
-    const css = await response.text();
+    const response = await request('https://fonte.plovatto.dev/_fonts.css?family=Inter');
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get('content-type')).toBe('text/css; charset=utf-8');
-    expect(css).toContain("font-family:'Inter'");
-    expect(css).toContain("font-family:'Lora'");
-    expect(css).not.toContain('Caveat');
+    expect(response.headers.get('content-type') ?? '').not.toContain('text/css');
+    expect((await (await visit('fonte')).text()).includes('/_fonts.css')).toBe(false);
+  });
+});
+
+async function expectOneReadAndNoValidation(slug: string, stored: string) {
+  const parse = vi.spyOn(JSON, 'parse');
+  const validate = vi.spyOn(siteSchema, 'safeParse');
+  const { objectReads, hostReads } = await stillStorage(
+    { BUCKET, SITE_HOSTS },
+    [`host:${slug}.plovatto.dev`],
+    [`sites/id-${slug}/published.json`],
+  );
+
+  expect((await visit(slug)).status).toBe(200);
+  expect(hostReads).toHaveBeenCalledTimes(1);
+  expect(objectReads).toHaveBeenCalledTimes(1);
+  expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
+  expect(validate).not.toHaveBeenCalled();
+}
+
+describe('work per visit', () => {
+  const stored = JSON.stringify(site);
+
+  it('parses the stored site once and does not validate a current page in full', () => {
+    const parse = vi.spyOn(JSON, 'parse');
+    const validate = vi.spyOn(siteSchema, 'safeParse');
+
+    expect(sitePage(stored, 'loja.plovatto.dev')).toContain('site-data');
+    expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
+    expect(validate).not.toHaveBeenCalled();
   });
 
-  it.each(['', 'family=Comic', 'family=Inter&family=Lora&family=Syne'])(
-    'refuses %j',
-    async (query) => {
-      expect((await fonts(query)).status).toBe(404);
-    },
-  );
+  it('validates a page of an older version in full once, as before', () => {
+    const older = JSON.stringify({ ...site, schemaVersion: 1 });
+    const validate = vi.spyOn(siteSchema, 'safeParse');
+
+    expect(sitePage(older, 'loja.plovatto.dev')).toContain('site-data');
+    expect(validate).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the stored site once and does not validate it on a visit', async () => {
+    await publish('contagem');
+    await expectOneReadAndNoValidation('contagem', stored);
+  });
+
+  it('hashes only the short etag key and the short placeholder style, never the page', async () => {
+    await publish('selo');
+    const digest = vi.spyOn(crypto.subtle, 'digest');
+
+    expect((await visit('selo')).status).toBe(200);
+
+    expectShortDigests(digest, 2);
+  });
 });
 
 describe('CPU budget', () => {
@@ -368,9 +491,154 @@ describe('CPU budget', () => {
 
     expect(json.length).toBeGreaterThan(200 * 1024);
     expect(json.match(/"kind":"texto"/gu)).toHaveLength(60);
+    expect(sitePage(json, 'loja.plovatto.dev')).toContain('rel="preload" as="image"');
     expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
     await expect(
       assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
     ).resolves.toBeUndefined();
+  });
+
+  it('serves the largest site with the first paint text through the whole route', async () => {
+    await publish('grande', JSON.stringify(largeSite(false)));
+    const html = await (await visit('grande')).text();
+
+    expect(html.match(/<h1 class="mb-title">/gu)).toHaveLength(1);
+    expect(
+      html.slice(html.indexOf('<div id="root"'), html.indexOf('id="site-data"')).length,
+    ).toBeLessThan(MAX_ROOT_BYTES);
+    await expect(assertCpuBudget(() => visit('grande'))).resolves.toBeUndefined();
+  });
+});
+
+describe('hidden sections', () => {
+  const SECRET = 'Secret next month prices';
+  const withFaq = (hidden: boolean) => ({
+    ...example,
+    sections: example.sections.map((section) =>
+      section.id === 'faq0000001'
+        ? { ...section, hidden, content: { ...section.content, title: SECRET } }
+        : section,
+    ),
+  });
+
+  it('shows a section that is not hidden', async () => {
+    await publish('visivel', JSON.stringify(withFaq(false)));
+
+    expect(dataOf(await (await visit('visivel')).text())).toContain(SECRET);
+  });
+
+  it('keeps a hidden section out of the page, also in a copy published before this rule', async () => {
+    await publish('oculta', JSON.stringify(withFaq(true)));
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const response = await visit('oculta');
+      const html = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(html).not.toContain(SECRET);
+      expect(dataOf(html)).toContain('Planos');
+    }
+  });
+
+  it('does not show it to another site that shares nothing with it', async () => {
+    await publish('oculta2', JSON.stringify(withFaq(true)));
+    await publish('outra', JSON.stringify(withFaq(false)));
+
+    expect(await (await visit('oculta2')).text()).not.toContain(SECRET);
+    expect(await (await visit('outra')).text()).toContain(SECRET);
+  });
+});
+
+describe('hidden items', () => {
+  const PLAN = 'Secret plan of next month';
+  const withPlan = (hide: Record<string, boolean>, hidden = false) => ({
+    ...example,
+    sections: example.sections.map((section) =>
+      section.id === 'pricing0001'
+        ? {
+            ...section,
+            hidden,
+            hide,
+            offsets: { plan000001: { x: 4, y: 4 } },
+            items: section.items.map((item, index) =>
+              index === 0 ? { ...item, name: PLAN } : item,
+            ),
+          }
+        : section,
+    ),
+  });
+
+  it('shows the plans of a pricing section that hides nothing', async () => {
+    await publish('planos1', JSON.stringify(withPlan({})));
+
+    expect(await (await visit('planos1')).text()).toContain(PLAN);
+  });
+
+  it.each([
+    ['hides only its plans', 'soplanos', { itens: true }, false],
+    ['hides its plans and more', 'planosmais', { itens: true, titulo: true, botoes: true }, false],
+    ['is hidden as a whole and its plans too', 'planostudo', { itens: true }, true],
+  ])(
+    'keeps the plans out of the page when a pricing section %s',
+    async (_name, slug, hide, hidden) => {
+      await publish(slug, JSON.stringify(withPlan(hide, hidden)));
+
+      const html = await (await visit(slug)).text();
+
+      expect(html).not.toContain(PLAN);
+      expect(html).not.toContain('plan000001');
+    },
+  );
+
+  it('keeps the plans when other parts are hidden but not the plans', async () => {
+    await publish('planos2', JSON.stringify(withPlan({ titulo: true, botoes: true })));
+
+    expect(await (await visit('planos2')).text()).toContain(PLAN);
+  });
+
+  it('keeps the stored copy whole', async () => {
+    await publish('planos3', JSON.stringify(withPlan({ itens: true })));
+
+    await visit('planos3');
+
+    expect(await (await BUCKET.get('sites/id-planos3/published.json'))?.text()).toContain(PLAN);
+  });
+
+  it('reads the stored site once, without a full validation, while stripping the plans', async () => {
+    const stored = JSON.stringify(withPlan({ itens: true }));
+    await publish('planos4', stored);
+    await expectOneReadAndNoValidation('planos4', stored);
+  });
+});
+
+describe('hidden map', () => {
+  const ADDRESS = 'Rua Secreta 1, Centro';
+  const withMap = (hide: Record<string, boolean>) => ({
+    ...example,
+    apps: {
+      location: {
+        enabled: true,
+        config: { sectionId: 'mapsection1', address: ADDRESS, hours: 'Secret hours', phone: '' },
+      },
+    },
+    sections: example.sections.map((section) =>
+      section.id === 'mapsection1' ? { ...section, hide } : section,
+    ),
+  });
+
+  it('shows the place of a map that hides nothing', async () => {
+    await publish('mapavisivel', JSON.stringify(withMap({})));
+
+    expect(await (await visit('mapavisivel')).text()).toContain(ADDRESS);
+  });
+
+  it('keeps the place out of the page and the heading in when the map hides it', async () => {
+    await publish('mapaoculto', JSON.stringify(withMap({ itens: true })));
+
+    const html = await (await visit('mapaoculto')).text();
+
+    expect(html).not.toContain(ADDRESS);
+    expect(html).not.toContain('Secret hours');
+    expect(html).toContain('Onde nos encontrar');
   });
 });

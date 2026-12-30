@@ -36,12 +36,12 @@ import {
   visitorTest as test,
   type TurnstileVerdict,
 } from './visitor-kit.ts';
+import { SITE_ID } from './shared-kit.ts';
 
 const SECTION = 'bookingsec1';
 const SECRET = 'Ana Private Núñez 😀';
 const PHONE = '+55 11 91234-5678';
 const STORED = '+5511912345678';
-const SITE = '01890000-0000-7000-8000-000000000001';
 const OTHER = '01890000-0000-7000-8000-000000000002';
 const ORIGIN = `https://${addressOf(0)}`;
 const ZONE = 'America/Sao_Paulo';
@@ -100,9 +100,9 @@ const jsonOf = (options: PageOptions = {}) => {
 
 const state = { form: '' };
 
-async function publish(options: PageOptions = {}, siteId = SITE) {
+async function publish(options: PageOptions = {}, siteId = SITE_ID) {
   await publishPage(siteId, jsonOf(options));
-  if (siteId === SITE) state.form = bookingVersion(configOf(options));
+  if (siteId === SITE_ID) state.form = bookingVersion(configOf(options));
 }
 
 let serial = 0;
@@ -128,7 +128,7 @@ const request = (payload: unknown, headers: Record<string, string> = {}) =>
 const deps = (
   verdict: TurnstileVerdict = {},
   patch: Partial<ReturnType<typeof visitorDeps>['env']> = {},
-) => visitorDeps(SITE, NOW, verdict, patch);
+) => visitorDeps(SITE_ID, NOW, verdict, patch);
 
 const send = (payload: unknown = body(), headers: Record<string, string> = {}) =>
   sendBooking(request(payload, headers), deps());
@@ -176,7 +176,7 @@ const slots = () => countRows('booking_slots');
 
 beforeEach(async () => {
   await resetTables();
-  await seedHostedSites([SITE, OTHER]);
+  await seedHostedSites([SITE_ID, OTHER]);
   await publish();
   await publish({}, OTHER);
 });
@@ -195,7 +195,7 @@ describe('asking for a booking', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe(ORIGIN);
     expect(await rows()).toMatchObject([
       {
-        site_id: SITE,
+        site_id: SITE_ID,
         service_id: SECTION,
         service_name: 'Consulta',
         minutes: 60,
@@ -368,7 +368,7 @@ describe('two people asking for the same time', () => {
     await send();
     const [first] = await rows();
     const store = bookingStore(openSiteScope({ d1: test.DB, now: () => NOW }));
-    await store.move(SITE, first?.id ?? '', 'declined', 'owner', NOW);
+    await store.move(SITE_ID, first?.id ?? '', 'declined', 'owner', NOW);
 
     expect((await send()).status).toBe(201);
     expect(await slots()).toBe(4);
@@ -378,7 +378,10 @@ describe('two people asking for the same time', () => {
     const start = at('2026-02-06', 10);
     await send(body({ start }));
 
-    const later = await sendBooking(request(body({ start })), visitorDeps(SITE, NOW + 48 * HOUR));
+    const later = await sendBooking(
+      request(body({ start })),
+      visitorDeps(SITE_ID, NOW + 48 * HOUR),
+    );
 
     expect(later.status).toBe(201);
     expect(await slots()).toBe(4);
@@ -474,7 +477,7 @@ describe('the agenda of the published page', () => {
     ['the section being hidden', { hidden: true }],
     ['a copy stripped by the publish step with the app off', { enabled: false, stripped: true }],
   ])('answers unavailable for %s', async (_label, options) => {
-    await publishPage(SITE, jsonOf(options));
+    await publishPage(SITE_ID, jsonOf(options));
 
     await expectAnswer(await send(), 409, 'booking.unavailable');
     expect(await total()).toBe(0);
@@ -485,14 +488,14 @@ describe('the agenda of the published page', () => {
     ['a broken copy', '{"apps":'],
     ['a copy of another shape', '[]'],
   ])('answers unavailable with %s', async (_label, json) => {
-    if (json === undefined) await test.BUCKET.delete(`sites/${SITE}/published.json`);
-    else await publishPage(SITE, json);
+    if (json === undefined) await test.BUCKET.delete(`sites/${SITE_ID}/published.json`);
+    else await publishPage(SITE_ID, json);
 
     await expectAnswer(await send(), 409, 'booking.unavailable');
   });
 
   it('takes bookings again once the owner saves the agenda and publishes', async () => {
-    await publishPage(SITE, jsonOf({ saved: false }));
+    await publishPage(SITE_ID, jsonOf({ saved: false }));
     const before = await send();
     await publish();
     const after = await send();
@@ -585,7 +588,7 @@ describe('limits', () => {
   });
 
   it('allows 50 bookings a day per site and then answers full, until the next day', async () => {
-    const key = `booking:cap:${SITE}:2026-02-02`;
+    const key = `booking:cap:${SITE_ID}:2026-02-02`;
     await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
       .bind(key, LIMITS.bookingPerSitePerDay - 1, NOW + DAY)
       .run();
@@ -598,7 +601,7 @@ describe('limits', () => {
     });
     const tomorrow = await sendBooking(
       request(body({ start: at(WEDNESDAY, 12) }), { 'cf-connecting-ip': '198.51.100.3' }),
-      visitorDeps(SITE, NOW + DAY),
+      visitorDeps(SITE_ID, NOW + DAY),
     );
 
     expect([last.status, over.status, await errorOf(over), tomorrow.status]).toEqual([
@@ -612,7 +615,7 @@ describe('limits', () => {
 
   it('allows 100 attempts a day per site, then answers 429 to any IP', async () => {
     await test.DB.prepare('insert into auth_limits (key, count, expires_at) values (?, ?, ?)')
-      .bind(`booking:site:${SITE}:2026-02-02`, 99, NOW + DAY)
+      .bind(`booking:site:${SITE_ID}:2026-02-02`, 99, NOW + DAY)
       .run();
 
     const statuses: number[] = [];
@@ -628,7 +631,7 @@ describe('limits', () => {
 
   it('allows 10 bookings a day per source across hours and then answers 429, another source still passes', async () => {
     const from = (hours: number, start: number) =>
-      sendBooking(request(body({ start })), visitorDeps(SITE, NOW + hours * HOUR));
+      sendBooking(request(body({ start })), visitorDeps(SITE_ID, NOW + hours * HOUR));
     const statuses: number[] = [];
     for (let attempt = 0; attempt < LIMITS.bookingPerIpPerDay; attempt += 1) {
       const hours = Math.floor(attempt / LIMITS.bookingPerIpPerHour) * 2;
@@ -641,7 +644,7 @@ describe('limits', () => {
     const over = await from(4, at(WEDNESDAY, 15));
     const elsewhere = await sendBooking(
       request(body({ start: at(WEDNESDAY, 15) }), { 'cf-connecting-ip': '198.51.100.7' }),
-      visitorDeps(SITE, NOW + 4 * HOUR),
+      visitorDeps(SITE_ID, NOW + 4 * HOUR),
     );
 
     expect(statuses).toEqual(Array(LIMITS.bookingPerIpPerDay).fill(201));
@@ -777,7 +780,7 @@ describe('who is asking', () => {
 
   it('files the booking under the site of the origin and never under the body', async () => {
     const response = await sendBooking(
-      visitorRequest(BOOKING_PATH, `https://${addressOf(1)}`, body({ siteId: SITE })),
+      visitorRequest(BOOKING_PATH, `https://${addressOf(1)}`, body({ siteId: SITE_ID })),
       visitorDeps(OTHER, NOW),
     );
 
@@ -806,7 +809,7 @@ describe('who is asking', () => {
     expect(other.status).toBe(201);
     expect(await otherBusy.json()).toEqual({ busy: bookingCells(otherStart, 60) });
     expect((await rows()).map((row) => row.site_id).sort((a, b) => a.localeCompare(b))).toEqual(
-      [SITE, OTHER].sort((a, b) => a.localeCompare(b)),
+      [SITE_ID, OTHER].sort((a, b) => a.localeCompare(b)),
     );
   });
 });
@@ -835,7 +838,7 @@ describe('what the service keeps private', () => {
 
     expect([response.status, await errorOf(response)]).toEqual([500, 'error.unexpected']);
     expect(printed(logs)).not.toContain(SECRET);
-    expect(printed(logs)).toContain(SITE);
+    expect(printed(logs)).toContain(SITE_ID);
   });
 
   it('never echoes the input in an answer, and an answer has only the status and the service name', async () => {
@@ -987,7 +990,7 @@ describe('reading the busy times of a day', () => {
     const stale = await askBusy(
       `form=${bookingVersion(configOf({ settings: { confirm: 'auto' } }))}&day=${WEDNESDAY}`,
     );
-    await publishPage(SITE, jsonOf({ saved: false }));
+    await publishPage(SITE_ID, jsonOf({ saved: false }));
     const unsaved = await askBusy(busyQuery());
 
     expect([stale.status, await errorOf(stale)]).toEqual([409, 'booking.stale']);

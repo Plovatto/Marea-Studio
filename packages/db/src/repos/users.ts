@@ -11,6 +11,15 @@ export async function findUserLocale(d1: D1Database, by: { id: string } | { emai
   return row?.locale ?? null;
 }
 
+export async function userExists(d1: D1Database, email: string) {
+  const row = await drizzle(d1)
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, email))
+    .get();
+  return row !== undefined;
+}
+
 export async function saveChosenLocale(d1: D1Database, userId: string, locale: Locale) {
   await drizzle(d1)
     .update(user)
