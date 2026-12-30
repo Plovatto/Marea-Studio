@@ -4,6 +4,7 @@ import {
   asaasSubscriptionIdSchema,
   CHARGE_MOVES,
   CHARGE_STATUSES,
+  DAY_MS,
   LIMITS,
   SUBSCRIBER_MOVES,
   SUBSCRIBER_STATUS_OF_CHARGE,
@@ -19,7 +20,7 @@ import { charges, MAX_SUBSCRIPTION_MINOR, subscribers } from '../schema/index.ts
 
 const subscriberIdSchema = z.uuid();
 
-export const UNLINKED_TTL_MS = 24 * 60 * 60 * 1000;
+export const UNLINKED_TTL_MS = DAY_MS;
 
 const newSubscriberSchema = z.strictObject({
   planId: z.string().min(1).max(64),

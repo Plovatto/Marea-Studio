@@ -18,6 +18,10 @@ const translatedSchema = z.object({
   translations: translationsSchema.optional(),
 });
 
+const publishedSchema = z.looseObject({ published: z.literal(true) });
+const unpublishedSchema = z.object({ unpublished: z.literal(true) });
+const deletedSchema = z.object({ deleted: z.boolean() });
+
 export type Translated = z.infer<typeof translatedSchema>;
 
 export type PublishResult = { type: 'published'; translated?: Translated } | PostFailure;
@@ -40,15 +44,16 @@ const DELETE_ATTEMPTS = 4;
 async function post(
   url: string,
   payload: object,
+  answer: z.ZodType,
 ): Promise<PostFailure | { type: 'ok'; unfinished: boolean }> {
-  const result = await postJson(url, payload, z.unknown());
+  const result = await postJson(url, payload, answer);
   return result.type === 'ok' ? { type: 'ok', unfinished: result.status === 202 } : result;
 }
 
 export const sendPublish =
   (url: string): Publish =>
   async (rev) => {
-    const result = await postJson(url, { rev }, z.unknown());
+    const result = await postJson(url, { rev }, publishedSchema);
     if (result.type !== 'ok') return result;
     const translated = translatedSchema.safeParse(result.body);
     return translated.success
@@ -59,7 +64,7 @@ export const sendPublish =
 export const sendUnpublish =
   (url: string): Unpublish =>
   async () => {
-    const result = await post(url, {});
+    const result = await post(url, {}, unpublishedSchema);
     return result.type === 'ok' ? { type: 'unpublished' } : result;
   };
 
@@ -67,7 +72,7 @@ export const sendDelete =
   (url: string): DeleteSite =>
   async (confirm, acknowledgeSubscribers) => {
     for (let attempt = 0; attempt < DELETE_ATTEMPTS; attempt += 1) {
-      const result = await post(url, { confirm, acknowledgeSubscribers });
+      const result = await post(url, { confirm, acknowledgeSubscribers }, deletedSchema);
       if (result.type !== 'ok') return result;
       if (!result.unfinished) return { type: 'deleted' };
     }

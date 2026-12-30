@@ -1,4 +1,7 @@
 import type { Site } from '@marea/schema';
+import { z } from 'zod';
+
+const savedSchema = z.object({ rev: z.int().min(1) });
 
 export const DEBOUNCE_MS = 3000;
 export const FIRST_RETRY_MS = 2000;
@@ -143,8 +146,8 @@ export const sendDraft =
       if (response.status === 409) return { type: 'conflict' };
       if (response.status === 429 || response.status >= 500) return { type: 'offline' };
       if (!response.ok) return { type: 'failed' };
-      const body = await response.json<{ rev: number }>();
-      return { type: 'saved', rev: body.rev };
+      const saved = savedSchema.safeParse(await response.json());
+      return saved.success ? { type: 'saved', rev: saved.data.rev } : { type: 'failed' };
     } catch {
       return { type: 'offline' };
     }

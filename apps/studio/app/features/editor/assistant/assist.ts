@@ -1,4 +1,4 @@
-import { talkSchema, type AssistDepth, type Clarified } from '@marea/ai/browser';
+import { assistAnswerSchema, type AssistDepth, type Clarified } from '@marea/ai/browser';
 import type { CustomStyleKind } from '@marea/schema';
 import { z } from 'zod';
 import { postJson } from '../../../lib/post-json.ts';
@@ -12,11 +12,7 @@ export interface AssistRequest {
   depth?: AssistDepth;
 }
 
-const assistReplySchema = z.object({
-  calls: z.array(z.object({ name: z.string(), args: z.unknown() })),
-  reply: z.string().nullable(),
-  limited: z.boolean(),
-  talk: talkSchema.nullable(),
+const assistReplySchema = assistAnswerSchema.extend({
   usage: z.object({ used: z.int().min(0), quota: z.int().min(0) }),
 });
 

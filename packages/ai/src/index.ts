@@ -1,12 +1,11 @@
 export {
   ANSWER_MAX_CHARS,
   assist,
-  assistAnswerSchema,
   REPLY_MAX,
-  type AssistAnswer,
   type AssistError,
   type AssistResult,
 } from './assist.ts';
+export { assistAnswerSchema, type AssistAnswer } from './assist-answer.ts';
 export { runChain, type ChainOptions, type ChainResult } from './chain.ts';
 export {
   assistCredits,
