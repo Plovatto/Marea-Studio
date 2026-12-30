@@ -105,7 +105,7 @@ export const purpose = defineCatalog({
     },
     de: {
       goalsLabel: 'Ziel der Seite (bis zu {max})',
-      goalsLimit: 'Du hast schon {max} gewählt. Wähle eines ab, um zu tauschen.',
+      goalsLimit: 'Sie haben schon {max} gewählt. Wählen Sie eines ab, um zu tauschen.',
       goalSell: 'Verkaufen',
       goalCaptureLeads: 'Kontakte erhalten',
       goalBook: 'Termine buchen',

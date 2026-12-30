@@ -50,15 +50,15 @@ export const newsletterSend = defineCatalog({
     },
     de: {
       emailLabel: 'E-Mail',
-      invalidEmail: 'Gib eine gültige E-Mail-Adresse ein.',
-      consentMissing: 'Setze den Haken, um zuzustimmen, bevor du dich anmeldest.',
+      invalidEmail: 'Geben Sie eine gültige E-Mail-Adresse ein.',
+      consentMissing: 'Setzen Sie den Haken, um zuzustimmen, bevor Sie sich anmelden.',
       sentTitle: 'Anmeldung erhalten',
-      sent: 'Danke! Wir haben deine E-Mail erhalten.',
+      sent: 'Danke! Wir haben Ihre E-Mail erhalten.',
       another: 'Weitere E-Mail anmelden',
       'newsletter.unavailable': 'Diese Seite nimmt gerade keine Anmeldungen an.',
       'newsletter.stale':
-        'Das Anmeldeformular hat sich geändert. Lade die Seite neu und versuche es erneut.',
-      'newsletter.full': 'Die Liste dieser Seite ist voll. Versuche es später noch einmal.',
+        'Das Anmeldeformular hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+      'newsletter.full': 'Die Liste dieser Seite ist voll. Versuchen Sie es später noch einmal.',
     },
     it: {
       emailLabel: 'E-mail',

@@ -45,13 +45,14 @@ export const sites = defineCatalog({
     },
     de: {
       'notFound.title': 'Website nicht gefunden',
-      'notFound.body': 'Prüfe die Adresse. Vielleicht ist diese Website noch nicht veröffentlicht.',
+      'notFound.body':
+        'Prüfen Sie die Adresse. Vielleicht ist diese Website noch nicht veröffentlicht.',
       'error.title': 'Die Website konnte nicht geöffnet werden',
-      'error.body': 'Versuche es in ein paar Minuten erneut.',
+      'error.body': 'Versuchen Sie es in ein paar Minuten erneut.',
       'unavailable.title': 'Website wird aktualisiert',
       'unavailable.body':
-        'Diese Website wird gerade aktualisiert. Versuche es in ein paar Minuten erneut.',
-      noscript: 'Aktiviere JavaScript, um diese Website zu sehen.',
+        'Diese Website wird gerade aktualisiert. Versuchen Sie es in ein paar Minuten erneut.',
+      noscript: 'Aktivieren Sie JavaScript, um diese Website zu sehen.',
       'switcher.label': 'Sprache',
     },
     it: {

@@ -163,16 +163,16 @@ export const statistics = defineCatalog({
       name: 'Besuchsstatistik',
       summary:
         'Zählt pro Tag, wie oft die Seite geöffnet wurde und wie viele Klicks die Hauptbuttons bekamen. Ohne Cookies und ohne jemanden zu identifizieren.',
-      step1: 'Schalte die App ein.',
-      step2: 'Veröffentliche die Seite.',
-      step3: 'Sieh dir die Zahlen im Panel an.',
+      step1: 'Schalten Sie die App ein.',
+      step2: 'Veröffentlichen Sie die Seite.',
+      step3: 'Sehen Sie sich die Zahlen im Panel an.',
       settings: 'Zur Zählung',
       privacy:
         'Jedes Öffnen der Seite zählt als ein Besuch, und jeder Klick auf einen Hauptbutton (Menü oben, Hervorhebung und Handlungsaufforderung) zählt einmal pro Öffnen. Es werden keine Cookies verwendet, nichts im Browser gespeichert, keine IP-Adresse behalten und Besucher nicht identifiziert. Deshalb gibt es keine „eindeutigen Besucher“: Dieselbe Person kann mehrfach gezählt werden.',
       limitNote:
         'Damit der Dienst kostenlos bleibt, zählt jede Seite bis zu {max} Ereignisse pro Tag. Danach wird bis zum nächsten Tag (UTC) nichts mehr gezählt.',
       afterPublish:
-        'Gezählt wird nur, was auf der veröffentlichten Seite passiert, nachdem du mit eingeschalteter App veröffentlicht hast. Die Vorschau im Editor zählt nicht, deine eigenen Besuche auf der veröffentlichten Seite aber schon.',
+        'Gezählt wird nur, was auf der veröffentlichten Seite passiert, nachdem Sie mit eingeschalteter App veröffentlicht haben. Die Vorschau im Editor zählt nicht, Ihre eigenen Besuche auf der veröffentlichten Seite aber schon.',
       openNumbers: 'Zahlen im Panel ansehen',
       chartTitle: 'Besuche und Klicks pro Tag',
       visits: 'Besuche',
@@ -189,7 +189,7 @@ export const statistics = defineCatalog({
       utcNote:
         'Die Tage beginnen um Mitternacht UTC. Jedes Öffnen der Seite ist ein Besuch, und dieselbe Person kann mehrfach gezählt werden. Keine Cookies, keine IP-Adresse und keine Identifizierung von Besuchern.',
       empty:
-        'In diesem Zeitraum wurden keine Besuche gezählt. Die Zählung beginnt, nachdem du die Seite mit eingeschalteter App veröffentlicht hast.',
+        'In diesem Zeitraum wurden keine Besuche gezählt. Die Zählung beginnt, nachdem Sie die Seite mit eingeschalteter App veröffentlicht haben.',
       buttonsTitle: 'Klicks pro Button',
       buttonsEmpty: 'In diesem Zeitraum gab es keine Klicks auf die Hauptbuttons.',
       buttonNav: 'Button im Menü oben',
