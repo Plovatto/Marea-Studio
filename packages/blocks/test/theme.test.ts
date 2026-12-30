@@ -1,6 +1,6 @@
 import { BUTTON_STYLES, CARD_STYLES, SIZES } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { cta, html, pricing } from './fixtures.ts';
 
 describe('theme', () => {

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { SMALL_IMAGE_WIDTH } from '../src/image-src.ts';
 import { ImageRoot, renderSite, UnknownSectionError } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { benefits, cta, faq, hero, html, pricing, site, steps } from './fixtures.ts';
 
 const hostile = '<script>x()</script>"><img src=x onerror=x()>';

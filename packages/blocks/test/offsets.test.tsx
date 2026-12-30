@@ -1,7 +1,7 @@
 import { MOVABLE_ITEM_TYPES, MOVABLE_PARTS, sectionSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { offsetScale, paintOffset, sideRoom } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import {
   beforeAfter,
   benefits,
