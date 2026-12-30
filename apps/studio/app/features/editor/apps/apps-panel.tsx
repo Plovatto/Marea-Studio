@@ -133,6 +133,17 @@ function AppDetail({
 
 export function AppsPanel(props: Readonly<AppsPanelProps>) {
   const { locale, site, translation, open, onOpenChange: setOpen } = props;
+  const back = () => {
+    setOpen(null);
+  };
+  const toggle = (app: AppId) => ({
+    onEnable: () => {
+      props.onEnable(app);
+    },
+    onDisable: () => {
+      props.onDisable(app);
+    },
+  });
 
   if (open === 'translation') {
     return (
@@ -144,16 +155,9 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         previewing={translation.previewing}
         actions={{
           ...translation.tools,
-          onEnable: () => {
-            props.onEnable('translation');
-          },
-          onDisable: () => {
-            props.onDisable('translation');
-          },
+          ...toggle('translation'),
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -163,20 +167,13 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         locale={locale}
         entry={site.apps.whatsapp}
         actions={{
-          onEnable: () => {
-            props.onEnable('whatsapp');
-          },
-          onDisable: () => {
-            props.onDisable('whatsapp');
-          },
+          ...toggle('whatsapp'),
           onConfig: (config, editing) => {
             props.onSiteWideChange('whatsapp', config, editing);
           },
           onDone: props.onEditDone,
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -186,20 +183,13 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         locale={locale}
         entry={site.apps.cookie_notice}
         actions={{
-          onEnable: () => {
-            props.onEnable('cookie_notice');
-          },
-          onDisable: () => {
-            props.onDisable('cookie_notice');
-          },
+          ...toggle('cookie_notice'),
           onConfig: (config, editing) => {
             props.onSiteWideChange('cookie_notice', config, editing);
           },
           onDone: props.onEditDone,
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -209,20 +199,13 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         locale={locale}
         entry={site.apps.coupon}
         actions={{
-          onEnable: () => {
-            props.onEnable('coupon');
-          },
-          onDisable: () => {
-            props.onDisable('coupon');
-          },
+          ...toggle('coupon'),
           onConfig: (config, editing) => {
             props.onSiteWideChange('coupon', config, editing);
           },
           onDone: props.onEditDone,
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -234,16 +217,9 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         published={props.published}
         entry={site.apps.statistics}
         actions={{
-          onEnable: () => {
-            props.onEnable('statistics');
-          },
-          onDisable: () => {
-            props.onDisable('statistics');
-          },
+          ...toggle('statistics'),
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -253,18 +229,11 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         locale={locale}
         site={site}
         actions={{
-          onEnable: () => {
-            props.onEnable('location');
-          },
-          onDisable: () => {
-            props.onDisable('location');
-          },
+          ...toggle('location'),
           onConfig: props.onLocationChange,
           onDone: props.onEditDone,
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -274,17 +243,10 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         locale={locale}
         site={site}
         actions={{
-          onEnable: () => {
-            props.onEnable('contact_form');
-          },
-          onDisable: () => {
-            props.onDisable('contact_form');
-          },
+          ...toggle('contact_form'),
           onConfig: props.onContactFormChange,
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -294,16 +256,9 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         locale={locale}
         site={site}
         actions={{
-          onEnable: () => {
-            props.onEnable('mailing_list');
-          },
-          onDisable: () => {
-            props.onDisable('mailing_list');
-          },
+          ...toggle('mailing_list'),
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -313,16 +268,9 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         locale={locale}
         site={site}
         actions={{
-          onEnable: () => {
-            props.onEnable('testimonial_requests');
-          },
-          onDisable: () => {
-            props.onDisable('testimonial_requests');
-          },
+          ...toggle('testimonial_requests'),
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
@@ -332,31 +280,16 @@ export function AppsPanel(props: Readonly<AppsPanelProps>) {
         locale={locale}
         site={site}
         actions={{
-          onEnable: () => {
-            props.onEnable('booking');
-          },
-          onDisable: () => {
-            props.onDisable('booking');
-          },
+          ...toggle('booking'),
           onConfig: props.onBookingChange,
           onDone: props.onEditDone,
         }}
-        onBack={() => {
-          setOpen(null);
-        }}
+        onBack={back}
       />
     );
   }
   if (open) {
-    return (
-      <AppDetail
-        {...props}
-        app={open}
-        onBack={() => {
-          setOpen(null);
-        }}
-      />
-    );
+    return <AppDetail {...props} app={open} onBack={back} />;
   }
   return (
     <AppCards
