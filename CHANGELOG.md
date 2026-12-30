@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 
+- Function size lint (`eslint.config.js`, audit M9): `max-lines-per-function` at 210 lines for production code, with ten named files exempt until their split; tests, e2e and kits are not measured. `.jscpd.json` sets `minTokens` to 50 explicitly (49 already finds 14 clones, mostly in tests). No behavior change.
 - Unused catalog key check (`packages/i18n`, code audit L1): `test/unused-keys.test.ts`, part of `i18n:check`, fails when a catalog key is not referenced as a string anywhere in `apps`, `packages` or `e2e` outside the catalogs; keys built from templates are listed by pattern.
 - Shared test kits (`apps/studio`, audit M10): `editor-queries-kit.ts` holds `switchOf`, `rows`, `undo` and `radio` for the editor tests and `test/shared-kit.ts` holds the fixed site id and the clock helper `later`; the tests that retyped them import them. Tests only, no behavior change.
 - Architecture rules (`.dependency-cruiser.cjs`, audit M8): no `drizzle-orm` in apps; `db`, `crypto` and `email` only from server-side files; client code and panel components never import `.server` files; `apps/sites` never imports studio, `db`, `ai` or `crypto`; `db` never imports UI packages. The dead Puck rule is gone.
