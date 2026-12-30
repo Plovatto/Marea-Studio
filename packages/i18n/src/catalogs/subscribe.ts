@@ -185,8 +185,9 @@ export const subscribe = defineCatalog({
       'subscribe.unavailable': 'Diese Seite nimmt gerade keine Abos an.',
       'subscribe.duplicate': 'Mit dieser E-Mail gibt es bereits ein aktives Abo.',
       'subscribe.rejected':
-        'Asaas hat die Angaben abgelehnt. Prüfe CPF oder CNPJ und versuche es erneut.',
-      'asaas.unavailable': 'Asaas hat gerade nicht geantwortet. Versuche es gleich noch einmal.',
+        'Asaas hat die Angaben abgelehnt. Prüfen Sie CPF oder CNPJ und versuchen Sie es erneut.',
+      'asaas.unavailable':
+        'Asaas hat gerade nicht geantwortet. Versuchen Sie es gleich noch einmal.',
       network: 'Der Dienst ist nicht erreichbar. Versuchen Sie es gleich noch einmal.',
       timeout:
         'Der Dienst hat zu lange nicht geantwortet. Das Abonnement wurde möglicherweise angelegt: Prüfen Sie Ihre E-Mails, bevor Sie es erneut versuchen.',

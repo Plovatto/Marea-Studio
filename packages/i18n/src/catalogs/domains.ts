@@ -111,27 +111,27 @@ export const domains = defineCatalog({
       title: 'Eigene Domain',
       link: 'Eigene Domain',
       intro:
-        'Verbinde eine Domain, die du schon hast (bis zu {max} pro Website). Lege danach den angezeigten DNS-Eintrag an und warte: Das System prüft selbstständig.',
-      hostnameLabel: 'Deine Domain (zum Beispiel www.meinshop.de)',
+        'Verbinden Sie eine Domain, die Sie schon haben (bis zu {max} pro Website). Legen Sie danach den angezeigten DNS-Eintrag an und warten Sie: Das System prüft selbstständig.',
+      hostnameLabel: 'Ihre Domain (zum Beispiel www.meinshop.de)',
       connect: 'Domain verbinden',
       none: 'Noch keine Domain verbunden.',
       statePending: 'Wartet auf DNS',
       stateActive: 'Verbunden',
       stateError: 'Problem',
       reasonDns:
-        'Deine Domain zeigt nicht auf uns, oder der TXT-Nachweis wurde nicht gefunden. Prüfe beide Einträge bei deinem DNS-Anbieter.',
-      reasonSsl: 'Das Sicherheitszertifikat konnte nicht ausgestellt werden. Prüfe erneut.',
+        'Ihre Domain zeigt nicht auf uns, oder der TXT-Nachweis wurde nicht gefunden. Prüfen Sie beide Einträge bei Ihrem DNS-Anbieter.',
+      reasonSsl: 'Das Sicherheitszertifikat konnte nicht ausgestellt werden. Prüfen Sie erneut.',
       reasonProvider:
-        'Der Domain-Dienst hat diese Adresse abgelehnt. Prüfe, ob sie stimmt, und prüfe erneut.',
+        'Der Domain-Dienst hat diese Adresse abgelehnt. Prüfen Sie, ob sie stimmt, und prüfen Sie erneut.',
       dnsStep:
-        'Lege bei deinem DNS-Anbieter einen CNAME-Eintrag mit dem Namen {host} und dem Wert {target} an. Erlaubt dein Anbieter keinen CNAME an der Domain-Wurzel, nutze CNAME-Flattening oder ALIAS. Die Verbreitung kann einige Minuten bis einige Stunden dauern.',
+        'Legen Sie bei Ihrem DNS-Anbieter einen CNAME-Eintrag mit dem Namen {host} und dem Wert {target} an. Erlaubt Ihr Anbieter keinen CNAME an der Domain-Wurzel, nutzen Sie CNAME-Flattening oder ALIAS. Die Verbreitung kann einige Minuten bis einige Stunden dauern.',
       txtStep:
-        'Lege außerdem einen TXT-Eintrag mit dem Namen {name} und dem Wert {value} an. Er belegt, dass die Domain dir gehört: ohne ihn wird die Domain nicht aktiviert. Behalte diesen Eintrag: Wenn du ihn löschst, funktioniert die Domain nicht mehr.',
+        'Legen Sie außerdem einen TXT-Eintrag mit dem Namen {name} und dem Wert {value} an. Er belegt, dass die Domain Ihnen gehört: ohne ihn wird die Domain nicht aktiviert. Behalten Sie diesen Eintrag: Wenn Sie ihn löschen, funktioniert die Domain nicht mehr.',
       check: 'Jetzt prüfen',
       remove: 'Entfernen',
       unavailable:
-        'Eigene Domains sind auf diesem Server noch nicht aktiviert. Nutze vorerst die kostenlose Adresse.',
-      full: 'Die Plätze für eigene Domains sind belegt. Nutze die kostenlose Adresse.',
+        'Eigene Domains sind auf diesem Server noch nicht aktiviert. Nutzen Sie vorerst die kostenlose Adresse.',
+      full: 'Die Plätze für eigene Domains sind belegt. Nutzen Sie die kostenlose Adresse.',
     },
     it: {
       title: 'Dominio personalizzato',

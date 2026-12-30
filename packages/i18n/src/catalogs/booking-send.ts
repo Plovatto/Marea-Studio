@@ -178,11 +178,12 @@ export const bookingSend = defineCatalog({
       another: 'Weiteren Termin buchen',
       'booking.unavailable': 'Diese Seite nimmt gerade keine Buchungen an.',
       'booking.stale':
-        'Die Buchungsoptionen haben sich geändert. Lade die Seite neu und versuche es erneut.',
-      'booking.taken': 'Dieser Termin wurde gerade vergeben. Wähle einen anderen Termin.',
-      'booking.not_offered': 'Dieser Termin ist nicht mehr verfügbar. Wähle einen anderen Termin.',
+        'Die Buchungsoptionen haben sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+      'booking.taken': 'Dieser Termin wurde gerade vergeben. Wählen Sie einen anderen Termin.',
+      'booking.not_offered':
+        'Dieser Termin ist nicht mehr verfügbar. Wählen Sie einen anderen Termin.',
       'booking.full':
-        'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuche es morgen noch einmal.',
+        'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuchen Sie es morgen noch einmal.',
     },
     it: {
       serviceLabel: 'Servizio',

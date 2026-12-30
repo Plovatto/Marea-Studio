@@ -287,7 +287,7 @@ export const panelAssistant = defineCatalog({
       assistant: 'Assistent',
       noCredit: 'Es wurde kein Guthaben verbraucht.',
       suggestions: 'Vorgeschlagene Fragen',
-      chipHome: 'Fasse den Bereich zusammen',
+      chipHome: 'Fassen Sie den Bereich zusammen',
       chipLate: 'Wie viele Abonnenten sind im Rückstand?',
       chipRevenue: 'Wie viel verdiene ich pro Monat?',
       chipMessages: 'Gibt es neue Nachrichten?',
