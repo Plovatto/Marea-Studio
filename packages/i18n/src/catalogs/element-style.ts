@@ -588,8 +588,8 @@ export const elementStyle = defineCatalog({
       tab: 'Stil',
       shortcut: 'Stil-Tab eines Abschnitts öffnen',
       shortcutHint:
-        'Aussehen ändert die ganze Seite. Um einen Abschnitt zu gestalten (Schatten, Glas, Effekte, Zeichnungen), öffne seinen Stil-Tab.',
-      shortcutNone: 'Füge einen Abschnitt hinzu, um ihn zu gestalten.',
+        'Aussehen ändert die ganze Seite. Um einen Abschnitt zu gestalten (Schatten, Glas, Effekte, Zeichnungen), öffnen Sie seinen Stil-Tab.',
+      shortcutNone: 'Fügen Sie einen Abschnitt hinzu, um ihn zu gestalten.',
       shortcutOpened: 'Stil-Tab von {name} geöffnet',
       duplicateSection: 'Duplizieren',
       sectionDuplicated: 'Abschnitt dupliziert',
@@ -614,7 +614,8 @@ export const elementStyle = defineCatalog({
       anchorEdgeLeft: 'Linker Rand',
       anchorBehindTitle: 'Hinter dem Titel',
       anchorBetween: 'Zwischen diesem und dem nächsten Abschnitt',
-      intro: 'Passe einen Teil dieses Abschnitts an. Die Seite sorgt selbst für lesbaren Text.',
+      intro:
+        'Passen Sie einen Teil dieses Abschnitts an. Die Seite sorgt selbst für lesbaren Text.',
       partLabel: 'Zu gestaltender Teil',
       partSection: 'Ganzer Abschnitt',
       partBackground: 'Schleier über dem Hintergrund',
@@ -626,14 +627,14 @@ export const elementStyle = defineCatalog({
       rejectedPart:
         'Dieser Teil hat bereits so viel Stil, wie ein Element fassen kann, daher wurde die Änderung nicht übernommen.',
       rejectedSite:
-        'Der Stil der gesamten Website ist voll und andere Abschnitte belegen eventuell den Platz. Lösche an anderer Stelle Stil, um Platz zu schaffen.',
+        'Der Stil der gesamten Website ist voll und andere Abschnitte belegen eventuell den Platz. Löschen Sie an anderer Stelle Stil, um Platz zu schaffen.',
       cornerDefault: 'Standard',
       scaleCapHint: 'Solange das Bild gedreht ist, bleibt seine Größe bei höchstens 100 %.',
       clear: 'Diesen Teil zurücksetzen',
       rejected:
         'Dieser Wert passt nicht zu den anderen Stileinstellungen dieses Abschnitts und wurde nicht übernommen.',
       coveredHint:
-        'Ein Foto- oder Mare-Hintergrund verbirgt Füllung und Glas des ganzen Abschnitts. Nutze den Schleier über dem Hintergrund.',
+        'Ein Foto- oder Mare-Hintergrund verbirgt Füllung und Glas des ganzen Abschnitts. Nutzen Sie den Schleier über dem Hintergrund.',
       glassFull: 'Eine Seite zeichnet höchstens {max} Glaselemente. Weitere erscheinen ohne Glas.',
       groupFill: 'Füllung',
       groupGlass: 'Glas',

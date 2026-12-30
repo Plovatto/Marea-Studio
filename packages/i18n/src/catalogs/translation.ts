@@ -299,14 +299,16 @@ export const translation = defineCatalog({
     de: {
       name: 'Website-Übersetzung',
       summary:
-        'Zeige deine Website in bis zu 5 weiteren Sprachen, beim Veröffentlichen per KI übersetzt.',
-      step1: 'Schalte die App ein und wähle die zusätzlichen Sprachen.',
-      step2: 'Prüfe die Schätzung und veröffentliche: Nur geänderte Texte werden übersetzt.',
-      step3: 'Prüfe die Übersetzungen und passe an, was du möchtest.',
+        'Zeigen Sie Ihre Website in bis zu 5 weiteren Sprachen, beim Veröffentlichen per KI übersetzt.',
+      step1: 'Schalten Sie die App ein und wählen Sie die zusätzlichen Sprachen.',
+      step2:
+        'Prüfen Sie die Schätzung und veröffentlichen Sie: Nur geänderte Texte werden übersetzt.',
+      step3: 'Prüfen Sie die Übersetzungen und passen Sie an, was Sie möchten.',
       mainLanguage: 'Originalsprache: {language}',
       languagesLegend: 'Zusätzliche Sprachen',
-      languagesHint: 'Wähle bis zu {max} Sprachen zusätzlich zum Original.',
-      languagesFull: 'Grenze von {max} Sprachen erreicht. Entferne eine, um eine andere zu wählen.',
+      languagesHint: 'Wählen Sie bis zu {max} Sprachen zusätzlich zum Original.',
+      languagesFull:
+        'Grenze von {max} Sprachen erreicht. Entfernen Sie eine, um eine andere zu wählen.',
       switcherLabel: 'Sprachauswahl',
       switcherTop: 'Oben',
       switcherFooter: 'In der Fußzeile',
@@ -352,7 +354,7 @@ export const translation = defineCatalog({
       reviewAll: 'Alle als geprüft markieren',
       fieldPending: 'Wartet auf Übersetzung',
       fieldTranslated: 'Übersetzt',
-      fieldManual: 'Von dir geschrieben',
+      fieldManual: 'Von Ihnen geschrieben',
       fieldReviewed: 'Geprüft',
       fieldStale: 'Das Original hat sich geändert: bitte prüfen',
       staleCount: '{count} zu prüfen',
@@ -367,7 +369,8 @@ export const translation = defineCatalog({
         other: '{shown} von {total} Texten in der Liste.',
       },
       noAttention: 'Kein Text braucht Aufmerksamkeit.',
-      readyToPublish: 'Alles geprüft: Veröffentliche erneut, um die Sprache online zu stellen.',
+      readyToPublish:
+        'Alles geprüft: Veröffentlichen Sie erneut, um die Sprache online zu stellen.',
       estimateTooLarge: '{language}: passt nicht in die Website und wird nicht übersetzt.',
     },
     it: {

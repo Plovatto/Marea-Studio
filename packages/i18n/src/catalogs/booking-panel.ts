@@ -119,9 +119,9 @@ export const bookingPanel = defineCatalog({
       actionsLabel: 'Actions pour {name}',
     },
     de: {
-      note: 'Anfragen von deiner Buchungsseite. Die Zeiten gelten in der Zeitzone der Seite: {zone}.',
-      pendingTitle: 'Wartet auf deine Antwort',
-      pendingEmpty: 'Keine Anfrage wartet auf dich.',
+      note: 'Anfragen von Ihrer Buchungsseite. Die Zeiten gelten in der Zeitzone der Seite: {zone}.',
+      pendingTitle: 'Wartet auf Ihre Antwort',
+      pendingEmpty: 'Keine Anfrage wartet auf Sie.',
       dayTitle: 'Termine am {day}',
       dayEmpty: 'An diesem Tag gibt es keine Buchungen.',
       dayNav: 'Tag wählen',
@@ -139,8 +139,8 @@ export const bookingPanel = defineCatalog({
       emailLabel: 'E-Mail',
       whatsappTalk: 'Auf WhatsApp schreiben',
       whatsappTalkAria: 'Auf WhatsApp schreiben: {name}, öffnet in einem neuen Tab',
-      whatsappHello: 'Hallo {name}! Zu deiner Buchung für {service} am {when}.',
-      whatsappHelloNoTime: 'Hallo {name}! Zu deiner Buchung für {service}.',
+      whatsappHello: 'Hallo {name}! Zu Ihrer Buchung für {service} am {when}.',
+      whatsappHelloNoTime: 'Hallo {name}! Zu Ihrer Buchung für {service}.',
       startPassed:
         'Der Beginn liegt schon in der Vergangenheit, deshalb kann diese Anfrage nicht mehr bestätigt werden.',
       expiredNote:

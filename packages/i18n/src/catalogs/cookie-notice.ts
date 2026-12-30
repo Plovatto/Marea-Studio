@@ -75,9 +75,9 @@ export const cookieNotice = defineCatalog({
       name: 'Cookie-Hinweis',
       summary:
         'Ein kurzer Hinweis am Seitenende, mit festem Text in der Sprache der Besucher und einem Button „Verstanden“.',
-      step1: 'Schalte die App ein.',
-      step2: 'Wähle eine Leiste über die ganze Breite oder eine Box in der Ecke.',
-      step3: 'Gib die Adresse deiner Datenschutzerklärung an, falls du eine hast.',
+      step1: 'Schalten Sie die App ein.',
+      step2: 'Wählen Sie eine Leiste über die ganze Breite oder eine Box in der Ecke.',
+      step3: 'Geben Sie die Adresse Ihrer Datenschutzerklärung an, falls Sie eine haben.',
       settings: 'Einstellungen des Hinweises',
       positionLabel: 'Wo er erscheint',
       positionBar: 'Leiste',
@@ -85,7 +85,7 @@ export const cookieNotice = defineCatalog({
       privacyLabel: 'Adresse der Datenschutzerklärung (optional)',
       privacyHint: 'Eine Adresse, die mit https:// beginnt. Bis zu {max} Zeichen.',
       privacyInvalid:
-        'Ungültige Adresse: Nutze eine Adresse, die mit https:// beginnt, ohne Leerzeichen, Benutzer oder Passwort.',
+        'Ungültige Adresse: Nutzen Sie eine Adresse, die mit https:// beginnt, ohne Leerzeichen, Benutzer oder Passwort.',
       noPrivacy: 'Ohne die Adresse zeigt der Hinweis nur den Text und den Button.',
     },
     it: {

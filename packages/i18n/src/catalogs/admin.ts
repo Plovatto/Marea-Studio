@@ -626,7 +626,7 @@ export const admin = defineCatalog({
       homeTestimonialsPending: 'Wartet auf Freigabe',
       homeTestimonialsApproved: 'Freigegeben',
       testimonialsNote:
-        'Nichts gelangt von selbst auf deine Seite: Füge das Testimonial nach der Freigabe im Editor dem Abschnitt hinzu und veröffentliche erneut. Jede Einsendung speichert, ob die Person ihren Namen erlaubt hat. Löschen oder Ablehnen entfernt bereits veröffentlichten Text nicht: Er bleibt auf deiner Seite, bis du ihn im Editor entfernst und erneut veröffentlichst.',
+        'Nichts gelangt von selbst auf Ihre Seite: Fügen Sie das Testimonial nach der Freigabe im Editor dem Abschnitt hinzu und veröffentlichen Sie erneut. Jede Einsendung speichert, ob die Person ihren Namen erlaubt hat. Löschen oder Ablehnen entfernt bereits veröffentlichten Text nicht: Er bleibt auf Ihrer Seite, bis Sie ihn im Editor entfernen und erneut veröffentlichen.',
       testimonialsEmpty: 'Noch hat niemand ein Testimonial gesendet.',
       testimonialReceived: 'Eingegangen am',
       testimonialPending: 'Wartet',
@@ -645,7 +645,7 @@ export const admin = defineCatalog({
       homeMailingTotal: 'Personen auf der Liste',
       mailingEmpty: 'Noch hat sich niemand angemeldet.',
       mailingNote:
-        'Marea sendet keine E-Mails an diese Liste. Personen bleiben darauf, bis du sie entfernst. Jede Anmeldung speichert das Datum und den akzeptierten Einwilligungstext.',
+        'Marea sendet keine E-Mails an diese Liste. Personen bleiben darauf, bis Sie sie entfernen. Jede Anmeldung speichert das Datum und den akzeptierten Einwilligungstext.',
       mailingDownload: 'CSV herunterladen',
       mailingJoined: 'Angemeldet am',
       mailingRemove: 'Von der Liste entfernen',
@@ -667,7 +667,8 @@ export const admin = defineCatalog({
       homeMessagesNew: 'Neue Nachrichten',
       homeMessagesTotal: 'Gespeicherte Nachrichten',
       actDone: 'Fertig.',
-      readOnlyNote: 'Du kannst die Daten sehen, aber nur Inhaber und Finanzen führen Aktionen aus.',
+      readOnlyNote:
+        'Sie können die Daten sehen, aber nur Inhaber und Finanzen führen Aktionen aus.',
       setAsaasTitle: 'Asaas-Konto',
       setAsaasNone: 'Kein Asaas-Konto verbunden. Der Inhaber verbindet es im Editor.',
       setAsaasConnected: 'Verbunden ({environment}), Schlüssel endet auf {last4}.',

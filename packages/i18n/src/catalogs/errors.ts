@@ -598,11 +598,11 @@ export const errors = defineCatalog({
       'delete.confirmation_mismatch':
         'Der eingegebene Text stimmt weder mit dem Namen noch mit der Adresse der Website überein.',
       'delete.daily_limit':
-        'Du hast heute bereits {max} Websites gelöscht. Versuche es morgen erneut.',
+        'Sie haben heute bereits {max} Websites gelöscht. Versuchen Sie es morgen erneut.',
       'delete.incomplete':
-        'Es müssen noch Dateien entfernt werden. Versuche, die Website erneut zu löschen.',
+        'Es müssen noch Dateien entfernt werden. Versuchen Sie, die Website erneut zu löschen.',
       'delete.live_subscribers':
-        'Abonnenten mit aktiver Abrechnung: {count}. Das Löschen der Website kündigt deren Abos in Asaas nicht, sie werden weiter belastet. Bestätige, dass du das verstehst, um trotzdem zu löschen.',
+        'Abonnenten mit aktiver Abrechnung: {count}. Das Löschen der Website kündigt deren Abos in Asaas nicht, sie werden weiter belastet. Bestätigen Sie, dass Sie das verstehen, um trotzdem zu löschen.',
       'image.invalid': 'Diese Datei ist kein verwendbares Bild. Senden Sie ein JPG, PNG oder WebP.',
       'image.too_large': 'Das Bild ist zu groß. Versuchen Sie ein kleineres.',
       'image.daily_limit':
@@ -624,8 +624,9 @@ export const errors = defineCatalog({
       'ai.own_key_exhausted':
         'Ihr Gemini-Schlüssel hat sein Google-Limit für heute erreicht. Kommen Sie morgen wieder oder bearbeiten Sie von Hand weiter.',
       'asaas.key_rejected':
-        'Asaas hat deinen Schlüssel abgelehnt. Prüfe den Schlüssel und die Umgebung (Sandbox oder Produktion).',
-      'asaas.unavailable': 'Asaas hat gerade nicht geantwortet. Versuche es gleich noch einmal.',
+        'Asaas hat Ihren Schlüssel abgelehnt. Prüfen Sie den Schlüssel und die Umgebung (Sandbox oder Produktion).',
+      'asaas.unavailable':
+        'Asaas hat gerade nicht geantwortet. Versuchen Sie es gleich noch einmal.',
       'team.daily_limit':
         'Die Einladungen haben das heutige Limit erreicht. Versuchen Sie es morgen erneut.',
       'team.send_failed':
@@ -638,20 +639,22 @@ export const errors = defineCatalog({
       'subscribe.unavailable': 'Diese Seite nimmt gerade keine Abos an.',
       'subscribe.duplicate': 'Mit dieser E-Mail gibt es bereits ein aktives Abo.',
       'contact.unavailable': 'Diese Seite nimmt gerade keine Nachrichten an.',
-      'contact.stale': 'Das Formular hat sich geändert. Lade die Seite neu und sende es erneut.',
-      'contact.inbox_full': 'Das Postfach dieser Seite ist voll. Versuche es später noch einmal.',
+      'contact.stale':
+        'Das Formular hat sich geändert. Laden Sie die Seite neu und senden Sie es erneut.',
+      'contact.inbox_full':
+        'Das Postfach dieser Seite ist voll. Versuchen Sie es später noch einmal.',
       'translation.output_invalid':
         'Die Übersetzung dieses Felds war ungültig und bleibt ausstehend.',
       'translation.language_incomplete':
         'Eine Sprache wird erst öffentlich, wenn alle Felder übersetzt sind.',
       'translation.batch_limit':
-        'Zu viele Übersetzungsanfragen in einer Veröffentlichung. Veröffentliche erneut, um fortzufahren.',
+        'Zu viele Übersetzungsanfragen in einer Veröffentlichung. Veröffentlichen Sie erneut, um fortzufahren.',
       'panel.state_invalid':
-        'Diese Aktion ist im aktuellen Zustand nicht möglich. Lade die Seite neu.',
+        'Diese Aktion ist im aktuellen Zustand nicht möglich. Laden Sie die Seite neu.',
       'panel.due_date_changed':
-        'Das Fälligkeitsdatum hat sich geändert, nachdem diese Aktion vorbereitet wurde. Lade die Seite neu und prüfe es.',
+        'Das Fälligkeitsdatum hat sich geändert, nachdem diese Aktion vorbereitet wurde. Laden Sie die Seite neu und prüfen Sie es.',
       'subscribe.rejected':
-        'Asaas hat die Angaben abgelehnt. Prüfe CPF oder CNPJ und versuche es erneut.',
+        'Asaas hat die Angaben abgelehnt. Prüfen Sie CPF oder CNPJ und versuchen Sie es erneut.',
       'ai.unavailable':
         'Die KI hat gerade nicht geantwortet. Versuchen Sie es gleich noch einmal. Sie können von Hand weiterbearbeiten.',
       'ai.key_rejected':
@@ -686,13 +689,14 @@ export const errors = defineCatalog({
         'Die Antwort der KI konnte nicht verwendet werden, es wurde nichts geändert. Versuchen Sie es erneut oder bearbeiten Sie von Hand.',
       'booking.unavailable': 'Diese Seite nimmt gerade keine Buchungen an.',
       'booking.stale':
-        'Die Buchungsoptionen haben sich geändert. Lade die Seite neu und versuche es erneut.',
-      'booking.taken': 'Dieser Termin wurde gerade vergeben. Wähle einen anderen Termin.',
-      'booking.not_offered': 'Dieser Termin ist nicht mehr verfügbar. Wähle einen anderen Termin.',
+        'Die Buchungsoptionen haben sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+      'booking.taken': 'Dieser Termin wurde gerade vergeben. Wählen Sie einen anderen Termin.',
+      'booking.not_offered':
+        'Dieser Termin ist nicht mehr verfügbar. Wählen Sie einen anderen Termin.',
       'booking.full':
-        'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuche es morgen noch einmal.',
+        'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuchen Sie es morgen noch einmal.',
       'booking.changed':
-        'Diese Buchung hat sich geändert, seit du die Liste geöffnet hast. Die Liste wurde aktualisiert: Prüfe sie und versuche es erneut.',
+        'Diese Buchung hat sich geändert, seit Sie die Liste geöffnet haben. Die Liste wurde aktualisiert: Prüfen Sie sie und versuchen Sie es erneut.',
       'booking.expired':
         'Diese Anfrage ist nach mehr als 48 Stunden ohne Antwort abgelaufen. Sie hält den Termin nicht mehr frei.',
       'booking.start_passed':
@@ -700,15 +704,15 @@ export const errors = defineCatalog({
       'statistics.unavailable': 'Diese Seite zählt gerade keine Besuche.',
       'testimonial.unavailable': 'Diese Seite nimmt gerade keine Testimonials an.',
       'testimonial.stale':
-        'Das Formular hat sich geändert. Lade die Seite neu und versuche es erneut.',
+        'Das Formular hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
       'testimonial.changed':
-        'Dieses Testimonial hat sich geändert, seit du die Liste geöffnet hast. Lade die Seite neu und prüfe es.',
+        'Dieses Testimonial hat sich geändert, seit Sie die Liste geöffnet haben. Laden Sie die Seite neu und prüfen Sie es.',
       'testimonial.full':
-        'Auf dieser Seite warten viele Testimonials auf Prüfung. Versuche es später noch einmal.',
+        'Auf dieser Seite warten viele Testimonials auf Prüfung. Versuchen Sie es später noch einmal.',
       'newsletter.unavailable': 'Diese Seite nimmt gerade keine Anmeldungen an.',
       'newsletter.stale':
-        'Das Anmeldeformular hat sich geändert. Lade die Seite neu und versuche es erneut.',
-      'newsletter.full': 'Die Liste dieser Seite ist voll. Versuche es später noch einmal.',
+        'Das Anmeldeformular hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+      'newsletter.full': 'Die Liste dieser Seite ist voll. Versuchen Sie es später noch einmal.',
       'error.unexpected': 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
       'name.invalid': 'Geben Sie einen Namen mit höchstens 60 Zeichen ein.',
       'slug.invalid':
@@ -717,27 +721,27 @@ export const errors = defineCatalog({
       'slug.taken': 'Diese Adresse ist bereits vergeben. Wählen Sie eine andere.',
       'site.limit_reached': 'Sie haben bereits {max} Websites, das Limit Ihres Tarifs.',
       'site.not_found': 'Diese Website existiert nicht.',
-      'site.suspended': 'Diese Website ist gesperrt. Wende dich an den Support.',
+      'site.suspended': 'Diese Website ist gesperrt. Wenden Sie sich an den Support.',
       'site.update_required':
-        'Diese Website nutzt ein neueres Format, als diese Version des Editors öffnen kann. Lade die Seite in ein paar Minuten neu.',
+        'Diese Website nutzt ein neueres Format, als diese Version des Editors öffnen kann. Laden Sie die Seite in ein paar Minuten neu.',
       'draft.conflict':
-        'Diese Website wurde in einem anderen Tab gespeichert. Lade neu, um fortzufahren.',
+        'Diese Website wurde in einem anderen Tab gespeichert. Laden Sie neu, um fortzufahren.',
       'draft.too_large': 'Die Website ist zu groß zum Speichern.',
       'draft.style_too_large':
         'Die Elementstile überschreiten das Limit der Website. Entfernen Sie einen Effekt und versuchen Sie es erneut.',
       'publish.no_visible_section':
-        'Lass mindestens einen Abschnitt sichtbar, um zu veröffentlichen.',
+        'Lassen Sie mindestens einen Abschnitt sichtbar, um zu veröffentlichen.',
       'publish.font_missing_glyphs':
         'Wechseln Sie die Schrift: Ihr fehlen Buchstaben der Website-Sprache.',
-      'publish.too_soon': 'Warte ein paar Sekunden, bevor du erneut veröffentlichst.',
+      'publish.too_soon': 'Warten Sie ein paar Sekunden, bevor Sie erneut veröffentlichen.',
       'unpublish.too_soon':
-        'Warte ein paar Sekunden, bevor du die Veröffentlichung erneut zurückziehst.',
+        'Warten Sie ein paar Sekunden, bevor Sie die Veröffentlichung erneut zurückziehen.',
       'unpublish.daily_limit':
-        'Du hast heute schon {max}-mal die Veröffentlichung zurückgezogen. Versuche es morgen erneut.',
+        'Sie haben heute schon {max}-mal die Veröffentlichung zurückgezogen. Versuchen Sie es morgen erneut.',
       'publish.daily_limit':
-        'Du hast heute schon {max}-mal veröffentlicht. Versuche es morgen erneut.',
+        'Sie haben heute schon {max}-mal veröffentlicht. Versuchen Sie es morgen erneut.',
       'address.daily_limit':
-        'Heute können keine Adressen mehr erstellt oder geändert werden. Versuche es morgen erneut.',
+        'Heute können keine Adressen mehr erstellt oder geändert werden. Versuchen Sie es morgen erneut.',
       'assistant.notice_required':
         'Lesen und akzeptieren Sie den Hinweis, bevor Sie den Assistenten nutzen.',
       'assistant.daily_limit':
@@ -747,14 +751,14 @@ export const errors = defineCatalog({
       'assistant.owner_unavailable':
         'Der Assistent kann wegen der KI-Grenzen der Website gerade nicht antworten. Fragen Sie den Website-Inhaber.',
       'domain.invalid':
-        'Gib nur den Domainnamen ein, etwa www.meinshop.de, ohne https:// und ohne Schrägstriche.',
+        'Geben Sie nur den Domainnamen ein, etwa www.meinshop.de, ohne https:// und ohne Schrägstriche.',
       'domain.limit_site': 'Jede Website kann bis zu {max} eigene Domains haben.',
       'domain.limit_full':
-        'Die Plätze für eigene Domains sind belegt. Nutze die kostenlose Adresse.',
+        'Die Plätze für eigene Domains sind belegt. Nutzen Sie die kostenlose Adresse.',
       'domain.daily_limit':
-        'Du hast heute schon {max} Domains verbunden. Versuche es morgen wieder.',
+        'Sie haben heute schon {max} Domains verbunden. Versuchen Sie es morgen wieder.',
       'domain.unavailable':
-        'Der Domain-Dienst ist gerade nicht erreichbar. Versuche es gleich noch einmal.',
+        'Der Domain-Dienst ist gerade nicht erreichbar. Versuchen Sie es gleich noch einmal.',
     },
     it: {
       'email.invalid': 'Inserisci una e-mail valida.',
