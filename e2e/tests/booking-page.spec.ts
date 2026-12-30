@@ -1,4 +1,5 @@
-import { apps, booking, bookingSend, createTranslator, type Locale } from '@marea/i18n';
+import { apps, booking, createTranslator, type Locale } from '@marea/i18n';
+import { bookingSend } from '@marea/i18n/site';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { stubAgenda } from '../support/booking-agenda.ts';
 import { createSite, publishSite, sideways, signIn, ui } from '../support/studio.ts';

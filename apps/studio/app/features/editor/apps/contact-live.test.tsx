@@ -1,4 +1,4 @@
-import { contactSend } from '@marea/i18n';
+import { contactSend } from '@marea/i18n/site';
 import {
   CONTACT_ERRORS,
   contactSignature,

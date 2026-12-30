@@ -1,5 +1,5 @@
 import { publishedTestimonialForm } from '@marea/apps-kit';
-import { testimonialFormText } from '@marea/i18n';
+import { testimonialFormText } from '@marea/i18n/site';
 import { storeTestimonial } from '@marea/db';
 import { consentVersion, testimonialFieldsSchema, testimonialRequestSchema } from '@marea/schema';
 import { refuse } from '../lib/responses.server.ts';

@@ -1,4 +1,4 @@
-import { SITE_CATALOG_FILES } from '@marea/i18n';
+import { SITE_CATALOG_FILES } from '@marea/i18n/site';
 import { LANGUAGES } from '@marea/schema';
 import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';

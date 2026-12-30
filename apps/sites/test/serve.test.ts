@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
-import { SITE_CATALOG_KEYS, siteMessagesOf, type Locale } from '@marea/i18n';
+import { SITE_CATALOG_KEYS, type Locale } from '@marea/i18n';
+import { siteMessagesOf } from '@marea/i18n/site';
 import { hostRedirect, LIMITS, siteSchema } from '@marea/schema';
 import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';

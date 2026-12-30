@@ -1,4 +1,5 @@
-import { createTranslator, LOCALE_NAMES, siteMessagesOf, sites, type Locale } from '@marea/i18n';
+import { createTranslator, LOCALE_NAMES, sites, type Locale } from '@marea/i18n';
+import { siteMessagesOf } from '@marea/i18n/site';
 import {
   CHECK_META,
   siteNeedsVisitorCheck,

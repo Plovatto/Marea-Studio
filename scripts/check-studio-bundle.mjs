@@ -5,11 +5,11 @@ import { fileURLToPath, URL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const CLIENT = fileURLToPath(new URL('../apps/studio/build/client', import.meta.url));
-const DEFAULT_BUDGET = 260_000;
+const DEFAULT_BUDGET = 223_000;
 const LOCALE_CHUNK_BUDGET = 40_000;
 const LOCALE_CHUNK = /^(?:pt-BR|en|es|fr|de|it|nl|pl|tr|ja|ko|zh-Hans)-[\w-]+\.js$/;
 const LOCALE_COUNT = 12;
-const BUDGETS = { 'routes/editor': 366_000, 'routes/start': 234_000 };
+const BUDGETS = { 'routes/editor': 366_000, 'routes/start': 197_000 };
 
 const assets = join(CLIENT, 'assets');
 const manifestFile = readdirSync(assets).find((name) => name.startsWith('manifest-'));

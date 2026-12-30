@@ -1,4 +1,4 @@
-import { contactSend, newsletterSend } from '@marea/i18n';
+import { contactSend, newsletterSend } from '@marea/i18n/site';
 import { consentVersion, NEWSLETTER_ERRORS, siteSchema, type Site } from '@marea/schema';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
