@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSiteLocaleMessages, providedSiteLocales } from '../../../i18n/site-messages-kit.ts';
 import { baseSite } from './translation-fixture.ts';
 
+vi.mock('@marea/blocks', async (original) => {
+  const blocks = await original<typeof import('@marea/blocks')>();
+  return { ...blocks, renderSite: vi.fn(blocks.renderSite) };
+});
 vi.mock('virtual:marea-site-messages', async () => ({
   loadSiteLocaleMessages: (await import('../../../i18n/site-messages-kit.ts'))
     .loadSiteLocaleMessages,
@@ -11,6 +15,7 @@ vi.mock('@marea/i18n', async (original) =>
   (await import('../../../i18n/site-messages-kit.ts')).withUnprovidedSiteMessages(await original()),
 );
 
+const { renderSite } = await import('@marea/blocks');
 const { TranslationPreview } = await import('./translation-preview.tsx');
 
 const open = () =>
@@ -32,6 +37,7 @@ describe('translation preview site texts', () => {
   beforeEach(() => {
     providedSiteLocales.clear();
     loadSiteLocaleMessages.mockReset();
+    vi.mocked(renderSite).mockClear();
   });
 
   it('loads the previewed language on demand and draws the page once it arrives', async () => {
@@ -52,6 +58,7 @@ describe('translation preview site texts', () => {
     });
 
     expect(previewed().querySelector('.mb-site')).not.toBeNull();
+    expect(vi.mocked(renderSite).mock.lastCall?.[1]).toBe('en');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -63,11 +70,12 @@ describe('translation preview site texts', () => {
     expect(previewed().querySelector('.mb-site')).not.toBeNull();
   });
 
-  it('falls back to drawing the page and warns when the language cannot be loaded', async () => {
+  it('warns and draws the page in the site language when the language cannot be loaded', async () => {
     loadSiteLocaleMessages.mockRejectedValue(new Error('offline'));
     open();
 
     expect((await screen.findByRole('alert')).textContent).not.toBe('');
     expect(previewed().querySelector('.mb-site')).not.toBeNull();
+    expect(vi.mocked(renderSite).mock.lastCall?.[1]).toBe(baseSite.i18n.main);
   });
 });

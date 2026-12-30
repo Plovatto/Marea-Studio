@@ -1,6 +1,6 @@
 import { mareEngineFrom, MareLoader } from '@marea/blocks';
 import { blocksStylesUrl } from '@marea/blocks/assets';
-import { createTranslator, studio, translateError } from '@marea/i18n';
+import { createTranslator, studio, translateError, type ErrorCode, type Locale } from '@marea/i18n';
 import { useMemo } from 'react';
 import {
   isRouteErrorResponse,
@@ -47,15 +47,10 @@ export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, 
 
 export const shouldRevalidate = keepOnSamePage;
 
-export function ErrorBoundary() {
-  const error = useRouteError();
-  const locale = useLocale();
-  const outdated = isRouteErrorResponse(error) && error.status === 409;
+function EditorAlert({ locale, code }: Readonly<{ locale: Locale; code: ErrorCode }>) {
   return (
     <Page>
-      <p role="alert">
-        {translateError(locale, outdated ? 'site.update_required' : 'error.unexpected')}
-      </p>
+      <p role="alert">{translateError(locale, code)}</p>
       <Link to="/" className="underline">
         {t(locale, 'mySites')}
       </Link>
@@ -63,22 +58,32 @@ export function ErrorBoundary() {
   );
 }
 
+export function ErrorBoundary() {
+  const error = useRouteError();
+  const locale = useLocale();
+  const outdated = isRouteErrorResponse(error) && error.status === 409;
+  return (
+    <EditorAlert locale={locale} code={outdated ? 'site.update_required' : 'error.unexpected'} />
+  );
+}
+
 export default function EditSite({ loaderData }: Route.ComponentProps) {
   const locale = useLocale();
   const navigate = useNavigate();
   const uiTheme = useUiThemeChoice();
-  const mounted = useSiteMessagesBeforeMount(loaderData.site.i18n.main, locale);
+  const messages = useSiteMessagesBeforeMount(loaderData.site.i18n.main, locale);
   const upload = useMemo(
     () => uploadWith(sendImage(`/editar/${loaderData.id}/imagens`)),
     [loaderData.id],
   );
-  if (!mounted) {
+  if (messages === 'loading') {
     return (
       <Page>
         <p role="status">{t(locale, 'editorLoading')}</p>
       </Page>
     );
   }
+  if (messages === 'failed') return <EditorAlert locale={locale} code="error.unexpected" />;
   const { id, name, site, rev, address, publication, aiUsage, aiKeyConnected } = loaderData;
   return (
     <MareLoader value={loadMare}>

@@ -29,12 +29,13 @@ export function TranslationPreview({
   onBack,
 }: Readonly<PreviewProps>) {
   const messages = useSiteMessagesStatus(language);
+  const drawn = messages === 'ready' ? language : site.i18n.main;
   const page = useMemo(
     () =>
       messages === 'loading'
         ? null
-        : renderSite(translatedSite(site, language), language, undefined, undefined, true),
-    [site, language, messages],
+        : renderSite(translatedSite(site, language), drawn, undefined, undefined, true),
+    [site, language, messages, drawn],
   );
   return (
     <section

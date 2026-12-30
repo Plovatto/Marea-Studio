@@ -9,6 +9,7 @@ vi.mock('@marea/i18n', async (original) =>
   (await import('./site-messages-kit.ts')).withUnprovidedSiteMessages(await original()),
 );
 
+const { loadPageMessages } = await import('./load-messages.ts');
 const { areSiteMessagesLoaded, loadPageSiteMessages, loadSiteMessages, subscribeSiteMessages } =
   await import('./site-messages.ts');
 const { useSiteMessagesBeforeMount, useSiteMessagesStatus } =
@@ -92,15 +93,32 @@ describe('loadPageSiteMessages', () => {
   it('retries once, then reloads the page and reports the failure', async () => {
     loadSiteLocaleMessages.mockRejectedValue(new Error('offline'));
 
-    expect(await loadPageSiteMessages(['tr'])).toBe(false);
+    expect(await loadPageSiteMessages(['tr'])).toBe('reloading');
     expect(loadSiteLocaleMessages).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('gives up without reloading again after the page already reloaded for it', async () => {
+    loadSiteLocaleMessages.mockRejectedValue(new Error('offline'));
+
+    expect(await loadPageSiteMessages(['tr'])).toBe('reloading');
+    expect(await loadPageSiteMessages(['tr'])).toBe('failed');
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('keeps its reload guard apart from the interface texts so a failing site chunk cannot loop', async () => {
+    loadSiteLocaleMessages.mockRejectedValue(new Error('offline'));
+
+    expect(await loadPageSiteMessages(['tr'])).toBe('reloading');
+    expect(await loadPageMessages('tr')).toBe(true);
+    expect(await loadPageSiteMessages(['tr'])).toBe('failed');
     expect(reload).toHaveBeenCalledOnce();
   });
 
   it('recovers on the retry without reloading', async () => {
     loadSiteLocaleMessages.mockRejectedValueOnce(new Error('offline'));
 
-    expect(await loadPageSiteMessages(['zh-Hans'])).toBe(true);
+    expect(await loadPageSiteMessages(['zh-Hans'])).toBe('ready');
     expect(reload).not.toHaveBeenCalled();
   });
 });
@@ -157,9 +175,9 @@ describe('useSiteMessagesBeforeMount', () => {
   it('waits for the site language and the owner language, then lets the page mount', async () => {
     const { result } = renderHook(() => useSiteMessagesBeforeMount('ja', 'pt-BR'));
 
-    expect(result.current).toBe(false);
+    expect(result.current).toBe('loading');
     await waitFor(() => {
-      expect(result.current).toBe(true);
+      expect(result.current).toBe('ready');
     });
     expect(
       loadSiteLocaleMessages.mock.calls
@@ -168,15 +186,30 @@ describe('useSiteMessagesBeforeMount', () => {
     ).toEqual(['ja', 'pt-BR']);
   });
 
-  it('mounts anyway when the languages cannot be loaded', async () => {
-    vi.stubGlobal('location', { reload: vi.fn() });
+  it('reports a failure, not a mount, when the languages cannot be loaded after the reload', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    sessionStorage.setItem('marea.site-messages-reload', '1');
+    loadSiteLocaleMessages.mockRejectedValue(new Error('offline'));
+    const { result } = renderHook(() => useSiteMessagesBeforeMount('en', 'en'));
+
+    await waitFor(() => {
+      expect(result.current).toBe('failed');
+    });
+    expect(areSiteMessagesLoaded(['en'])).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('stays loading while the page is reloading', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
     sessionStorage.clear();
     loadSiteLocaleMessages.mockRejectedValue(new Error('offline'));
     const { result } = renderHook(() => useSiteMessagesBeforeMount('en', 'en'));
 
     await waitFor(() => {
-      expect(result.current).toBe(true);
+      expect(reload).toHaveBeenCalledOnce();
     });
-    expect(areSiteMessagesLoaded(['en'])).toBe(false);
+    expect(result.current).toBe('loading');
   });
 });

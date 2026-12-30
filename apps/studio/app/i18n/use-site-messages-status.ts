@@ -32,19 +32,20 @@ export function useSiteMessagesStatus(locale: Locale): SiteMessagesStatus {
   return failedLocale === locale ? 'failed' : 'loading';
 }
 
-export function useSiteMessagesBeforeMount(site: Locale, owner: Locale) {
+export function useSiteMessagesBeforeMount(site: Locale, owner: Locale): SiteMessagesStatus {
   const key = `${site}/${owner}`;
-  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const [settled, setSettled] = useState<{ key: string; ready: boolean } | null>(null);
 
   useEffect(() => {
     let current = true;
-    void loadPageSiteMessages([site, owner]).then(() => {
-      if (current) setSettledKey(`${site}/${owner}`);
+    void loadPageSiteMessages([site, owner]).then((result) => {
+      if (current && result !== 'reloading') setSettled({ key, ready: result === 'ready' });
     });
     return () => {
       current = false;
     };
-  }, [site, owner]);
+  }, [site, owner, key]);
 
-  return settledKey === key;
+  if (settled?.key !== key) return 'loading';
+  return settled.ready ? 'ready' : 'failed';
 }
