@@ -1,6 +1,6 @@
 import { presetAnimation, sectionSchema, siteSchema, LANGUAGES, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { expectInertForm, faq, inEditor, sectionMarkup, site } from './fixtures.ts';
 
 const HOSTILE = '<script>alert(1)</script><img src=x onerror=alert(1)>';

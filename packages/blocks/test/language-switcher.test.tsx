@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LanguageSwitcher } from '../src/language-switcher.tsx';
 import { renderSite } from '../src/render-site.tsx';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { site } from './fixtures.ts';
 
 const view = (position: SwitcherView['position'], hostile = 'Español'): SwitcherView => ({

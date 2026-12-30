@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { couponVersion } from '../src/coupon-popup.tsx';
 import { renderSite } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
-import { rule, site } from './fixtures.ts';
+import { styles } from './styles-source.ts';
+import { partIndexOf, rule, site } from './fixtures.ts';
 
 const config = (patch: Partial<CouponConfig> = {}): CouponConfig => ({
   percent: 10,
@@ -169,7 +169,7 @@ describe('coupon pop-up styles', () => {
   });
 
   it('comes after the built-in blocks and before the motion rules', () => {
-    expect(styles.indexOf('.mb-coupon {')).toBeGreaterThan(styles.indexOf('.mb-place-pin circle'));
-    expect(styles.indexOf('.mb-coupon {')).toBeLessThan(styles.indexOf('@keyframes mb-confetti'));
+    expect(partIndexOf('.mb-coupon')).toBeGreaterThan(partIndexOf('.mb-place-pin circle'));
+    expect(partIndexOf('.mb-coupon')).toBeLessThan(partIndexOf('@keyframes mb-confetti'));
   });
 });

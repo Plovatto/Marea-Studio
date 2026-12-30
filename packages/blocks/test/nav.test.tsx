@@ -10,7 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../src/colors.ts';
 import { navPalette } from '../src/nav-palette.ts';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { cta, faq, hero, pricing, site, withNav } from './fixtures.ts';
 
 const hostile = '<script>x()</script>"><img src=x onerror=x()>';

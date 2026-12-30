@@ -1,6 +1,6 @@
 import { LANGUAGES, siteSchema, type Site } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { expectInertForm, inEditor, sectionMarkup, site } from './fixtures.ts';
 
 const HOST = 'testimsec1';

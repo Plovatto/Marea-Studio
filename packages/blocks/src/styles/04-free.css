@@ -1,0 +1,208 @@
+.mb-free-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.mb-free-slot {
+  --mb-free-safe: 0px;
+  --mb-free-span: min(var(--mb-free-w), 100% - 2 * var(--mb-free-safe));
+
+  position: absolute;
+  top: var(--mb-free-safe);
+  bottom: var(--mb-free-safe);
+  left: max(
+    var(--mb-free-safe),
+    min(var(--mb-free-x), 100% - var(--mb-free-safe) - var(--mb-free-span))
+  );
+  display: flex;
+  flex-direction: column;
+  width: var(--mb-free-span);
+}
+
+.mb-free-slot[data-safe] {
+  --mb-free-safe: 6px;
+}
+
+.mb-free-slot::before {
+  flex: 0 1 var(--mb-free-y);
+  min-height: 0;
+  content: '';
+}
+
+.mb-free {
+  flex: none;
+  container-type: inline-size;
+}
+
+.mb-free[data-kind='botao'],
+.mb-free[data-hover] {
+  pointer-events: auto;
+}
+
+.mb-free-body {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 0;
+  opacity: var(--mb-free-opacity, 1);
+  transform: rotate(var(--mb-free-rot, 0deg));
+}
+
+.mb-free[data-kind='texto'] > .mb-free-body {
+  font-family: var(--mb-font-heading);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mb-free[data-font='textos'] > .mb-free-body {
+  font-family: var(--mb-font-body);
+}
+
+.mb-free[data-font='mao'] > .mb-free-body {
+  font-style: italic;
+}
+
+.mb-free[data-size='p'] > .mb-free-body {
+  font-size: 16px;
+}
+
+.mb-free[data-size='m'] > .mb-free-body {
+  font-size: 24px;
+}
+
+.mb-free[data-size='gg'] > .mb-free-body {
+  font-size: 64px;
+}
+
+.mb-free[data-weight='forte'] > .mb-free-body {
+  font-weight: max(var(--mb-heading-weight), 600);
+}
+
+.mb-free[data-kind='botao'] .mb-button {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.mb-free[data-kind='selo'] > .mb-free-body {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--mb-free-fill, var(--mb-accent));
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--mb-free-fill, var(--mb-accent)) 30%, transparent);
+  color: var(--mb-free-ink, var(--mb-on-accent));
+  font: 800 max(12px, 100cqw / 6) / 1 var(--mb-font-body);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mb-free[data-kind='forma'] > .mb-free-body,
+.mb-free[data-kind='estrela'] > .mb-free-body {
+  aspect-ratio: 1;
+  background: var(--mb-free-fill, var(--mb-accent));
+}
+
+.mb-free[data-shape='circulo'] > .mb-free-body {
+  border-radius: 50%;
+}
+
+.mb-free[data-shape='quadrado'] > .mb-free-body {
+  border-radius: calc(var(--mb-radius) + 6px);
+}
+
+.mb-free[data-shape='bolha'] > .mb-free-body {
+  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+}
+
+.mb-free[data-shape='anel'] > .mb-free-body {
+  border: max(6px, 10cqw) solid var(--mb-free-fill, var(--mb-accent));
+  border-radius: 50%;
+  background: transparent;
+}
+
+.mb-free[data-shape='estrela'] > .mb-free-body {
+  clip-path: polygon(
+    50% 0,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+}
+
+.mb-free[data-halo] > .mb-free-body {
+  filter: blur(calc(100cqw / 6));
+}
+
+.mb-free[data-kind='estrela'] > .mb-free-body {
+  background: var(--mb-free-fill, var(--mb-accent2));
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+}
+
+.mb-free[data-kind='imagem'] > .mb-free-body {
+  height: auto;
+  aspect-ratio: auto 4 / 3;
+  object-fit: cover;
+  border-radius: calc(var(--mb-radius) + 4px);
+}
+
+.mb-free[data-corners='reto'] > .mb-free-body {
+  border-radius: 0;
+}
+
+.mb-free[data-corners='redondo'] > .mb-free-body {
+  border-radius: 28px;
+}
+
+.mb-free[data-corners='circulo'] > .mb-free-body {
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.mb-free[data-frame='sombra'] > .mb-free-body {
+  box-shadow: 0 20px 50px rgb(0 0 0 / 35%);
+}
+
+.mb-free[data-frame='polaroid'] > .mb-free-body {
+  padding: 8px 8px 28px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 14px 30px rgb(0 0 0 / 25%);
+}
+
+.mb-free[data-frame='borda'] > .mb-free-body {
+  border: 4px solid var(--mb-accent);
+}
+
+.mb-free[data-free-id] {
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.mb-free[data-free-id] .mb-button {
+  pointer-events: none;
+}
+
+.mb-free[data-kind='imagem'] > .mb-free-empty {
+  display: grid;
+  place-items: center;
+  border: 2px dashed currentColor;
+  background: rgb(127 127 127 / 12%);
+  font:
+    600 13px / 1.2 Figtree,
+    sans-serif;
+}
