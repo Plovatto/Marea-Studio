@@ -1,7 +1,7 @@
 import { presetAnimation, sectionSchema } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import { sectionMotion } from '../src/motion.ts';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { benefits, cta, hero, html } from './fixtures.ts';
 
 const RISE = { entrance: 'surgir', duration: 800, delay: 100, easing: 'suave', loop: 'nenhuma' };

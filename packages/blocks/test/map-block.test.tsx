@@ -9,7 +9,7 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { faq, site } from './fixtures.ts';
 
 const HOSTILE = '<script>alert(1)</script><img src=x onerror=alert(1)>';

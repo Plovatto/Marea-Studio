@@ -2,17 +2,48 @@ import { LANGUAGES, siteSchema, type Site } from '@marea/schema';
 import { expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import example from '../../schema/examples/basic-site.json';
+import { orderedPartTexts, styles } from './styles-source.ts';
 import { renderSite, type EditorView } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
 
 type Section = Site['sections'][number];
 
 export const site = siteSchema.parse(example);
 
-export const rule = (selector: string) => {
-  const start = styles.indexOf(`${selector} {`);
-  return start === -1 ? '' : styles.slice(start, styles.indexOf('\n}\n', start));
-};
+const selectorsOf = (head: string) => head.split(',').map((part) => part.trim());
+
+function blockEnd(css: string, open: number) {
+  let depth = 1;
+  let end = open + 1;
+  while (depth > 0 && end < css.length) {
+    if (css[end] === '{') depth += 1;
+    if (css[end] === '}') depth -= 1;
+    end += 1;
+  }
+  return end;
+}
+
+function rulesOf(selector: string, css = styles) {
+  const found: string[] = [];
+  let ruleStart = 0;
+  for (let index = 0; index < css.length; index += 1) {
+    const char = css[index];
+    if (char === '{') {
+      const head = css.slice(ruleStart, index);
+      if (selectorsOf(head).includes(selector)) {
+        found.push(`${head.trim()} {${css.slice(index + 1, blockEnd(css, index))}`);
+      }
+      ruleStart = index + 1;
+    } else if (char === '}' || char === ';') {
+      ruleStart = index + 1;
+    }
+  }
+  return found;
+}
+
+export const partIndexOf = (selector: string) =>
+  orderedPartTexts.findIndex((text) => rulesOf(selector, text).length > 0);
+
+export const rule = (selector: string) => rulesOf(selector)[0] ?? '';
 
 function find<T extends Section['type']>(type: T) {
   const found = site.sections.find((entry) => entry.type === type);

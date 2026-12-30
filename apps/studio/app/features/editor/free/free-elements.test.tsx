@@ -347,6 +347,57 @@ describe('moving and sizing a free element', () => {
   });
 });
 
+describe('starting a drag on a scrolled canvas', () => {
+  const start = withFree(site, HERO, 'texto');
+  const wide = window.innerWidth;
+
+  beforeEach(() => {
+    Object.assign(window, { innerWidth: 390 });
+  });
+
+  afterEach(() => {
+    Object.assign(window, { innerWidth: wide });
+  });
+
+  const scrollable = () => {
+    const canvas = found(document.querySelector<HTMLElement>('[data-testid="canvas"]'));
+    let top = 0;
+    Object.defineProperty(canvas, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = value;
+      },
+      configurable: true,
+    });
+    return canvas;
+  };
+
+  async function scrollThenMove(scrolled: number) {
+    await openWith(start);
+    const element = first();
+    const canvas = scrollable();
+
+    fireEvent.pointerDown(element, { button: 0, pointerId: 3, clientX: 700, clientY: 100 });
+    canvas.scrollTop = scrolled;
+    fireEvent.pointerMove(element, { pointerId: 3, clientX: 700, clientY: 100 });
+    fireEvent.pointerUp(element, { pointerId: 3 });
+  }
+
+  it('counts the scroll since pointer down toward the drag threshold', async () => {
+    await scrollThenMove(40);
+
+    expect(slot(first()).y).not.toBe('70px');
+    expect(undoButton()).toHaveProperty('disabled', false);
+  });
+
+  it('does not start a drag when the scroll stays under the threshold', async () => {
+    await scrollThenMove(2);
+
+    expect(slot(first())).toMatchObject({ x: '58%', y: '70px' });
+    expect(undoButton()).toHaveProperty('disabled', true);
+  });
+});
+
 describe('moving a button inside its safe inset', () => {
   const start = withFree(site, HERO, 'botao');
 

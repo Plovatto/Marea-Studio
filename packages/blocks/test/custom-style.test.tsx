@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { contrast, mix } from '../src/colors.ts';
 import { renderSite, StylePreview } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
-import { site } from './fixtures.ts';
+import { styles } from './styles-source.ts';
+import { rule, site } from './fixtures.ts';
 
 const BUTTON = {
   id: 'mybutton01',
@@ -195,15 +195,13 @@ describe('own card rules in the stylesheet', () => {
   });
 
   it('points the muted, main and accent text of painted own cards at the readable values', () => {
-    const start = styles.indexOf('.mb-site.mb-site[data-custom-card-ink] .mb-card {');
-    const rule = styles.slice(start, styles.indexOf('}', start));
-    expect(start).toBeGreaterThan(-1);
-    expect(rule).toContain('--mb-muted: var(--mb-cc-muted);');
-    expect(rule).toContain('--mb-fg: var(--mb-cc-fg);');
-    expect(rule).toContain('--mb-accent-text: var(--mb-cc-accent);');
-    for (const selector of ['.mb-per {', '.mb-deck-author {', '.mb-count-unit {']) {
-      const at = styles.indexOf(selector);
-      expect(styles.slice(at, styles.indexOf('}', at))).toContain('var(--mb-muted)');
+    const inkRule = rule('.mb-site.mb-site[data-custom-card-ink] .mb-card');
+    expect(inkRule).not.toBe('');
+    expect(inkRule).toContain('--mb-muted: var(--mb-cc-muted);');
+    expect(inkRule).toContain('--mb-fg: var(--mb-cc-fg);');
+    expect(inkRule).toContain('--mb-accent-text: var(--mb-cc-accent);');
+    for (const selector of ['.mb-per', '.mb-deck-author', '.mb-count-unit']) {
+      expect(rule(selector)).toContain('var(--mb-muted)');
     }
   });
 });
