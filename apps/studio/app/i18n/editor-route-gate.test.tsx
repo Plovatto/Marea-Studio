@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SiteMessagesStatus } from '../i18n/use-site-messages-status.ts';
+import type { SiteMessagesStatus } from './use-site-messages-status.ts';
 
 const status = vi.hoisted((): { current: SiteMessagesStatus } => ({ current: 'loading' }));
 
@@ -17,11 +17,11 @@ vi.mock('../features/editor/index.ts', () => ({
   sendUnpublish: vi.fn(),
   uploadWith: vi.fn(),
 }));
-vi.mock('../i18n/use-site-messages-status.ts', () => ({
+vi.mock('./use-site-messages-status.ts', () => ({
   useSiteMessagesBeforeMount: () => status.current,
 }));
 
-const { default: EditSite } = await import('./editor.tsx');
+const { default: EditSite } = await import('../routes/editor.tsx');
 
 const loaderData = {
   id: 'site-1',
