@@ -39,6 +39,8 @@ export function provideSiteMessages(locale: Locale, messages: SiteMessages) {
   provided.set(locale, messages);
 }
 
+export const hasSiteMessages = (locale: Locale) => provided.has(locale);
+
 const isTexts = (value: unknown): value is Record<string, string> =>
   typeof value === 'object' &&
   value !== null &&

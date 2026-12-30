@@ -1,6 +1,6 @@
 import type { Locale } from '@marea/i18n';
 import { BUNDLED, loadLocaleMessages, LOCALES } from 'virtual:marea-messages';
-import { clearReloadFlag, reloadOnce } from './reload-once.ts';
+import { clearReloadFlag, MESSAGES_RELOAD_FLAG, reloadOnce } from './reload-once.ts';
 
 const FALLBACK_LOCALE: Locale = 'en';
 const LOAD_ATTEMPTS = 2;
@@ -34,19 +34,26 @@ export const documentLocale = (): Locale =>
   LOCALES.find((locale): locale is Locale => locale === document.documentElement.lang) ??
   FALLBACK_LOCALE;
 
-const attemptLoad = (locale: Locale) =>
-  loadMessages([locale]).then(
+const settles = (load: () => Promise<void>) =>
+  load().then(
     () => true,
     () => false,
   );
 
-export async function loadPageMessages(locale: Locale) {
+export type PageLoadResult = 'ready' | 'reloading' | 'failed';
+
+export async function loadWithReload(
+  load: () => Promise<void>,
+  flag = MESSAGES_RELOAD_FLAG,
+): Promise<PageLoadResult> {
   for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt += 1) {
-    if (await attemptLoad(locale)) {
-      clearReloadFlag();
-      return true;
+    if (await settles(load)) {
+      clearReloadFlag(flag);
+      return 'ready';
     }
   }
-  reloadOnce();
-  return false;
+  return reloadOnce(flag) ? 'reloading' : 'failed';
 }
+
+export const loadPageMessages = async (locale: Locale) =>
+  (await loadWithReload(() => loadMessages([locale]))) === 'ready';

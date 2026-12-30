@@ -1,8 +1,15 @@
 import { renderSite } from '@marea/blocks';
-import { createTranslator, LOCALE_NAMES, translation, type Locale } from '@marea/i18n';
+import {
+  createTranslator,
+  LOCALE_NAMES,
+  translateError,
+  translation,
+  type Locale,
+} from '@marea/i18n';
 import { translatedSite, type Language, type Site } from '@marea/schema';
 import { Button } from '@marea/ui';
 import { useMemo } from 'react';
+import { useSiteMessagesStatus } from '../../../i18n/use-site-messages-status.ts';
 
 const t = createTranslator(translation);
 
@@ -21,9 +28,14 @@ export function TranslationPreview({
   width,
   onBack,
 }: Readonly<PreviewProps>) {
+  const messages = useSiteMessagesStatus(language);
+  const drawn = messages === 'ready' ? language : site.i18n.main;
   const page = useMemo(
-    () => renderSite(translatedSite(site, language), language, undefined, undefined, true),
-    [site, language],
+    () =>
+      messages === 'loading'
+        ? null
+        : renderSite(translatedSite(site, language), drawn, undefined, undefined, true),
+    [site, language, messages, drawn],
   );
   return (
     <section
@@ -34,6 +46,7 @@ export function TranslationPreview({
         <p role="status" className="flex-1">
           {t(locale, 'previewing', { language: LOCALE_NAMES[language] })}
         </p>
+        {messages === 'failed' && <p role="alert">{translateError(locale, 'error.unexpected')}</p>}
         <Button size="sm" onClick={onBack}>
           {t(locale, 'previewBack')}
         </Button>
