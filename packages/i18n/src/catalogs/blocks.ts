@@ -294,7 +294,7 @@ export const blocks = defineCatalog({
       'wheel.spinning': 'Dreht sich…',
       'wheel.won': 'Sie haben gewonnen: {prize}!',
       'wheel.prizes': 'Gewinne am Glücksrad',
-      'tags.hint': 'Schnapp, wirf und stapel die Schlagwörter',
+      'tags.hint': 'Schlagwörter greifen, werfen und stapeln',
       'compare.label': '{before} und {after} vergleichen',
       'countdown.days': 'Tage',
       'countdown.hours': 'Std.',

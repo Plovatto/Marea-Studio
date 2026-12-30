@@ -639,7 +639,7 @@ export const templates = defineCatalog({
       scratchSubtitle: 'Ein Geschenk für Ihre erste Bestellung.',
       scratchPrize: '10% OFF · WILLKOMMEN10',
       wheelName: 'Glücksrad',
-      wheelTitle: 'Dreh am Glücksrad',
+      wheelTitle: 'Drehen Sie am Glücksrad',
       wheelSubtitle: 'Ein Gewinn bei jedem Besuch.',
       wheel1: '5% OFF',
       wheel2: 'Gratisversand',

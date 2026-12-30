@@ -112,7 +112,7 @@ export const whatsapp = defineCatalog({
       positionLabel: 'Seite des Bildschirms',
       positionRight: 'Rechts',
       positionLeft: 'Links',
-      defaultLabel: 'Schreib uns',
+      defaultLabel: 'Schreiben Sie uns',
       defaultMessage: 'Hallo! Ich komme von Ihrer Website.',
     },
     it: {

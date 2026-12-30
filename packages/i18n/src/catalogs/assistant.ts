@@ -273,7 +273,7 @@ export const assistant = defineCatalog({
     },
     de: {
       tabLabel: 'Assistent',
-      tabHint: 'Bitte um eine Änderung und verfolge jeden Schritt.',
+      tabHint: 'Bitten Sie um eine Änderung und verfolgen Sie jeden Schritt.',
       messageLabel: 'Was möchten Sie ändern?',
       send: 'Senden',
       cancel: 'Abbrechen',
