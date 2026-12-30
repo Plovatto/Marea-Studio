@@ -19,7 +19,7 @@ async function freshPage(lang: 'en' | 'pt-BR') {
     throw new Error('offline');
   });
   vi.doMock('../../../../../../packages/blocks/src/card-deck.tsx', loads);
-  const { provideAllSiteMessages } = await import('@marea/i18n');
+  const { provideAllSiteMessages } = await import('@marea/i18n/site');
   provideAllSiteMessages();
   const { renderSite } = await import('@marea/blocks');
   return { page: renderSite(withDeck, lang), loads };

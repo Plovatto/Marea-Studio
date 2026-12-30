@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { apps, createTranslator, testimonials, testimonialSend, type Locale } from '@marea/i18n';
+import { apps, createTranslator, testimonials, type Locale } from '@marea/i18n';
+import { testimonialSend } from '@marea/i18n/site';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { stubCheckFrame } from './check-frame.ts';
 import { createSite, STUDIO, ui } from './studio.ts';

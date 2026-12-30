@@ -1,4 +1,4 @@
-import { SITE_CATALOG_FILES } from '@marea/i18n';
+import { SITE_CATALOG_FILES } from '@marea/i18n/site';
 import { LANGUAGES } from '@marea/schema';
 import { fileURLToPath } from 'node:url';
 import { localeSlices } from './app/i18n/locale-slices.ts';

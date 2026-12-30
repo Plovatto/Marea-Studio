@@ -1,6 +1,6 @@
 import { fontId } from '@marea/blocks/font-face';
 import { PART_NAMES } from '@marea/blocks/part-names';
-import { siteMessagesOf } from '@marea/i18n';
+import { siteMessagesOf } from '@marea/i18n/site';
 import { FONTS, LANGUAGES } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 

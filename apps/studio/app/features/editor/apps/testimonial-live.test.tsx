@@ -1,4 +1,4 @@
-import { contactSend, testimonialFormText, testimonialSend } from '@marea/i18n';
+import { contactSend, testimonialFormText, testimonialSend } from '@marea/i18n/site';
 import { consentVersion, LIMITS, siteSchema, TESTIMONIAL_ERRORS, type Site } from '@marea/schema';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

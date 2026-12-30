@@ -1,4 +1,5 @@
-import { bookingSend, contactSend, createTranslator, formatDuration } from '@marea/i18n';
+import { createTranslator, formatDuration } from '@marea/i18n';
+import { bookingSend, contactSend } from '@marea/i18n/site';
 import {
   BOOKING_ERRORS,
   bookingVersion,

@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { siteMessagesOf } from '@marea/i18n';
+import { siteMessagesOf } from '@marea/i18n/site';
 import { hostRedirect } from '@marea/schema';
 import { assertCpuBudget, warmUpWorker } from '@marea/worker-kit/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';

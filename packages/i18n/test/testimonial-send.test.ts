@@ -1,6 +1,7 @@
 import { LANGUAGES, LIMITS, TESTIMONIAL_ERRORS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { ERROR_CODES, testimonialFormText } from '../src';
+import { ERROR_CODES } from '../src';
+import { testimonialFormText } from '../src/site';
 import { errors, testimonialSend } from '../src/catalogs';
 
 const wordsOf = (

@@ -1,4 +1,5 @@
-import { createTranslator, testimonialFormText, testimonialSend } from '@marea/i18n';
+import { createTranslator } from '@marea/i18n';
+import { testimonialFormText, testimonialSend } from '@marea/i18n/site';
 import {
   consentVersion,
   LIMITS,
