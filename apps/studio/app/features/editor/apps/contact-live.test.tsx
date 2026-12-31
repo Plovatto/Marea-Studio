@@ -17,11 +17,13 @@ import {
   expectAlert,
   expectNoLiveForm,
   FRAME,
+  expectTokenRenewed,
   fromFrame,
   giveToken,
   renderOnPage,
   requestOf,
   STUDIO,
+  startVisit,
   stubFetch,
 } from '../shared/visitor-frame.ts';
 
@@ -73,12 +75,7 @@ async function fill(user: User, values: { name?: string; email?: string; message
 }
 
 async function ready(target: Site = withApp()) {
-  const user = userEvent.setup();
-  page(target);
-  engage();
-  giveToken('token-1');
-  await fill(user);
-  return user;
+  return startVisit(() => page(target), engage, fill);
 }
 
 const sent = (call = 0) => requestOf(fetcher, call);
@@ -181,15 +178,7 @@ describe('contact form on a published page', () => {
     page();
     engage();
     giveToken();
-    fromFrame({ type: 'marea.check.reset' });
-
-    expect(submit().disabled).toBe(true);
-    expect(
-      screen.getByText('A verificação de segurança expirou. Estamos fazendo outra.'),
-    ).toBeTruthy();
-    giveToken('token-2');
-
-    expect(submit().disabled).toBe(false);
+    expectTokenRenewed(submit);
   });
 
   it('shows a failed check and tries again on request', async () => {
@@ -406,16 +395,20 @@ describe('after a message was sent', () => {
   });
 });
 
+async function submitFailing(code: string) {
+  fetcher.mockImplementation(() => answer({ error: code }, 409));
+  const user = await ready();
+  await user.click(submit());
+  return user;
+}
+
 describe('when the send fails', () => {
   const failures = CONTACT_ERRORS.map((code) => [code] as const);
 
   it.each(failures)(
     'shows the words of %s, keeps what was typed and asks for a new token',
     async (code) => {
-      fetcher.mockImplementation(() => answer({ error: code }, 409));
-      const user = await ready();
-
-      await user.click(submit());
+      await submitFailing(code);
 
       await expectAlert(SENT[code]);
       expect(nameInput().value).toBe('  Ana Souza ');

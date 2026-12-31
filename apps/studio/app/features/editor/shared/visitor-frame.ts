@@ -1,6 +1,7 @@
 import { renderSite, SubscribeFrame } from '@marea/blocks';
 import type { Site } from '@marea/schema';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
@@ -32,6 +33,36 @@ export const fromFrame = (data: unknown) => {
 export const giveToken = (token = 'token-1') => {
   fromFrame({ type: 'marea.check', token, siteId: SITE_ID });
 };
+
+export function expectTokenRenewed(
+  submit: () => HTMLButtonElement,
+  scope: Pick<typeof screen, 'getByText'> = screen,
+) {
+  fromFrame({ type: 'marea.check.reset' });
+
+  expect(submit().disabled).toBe(true);
+  expect(
+    scope.getByText('A verificação de segurança expirou. Estamos fazendo outra.'),
+  ).toBeTruthy();
+  giveToken('token-2');
+
+  expect(submit().disabled).toBe(false);
+}
+
+export type VisitUser = ReturnType<typeof userEvent.setup>;
+
+export async function startVisit(
+  open: () => void,
+  focus: () => void,
+  fill: (user: VisitUser) => Promise<void>,
+) {
+  const user = userEvent.setup();
+  open();
+  focus();
+  giveToken('token-1');
+  await fill(user);
+  return user;
+}
 
 export const requestOf = (fetcher: { mock: { calls: Parameters<typeof fetch>[] } }, call = 0) => {
   const [url, init] = fetcher.mock.calls[call] ?? [];

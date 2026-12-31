@@ -1,6 +1,7 @@
 import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { Button } from '@marea/ui';
 import { useAsk } from '../assistant/index.ts';
+import { AskOpener } from './ask-opener.tsx';
 
 const t = createTranslator(studio);
 
@@ -19,11 +20,7 @@ export function UnpublishButton({ locale, busy, onConfirm }: Readonly<UnpublishB
   };
 
   if (!asking) {
-    return (
-      <Button ref={opener} size="sm" variant="secondary" disabled={busy} onClick={ask}>
-        {t(locale, 'unpublish')}
-      </Button>
-    );
+    return <AskOpener opener={opener} busy={busy} onAsk={ask} label={t(locale, 'unpublish')} />;
   }
 
   return (

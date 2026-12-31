@@ -1,11 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sendPublish } from './publish.ts';
+import { answer, restoreMocksAfterEach } from './send-kit.ts';
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-const answer = (status: number, body: object) => new Response(JSON.stringify(body), { status });
+restoreMocksAfterEach();
 const stored = {
   en: { 'meta.title': { text: 'Shop', sourceHash: '0123456789abcdef', status: 'translated' } },
 };

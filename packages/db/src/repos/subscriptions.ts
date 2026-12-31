@@ -173,13 +173,13 @@ export async function readCharges(scope: SiteScope, siteId: string, subscriberId
   return scope.db
     .select({
       paymentId: charges.asaasPaymentId,
-      status: charges.status,
       amountMinor: charges.amountMinor,
+      status: charges.status,
       dueDate: charges.dueDate,
     })
     .from(charges)
     .where(
-      and(eq(charges.siteId, siteIdSchema.parse(siteId)), eq(charges.subscriberId, subscriberId)),
+      and(eq(charges.subscriberId, subscriberId), eq(charges.siteId, siteIdSchema.parse(siteId))),
     )
     .orderBy(charges.dueDate, charges.asaasPaymentId);
 }

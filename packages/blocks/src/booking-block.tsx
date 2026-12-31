@@ -1,5 +1,4 @@
 import type { Locale } from '@marea/i18n';
-import { hostsSection } from '@marea/schema/values';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
 import { minutesText } from './booking-format.ts';
 import { translate } from './labels.ts';
@@ -26,14 +25,12 @@ function BookingPreview({ section, site, lang }: BookingProps) {
 }
 
 export function BookingBlock({ section, site, lang }: BookingProps) {
-  const { content, hide, offsets, id } = section;
   const config = site.apps?.booking?.config;
   return (
     <HostedSection
-      content={content}
-      hide={hide}
-      offsets={offsets}
-      hosted={site.apps !== undefined && hostsSection(site.apps, 'booking', id)}
+      section={section}
+      apps={site.apps}
+      app="booking"
       preview={<BookingPreview section={section} site={site} lang={lang} />}
       live={(frame) =>
         config?.ownerSaved === true ? (

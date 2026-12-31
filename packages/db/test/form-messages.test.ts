@@ -21,14 +21,13 @@ useDatabase();
 
 const answers = (text = 'Hello') => JSON.stringify({ field000001: text });
 
-const total = async (siteId?: string) =>
-  (
-    await DB.prepare(
-      `select count(*) as total from form_messages ${siteId ? 'where site_id = ?' : ''}`,
-    )
-      .bind(...(siteId ? [siteId] : []))
-      .first<{ total: number }>()
-  )?.total;
+const total = async (siteId?: string) => {
+  const statement = DB.prepare(
+    `select count(*) as total from form_messages ${siteId ? 'where site_id = ?' : ''}`,
+  );
+  const row = await statement.bind(...(siteId ? [siteId] : [])).first<{ total: number }>();
+  return row?.total;
+};
 
 const seed = (siteId: string, count: number, from = 0) =>
   seedRows(count, from, (index) =>

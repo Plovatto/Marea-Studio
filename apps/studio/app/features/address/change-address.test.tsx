@@ -16,6 +16,14 @@ const open = async (change: ChangeSlug) => {
   return user;
 };
 
+const submitNova = async (change: ChangeSlug) => {
+  const user = await open(change);
+
+  await user.clear(field());
+  await user.type(field(), 'nova{Enter}');
+  return user;
+};
+
 const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Endereço do site' });
 
 describe('change address', () => {
@@ -52,10 +60,7 @@ describe('change address', () => {
     const change = vi.fn<ChangeSlug>(() =>
       Promise.resolve({ type: 'refused', error: 'slug.change_too_soon', params: { days: 12 } }),
     );
-    const user = await open(change);
-
-    await user.clear(field());
-    await user.type(field(), 'nova{Enter}');
+    await submitNova(change);
 
     expect(screen.getByRole('alert').textContent).toMatch(/próxima troca: 12\./);
     expect(field().getAttribute('aria-describedby')?.split(' ')).toHaveLength(2);
@@ -64,10 +69,7 @@ describe('change address', () => {
 
   it('offers a new sign-in when the session is too old', async () => {
     const change = vi.fn<ChangeSlug>(() => Promise.resolve({ type: 'signedOut' }));
-    const user = await open(change);
-
-    await user.clear(field());
-    await user.type(field(), 'nova{Enter}');
+    await submitNova(change);
 
     expect(screen.getByRole('alert').textContent).toMatch(/entre de novo para trocar o endereço/);
     expect(screen.getByRole('link', { name: 'Entrar de novo' }).getAttribute('href')).toBe(

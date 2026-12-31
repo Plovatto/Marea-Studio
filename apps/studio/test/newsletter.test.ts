@@ -219,7 +219,7 @@ describe('signing up to the mailing list', () => {
     expect(await total()).toBe(0);
   });
 
-  it('refuses a body above the size cap before reading it as a form', async () => {
+  it('refuses an e-mail above the size cap before reading it as a form', async () => {
     const response = await send(body({ email: 'a'.repeat(5000) }));
 
     await expectAnswer(response, 413, 'request.invalid');

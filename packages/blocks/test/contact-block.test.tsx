@@ -57,6 +57,13 @@ const published = (target: Site, lang: Site['i18n']['main'] = 'pt-BR') =>
 
 const sectionOf = (markup: string) => sectionMarkup(markup, 'contactsec1');
 
+const pointedAtSecond = () =>
+  siteSchema.parse({
+    ...site,
+    sections: [...site.sections, form, sectionSchema.parse({ ...form, id: 'contactsec2' })],
+    apps: { contact_form: { enabled: true, config: config({ sectionId: 'contactsec2' }) } },
+  });
+
 describe('contact block in the editor with the app on', () => {
   const markup = sectionOf(inEditor(withForm()));
 
@@ -152,12 +159,7 @@ describe('contact block without a working app', () => {
   });
 
   it('draws only the title when the app points to another section', () => {
-    const other = sectionSchema.parse({ ...form, id: 'contactsec2' });
-    const target = siteSchema.parse({
-      ...site,
-      sections: [...site.sections, form, other],
-      apps: { contact_form: { enabled: true, config: config({ sectionId: 'contactsec2' }) } },
-    });
+    const target = pointedAtSecond();
 
     expect(sectionOf(inEditor(target))).not.toContain('mb-contact');
   });
@@ -171,8 +173,6 @@ describe('contact block without a working app', () => {
 });
 
 describe('contact section on the published page', () => {
-  const other = sectionSchema.parse({ ...form, id: 'contactsec2' });
-
   it('is drawn while the app is on and hosts it, and not otherwise', () => {
     const drawn = sectionOf(published(withForm()));
 
@@ -184,11 +184,7 @@ describe('contact section on the published page', () => {
   });
 
   it('draws only the section the app hosts when there are two', () => {
-    const target = siteSchema.parse({
-      ...site,
-      sections: [...site.sections, form, other],
-      apps: { contact_form: { enabled: true, config: config({ sectionId: 'contactsec2' }) } },
-    });
+    const target = pointedAtSecond();
     const page = published(target);
 
     expect(page).toContain('<section id="contactsec2"');

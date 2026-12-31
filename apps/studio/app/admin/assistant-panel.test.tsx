@@ -98,6 +98,10 @@ async function askQuestion(user: User, text = 'A question') {
   await user.click(sendButton());
 }
 
+async function expectTextShown(text: string) {
+  expect((await screen.findAllByText(new RegExp(text, 'u'))).length).toBeGreaterThan(0);
+}
+
 async function open(siteId: string, accepted = true, modules?: PanelModuleId[]) {
   const user = await show(siteId, modules);
   await user.click(toggle());
@@ -181,7 +185,7 @@ describe('panel assistant: asking', () => {
 
     await askQuestion(user);
 
-    expect((await screen.findAllByText(new RegExp(text, 'u'))).length).toBeGreaterThan(0);
+    await expectTextShown(text);
   });
 
   it('never shows or links anything the answer carries beyond the closed fields', async () => {
@@ -244,7 +248,7 @@ describe('panel assistant: asking', () => {
 
     await askQuestion(user);
 
-    expect((await screen.findAllByText(new RegExp(text, 'u'))).length).toBeGreaterThan(0);
+    await expectTextShown(text);
     expect(input()).toBeTruthy();
   });
 
@@ -666,7 +670,7 @@ describe('panel assistant: prepared actions', () => {
 
     await askQuestion(user);
 
-    expect((await screen.findAllByText(new RegExp(text, 'u'))).length).toBeGreaterThan(0);
+    await expectTextShown(text);
     expect(actionForm()).toBeNull();
   });
 

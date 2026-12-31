@@ -18,6 +18,11 @@ import { creditsUsed, OWN_KEY, runCount, withPlatformKey } from './ai-support.ts
 
 withApp();
 
+const freshStore = {
+  isExhausted: () => Promise.resolve(false),
+  markExhausted: () => Promise.resolve(),
+};
+
 const ONE = 'request-0001';
 const TWO = 'request-0002';
 const MESSAGE = 'Mude o título da página';
@@ -271,10 +276,7 @@ describe('editor assistant', () => {
 
   it('stays inside the CPU budget', async () => {
     const site = defaultSite('Loja', 'pt-BR');
-    const store = {
-      isExhausted: () => Promise.resolve(false),
-      markExhausted: () => Promise.resolve(),
-    };
+    const store = freshStore;
 
     await assertCpuBudget(async () => {
       const fake = createFakeCaller({ 'gemini-3.5-flash-lite': [callTools(CALL)] });
@@ -315,10 +317,7 @@ describe('editor assistant', () => {
       { name: 'set_style', args: { sectionId: three, style: { title: { opacity: 90 } } } },
       drawing(opacity),
     ];
-    const store = {
-      isExhausted: () => Promise.resolve(false),
-      markExhausted: () => Promise.resolve(),
-    };
+    const store = freshStore;
 
     await assertCpuBudget(async () => {
       const fake = createFakeCaller({
