@@ -1,4 +1,4 @@
-import { BOOKING_STATUSES, LIMITS } from '@marea/schema';
+import { BOOKING_STATUSES, LIMITS, MINUTE_MS } from '@marea/schema';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -16,7 +16,7 @@ const statuses = BOOKING_STATUSES.map((status) => `'${status}'`).join(', ');
 const PHONE_DIGITS_EXPRESSION =
   "replace(replace(replace(replace(replace(replace(phone, ' ', ''), '+', ''), '(', ''), ')', ''), '.', ''), '-', '')";
 
-const CELL_MS = LIMITS.bookingCellMinutes * 60_000;
+const CELL_MS = LIMITS.bookingCellMinutes * MINUTE_MS;
 
 export const bookings = sqliteTable(
   'bookings',
