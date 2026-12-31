@@ -237,7 +237,6 @@ async function submitFailing(code: string) {
   const user = await ready();
   fetcher.mockImplementation(() => answer({ error: code }, 409));
   await user.click(submit());
-  return user;
 }
 
 describe('when the sign-up fails', () => {
