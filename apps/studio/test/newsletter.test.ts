@@ -17,6 +17,7 @@ import {
   countRows,
   errorOf,
   expectAnswer,
+  expectInvalidAndEmpty,
   publishPage,
   visitorTest as test,
 } from './visitor-kit.ts';
@@ -215,8 +216,7 @@ describe('signing up to the mailing list', () => {
   ])('refuses an e-mail with %s', async (_label, email) => {
     const response = await send(body({ email }));
 
-    await expectAnswer(response, 400, 'request.invalid');
-    expect(await total()).toBe(0);
+    await expectInvalidAndEmpty(response, await total());
   });
 
   it('refuses a body above the size cap before reading it as a form', async () => {

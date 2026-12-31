@@ -1,5 +1,6 @@
 export { useFreeCanvas } from './free-canvas.tsx';
-export type { FreeCanvasView, FreeHandlers } from './free-canvas.tsx';
+export type { FreeCanvasView } from './free-canvas.tsx';
+export type { FreeHandlers } from './free-handlers.ts';
 export { FreeCatalog } from './free-catalog.tsx';
 export { newFree, sameFree, typedFree } from './free-ops.ts';
 export type { Free, FreeRef, LayerMove } from './free-ops.ts';

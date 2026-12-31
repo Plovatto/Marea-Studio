@@ -794,6 +794,14 @@ function expectGone(site: Site) {
   expect(stripped.nav.button.targetSectionId).toBeUndefined();
 }
 
+const bookNav = () => ({
+  ...example.nav,
+  button: { text: 'Book', targetSectionId: HOST },
+  links: [{ text: 'Book', targetSectionId: HOST }],
+});
+
+const goNav = () => ({ ...example.nav, button: { text: 'Go' }, links: [] });
+
 describe('the booking section and app on a site', () => {
   it('keeps the booking app and its section together', () => {
     expect(APP_SECTION_TYPES.booking).toBe('booking');
@@ -855,11 +863,7 @@ describe('the booking section and app on a site', () => {
     const hiddenItems = section({ hide: { itens: true } });
     const site = siteSchema.parse({
       ...withApp(true, {}, [hiddenItems]),
-      nav: {
-        ...example.nav,
-        button: { text: 'Book', targetSectionId: HOST },
-        links: [{ text: 'Book', targetSectionId: HOST }],
-      },
+      nav: bookNav(),
     });
 
     expect(isPublishedSection(site, hiddenItems)).toBe(false);
@@ -870,7 +874,7 @@ describe('the booking section and app on a site', () => {
     const only = siteSchema.parse({
       ...withApp(true, {}, [section({ hide: { itens: true } })]),
       sections: [section({ hide: { itens: true } })],
-      nav: { ...example.nav, button: { text: 'Go' }, links: [] },
+      nav: goNav(),
     });
 
     expect(hasVisibleSection(only)).toBe(false);
@@ -894,11 +898,7 @@ describe('the booking section and app on a site', () => {
   it('drops a booking section whose agenda the owner has not saved, with its nav targets and the app', () => {
     const site = siteSchema.parse({
       ...withApp(true, { ownerSaved: false }),
-      nav: {
-        ...example.nav,
-        button: { text: 'Book', targetSectionId: HOST },
-        links: [{ text: 'Book', targetSectionId: HOST }],
-      },
+      nav: bookNav(),
     });
 
     expect(isPublishedSection(site, section())).toBe(false);
@@ -916,7 +916,7 @@ describe('the booking section and app on a site', () => {
     const only = siteSchema.parse({
       ...withApp(true, { ownerSaved: false }),
       sections: [section()],
-      nav: { ...example.nav, button: { text: 'Go' }, links: [] },
+      nav: goNav(),
     });
 
     expect(hasVisibleSection(only)).toBe(false);

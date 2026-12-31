@@ -13,6 +13,8 @@ import {
   giveToken,
   renderOnPage,
   requestOf,
+  startVisit,
+  type VisitUser as User,
   stubFetch,
 } from '../shared/visitor-frame.ts';
 
@@ -54,20 +56,17 @@ const answer = answerWith;
 
 const fetcher = stubFetch();
 
-type User = ReturnType<typeof userEvent.setup>;
-
 async function fill(user: User, email = EMAIL, agree = true) {
   await user.type(emailInput(), email);
   if (agree) await user.click(consentBox());
 }
 
 async function ready(target: Site = withApp()) {
-  const user = userEvent.setup();
-  page(target);
-  engage();
-  giveToken('token-1');
-  await fill(user);
-  return user;
+  return startVisit(
+    () => page(target),
+    engage,
+    (user) => fill(user),
+  );
 }
 
 describe('mailing list form on a published page', () => {
@@ -120,13 +119,15 @@ describe('mailing list form on a published page', () => {
   });
 });
 
+async function submitted() {
+  const user = await ready();
+  await user.click(submit());
+  return requestOf(fetcher);
+}
+
 describe('signing up', () => {
   it('posts the e-mail, the consent and the version of the text as text/plain without credentials', async () => {
-    const user = await ready();
-
-    await user.click(submit());
-
-    const { url, init, body } = requestOf(fetcher);
+    const { url, init, body } = await submitted();
     expect(url).toBe(new URL('/api/lista/entrar', FRAME).href);
     expect(init?.method).toBe('POST');
     expect(init?.credentials).toBe('omit');
@@ -232,14 +233,17 @@ async function failThenRetry(edit?: (user: User) => Promise<unknown>) {
   await user.click(submit());
 }
 
+async function submitFailing(code: string) {
+  const user = await ready();
+  fetcher.mockImplementation(() => answer({ error: code }, 409));
+  await user.click(submit());
+}
+
 describe('when the sign-up fails', () => {
   it.each([...NEWSLETTER_ERRORS])(
     'says what went wrong for %s in the language of the page',
     async (code) => {
-      fetcher.mockImplementation(() => answer({ error: code }, 409));
-      const user = await ready();
-
-      await user.click(submit());
+      await submitFailing(code);
 
       await expectAlert(EN[code]);
     },

@@ -9,6 +9,7 @@ const assistant = lazyPanel(() =>
 );
 const freeElement = lazyPanel(() => import('./free/free-panel.tsx').then((m) => m.FreePanel));
 const inspector = lazyPanel(() => import('./inspector.tsx').then((m) => m.Inspector));
+const phoneLayout = lazyPanel(() => import('./phone-layout.tsx').then((m) => m.PhoneLayout));
 const seo = lazyPanel(() => import('./seo/seo-panel.tsx').then((m) => m.SeoPanel));
 const site = lazyPanel(() => import('./site-panel.tsx').then((m) => m.SitePanel));
 const translationPreview = lazyPanel(() =>
@@ -20,6 +21,7 @@ export const EditorApps = apps.Panel;
 export const AssistantPanel = assistant.Panel;
 export const FreePanel = freeElement.Panel;
 export const Inspector = inspector.Panel;
+export const PhoneLayout = phoneLayout.Panel;
 export const SeoPanel = seo.Panel;
 export const SitePanel = site.Panel;
 export const TranslationPreview = translationPreview.Panel;
@@ -31,6 +33,7 @@ export const preloadEditorPanels = () =>
     assistant.preload(),
     freeElement.preload(),
     inspector.preload(),
+    phoneLayout.preload(),
     seo.preload(),
     site.preload(),
     translationPreview.preload(),

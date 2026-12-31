@@ -17,7 +17,14 @@ import {
   withApp,
   userId,
 } from './setup.ts';
-import { creditsUsed, OWN_KEY, PLATFORM_KEY, runCount, withPlatformKey } from './ai-support.ts';
+import {
+  creditsUsed,
+  expectRefundedRefusal,
+  OWN_KEY,
+  PLATFORM_KEY,
+  runCount,
+  withPlatformKey,
+} from './ai-support.ts';
 
 withApp();
 
@@ -128,11 +135,7 @@ describe('start screen', () => {
     await withPlatformKey(async () => {
       const response = await create(cookie, id);
 
-      expect(response.status).toBe(422);
-      expect(await response.json()).toEqual({
-        error: 'ai.answer_invalid',
-        params: { refunded: 1 },
-      });
+      await expectRefundedRefusal(response, 422, 'ai.answer_invalid');
     });
 
     expect(await draftOf(id)).toEqual(before);
@@ -151,8 +154,7 @@ describe('start screen', () => {
     await withPlatformKey(async () => {
       const response = await create(cookie, id);
 
-      expect(response.status).toBe(422);
-      expect(await response.json()).toEqual({ error, params: { refunded: 1 } });
+      await expectRefundedRefusal(response, 422, error);
     });
 
     expect(await draftOf(id)).toEqual(before);

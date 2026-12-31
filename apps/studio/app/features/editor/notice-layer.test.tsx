@@ -22,6 +22,16 @@ const page = (target: Site, preview = false) =>
 const region = () => screen.queryByRole('region', { name: 'Aviso de privacidade' });
 const accept = () => screen.getByRole('button', { name: 'Entendi' });
 
+const showAndAccept = async (user: ReturnType<typeof userEvent.setup>) => {
+  const first = page(noticeSite());
+
+  expect(region()).not.toBeNull();
+  await user.click(accept());
+
+  expect(region()).toBeNull();
+  return first;
+};
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -31,12 +41,8 @@ afterEach(() => {
 describe('cookie notice on a published page', () => {
   it('shows the notice, keeps the choice after Got it and does not come back on a new visit', async () => {
     const user = userEvent.setup();
-    const first = page(noticeSite());
+    const first = await showAndAccept(user);
 
-    expect(region()).not.toBeNull();
-    await user.click(accept());
-
-    expect(region()).toBeNull();
     expect(localStorage.getItem(KEY)).toBe('1');
     first.unmount();
     page(noticeSite());
@@ -74,12 +80,8 @@ describe('cookie notice on a published page', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('blocked', 'SecurityError');
     });
-    const first = page(noticeSite());
+    const first = await showAndAccept(user);
 
-    expect(region()).not.toBeNull();
-    await user.click(accept());
-
-    expect(region()).toBeNull();
     first.unmount();
     page(noticeSite());
 

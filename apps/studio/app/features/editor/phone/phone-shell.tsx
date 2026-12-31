@@ -2,8 +2,6 @@ import { apps, createTranslator, phone, studio, type Locale } from '@marea/i18n'
 import type { Site } from '@marea/schema';
 import { Segmented } from '@marea/ui';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { Section } from '../../../lib/sections.ts';
-import type { Free, FreeRef } from '../free/index.ts';
 import type { Device } from '../shared/index.ts';
 import { MoveBar } from '../move/index.ts';
 import { BottomBar, sheetLabel, TopBar, type SheetId } from './phone-bars.tsx';
@@ -14,7 +12,6 @@ import { Sheet } from './sheet.tsx';
 import { Toast } from '../shared/index.ts';
 import type { Hints as HintsState } from '../shared/index.ts';
 import type { PhoneSheets } from './use-phone-sheets.ts';
-import { freeName } from '../free/index.ts';
 
 const t = createTranslator(phone);
 const shell = createTranslator(studio);
@@ -25,25 +22,6 @@ const PEEKING = new Set<string>(['style', 'settings']);
 type Panels = Record<Exclude<SheetId, 'add'> | 'elements' | 'apps' | 'menu', ReactNode> & {
   settings: () => ReactNode;
 };
-
-interface ContextInput {
-  locale: Locale;
-  selected: Section | undefined;
-  freeElement: Free | undefined;
-  freePicked: FreeRef | null;
-  menuSelected: boolean;
-}
-
-function selectionName({ locale, selected, freeElement, freePicked, menuSelected }: ContextInput) {
-  if (selected && freeElement && freePicked) return freeName(locale, freeElement);
-  if (selected) return selected.name;
-  return menuSelected ? shell(locale, 'navTitle') : null;
-}
-
-export function contextOf(input: ContextInput) {
-  const label = selectionName(input);
-  return label === null ? null : { label, settingsLabel: t(input.locale, 'settings') };
-}
 
 function AddBody({
   locale,

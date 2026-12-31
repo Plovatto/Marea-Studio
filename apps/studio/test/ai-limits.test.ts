@@ -10,7 +10,13 @@ import {
   withApp,
   userId,
 } from './setup.ts';
-import { creditsUsed, OWN_KEY, runCount, withPlatformKey } from './ai-support.ts';
+import {
+  creditsUsed,
+  expectRefundedRefusal,
+  OWN_KEY,
+  runCount,
+  withPlatformKey,
+} from './ai-support.ts';
 
 withApp();
 
@@ -203,8 +209,7 @@ describe('what the model may not do', () => {
     await withPlatformKey(async () => {
       const response = await ask(cookie, id);
 
-      expect(response.status).toBe(422);
-      expect(await response.json()).toEqual({ error: 'ai.tool_unknown', params: { refunded: 1 } });
+      await expectRefundedRefusal(response, 422, 'ai.tool_unknown');
     });
 
     expect(await creditsUsed()).toBe(0);
