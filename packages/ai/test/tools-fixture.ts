@@ -11,11 +11,22 @@ import {
   applyToolCall,
   runTools,
   type ApplyResult,
+  type ModelCaller,
+  type ModelRequest,
   type Section,
   type SectionType,
   type ToolContext,
   type ToolErrorCode,
 } from '../src/index.ts';
+
+export function recordingCaller(answer: Awaited<ReturnType<ModelCaller>>) {
+  const requests: ModelRequest[] = [];
+  const call: ModelCaller = (_model, request) => {
+    requests.push(request);
+    return Promise.resolve(answer);
+  };
+  return { call, requests };
+}
 
 const SITE_ID = 'site-one';
 const OTHER_SITE_ID = 'site-two';
@@ -117,10 +128,10 @@ const FILLERS = {
 
 export const buildSection = (type: SectionType, id: string): Section =>
   sectionSchema.parse({
-    id,
-    type,
-    name: type,
     hidden: false,
+    id,
+    name: type,
+    type,
     showOn: 'todos',
     padding: 'm',
     align: 'center',

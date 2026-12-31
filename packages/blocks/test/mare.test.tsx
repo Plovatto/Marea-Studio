@@ -112,20 +112,20 @@ describe('text over the animated background', () => {
 describe('animated background settings', () => {
   it('passes only closed values and scales the speed with the site rhythm', () => {
     expect(mareSettings(OCEAN, 50)).toEqual({
-      style: 'silk',
-      colors: OCEAN.colors,
-      background: '#01061A',
-      speed: 0.6,
-      scale: 0.95,
       amplitude: 1,
-      warp: 0.95,
-      sheen: 0.7,
-      tilt: 0.35,
+      background: '#01061A',
+      colors: OCEAN.colors,
       grain: 0.2,
+      parallax: 0,
       pointer: 'lens',
       ripples: 0.8,
-      parallax: 0,
+      scale: 0.95,
       seed: 2.1,
+      sheen: 0.7,
+      speed: 0.6,
+      style: 'silk',
+      tilt: 0.35,
+      warp: 0.95,
     });
     expect(mareSettings(OCEAN, 0).speed).toBeCloseTo(0.3);
     expect(mareSettings(OCEAN, 100).speed).toBeCloseTo(0.9);

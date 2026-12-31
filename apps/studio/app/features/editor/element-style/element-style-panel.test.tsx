@@ -19,6 +19,12 @@ async function openStyle(row = 0, name = 'Topo') {
   return user;
 }
 
+async function addLayersToLimit(user: Awaited<ReturnType<typeof openStyle>>) {
+  for (let layer = 0; layer < STYLE_RANGES.layers.max; layer += 1) {
+    await user.click(button('Adicionar camada de preenchimento'));
+  }
+}
+
 afterEach(cleanup);
 
 describe('element style tab', () => {
@@ -63,9 +69,7 @@ describe('element style tab', () => {
   it('stops at the layer limit and at the stop limits', async () => {
     const user = await openStyle();
 
-    for (let layer = 0; layer < STYLE_RANGES.layers.max; layer += 1) {
-      await user.click(button('Adicionar camada de preenchimento'));
-    }
+    await addLayersToLimit(user);
     expect(blocked('Adicionar camada de preenchimento')).toBe(true);
     expect(screen.getAllByRole('group', { name: /^Camada \d$/ })).toHaveLength(
       STYLE_RANGES.layers.max,
@@ -231,9 +235,7 @@ describe('element style tab', () => {
     await user.click(button('Remover camada 1'));
     expect(document.activeElement).toBe(button('Adicionar camada de preenchimento'));
 
-    for (let layer = 0; layer < STYLE_RANGES.layers.max; layer += 1) {
-      await user.click(button('Adicionar camada de preenchimento'));
-    }
+    await addLayersToLimit(user);
     expect(blocked('Adicionar camada de preenchimento')).toBe(true);
     expect(document.activeElement).toBe(button('Adicionar camada de preenchimento'));
   });

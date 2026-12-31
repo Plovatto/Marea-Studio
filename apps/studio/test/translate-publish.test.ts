@@ -153,6 +153,14 @@ const goOffline = async (id: string, cookie: string) => {
   return next;
 };
 
+const publishThenGoOffline = async () => {
+  const { cookie, id } = await prepare();
+  await connectKey(cookie);
+  translating();
+  await publishing(id, cookie, 2);
+  return { cookie, id, next: await goOffline(id, cookie) };
+};
+
 const firstBatchId = async (siteId: string, rev: number, fields: SourceField[]) =>
   batchRequestId(await translationRequestId(siteId, rev), 'fr', 0, splitBatches(fields)[0] ?? []);
 
@@ -443,11 +451,7 @@ describe('publish-time translation', () => {
   });
 
   it('keeps a language offline on the next publish while it is still incomplete', async () => {
-    const { cookie, id } = await prepare();
-    await connectKey(cookie);
-    translating();
-    await publishing(id, cookie, 2);
-    const next = await goOffline(id, cookie);
+    const { cookie, id, next } = await publishThenGoOffline();
     const first = await publishedBody(await publishing(id, cookie, next));
     later();
 
@@ -582,11 +586,7 @@ describe('publish-time translation', () => {
   });
 
   it('keeps the language object while published.json cannot be written', async () => {
-    const { cookie, id } = await prepare();
-    await connectKey(cookie);
-    translating();
-    await publishing(id, cookie, 2);
-    const next = await goOffline(id, cookie);
+    const { cookie, id, next } = await publishThenGoOffline();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const existing = await BUCKET.head(`sites/${id}/published.json`);
     if (!existing) throw new Error('not published');

@@ -11,6 +11,7 @@ import {
   outside,
   post,
   postBody,
+  rows,
   signInByCode,
   userId,
   withApp,
@@ -24,11 +25,6 @@ const teamPath = (siteId: string) => `/editar/${siteId}/equipe`;
 
 const invite = (cookie: string, siteId: string, fields: Record<string, string> = {}) =>
   post(teamPath(siteId), { email: INVITEE, role: 'financeiro', ...fields }, { cookie });
-
-const rows = <T>(query: string) =>
-  DB.prepare(query)
-    .all<T>()
-    .then((result) => result.results);
 
 const invitationLink = () => /\/admin\/convite\/[\w-]+/.exec(outbox.at(-1)?.text ?? '')?.[0] ?? '';
 

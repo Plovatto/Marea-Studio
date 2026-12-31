@@ -421,6 +421,11 @@ describe('font styles', () => {
   });
 });
 
+async function expectPageWithinBudget(json: string) {
+  expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
+  await expect(assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev'))).resolves.toBeUndefined();
+}
+
 async function expectOneReadAndNoValidation(slug: string, stored: string) {
   const parse = vi.spyOn(JSON, 'parse');
   const validate = vi.spyOn(siteSchema, 'safeParse');
@@ -501,10 +506,7 @@ describe('CPU budget', () => {
 
     expect(art).toBeGreaterThan(60 * 1024);
     expect(art).toBeLessThanOrEqual(LIMITS.decorationBytesTotal);
-    expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
-    await expect(
-      assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
-    ).resolves.toBeUndefined();
+    await expectPageWithinBudget(json);
   });
 
   it('renders the largest site within the budget', async () => {
@@ -514,10 +516,7 @@ describe('CPU budget', () => {
     expect(json.length).toBeGreaterThan(200 * 1024);
     expect(json.match(/"kind":"texto"/gu)).toHaveLength(60);
     expect(sitePage(json, 'loja.plovatto.dev')).toContain('rel="preload" as="image"');
-    expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
-    await expect(
-      assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
-    ).resolves.toBeUndefined();
+    await expectPageWithinBudget(json);
   });
 
   it('serves the largest site with the first paint text through the whole route', async () => {

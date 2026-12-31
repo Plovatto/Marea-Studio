@@ -6,23 +6,13 @@ import {
   MESSAGE_MAX,
   REPLY_MAX,
   type ModelCaller,
-  type ModelRequest,
 } from '../src/index.ts';
 import { ownKeyStore } from '../src/store.ts';
 import { callTools, fail, reply } from '../src/testing.ts';
-import { fixtureSite } from './tools-fixture.ts';
+import { fixtureSite, recordingCaller as fake } from './tools-fixture.ts';
 
 const site = fixtureSite();
 const hide = { name: 'set_meta', args: { title: 'Novo' } };
-
-function fake(answer: Awaited<ReturnType<ModelCaller>>) {
-  const requests: ModelRequest[] = [];
-  const call: ModelCaller = (_model, request) => {
-    requests.push(request);
-    return Promise.resolve(answer);
-  };
-  return { call, requests };
-}
 
 const ask = (call: ModelCaller, message = 'Change the title') =>
   assist({ site, message, locale: 'pt-BR', call, store: ownKeyStore });

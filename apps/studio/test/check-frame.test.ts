@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { hostRedirect } from '@marea/schema';
+import { cspDirective as directive } from '@marea/worker-kit/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import worker from '../workers/app.ts';
 import { get, ORIGIN as STUDIO, withApp } from './setup.ts';
@@ -18,11 +19,6 @@ const frame = (siteId: string, origin: string | null, extra = '') => {
   const query = origin === null ? '' : `?origin=${encodeURIComponent(origin)}`;
   return get(`/verificar/${siteId}${query}${extra}`);
 };
-
-const directive = (response: Response, name: string) =>
-  (response.headers.get('content-security-policy') ?? '')
-    .split('; ')
-    .find((entry) => entry.startsWith(`${name} `));
 
 beforeEach(async () => {
   await kv.put('host:frameloja.plovatto.dev', SITE);

@@ -222,55 +222,37 @@ async function open(route: Route) {
 describe.each(ROUTES)('the form of $name', (route) => {
   const signedIn = (cookie: string) => (route.anonymous ? '' : cookie);
 
-  it('is refused one byte over the limit and changes nothing', async () => {
+  const expectBodyRefused = async (
+    makeBody: () => BodyInit,
+    headers: Record<string, string> = {},
+  ) => {
     const { cookie, id, before } = await open(route);
 
-    const response = await send(
-      route.path(id),
-      signedIn(cookie),
-      padded(route.valid, route.limit + 1),
-    );
+    const response = await send(route.path(id), signedIn(cookie), makeBody(), headers);
 
     await expectRefused(route, response, id);
     expect(await route.effects?.()).toEqual(before);
+  };
+
+  it('is refused one byte over the limit and changes nothing', async () => {
+    await expectBodyRefused(() => padded(route.valid, route.limit + 1));
   });
 
   it('counts bytes and not characters of multi-byte text', async () => {
-    const { cookie, id, before } = await open(route);
     const body = `${padded(route.valid, route.limit - 1)}é`;
 
     expect(body).toHaveLength(route.limit);
-    const response = await send(route.path(id), signedIn(cookie), body);
-
-    await expectRefused(route, response, id);
-    expect(await route.effects?.()).toEqual(before);
+    await expectBodyRefused(() => body);
   });
 
   it('is refused when the body has no declared length', async () => {
-    const { cookie, id, before } = await open(route);
-
-    const response = await send(
-      route.path(id),
-      signedIn(cookie),
-      chunked(padded(route.valid, route.limit * 4)),
-    );
-
-    await expectRefused(route, response, id);
-    expect(await route.effects?.()).toEqual(before);
+    await expectBodyRefused(() => chunked(padded(route.valid, route.limit * 4)));
   });
 
   it('is refused when the declared length is smaller than the body', async () => {
-    const { cookie, id, before } = await open(route);
-
-    const response = await send(
-      route.path(id),
-      signedIn(cookie),
-      padded(route.valid, route.limit * 4),
-      { 'content-length': '10' },
-    );
-
-    await expectRefused(route, response, id);
-    expect(await route.effects?.()).toEqual(before);
+    await expectBodyRefused(() => padded(route.valid, route.limit * 4), {
+      'content-length': '10',
+    });
   });
 
   it.runIf(route.reached !== undefined)(

@@ -30,6 +30,13 @@ function streamed(path: string, cookie: string, first: string) {
   return { request: new Request(`${ORIGIN}${path}`, init), pulls: () => pulled };
 }
 
+async function expectMalformedStopped(request: Request, pulls: () => number) {
+  const response = await worker.fetch(request);
+
+  expect([response.status, await errorOf(response)]).toEqual([400, 'request.invalid']);
+  expect(pulls()).toBeLessThanOrEqual(3);
+}
+
 describe('the body of a request behind a session', () => {
   it('stops reading a draft that has no declared length once it passes the limit', async () => {
     const { cookie, id } = await owner();
@@ -48,10 +55,7 @@ describe('the body of a request behind a session', () => {
       .first<{ name: string }>();
     const { request, pulls } = streamed(`/renomear/${id}`, cookie, '{"name":"');
 
-    const response = await worker.fetch(request);
-
-    expect([response.status, await errorOf(response)]).toEqual([400, 'request.invalid']);
-    expect(pulls()).toBeLessThanOrEqual(3);
+    await expectMalformedStopped(request, pulls);
     expect(
       await DB.prepare('select name from sites where id = ?').bind(id).first<{ name: string }>(),
     ).toEqual(before);
@@ -61,9 +65,6 @@ describe('the body of a request behind a session', () => {
     const { cookie, id } = await owner();
     const { request, pulls } = streamed(`/editar/${id}/despublicar`, cookie, '{');
 
-    const response = await worker.fetch(request);
-
-    expect([response.status, await errorOf(response)]).toEqual([400, 'request.invalid']);
-    expect(pulls()).toBeLessThanOrEqual(3);
+    await expectMalformedStopped(request, pulls);
   });
 });

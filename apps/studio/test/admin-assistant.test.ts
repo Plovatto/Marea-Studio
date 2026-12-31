@@ -7,7 +7,13 @@ import {
 } from '@marea/apps-kit';
 import { createTranslator, panelAssistant, type Locale } from '@marea/i18n';
 import { describe, expect, it } from 'vitest';
-import { creditsUsed, OWN_KEY, runCount, withPlatformKey } from './ai-support.ts';
+import {
+  creditsUsed,
+  expectRefundedRefusal,
+  OWN_KEY,
+  runCount,
+  withPlatformKey,
+} from './ai-support.ts';
 import { PANEL_RUN_PREFIX } from '@marea/db';
 import { messageId, NAME_FIELD, NOTE_FIELD, seedMessage } from './contact-kit.ts';
 import { setupPanel } from './panel-kit.ts';
@@ -352,11 +358,7 @@ describe('panel assistant: answers', () => {
     await withPlatformKey(async () => {
       const response = await ask(cookie, id);
 
-      expect(response.status).toBe(422);
-      expect(await response.json()).toEqual({
-        error: 'assistant.not_understood',
-        params: { refunded: 1 },
-      });
+      await expectRefundedRefusal(response, 422, 'assistant.not_understood');
     });
     expect(await creditsUsed()).toBe(0);
   });

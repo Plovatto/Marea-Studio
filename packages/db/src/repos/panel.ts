@@ -3,6 +3,7 @@ import { and, count, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { SiteScope } from '../context.ts';
 import { siteIdSchema } from '../ids.ts';
+import { chargeColumns } from './charge-columns.ts';
 import { charges, MAX_SUBSCRIPTION_MINOR, subscribers } from '../schema/index.ts';
 
 const LIST_LIMIT = 200;
@@ -165,10 +166,7 @@ export async function listOverdueChargesOf(scope: SiteScope, siteId: string, sub
 export async function listPanelCharges(scope: SiteScope, siteId: string) {
   return scope.db
     .select({
-      paymentId: charges.asaasPaymentId,
-      status: charges.status,
-      amountMinor: charges.amountMinor,
-      dueDate: charges.dueDate,
+      ...chargeColumns,
       name: subscribers.name,
       email: subscribers.email,
     })
@@ -182,10 +180,7 @@ export async function listPanelCharges(scope: SiteScope, siteId: string) {
 export async function readPanelCharge(scope: SiteScope, siteId: string, paymentId: string) {
   return scope.db
     .select({
-      paymentId: charges.asaasPaymentId,
-      status: charges.status,
-      amountMinor: charges.amountMinor,
-      dueDate: charges.dueDate,
+      ...chargeColumns,
       subscriptionId: subscribers.asaasSubscriptionId,
     })
     .from(charges)
