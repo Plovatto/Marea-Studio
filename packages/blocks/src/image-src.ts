@@ -1,4 +1,4 @@
-import { isPublicImageKey } from '@marea/schema';
+import { isPublicImageKey } from '@marea/schema/values';
 
 export const IMAGE_ROOT = '/_img/';
 

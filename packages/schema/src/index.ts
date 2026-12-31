@@ -302,12 +302,12 @@ export {
   imageKeysIn,
   imageName,
   imageTypeOf,
-  isPublicImageKey,
   line as lineSchema,
   paragraph as paragraphSchema,
   plainText,
   type TextRule,
 } from './fields.ts';
+export { isPublicImageKey } from './image-rules.ts';
 export {
   DECORATION_ANCHORS,
   DECORATION_COLORS,

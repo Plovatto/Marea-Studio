@@ -1,5 +1,5 @@
 import type { ErrorCode } from '@marea/i18n';
-import { imageKey, imageName, LIMITS } from '@marea/schema';
+import { imageKey, imageName, isPublicImageKey, LIMITS } from '@marea/schema';
 import { z } from 'zod';
 import { postBody, type PostFailure } from '../../../lib/post-json.ts';
 import { sniffImage } from '../../../sites/image-format.ts';
@@ -166,7 +166,7 @@ export const uploadWith =
     const prepared = await prepare(file, use);
     if (typeof prepared === 'string') return { type: 'refused', error: prepared };
     const result = await send(prepared);
-    if (result.type === 'uploaded' && SMALL_USES.has(use)) {
+    if (result.type === 'uploaded' && SMALL_USES.has(use) && !isPublicImageKey(result.key)) {
       await sendSmall(send, prepare, file, use, prepared, result.key);
     }
     return result;

@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { imageSrc } from '../src/image-src.ts';
+import { imageSrc, smallImageSrc } from '../src/image-src.ts';
 
 const ORIGIN = 'https://img.plovatto.dev';
 const PUBLIC = 'sites/abc-123/pub/0123456789abcdef01234567.webp';
 const PRIVATE = 'sites/abc-123/img/0123456789abcdef01234567.webp';
 
 describe('image address', () => {
+  it('has no small copy for a public upload on the image domain', () => {
+    expect(smallImageSrc('/_img/', ORIGIN, PUBLIC)).toBeUndefined();
+    expect(smallImageSrc('/_img/', ORIGIN, PRIVATE)).toBe('/_img/s/0123456789abcdef01234567.webp');
+  });
+
   it('points a public upload at the image domain with its whole key', () => {
     expect(imageSrc('/_img/', ORIGIN, PUBLIC)).toBe(`${ORIGIN}/${PUBLIC}`);
     expect(imageSrc('/editar/s1/imagens/', ORIGIN, PUBLIC)).toBe(`${ORIGIN}/${PUBLIC}`);
