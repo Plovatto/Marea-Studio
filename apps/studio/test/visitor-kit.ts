@@ -148,7 +148,7 @@ export async function expectAnswer(response: Response, status: number, code: str
   expect(await errorOf(response)).toBe(code);
 }
 
-export async function expectInvalidAndEmpty(response: Response, stored: number) {
+export async function expectInvalidAndEmpty(response: Response, stored: number | undefined) {
   await expectAnswer(response, 400, 'request.invalid');
   expect(stored).toBe(0);
 }
