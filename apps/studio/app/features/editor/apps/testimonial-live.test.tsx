@@ -3,8 +3,8 @@ import { consentVersion, LIMITS, siteSchema, TESTIMONIAL_ERRORS, type Site } fro
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { createSection } from '../../../lib/sections.ts';
 import { site } from '../render-editor.tsx';
+import { createSection } from '../../../lib/sections.ts';
 import * as visit from '../shared/visitor-frame.ts';
 
 const {
