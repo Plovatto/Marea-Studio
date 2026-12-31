@@ -104,9 +104,13 @@ async function sniffBlob(blob: Blob) {
   return sniffImage(new Uint8Array(await blob.arrayBuffer()));
 }
 
-async function photoRefusal(file: Blob): Promise<ErrorCode | null> {
-  if (file.size > MAX_SOURCE_BYTES) return 'image.too_large';
-  return (await sniffBlob(file)) ? null : 'image.invalid';
+async function photoRefusal(file: Blob): Promise<PostFailure | null> {
+  if (file.size > MAX_SOURCE_BYTES) return { type: 'refused', error: 'image.too_large' };
+  try {
+    return (await sniffBlob(file)) ? null : { type: 'refused', error: 'image.invalid' };
+  } catch {
+    return { type: 'refused', error: 'error.unexpected', unanswered: true };
+  }
 }
 
 const PER_FILE = new Set<ErrorCode>(['image.invalid', 'image.too_large']);
@@ -120,7 +124,8 @@ export async function uploadPhotos(files: readonly Blob[], room: number, upload:
   for (const file of files) {
     const refused = await photoRefusal(file);
     if (refused) {
-      failure ??= { type: 'refused', error: refused };
+      if (!skipsFile(refused)) return { keys, failure: refused, capped };
+      failure ??= refused;
       continue;
     }
     if (keys.length >= room) {
@@ -171,7 +176,7 @@ export const uploadWith =
     if (typeof prepared === 'string') return { type: 'refused', error: prepared };
     const result = await send(prepared);
     if (result.type === 'uploaded' && SMALL_USES.has(use) && !isPublicImageKey(result.key)) {
-      await sendSmall(send, prepare, file, use, prepared, result.key);
+      await sendSmall(send, prepare, file, use, prepared, result.key).catch(() => undefined);
     }
     return result;
   };
