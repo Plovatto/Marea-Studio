@@ -50,6 +50,12 @@ describe('legal texts', () => {
     }
   });
 
+  it.each(LOCALES)('lists every cookie the studio sets in %s', (locale) => {
+    for (const name of ['session', 'locale', 'theme', 'next', 'code', 'state', 'oauth_state']) {
+      expect(legal.messages[locale].privacy6Body).toContain(`__Host-marea.${name}`);
+    }
+  });
+
   it.each(LOCALES)('asks for no tax id or address in %s', (locale) => {
     for (const text of Object.values(legal.messages[locale])) {
       expect(text).not.toMatch(/CPF|CNPJ/u);

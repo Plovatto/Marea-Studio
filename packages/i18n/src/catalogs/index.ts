@@ -17,6 +17,7 @@ export { emails } from './emails.ts';
 export { itemMove } from './item-move.ts';
 export { errors } from './errors.ts';
 export { legal } from './legal.ts';
+export { legalLinks } from './legal-links.ts';
 export { location } from './location.ts';
 export { newsletter } from './newsletter.ts';
 export { newsletterSend } from './newsletter-send.ts';

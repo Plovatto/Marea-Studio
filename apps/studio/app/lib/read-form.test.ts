@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFormUpTo, refuseLargeForm } from './read-form.ts';
+import { readFormDataUpTo, readFormUpTo, refuseLargeForm } from './read-form.ts';
 
 const URLENCODED = 'application/x-www-form-urlencoded';
 
@@ -35,6 +35,15 @@ describe('reading a form body up to a size', () => {
 
     expect(await readFormUpTo(post(body), bytesOf(body))).toEqual({ name: 'Café', slug: 'loja' });
     expect(await readFormUpTo(post(body), bytesOf(body) - 1)).toBeUndefined();
+  });
+
+  it('keeps every value of a repeated field when read as form data', async () => {
+    const body = 'pick=a&pick=b&name=x';
+
+    const form = await readFormDataUpTo(post(body), bytesOf(body));
+
+    expect(form?.getAll('pick')).toEqual(['a', 'b']);
+    expect(await readFormDataUpTo(post(body), bytesOf(body) - 1)).toBeUndefined();
   });
 
   it('counts bytes, not characters, for multi-byte text', async () => {

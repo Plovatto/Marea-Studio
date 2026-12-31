@@ -1,6 +1,7 @@
 import { createTranslator, legal } from '@marea/i18n';
 import { MareaLogo } from '@marea/ui';
 import { Link } from 'react-router';
+import { LEGAL_LINK_CLASS, LegalLinks } from './legal-links.tsx';
 import { useLocale } from './use-locale.ts';
 
 export const tLegal = createTranslator(legal);
@@ -8,22 +9,6 @@ export const tLegal = createTranslator(legal);
 export type LegalKey = Parameters<typeof tLegal>[1];
 
 export type LegalSections = readonly (readonly [title: LegalKey, body: LegalKey])[];
-
-const LINK_CLASS = 'inline-flex min-h-11 items-center underline';
-
-export function LegalLinks() {
-  const locale = useLocale();
-  return (
-    <nav className="flex flex-wrap gap-x-4 text-sm">
-      <a href="/termos" className={LINK_CLASS}>
-        {tLegal(locale, 'termsLink')}
-      </a>
-      <a href="/privacidade" className={LINK_CLASS}>
-        {tLegal(locale, 'privacyLink')}
-      </a>
-    </nav>
-  );
-}
 
 export function LegalDocument({
   title,
@@ -41,7 +26,7 @@ export function LegalDocument({
         </section>
       ))}
       <LegalLinks />
-      <Link to="/" className={LINK_CLASS}>
+      <Link to="/" className={LEGAL_LINK_CLASS}>
         {tLegal(locale, 'back')}
       </Link>
     </main>

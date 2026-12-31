@@ -2,7 +2,7 @@ import { createTranslator, studio, translateError } from '@marea/i18n';
 import { Button, Field } from '@marea/ui';
 import { Form, redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 import { LanguageSelect } from '../components/language-select.tsx';
-import { LegalLinks } from '../components/legal-document.tsx';
+import { LegalLinks } from '../components/legal-links.tsx';
 import { useLocale } from '../components/use-locale.ts';
 import { Page } from '../components/page.tsx';
 import { guarded, readSession } from '../auth/guard.server.ts';

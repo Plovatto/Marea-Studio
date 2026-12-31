@@ -178,4 +178,5 @@ export const LIMITS = {
   domainFormBytes: 2048,
   siteFormField: 500,
   siteFormBytes: 12 * 1024,
+  privacyFormBytes: 32 * 1024,
 } as const;

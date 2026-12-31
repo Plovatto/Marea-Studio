@@ -4,8 +4,6 @@ export const legal = defineCatalog({
   locales: ['pt-BR', 'en', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'tr', 'ja', 'ko', 'zh-Hans'],
   messages: {
     'pt-BR': {
-      termsLink: 'Termos de uso',
-      privacyLink: 'Política de privacidade',
       back: 'Voltar',
       contactTitle: 'Contato',
       contactBody:
@@ -47,7 +45,7 @@ export const legal = defineCatalog({
         'Quando você usa os recursos de IA, o texto que você digita e o conteúdo da página necessário para a resposta, inclusive depoimentos copiados para a página, são enviados à API do Gemini, do Google; o nome de um assinante digitado no assistente do painel também é enviado. No plano grátis do Google, o Google pode usar esse conteúdo para melhorar os produtos dele. Mensagens de visitantes, listas de e-mails e agendamentos não são enviados à IA. Se você ligar a sua própria chave, valem os termos do Google para essa chave.',
       privacy6Title: 'Cookies e armazenamento',
       privacy6Body:
-        'O estúdio usa um cookie de sessão para manter você conectado (__Host-marea.session), um cookie com o seu idioma (__Host-marea.locale), um cookie com o seu tema (__Host-marea.theme) e, por 15 minutos, um cookie que lembra para onde voltar depois de entrar (__Host-marea.next). O editor guarda suas preferências de layout no armazenamento local do navegador. Os sites publicados guardam a escolha de idioma do visitante em um cookie e, no armazenamento local, se um aviso (cookies, cupom) foi dispensado. As estatísticas de visitas não usam nenhum dos dois.',
+        'O estúdio usa um cookie de sessão para manter você conectado (__Host-marea.session), um cookie com o seu idioma (__Host-marea.locale), um cookie com o seu tema (__Host-marea.theme) e, por 15 minutos, um cookie que lembra para onde voltar depois de entrar (__Host-marea.next). Ao entrar com um código enviado por e-mail, um cookie (__Host-marea.code) liga o código ao seu navegador por 5 minutos; ao entrar com o Google, dois cookies curtos (__Host-marea.state e __Host-marea.oauth_state) protegem o retorno do Google contra falsificação. O editor guarda suas preferências de layout no armazenamento local do navegador. Os sites publicados guardam a escolha de idioma do visitante em um cookie e, no armazenamento local, se um aviso (cookies, cupom) foi dispensado. As estatísticas de visitas não usam nenhum dos dois.',
       privacy7Title: 'Com quem os dados passam',
       privacy7Body:
         'Usamos a Cloudflare para hospedar o estúdio e os sites e para guardar dados e imagens, o Google para entrar e para a IA, o Resend para enviar e-mails e o Cloudflare Turnstile para barrar robôs nos formulários. Os pagamentos dos planos de um site passam pela conta Asaas do próprio dono, não pela nossa.',
@@ -56,8 +54,6 @@ export const legal = defineCatalog({
         'Pela LGPD e por leis parecidas, você pode pedir a confirmação, o acesso, a correção, a exclusão e a portabilidade dos seus dados, se opor ao uso deles e retirar o consentimento. Visitantes de um site publicado devem pedir ao dono do site, que tem ferramentas no painel para exportar e apagar os dados deles. Para a sua conta, use o contato abaixo.',
     },
     en: {
-      termsLink: 'Terms of use',
-      privacyLink: 'Privacy policy',
       back: 'Back',
       contactTitle: 'Contact',
       contactBody:
@@ -99,7 +95,7 @@ export const legal = defineCatalog({
         "When you use the AI features, the text you type and the page content needed for the answer, including testimonials copied into the page, are sent to Google's Gemini API; a subscriber name typed into the panel assistant is sent too. On Google's free plan Google may use that content to improve its products. Visitor messages, e-mail lists and bookings are not sent to AI. If you connect your own key, Google's terms for that key apply.",
       privacy6Title: 'Cookies and storage',
       privacy6Body:
-        "The studio uses a session cookie to keep you signed in (__Host-marea.session), a cookie for your language (__Host-marea.locale), a cookie for your theme (__Host-marea.theme) and, for 15 minutes, a cookie that remembers where to return after signing in (__Host-marea.next). The editor keeps your layout preferences in the browser's local storage. Published sites keep a visitor's language choice in a cookie and, in local storage, whether a notice (cookies, coupon) was dismissed. Visit statistics use neither.",
+        "The studio uses a session cookie to keep you signed in (__Host-marea.session), a cookie for your language (__Host-marea.locale), a cookie for your theme (__Host-marea.theme) and, for 15 minutes, a cookie that remembers where to return after signing in (__Host-marea.next). When you sign in with an e-mailed code, a cookie (__Host-marea.code) ties the code to your browser for 5 minutes; when you sign in with Google, two short-lived cookies (__Host-marea.state and __Host-marea.oauth_state) protect the return from Google against forgery. The editor keeps your layout preferences in the browser's local storage. Published sites keep a visitor's language choice in a cookie and, in local storage, whether a notice (cookies, coupon) was dismissed. Visit statistics use neither.",
       privacy7Title: 'Who the data passes through',
       privacy7Body:
         "We use Cloudflare to host the studio and the sites and to store data and images, Google for sign-in and AI, Resend to send e-mails and Cloudflare Turnstile to block bots in forms. Payments for a site's plans go through the owner's own Asaas account, not ours.",
@@ -108,12 +104,10 @@ export const legal = defineCatalog({
         'Under the LGPD and similar laws you may ask to confirm, access, correct, delete or port your data, object to its use and withdraw consent. Visitors of a published site should ask the site owner, who has tools in the panel to export and delete their data. For your account, use the contact below.',
     },
     es: {
-      termsLink: 'Términos de uso',
-      privacyLink: 'Política de privacidad',
       back: 'Volver',
       contactTitle: 'Contacto',
       contactBody:
-        'Correo de contacto y del encargado de protección de datos: marea-studio@plovatto.dev. Las solicitudes de acceso, exportación y eliminación de datos se responden en ese correo.',
+        'Correo de contacto y del delegado de protección de datos: marea-studio@plovatto.dev. Las solicitudes de acceso, exportación y eliminación de datos se responden en ese correo.',
       termsTitle: 'Términos de uso',
       terms1Title: 'El servicio y tu cuenta',
       terms1Body:
@@ -151,7 +145,7 @@ export const legal = defineCatalog({
         'Cuando usas las funciones de IA, el texto que escribes y el contenido de la página necesario para la respuesta, incluidos los testimonios copiados en la página, se envían a la API de Gemini, de Google; el nombre de un suscriptor escrito en el asistente del panel también se envía. En el plan gratuito de Google, Google puede usar ese contenido para mejorar sus productos. Los mensajes de visitantes, las listas de correos y las reservas no se envían a la IA. Si conectas tu propia clave, valen los términos de Google para esa clave.',
       privacy6Title: 'Cookies y almacenamiento',
       privacy6Body:
-        'El estudio usa una cookie de sesión para mantenerte conectado (__Host-marea.session), una cookie con tu idioma (__Host-marea.locale), una cookie con tu tema (__Host-marea.theme) y, durante 15 minutos, una cookie que recuerda adónde volver después de entrar (__Host-marea.next). El editor guarda tus preferencias de diseño en el almacenamiento local del navegador. Los sitios publicados guardan la elección de idioma del visitante en una cookie y, en el almacenamiento local, si se descartó un aviso (cookies, cupón). Las estadísticas de visitas no usan ninguno de los dos.',
+        'El estudio usa una cookie de sesión para mantenerte conectado (__Host-marea.session), una cookie con tu idioma (__Host-marea.locale), una cookie con tu tema (__Host-marea.theme) y, durante 15 minutos, una cookie que recuerda adónde volver después de entrar (__Host-marea.next). Al entrar con un código enviado por correo, una cookie (__Host-marea.code) vincula el código a tu navegador durante 5 minutos; al entrar con Google, dos cookies de corta duración (__Host-marea.state y __Host-marea.oauth_state) protegen el regreso desde Google contra falsificaciones. El editor guarda tus preferencias de diseño en el almacenamiento local del navegador. Los sitios publicados guardan la elección de idioma del visitante en una cookie y, en el almacenamiento local, si se descartó un aviso (cookies, cupón). Las estadísticas de visitas no usan ninguno de los dos.',
       privacy7Title: 'Por dónde pasan los datos',
       privacy7Body:
         'Usamos Cloudflare para alojar el estudio y los sitios y para guardar datos e imágenes, Google para entrar y para la IA, Resend para enviar correos y Cloudflare Turnstile para frenar robots en los formularios. Los pagos de los planes de un sitio pasan por la cuenta Asaas del propio dueño, no por la nuestra.',
@@ -160,8 +154,6 @@ export const legal = defineCatalog({
         'Según la LGPD y leyes parecidas, puedes pedir la confirmación, el acceso, la corrección, la eliminación y la portabilidad de tus datos, oponerte a su uso y retirar el consentimiento. Los visitantes de un sitio publicado deben pedirlo al dueño del sitio, que tiene herramientas en el panel para exportar y borrar sus datos. Para tu cuenta, usa el contacto de abajo.',
     },
     fr: {
-      termsLink: "Conditions d'utilisation",
-      privacyLink: 'Politique de confidentialité',
       back: 'Retour',
       contactTitle: 'Contact',
       contactBody:
@@ -203,7 +195,7 @@ export const legal = defineCatalog({
         "Lorsque vous utilisez les fonctions d'IA, le texte que vous saisissez et le contenu de la page nécessaire à la réponse, y compris les témoignages copiés dans la page, sont envoyés à l'API Gemini de Google ; le nom d'un abonné saisi dans l'assistant du panneau l'est aussi. Avec l'offre gratuite de Google, Google peut utiliser ce contenu pour améliorer ses produits. Les messages des visiteurs, les listes d'e-mails et les réservations ne sont pas envoyés à l'IA. Si vous connectez votre propre clé, les conditions de Google pour cette clé s'appliquent.",
       privacy6Title: 'Cookies et stockage',
       privacy6Body:
-        "Le studio utilise un cookie de session pour vous garder connecté (__Host-marea.session), un cookie pour votre langue (__Host-marea.locale), un cookie pour votre thème (__Host-marea.theme) et, pendant 15 minutes, un cookie qui retient où revenir après la connexion (__Host-marea.next). L'éditeur conserve vos préférences de disposition dans le stockage local du navigateur. Les sites publiés conservent le choix de langue du visiteur dans un cookie et, dans le stockage local, l'information qu'un avis (cookies, coupon) a été fermé. Les statistiques de visites n'utilisent ni l'un ni l'autre.",
+        "Le studio utilise un cookie de session pour vous garder connecté (__Host-marea.session), un cookie pour votre langue (__Host-marea.locale), un cookie pour votre thème (__Host-marea.theme) et, pendant 15 minutes, un cookie qui retient où revenir après la connexion (__Host-marea.next). Lorsque vous vous connectez avec un code envoyé par e-mail, un cookie (__Host-marea.code) lie le code à votre navigateur pendant 5 minutes ; avec Google, deux cookies de courte durée (__Host-marea.state et __Host-marea.oauth_state) protègent le retour depuis Google contre la falsification. L'éditeur conserve vos préférences de disposition dans le stockage local du navigateur. Les sites publiés conservent le choix de langue du visiteur dans un cookie et, dans le stockage local, l'information qu'un avis (cookies, coupon) a été fermé. Les statistiques de visites n'utilisent ni l'un ni l'autre.",
       privacy7Title: 'Par où passent les données',
       privacy7Body:
         "Nous utilisons Cloudflare pour héberger le studio et les sites et conserver données et images, Google pour la connexion et l'IA, Resend pour envoyer les e-mails et Cloudflare Turnstile pour bloquer les robots dans les formulaires. Les paiements des offres d'un site passent par le compte Asaas du propriétaire, pas par le nôtre.",
@@ -212,8 +204,6 @@ export const legal = defineCatalog({
         "Selon la LGPD et des lois similaires, vous pouvez demander la confirmation, l'accès, la correction, la suppression et la portabilité de vos données, vous opposer à leur usage et retirer votre consentement. Les visiteurs d'un site publié doivent s'adresser au propriétaire du site, qui dispose d'outils dans le panneau pour exporter et supprimer leurs données. Pour votre compte, utilisez le contact ci-dessous.",
     },
     de: {
-      termsLink: 'Nutzungsbedingungen',
-      privacyLink: 'Datenschutzerklärung',
       back: 'Zurück',
       contactTitle: 'Kontakt',
       contactBody:
@@ -255,7 +245,7 @@ export const legal = defineCatalog({
         'Wenn Sie die KI-Funktionen nutzen, werden der von Ihnen eingegebene Text und der für die Antwort nötige Seiteninhalt, einschließlich in die Seite kopierter Erfahrungsberichte, an die Gemini-API von Google gesendet; auch ein im Assistenten des Panels eingegebener Abonnentenname wird gesendet. Im kostenlosen Tarif von Google darf Google diese Inhalte zur Verbesserung seiner Produkte verwenden. Besuchernachrichten, E-Mail-Listen und Buchungen werden nicht an die KI gesendet. Wenn Sie Ihren eigenen Schlüssel verbinden, gelten für diesen Schlüssel die Bedingungen von Google.',
       privacy6Title: 'Cookies und Speicher',
       privacy6Body:
-        'Das Studio verwendet ein Sitzungs-Cookie, um Sie angemeldet zu halten (__Host-marea.session), ein Cookie für Ihre Sprache (__Host-marea.locale), ein Cookie für Ihr Farbschema (__Host-marea.theme) und 15 Minuten lang ein Cookie, das sich merkt, wohin es nach der Anmeldung zurückgeht (__Host-marea.next). Der Editor speichert Ihre Layout-Einstellungen im lokalen Speicher des Browsers. Veröffentlichte Websites speichern die Sprachwahl des Besuchers in einem Cookie und im lokalen Speicher, ob ein Hinweis (Cookies, Gutschein) geschlossen wurde. Besuchsstatistiken verwenden keines von beiden.',
+        'Das Studio verwendet ein Sitzungs-Cookie, um Sie angemeldet zu halten (__Host-marea.session), ein Cookie für Ihre Sprache (__Host-marea.locale), ein Cookie für Ihr Farbschema (__Host-marea.theme) und 15 Minuten lang ein Cookie, das sich merkt, wohin es nach der Anmeldung zurückgeht (__Host-marea.next). Bei der Anmeldung mit einem per E-Mail gesendeten Code bindet ein Cookie (__Host-marea.code) den Code für 5 Minuten an Ihren Browser; bei der Anmeldung mit Google schützen zwei kurzlebige Cookies (__Host-marea.state und __Host-marea.oauth_state) die Rückkehr von Google vor Fälschung. Der Editor speichert Ihre Layout-Einstellungen im lokalen Speicher des Browsers. Veröffentlichte Websites speichern die Sprachwahl des Besuchers in einem Cookie und im lokalen Speicher, ob ein Hinweis (Cookies, Gutschein) geschlossen wurde. Besuchsstatistiken verwenden keines von beiden.',
       privacy7Title: 'Über wen die Daten laufen',
       privacy7Body:
         'Wir nutzen Cloudflare, um das Studio und die Websites zu hosten und Daten und Bilder zu speichern, Google für Anmeldung und KI, Resend zum Versand von E-Mails und Cloudflare Turnstile, um Bots in Formularen abzuwehren. Zahlungen für die Tarife einer Website laufen über das eigene Asaas-Konto des Besitzers, nicht über unseres.',
@@ -264,8 +254,6 @@ export const legal = defineCatalog({
         'Nach der LGPD und ähnlichen Gesetzen können Sie Bestätigung, Auskunft, Berichtigung, Löschung und Übertragbarkeit Ihrer Daten verlangen, der Nutzung widersprechen und die Einwilligung widerrufen. Besucher einer veröffentlichten Website wenden sich an den Websitebesitzer, der im Panel Werkzeuge zum Exportieren und Löschen ihrer Daten hat. Für Ihr Konto nutzen Sie den Kontakt unten.',
     },
     it: {
-      termsLink: "Termini d'uso",
-      privacyLink: 'Informativa sulla privacy',
       back: 'Indietro',
       contactTitle: 'Contatto',
       contactBody:
@@ -307,7 +295,7 @@ export const legal = defineCatalog({
         "Quando usi le funzioni di IA, il testo che digiti e il contenuto della pagina necessario per la risposta, comprese le testimonianze copiate nella pagina, vengono inviati all'API Gemini di Google; anche il nome di un abbonato digitato nell'assistente del pannello viene inviato. Nel piano gratuito di Google, Google può usare quei contenuti per migliorare i suoi prodotti. I messaggi dei visitatori, gli elenchi e-mail e le prenotazioni non vengono inviati all'IA. Se colleghi la tua chiave, valgono i termini di Google per quella chiave.",
       privacy6Title: 'Cookie e archiviazione',
       privacy6Body:
-        "Lo studio usa un cookie di sessione per mantenerti connesso (__Host-marea.session), un cookie con la tua lingua (__Host-marea.locale), un cookie con il tuo tema (__Host-marea.theme) e, per 15 minuti, un cookie che ricorda dove tornare dopo l'accesso (__Host-marea.next). L'editor conserva le preferenze di layout nell'archiviazione locale del browser. I siti pubblicati conservano la scelta della lingua del visitatore in un cookie e, nell'archiviazione locale, se un avviso (cookie, coupon) è stato chiuso. Le statistiche delle visite non usano nessuno dei due.",
+        "Lo studio usa un cookie di sessione per mantenerti connesso (__Host-marea.session), un cookie con la tua lingua (__Host-marea.locale), un cookie con il tuo tema (__Host-marea.theme) e, per 15 minuti, un cookie che ricorda dove tornare dopo l'accesso (__Host-marea.next). Quando accedi con un codice inviato per e-mail, un cookie (__Host-marea.code) lega il codice al tuo browser per 5 minuti; quando accedi con Google, due cookie di breve durata (__Host-marea.state e __Host-marea.oauth_state) proteggono il ritorno da Google dalla contraffazione. L'editor conserva le preferenze di layout nell'archiviazione locale del browser. I siti pubblicati conservano la scelta della lingua del visitatore in un cookie e, nell'archiviazione locale, se un avviso (cookie, coupon) è stato chiuso. Le statistiche delle visite non usano nessuno dei due.",
       privacy7Title: 'Chi tratta i dati',
       privacy7Body:
         "Usiamo Cloudflare per ospitare lo studio e i siti e conservare dati e immagini, Google per l'accesso e l'IA, Resend per inviare e-mail e Cloudflare Turnstile per bloccare i bot nei moduli. I pagamenti dei piani di un sito passano per l'account Asaas del proprietario, non per il nostro.",
@@ -316,8 +304,6 @@ export const legal = defineCatalog({
         'Secondo la LGPD e leggi simili, puoi chiedere conferma, accesso, correzione, cancellazione e portabilità dei tuoi dati, opporti al loro uso e revocare il consenso. I visitatori di un sito pubblicato devono rivolgersi al proprietario del sito, che ha strumenti nel pannello per esportare ed eliminare i loro dati. Per il tuo account usa il contatto qui sotto.',
     },
     nl: {
-      termsLink: 'Gebruiksvoorwaarden',
-      privacyLink: 'Privacybeleid',
       back: 'Terug',
       contactTitle: 'Contact',
       contactBody:
@@ -359,7 +345,7 @@ export const legal = defineCatalog({
         'Wanneer u de AI-functies gebruikt, worden de tekst die u typt en de paginainhoud die nodig is voor het antwoord, inclusief in de pagina gekopieerde getuigenissen, naar de Gemini-API van Google gestuurd; ook de naam van een abonnee die in de assistent van het paneel wordt getypt, wordt verstuurd. In het gratis abonnement van Google mag Google die inhoud gebruiken om zijn producten te verbeteren. Berichten van bezoekers, e-maillijsten en boekingen worden niet naar AI gestuurd. Als u uw eigen sleutel koppelt, gelden de voorwaarden van Google voor die sleutel.',
       privacy6Title: 'Cookies en opslag',
       privacy6Body:
-        'De studio gebruikt een sessiecookie om u aangemeld te houden (__Host-marea.session), een cookie voor uw taal (__Host-marea.locale), een cookie voor uw thema (__Host-marea.theme) en, gedurende 15 minuten, een cookie die onthoudt waarheen u na het aanmelden terugkeert (__Host-marea.next). De editor bewaart uw indelingsvoorkeuren in de lokale opslag van de browser. Gepubliceerde sites bewaren de taalkeuze van de bezoeker in een cookie en in de lokale opslag of een melding (cookies, kortingsbon) is weggeklikt. Bezoekstatistieken gebruiken geen van beide.',
+        'De studio gebruikt een sessiecookie om u aangemeld te houden (__Host-marea.session), een cookie voor uw taal (__Host-marea.locale), een cookie voor uw thema (__Host-marea.theme) en, gedurende 15 minuten, een cookie die onthoudt waarheen u na het aanmelden terugkeert (__Host-marea.next). Bij aanmelden met een per e-mail gestuurde code koppelt een cookie (__Host-marea.code) de code 5 minuten aan uw browser; bij aanmelden met Google beschermen twee kortlevende cookies (__Host-marea.state en __Host-marea.oauth_state) de terugkeer van Google tegen vervalsing. De editor bewaart uw indelingsvoorkeuren in de lokale opslag van de browser. Gepubliceerde sites bewaren de taalkeuze van de bezoeker in een cookie en in de lokale opslag of een melding (cookies, kortingsbon) is weggeklikt. Bezoekstatistieken gebruiken geen van beide.',
       privacy7Title: 'Via wie de gegevens lopen',
       privacy7Body:
         'Wij gebruiken Cloudflare om de studio en de sites te hosten en gegevens en afbeeldingen op te slaan, Google voor aanmelden en AI, Resend om e-mails te versturen en Cloudflare Turnstile om bots in formulieren te blokkeren. Betalingen voor de abonnementen van een site lopen via het eigen Asaas-account van de eigenaar, niet via het onze.',
@@ -368,8 +354,6 @@ export const legal = defineCatalog({
         'Op grond van de LGPD en vergelijkbare wetten kunt u vragen om bevestiging, inzage, correctie, verwijdering en overdraagbaarheid van uw gegevens, bezwaar maken tegen het gebruik ervan en uw toestemming intrekken. Bezoekers van een gepubliceerde site wenden zich tot de eigenaar van de site, die in het paneel hulpmiddelen heeft om hun gegevens te exporteren en te verwijderen. Gebruik voor uw account het contact hieronder.',
     },
     pl: {
-      termsLink: 'Regulamin',
-      privacyLink: 'Polityka prywatności',
       back: 'Wstecz',
       contactTitle: 'Kontakt',
       contactBody:
@@ -411,7 +395,7 @@ export const legal = defineCatalog({
         'Gdy korzystasz z funkcji AI, wpisany przez Ciebie tekst i treść strony potrzebna do odpowiedzi, w tym opinie skopiowane na stronę, są wysyłane do API Gemini od Google; wysyłane jest też imię i nazwisko subskrybenta wpisane w asystencie panelu. W darmowym planie Google może używać tych treści do ulepszania swoich produktów. Wiadomości odwiedzających, listy e-mail i rezerwacje nie są wysyłane do AI. Jeśli podłączysz własny klucz, dla tego klucza obowiązują warunki Google.',
       privacy6Title: 'Pliki cookie i pamięć',
       privacy6Body:
-        'Studio używa pliku cookie sesji, aby utrzymać Cię zalogowanym (__Host-marea.session), pliku cookie z Twoim językiem (__Host-marea.locale), pliku cookie z Twoim motywem (__Host-marea.theme) oraz, przez 15 minut, pliku cookie, który zapamiętuje, dokąd wrócić po zalogowaniu (__Host-marea.next). Edytor zapisuje Twoje preferencje układu w pamięci lokalnej przeglądarki. Opublikowane strony zapamiętują wybór języka odwiedzającego w pliku cookie, a w pamięci lokalnej to, czy zamknięto komunikat (cookie, kupon). Statystyki odwiedzin nie używają żadnego z nich.',
+        'Studio używa pliku cookie sesji, aby utrzymać Cię zalogowanym (__Host-marea.session), pliku cookie z Twoim językiem (__Host-marea.locale), pliku cookie z Twoim motywem (__Host-marea.theme) oraz, przez 15 minut, pliku cookie, który zapamiętuje, dokąd wrócić po zalogowaniu (__Host-marea.next). Przy logowaniu kodem wysłanym e-mailem plik cookie (__Host-marea.code) wiąże kod z Twoją przeglądarką na 5 minut; przy logowaniu przez Google dwa krótkotrwałe pliki cookie (__Host-marea.state i __Host-marea.oauth_state) chronią powrót z Google przed fałszerstwem. Edytor zapisuje Twoje preferencje układu w pamięci lokalnej przeglądarki. Opublikowane strony zapamiętują wybór języka odwiedzającego w pliku cookie, a w pamięci lokalnej to, czy zamknięto komunikat (cookie, kupon). Statystyki odwiedzin nie używają żadnego z nich.',
       privacy7Title: 'Przez kogo przechodzą dane',
       privacy7Body:
         'Używamy Cloudflare do hostowania studia i stron oraz przechowywania danych i obrazów, Google do logowania i AI, Resend do wysyłania e-maili oraz Cloudflare Turnstile do blokowania botów w formularzach. Płatności za plany strony przechodzą przez własne konto Asaas właściciela, a nie przez nasze.',
@@ -420,8 +404,6 @@ export const legal = defineCatalog({
         'Zgodnie z LGPD i podobnymi przepisami możesz żądać potwierdzenia, dostępu, sprostowania, usunięcia i przenoszenia swoich danych, sprzeciwić się ich wykorzystaniu i wycofać zgodę. Odwiedzający opublikowanej strony powinni zwrócić się do właściciela strony, który ma w panelu narzędzia do eksportu i usuwania ich danych. W sprawie konta skorzystaj z kontaktu poniżej.',
     },
     tr: {
-      termsLink: 'Kullanım koşulları',
-      privacyLink: 'Gizlilik politikası',
       back: 'Geri',
       contactTitle: 'İletişim',
       contactBody:
@@ -463,7 +445,7 @@ export const legal = defineCatalog({
         "Yapay zekâ özelliklerini kullandığınızda, yazdığınız metin ve yanıt için gereken sayfa içeriği, sayfaya kopyalanmış referanslar dahil, Google'ın Gemini API'sine gönderilir; panel asistanına yazılan bir abone adı da gönderilir. Google'ın ücretsiz planında Google bu içeriği ürünlerini geliştirmek için kullanabilir. Ziyaretçi mesajları, e-posta listeleri ve randevular yapay zekâya gönderilmez. Kendi anahtarınızı bağlarsanız, o anahtar için Google'ın koşulları geçerlidir.",
       privacy6Title: 'Çerezler ve depolama',
       privacy6Body:
-        'Stüdyo, sizi oturumda tutmak için bir oturum çerezi (__Host-marea.session), diliniz için bir çerez (__Host-marea.locale), temanız için bir çerez (__Host-marea.theme) ve 15 dakika boyunca girişten sonra nereye dönüleceğini hatırlayan bir çerez (__Host-marea.next) kullanır. Düzenleyici, yerleşim tercihlerinizi tarayıcının yerel depolamasında saklar. Yayımlanmış siteler ziyaretçinin dil seçimini bir çerezde, bir bildirimin (çerezler, kupon) kapatılıp kapatılmadığını ise yerel depolamada saklar. Ziyaret istatistikleri ikisini de kullanmaz.',
+        'Stüdyo, sizi oturumda tutmak için bir oturum çerezi (__Host-marea.session), diliniz için bir çerez (__Host-marea.locale), temanız için bir çerez (__Host-marea.theme) ve 15 dakika boyunca girişten sonra nereye dönüleceğini hatırlayan bir çerez (__Host-marea.next) kullanır. E-postayla gönderilen kodla giriş yaptığınızda bir çerez (__Host-marea.code) kodu 5 dakika boyunca tarayıcınıza bağlar; Google ile giriş yaptığınızda iki kısa ömürlü çerez (__Host-marea.state ve __Host-marea.oauth_state) Google dönüşünü sahteciliğe karşı korur. Düzenleyici, yerleşim tercihlerinizi tarayıcının yerel depolamasında saklar. Yayımlanmış siteler ziyaretçinin dil seçimini bir çerezde, bir bildirimin (çerezler, kupon) kapatılıp kapatılmadığını ise yerel depolamada saklar. Ziyaret istatistikleri ikisini de kullanmaz.',
       privacy7Title: 'Veriler kimlerden geçer',
       privacy7Body:
         'Stüdyoyu ve siteleri barındırmak, veri ve görselleri saklamak için Cloudflare’i, giriş ve yapay zekâ için Google’ı, e-posta göndermek için Resend’i ve formlarda botları engellemek için Cloudflare Turnstile’ı kullanırız. Bir sitenin planlarının ödemeleri bizim değil, site sahibinin kendi Asaas hesabı üzerinden geçer.',
@@ -472,8 +454,6 @@ export const legal = defineCatalog({
         'LGPD ve benzeri yasalar uyarınca verilerinizin doğrulanmasını, erişimini, düzeltilmesini, silinmesini ve taşınabilirliğini isteyebilir, kullanımına itiraz edebilir ve onayınızı geri çekebilirsiniz. Yayımlanmış bir sitenin ziyaretçileri site sahibine başvurmalıdır; site sahibinin panelde verilerini dışa aktarma ve silme araçları vardır. Hesabınız için aşağıdaki iletişimi kullanın.',
     },
     ja: {
-      termsLink: '利用規約',
-      privacyLink: 'プライバシーポリシー',
       back: '戻る',
       contactTitle: 'お問い合わせ',
       contactBody:
@@ -515,7 +495,7 @@ export const legal = defineCatalog({
         'AI機能を使うと、入力したテキストと回答に必要なページの内容（ページにコピーされたお客様の声を含む）がGoogleのGemini APIに送られます。パネルのアシスタントに入力した購読者の名前も送られます。Googleの無料プランでは、Googleがその内容を製品改善に使うことがあります。訪問者のメッセージ、メールリスト、予約はAIに送られません。ご自身のキーを接続した場合、そのキーにはGoogleの規約が適用されます。',
       privacy6Title: 'Cookieと保存領域',
       privacy6Body:
-        'スタジオは、ログイン状態を保つセッションCookie（__Host-marea.session）、言語のCookie（__Host-marea.locale）、テーマのCookie（__Host-marea.theme）、そしてログイン後の戻り先を15分間覚えるCookie（__Host-marea.next）を使います。エディタはレイアウトの設定をブラウザのローカルストレージに保存します。公開サイトは、訪問者の言語の選択をCookieに、通知（Cookie、クーポン）を閉じたかどうかをローカルストレージに保存します。訪問統計はどちらも使いません。',
+        'スタジオは、ログイン状態を保つセッションCookie（__Host-marea.session）、言語のCookie（__Host-marea.locale）、テーマのCookie（__Host-marea.theme）、そしてログイン後の戻り先を15分間覚えるCookie（__Host-marea.next）を使います。メールで届くコードでログインするときは、Cookie（__Host-marea.code）がそのコードをお使いのブラウザーに5分間結び付けます。Googleでログインするときは、短時間だけ使われる2つのCookie（__Host-marea.state と __Host-marea.oauth_state）が、Googleからの戻りを偽造から守ります。エディタはレイアウトの設定をブラウザのローカルストレージに保存します。公開サイトは、訪問者の言語の選択をCookieに、通知（Cookie、クーポン）を閉じたかどうかをローカルストレージに保存します。訪問統計はどちらも使いません。',
       privacy7Title: 'データを扱う事業者',
       privacy7Body:
         'スタジオとサイトのホスティング、データと画像の保管にはCloudflare、ログインとAIにはGoogle、メール送信にはResend、フォームのボット対策にはCloudflare Turnstileを使います。サイトのプランの支払いは、当社ではなく所有者ご自身のAsaasアカウントを通ります。',
@@ -524,8 +504,6 @@ export const legal = defineCatalog({
         'LGPDなどの法律に基づき、データの確認、開示、訂正、削除、持ち運びを求め、利用に異議を唱え、同意を撤回できます。公開サイトの訪問者はサイトの所有者に請求してください。所有者はパネルでそのデータを書き出し・削除できます。アカウントについては下記の連絡先をご利用ください。',
     },
     ko: {
-      termsLink: '이용약관',
-      privacyLink: '개인정보 처리방침',
       back: '뒤로',
       contactTitle: '문의',
       contactBody:
@@ -567,7 +545,7 @@ export const legal = defineCatalog({
         'AI 기능을 사용하면 입력한 텍스트와 답변에 필요한 페이지 내용(페이지에 복사된 후기 포함)이 Google의 Gemini API로 전송되며, 패널 도우미에 입력한 구독자 이름도 전송됩니다. Google 무료 요금제에서는 Google이 그 내용을 제품 개선에 사용할 수 있습니다. 방문자 메시지, 이메일 목록, 예약은 AI로 보내지 않습니다. 본인의 키를 연결하면 그 키에는 Google의 약관이 적용됩니다.',
       privacy6Title: '쿠키와 저장소',
       privacy6Body:
-        '스튜디오는 로그인 상태를 유지하는 세션 쿠키(__Host-marea.session), 언어 쿠키(__Host-marea.locale), 테마 쿠키(__Host-marea.theme), 그리고 로그인 후 돌아갈 곳을 15분간 기억하는 쿠키(__Host-marea.next)를 사용합니다. 편집기는 레이아웃 설정을 브라우저 로컬 저장소에 보관합니다. 게시된 사이트는 방문자의 언어 선택을 쿠키에, 알림(쿠키, 쿠폰)을 닫았는지 여부를 로컬 저장소에 보관합니다. 방문 통계는 둘 다 사용하지 않습니다.',
+        '스튜디오는 로그인 상태를 유지하는 세션 쿠키(__Host-marea.session), 언어 쿠키(__Host-marea.locale), 테마 쿠키(__Host-marea.theme), 그리고 로그인 후 돌아갈 곳을 15분간 기억하는 쿠키(__Host-marea.next)를 사용합니다. 이메일로 받은 코드로 로그인할 때는 쿠키(__Host-marea.code)가 그 코드를 5분 동안 브라우저에 묶어 두고, Google로 로그인할 때는 수명이 짧은 쿠키 두 개(__Host-marea.state, __Host-marea.oauth_state)가 Google에서 돌아오는 과정을 위조로부터 보호합니다. 편집기는 레이아웃 설정을 브라우저 로컬 저장소에 보관합니다. 게시된 사이트는 방문자의 언어 선택을 쿠키에, 알림(쿠키, 쿠폰)을 닫았는지 여부를 로컬 저장소에 보관합니다. 방문 통계는 둘 다 사용하지 않습니다.',
       privacy7Title: '데이터가 거치는 곳',
       privacy7Body:
         '스튜디오와 사이트 호스팅, 데이터와 이미지 저장에는 Cloudflare, 로그인과 AI에는 Google, 이메일 발송에는 Resend, 양식의 봇 차단에는 Cloudflare Turnstile을 사용합니다. 사이트 요금제의 결제는 저희가 아닌 소유자 본인의 Asaas 계정을 거칩니다.',
@@ -576,8 +554,6 @@ export const legal = defineCatalog({
         'LGPD와 유사한 법에 따라 데이터의 확인, 열람, 정정, 삭제, 이동을 요청하고, 사용에 반대하고, 동의를 철회할 수 있습니다. 게시된 사이트의 방문자는 사이트 소유자에게 요청해야 하며, 소유자는 패널에서 그 데이터를 내보내고 삭제할 수 있습니다. 계정에 관해서는 아래 연락처를 이용하세요.',
     },
     'zh-Hans': {
-      termsLink: '使用条款',
-      privacyLink: '隐私政策',
       back: '返回',
       contactTitle: '联系方式',
       contactBody:
@@ -619,7 +595,7 @@ export const legal = defineCatalog({
         '使用 AI 功能时，您输入的文字和回答所需的页面内容（包括已复制到页面中的评价）会发送到 Google 的 Gemini API；在面板助手中输入的订阅者姓名也会被发送。在 Google 的免费方案中，Google 可能将这些内容用于改进其产品。访客消息、邮件列表和预约不会发送给 AI。如果您连接自己的密钥，该密钥适用 Google 的条款。',
       privacy6Title: 'Cookie 与存储',
       privacy6Body:
-        '工作室使用会话 Cookie 保持您的登录状态（__Host-marea.session）、语言 Cookie（__Host-marea.locale）、主题 Cookie（__Host-marea.theme），以及在 15 分钟内记住登录后返回位置的 Cookie（__Host-marea.next）。编辑器将您的布局偏好保存在浏览器本地存储中。已发布的网站将访客的语言选择保存在 Cookie 中，并在本地存储中记录某个提示（Cookie、优惠券）是否已关闭。访问统计两者都不使用。',
+        '工作室使用会话 Cookie 保持您的登录状态（__Host-marea.session）、语言 Cookie（__Host-marea.locale）、主题 Cookie（__Host-marea.theme），以及在 15 分钟内记住登录后返回位置的 Cookie（__Host-marea.next）。使用邮件验证码登录时，Cookie（__Host-marea.code）会将验证码在 5 分钟内绑定到您的浏览器；使用 Google 登录时，两个短期 Cookie（__Host-marea.state 和 __Host-marea.oauth_state）会保护从 Google 返回的过程，防止伪造。编辑器将您的布局偏好保存在浏览器本地存储中。已发布的网站将访客的语言选择保存在 Cookie 中，并在本地存储中记录某个提示（Cookie、优惠券）是否已关闭。访问统计两者都不使用。',
       privacy7Title: '数据经过哪些服务商',
       privacy7Body:
         '我们使用 Cloudflare 托管工作室和网站并存储数据和图片，使用 Google 进行登录和 AI，使用 Resend 发送邮件，使用 Cloudflare Turnstile 拦截表单中的机器人。网站方案的付款通过所有者自己的 Asaas 账户，而不是我们的账户。',

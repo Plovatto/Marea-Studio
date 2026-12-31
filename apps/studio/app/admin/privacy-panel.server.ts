@@ -14,6 +14,7 @@ import type { ErrorCode } from '@marea/i18n';
 import { LIMITS } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
+import { readFormDataUpTo } from '../lib/read-form.ts';
 import { openPanel, scopeOf } from './panel.server.ts';
 
 export const VISITOR_REQUESTS_PER_DAY = 30;
@@ -41,7 +42,8 @@ const eraseSchema = fieldsSchema.extend({
 const failure = (error: ErrorCode) => ({ ok: false, error }) as const;
 
 export async function privacyForm(request: Request) {
-  const form = await request.formData();
+  const form = await readFormDataUpTo(request, LIMITS.privacyFormBytes);
+  if (!form) return undefined;
   const picks = form.getAll('pick');
   const fields = Object.fromEntries([...form.entries()].filter(([name]) => name !== 'pick'));
   return picks.length > 0 ? { ...fields, pick: picks } : fields;

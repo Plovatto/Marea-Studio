@@ -339,6 +339,21 @@ describe('deleting the data of a visitor', () => {
 });
 
 describe('cost on the free database', () => {
+  it('refuses a body over the size limit and keeps every repeated pick under it', async () => {
+    const { cookie, id } = await seedVisitor();
+    const tooMany = Array.from({ length: 2000 }, (_, index) => `mailing:${messageId(index)}`);
+
+    const erased = await erase(cookie, id, { email: VISITOR, confirm: 'yes' }, tooMany);
+    const exported = await post(EXPORT(id), { email: 'a'.repeat(40_000) }, { cookie });
+
+    expect(where(erased)).toBe(`${PAGE(id)}?erro=request.invalid`);
+    expect(where(exported)).toBe(`${PAGE(id)}?erro=request.invalid`);
+    expect(await rows('mailing_contacts')).toBe(2);
+    expect(where(await erase(cookie, id, { email: VISITOR, confirm: 'yes' }, OWN))).toContain(
+      'feito=1',
+    );
+  });
+
   it('reads and writes a small number of rows to find and to delete one visitor', async () => {
     const { cookie, id } = await seedVisitor();
 

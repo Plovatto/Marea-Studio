@@ -24,7 +24,7 @@ export const visitorData = defineCatalog({
         'As mensagens ficam {messages} dias, os agendamentos {bookings} dias depois da data e as estatísticas {statistics} dias; depois saem sozinhos.',
       homeText: 'Baixe ou apague os dados de um visitante quando ele pedir.',
       scope:
-        'A busca olha a lista de e-mails, a agenda, as mensagens de contato e os assinantes de planos pelo e-mail ou telefone, e os depoimentos e assinantes pelo nome completo (sem diferença de maiúsculas e acentos). As estatísticas não guardam dados pessoais.',
+        'A busca olha a lista de e-mails pelo e-mail; a agenda e as mensagens de contato pelo e-mail ou telefone; os assinantes de planos pelo e-mail ou nome completo; e os depoimentos pelo nome completo (sem diferença de maiúsculas e acentos). Uma busca só por telefone não olha a lista de e-mails nem os assinantes de planos. As estatísticas não guardam dados pessoais.',
       nameLabel: 'Nome completo do visitante (depoimentos e assinantes)',
       more: 'Há mais do que o limite de {max} por tipo nesta página. Use a próxima página.',
       eraseWarning:
@@ -68,7 +68,7 @@ export const visitorData = defineCatalog({
         'Messages are kept {messages} days, bookings {bookings} days after their date and statistics {statistics} days; then they are removed automatically.',
       homeText: 'Download or delete the data of one visitor when they ask.',
       scope:
-        'The search looks in the e-mail list, the booking agenda, the contact messages and the plan subscribers by e-mail or phone, and in testimonials and subscribers by the full name (ignoring case and accents). Statistics hold no personal data.',
+        'The search looks in the e-mail list by e-mail; in the booking agenda and the contact messages by e-mail or phone; in the plan subscribers by e-mail or full name; and in testimonials by the full name (ignoring case and accents). A phone-only search does not look in the e-mail list or the plan subscribers. Statistics hold no personal data.',
       nameLabel: 'Visitor full name (testimonials and subscribers)',
       more: 'There is more than the limit of {max} per kind on this page. Use the next page.',
       eraseWarning:
@@ -112,7 +112,7 @@ export const visitorData = defineCatalog({
         'Los mensajes se guardan {messages} días, las reservas {bookings} días después de su fecha y las estadísticas {statistics} días; luego se eliminan solos.',
       homeText: 'Descarga o borra los datos de un visitante cuando lo pida.',
       scope:
-        'La búsqueda mira la lista de correos, la agenda, los mensajes de contacto y los suscriptores de planes por correo o teléfono, y los testimonios y suscriptores por el nombre completo (sin distinguir mayúsculas ni acentos). Las estadísticas no guardan datos personales.',
+        'La búsqueda mira la lista de correos por el correo; la agenda y los mensajes de contacto por correo o teléfono; los suscriptores de planes por correo o nombre completo; y los testimonios por el nombre completo (sin distinguir mayúsculas ni acentos). Una búsqueda solo por teléfono no mira la lista de correos ni los suscriptores de planes. Las estadísticas no guardan datos personales.',
       nameLabel: 'Nombre completo del visitante (testimonios y suscriptores)',
       more: 'Hay más del límite de {max} por tipo en esta página. Usa la página siguiente.',
       eraseWarning:
@@ -157,7 +157,7 @@ export const visitorData = defineCatalog({
         'Les messages sont gardés {messages} jours, les réservations {bookings} jours après leur date et les statistiques {statistics} jours, puis supprimés automatiquement.',
       homeText: "Téléchargez ou supprimez les données d'un visiteur quand il le demande.",
       scope:
-        "La recherche porte sur la liste d'e-mails, l'agenda, les messages de contact et les abonnés aux offres par e-mail ou téléphone, et sur les témoignages et les abonnés par le nom complet (sans tenir compte de la casse ni des accents). Les statistiques ne contiennent aucune donnée personnelle.",
+        "La recherche porte sur la liste d'e-mails par e-mail ; l'agenda et les messages de contact par e-mail ou téléphone ; les abonnés aux offres par e-mail ou nom complet ; et les témoignages par le nom complet (sans tenir compte de la casse ni des accents). Une recherche par téléphone seul ne porte ni sur la liste d'e-mails ni sur les abonnés aux offres. Les statistiques ne contiennent aucune donnée personnelle.",
       nameLabel: 'Nom complet du visiteur (témoignages et abonnés)',
       more: 'Il y en a plus que la limite de {max} par type sur cette page. Utilisez la page suivante.',
       eraseWarning:
@@ -202,7 +202,7 @@ export const visitorData = defineCatalog({
         'Nachrichten bleiben {messages} Tage, Buchungen {bookings} Tage nach ihrem Datum und Statistiken {statistics} Tage; danach werden sie automatisch entfernt.',
       homeText: 'Laden oder löschen Sie die Daten eines Besuchers auf dessen Wunsch.',
       scope:
-        'Die Suche durchsucht die E-Mail-Liste, den Terminkalender, die Kontaktnachrichten und die Abonnenten der Tarife nach E-Mail oder Telefon sowie Erfahrungsberichte und Abonnenten nach dem vollständigen Namen (ohne Groß-/Kleinschreibung und Akzente). Statistiken enthalten keine personenbezogenen Daten.',
+        'Die Suche durchsucht die E-Mail-Liste nach E-Mail; den Terminkalender und die Kontaktnachrichten nach E-Mail oder Telefon; die Abonnenten der Tarife nach E-Mail oder vollständigem Namen; und die Erfahrungsberichte nach dem vollständigen Namen (ohne Groß-/Kleinschreibung und Akzente). Eine Suche nur nach Telefon durchsucht weder die E-Mail-Liste noch die Abonnenten der Tarife. Statistiken enthalten keine personenbezogenen Daten.',
       nameLabel: 'Vollständiger Name des Besuchers (Erfahrungsberichte und Abonnenten)',
       more: 'Auf dieser Seite gibt es mehr als die Grenze von {max} pro Art. Nutzen Sie die nächste Seite.',
       eraseWarning:
@@ -247,7 +247,7 @@ export const visitorData = defineCatalog({
         'I messaggi restano {messages} giorni, le prenotazioni {bookings} giorni dopo la data e le statistiche {statistics} giorni; poi vengono rimossi automaticamente.',
       homeText: 'Scarica o elimina i dati di un visitatore quando lo chiede.',
       scope:
-        "La ricerca guarda l'elenco e-mail, l'agenda, i messaggi di contatto e gli abbonati ai piani per e-mail o telefono, e le testimonianze e gli abbonati per nome completo (senza distinguere maiuscole e accenti). Le statistiche non contengono dati personali.",
+        "La ricerca guarda l'elenco e-mail per e-mail; l'agenda e i messaggi di contatto per e-mail o telefono; gli abbonati ai piani per e-mail o nome completo; e le testimonianze per nome completo (senza distinguere maiuscole e accenti). Una ricerca solo per telefono non guarda né l'elenco e-mail né gli abbonati ai piani. Le statistiche non contengono dati personali.",
       nameLabel: 'Nome completo del visitatore (testimonianze e abbonati)',
       more: 'In questa pagina ce ne sono più del limite di {max} per tipo. Usa la pagina successiva.',
       eraseWarning:
@@ -292,7 +292,7 @@ export const visitorData = defineCatalog({
         'Berichten blijven {messages} dagen, boekingen {bookings} dagen na hun datum en statistieken {statistics} dagen; daarna worden ze automatisch verwijderd.',
       homeText: 'Download of verwijder de gegevens van een bezoeker wanneer die erom vraagt.',
       scope:
-        'De zoekopdracht kijkt in de e-maillijst, de agenda, de contactberichten en de abonnees van abonnementen op e-mail of telefoon, en in getuigenissen en abonnees op de volledige naam (zonder hoofdletters en accenten). Statistieken bevatten geen persoonsgegevens.',
+        'De zoekopdracht kijkt in de e-maillijst op e-mail; in de agenda en de contactberichten op e-mail of telefoon; bij de abonnees van abonnementen op e-mail of volledige naam; en in getuigenissen op de volledige naam (zonder hoofdletters en accenten). Een zoekopdracht alleen op telefoon kijkt niet in de e-maillijst en niet bij de abonnees van abonnementen. Statistieken bevatten geen persoonsgegevens.',
       nameLabel: 'Volledige naam van de bezoeker (getuigenissen en abonnees)',
       more: 'Er is meer dan de limiet van {max} per soort op deze pagina. Gebruik de volgende pagina.',
       eraseWarning:
@@ -337,7 +337,7 @@ export const visitorData = defineCatalog({
         'Wiadomości są przechowywane {messages} dni, rezerwacje {bookings} dni po terminie, a statystyki {statistics} dni; potem są usuwane automatycznie.',
       homeText: 'Pobierz lub usuń dane odwiedzającego na jego prośbę.',
       scope:
-        'Wyszukiwanie obejmuje listę e-mail, kalendarz, wiadomości kontaktowe i subskrybentów planów według e-maila lub telefonu oraz opinie i subskrybentów według pełnego imienia i nazwiska (bez względu na wielkość liter i akcenty). Statystyki nie zawierają danych osobowych.',
+        'Wyszukiwanie obejmuje listę e-mail według e-maila; kalendarz i wiadomości kontaktowe według e-maila lub telefonu; subskrybentów planów według e-maila lub pełnego imienia i nazwiska; oraz opinie według pełnego imienia i nazwiska (bez względu na wielkość liter i akcenty). Wyszukiwanie samym telefonem nie obejmuje listy e-mail ani subskrybentów planów. Statystyki nie zawierają danych osobowych.',
       nameLabel: 'Pełne imię i nazwisko odwiedzającego (opinie i subskrybenci)',
       more: 'Na tej stronie jest więcej niż limit {max} na rodzaj. Użyj następnej strony.',
       eraseWarning:
@@ -382,7 +382,7 @@ export const visitorData = defineCatalog({
         'Mesajlar {messages} gün, randevular tarihlerinden sonra {bookings} gün, istatistikler {statistics} gün saklanır; sonra otomatik olarak silinir.',
       homeText: 'Bir ziyaretçi istediğinde verilerini indirin veya silin.',
       scope:
-        'Arama, e-posta listesine, randevu takvimine, iletişim mesajlarına ve plan abonelerine e-posta veya telefona göre, referanslara ve abonelere ise tam ada göre (büyük/küçük harf ve aksan farkı gözetmeden) bakar. İstatistikler kişisel veri tutmaz.',
+        'Arama, e-posta listesine e-postaya göre; randevu takvimine ve iletişim mesajlarına e-posta veya telefona göre; plan abonelerine e-posta veya tam ada göre; referanslara ise tam ada göre (büyük/küçük harf ve aksan farkı gözetmeden) bakar. Yalnızca telefonla yapılan arama e-posta listesine ve plan abonelerine bakmaz. İstatistikler kişisel veri tutmaz.',
       nameLabel: 'Ziyaretçinin tam adı (referanslar ve aboneler)',
       more: 'Bu sayfada tür başına {max} sınırından fazlası var. Sonraki sayfayı kullanın.',
       eraseWarning:
@@ -426,7 +426,7 @@ export const visitorData = defineCatalog({
         'メッセージは {messages} 日、予約は日付から {bookings} 日、統計は {statistics} 日保管され、その後自動的に削除されます。',
       homeText: '訪問者から求められたら、そのデータをダウンロードまたは削除します。',
       scope:
-        '検索の対象は、メールまたは電話番号によるメールリスト、予約、問い合わせメッセージ、プランの購読者と、氏名（大文字小文字・アクセントの違いを無視した完全一致）によるお客様の声と購読者です。統計に個人データは含まれません。',
+        '検索の対象は、メールリスト（メールで検索）、予約と問い合わせメッセージ（メールまたは電話番号で検索）、プランの購読者（メールまたは氏名で検索）、お客様の声（氏名で検索）です。氏名は大文字小文字・アクセントの違いを無視した完全一致です。電話番号だけの検索では、メールリストとプランの購読者は対象になりません。統計に個人データは含まれません。',
       nameLabel: '訪問者の氏名（お客様の声と購読者）',
       more: 'このページでは種類ごとの上限 {max} 件を超えています。次のページを使ってください。',
       eraseWarning:
@@ -470,7 +470,7 @@ export const visitorData = defineCatalog({
         '메시지는 {messages}일, 예약은 날짜로부터 {bookings}일, 통계는 {statistics}일 보관된 뒤 자동으로 삭제됩니다.',
       homeText: '방문자가 요청하면 그 데이터를 내려받거나 삭제하세요.',
       scope:
-        '검색은 이메일 또는 전화번호로 이메일 목록, 예약, 문의 메시지, 요금제 구독자를 찾고, 전체 이름(대소문자와 악센트 무시)으로 후기와 구독자를 찾습니다. 통계에는 개인 데이터가 없습니다.',
+        '검색은 이메일 목록은 이메일로, 예약과 문의 메시지는 이메일 또는 전화번호로, 요금제 구독자는 이메일 또는 전체 이름으로, 후기는 전체 이름(대소문자와 악센트 무시)으로 찾습니다. 전화번호만으로 검색하면 이메일 목록과 요금제 구독자는 찾지 않습니다. 통계에는 개인 데이터가 없습니다.',
       nameLabel: '방문자 전체 이름(후기와 구독자)',
       more: '이 페이지에는 종류별 한도 {max}개를 넘는 항목이 있습니다. 다음 페이지를 사용하세요.',
       eraseWarning:
@@ -514,7 +514,7 @@ export const visitorData = defineCatalog({
         '消息保存 {messages} 天，预约在日期后保存 {bookings} 天，统计保存 {statistics} 天，之后会自动删除。',
       homeText: '访客提出请求时，下载或删除其数据。',
       scope:
-        '搜索会按电子邮件或电话查找邮件列表、预约、联系消息和方案订阅者，并按完整姓名（不区分大小写和重音）查找评价和订阅者。统计数据不包含个人数据。',
+        '搜索会按电子邮件查找邮件列表；按电子邮件或电话查找预约和联系消息；按电子邮件或完整姓名查找方案订阅者；按完整姓名（不区分大小写和重音）查找评价。仅按电话搜索时，不会查找邮件列表和方案订阅者。统计数据不包含个人数据。',
       nameLabel: '访客完整姓名（评价和订阅者）',
       more: '此页每类数据超过了 {max} 条的上限。请使用下一页。',
       eraseWarning:
