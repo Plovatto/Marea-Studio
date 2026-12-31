@@ -1,3 +1,4 @@
+import { createTranslator, visitorData } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import type { LoaderFunctionArgs } from 'react-router';
 import { Link } from 'react-router';
@@ -21,6 +22,8 @@ import type { Route } from './+types/admin.ts';
 export const loader = guarded('authenticated', ({ params }: LoaderFunctionArgs, session) =>
   panelHome(session.user.id, params.siteId),
 );
+
+const tVisitor = createTranslator(visitorData);
 
 const COUNT_LABELS = {
   active: 'homeActive',
@@ -174,6 +177,21 @@ function AttentionCard({ siteId, cards }: Readonly<{ siteId: string; cards: Card
   );
 }
 
+function VisitorDataCard({ siteId }: Readonly<{ siteId: string }>) {
+  const locale = useLocale();
+  return (
+    <Card titleId="card-visitor-data" title={tVisitor(locale, 'title')}>
+      <p>{tVisitor(locale, 'homeText')}</p>
+      <Link
+        to={`${adminPath(siteId)}/privacidade`}
+        className="inline-flex min-h-11 items-center font-semibold underline"
+      >
+        {tVisitor(locale, 'title')}
+      </Link>
+    </Card>
+  );
+}
+
 export const meta = adminMeta;
 export const ErrorBoundary = AdminErrorBoundary;
 
@@ -202,6 +220,7 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
       {cards.testimonials ? <TestimonialsCard counts={cards.testimonials} /> : null}
       {cards.booking ? <BookingHomeCard counts={cards.booking} /> : null}
       {cards.statistics ? <StatisticsCard totals={cards.statistics} /> : null}
+      {loaderData.role === 'owner' ? <VisitorDataCard siteId={siteId} /> : null}
     </PanelShell>
   );
 }

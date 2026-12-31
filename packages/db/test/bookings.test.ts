@@ -769,6 +769,20 @@ describe('the hourly sweep', () => {
     expect(await count('booking_slots')).toBe(1 + 4);
   });
 
+  it('keeps day 179 and day 180 after the date and removes day 181', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const day = (age: number) => NOW - age * DAY;
+    const old = await seed(id, 1, 'confirmed', { start: day(181) });
+    const edge = await seed(id, 2, 'confirmed', { start: day(180), createdAt: NOW - HOUR });
+    const near = await seed(id, 3, 'confirmed', { start: day(179), createdAt: NOW - HOUR });
+
+    expect(await purgeBookings(DB, { now: NOW, size: 100 })).toBe(1);
+    expect(await purgeBookings(DB, { now: NOW, size: 100 })).toBe(0);
+    expect(await statusOf(old.id)).toBeUndefined();
+    expect(await statusOf(edge.id)).toBe('confirmed');
+    expect(await statusOf(near.id)).toBe('confirmed');
+  });
+
   it('purges in batches', async () => {
     const { id } = await create(ana(), 'ana-site');
     for (const index of [1, 2, 3]) {

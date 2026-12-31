@@ -250,6 +250,17 @@ describe('form message retention', () => {
     expect(await ids()).toEqual([request(2), request(3), request(4)]);
   });
 
+  it('keeps day 179 and day 180 and removes day 181 of its age', async () => {
+    const { id } = await create(ana(), 'ana-site');
+    const now = START + 400 * DAY;
+    await store(id, 1, now - 181 * DAY);
+    await store(id, 2, now - 180 * DAY);
+    await store(id, 3, now - 179 * DAY);
+
+    expect(await purgeFormMessages(DB, { now, size: 100 })).toBe(1);
+    expect(await ids()).toEqual([request(2), request(3)]);
+  });
+
   it('works in small batches, oldest first, and a repeated run changes nothing', async () => {
     const { id } = await create(ana(), 'ana-site');
     const now = START + 400 * DAY;

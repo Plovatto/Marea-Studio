@@ -11,6 +11,7 @@ describe('where a sign-in may return to', () => {
     `/admin/${SITE_ID}/mensagens`,
     `/admin/${SITE_ID}/depoimentos`,
     `/admin/${SITE_ID}/agenda`,
+    `/admin/${SITE_ID}/privacidade`,
     `/editar/${SITE_ID}/equipe`,
   ])('allows %s', (path) => {
     expect(safeNext(path)).toBe(path);
@@ -60,6 +61,8 @@ describe('where a sign-in may return to', () => {
     `/admin/${SITE_ID}/lista/baixar/`,
     `/admin/${SITE_ID}/lista/baixar?x=1`,
     `/admin/${SITE_ID}/mensagens/baixar`,
+    `/admin/${SITE_ID}/privacidade/apagar`,
+    `/admin/${SITE_ID}/privacidade/`,
     '/admin/not-a-site/lista/baixar',
     '/admin/0189ABCD-0000-7000-8000-000000000001/lista/baixar',
     `//evil.test/admin/${SITE_ID}/lista/baixar`,

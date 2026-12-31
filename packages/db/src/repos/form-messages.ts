@@ -57,6 +57,13 @@ const SETTABLE_FROM = {
 
 const targetSchema = z.enum(['read', 'handled']);
 
+export const MESSAGE_COLUMNS = {
+  id: formMessages.id,
+  status: formMessages.status,
+  answers: formMessages.answers,
+  createdAt: formMessages.createdAt,
+};
+
 export async function listFormMessages(
   scope: SiteScope,
   siteId: string,
@@ -65,12 +72,7 @@ export async function listFormMessages(
   const site = siteIdSchema.parse(siteId);
   const { before, size } = pageQuery.parse(input);
   const rows = await scope.db
-    .select({
-      id: formMessages.id,
-      status: formMessages.status,
-      answers: formMessages.answers,
-      createdAt: formMessages.createdAt,
-    })
+    .select(MESSAGE_COLUMNS)
     .from(formMessages)
     .where(and(eq(formMessages.siteId, site), before ? lt(formMessages.id, before) : undefined))
     .orderBy(desc(formMessages.id))
