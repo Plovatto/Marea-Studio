@@ -26,6 +26,7 @@ export interface EditorProps {
   onDeleted: () => void;
   upload: UploadImage;
   imageRoot: string;
+  imageOrigin: string;
 }
 
 export interface EditorCore {

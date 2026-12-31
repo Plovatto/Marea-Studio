@@ -102,12 +102,13 @@ async function render(address: string) {
   const target = await hostAt(address);
   if (!target) return undefined;
   if (target.redirectTo !== undefined) return moved(target.redirectTo);
-  const object = await parseEnv(env).BUCKET.get(publishedKey(target.siteId));
+  const { BUCKET, IMAGES_PUBLIC_ORIGIN: images } = parseEnv(env);
+  const object = await BUCKET.get(publishedKey(target.siteId));
   if (!object) return undefined;
   const languages = languagesOf(object.customMetadata);
   const frame = frameOf(target.siteId);
-  const etag = await pageTag(address, frame, metadataOf(object), object.etag);
-  const html = sitePage(await readPublishedText(object), address, languages, frame);
+  const etag = await pageTag(address, frame, metadataOf(object), object.etag, images ?? '');
+  const html = sitePage(await readPublishedText(object), address, languages, frame, images);
   return await pageResponse(
     html,
     etag,
@@ -119,7 +120,7 @@ async function renderLanguage(address: string, language: Language, path: string)
   const target = await hostAt(address);
   if (!target) return undefined;
   if (target.redirectTo !== undefined) return moved(target.redirectTo, path);
-  const { BUCKET } = parseEnv(env);
+  const { BUCKET, IMAGES_PUBLIC_ORIGIN: images } = parseEnv(env);
   const published = await BUCKET.head(publishedKey(target.siteId));
   if (!published) return undefined;
   const languages = languagesOf(published.customMetadata);
@@ -127,8 +128,15 @@ async function renderLanguage(address: string, language: Language, path: string)
   const object = await BUCKET.get(publishedLanguageKey(target.siteId, language));
   if (!object) return toOriginal(address, language);
   const frame = frameOf(target.siteId);
-  const etag = await pageTag(address, frame, language, metadataOf(published), object.etag);
-  const html = translatedPage(await readPublishedText(object), address, languages, frame);
+  const etag = await pageTag(
+    address,
+    frame,
+    language,
+    metadataOf(published),
+    object.etag,
+    images ?? '',
+  );
+  const html = translatedPage(await readPublishedText(object), address, languages, frame, images);
   return await pageResponse(html, etag);
 }
 

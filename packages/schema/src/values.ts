@@ -20,6 +20,7 @@ export {
   readable,
   TEXT_CONTRAST,
 } from './contrast.ts';
+export { isPublicImageKey } from './image-rules.ts';
 export { directionsLink, phoneLink, whatsappLink } from './contact-links.ts';
 export { chosenStyle } from './custom-style-rules.ts';
 export {

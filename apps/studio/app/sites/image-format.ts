@@ -82,10 +82,67 @@ function webp(view: DataView): ImageInfo | undefined {
   return undefined;
 }
 
+const AVIF_BRANDS = new Set(['avif', 'avis']);
+const BOX_HEADER = 8;
+const MAX_BOXES = 512;
+
+export interface Box {
+  type: string;
+  start: number;
+  end: number;
+}
+
+const textAt = (view: DataView, offset: number) =>
+  String.fromCharCode(...Array.from({ length: 4 }, (_, index) => view.getUint8(offset + index)));
+
+export function boxesIn(view: DataView, start: number, end: number): Box[] | undefined {
+  const boxes: Box[] = [];
+  let offset = start;
+  while (offset < end) {
+    if (boxes.length >= MAX_BOXES || offset + BOX_HEADER > end) return undefined;
+    const size = view.getUint32(offset);
+    const next = size === 0 ? end : offset + size;
+    if (size === 1 || next > end || (size !== 0 && size < BOX_HEADER)) return undefined;
+    boxes.push({ type: textAt(view, offset + 4), start: offset + BOX_HEADER, end: next });
+    offset = next;
+  }
+  return boxes;
+}
+
+const childOf = (view: DataView, box: Box | undefined, type: string, skip = 0) => {
+  const children = box ? boxesIn(view, box.start + skip, box.end) : undefined;
+  return children?.find((child) => child.type === type);
+};
+
+function avif(view: DataView): ImageInfo | undefined {
+  const top = boxesIn(view, 0, view.byteLength);
+  const header = top?.[0];
+  if (header?.type !== 'ftyp' || header.end - header.start < BOX_HEADER) return undefined;
+  const brands = [textAt(view, header.start)];
+  for (let offset = header.start + BOX_HEADER; offset + 4 <= header.end; offset += 4) {
+    brands.push(textAt(view, offset));
+  }
+  if (!brands.some((brand) => AVIF_BRANDS.has(brand))) return undefined;
+  const meta = top?.find((box) => box.type === 'meta');
+  const properties = childOf(view, childOf(view, meta, 'iprp', 4), 'ipco');
+  const sizes = (properties ? (boxesIn(view, properties.start, properties.end) ?? []) : [])
+    .filter((box) => box.type === 'ispe' && box.end - box.start >= 12)
+    .map((box) => ({
+      width: view.getUint32(box.start + 4),
+      height: view.getUint32(box.start + 8),
+    }));
+  if (sizes.length === 0) return undefined;
+  return {
+    format: 'avif',
+    width: Math.max(...sizes.map((size) => size.width)),
+    height: Math.max(...sizes.map((size) => size.height)),
+  };
+}
+
 export function sniffImage(bytes: Uint8Array): ImageInfo | undefined {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   try {
-    return png(view) ?? jpeg(view) ?? webp(view);
+    return png(view) ?? jpeg(view) ?? webp(view) ?? avif(view);
   } catch {
     return undefined;
   }

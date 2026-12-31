@@ -231,6 +231,19 @@ describe('sending an image', () => {
     expect(send).toHaveBeenNthCalledWith(2, small, 'abcdefghij12.webp');
   });
 
+  it('sends no small copy after a public upload', async () => {
+    const send = vi.fn(() =>
+      Promise.resolve({
+        type: 'uploaded' as const,
+        key: 'sites/s1/pub/0123456789abcdef01234567.webp',
+      }),
+    );
+
+    await uploadWith(send, () => Promise.resolve(image))(photo, 'background');
+
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it('sends no small copy for a logo, an avatar or a share image', async () => {
     const send = vi.fn(() => Promise.resolve({ type: 'uploaded' as const, key: 'k' }));
 

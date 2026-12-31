@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IMAGE_FORMATS, IMAGE_TYPES } from './enums.ts';
+import { IMAGE_KEY_PATTERN, IMAGE_NAME_PATTERN } from './image-rules.ts';
 import { HEX_COLOR, ID_PATTERN } from './style-rules.ts';
 
 const SINGLE_LINE_FORBIDDEN = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u;
@@ -47,19 +48,15 @@ export const isObjectLike = (value: unknown): value is Record<string, unknown> =
 
 export const id = z.string().regex(ID_PATTERN);
 
-const IMAGE_NAME = String.raw`[a-z0-9]{10,24}\.(?:${IMAGE_FORMATS.join('|')})`;
-
-export const imageName = z.string().regex(new RegExp(`^${IMAGE_NAME}$`));
+export const imageName = z.string().regex(new RegExp(`^${IMAGE_NAME_PATTERN}$`));
 
 export const imageTypeOf = (name: string) =>
   IMAGE_TYPES[IMAGE_FORMATS.find((format) => name.endsWith(`.${format}`)) ?? 'webp'];
 
-const IMAGE_KEY = `sites/[a-z0-9-]{1,36}/img/${IMAGE_NAME}`;
-
-export const imageKey = z.string().regex(new RegExp(`^${IMAGE_KEY}$`));
+export const imageKey = z.string().regex(new RegExp(`^${IMAGE_KEY_PATTERN}$`));
 
 export const imageKeysIn = (text: string) =>
-  Array.from(text.matchAll(new RegExp(IMAGE_KEY, 'g')), (match) => match[0]);
+  Array.from(text.matchAll(new RegExp(IMAGE_KEY_PATTERN, 'g')), (match) => match[0]);
 
 const MINUTE_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/;
 

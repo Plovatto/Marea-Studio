@@ -148,11 +148,12 @@ export const MARE_RANGES = {
   seed: { min: 0, max: 10, step: 0.01 },
 } as const;
 export const MARE_COLORS = { min: 2, max: 6 } as const;
-export const IMAGE_FORMATS = ['webp', 'png', 'jpg'] as const;
+export const IMAGE_FORMATS = ['webp', 'png', 'jpg', 'avif'] as const;
 export const IMAGE_TYPES = {
   webp: 'image/webp',
   png: 'image/png',
   jpg: 'image/jpeg',
+  avif: 'image/avif',
 } as const satisfies Record<(typeof IMAGE_FORMATS)[number], string>;
 export const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP'] as const;
 export const ENTRANCES = [

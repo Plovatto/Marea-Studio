@@ -29,6 +29,7 @@ describe('slug', () => {
     'painel-marea',
     'smoke-test',
     'marea-studio',
+    'img',
     'marea',
     'mareacrm',
     'marea-login',
@@ -82,6 +83,11 @@ describe('hosts of sites stored before a name was reserved', () => {
 
   it('refuses a redirect to a malformed slug', () => {
     expect(readHost('redirect:site-1:-bad-')).toBeUndefined();
+  });
+
+  it('keeps the image host out of the site addresses', () => {
+    expect(isReservedSlug('img')).toBe(true);
+    expect(slugOfHost('img.plovatto.dev', false)).toBeUndefined();
   });
 });
 

@@ -15,6 +15,10 @@
       "migrations_dir": "../../packages/db/migrations",
     },
   ],
-  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "marea-studio" }],
+  "vars": { "IMAGES_PUBLIC_ORIGIN": "https://img.plovatto.dev" },
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "marea-studio" },
+    { "binding": "IMAGES", "bucket_name": "marea-images" },
+  ],
   "kv_namespaces": [{ "binding": "SITE_HOSTS", "id": "4d87a28a6ed34d249a491d6d8ae33426" }],
 }

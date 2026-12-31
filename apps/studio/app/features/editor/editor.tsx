@@ -1,4 +1,4 @@
-import { ImageRoot, preloadEveryPart } from '@marea/blocks';
+import { ImageSources, preloadEveryPart } from '@marea/blocks';
 import { useEffect, useState } from 'react';
 import { useUiTheme } from '../../components/use-ui-theme.ts';
 import { appHintOf } from './hinted-apps.ts';
@@ -119,7 +119,7 @@ export function Editor(props: Readonly<EditorProps>) {
   );
 
   return (
-    <ImageRoot value={props.imageRoot}>
+    <ImageSources root={props.imageRoot} origin={props.imageOrigin}>
       {compact ? (
         <PhoneLayout
           locale={locale}
@@ -164,6 +164,6 @@ export function Editor(props: Readonly<EditorProps>) {
           inspector={inspector()}
         />
       )}
-    </ImageRoot>
+    </ImageSources>
   );
 }

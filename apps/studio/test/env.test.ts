@@ -23,6 +23,17 @@ describe('studio env', () => {
     expect(() => parseEnv({ ...env, [name]: undefined })).toThrow(name);
   });
 
+  it('turns the public image bucket on only with both its binding and its origin', () => {
+    expect(parseEnv(env).IMAGES_PUBLIC_ORIGIN).toBe('https://img.plovatto.dev');
+    const off = { ...env, IMAGES: undefined, IMAGES_PUBLIC_ORIGIN: undefined };
+    expect(parseEnv(off).IMAGES).toBeUndefined();
+    expect(() => parseEnv({ ...env, IMAGES: undefined })).toThrow('IMAGES');
+    expect(() => parseEnv({ ...env, IMAGES_PUBLIC_ORIGIN: undefined })).toThrow('IMAGES');
+    expect(() => parseEnv({ ...env, IMAGES_PUBLIC_ORIGIN: 'https://img.plovatto.dev/x' })).toThrow(
+      'IMAGES_PUBLIC_ORIGIN',
+    );
+  });
+
   it('rejects a short session secret', () => {
     expect(() => parseEnv({ ...env, BETTER_AUTH_SECRET: 'short' })).toThrow('BETTER_AUTH_SECRET');
   });

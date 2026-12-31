@@ -20,6 +20,7 @@ export {
   hostRedirect,
   imagePrefix,
   isReservedSlug,
+  publicImagePrefix,
   publishedKey,
   publishedLanguageKey,
   publishedLanguageKeys,
@@ -306,6 +307,7 @@ export {
   plainText,
   type TextRule,
 } from './fields.ts';
+export { isPublicImageKey } from './image-rules.ts';
 export {
   DECORATION_ANCHORS,
   DECORATION_COLORS,

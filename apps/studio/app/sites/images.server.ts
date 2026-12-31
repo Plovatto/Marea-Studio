@@ -22,7 +22,14 @@ import { logFailure } from '@marea/worker-kit';
 import { appEnv } from '../auth/services.server.ts';
 import { declaredLength } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
+import { cleanImage } from './image-clean.ts';
 import { sniffImage } from './image-format.ts';
+import {
+  imageHomes,
+  PRIVATE_IMAGE_CACHE,
+  type ImageHome,
+  type ImageHomes,
+} from './image-homes.server.ts';
 import { answerDbError, refuse, type DbErrorMap } from '../lib/responses.server.ts';
 import { siteIdOf } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
@@ -31,7 +38,7 @@ export const UPLOADS_PER_HOUR = 30;
 export const UPLOADS_PER_DAY = 100;
 export const ORPHAN_AGE_MS = DAY_MS;
 const LIST_LIMIT = 1000;
-const IMMUTABLE = 'private, no-cache';
+const HASH_BYTES = 12;
 
 const UPLOAD_DB_ERRORS: DbErrorMap = {
   NOT_FOUND: [404, 'site.not_found'],
@@ -78,43 +85,62 @@ async function referencedKeys(context: Context, siteId: string) {
   return new Set([...imageKeysIn(json), ...imageKeysIn(published)]);
 }
 
-async function storedImages(siteId: string) {
-  const { objects } = await appEnv().BUCKET.list({
-    prefix: imagePrefix(siteId),
-    limit: LIST_LIMIT,
-  });
-  return objects;
+interface StoredImage {
+  home: ImageHome;
+  key: string;
+  size: number;
+  uploaded: Date;
 }
 
-async function sweepOrphans(context: Context, siteId: string, objects: R2Object[]) {
+async function storedImages(siteId: string, homes: ImageHomes) {
+  const lists = await Promise.all(
+    homes.all.map(async (home) => {
+      const { objects } = await home.bucket.list({
+        prefix: home.prefix(siteId),
+        limit: LIST_LIMIT,
+      });
+      return objects.map(({ key, size, uploaded }): StoredImage => ({ home, key, size, uploaded }));
+    }),
+  );
+  return lists.flat();
+}
+
+async function sweepOrphans(context: Context, siteId: string, images: StoredImage[]) {
   const kept = await referencedKeys(context, siteId);
   const cutoff = context.now() - ORPHAN_AGE_MS;
-  const orphans = objects.filter(
-    (object) => !kept.has(object.key) && object.uploaded.getTime() < cutoff,
+  const orphans = images.filter(
+    (image) => !kept.has(image.key) && image.uploaded.getTime() < cutoff,
   );
-  if (orphans.length > 0) {
-    const smalls = orphans.map((object) => `${smallImagePrefix(siteId)}${nameOf(object.key)}`);
-    await appEnv().BUCKET.delete([...orphans.map((object) => object.key), ...smalls]);
-  }
-  const gone = new Set(orphans.map((object) => object.key));
-  return objects.filter((object) => !gone.has(object.key));
+  await Promise.all(
+    [...new Set(orphans.map((image) => image.home))].map((home) => {
+      const legacy = home.prefix(siteId) === imagePrefix(siteId);
+      const keys = orphans
+        .filter((image) => image.home === home)
+        .flatMap((image) =>
+          legacy ? [image.key, `${smallImagePrefix(siteId)}${nameOf(image.key)}`] : [image.key],
+        );
+      return home.bucket.delete(keys);
+    }),
+  );
+  const gone = new Set(orphans.map((image) => image.key));
+  return images.filter((image) => !gone.has(image.key));
 }
 
-function fullness(objects: R2Object[], size: number) {
-  if (objects.length >= LIMITS.imagesPerSite) {
+function fullness(images: StoredImage[], size: number) {
+  if (images.length >= LIMITS.imagesPerSite) {
     return refuse(409, 'image.limit_reached', { max: LIMITS.imagesPerSite });
   }
-  const total = objects.reduce((sum, object) => sum + object.size, size);
+  const total = images.reduce((sum, image) => sum + image.size, size);
   if (total > LIMITS.siteImageBytes) {
     return refuse(409, 'image.storage_full', { max: LIMITS.siteImageBytes / MEGABYTE });
   }
   return undefined;
 }
 
-async function refuseWhenFull(context: Context, siteId: string, size: number) {
-  const objects = await storedImages(siteId);
-  if (!fullness(objects, size)) return undefined;
-  return fullness(await sweepOrphans(context, siteId, objects), size);
+async function refuseWhenFull(context: Context, siteId: string, size: number, homes: ImageHomes) {
+  const images = await storedImages(siteId, homes);
+  if (!fullness(images, size)) return undefined;
+  return fullness(await sweepOrphans(context, siteId, images), size);
 }
 
 async function withinRate(userId: string, kind = 'image') {
@@ -130,22 +156,34 @@ async function withinRate(userId: string, kind = 'image') {
   return undefined;
 }
 
-async function store(context: Context, siteId: string, bytes: Uint8Array) {
-  const info = sniffImage(bytes);
+async function hashedName(bytes: Uint8Array, format: string) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes.slice()));
+  const hex = Array.from(digest.subarray(0, HASH_BYTES), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  return `${hex}.${format}`;
+}
+
+async function store(context: Context, siteId: string, received: Uint8Array, homes: ImageHomes) {
+  const info = sniffImage(received);
   if (!info) return refuse(415, 'image.invalid');
   const sides = [info.width, info.height];
   if (sides.some((side) => side < 1 || side > LIMITS.imageSide)) {
     return tooLarge();
   }
+  const bytes = cleanImage(received, info.format);
+  if (!bytes || sniffImage(bytes)?.format !== info.format) return refuse(415, 'image.invalid');
   const refused =
-    (await withinRate(context.userId)) ?? (await refuseWhenFull(context, siteId, bytes.byteLength));
+    (await withinRate(context.userId)) ??
+    (await refuseWhenFull(context, siteId, bytes.byteLength, homes));
   if (refused) return refused;
-  const name = `${crypto.randomUUID().replaceAll('-', '').slice(0, 24)}.${info.format}`;
-  const key = `${imagePrefix(siteId)}${name}`;
-  await appEnv().BUCKET.put(key, bytes, {
-    httpMetadata: { contentType: imageTypeOf(name), cacheControl: IMMUTABLE },
+  const name = await hashedName(bytes, info.format);
+  const { upload } = homes;
+  const key = `${upload.prefix(siteId)}${name}`;
+  await upload.bucket.put(key, bytes, {
+    httpMetadata: { contentType: imageTypeOf(name), cacheControl: upload.cacheControl },
   });
-  await discardWhenGone([key], () => getSite(context, siteId));
+  await discardWhenGone([key], () => getSite(context, siteId), upload.bucket);
   return Response.json({ key }, { status: 201 });
 }
 
@@ -179,7 +217,7 @@ async function storeSmall(context: Context, siteId: string, rawName: string, byt
     });
   }
   const written = await BUCKET.put(target, bytes, {
-    httpMetadata: { contentType: imageTypeOf(name.data), cacheControl: IMMUTABLE },
+    httpMetadata: { contentType: imageTypeOf(name.data), cacheControl: PRIVATE_IMAGE_CACHE },
     onlyIf: { etagDoesNotMatch: '*' },
   });
   if (!written) return Response.json({ key: name.data });
@@ -195,6 +233,7 @@ export async function uploadFromRequest(
   request: Request,
   userId: string,
   rawSiteId: string | undefined,
+  homes: ImageHomes = imageHomes(),
 ) {
   const siteId = siteIdOf(rawSiteId);
   if (!siteId) return refuse(404, 'site.not_found');
@@ -207,7 +246,7 @@ export async function uploadFromRequest(
     const bytes = await readBytes(request, maxBytes);
     if (!bytes) return tooLarge();
     return small === null
-      ? await store(context, siteId, bytes)
+      ? await store(context, siteId, bytes, homes)
       : await storeSmall(context, siteId, small, bytes);
   } catch (error) {
     return answerDbError(error, UPLOAD_DB_ERRORS, 'image upload failed', siteId);
@@ -229,7 +268,7 @@ export async function imageFromRequest(
     if (!object) return missing();
     const headers = {
       'content-type': imageTypeOf(name.data),
-      'cache-control': IMMUTABLE,
+      'cache-control': PRIVATE_IMAGE_CACHE,
       etag: object.httpEtag,
     };
     if (request.headers.get('if-none-match') === object.httpEtag) {
