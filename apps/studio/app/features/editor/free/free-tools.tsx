@@ -13,7 +13,7 @@ const REACH =
 
 type Handler = (event: PointerEvent<HTMLElement>) => void;
 
-interface ResizeHandlers {
+export interface ResizeHandlers {
   onPointerDown: Handler;
 }
 
