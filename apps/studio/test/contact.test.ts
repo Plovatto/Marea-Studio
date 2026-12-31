@@ -23,6 +23,7 @@ import {
   countRows,
   errorOf,
   expectAnswer,
+  expectInvalidAndEmpty,
   publishPage,
   turnstileOnly,
   visitorTest as test,
@@ -180,8 +181,7 @@ describe('receiving a contact message', () => {
   ])('refuses %s', async (_label, field, value) => {
     const response = await send(body({ answers: { ...ANSWERS, [field]: value } }));
 
-    await expectAnswer(response, 400, 'request.invalid');
-    expect(await total()).toBe(0);
+    await expectInvalidAndEmpty(response, await total());
   });
 
   it('accepts an empty answer to an optional field and each field at its largest size', async () => {
@@ -216,8 +216,7 @@ describe('receiving a contact message', () => {
   ])('refuses %s while the form is the one that was published', async (_label, change) => {
     const response = await send(body({ answers: change(ANSWERS) }));
 
-    await expectAnswer(response, 400, 'request.invalid');
-    expect(await total()).toBe(0);
+    await expectInvalidAndEmpty(response, await total());
   });
 
   it('refuses a body above the size cap before reading it as a form', async () => {
@@ -286,8 +285,7 @@ describe('the 8 KB cap of a message', () => {
   it('refuses a message of one byte more, counted in bytes and not in characters', async () => {
     const response = await tryWith(`${exact}c`);
 
-    await expectAnswer(response, 400, 'request.invalid');
-    expect(await total()).toBe(0);
+    await expectInvalidAndEmpty(response, await total());
   });
 
   it('refuses three long answers that are each fine but together pass 8 KB', async () => {
@@ -302,8 +300,7 @@ describe('the 8 KB cap of a message', () => {
 
     const response = await send(body({ answers }, three as ContactField[]));
 
-    await expectAnswer(response, 400, 'request.invalid');
-    expect(await total()).toBe(0);
+    await expectInvalidAndEmpty(response, await total());
   });
 });
 

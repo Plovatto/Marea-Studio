@@ -10,8 +10,9 @@ import {
   type Site,
   type WhatsappConfig,
 } from '@marea/schema';
-import { Field, Segmented } from '@marea/ui';
+import { Field } from '@marea/ui';
 import { AppFrame } from '../shared/app-frame.tsx';
+import { PositionPicker } from '../shared/position-picker.tsx';
 import { DraftText, useDraft } from '../shared/draft-text.tsx';
 
 const t = createTranslator(whatsapp);
@@ -109,17 +110,12 @@ function WhatsappSettings({ locale, config, actions }: Readonly<SettingsProps>) 
         }}
         onDone={onDone}
       />
-      <Segmented
+      <PositionPicker
         label={t(locale, 'positionLabel')}
-        showLabel
-        value={config.position}
-        options={WHATSAPP_POSITIONS.map((value) => ({
-          value,
-          label: t(locale, POSITION_LABELS[value]),
-        }))}
-        onChange={(position) => {
-          onConfig({ ...config, position });
-        }}
+        config={config}
+        positions={WHATSAPP_POSITIONS}
+        labelOf={(position) => t(locale, POSITION_LABELS[position])}
+        onConfig={onConfig}
       />
     </div>
   );

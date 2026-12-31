@@ -13,6 +13,11 @@ const request: ModelRequest = {
   ],
 };
 
+const plainBody = {
+  systemInstruction: { parts: [{ text: 'Edit the page.' }] },
+  contents: request.contents,
+};
+
 function answering(response: () => Response) {
   const fetcher = vi.fn<typeof fetch>(() => Promise.resolve(response()));
   const call = createGeminiCaller({ apiKey: 'test-key', fetcher });
@@ -65,12 +70,7 @@ describe('gemini caller', () => {
 
     await call('gemini-3.8-flash', { ...request, tools: [] }, new AbortController().signal);
 
-    expect(fetcher.mock.calls[0]?.[1]?.body).toBe(
-      JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Edit the page.' }] },
-        contents: request.contents,
-      }),
-    );
+    expect(fetcher.mock.calls[0]?.[1]?.body).toBe(JSON.stringify(plainBody));
   });
 
   it('asks for a JSON answer only when the request says so', async () => {
@@ -84,11 +84,7 @@ describe('gemini caller', () => {
     );
 
     expect(fetcher.mock.calls[0]?.[1]?.body).toBe(
-      JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Edit the page.' }] },
-        contents: request.contents,
-        generationConfig: { responseMimeType: 'application/json' },
-      }),
+      JSON.stringify({ ...plainBody, generationConfig: { responseMimeType: 'application/json' } }),
     );
   });
 

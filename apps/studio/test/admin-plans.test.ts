@@ -5,12 +5,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { BASIC, PRO, siteJson } from './plans-site.ts';
 import {
   addMember,
+  changeToPro,
   createOtherSiteMember,
   createOwnedSite as owner,
   DB,
   get,
   outside,
   post,
+  rows,
   seedSubscriber as seed,
   signInByCode,
   SUBSCRIBER,
@@ -44,11 +46,6 @@ async function setup() {
 
 const act = (cookie: string, siteId: string, fields: Record<string, string>) =>
   post(`/admin/${siteId}/acao`, { back: 'assinantes', ...fields }, { cookie });
-
-const rows = <T>(query: string) =>
-  DB.prepare(query)
-    .all<T>()
-    .then((result) => result.results);
 
 const where = (response: Response) => response.headers.get('location') ?? '';
 
@@ -285,16 +282,7 @@ describe('plans admin panel', () => {
     await seed(id);
     await BUCKET.put(publishedKey(id), siteJson({ on: false }, [BASIC, PRO], { hidden: true }));
 
-    const response = await post(
-      `/admin/${id}/acao`,
-      {
-        back: 'assinantes',
-        action: 'change_plan',
-        subscriberId: SUBSCRIBER,
-        choice: 'pro0000001|month',
-      },
-      { cookie },
-    );
+    const response = await changeToPro(cookie, id);
 
     expect(where(response)).toContain('feito=1');
     expect(await rows('select plan_id from subscribers')).toEqual([{ plan_id: 'pro0000001' }]);

@@ -1,5 +1,4 @@
 import type { Locale } from '@marea/i18n';
-import { hostsSection } from '@marea/schema/values';
 import { FieldList } from './contact-fields.tsx';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
 import { translate } from './labels.ts';
@@ -26,13 +25,11 @@ export function ContactBlock({
   site,
   lang,
 }: Readonly<BlockProps<'contact'> & { lang: Locale }>) {
-  const { content, hide, offsets, id } = section;
   return (
     <HostedSection
-      content={content}
-      hide={hide}
-      offsets={offsets}
-      hosted={site.apps !== undefined && hostsSection(site.apps, 'contact_form', id)}
+      section={section}
+      apps={site.apps}
+      app="contact_form"
       preview={<ContactPreview section={section} site={site} lang={lang} />}
       live={(frame) => (
         <ContactLive section={section} theme={site.theme} lang={lang} frame={frame} />

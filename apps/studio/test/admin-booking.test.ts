@@ -102,6 +102,16 @@ const act = actionAt(ACT);
 const decide = (cookie: string, siteId: string, action: string, index: number, extra = {}) =>
   act(cookie, siteId, { action, bookingId: messageId(index), ...extra });
 
+async function approveSeeded(options?: Parameters<typeof seed>[2]) {
+  const { cookie, id } = await setup();
+  await seed(id, 1, options);
+
+  const answer = await decide(cookie, id, 'approve', 1);
+
+  expect(where(answer)).toBe(`${PAGE(id)}?feito=1`);
+  expect(await statusOf(1)).toBe('confirmed');
+}
+
 const press = (cookie: string, siteId: string, action: string, index: number) =>
   decide(cookie, siteId, action, index, action === 'cancel' ? { confirm: 'yes' } : {});
 
@@ -367,13 +377,7 @@ describe('talking to the client', () => {
 
 describe('approving, declining and canceling', () => {
   it('approves a waiting request and answers back to the list', async () => {
-    const { cookie, id } = await setup();
-    await seed(id, 1);
-
-    const answer = await decide(cookie, id, 'approve', 1);
-
-    expect(where(answer)).toBe(`${PAGE(id)}?feito=1`);
-    expect(await statusOf(1)).toBe('confirmed');
+    await approveSeeded();
     expect(await cellsOf(1)).toBe(4);
   });
 
@@ -619,13 +623,7 @@ describe('the start time and the 48 hours', () => {
   );
 
   it('still answers a request that is one millisecond short of 48 hours', async () => {
-    const { cookie, id } = await setup();
-    await seed(id, 1, { createdAt: NOW - 48 * HOUR + 1 });
-
-    const answer = await decide(cookie, id, 'approve', 1);
-
-    expect(where(answer)).toBe(`${PAGE(id)}?feito=1`);
-    expect(await statusOf(1)).toBe('confirmed');
+    await approveSeeded({ createdAt: NOW - 48 * HOUR + 1 });
   });
 
   it('treats a booking the hourly job already expired the same way', async () => {

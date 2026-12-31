@@ -128,6 +128,13 @@ interface Server {
   post?: () => Promise<Response>;
 }
 
+async function pickMonday() {
+  const user = userEvent.setup();
+  page();
+  await user.selectOptions(daySelect(), MONDAY);
+  return user;
+}
+
 function serve(server: Server = {}) {
   fetcher.mockImplementation((input, init) => {
     if (init?.method === 'POST') {
@@ -339,10 +346,7 @@ describe('free times', () => {
     serve({
       busy: [saoPaulo(1, 10), saoPaulo(1, 10, 15), saoPaulo(1, 10, 30), saoPaulo(1, 10, 45)],
     });
-    const user = userEvent.setup();
-    page();
-
-    await user.selectOptions(daySelect(), MONDAY);
+    await pickMonday();
     await waitFor(() => {
       expect(radios()).toHaveLength(2);
     });
@@ -354,10 +358,7 @@ describe('free times', () => {
   it('says so when a day has no free time left', async () => {
     const full = [9, 10, 11].flatMap((hour) => [0, 15, 30, 45].map((m) => saoPaulo(1, hour, m)));
     serve({ busy: full });
-    const user = userEvent.setup();
-    page();
-
-    await user.selectOptions(daySelect(), MONDAY);
+    await pickMonday();
 
     expect(await screen.findByText(SENT.timesNone)).toBeTruthy();
     expect(radios()).toHaveLength(0);
@@ -423,10 +424,7 @@ describe('free times', () => {
   it('keeps the time list in step with the day: a late answer for an earlier day is ignored', async () => {
     const slow = gate();
     serve({ read: (day) => (day === MONDAY ? slow.wait : answerWith({ busy: [] }, 200)) });
-    const user = userEvent.setup();
-    page();
-
-    await user.selectOptions(daySelect(), MONDAY);
+    const user = await pickMonday();
     await user.selectOptions(daySelect(), '2027-03-02');
     await waitFor(() => {
       expect(radios()).toHaveLength(3);
@@ -443,10 +441,7 @@ describe('free times', () => {
 
   it('says when the times cannot be loaded and reads again on request', async () => {
     serve({ read: () => Promise.reject(new TypeError('offline')) });
-    const user = userEvent.setup();
-    page();
-
-    await user.selectOptions(daySelect(), MONDAY);
+    const user = await pickMonday();
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(SENT.timesFailed);
     expect(alert.textContent).toContain(SENT.network);
@@ -465,10 +460,7 @@ describe('free times', () => {
     ['booking.unavailable', SENT['booking.unavailable']],
   ])('says %s when reading and offers no retry', async (code, message) => {
     serve({ read: () => answerWith({ error: code }, 409) });
-    const user = userEvent.setup();
-    page();
-
-    await user.selectOptions(daySelect(), MONDAY);
+    await pickMonday();
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(message);

@@ -6,8 +6,8 @@ import {
   type CookieNoticeConfig,
   type Site,
 } from '@marea/schema';
-import { Segmented } from '@marea/ui';
 import { AppFrame } from '../shared/app-frame.tsx';
+import { PositionPicker } from '../shared/position-picker.tsx';
 import { DraftText } from '../shared/draft-text.tsx';
 
 const t = createTranslator(cookieNotice);
@@ -32,17 +32,12 @@ function CookieNoticeSettings({ locale, config, actions }: Readonly<SettingsProp
   return (
     <div className="grid gap-3">
       <h4 className="font-semibold">{t(locale, 'settings')}</h4>
-      <Segmented
+      <PositionPicker
         label={t(locale, 'positionLabel')}
-        showLabel
-        value={config.position}
-        options={COOKIE_NOTICE_POSITIONS.map((value) => ({
-          value,
-          label: t(locale, POSITION_LABELS[value]),
-        }))}
-        onChange={(position) => {
-          onConfig({ ...config, position });
-        }}
+        config={config}
+        positions={COOKIE_NOTICE_POSITIONS}
+        labelOf={(position) => t(locale, POSITION_LABELS[position])}
+        onConfig={onConfig}
       />
       <DraftText
         rule={cookieNoticeConfigSchema.shape.privacyUrl}

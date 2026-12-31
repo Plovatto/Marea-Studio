@@ -17,6 +17,11 @@ const tables = env as unknown as TestEnv;
 
 export const { DB } = tables;
 
+export const rows = <T>(query: string) =>
+  DB.prepare(query)
+    .all<T>()
+    .then((result) => result.results);
+
 export const outbox: { to: string; subject: string; text: string }[] = [];
 export const outside = {
   human: true,
@@ -314,6 +319,18 @@ export async function createOtherSiteMember() {
 }
 
 export const SUBSCRIBER = '01890000-0000-7000-8000-0000000000a1';
+
+export const changeToPro = (cookie: string, siteId: string) =>
+  post(
+    `/admin/${siteId}/acao`,
+    {
+      back: 'assinantes',
+      action: 'change_plan',
+      subscriberId: SUBSCRIBER,
+      choice: 'pro0000001|month',
+    },
+    { cookie },
+  );
 
 export async function seedSubscriber(
   siteId: string,
