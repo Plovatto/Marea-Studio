@@ -3,7 +3,7 @@ import { LIMITS } from './limits.ts';
 import { estimatedEntryBytes, fitsLimits, jsonBytes, translationBytes } from './size.ts';
 import type { Site } from './site.ts';
 import type { Translations } from './translation.ts';
-import { collectFields, type SourceField } from './translation-fields.ts';
+import { collectAllFields, type SourceField } from './translation-fields.ts';
 import { syncEntries, type Entries } from './translation-sync.ts';
 
 export type Language = Site['i18n']['main'];
@@ -36,7 +36,7 @@ export function mergeTranslations(site: Site, accepted: Accepted) {
   const app = site.apps.translation;
   const skipped: Language[] = [];
   if (!app?.enabled) return { site, skipped };
-  const fields = collectFields(site, app.config.doNotTranslate);
+  const fields = collectAllFields(site, app.config.doNotTranslate);
   let kept: Translations = {};
   for (const language of app.config.languages) {
     kept = withLanguage(kept, language, syncEntries(fields, site.translations?.[language]));

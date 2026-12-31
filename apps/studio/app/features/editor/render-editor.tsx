@@ -1,10 +1,15 @@
 import { MareLoader, type MareEngine } from '@marea/blocks';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, vi, type MockInstance } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, vi, type MockInstance } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
 import type { EditorProps } from './editor.tsx';
 import { Editor } from './index.ts';
+import { preloadEditorPanels } from './lazy-panels.tsx';
+
+const PRELOAD_TIMEOUT_MS = 60_000;
+
+beforeAll(preloadEditorPanels, PRELOAD_TIMEOUT_MS);
 
 export const site = defaultSite('Loja', 'pt-BR');
 

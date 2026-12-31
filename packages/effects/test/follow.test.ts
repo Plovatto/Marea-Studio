@@ -1,6 +1,7 @@
 import { siteSchema, type Site } from '@marea/schema';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import example from '../../schema/examples/basic-site.json';
+import type * as Apply from '../src/apply.ts';
 import {
   applyEffect,
   colorsOf,
@@ -11,7 +12,22 @@ import {
   type EffectIntensity,
 } from '../src/index.ts';
 
+const built = vi.hoisted(() => ({ calls: 0 }));
+
+vi.mock('../src/apply.ts', async (original) => {
+  const actual = await original<typeof Apply>();
+  return {
+    ...actual,
+    buildEffect: (...args: Parameters<typeof actual.buildEffect>) => {
+      built.calls += 1;
+      return actual.buildEffect(...args);
+    },
+  };
+});
+
 const base = (): Site => siteSchema.parse(example);
+
+const APPLIED_EFFECTS = 4;
 
 const RETHEMED = { pageBg: '#0B0B10', accent: '#8B7CFF', accent2: '#FF7A3D' };
 
@@ -91,7 +107,7 @@ describe('followTheme', () => {
     expect(next.sections).toBe(site.sections);
   });
 
-  it('builds the recipes once per call, so many styled sections cost a small multiple of one', () => {
+  it('builds the recipes once per call, so each styled section adds only its own re-expansion', () => {
     const site = base();
     const style = {
       ...styleWith(site, 'glass-clear', 'soft'),
@@ -110,19 +126,17 @@ describe('followTheme', () => {
       })),
     });
     const theme = { ...site.theme, ...RETHEMED };
-    const best = (value: Site) => {
-      followTheme(value, theme);
-      return Math.min(
-        ...Array.from({ length: 25 }, () => {
-          const start = performance.now();
-          followTheme(value, theme);
-          return performance.now() - start;
-        }),
-      );
+    const builds = (count: number) => {
+      built.calls = 0;
+      followTheme(withSections(count), theme);
+      return built.calls;
     };
-    const one = best(withSections(1));
-    const many = best(withSections(30));
-    expect(many).toBeLessThan(one * 15);
+    const recipes = EFFECT_IDS.length * EFFECT_INTENSITIES.length;
+    const perSection = builds(2) - builds(1);
+    expect(builds(1)).toBe(recipes + perSection);
+    expect(perSection).toBeGreaterThan(0);
+    expect(perSection).toBeLessThanOrEqual(APPLIED_EFFECTS);
+    expect(builds(30)).toBe(builds(1) + 29 * perSection);
     const next = followTheme(withSections(30), theme);
     expect(next.sections.every((section) => section.style?.title !== style.title)).toBe(true);
   });

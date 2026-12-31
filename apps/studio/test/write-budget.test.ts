@@ -1,16 +1,29 @@
-import { findPanelPeople, listPersonNames, openSiteScope } from '@marea/db';
+import { findPanelPeople, listPersonNames, openSiteScope, utcDay } from '@marea/db';
 import { LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FORM_LIMITS } from '../app/apps/public-visitor.server.ts';
+import { AUTH_PURGE_HOUR_UTC } from '../app/apps/auth-retention.server.ts';
+import { PURGE_BATCH, PURGE_BATCHES_PER_RUN } from '../app/apps/purge-batches.server.ts';
+import { sharedBrake } from '../app/apps/statistics-brake.server.ts';
+import { networkOf } from '../app/apps/visitor-source.server.ts';
 import { allAppsSite, saveAndPublish, visitorsOf } from './all-apps.ts';
+import { cloudflare } from './cloudflare-fake.ts';
+import {
+  numbers,
+  ownerOf,
+  seedInvitations,
+  seedSessions,
+  seedVerifications,
+  withOrganization,
+} from './auth-retention-kit.ts';
 import { at, runCron } from './cron-kit.ts';
 import { metered } from './d1-meter.ts';
 import { KEY, paid, subscribeAs, webhook } from './plans-kit.ts';
 import { siteJson } from './plans-site.ts';
-import { askCode, createOwnedSite, DB, get, lastCode, post, useApp, useCode } from './setup.ts';
+import { askCode, createOwnedSite, DB, get, lastCode, post, withApp, withCode } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const NOW = Date.UTC(2026, 5, 10, 15);
 const HOUR = 60 * 60 * 1000;
@@ -19,52 +32,66 @@ const BUTTONS = 60;
 const QUARTER = 15 * 60 * 1000;
 const LIVE_BOOKINGS = LIMITS.bookingPerSitePerDay * LIMITS.bookingWindowDays;
 const DAILY_WRITES = 100_000;
+const OWNER_RESERVE = 20_000;
+const EXPIRED_ROWS_MARGIN = 5_000;
 const DAILY_READS = 5_000_000;
 const FORMS = FORM_LIMITS.perSitePerDay;
+const SOURCED_IP = '198.51.100.60';
+const V6_USED = '2001:db8:7:1::1';
+const V6_NEW = '2001:db8:7:2::1';
+
+const PURGED_BOOKING_ROWS = 6;
 
 const ROWS_WRITTEN = {
-  contactFirst: 13,
-  contact: 7,
-  newsletterFirst: 11,
-  newsletter: 7,
-  testimonialFirst: 11,
-  testimonial: 7,
-  bookingFirst: 36,
-  booking: 28,
-  bookingTaken: 4,
+  contactFirst: 16,
+  contact: 8,
+  newsletterFirst: 12,
+  newsletter: 8,
+  testimonialFirst: 12,
+  testimonial: 8,
+  bookingFirst: 39,
+  booking: 31,
+  bookingTaken: 5,
   busy: 0,
   visitFirst: 5,
   visit: 2,
+  visitSourced: 5,
+  visitSourcedV6: 6,
+  contactV6: 13,
   markRead: 1,
   confirmBooking: 2,
   approve: 2,
-  subscribe: 13,
-  payment: 5,
+  subscribe: 14,
+  payment: 6,
   saveAndPublish: 6,
-  signIn: 34,
+  signIn: 56,
   idleCron: 0,
   noticeCron: 6,
-  purgeCron: 26,
+  purgeCron: 28,
+  authPurgeCron: 902,
 };
 
 const ROWS_READ = {
-  contact: 508,
-  newsletter: 2009,
-  testimonial: 1209,
-  booking: 6022,
-  bookingOver: 6022,
+  contact: 510,
+  newsletter: 2012,
+  testimonial: 1212,
+  booking: 29,
+  bookingOver: 35,
   busy: 48,
   visit: 130,
   panelHome: 681,
-  cron: 1225,
+  cron: 1231,
+  authPurgeCron: 5244,
 };
+
+const AUTH_ROWS_KEPT = 2000;
 
 const SEARCHED_SUBSCRIBERS = 2000;
 
 const ROWS_READ_SEARCH = {
   nobody: SEARCHED_SUBSCRIBERS,
   firstCandidates: 50,
-  recentNames: 4 * (SEARCHED_SUBSCRIBERS / 2),
+  recentNames: 1000,
 };
 
 type Cost = Awaited<ReturnType<typeof metered>>;
@@ -92,7 +119,8 @@ type Opened = Awaited<ReturnType<typeof openSite>>;
 
 const succeeds = (send: () => Promise<Response>) =>
   metered(async () => {
-    expect((await send()).ok).toBe(true);
+    const sent = await send();
+    if (!sent.ok) throw new Error(`${String(sent.status)} ${await sent.text()}`);
   });
 
 const idIn = async (table: string) =>
@@ -112,6 +140,21 @@ async function costOfVisitors({ visitors }: Opened) {
     busy: await succeeds(() => visitors.busy()),
     visitFirst: await succeeds(() => visitors.open()),
     visit: await succeeds(() => visitors.open()),
+    visitSourced: await succeeds(() => {
+      for (let count = 0; count < LIMITS.statisticsPerIpFreePerDay; count += 1) {
+        sharedBrake.pastFreeDay(SOURCED_IP, utcDay(NOW));
+      }
+      return visitors.open(SOURCED_IP);
+    }),
+    visitSourcedV6: await succeeds(() => {
+      for (let count = 0; count < LIMITS.statisticsPerIpFreePerDay; count += 1) {
+        sharedBrake.pastFreeDay(networkOf(V6_USED), utcDay(NOW));
+      }
+      return visitors.open(V6_USED);
+    }).then(async () => succeeds(() => visitors.open(V6_NEW))),
+    contactV6: await succeeds(() => visitors.contact(V6_USED)).then(() =>
+      succeeds(() => visitors.contact(V6_NEW)),
+    ),
   };
 }
 
@@ -145,9 +188,20 @@ async function costOfOwner({ id, cookie, rev }: Opened) {
   const publishing = await metered(() => saveAndPublish(id, cookie, allAppsSite(60), rev));
   const signIn = await metered(async () => {
     await askCode('second@example.com', '198.51.100.9');
-    await useCode(lastCode(), 'second@example.com');
+    await withCode(lastCode(), 'second@example.com');
   });
   return { saveAndPublish: publishing, signIn };
+}
+
+const AUTH_PURGE_TIME = Date.UTC(2027, 0, 1, AUTH_PURGE_HOUR_UTC);
+const AUTH_BACKLOG = PURGE_BATCH * PURGE_BATCHES_PER_RUN;
+
+async function seedAuthBacklog({ id }: Opened) {
+  const userId = await ownerOf();
+  await withOrganization(id);
+  await seedSessions(userId, AUTH_BACKLOG, AUTH_PURGE_TIME - 1);
+  await seedVerifications(AUTH_BACKLOG, AUTH_PURGE_TIME - 1);
+  await seedInvitations(id, userId, AUTH_BACKLOG, 0);
 }
 
 describe('rows written to the database', () => {
@@ -161,7 +215,18 @@ describe('rows written to the database', () => {
     const owner = await costOfOwner(opened);
     const purgeCron = await metered(() => runCron(NOW + 200 * DAY));
     const idleCron = await metered(() => runCron(NOW + 200 * DAY + HOUR));
-    const costs = { ...visitors, ...panel, ...plans, ...owner, noticeCron, purgeCron, idleCron };
+    await seedAuthBacklog(opened);
+    const authPurgeCron = await metered(() => runCron(AUTH_PURGE_TIME));
+    const costs = {
+      ...visitors,
+      ...panel,
+      ...plans,
+      ...owner,
+      noticeCron,
+      purgeCron,
+      idleCron,
+      authPurgeCron,
+    };
 
     expect(overBudget(costs, ROWS_WRITTEN, 'written')).toEqual([]);
 
@@ -172,24 +237,53 @@ describe('rows written to the database', () => {
       FORMS * (2 * rows.markRead + rows.approve) +
       LIMITS.bookingPerSitePerDay * (rows.booking + rows.confirmBooking) +
       (FORMS - LIMITS.bookingPerSitePerDay) * rows.bookingTaken +
-      LIMITS.statisticsPerSitePerDay * rows.visit;
+      LIMITS.statisticsPerSitePerDay * rows.visitSourcedV6;
     expect(siteDay).toBeLessThan(DAILY_WRITES / 5);
-    expect(LIMITS.statisticsPerDay * rows.visit).toBeLessThanOrEqual(DAILY_WRITES / 5);
-    const dearestForm = Math.max(
-      rows.contact,
-      rows.newsletter,
-      rows.testimonial,
-      rows.booking + rows.confirmBooking,
-    );
-    expect(
-      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visit,
-    ).toBeLessThan(DAILY_WRITES);
+    const newSourceRows = rows.contactV6 - rows.contact;
+    const dearestForm =
+      Math.max(
+        rows.contact,
+        rows.newsletter,
+        rows.testimonial,
+        rows.booking + rows.confirmBooking,
+      ) + newSourceRows;
+    const ownerDay =
+      20 * rows.signIn + 10 * rows.saveAndPublish + 24 * rows.noticeCron + rows.authPurgeCron;
+    const visitorDay =
+      LIMITS.formsPerProductPerDay * dearestForm + LIMITS.statisticsPerDay * rows.visitSourcedV6;
+    expect(ownerDay).toBeLessThanOrEqual(OWNER_RESERVE);
+    expect(visitorDay + OWNER_RESERVE + EXPIRED_ROWS_MARGIN).toBeLessThan(DAILY_WRITES);
     expect(24 * rows.idleCron).toBeLessThan(DAILY_WRITES / 100);
   });
 });
 
-const numbers = (rows: number) =>
-  `with recursive n(i) as (select 1 union all select i + 1 from n where i < ${String(rows)})`;
+const PURGED_BOOKINGS = 20;
+
+describe('rows written to purge old bookings', () => {
+  it('stay under the known cost of one purged booking with its cells and index entries', async () => {
+    const { id } = await createOwnedSite();
+    const time = String(NOW - HOUR);
+    const first = String(NOW - 300 * DAY);
+    await DB.batch(
+      [
+        `${numbers(PURGED_BOOKINGS)} insert into bookings
+          (id, site_id, request_id, service_id, service_name, minutes, start_at, status, name, phone,
+            email, created_at, updated_at)
+          select ${ROW_ID}, ?, ${REQUEST}, 'service001a', 'Consulta', 60,
+            ${first} + i * ${String(HOUR)}, 'confirmed', 'Ana', '+55' || i, 'p' || i || '@example.test',
+            ${time}, ${time} from n`,
+        `${numbers(PURGED_BOOKINGS)} insert into booking_slots (site_id, time, booking_id)
+          select ?, ${first} + i * ${String(HOUR)} + k * ${String(QUARTER)}, ${ROW_ID}
+          from n, (select 0 as k union select 1 union select 2 union select 3)`,
+      ].map((fill) => DB.prepare(fill).bind(id)),
+    );
+
+    const purge = await metered(() => runCron(NOW + 200 * DAY));
+
+    expect(await DB.prepare('select count(*) as left from bookings').first('left')).toBe(0);
+    expect(purge.written).toBeLessThanOrEqual(PURGED_BOOKING_ROWS * PURGED_BOOKINGS);
+  });
+});
 
 const ROW_ID = "printf('01890000-0000-7000-8000-%012d', i)";
 
@@ -235,6 +329,15 @@ async function bookThreeMore(visitors: Opened['visitors']) {
   });
 }
 
+async function meteredAuthScan(siteId: string) {
+  const userId = await ownerOf();
+  await withOrganization(siteId);
+  await seedSessions(userId, AUTH_ROWS_KEPT, AUTH_PURGE_TIME + DAY);
+  await seedVerifications(AUTH_ROWS_KEPT, AUTH_PURGE_TIME + DAY);
+  await seedInvitations(siteId, userId, AUTH_ROWS_KEPT, AUTH_PURGE_TIME + DAY);
+  return metered(() => runCron(AUTH_PURGE_TIME));
+}
+
 describe('rows read from the database', () => {
   it('stay under the known cost of each action on a site with full lists', async () => {
     const { id, cookie, visitors } = await openSite();
@@ -249,9 +352,11 @@ describe('rows read from the database', () => {
       visit: await succeeds(() => visitors.open()),
       panelHome: await succeeds(() => get(`/admin/${id}`, cookie)),
       cron: await metered(() => runCron(NOW + HOUR)),
+      authPurgeCron: await meteredAuthScan(id),
     };
 
     expect(overBudget(costs, ROWS_READ, 'read')).toEqual([]);
+    expect(costs.authPurgeCron.read).toBeLessThan(DAILY_READS / 100);
 
     const rows = ROWS_READ;
     const siteDay =
@@ -289,5 +394,45 @@ describe('rows read by the assistant search', () => {
     };
 
     expect(overBudget(costs, ROWS_READ_SEARCH, 'read')).toEqual([]);
+  });
+});
+
+const DOMAIN_SWEEP = { rows: 20, read: 300, written: 62 };
+
+describe('the hourly domain sweep', () => {
+  it('stays under the known cost for the most domains it claims in one run', async () => {
+    const { id } = await createOwnedSite();
+    for (let index = 0; index < DOMAIN_SWEEP.rows; index += 1) {
+      const name = `d${String(index)}.example.com`;
+      cloudflare.hostnames.set(`cf-${String(index)}`, {
+        id: `cf-${String(index)}`,
+        hostname: name,
+        status: 'pending',
+        ssl: { status: 'pending_validation' },
+      });
+      await DB.prepare(
+        `insert into domains (id, site_id, hostname, state, provider_id, challenge, verified_at, created_at, updated_at)
+         values (?, ?, ?, 'pending', ?, ?, ?, ?, ?)`,
+      )
+        .bind(
+          `domain-${String(index)}`,
+          id,
+          name,
+          `cf-${String(index)}`,
+          `marea-${String(index).padStart(32, '0')}`,
+          NOW,
+          NOW,
+          NOW,
+        )
+        .run();
+    }
+
+    const cost = await metered(() => runCron(NOW + DAY));
+
+    expect(cost.read).toBeLessThanOrEqual(DOMAIN_SWEEP.read);
+    expect(cost.written).toBeLessThanOrEqual(DOMAIN_SWEEP.written);
+    expect(cloudflare.calls.filter((call) => call.method === 'GET')).toHaveLength(
+      DOMAIN_SWEEP.rows,
+    );
   });
 });

@@ -2,6 +2,7 @@ import { readD1Migrations } from '@cloudflare/vitest-plugin';
 import { reactRouter } from '@react-router/dev/vite';
 import { workerTestConfig } from '@marea/worker-kit/vitest';
 import { fileURLToPath } from 'node:url';
+import { studioLocaleSlices } from './locale-slices.plugin.ts';
 
 const migrations = await readD1Migrations(
   fileURLToPath(new URL('../../packages/db/migrations', import.meta.url).href),
@@ -23,9 +24,11 @@ export default workerTestConfig(
         TURNSTILE_SECRET_KEY: 'test-turnstile-secret',
         MASTER_ENCRYPTION_KEY: 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=',
         GEMINI_API_KEY: '',
+        CF_API_TOKEN: 'test-cloudflare-token-0123456789',
+        CF_ZONE_ID: 'a'.repeat(32),
       },
     },
   },
-  [reactRouter()],
+  [reactRouter(), studioLocaleSlices()],
   { testTimeout: 30_000, include: ['test/**/*.test.ts'] },
 );

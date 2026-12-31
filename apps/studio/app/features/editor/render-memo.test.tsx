@@ -3,9 +3,9 @@ import type { Site } from '@marea/schema';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultSite } from '../../sites/default-site.ts';
-import { setBackground } from './background.ts';
-import { setContent, setHidden } from './items.ts';
-import { setTheme } from './ops.ts';
+import { setBackground } from './appearance/index.ts';
+import { setContent, setHidden } from './shared/index.ts';
+import { setTheme } from './shared/index.ts';
 
 afterEach(cleanup);
 

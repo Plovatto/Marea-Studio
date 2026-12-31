@@ -14,6 +14,7 @@ export const sites = sqliteTable(
     status: text('status', { enum: ['draft', 'published'] }).notNull(),
     createdAt: integer('created_at').notNull(),
     slugChangedAt: integer('slug_changed_at'),
+    suspendedAt: integer('suspended_at'),
   },
   (table) => [
     uniqueIndex('sites_slug_unique').on(table.slug),

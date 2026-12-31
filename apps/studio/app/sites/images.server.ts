@@ -3,17 +3,22 @@ import {
   consumeLimit,
   DbError,
   findDraft,
+  assertNotSuspended,
   getSite,
   type Context,
 } from '@marea/db';
 import {
+  DAY_MS,
+  HOUR_MS,
   imageKeysIn,
   imageName,
   imagePrefix,
   imageTypeOf,
   LIMITS,
   publishedKey,
+  smallImagePrefix,
 } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { appEnv } from '../auth/services.server.ts';
 import { declaredLength } from '../lib/read-up-to.ts';
 import { contextFor } from './context.server.ts';
@@ -25,15 +30,20 @@ import {
   type ImageHome,
   type ImageHomes,
 } from './image-homes.server.ts';
-import { refuse, siteIdOf } from './json.server.ts';
+import { answerDbError, refuse, type DbErrorMap } from '../lib/responses.server.ts';
+import { siteIdOf } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
 
 export const UPLOADS_PER_HOUR = 30;
 export const UPLOADS_PER_DAY = 100;
-export const ORPHAN_AGE_MS = 24 * 60 * 60 * 1000;
-const HOUR_MS = 60 * 60 * 1000;
+export const ORPHAN_AGE_MS = DAY_MS;
 const LIST_LIMIT = 1000;
 const HASH_BYTES = 12;
+
+const UPLOAD_DB_ERRORS: DbErrorMap = {
+  NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
+};
 
 const tooLarge = () => refuse(413, 'image.too_large');
 
@@ -64,6 +74,10 @@ async function readBytes(request: Request, maxBytes: number) {
 }
 
 const MEGABYTE = 1024 * 1024;
+const SMALL_SHARE_OF_SITE = 4;
+const SMALL_RATE_KIND = 'image-small';
+
+const nameOf = (key: string) => key.slice(key.lastIndexOf('/') + 1);
 
 async function referencedKeys(context: Context, siteId: string) {
   const { json } = await findDraft(context, siteId);
@@ -98,9 +112,15 @@ async function sweepOrphans(context: Context, siteId: string, images: StoredImag
     (image) => !kept.has(image.key) && image.uploaded.getTime() < cutoff,
   );
   await Promise.all(
-    [...new Set(orphans.map((image) => image.home))].map((home) =>
-      home.bucket.delete(orphans.filter((image) => image.home === home).map((image) => image.key)),
-    ),
+    [...new Set(orphans.map((image) => image.home))].map((home) => {
+      const legacy = home.prefix(siteId) === imagePrefix(siteId);
+      const keys = orphans
+        .filter((image) => image.home === home)
+        .flatMap((image) =>
+          legacy ? [image.key, `${smallImagePrefix(siteId)}${nameOf(image.key)}`] : [image.key],
+        );
+      return home.bucket.delete(keys);
+    }),
   );
   const gone = new Set(orphans.map((image) => image.key));
   return images.filter((image) => !gone.has(image.key));
@@ -123,10 +143,10 @@ async function refuseWhenFull(context: Context, siteId: string, size: number, ho
   return fullness(await sweepOrphans(context, siteId, images), size);
 }
 
-async function withinRate(userId: string) {
+async function withinRate(userId: string, kind = 'image') {
   const { DB } = appEnv();
   const now = Date.now();
-  const key = `image:${userId}`;
+  const key = `${kind}:${userId}`;
   if (!(await consumeLimit(DB, { key, max: UPLOADS_PER_HOUR, windowMs: HOUR_MS, now }))) {
     return refuse(429, 'request.rate_limited');
   }
@@ -167,6 +187,48 @@ async function store(context: Context, siteId: string, received: Uint8Array, hom
   return Response.json({ key }, { status: 201 });
 }
 
+async function storeSmall(context: Context, siteId: string, rawName: string, bytes: Uint8Array) {
+  const name = imageName.safeParse(rawName);
+  if (!name.success) return refuse(404, 'image.invalid');
+  const info = sniffImage(bytes);
+  if (!info || !name.data.endsWith(`.${info.format}`)) return refuse(415, 'image.invalid');
+  const sides = [info.width, info.height];
+  if (
+    sides.some((side) => side < 1 || side > LIMITS.smallImageLongSide) ||
+    Math.min(...sides) > LIMITS.smallImageSide
+  ) {
+    return tooLarge();
+  }
+  const limited = await withinRate(context.userId, SMALL_RATE_KIND);
+  if (limited) return limited;
+  const { BUCKET } = appEnv();
+  const original = `${imagePrefix(siteId)}${name.data}`;
+  if (!(await BUCKET.head(original))) return refuse(404, 'image.invalid');
+  const target = `${smallImagePrefix(siteId)}${name.data}`;
+  if (await BUCKET.head(target)) return Response.json({ key: name.data });
+  const { objects } = await BUCKET.list({ prefix: smallImagePrefix(siteId), limit: LIST_LIMIT });
+  const total = objects.reduce((sum, object) => sum + object.size, bytes.byteLength);
+  if (
+    objects.length >= LIMITS.imagesPerSite ||
+    total > LIMITS.siteImageBytes / SMALL_SHARE_OF_SITE
+  ) {
+    return refuse(409, 'image.storage_full', {
+      max: LIMITS.siteImageBytes / SMALL_SHARE_OF_SITE / MEGABYTE,
+    });
+  }
+  const written = await BUCKET.put(target, bytes, {
+    httpMetadata: { contentType: imageTypeOf(name.data), cacheControl: PRIVATE_IMAGE_CACHE },
+    onlyIf: { etagDoesNotMatch: '*' },
+  });
+  if (!written) return Response.json({ key: name.data });
+  await discardWhenGone([target], () => getSite(context, siteId));
+  if (!(await BUCKET.head(original))) {
+    await BUCKET.delete(target);
+    return refuse(404, 'image.invalid');
+  }
+  return Response.json({ key: name.data }, { status: 201 });
+}
+
 export async function uploadFromRequest(
   request: Request,
   userId: string,
@@ -175,19 +237,19 @@ export async function uploadFromRequest(
 ) {
   const siteId = siteIdOf(rawSiteId);
   if (!siteId) return refuse(404, 'site.not_found');
-  if (declaredLength(request) > LIMITS.imageBytes) return tooLarge();
+  const small = new URL(request.url).searchParams.get('small');
+  const maxBytes = small === null ? LIMITS.imageBytes : LIMITS.smallImageBytes;
+  if (declaredLength(request) > maxBytes) return tooLarge();
   try {
     const context = contextFor(userId);
-    await getSite(context, siteId);
-    const bytes = await readBytes(request, LIMITS.imageBytes);
+    assertNotSuspended(await getSite(context, siteId));
+    const bytes = await readBytes(request, maxBytes);
     if (!bytes) return tooLarge();
-    return await store(context, siteId, bytes, homes);
+    return small === null
+      ? await store(context, siteId, bytes, homes)
+      : await storeSmall(context, siteId, small, bytes);
   } catch (error) {
-    if (error instanceof DbError && error.code === 'NOT_FOUND') {
-      return refuse(404, 'site.not_found');
-    }
-    console.error('image upload failed');
-    return refuse(500, 'error.unexpected');
+    return answerDbError(error, UPLOAD_DB_ERRORS, 'image upload failed', siteId);
   }
 }
 
@@ -215,7 +277,7 @@ export async function imageFromRequest(
     return new Response(object.body, { headers });
   } catch (error) {
     if (error instanceof DbError && error.code === 'NOT_FOUND') return missing();
-    console.error('image read failed');
+    logFailure('image read failed', error, siteId);
     return new Response(null, { status: 500, headers: { 'cache-control': 'no-store' } });
   }
 }

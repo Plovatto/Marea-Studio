@@ -45,13 +45,15 @@ if (data && container) {
         </SubscribeFrame>,
       );
     });
-    goToHash();
-    startStatistics(site, frame, document);
-    const placed = window.scrollY;
-    void parts.settled.then(() => {
-      requestAnimationFrame(() => {
+    queueMicrotask(() => {
+      goToHash();
+      startStatistics(site, frame, document);
+      const placed = window.scrollY;
+      void parts.settled.then(() => {
         requestAnimationFrame(() => {
-          if (window.scrollY === placed) goToHash();
+          requestAnimationFrame(() => {
+            if (window.scrollY === placed) goToHash();
+          });
         });
       });
     });

@@ -1,4 +1,9 @@
-import type { ChargeStatus } from '@marea/schema';
+import {
+  asaasCustomerIdSchema,
+  asaasPaymentIdSchema,
+  asaasSubscriptionIdSchema,
+  type ChargeStatus,
+} from '@marea/schema';
 import { z } from 'zod';
 
 const encoder = new TextEncoder();
@@ -38,8 +43,6 @@ const CANCEL_EVENTS = ['SUBSCRIPTION_DELETED', 'SUBSCRIPTION_INACTIVATED'];
 
 const MAX_VALUE = 12_000_000;
 
-const subscriptionId = z.string().regex(/^sub_[A-Za-z0-9]{1,64}$/);
-
 const envelopeSchema = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
   event: z.string().max(64),
@@ -48,19 +51,19 @@ const envelopeSchema = z.object({
 
 const paymentSchema = z.object({
   payment: z.object({
-    id: z.string().regex(/^\w{1,100}$/),
-    subscription: subscriptionId,
+    id: asaasPaymentIdSchema,
+    subscription: asaasSubscriptionIdSchema,
     value: z.number().min(0).max(MAX_VALUE),
     dueDate: z.iso.date(),
   }),
 });
 
-const subscriptionSchema = z.object({ subscription: z.object({ id: subscriptionId }) });
+const subscriptionSchema = z.object({ subscription: z.object({ id: asaasSubscriptionIdSchema }) });
 
 const createdSchema = z.object({
   subscription: z.object({
-    id: subscriptionId,
-    customer: z.string().regex(/^cus_[A-Za-z0-9]{1,64}$/),
+    id: asaasSubscriptionIdSchema,
+    customer: asaasCustomerIdSchema,
     externalReference: z.uuid(),
   }),
 });

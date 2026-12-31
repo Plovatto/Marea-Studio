@@ -1,7 +1,8 @@
 import type { Site } from '@marea/schema';
 import { use } from 'react';
 import { previewPaint } from './colors.ts';
-import { ImageOrigin, ImageRoot, imageSrc, photoLayers } from './images.ts';
+import { imageSrc } from './image-src.ts';
+import { ImageOrigin, ImageRoot, photoLayers } from './images.ts';
 
 interface BackgroundPreviewProps {
   background: Site['sections'][number]['background'];

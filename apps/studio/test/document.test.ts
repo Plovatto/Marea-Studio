@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import worker from '../workers/app.ts';
+import { warmUpApp } from './setup.ts';
+
+warmUpApp();
 
 describe('page document', () => {
   it('loads the client scripts', async () => {

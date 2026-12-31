@@ -19,6 +19,7 @@ export const loader = guarded('public', async (args: LoaderFunctionArgs) => {
   return {
     siteKey: appEnv().TURNSTILE_SITE_KEY,
     googleFailed: url.searchParams.has('error'),
+    reauth: url.searchParams.get('reauth') === '1',
   };
 });
 
@@ -35,6 +36,11 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
   return (
     <Page>
       <h1 className="font-display text-2xl font-[560]">{t(locale, 'signInTitle')}</h1>
+      {loaderData.reauth ? (
+        <p role="status" data-notice="reauth">
+          {t(locale, 'reauthNotice')}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" data-error={error} className="font-semibold">
           {translateError(locale, error, state.params)}
@@ -63,12 +69,12 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
             name="code"
             inputMode="numeric"
             autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
+            pattern="[0-9]{8}"
+            maxLength={8}
             required
           />
           <Button type="submit">{t(locale, 'confirmCode')}</Button>
-          <a href="/entrar?reauth=1" className="underline">
+          <a href="/entrar?reauth=email" className="underline">
             {t(locale, 'changeEmail')}
           </a>
         </Form>

@@ -5,7 +5,7 @@ import {
   SUBSCRIBER_STATUSES,
   SUBSCRIPTION_CYCLES,
 } from '@marea/schema';
-import { sql } from 'drizzle-orm';
+import { desc, sql } from 'drizzle-orm';
 import {
   check,
   index,
@@ -76,6 +76,7 @@ export const subscribers = sqliteTable(
     index('subscribers_site_name_key_idx')
       .on(table.siteId, table.nameKey, table.id, table.asaasSubscriptionId)
       .where(sql`${table.asaasSubscriptionId} is not null`),
+    index('subscribers_site_created_idx').on(table.siteId, desc(table.createdAt), table.id),
     check('subscribers_status_check', oneOf(table.status, SUBSCRIBER_STATUSES)),
     check('subscribers_cycle_check', oneOf(table.cycle, SUBSCRIPTION_CYCLES)),
     check('subscribers_currency_check', sql`${table.currency} = 'BRL'`),
@@ -106,6 +107,7 @@ export const charges = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.siteId, table.asaasPaymentId] }),
     index('charges_subscriber_idx').on(table.subscriberId),
+    index('charges_site_due_idx').on(table.siteId, desc(table.dueDate), table.asaasPaymentId),
     check('charges_status_check', oneOf(table.status, CHARGE_STATUSES)),
     check(
       'charges_amount_check',

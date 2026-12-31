@@ -1,7 +1,8 @@
 import { useContext, type ReactNode } from 'react';
 import { ActionLink, buttonTarget } from './action-link.tsx';
 import { keptInk, onColor, readable, type pagePalette } from './colors.ts';
-import { useImageSrc } from './images.ts';
+import { FREE_IMAGE_WIDTH, PHONE_QUERY, SMALL_IMAGE_WIDTH } from './image-src.ts';
+import { useImageSrc, useSmallImageSrc } from './images.ts';
 import { MarksContext, type FreeView, type PickedFree } from './marks.tsx';
 import { elementMotion } from './motion.ts';
 import type { Variables } from './theme.ts';
@@ -16,6 +17,8 @@ const FREE_OPACITY_STEPS = [25, 50, 75, 100] as const satisfies readonly Free['o
 const LAYER_STEP = 100;
 
 const BREATH_LOW = 0.65;
+
+const PHONE_FREE_SLOT = SMALL_IMAGE_WIDTH / 3;
 
 interface Look {
   body: ReactNode;
@@ -51,10 +54,22 @@ function calmed(animation: Free['animation'], breathes: boolean) {
 type Picture = NonNullable<Kind<'imagem'>['image']>;
 
 function FreeImage({ image: { key, alt } }: Readonly<{ image: Picture }>) {
+  const src = useImageSrc(key);
+  const small = useSmallImageSrc(key);
   return (
     <img
       className="mb-free-body"
-      src={useImageSrc(key)}
+      src={src}
+      srcSet={
+        small === undefined
+          ? undefined
+          : `${small} ${String(SMALL_IMAGE_WIDTH)}w, ${src} ${String(FREE_IMAGE_WIDTH)}w`
+      }
+      sizes={
+        small === undefined
+          ? undefined
+          : `${PHONE_QUERY} ${String(PHONE_FREE_SLOT)}px, ${String(FREE_IMAGE_WIDTH)}px`
+      }
       alt={alt}
       role={alt ? undefined : 'presentation'}
       loading="lazy"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createOwnedSite as owner, get, useApp } from './setup.ts';
+import { createOwnedSite as owner, get, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const titleOf = (html: string) => /<title>([^<]*)<\/title>/.exec(html)?.[1];
 
@@ -15,6 +15,7 @@ describe('page titles and the editor loading state', () => {
     ['/editar/:id', 'Edit site'],
     ['/editar/:id/comecar', 'Get started'],
     ['/editar/:id/equipe', 'Team'],
+    ['/editar/:id/dominios', 'Custom domain'],
     ['/editar/:id/asaas', 'Asaas account'],
     ['/ia/chave', 'AI key'],
     ['/admin/:id', 'Customer panel'],

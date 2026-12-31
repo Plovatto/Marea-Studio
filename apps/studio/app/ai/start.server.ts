@@ -1,6 +1,7 @@
 import { createPage, descriptionSchema, DESCRIPTION_MAX, DESCRIPTION_MIN } from '@marea/ai';
 import { DbError, getSite, readDraft, requestIdSchema, savePageRun } from '@marea/db';
 import { goalsSchema, vibeSchema, type Site } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { purposeOf, setPurpose, withoutPurpose } from '../lib/purpose.ts';
 import { createSection, newSectionId } from '../lib/sections.ts';
@@ -73,8 +74,8 @@ async function build(
         sectionDefaults: (type) => createSection(type, newSectionId(), locale),
       },
     });
-  } catch {
-    console.error('page creation failed');
+  } catch (error) {
+    logFailure('page creation failed', error, siteId);
     return { ok: false, error: 'error.unexpected' } as const;
   }
 }
@@ -86,7 +87,7 @@ async function save(run: AiRun, siteId: string, site: Site, rev: number) {
     return await (saved === 'stale' ? run.fail('ai.stale') : run.replay());
   } catch (error) {
     const foreign = error instanceof DbError && error.code === 'FOREIGN_IMAGE';
-    if (!foreign) console.error('page creation save failed');
+    if (!foreign) logFailure('page creation save failed', error, siteId);
     return run.fail(foreign ? 'ai.answer_invalid' : 'error.unexpected');
   }
 }

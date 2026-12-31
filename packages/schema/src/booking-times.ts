@@ -1,16 +1,13 @@
 import { LIMITS } from './limits.ts';
+import { DAY_MS, SECOND_MS } from './time.ts';
 
 export const BOOKING_MINUTE_MS = 60_000;
-
-const DAY_MS = 86_400_000;
 
 export const BOOKING_DAY_MINUTES = 1440;
 
 const DAY_KEY_LENGTH = 10;
 
 const SEARCH_SPAN_MS = 15 * 3_600_000;
-
-const SECOND_MS = 1000;
 
 const BOOKING_CELL_MS = LIMITS.bookingCellMinutes * BOOKING_MINUTE_MS;
 

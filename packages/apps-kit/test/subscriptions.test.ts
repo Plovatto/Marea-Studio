@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   asaasWebhookToken,
   firstDueDate,
+  listPlanChoices,
   quotePlan,
   readAsaasEvent,
   sameToken,
@@ -68,8 +69,62 @@ describe('plan quote', () => {
       'month',
     ],
     ['broken json', null, 'basic00001', 'month'],
+    ['hidden section', published({}, undefined, true, { hidden: true }), 'basic00001', 'month'],
+    [
+      'hidden plan list',
+      published({}, undefined, true, { hide: { itens: true } }),
+      'basic00001',
+      'year',
+    ],
+    ['section stripped from the page', { ...published(), sections: [] }, 'basic00001', 'month'],
+    [
+      'app pointing at another section',
+      published({ sectionId: 'other00001' }),
+      'basic00001',
+      'month',
+    ],
+    [
+      'section without the hidden flag',
+      { ...published(), sections: [{ id: 'pricing0001', type: 'pricing', items: [] }] },
+      'basic00001',
+      'month',
+    ],
   ] as const)('refuses %s', (_label, site, planId, cycle) => {
     expect(quotePlan(site, { planId, cycle })).toBeUndefined();
+  });
+});
+
+describe('plan choices', () => {
+  it('lists every plan and cycle that can be bought', () => {
+    expect(listPlanChoices(published()).map(({ planId, cycle }) => `${planId}:${cycle}`)).toEqual([
+      'basic00001:month',
+      'basic00001:year',
+    ]);
+  });
+
+  it.each([
+    ['hidden section', { hidden: true }],
+    ['hidden plan list', { hide: { itens: true } }],
+  ])('still lists the plans of a %s for the owner panel', (_label, section) => {
+    expect(listPlanChoices(published({}, undefined, true, section))).toHaveLength(2);
+  });
+
+  it.each([
+    ['hidden section', { hidden: true }],
+    ['hidden plan list', { hide: { itens: true } }],
+  ])('quotes a plan of a %s for the owner, never for a visitor', (_label, section) => {
+    const site = published({}, undefined, true, section);
+    const choice = { planId: 'basic00001', cycle: 'month' } as const;
+    expect(quotePlan(site, choice, 'owner')?.amountMinor).toBe(1000);
+    expect(quotePlan(site, choice, 'visitor')).toBeUndefined();
+    expect(quotePlan(site, choice)).toBeUndefined();
+  });
+
+  it('answers the same for a repeated request', () => {
+    const site = published({}, undefined, true, { hidden: true });
+    const choice = { planId: 'basic00001', cycle: 'month' } as const;
+    expect(quotePlan(site, choice)).toBeUndefined();
+    expect(quotePlan(site, choice)).toBeUndefined();
   });
 });
 

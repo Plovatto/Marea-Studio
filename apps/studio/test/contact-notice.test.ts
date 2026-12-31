@@ -2,9 +2,9 @@ import { LIMITS } from '@marea/schema';
 import { describe, expect, it, vi } from 'vitest';
 import { NAME_FIELD, NOTE_FIELD, seedMessage } from './contact-kit.ts';
 import { runCron as cronAt } from './cron-kit.ts';
-import { createOtherSiteMember, createOwnedSite, DB, outbox, outside, useApp } from './setup.ts';
+import { createOtherSiteMember, createOwnedSite, DB, outbox, outside, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 const NOW = Date.UTC(2026, 5, 10, 12);
 const DAY = 24 * 60 * 60 * 1000;
@@ -149,6 +149,7 @@ describe('e-mail notice of new contact messages', () => {
     expect(await notices()).toEqual([{ site_id: id, day: '2026-06-10', sent_at: 0 }]);
     expect(JSON.stringify(error.mock.calls)).not.toContain(SECRET);
     expect(JSON.stringify(error.mock.calls)).not.toContain('ana@example.com');
+    expect(error.mock.calls[0]).toEqual(['contact notice was not sent', 'Error', id]);
 
     outside.mailStatus = 200;
     await runCron(NOW + 3600_000);

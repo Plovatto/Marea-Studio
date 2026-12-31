@@ -6,7 +6,7 @@ import { hexOf, mixRgb, rgbOf, type Rgb } from '../src/style-tone.ts';
 import { navPalette } from '../src/nav-palette.ts';
 import type { Section } from '../src/types.ts';
 import { matchedElements } from '../src/style-match.ts';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { benefits, faq, hero, html, pricing, site } from './fixtures.ts';
 import {
   declaration,

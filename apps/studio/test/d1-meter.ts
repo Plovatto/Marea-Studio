@@ -54,3 +54,32 @@ export async function metered(run: () => Promise<unknown>) {
   }
   return cost;
 }
+
+export async function observed(run: () => Promise<unknown>) {
+  const seen = { peak: 0, statements: [] as string[] };
+  let open = 0;
+  const watch = (original: Method): Method =>
+    async function watched(...args) {
+      seen.statements.push(String(Reflect.get(this, 'statement') ?? 'batch'));
+      open += 1;
+      seen.peak = Math.max(seen.peak, open);
+      try {
+        return await original.apply(this, args);
+      } finally {
+        open -= 1;
+      }
+    };
+  const statement = Object.getPrototypeOf(DB.prepare('select 1')) as object;
+  const restore = [
+    replace(Object.getPrototypeOf(DB) as object, 'batch', watch),
+    replace(statement, 'run', watch),
+    replace(statement, 'all', watch),
+    replace(statement, 'raw', watch),
+  ];
+  try {
+    await run();
+  } finally {
+    for (const undo of restore) undo();
+  }
+  return seen;
+}

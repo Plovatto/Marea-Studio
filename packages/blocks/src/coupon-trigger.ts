@@ -1,4 +1,5 @@
-import { COUPON_DELAY_SECONDS, type CouponConfig } from '@marea/schema';
+import { COUPON_DELAY_SECONDS } from '@marea/schema/values';
+import type { CouponConfig } from '@marea/schema';
 
 const HALFWAY = 0.5;
 

@@ -16,6 +16,7 @@
     "check:dead": "turbo run typegen && knip",
     "check:dupes": "jscpd .",
     "check:arch": "depcruise .",
+    "check:bundle": "node scripts/check-studio-bundle.mjs",
     "i18n:check": "turbo run i18n:check",
     "dev": "turbo run dev",
     "e2e": "pnpm --filter @marea/e2e e2e"
@@ -24,6 +25,7 @@
     "@eslint/js": "10.0.1",
     "dependency-cruiser": "18.9.1",
     "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-sonarjs": "4.2.3",
     "jscpd": "5.4.3",
     "knip": "6.55.0",

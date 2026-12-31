@@ -6,8 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { receiveAsaasEvent } from '../app/apps/asaas-webhook.server.ts';
 import { subscribe, type PlansEnv } from '../app/apps/subscribe.server.ts';
 import worker from '../workers/app.ts';
-import { siteJson } from './plans-site.ts';
-import { resetTables } from './setup.ts';
+import { BASIC, siteJson } from './plans-site.ts';
+import { resetTables, warmUpApp } from './setup.ts';
+import { SITE_ID } from './shared-kit.ts';
 
 const test = env as unknown as {
   DB: D1Database;
@@ -15,7 +16,6 @@ const test = env as unknown as {
   SITE_HOSTS: KVNamespace;
 };
 
-const SITE = '01890000-0000-7000-8000-000000000001';
 const OTHER = '01890000-0000-7000-8000-000000000002';
 const MASTER = `${'A'.repeat(43)}=`;
 const WEBHOOK_SECRET = 'w'.repeat(40);
@@ -63,7 +63,7 @@ function fakeServices(options: Services = {}) {
         success: options.human ?? true,
         hostname: options.servedOn ?? 'studio.test',
         action: options.action ?? 'visitor-check',
-        cdata: options.cdata ?? SITE,
+        cdata: options.cdata ?? SITE_ID,
       });
     }
     if (options.asaasStatus) return reply({ errors: [] }, options.asaasStatus);
@@ -104,26 +104,28 @@ const count = async (table: string) =>
 const statusOf = async () =>
   (await test.DB.prepare('select status from subscribers').first<{ status: string }>())?.status;
 
+warmUpApp();
+
 beforeEach(async () => {
   await resetTables();
   await test.DB.batch([
     test.DB.prepare(
       "insert into user (id, name, email, created_at, updated_at) values ('ana', 'ana', 'ana@example.test', 0, 0)",
     ),
-    ...[SITE, OTHER].map((id, index) =>
+    ...[SITE_ID, OTHER].map((id, index) =>
       test.DB.prepare(
         "insert into sites (id, owner_user_id, slug, name, status, created_at) values (?, 'ana', ?, 'Loja', 'published', 0)",
       ).bind(id, `loja${String(index)}`),
     ),
   ]);
-  const ciphertext = await encryptSecret(MASTER, 'k'.repeat(30), `app-secret:${SITE}:plans`);
+  const ciphertext = await encryptSecret(MASTER, 'k'.repeat(30), `app-secret:${SITE_ID}:plans`);
   await test.DB.prepare(
     "insert into app_secrets (site_id, app_id, environment, ciphertext, last4, created_at, updated_at) values (?, 'plans', 'sandbox', ?, 'kkkk', 0, 0)",
   )
-    .bind(SITE, ciphertext)
+    .bind(SITE_ID, ciphertext)
     .run();
-  await test.BUCKET.put(`sites/${SITE}/published.json`, siteJson());
-  await test.SITE_HOSTS.put('host:loja0.plovatto.dev', SITE);
+  await test.BUCKET.put(`sites/${SITE_ID}/published.json`, siteJson());
+  await test.SITE_HOSTS.put('host:loja0.plovatto.dev', SITE_ID);
   await test.SITE_HOSTS.put('host:loja1.plovatto.dev', OTHER);
 });
 
@@ -146,7 +148,7 @@ describe('subscribe', () => {
 
   it('starts a trial when the app has one', async () => {
     await test.BUCKET.put(
-      `sites/${SITE}/published.json`,
+      `sites/${SITE_ID}/published.json`,
       siteJson({ on: true, days: 7, askCard: false }),
     );
     const response = await subscribe(subscribeRequest(), deps(fakeServices()));
@@ -265,9 +267,9 @@ describe('subscribe', () => {
         externalReference: row?.id,
       },
     });
-    expect((await webhook(SITE, created)).status).toBe(200);
-    expect((await webhook(SITE, created)).status).toBe(200);
-    await webhook(SITE, paid);
+    expect((await webhook(SITE_ID, created)).status).toBe(200);
+    expect((await webhook(SITE_ID, created)).status).toBe(200);
+    await webhook(SITE_ID, paid);
     expect(await statusOf()).toBe('active');
   });
 
@@ -289,13 +291,13 @@ describe('subscribe', () => {
 
   it.each([
     ['without an Asaas account', OTHER],
-    ['when the plan does not fit', SITE],
+    ['when the plan does not fit', SITE_ID],
   ])('is unavailable %s', async (_label, siteId) => {
-    const index = siteId === SITE ? 0 : 1;
+    const index = siteId === SITE_ID ? 0 : 1;
     await test.BUCKET.put(`sites/${OTHER}/published.json`, siteJson());
-    if (siteId === SITE) {
+    if (siteId === SITE_ID) {
       await test.BUCKET.put(
-        `sites/${SITE}/published.json`,
+        `sites/${SITE_ID}/published.json`,
         siteJson().replace('"mensal"', '"anual"'),
       );
     }
@@ -306,6 +308,27 @@ describe('subscribe', () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ error: 'subscribe.unavailable' });
     expect(await count('subscribers')).toBe(0);
+  });
+
+  it.each([
+    ['hidden', { hidden: true }],
+    ['with its plan list hidden', { hide: { itens: true } }],
+  ])('refuses a plan of a section that is %s', async (_label, section) => {
+    await test.BUCKET.put(
+      `sites/${SITE_ID}/published.json`,
+      siteJson({ on: false }, [BASIC], section),
+    );
+    const fetcher = fakeServices();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const response = await subscribe(subscribeRequest(), deps(fetcher));
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: 'subscribe.unavailable' });
+    }
+    expect(await count('subscribers')).toBe(0);
+    const hosts = fetcher.mock.calls.map(
+      ([input]) => new URL(input instanceof Request ? input.url : String(input)).hostname,
+    );
+    expect(hosts.every((host) => host === 'challenges.cloudflare.com')).toBe(true);
   });
 
   it('is unavailable while the secrets are missing', async () => {
@@ -357,31 +380,35 @@ describe('Asaas webhook', () => {
   });
 
   it('applies a paid charge once, however often it arrives', async () => {
-    expect((await webhook(SITE, paid)).status).toBe(200);
-    expect((await webhook(SITE, paid)).status).toBe(200);
+    expect((await webhook(SITE_ID, paid)).status).toBe(200);
+    expect((await webhook(SITE_ID, paid)).status).toBe(200);
     expect(await statusOf()).toBe('active');
     expect(await count('charges')).toBe(1);
   });
 
   it('keeps the payment when an older overdue event arrives later', async () => {
-    await webhook(SITE, paid);
-    await webhook(SITE, { ...paid, event: 'PAYMENT_OVERDUE', dateCreated: '2026-02-01 09:00:00' });
+    await webhook(SITE_ID, paid);
+    await webhook(SITE_ID, {
+      ...paid,
+      event: 'PAYMENT_OVERDUE',
+      dateCreated: '2026-02-01 09:00:00',
+    });
     expect(await statusOf()).toBe('active');
   });
 
   it('cancels on SUBSCRIPTION_DELETED', async () => {
     await webhook(
-      SITE,
+      SITE_ID,
       event({ event: 'SUBSCRIPTION_DELETED', subscription: { id: 'sub_VXJBYgP2u0eO' } }),
     );
     expect(await statusOf()).toBe('canceled');
   });
 
   it('refuses a wrong token and the token of another site', async () => {
-    expect((await webhook(SITE, paid, 'x'.repeat(64))).status).toBe(401);
-    expect((await webhook(SITE, paid, await asaasWebhookToken(WEBHOOK_SECRET, OTHER))).status).toBe(
-      401,
-    );
+    expect((await webhook(SITE_ID, paid, 'x'.repeat(64))).status).toBe(401);
+    expect(
+      (await webhook(SITE_ID, paid, await asaasWebhookToken(WEBHOOK_SECRET, OTHER))).status,
+    ).toBe(401);
     expect(await statusOf()).toBe('pending');
   });
 
@@ -391,8 +418,8 @@ describe('Asaas webhook', () => {
   });
 
   it('answers 200 to events it does not handle and 400 to a malformed one', async () => {
-    expect((await webhook(SITE, event({ event: 'PAYMENT_CHECKOUT_VIEWED' }))).status).toBe(200);
-    expect((await webhook(SITE, { event: 'PAYMENT_RECEIVED' })).status).toBe(400);
+    expect((await webhook(SITE_ID, event({ event: 'PAYMENT_CHECKOUT_VIEWED' }))).status).toBe(200);
+    expect((await webhook(SITE_ID, { event: 'PAYMENT_RECEIVED' })).status).toBe(400);
   });
 
   it('refuses an id that is not a site id', async () => {
@@ -401,8 +428,8 @@ describe('Asaas webhook', () => {
 
   it('is unavailable while the token secret is missing or malformed', async () => {
     const response = await receiveAsaasEvent(
-      new Request(`https://studio.test/api/planos/asaas/${SITE}`, { method: 'POST' }),
-      SITE,
+      new Request(`https://studio.test/api/planos/asaas/${SITE_ID}`, { method: 'POST' }),
+      SITE_ID,
       deps(fakeServices(), { ASAAS_WEBHOOK_TOKEN: undefined }),
     );
     expect(response.status).toBe(503);
@@ -410,7 +437,7 @@ describe('Asaas webhook', () => {
 
   it('is routed without a session or same-origin check', async () => {
     const response = await worker.fetch(
-      new Request(`https://studio.test/api/planos/asaas/${SITE}`, {
+      new Request(`https://studio.test/api/planos/asaas/${SITE_ID}`, {
         method: 'POST',
         body: JSON.stringify(paid),
       }),
@@ -419,6 +446,6 @@ describe('Asaas webhook', () => {
   });
 
   it('stays within the CPU budget', async () => {
-    await expect(assertCpuBudget(() => webhook(SITE, paid))).resolves.toBeUndefined();
+    await expect(assertCpuBudget(() => webhook(SITE_ID, paid))).resolves.toBeUndefined();
   });
 });

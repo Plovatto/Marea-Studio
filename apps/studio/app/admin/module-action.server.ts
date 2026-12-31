@@ -4,7 +4,7 @@ import { adminPath, LIMITS } from '@marea/schema';
 import type { ActionFunctionArgs } from 'react-router';
 import { redirect } from 'react-router';
 import type { z } from 'zod';
-import { guarded } from '../auth/guard.server.ts';
+import { guarded, requireRecent, type Access } from '../auth/guard.server.ts';
 import { readFormUpTo } from '../lib/read-form.ts';
 import { ownedSiteId } from '../sites/json.server.ts';
 
@@ -18,18 +18,26 @@ type RunAction = (
   input: unknown,
 ) => Promise<ActionResult>;
 
+export const isAnyOf =
+  (...actions: string[]) =>
+  (fields: Record<string, unknown>) =>
+    typeof fields.action === 'string' && actions.includes(fields.action);
+
 const CURSOR = { antes: messageIdSchema } as const;
 
 export const moduleActionRoute = (
   page: string,
   run: RunAction,
   kept: Readonly<Record<string, z.ZodType<string>>> = CURSOR,
+  access: Exclude<Access, 'public' | 'external'> = 'authenticated',
+  destructive: (fields: Record<string, unknown>) => boolean = () => false,
 ) =>
-  guarded('authenticated', async ({ request, params }: ActionFunctionArgs, session) => {
+  guarded(access, async ({ request, params }: ActionFunctionArgs, session) => {
     const submitted = await readFormUpTo(request, LIMITS.panelFormBytes);
     const home = adminPath(ownedSiteId(params.siteId));
     if (!submitted) return redirect(`${home}/${page}?erro=request.invalid`);
     const { confirm, live, ...rest }: Record<string, unknown> = submitted;
+    if (destructive(submitted)) requireRecent(request, session);
     const keptNames = Object.keys(kept);
     const fields = Object.fromEntries(
       Object.entries(rest).filter(([name]) => !keptNames.includes(name)),

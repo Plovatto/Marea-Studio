@@ -6,8 +6,8 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { TOOL_RAIL } from './layout-prefs.ts';
-import { tabAttributes, TabPanels } from './tab-parts.tsx';
+import { TOOL_RAIL } from './shared/index.ts';
+import { tabAttributes, TabPanels } from './shared/index.ts';
 
 interface PanelTabsProps {
   label: string;

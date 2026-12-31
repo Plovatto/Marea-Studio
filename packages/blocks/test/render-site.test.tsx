@@ -1,8 +1,9 @@
 import { LIMITS } from '@marea/schema';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { renderSite, UnknownSectionError } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
+import { SMALL_IMAGE_WIDTH } from '../src/image-src.ts';
+import { ImageRoot, renderSite, UnknownSectionError } from '../src/index.ts';
+import { styles } from './styles-source.ts';
 import { benefits, cta, faq, hero, html, pricing, site, steps } from './fixtures.ts';
 
 const hostile = '<script>x()</script>"><img src=x onerror=x()>';
@@ -416,13 +417,37 @@ describe('section frame', () => {
         { ...cta, background: photo },
       ]);
       expect(page).toContain(
-        `<span class="mb-photo" aria-hidden="true" data-effect="${effect}" style="background-image:linear-gradient(rgba(0,0,0,0.65),rgba(0,0,0,0.65)),url(&quot;/_img/photo12345.jpg&quot;)"></span><div class="mb-inner">`,
+        `<span class="mb-photo" aria-hidden="true" data-effect="${effect}" data-phone="" style="background-image:linear-gradient(rgba(0,0,0,0.65),rgba(0,0,0,0.65)),url(&quot;/_img/photo12345.jpg&quot;);--mb-photo-phone:linear-gradient(rgba(0,0,0,0.65),rgba(0,0,0,0.65)),url(&quot;/_img/s/photo12345.jpg&quot;)"></span><div class="mb-inner">`,
       );
       expect(page).toContain('background:#1B1A1F');
       expect(page).toContain('fill="#1B1A1F"');
       expect(page).toContain('--mb-fg:#F7F5F2');
     },
   );
+
+  it('uses the same small width as the upload limit', () => {
+    expect(SMALL_IMAGE_WIDTH).toBe(LIMITS.smallImageSide);
+  });
+
+  it('swaps in the small photo on phones and keeps the editor root on one file', () => {
+    expect(styles).toMatch(
+      /@media \(width < 600px\) \{\s*\.mb-photo\[data-phone\] \{\s*background-image: var\(--mb-photo-phone\) !important;/u,
+    );
+    const photo = {
+      type: 'imagem',
+      imageKey: 'sites/a/img/photo12345.jpg',
+      effect: 'parada',
+      overlay: 0,
+    } as const;
+    const inEditor = renderToStaticMarkup(
+      <ImageRoot value="/editar/s1/imagens/">
+        {renderSite({ ...site, sections: [{ ...cta, background: photo }] }, 'pt-BR')}
+      </ImageRoot>,
+    );
+    expect(inEditor).toContain('/editar/s1/imagens/photo12345.jpg');
+    expect(inEditor).not.toContain('data-phone');
+    expect(inEditor).not.toContain('--mb-photo-phone');
+  });
 
   it('keeps the image layer behind the text and still when motion is reduced', () => {
     expect(styles).toMatch(/\.mb-photo \+ \.mb-inner \{\s*position: relative;/u);

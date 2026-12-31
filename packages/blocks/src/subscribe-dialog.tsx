@@ -1,4 +1,4 @@
-import { createSiteTranslator, type Locale } from '@marea/i18n';
+import { createSiteTranslator, formatDuration, type Locale } from '@marea/i18n';
 import {
   documentDigits,
   SUBSCRIBER_LIMITS,
@@ -382,7 +382,9 @@ export function SubscribeDialog({
             <h2 id={titleId}>{t(lang, 'title', { plan: offer.planName })}</h2>
             {offer.trialDays > 0 ? (
               <p className="mb-subscribe-trial">
-                {translate(lang, 'pricing.trial', { days: offer.trialDays })}
+                {translate(lang, 'pricing.trial', {
+                  duration: formatDuration(lang, 'day', offer.trialDays),
+                })}
               </p>
             ) : null}
             <CycleChoice offer={offer} lang={lang} cycle={cycle} onChange={setCycle} />

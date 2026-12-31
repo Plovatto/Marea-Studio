@@ -1,5 +1,5 @@
 import { LIMITS } from '@marea/schema';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setupPanel } from './panel-kit.ts';
 import {
   messageId,
@@ -10,9 +10,18 @@ import {
   publishedContact,
   seedMessage,
 } from './contact-kit.ts';
-import { createOtherSiteMember, createOwnedSite, DB, get, post, useApp } from './setup.ts';
+import { createOtherSiteMember, createOwnedSite, DB, get, post, withApp } from './setup.ts';
 
-useApp();
+withApp();
+
+const ageSession = () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + 16 * 60_000);
+};
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const EMPTY = 'No module is on';
 const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
@@ -334,5 +343,37 @@ describe('message actions', () => {
 
     expect(where(response)).toContain(`antes=${cursor}`);
     expect(where(junk)).not.toContain('antes=');
+  });
+});
+
+describe('recent sign-in for destructive message actions', () => {
+  it('sends an old session back to sign in and keeps the message', async () => {
+    const { cookie, id } = await setup();
+    await seedMessage(id, 1);
+    ageSession();
+
+    const response = await remove(cookie, id, 1);
+
+    expect(response.status).toBe(302);
+    expect(where(response)).toBe('/entrar?reauth=1');
+    expect(await messageStatuses()).toHaveLength(1);
+  });
+
+  it('still lets an old session mark a message', async () => {
+    const { cookie, id } = await setup();
+    await seedMessage(id, 1);
+    ageSession();
+
+    expect(where(await mark(cookie, id, 1, 'read'))).toBe(`${LIST(id)}?feito=1`);
+    expect((await messageStatuses())[0]?.status).toBe('read');
+  });
+
+  it('asks a stranger for nothing and still answers 404 on a fresh session', async () => {
+    const { id } = await setup();
+    await seedMessage(id, 1);
+    const { intruder } = await createOtherSiteMember();
+
+    expect((await remove(intruder, id, 1)).status).toBe(404);
+    expect(await messageStatuses()).toHaveLength(1);
   });
 });

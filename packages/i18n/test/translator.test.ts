@@ -29,6 +29,27 @@ describe('createTranslator', () => {
     expect(t('de', 'bye')).toBe('Tchau');
   });
 
+  it('uses the one language that is loaded when pt-BR and the locale are absent', () => {
+    const catalog = defineCatalog({
+      locales: ['pt-BR', 'ja'],
+      messages: { 'pt-BR': { bye: 'Tchau' }, ja: { bye: 'さようなら' } },
+    });
+    const translate = createTranslator(catalog);
+    Reflect.deleteProperty(catalog.messages, 'pt-BR');
+    expect(translate('en', 'bye')).toBe('さようなら');
+    expect(translate('ja', 'bye')).toBe('さようなら');
+  });
+
+  it('never shows the key when no language has the message', () => {
+    const catalog = defineCatalog({
+      locales: ['pt-BR'],
+      messages: { 'pt-BR': { bye: 'Tchau' } },
+    });
+    const translate = createTranslator(catalog);
+    Reflect.deleteProperty(catalog.messages, 'pt-BR');
+    expect(translate('en', 'bye')).toBe('');
+  });
+
   it('never shows the raw key', () => {
     expect(t('en', 'unknown' as 'bye')).toBe('');
   });

@@ -8,6 +8,7 @@ import {
 import { contactNoticeEmail } from '@marea/email';
 import { localeFromHeader } from '@marea/i18n';
 import { adminPath, LANGUAGES } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import { appEnv, emailSender } from '../auth/services.server.ts';
 
 const NOTICES_PER_RUN = 5;
@@ -33,16 +34,16 @@ export async function sendContactNotices(now: number): Promise<number> {
           url: new URL(`${adminPath(candidate.siteId)}/mensagens`, BETTER_AUTH_URL).href,
         }),
       });
-    } catch {
-      console.error('contact notice was not sent', candidate.siteId);
+    } catch (error) {
+      logFailure('contact notice was not sent', error, candidate.siteId);
       await failNotice(DB, slot);
       continue;
     }
     sent += 1;
     try {
       await confirmNotice(DB, slot);
-    } catch {
-      console.error('contact notice was not confirmed', candidate.siteId);
+    } catch (error) {
+      logFailure('contact notice was not confirmed', error, candidate.siteId);
     }
   }
   return sent;

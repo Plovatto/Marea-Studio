@@ -1,7 +1,8 @@
-import { hostsLiveForm, isDeadAppSection } from './apps.ts';
-import { isRecord } from './fields.ts';
+import { hostsLiveForm, isDeadAppSection } from './apps-rules.ts';
+import { isObjectLike } from './fields.ts';
 import { freeForm, sectionForm, type FormField } from './form.ts';
 import { LIMITS } from './limits.ts';
+import { hiddenFieldPrefixes } from './publish-strip.ts';
 import type { Site } from './site.ts';
 
 export type SourceKind = 'line' | 'paragraph';
@@ -38,7 +39,7 @@ export function sourceHashOf(text: string): string {
 }
 
 const valueAt = (root: unknown, path: readonly string[]): unknown =>
-  path.reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), root);
+  path.reduce<unknown>((node, key) => (isObjectLike(node) ? node[key] : undefined), root);
 
 const fieldOf = (id: string, text: unknown, kind: SourceKind, max?: number): SourceField[] =>
   typeof text === 'string' && text !== ''
@@ -124,9 +125,16 @@ function pageFields(site: Site): SourceField[] {
   ];
 }
 
-export function collectFields(site: Site, doNotTranslate: readonly string[]): SourceField[] {
+export function collectAllFields(site: Site, doNotTranslate: readonly string[]): SourceField[] {
   const skipped = new Set(doNotTranslate);
   return [...pageFields(site), ...sectionFields(site)].filter((field) => !skipped.has(field.text));
+}
+
+export function collectFields(site: Site, doNotTranslate: readonly string[]): SourceField[] {
+  const hidden = hiddenFieldPrefixes(site);
+  return collectAllFields(site, doNotTranslate).filter(
+    (field) => !hidden.some((prefix) => field.id.startsWith(prefix)),
+  );
 }
 
 const PLACEHOLDER = String.raw`\{[^{}\s]{1,40}\}|%\d{0,2}\$?[sd]`;

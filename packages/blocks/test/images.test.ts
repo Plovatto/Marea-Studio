@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { imageSrc } from '../src/images.ts';
+import { imageSrc } from '../src/image-src.ts';
 
 const ORIGIN = 'https://img.plovatto.dev';
 const PUBLIC = 'sites/abc-123/pub/0123456789abcdef01234567.webp';

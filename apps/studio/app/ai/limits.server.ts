@@ -1,8 +1,7 @@
 import { consumeDailyLimit, consumeLimit, dailyCap } from '@marea/db';
+import { sha256Hex } from '@marea/worker-kit';
 import { appEnv } from '../auth/services.server.ts';
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
+import { HOUR_MS, MINUTE_MS } from '@marea/schema';
 
 const AI_RUNS_PER_MINUTE = 10;
 const AI_RUNS_PER_HOUR = 60;
@@ -27,6 +26,33 @@ const INVITATIONS_PER_HOUR = 20;
 
 export const allowInvitation = (siteId: string) =>
   within(`team:invite:${siteId}`, INVITATIONS_PER_HOUR, HOUR_MS);
+
+const INVITATIONS_PER_OWNER_PER_DAY = 10;
+const INVITATIONS_PER_OWNER_AND_RECIPIENT_PER_DAY = 2;
+const INVITATIONS_PER_RECIPIENT_PER_DAY = 5;
+
+export const allowInvitationFrom = (ownerId: string) =>
+  consumeDailyLimit(appEnv().DB, {
+    key: `team:invite:owner:${ownerId}`,
+    max: INVITATIONS_PER_OWNER_PER_DAY,
+    now: Date.now(),
+  });
+
+export const allowInvitationTo = async (ownerId: string, address: string) => {
+  const hash = await sha256Hex(address);
+  return (
+    (await consumeDailyLimit(appEnv().DB, {
+      key: `team:invite:pair:${ownerId}:${hash}`,
+      max: INVITATIONS_PER_OWNER_AND_RECIPIENT_PER_DAY,
+      now: Date.now(),
+    })) &&
+    (await consumeDailyLimit(appEnv().DB, {
+      key: `team:invite:to:${hash}`,
+      max: INVITATIONS_PER_RECIPIENT_PER_DAY,
+      now: Date.now(),
+    }))
+  );
+};
 
 const MEMBER_QUESTIONS_PER_DAY = 20;
 

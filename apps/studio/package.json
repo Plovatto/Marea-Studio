@@ -8,7 +8,9 @@
     "benchmark": "vite build --config perf/vite.config.ts && vite preview --config perf/vite.config.ts",
     "typegen": "react-router typegen",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --reporter=dot && vitest run --reporter=dot --config vitest.editor.config.ts"
+    "test": "pnpm run test:worker && pnpm run test:editor",
+    "test:worker": "vitest run --reporter=dot",
+    "test:editor": "vitest run --reporter=dot --config vitest.editor.config.ts"
   },
   "dependencies": {
     "@marea/ai": "workspace:*",

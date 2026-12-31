@@ -2,8 +2,10 @@ import { publishedMainLanguage } from '@marea/apps-kit';
 import {
   consumeDailyLimit,
   consumeLimit,
+  findActiveDomainSite,
   openSiteScope,
   visitorRequestSeen,
+  type SiteScope,
   type VisitorForm,
 } from '@marea/db';
 import { createHttpClient, passesTurnstile, TURNSTILE_HOST } from '@marea/http';
@@ -11,17 +13,24 @@ import {
   addressOf,
   CHECK_ACTION,
   hostKey,
+  HOUR_MS,
+  LIMITS,
+  parseCustomHostname,
   publishedKey,
   publishedLanguageKey,
   readHost,
   slugOfHost,
 } from '@marea/schema';
+import { logFailure } from '@marea/worker-kit';
 import type { z } from 'zod';
-import { parseJson, readBody, refuse } from './public-response.server.ts';
-import { productFormsClosed, spendProductForm } from './visitor-limits.server.ts';
+import { parseJson, refuse } from '../lib/responses.server.ts';
+import { readBody } from './public-response.server.ts';
+import {
+  productFormsClosed,
+  spendProductForm,
+  spendProductFormSource,
+} from './visitor-limits.server.ts';
 import { ipOf, sourceKeyOf } from './visitor-source.server.ts';
-
-const HOUR_MS = 60 * 60 * 1000;
 
 export interface VisitorEnv {
   DB: D1Database;
@@ -37,7 +46,11 @@ export interface VisitorDeps {
   fetcher?: typeof fetch;
 }
 
-export const FORM_LIMITS = { perIpPerHour: 10, perSitePerDay: 100, product: true } as const;
+export const FORM_LIMITS = {
+  perIpPerHour: LIMITS.visitorFormPerIpPerHour,
+  perSitePerDay: LIMITS.visitorFormPerSitePerDay,
+  product: true,
+} as const;
 
 export const onceBy = (form: VisitorForm) => ({
   form,
@@ -45,7 +58,7 @@ export const onceBy = (form: VisitorForm) => ({
 });
 
 interface PublishedEnv extends VisitorEnv {
-  BUCKET: Pick<R2Bucket, 'get'>;
+  BUCKET: Pick<R2Bucket, 'get' | 'head'>;
 }
 
 export interface PublishedDeps extends VisitorDeps {
@@ -93,16 +106,31 @@ interface VisitorRules<Input> {
   once?: { form: VisitorForm; requestId: (input: Input) => string };
 }
 
+async function customSiteOfOrigin(
+  origin: URL,
+  deps: { env: Pick<VisitorEnv, 'SITE_HOSTS' | 'DB'> },
+): Promise<Visitor | undefined> {
+  const hostname = parseCustomHostname(origin.hostname);
+  if (hostname === undefined || origin.origin !== `https://${hostname}`) return undefined;
+  const value = await deps.env.SITE_HOSTS.get(hostKey(hostname));
+  const target = value ? readHost(value) : undefined;
+  if (!target || target.redirectTo !== undefined) return undefined;
+  const siteId = await findActiveDomainSite(openSiteScope({ d1: deps.env.DB }), hostname);
+  return siteId !== undefined && siteId === target.siteId
+    ? { origin: origin.origin, siteId }
+    : undefined;
+}
+
 export async function siteOfOrigin(
   header: string | null,
-  deps: Pick<VisitorDeps, 'allowLocalhost'> & { env: Pick<VisitorEnv, 'SITE_HOSTS'> },
+  deps: Pick<VisitorDeps, 'allowLocalhost'> & { env: Pick<VisitorEnv, 'SITE_HOSTS' | 'DB'> },
 ): Promise<Visitor | undefined> {
   if (!header) return undefined;
   const origin = URL.canParse(header) ? new URL(header) : undefined;
   if (origin?.origin !== header) return undefined;
   if (origin.protocol !== 'https:' && !deps.allowLocalhost) return undefined;
   const slug = slugOfHost(origin.hostname, deps.allowLocalhost);
-  if (!slug) return undefined;
+  if (!slug) return customSiteOfOrigin(origin, deps);
   if (!deps.allowLocalhost && header !== `https://${addressOf(slug)}`) return undefined;
   const value = await deps.env.SITE_HOSTS.get(hostKey(addressOf(slug)));
   const target = value ? readHost(value) : undefined;
@@ -145,6 +173,7 @@ async function spendLimits<Input>(
     now,
   };
   if (!(await consumeLimit(DB, perIp))) return limited();
+  if (rules.product && !(await spendProductFormSource(request, DB, now))) return limited();
   const dayKey = `${rules.scope}:ip-day:${source}`;
   const dayMax = rules.perIpPerDay;
   if (dayMax !== undefined && !(await consumeDailyLimit(DB, { key: dayKey, max: dayMax, now }))) {
@@ -199,7 +228,7 @@ export async function admitVisitor<Input>(
   return typeof settled === 'number' ? { input, now: settled } : settled;
 }
 
-export async function admitReady<Input, Ready>(
+async function admitReady<Input, Ready>(
   request: Request,
   visitor: Visitor,
   deps: VisitorDeps,
@@ -212,6 +241,40 @@ export async function admitReady<Input, Ready>(
   if (prepared instanceof Response) return prepared;
   const settled = await settleLimits(request, visitor, deps, rules, input);
   return typeof settled === 'number' ? { input, now: settled, ready: prepared } : settled;
+}
+
+export const visitorCreated = () =>
+  Response.json({ ok: true }, { status: 201, headers: { 'cache-control': 'no-store' } });
+
+interface PreparedContext {
+  request: Request;
+  visitor: Visitor;
+  deps: PublishedDeps;
+  scope: SiteScope;
+}
+
+interface StoredContext<Input, Ready> extends PreparedContext {
+  input: Input;
+  now: number;
+  ready: Ready;
+}
+
+export function visitorForm<Input, Ready>(form: {
+  rules: VisitorRules<Input>;
+  prepare: (input: Input, context: PreparedContext) => Promise<Response | Ready>;
+  store: (context: StoredContext<Input, Ready>) => Promise<Response>;
+}) {
+  const receive = async (request: Request, visitor: Visitor, deps: PublishedDeps) => {
+    const scope = openSiteScope({ d1: deps.env.DB, now: deps.now });
+    const context = { request, visitor, deps, scope };
+    const admitted = await admitReady(request, visitor, deps, form.rules, (input) =>
+      form.prepare(input, context),
+    );
+    if (admitted instanceof Response) return admitted;
+    return form.store({ ...context, ...admitted });
+  };
+  return (request: Request, deps: PublishedDeps): Promise<Response> =>
+    answerVisitor(request, deps, (visitor) => receive(request, visitor, deps));
 }
 
 const PREFLIGHT_SECONDS = 600;
@@ -238,11 +301,7 @@ export async function answerVisitor(
   if (!visitor) return refuse(403, 'request.forbidden');
   if (request.method === 'OPTIONS') return preflight(visitor.origin);
   const response = await handle(visitor).catch((error: unknown) => {
-    console.error(
-      'visitor handler failed',
-      error instanceof Error ? error.name : 'unknown',
-      visitor.siteId,
-    );
+    logFailure('visitor handler failed', error, visitor.siteId);
     return refuse(500, 'error.unexpected');
   });
   response.headers.set('access-control-allow-origin', visitor.origin);

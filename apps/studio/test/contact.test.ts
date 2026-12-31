@@ -27,8 +27,8 @@ import {
   turnstileOnly,
   visitorTest as test,
 } from './visitor-kit.ts';
+import { SITE_ID } from './shared-kit.ts';
 
-const SITE = '01890000-0000-7000-8000-000000000001';
 const OTHER = '01890000-0000-7000-8000-000000000002';
 const NOW = Date.UTC(2026, 1, 1, 12);
 const DAY = 24 * 60 * 60 * 1000;
@@ -123,7 +123,7 @@ const { request, deps, send } = visitorSuite({
   scope: 'contact',
   table: 'form_messages',
   secret: EMAIL,
-  site: SITE,
+  site: SITE_ID,
   other: OTHER,
   origin: ORIGIN,
   now: NOW,
@@ -132,7 +132,7 @@ const { request, deps, send } = visitorSuite({
   path: '/api/contato/enviar',
   page: pageJson,
   call: sendContact,
-  turnOff: () => publish(SITE, pageJson({ enabled: false })),
+  turnOff: () => publish(SITE_ID, pageJson({ enabled: false })),
   badPatches: [['an answer that is not text', { answers: { ...ANSWERS, field000001: 5 } }]],
   pages: [
     ['the app being off', pageJson({ enabled: false })],
@@ -152,7 +152,7 @@ describe('receiving a contact message', () => {
     expect(response.status).toBe(201);
     const [row, ...rest] = await messages();
     expect(rest).toEqual([]);
-    expect(row).toMatchObject({ site_id: SITE, status: 'new', created_at: NOW });
+    expect(row).toMatchObject({ site_id: SITE_ID, status: 'new', created_at: NOW });
     expect(JSON.parse(row?.answers ?? '')).toEqual({ ...ANSWERS, field000001: 'Ana Souza' });
     expect(row?.size).toBe(new TextEncoder().encode(row?.answers).length);
   });
@@ -243,7 +243,7 @@ describe('a page published by the real publish step', () => {
 
   it('takes a message from a default contact section next to sections that have no items part', async () => {
     const { json, fields } = published();
-    await publish(SITE, json);
+    await publish(SITE_ID, json);
     const answers = Object.fromEntries(
       fields.map((field) => [field.id, field.type === 'email' ? 'ana@example.test' : 'Ana']),
     );
@@ -255,7 +255,7 @@ describe('a page published by the real publish step', () => {
   });
 
   it('answers unavailable once the publish step stripped the section', async () => {
-    await publish(SITE, published(false).json);
+    await publish(SITE_ID, published(false).json);
 
     const response = await send();
 
@@ -268,7 +268,7 @@ describe('the 8 KB cap of a message', () => {
   const exact = `${'😀'.repeat(2043)}ab`;
 
   const tryWith = async (value: string) => {
-    await publish(SITE, pageJson({ items: single }));
+    await publish(SITE_ID, pageJson({ items: single }));
     return send(body({ answers: { field000001: value } }, single as ContactField[]));
   };
 
@@ -297,7 +297,7 @@ describe('the 8 KB cap of a message', () => {
       type: 'long_text',
       required: true,
     }));
-    await publish(SITE, pageJson({ items: three }));
+    await publish(SITE_ID, pageJson({ items: three }));
     const answers = Object.fromEntries(three.map((item) => [item.id, 'a'.repeat(2900)]));
 
     const response = await send(body({ answers }, three as ContactField[]));
@@ -324,7 +324,7 @@ describe('a form changed after the page was opened', () => {
     ],
     ['the fields were reordered', [...FIELDS].reverse()],
   ])('asks the visitor to reload when %s', async (_label, changed) => {
-    await publish(SITE, pageJson({ items: changed }));
+    await publish(SITE_ID, pageJson({ items: changed }));
 
     const response = await send();
 
@@ -334,7 +334,7 @@ describe('a form changed after the page was opened', () => {
 
   it('does not call a changed label a changed form', async () => {
     await publish(
-      SITE,
+      SITE_ID,
       pageJson({ items: FIELDS.map((item) => ({ ...item, label: `${item.label} (new)` })) }),
     );
 
@@ -372,13 +372,15 @@ describe('a repeated send', () => {
     });
 
     expect(response.status).toBe(201);
-    expect(new Set((await messages()).map((row) => row.site_id))).toEqual(new Set([SITE, OTHER]));
+    expect(new Set((await messages()).map((row) => row.site_id))).toEqual(
+      new Set([SITE_ID, OTHER]),
+    );
   });
 });
 
 describe('the inbox of a site', () => {
   it('takes 500 messages and answers its own error code for the next', async () => {
-    await fill(SITE, LIMITS.contactInbox - 1);
+    await fill(SITE_ID, LIMITS.contactInbox - 1);
 
     const last = await send();
     const over = await send();
@@ -393,7 +395,7 @@ describe('the inbox of a site', () => {
   it('answers a repeated request with success even when it is full', async () => {
     const payload = body();
     await send(payload);
-    await fill(SITE, LIMITS.contactInbox - 1);
+    await fill(SITE_ID, LIMITS.contactInbox - 1);
 
     const again = await send(payload);
 
@@ -410,9 +412,9 @@ describe('the inbox of a site', () => {
 
 describe('the app and the page', () => {
   it('works again after the page is published again', async () => {
-    await test.BUCKET.delete(`sites/${SITE}/published.json`);
+    await test.BUCKET.delete(`sites/${SITE_ID}/published.json`);
     await send();
-    await publish(SITE, pageJson());
+    await publish(SITE_ID, pageJson());
 
     expect((await send()).status).toBe(201);
     expect(await total()).toBe(1);
@@ -434,7 +436,7 @@ describe('retention of 180 days', () => {
   const OLD = NOW - (LIMITS.contactRetentionDays + 1) * DAY;
 
   it('removes messages older than 180 days and keeps the others, in the hourly run', async () => {
-    await fill(SITE, 3, OLD);
+    await fill(SITE_ID, 3, OLD);
     await fill(OTHER, 2, NOW - (LIMITS.contactRetentionDays - 1) * DAY);
     at(NOW);
 
@@ -445,7 +447,7 @@ describe('retention of 180 days', () => {
 
   it('takes a small batch each run and finishes over several runs, repeating changes nothing', async () => {
     const batch = PURGE_BATCH * PURGE_BATCHES_PER_RUN;
-    await fill(SITE, batch + 50, OLD);
+    await fill(SITE_ID, batch + 50, OLD);
     at(NOW);
 
     await runCron();
@@ -457,7 +459,7 @@ describe('retention of 180 days', () => {
   });
 
   it('leaves a message that is exactly 180 days old', async () => {
-    await fill(SITE, 1, NOW - LIMITS.contactRetentionDays * DAY);
+    await fill(SITE_ID, 1, NOW - LIMITS.contactRetentionDays * DAY);
     at(NOW);
 
     await runCron();

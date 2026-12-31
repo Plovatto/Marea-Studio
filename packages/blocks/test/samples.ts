@@ -1,5 +1,5 @@
 import type { sectionPalette } from '../src/colors.ts';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 
 export { styles };
 

@@ -30,7 +30,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. Até lá!',
       pendingTitle: 'Pedido enviado',
       pendingText:
-        '{service}, {when}. O horário fica reservado para você por {hours} horas enquanto aguardamos a confirmação.',
+        '{service}, {when}. O horário fica reservado para você por {duration} enquanto aguardamos a confirmação.',
       another: 'Agendar outro horário',
       'booking.unavailable': 'Este site não está aceitando agendamentos agora.',
       'booking.stale': 'As opções de agendamento mudaram. Recarregue a página e tente de novo.',
@@ -66,7 +66,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. See you then!',
       pendingTitle: 'Request sent',
       pendingText:
-        '{service}, {when}. The time is held for you for {hours} hours while we confirm it.',
+        '{service}, {when}. The time is held for you for {duration} while we confirm it.',
       another: 'Book another time',
       'booking.unavailable': 'This site is not taking bookings right now.',
       'booking.stale': 'The booking options have changed. Reload the page and try again.',
@@ -83,7 +83,7 @@ export const bookingSend = defineCatalog({
       timesNone: 'No hay horarios libres este día. Elige otro día.',
       timesFailed: 'No se pudieron cargar los horarios.',
       timesCount: 'Horarios disponibles: {count}',
-      retry: 'Reintentar',
+      retry: 'Intentar de nuevo',
       daysNone: 'Ahora no hay días con horarios libres. Vuelve más tarde.',
       zoneNote: 'Horarios en {zone}.',
       nameLabel: 'Tu nombre',
@@ -101,7 +101,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. ¡Hasta entonces!',
       pendingTitle: 'Solicitud enviada',
       pendingText:
-        '{service}, {when}. El horario queda reservado para ti durante {hours} horas mientras lo confirmamos.',
+        '{service}, {when}. El horario queda reservado para ti durante {duration} mientras lo confirmamos.',
       another: 'Reservar otro horario',
       'booking.unavailable': 'Este sitio no acepta reservas ahora.',
       'booking.stale': 'Las opciones de reserva cambiaron. Recarga la página e inténtalo de nuevo.',
@@ -137,7 +137,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. À bientôt !',
       pendingTitle: 'Demande envoyée',
       pendingText:
-        '{service}, {when}. Le créneau est retenu pour vous pendant {hours} heures, le temps de le confirmer.',
+        '{service}, {when}. Le créneau est retenu pour vous pendant {duration}, le temps de le confirmer.',
       another: 'Réserver un autre créneau',
       'booking.unavailable': 'Ce site ne prend pas de réservations pour le moment.',
       'booking.stale': 'Les options de réservation ont changé. Rechargez la page et réessayez.',
@@ -174,15 +174,16 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. Bis dann!',
       pendingTitle: 'Anfrage gesendet',
       pendingText:
-        '{service}, {when}. Die Zeit ist {hours} Stunden für Sie reserviert, bis wir sie bestätigen.',
+        '{service}, {when}. Die Zeit ist {duration} für Sie reserviert, bis wir sie bestätigen.',
       another: 'Weiteren Termin buchen',
       'booking.unavailable': 'Diese Seite nimmt gerade keine Buchungen an.',
       'booking.stale':
-        'Die Buchungsoptionen haben sich geändert. Lade die Seite neu und versuche es erneut.',
-      'booking.taken': 'Dieser Termin wurde gerade vergeben. Wähle einen anderen Termin.',
-      'booking.not_offered': 'Dieser Termin ist nicht mehr verfügbar. Wähle einen anderen Termin.',
+        'Die Buchungsoptionen haben sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut.',
+      'booking.taken': 'Dieser Termin wurde gerade vergeben. Wählen Sie einen anderen Termin.',
+      'booking.not_offered':
+        'Dieser Termin ist nicht mehr verfügbar. Wählen Sie einen anderen Termin.',
       'booking.full':
-        'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuche es morgen noch einmal.',
+        'Heute sind auf dieser Seite keine weiteren Buchungen möglich. Versuchen Sie es morgen noch einmal.',
     },
     it: {
       serviceLabel: 'Servizio',
@@ -212,7 +213,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. A presto!',
       pendingTitle: 'Richiesta inviata',
       pendingText:
-        '{service}, {when}. L’orario resta riservato per te per {hours} ore in attesa della conferma.',
+        '{service}, {when}. L’orario resta riservato per te per {duration} in attesa della conferma.',
       another: 'Prenota un altro orario',
       'booking.unavailable': 'Questo sito non accetta prenotazioni in questo momento.',
       'booking.stale': 'Le opzioni di prenotazione sono cambiate. Ricarica la pagina e riprova.',
@@ -247,7 +248,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. Tot dan!',
       pendingTitle: 'Aanvraag verzonden',
       pendingText:
-        '{service}, {when}. De tijd blijft {hours} uur voor je gereserveerd tot we hem bevestigen.',
+        '{service}, {when}. De tijd blijft {duration} voor je gereserveerd tot we hem bevestigen.',
       another: 'Nog een tijd boeken',
       'booking.unavailable': 'Deze site neemt nu geen boekingen aan.',
       'booking.stale':
@@ -285,7 +286,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. Do zobaczenia!',
       pendingTitle: 'Prośba wysłana',
       pendingText:
-        '{service}, {when}. Termin jest dla Ciebie zarezerwowany przez {hours} godz., dopóki go nie potwierdzimy.',
+        '{service}, {when}. Rezerwacja terminu trwa do potwierdzenia (maksymalny czas: {duration}).',
       another: 'Zarezerwuj inny termin',
       'booking.unavailable': 'Ta strona nie przyjmuje teraz rezerwacji.',
       'booking.stale': 'Opcje rezerwacji się zmieniły. Odśwież stronę i spróbuj ponownie.',
@@ -320,7 +321,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}, {when}. Görüşmek üzere!',
       pendingTitle: 'Talep gönderildi',
       pendingText:
-        '{service}, {when}. Onaylayana kadar saat {hours} saat boyunca sizin için ayrılır.',
+        '{service}, {when}. Onaylayana kadar saat {duration} boyunca sizin için ayrılır.',
       another: 'Başka bir randevu al',
       'booking.unavailable': 'Bu site şu anda randevu kabul etmiyor.',
       'booking.stale': 'Randevu seçenekleri değişti. Sayfayı yenileyip tekrar deneyin.',
@@ -337,7 +338,7 @@ export const bookingSend = defineCatalog({
       timesNone: 'この日に空き時間はありません。別の日を選んでください。',
       timesFailed: '時間を読み込めませんでした。',
       timesCount: '空き時間：{count}',
-      retry: '再試行',
+      retry: 'もう一度試す',
       daysNone: '現在、空き時間のある日はありません。後でもう一度お試しください。',
       zoneNote: '時間は{zone}です。',
       nameLabel: 'お名前',
@@ -356,7 +357,7 @@ export const bookingSend = defineCatalog({
       confirmedText: '{service}、{when}。お待ちしています。',
       pendingTitle: 'リクエストを送信しました',
       pendingText:
-        '{service}、{when}。確認するまでの{hours}時間、この時間はお客様のために確保されます。',
+        '{service}、{when}。確認するまでの{duration}、この時間はお客様のために確保されます。',
       another: '別の時間を予約する',
       'booking.unavailable': 'このサイトは現在、予約を受け付けていません。',
       'booking.stale':
@@ -392,7 +393,7 @@ export const bookingSend = defineCatalog({
       confirmedTitle: '예약이 확정되었습니다',
       confirmedText: '{service}, {when}. 그때 뵙겠습니다!',
       pendingTitle: '요청을 보냈습니다',
-      pendingText: '{service}, {when}. 확인할 때까지 {hours}시간 동안 이 시간을 잡아 둡니다.',
+      pendingText: '{service}, {when}. 확인할 때까지 {duration} 동안 이 시간을 잡아 둡니다.',
       another: '다른 시간 예약하기',
       'booking.unavailable': '이 사이트는 지금 예약을 받지 않습니다.',
       'booking.stale': '예약 옵션이 변경되었습니다. 페이지를 새로고침한 뒤 다시 시도하세요.',
@@ -426,7 +427,7 @@ export const bookingSend = defineCatalog({
       confirmedTitle: '预约已确认',
       confirmedText: '{service}，{when}。到时见！',
       pendingTitle: '请求已发送',
-      pendingText: '{service}，{when}。在我们确认之前，该时间会为您保留{hours}小时。',
+      pendingText: '{service}，{when}。在我们确认之前，该时间会为您保留{duration}。',
       another: '预约其他时间',
       'booking.unavailable': '该网站目前不接受预约。',
       'booking.stale': '预约选项已更改。请刷新页面后重试。',

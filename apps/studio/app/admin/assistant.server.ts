@@ -21,14 +21,17 @@ import {
   DbError,
   getSite,
   hasAcceptedAssistantNotice,
+  isSiteSuspended,
   readSiteOwnerId,
   requestIdSchema,
   type Context,
   type PageRun,
 } from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
+import { logFailure } from '@marea/worker-kit';
 import { z } from 'zod';
 import { creditUsage } from '../ai/credits.server.ts';
+import { appEnv } from '../auth/services.server.ts';
 import { resolveGeminiKey } from '../ai/key.server.ts';
 import {
   allowPanelQuestion,
@@ -37,7 +40,8 @@ import {
 } from '../ai/limits.server.ts';
 import { modelAccess, runAiTaskOn, type AiRun, type GeminiKey } from '../ai/run.server.ts';
 import { contextFor } from '../sites/context.server.ts';
-import { parseJson, parseSiteRequest, refuse } from '../sites/json.server.ts';
+import { parseJson, refuse } from '../lib/responses.server.ts';
+import { parseSiteRequest } from '../sites/json.server.ts';
 import { openPanel, scopeOf } from './panel.server.ts';
 import { panelCards } from './plans-panel.server.ts';
 import { findPersonIds, prepareFor, type PreparingPanel } from './prepared-action.server.ts';
@@ -113,7 +117,12 @@ const respond = (intent: AssistantIntent, totals: PanelTotals, prepared?: Prepar
     : refuse(500, 'error.unexpected');
 };
 
-async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promise<Asked> {
+async function ask(
+  message: string,
+  totals: PanelTotals,
+  key: GeminiKey,
+  siteId: string,
+): Promise<Asked> {
   try {
     const result = await askPanel({
       message,
@@ -131,8 +140,8 @@ async function ask(message: string, totals: PanelTotals, key: GeminiKey): Promis
       intent: intent.data,
       ...(isActionIntent(intent.data) && result.search ? { search: result.search } : {}),
     };
-  } catch {
-    console.error('panel assistant request failed');
+  } catch (error) {
+    logFailure('panel assistant request failed', error, siteId);
     return { ok: false, error: 'error.unexpected' };
   }
 }
@@ -142,7 +151,7 @@ async function answerAndStore(run: AiRun, question: Question, key: GeminiKey) {
   if (panel.role !== 'owner' && !(await takeMemberQuestion(panel.siteId))) {
     return run.fail('assistant.daily_limit');
   }
-  const asked = await ask(message, totals, key);
+  const asked = await ask(message, totals, key, panel.siteId);
   if (!asked.ok) return run.fail(asked.error);
   const ids =
     isActionIntent(asked.intent) && totals.plans
@@ -229,6 +238,7 @@ export async function assistantFromRequest(
   const opened = await openedPanel(userId, parsed.siteId);
   if (!opened) return refuse(404, 'site.not_found');
   const { panel, published } = opened;
+  if (await isSiteSuspended(appEnv().DB, panel.siteId)) return refuse(403, 'site.suspended');
   const { data } = parsed;
   if (data.kind === 'accept') {
     const saved = await acceptAssistantNotice(

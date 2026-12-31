@@ -12,7 +12,7 @@ export interface ImageHomes {
   all: readonly ImageHome[];
 }
 
-export const PRIVATE_IMAGE_CACHE = 'private, max-age=31536000, immutable';
+export const PRIVATE_IMAGE_CACHE = 'private, no-cache';
 const PUBLIC_IMAGE_CACHE = 'public, max-age=31536000, immutable';
 
 export function imageHomes(): ImageHomes {

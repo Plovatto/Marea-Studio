@@ -189,7 +189,7 @@ async function changePlan(ctx: Ctx, action: PanelAction & { action: 'change_plan
   const subscriber = await readPanelSubscriber(scope, siteId, action.subscriberId);
   if (!subscriber?.asaasSubscriptionId) throw notFound();
   if (subscriber.status === 'canceled') return refused('panel.state_invalid');
-  const quote = quotePlan(ctx.published, action);
+  const quote = quotePlan(ctx.published, action, 'owner');
   if (!quote) return refused('subscribe.unavailable');
   const plan = { planId: action.planId, cycle: action.cycle, amountMinor: quote.amountMinor };
   if (subscriber.planId === plan.planId && subscriber.cycle === plan.cycle) return done;

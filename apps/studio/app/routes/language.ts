@@ -1,7 +1,7 @@
 import { saveChosenLocale } from '@marea/db';
 import { LIMITS } from '@marea/schema';
 import { failure } from '@marea/worker-kit';
-import { redirect, type ActionFunctionArgs } from 'react-router';
+import { redirectDocument, type ActionFunctionArgs } from 'react-router';
 import { z } from 'zod';
 import { guarded, readSession } from '../auth/guard.server.ts';
 import { appEnv } from '../auth/services.server.ts';
@@ -19,5 +19,7 @@ export const action = guarded('public', async (args: ActionFunctionArgs) => {
   const { locale } = parsed.data;
   const session = await readSession(args);
   if (session) await saveChosenLocale(appEnv().DB, session.user.id, locale);
-  return redirect('/', { headers: { 'set-cookie': session ? dropChoice : keepChoice(locale) } });
+  return redirectDocument('/', {
+    headers: { 'set-cookie': session ? dropChoice : keepChoice(locale) },
+  });
 });

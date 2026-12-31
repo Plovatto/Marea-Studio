@@ -1,7 +1,7 @@
-import { LIMITS } from '@marea/schema';
+import { LIMITS, siteSchema } from '@marea/schema';
 import { migrate } from '@marea/schema/migrations';
 import { assertCpuBudget } from '@marea/worker-kit/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { artOf, withMostArt } from '../../../packages/schema/examples/decorated-site.ts';
 import { MAX_BODY_BYTES } from '../app/sites/draft.server.ts';
 import { defaultSite } from '../app/sites/default-site.ts';
@@ -13,10 +13,10 @@ import {
   ORIGIN,
   postBody,
   signInByCode,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const site = defaultSite('Loja', 'pt-BR');
 const changed = { ...site, meta: { ...site.meta, title: 'Outra loja' } };
@@ -125,6 +125,7 @@ describe('draft saving', () => {
     ['broken JSON', '{'],
     ['an unknown field', JSON.stringify({ rev: 1, site: changed, extra: true })],
     ['an invalid site', payload({ ...changed, sections: 'none' })],
+    ['an unknown field inside the site', payload({ ...changed, extra: true })],
     ['a rev below one', payload(changed, 0)],
     ['a free image of another site', payload(foreignFree)],
     ['a share image of another site', payload(withMeta({ ogImage: foreignKey }))],
@@ -279,5 +280,60 @@ describe('draft saving', () => {
     await expect(
       assertCpuBudget(() => migrate((JSON.parse(body) as { site: unknown }).site)),
     ).resolves.toBeUndefined();
+  });
+
+  it('validates the site once per save, the largest art site included', async () => {
+    const { cookie, id } = await owner();
+    const parsing = vi.spyOn(siteSchema, 'safeParse');
+
+    expect((await save(id, cookie, payload(withMostArt(site)))).status).toBe(200);
+
+    expect(parsing).toHaveBeenCalledTimes(1);
+  });
+
+  it('validates once and still stores nothing for a stale rev', async () => {
+    const { cookie, id } = await owner();
+    await save(id, cookie, payload());
+    const parsing = vi.spyOn(siteSchema, 'safeParse');
+
+    const response = await save(id, cookie, payload(site));
+
+    expect(response.status).toBe(409);
+    expect(parsing).toHaveBeenCalledTimes(1);
+    expect(await storedRev()).toBe(2);
+  });
+
+  it('validates once for an invalid site and refuses it', async () => {
+    const { cookie, id } = await owner();
+    const parsing = vi.spyOn(siteSchema, 'safeParse');
+
+    const response = await save(id, cookie, payload({ ...changed, sections: 'none' }));
+
+    expect(response.status).toBe(400);
+    expect(parsing).toHaveBeenCalledTimes(1);
+    expect(await storedRev()).toBe(1);
+  });
+
+  it('validates once for a repeated request and stores it once', async () => {
+    const { cookie, id } = await owner();
+    const parsing = vi.spyOn(siteSchema, 'safeParse');
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      expect((await save(id, cookie, payload())).status).toBe(200);
+    }
+
+    expect(parsing).toHaveBeenCalledTimes(2);
+    expect(await storedRev()).toBe(2);
+  });
+
+  it('refuses a free image of another site after the single validation', async () => {
+    const { cookie, id } = await owner();
+    const parsing = vi.spyOn(siteSchema, 'safeParse');
+
+    const response = await save(id, cookie, payload(foreignFree));
+
+    expect(response.status).toBe(400);
+    expect(parsing).toHaveBeenCalledTimes(1);
+    expect(await storedRev()).toBe(1);
   });
 });

@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import worker from '../workers/app.ts';
 import { messageId, publishedContact } from './contact-kit.ts';
 import { siteJson } from './plans-site.ts';
-import { createOwnedSite, DB, get, ORIGIN, outbox, outside, post, useApp } from './setup.ts';
+import { createOwnedSite, DB, get, ORIGIN, outbox, outside, post, withApp } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 
-useApp();
+withApp();
 
 const FORM = 'application/x-www-form-urlencoded';
 const KEY = `asaas_${'a'.repeat(30)}Z9x2`;
@@ -130,6 +130,17 @@ const ROUTES: Route[] = [
     reached: (response, id) => {
       expect([response.status, where(response)]).toEqual([302, `/editar/${id}/equipe`]);
       expect(outbox.at(-1)?.to).toBe('bia@example.com');
+    },
+  },
+  {
+    name: 'custom domain',
+    path: (id) => `/editar/${id}/dominios`,
+    limit: LIMITS.domainFormBytes,
+    valid: 'intent=connect&hostname=www.loja.com.br',
+    refusal: 'page',
+    effects: count('domains'),
+    reached: (response, id) => {
+      expect([response.status, where(response)]).toEqual([302, `/editar/${id}/dominios`]);
     },
   },
   {

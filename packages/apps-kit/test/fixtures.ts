@@ -44,7 +44,8 @@ export const published = (
   patch: Record<string, unknown> = {},
   items: unknown[] = [plan('basic00001', 1000), plan('free000001', 0)],
   enabled = true,
+  section: Record<string, unknown> = {},
 ) => ({
   apps: { plans: { enabled, config: config(patch) } },
-  sections: [{ id: 'pricing0001', type: 'pricing', items }],
+  sections: [{ id: 'pricing0001', type: 'pricing', hidden: false, hide: {}, items, ...section }],
 });

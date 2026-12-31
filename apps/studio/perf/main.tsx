@@ -1,9 +1,12 @@
 import { mareEngineFrom, MareLoader } from '@marea/blocks';
 import { blocksStylesUrl } from '@marea/blocks/assets';
+import { provideAllSiteMessages } from '@marea/i18n/site';
 import { themeUrl } from '@marea/ui/assets';
 import { createRoot } from 'react-dom/client';
 import { Editor } from '../app/features/editor/index.ts';
 import { perfSite } from './site.ts';
+
+provideAllSiteMessages();
 
 const loadMare = () => import('@marea/blocks/mare-library').then(mareEngineFrom);
 const refused = { type: 'refused', error: 'error.unexpected' } as const;

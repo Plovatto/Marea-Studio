@@ -73,6 +73,23 @@ describe('security headers', () => {
   });
 });
 
+describe('style sources', () => {
+  const hash = "'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='";
+  const styleSource = (response: Response) =>
+    directives(response).find((entry) => entry.startsWith('style-src'));
+
+  it('adds the given hashes in production and keeps the default otherwise', () => {
+    expect(styleSource(secured({ styles: [hash] }))).toBe(`style-src 'self' ${hash}`);
+    expect(styleSource(secured())).toBe("style-src 'self'");
+  });
+
+  it('allows only inline styles in development, because a hash would turn them off', () => {
+    expect(styleSource(secured({ development: true, styles: [hash] }))).toBe(
+      "style-src 'self' 'unsafe-inline'",
+    );
+  });
+});
+
 describe('public page headers', () => {
   it('drops the inline script source and takes a referrer policy', () => {
     const response = secured({

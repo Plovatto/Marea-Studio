@@ -1,4 +1,5 @@
 import {
+  assertSiteActive,
   DbError,
   findLiveVersion,
   markVersionLive,
@@ -8,8 +9,7 @@ import {
   revSchema,
   type Context,
 } from '@marea/db';
-import type { ErrorCode } from '@marea/i18n';
-import { sha256Hex } from '@marea/worker-kit';
+import { logFailure, sha256Hex } from '@marea/worker-kit';
 import {
   fontsMissingGlyphs,
   hasVisibleSection,
@@ -19,13 +19,15 @@ import {
   publishedLanguageKey,
   publishedLanguageKeys,
   publishedSite,
+  SITE_VERSION,
   type Site,
 } from '@marea/schema';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
 import type { Publication } from '../features/editor/index.ts';
+import { answerDbError, refuse, type DbErrorMap } from '../lib/responses.server.ts';
 import { contextFor } from './context.server.ts';
-import { parseSiteRequest, refuse } from './json.server.ts';
+import { parseSiteRequest } from './json.server.ts';
 import { discardWhenGone } from './storage.server.ts';
 import {
   pageMetadata,
@@ -39,8 +41,9 @@ const MAX_PUBLISH_BYTES = 100;
 
 const body = z.strictObject({ rev: revSchema });
 
-const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<string, number>?]>> = {
+const DB_ERRORS: DbErrorMap = {
   NOT_FOUND: [404, 'site.not_found'],
+  SITE_SUSPENDED: [403, 'site.suspended'],
   CONFLICT: [409, 'draft.conflict'],
   FOREIGN_IMAGE: [400, 'request.invalid'],
   PUBLISH_TOO_SOON: [429, 'publish.too_soon'],
@@ -50,33 +53,52 @@ const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode, Record<stri
 const versionKey = (siteId: string, version: number) =>
   `sites/${siteId}/v${String(version)}/site.json`;
 
-const hashOf = (site: unknown) => sha256Hex(JSON.stringify(site));
-
 const EARLIER_VERSIONS = [5, 4, 3, 2, 1] as const;
 
-async function isLiveContent(contentHash: string, site: Site) {
-  const hashes = await Promise.all(
-    [site, ...EARLIER_VERSIONS.map((schemaVersion) => ({ ...site, schemaVersion }))].map(hashOf),
-  );
-  return hashes.includes(contentHash);
+const versionMark = (version: number) => `"schemaVersion":${String(version)}`;
+
+interface LiveVersion {
+  draftRev: number;
+  contentHash: string;
+}
+
+type Standing = { live: true } | { live: false; hash: string };
+
+async function matchesEarlier(text: string, contentHash: string) {
+  for (const version of EARLIER_VERSIONS) {
+    const earlier = text.replace(versionMark(SITE_VERSION), versionMark(version));
+    if ((await sha256Hex(earlier)) === contentHash) return true;
+  }
+  return false;
+}
+
+async function standingOf(
+  live: LiveVersion | undefined,
+  draft: { site: Site; rev: number },
+): Promise<Standing> {
+  if (live?.draftRev === draft.rev) return { live: true };
+  const text = JSON.stringify(draft.site);
+  const hash = await sha256Hex(text);
+  if (live && (hash === live.contentHash || (await matchesEarlier(text, live.contentHash)))) {
+    return { live: true };
+  }
+  return { live: false, hash };
 }
 
 export async function publicationOf(
-  context: Context,
-  siteId: string,
-  site: Site,
+  live: LiveVersion | undefined,
+  draft: { site: Site; rev: number },
 ): Promise<Publication> {
-  const live = await findLiveVersion(context, siteId);
   if (!live) return 'never';
-  return (await isLiveContent(live.contentHash, site)) ? 'published' : 'changed';
+  return (await standingOf(live, draft)).live ? 'published' : 'changed';
 }
 
 async function removeOldVersion(siteId: string, version: number) {
   if (version <= KEPT_VERSIONS) return;
   try {
     await appEnv().BUCKET.delete(versionKey(siteId, version - KEPT_VERSIONS));
-  } catch {
-    console.error('old version cleanup failed');
+  } catch (error) {
+    logFailure('old version cleanup failed', error, siteId);
   }
 }
 
@@ -102,8 +124,8 @@ async function pruneLanguages(siteId: string, step: TranslationStep) {
   const gone = LANGUAGES.filter((language) => !step.complete.includes(language));
   try {
     await appEnv().BUCKET.delete(publishedLanguageKeys(siteId, gone));
-  } catch {
-    console.error('language cleanup failed');
+  } catch (error) {
+    logFailure('language cleanup failed', error, siteId);
   }
 }
 
@@ -135,6 +157,7 @@ async function stillLive(context: Context, siteId: string) {
 }
 
 async function publish(context: Context, siteId: string, rev: number) {
+  await assertSiteActive(context, siteId);
   const draft = await readDraft(context, siteId);
   if (draft.rev !== rev) return refuse(409, 'draft.conflict');
   if (!ownsImageKeys(draft.site, siteId)) throw new DbError('FOREIGN_IMAGE');
@@ -145,9 +168,8 @@ async function publish(context: Context, siteId: string, rev: number) {
   const step = await translateForPublish(context, siteId, draft);
   if (step.conflict) return refuse(409, 'draft.conflict');
   const json = JSON.stringify(publishedSite(step.published));
-  const hash = await hashOf(step.site);
-  const live = await findLiveVersion(context, siteId);
-  if (live && (await isLiveContent(live.contentHash, step.site))) {
+  const standing = await standingOf(await findLiveVersion(context, siteId), step);
+  if (standing.live) {
     if (await needsRestore(siteId, step)) {
       await storePages(siteId, step);
       await appEnv().BUCKET.put(publishedKey(siteId), json, storeOptions(step));
@@ -157,7 +179,7 @@ async function publish(context: Context, siteId: string, rev: number) {
       );
     }
   } else {
-    const { version } = await reserveVersion(context, siteId, step.rev, hash);
+    const { version } = await reserveVersion(context, siteId, step.rev, standing.hash);
     await upload(siteId, version, json, step);
     const keys = [versionKey(siteId, version), publishedKey(siteId), ...pageKeys(siteId, step)];
     await discardWhenGone(keys, () => markVersionLive(context, siteId, version));
@@ -185,9 +207,6 @@ export async function publishFromRequest(
   try {
     return await publish(contextFor(userId), input.siteId, input.data.rev);
   } catch (error) {
-    const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
-    if (known) return refuse(...known);
-    console.error('publish failed');
-    return refuse(500, 'error.unexpected');
+    return answerDbError(error, DB_ERRORS, 'publish failed', input.siteId);
   }
 }

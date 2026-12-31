@@ -1,4 +1,5 @@
 import { createTranslator, statistics, type Locale } from '@marea/i18n';
+import { numberFormat } from '../lib/number-format.ts';
 import { Card } from './panel-kit.tsx';
 import { formatDay } from './panel-ui.tsx';
 
@@ -25,7 +26,7 @@ interface ChartProps {
 }
 
 export function StatisticsChart({ locale, days }: Readonly<ChartProps>) {
-  const numbers = new Intl.NumberFormat(locale);
+  const numbers = numberFormat(locale);
   const max = Math.max(1, ...days.flatMap((entry) => [entry.visits, entry.clicks]));
   const first = days[0];
   const last = days.at(-1);

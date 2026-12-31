@@ -1,5 +1,5 @@
 import type { Locale } from '@marea/i18n';
-import { hostsSection } from '@marea/schema';
+import { hostsSection } from '@marea/schema/values';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
 import { minutesText } from './booking-format.ts';
 import { translate } from './labels.ts';

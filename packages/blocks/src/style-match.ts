@@ -1,4 +1,5 @@
-import { LIMITS, STYLE_TARGETS, type StyleTarget } from '@marea/schema';
+import { LIMITS, STYLE_TARGETS } from '@marea/schema/values';
+import type { StyleTarget } from '@marea/schema';
 import type { Section } from './types.ts';
 
 const ITEM_CARDS = new Set([

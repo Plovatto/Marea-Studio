@@ -71,6 +71,11 @@ export {
   type PanelBooking,
 } from './repos/booking-panel.ts';
 export { bookingStore, expireBookings, purgeBookings } from './repos/bookings.ts';
+export {
+  purgeExpiredSessions,
+  purgeExpiredVerifications,
+  purgeStaleInvitations,
+} from './repos/auth-retention.ts';
 export { visitorRequestSeen, type VisitorForm } from './repos/visitor-requests.ts';
 export {
   claimNotice,
@@ -88,8 +93,8 @@ export {
   removeTeamMember,
 } from './repos/organizations.ts';
 export {
+  EMAIL_DAILY_LIMIT,
   INVITATION_DAILY_LIMIT,
-  recordEmail,
   releaseEmail,
   reserveEmail,
 } from './repos/email-log.ts';
@@ -124,10 +129,40 @@ export {
   readSiteAppSecret,
   removeAppSecret,
   saveAppSecret,
-  SECRET_ENVIRONMENTS,
 } from './repos/app-secrets.ts';
+export {
+  addDomain,
+  claimDomainCheck,
+  claimDomainsToCheck,
+  countProvedDomains,
+  dropDomain,
+  findActiveDomainSite,
+  findDomain,
+  hasProofElsewhere,
+  listDomains,
+  makeDomainDue,
+  observeDomain,
+  readDomain,
+  removeDomain,
+  verifyDomain,
+  type DomainObservation,
+  type DomainRow,
+} from './repos/domains.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
-export { findDraft, readDraft, readDraftForPanel, revSchema, saveDraft } from './repos/drafts.ts';
+export {
+  assertNotSuspended,
+  isSiteSuspended,
+  restoreSite,
+  suspendSite,
+} from './repos/suspension.ts';
+export {
+  findDraft,
+  readDraft,
+  readDraftForPanel,
+  revSchema,
+  saveDraft,
+  saveValidDraft,
+} from './repos/drafts.ts';
 export {
   changeSlug,
   createSite,
@@ -146,6 +181,7 @@ export {
 } from './repos/sites.ts';
 export {
   assertCanPublish,
+  assertSiteActive,
   assertCanUnpublish,
   findLiveVersion,
   listVersions,
@@ -157,6 +193,15 @@ export {
   unpublishSite,
 } from './repos/versions.ts';
 export { siteIdSchema, uuidv7 } from './ids.ts';
-export { authDatabase, consumeDailyLimit, consumeLimit, dailyCap } from './auth.ts';
-export { findUserLocale, saveChosenLocale, saveDetectedLocale } from './repos/users.ts';
+export {
+  authDatabase,
+  consumeDailyLimit,
+  consumeLimit,
+  checkSignInCode,
+  dailyCap,
+  forgetSignInCode,
+  storeSignInCode,
+  type SignInCodeCheck,
+} from './auth.ts';
+export { findUserLocale, saveChosenLocale, saveDetectedLocale, userExists } from './repos/users.ts';
 export { utcDay } from './day.ts';

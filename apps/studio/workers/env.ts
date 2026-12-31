@@ -1,4 +1,5 @@
 import { DEFAULT_POOL_CREDITS } from '@marea/ai';
+import { isTurnstileTestSecret } from '@marea/http';
 import { binding, envSchema, httpsOrigin, readEnv } from '@marea/worker-kit';
 import { z } from 'zod';
 
@@ -28,11 +29,32 @@ const schema = envSchema({
     .default(DEFAULT_POOL_CREDITS),
   MASTER_ENCRYPTION_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
+  CF_API_TOKEN: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{20,200}$/)
+    .optional()
+    .catch(undefined),
+  CF_ZONE_ID: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .optional()
+    .catch(undefined),
   ASAAS_WEBHOOK_TOKEN: z
     .string()
     .regex(/^\S{32,255}$/)
     .optional()
     .catch(undefined),
+}).superRefine((value, context) => {
+  if (
+    URL.parse(value.BETTER_AUTH_URL)?.protocol === 'https:' &&
+    isTurnstileTestSecret(value.TURNSTILE_SECRET_KEY.trim())
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['TURNSTILE_SECRET_KEY'],
+      message: 'test secret on an https deployment',
+    });
+  }
 });
 
 export function parseEnv(source: unknown) {

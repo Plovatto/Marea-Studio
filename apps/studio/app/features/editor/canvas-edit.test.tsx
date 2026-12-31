@@ -8,12 +8,12 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { DEVICE_WIDTHS } from './layout-prefs.ts';
+import { DEVICE_WIDTHS } from './shared/index.ts';
 import { found, open, site } from './render-editor.tsx';
+import { rows } from './editor-queries-kit.ts';
 
 const canvas = () => within(screen.getByTestId('canvas'));
 const panel = () => within(found(document.querySelectorAll('aside')[1]));
-const rows = () => within(found(document.querySelector('aside'))).getAllByRole('listitem');
 const rowPressed = (index: number) =>
   within(found(rows()[index])).getAllByRole('button')[0]?.getAttribute('aria-pressed');
 const announced = () => document.querySelector('[aria-live="polite"]')?.textContent;

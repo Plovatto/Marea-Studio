@@ -1,16 +1,13 @@
-import { contactMessageBytes, contactRequestSchema, LIMITS } from '@marea/schema';
+import { contactMessageBytes, contactRequestSchema, DAY_MS, LIMITS } from '@marea/schema';
 import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { batch, type SiteScope } from '../context.ts';
 import { siteIdSchema, uuidv7, uuidv7Floor } from '../ids.ts';
+import { purgeSizeSchema } from '../purge-size.ts';
 import { formMessages } from '../schema/index.ts';
 import { countUpTo } from './count-up-to.ts';
 import { insertOnce, type InsertOutcome } from './insert-outcome.ts';
 import { pageOf, pageQuery } from './paging.ts';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const MAX_PURGE_BATCH = 500;
 
 const newMessageSchema = z.strictObject({
   requestId: contactRequestSchema.shape.requestId,
@@ -43,7 +40,7 @@ export async function purgeFormMessages(
   d1: D1Database,
   input: { now: number; size: number },
 ): Promise<number> {
-  const size = z.int().min(1).max(MAX_PURGE_BATCH).parse(input.size);
+  const size = purgeSizeSchema.parse(input.size);
   const before = uuidv7Floor(input.now - LIMITS.contactRetentionDays * DAY_MS);
   const [result] = await batch({ d1 }, [
     sql`delete from form_messages where id in (

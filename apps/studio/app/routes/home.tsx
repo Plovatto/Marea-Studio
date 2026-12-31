@@ -1,4 +1,4 @@
-import { admin, createTranslator, studio } from '@marea/i18n';
+import { admin, createTranslator, domains, studio } from '@marea/i18n';
 import { adminPath } from '@marea/schema';
 import { Button } from '@marea/ui';
 import {
@@ -24,18 +24,19 @@ import type { Route } from './+types/home.ts';
 
 const t = createTranslator(studio);
 const tAdmin = createTranslator(admin);
+const tDomains = createTranslator(domains);
 
 const STATUS = { draft: 'statusDraft', published: 'statusPublished' } as const;
 
 export const loader = guarded('authenticated', async ({ request }: LoaderFunctionArgs, session) => {
   const next = readNext(request.headers.get('cookie'));
   if (next) throw redirect(next, { headers: { 'set-cookie': forgetNext } });
-  return {
-    email: session.user.email,
-    sites: await sitesOf(session.user.id),
-    panels: await panelsOf(session.user.id),
-    keyInvite: await showKeyInvite(session.user.id),
-  };
+  const [sites, panels, keyInvite] = await Promise.all([
+    sitesOf(session.user.id),
+    panelsOf(session.user.id),
+    showKeyInvite(session.user.id),
+  ]);
+  return { email: session.user.email, sites, panels, keyInvite };
 });
 
 export const action = guarded('authenticated', ({ request }: ActionFunctionArgs, session) =>
@@ -77,6 +78,9 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
               <Link to={`/editar/${site.id}/equipe`} className="underline">
                 {tAdmin(locale, 'teamLink')}
               </Link>
+              <Link to={`/editar/${site.id}/dominios`} className="underline">
+                {tDomains(locale, 'link')}
+              </Link>
             </li>
           ))}
         </ul>
@@ -114,6 +118,11 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
       <Form method="post" action="/sair" reloadDocument className="grid">
         <Button type="submit" variant="secondary">
           {t(locale, 'signOut')}
+        </Button>
+      </Form>
+      <Form method="post" action="/sair/todos" reloadDocument className="grid">
+        <Button type="submit" variant="secondary">
+          {t(locale, 'signOutEverywhere')}
         </Button>
       </Form>
       <LanguageSelect />

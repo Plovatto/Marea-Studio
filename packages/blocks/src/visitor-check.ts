@@ -1,13 +1,11 @@
 import {
   checkFrameUrl,
-  checkMessageSchema,
-  checkSiteIdSchema,
   CHECK_MESSAGE,
   CHECK_META,
-  type CheckError,
-  type CheckTheme,
-  type Language,
-} from '@marea/schema';
+  isCheckSiteId,
+  readCheckMessage,
+} from '@marea/schema/values';
+import type { CheckError, CheckTheme, Language } from '@marea/schema';
 import { translate } from './labels.ts';
 
 const FRAME_WIDTH = 300;
@@ -38,9 +36,8 @@ function frameTarget(frame: string) {
   const url = URL.canParse(frame) ? new URL(frame) : undefined;
   if (!url || !isSecure(url)) return undefined;
   const [, segment, siteId, ...rest] = url.pathname.split('/');
-  const site = checkSiteIdSchema.safeParse(siteId);
-  if (segment !== 'verificar' || rest.length > 0 || !site.success) return undefined;
-  return { origin: url.origin, siteId: site.data };
+  if (segment !== 'verificar' || rest.length > 0 || !isCheckSiteId(siteId)) return undefined;
+  return { origin: url.origin, siteId };
 }
 
 export function frameOfPage(document: Document): string | undefined {
@@ -76,9 +73,8 @@ export function mountVisitorCheck(options: VisitorCheckOptions): VisitorCheck {
 
   const receive = (event: MessageEvent) => {
     if (event.origin !== target.origin || event.source !== iframe.contentWindow) return;
-    const parsed = checkMessageSchema.safeParse(event.data);
-    if (!parsed.success) return;
-    const message = parsed.data;
+    const message = readCheckMessage(event.data);
+    if (message === undefined) return;
     if (message.type === 'marea.check' && message.siteId !== target.siteId) return;
     token = message.type === 'marea.check' ? message.token : undefined;
     error = message.type === 'marea.check.error' ? message.code : undefined;

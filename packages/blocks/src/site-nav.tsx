@@ -1,5 +1,6 @@
 import type { Locale } from '@marea/i18n';
-import { NAV_BUTTON, type Site } from '@marea/schema';
+import { NAV_BUTTON } from '@marea/schema/values';
+import type { Site } from '@marea/schema';
 import { onColor } from './colors.ts';
 import { useContext, useId } from 'react';
 import { ActionLink, navTarget } from './action-link.tsx';

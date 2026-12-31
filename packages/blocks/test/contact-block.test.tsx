@@ -9,8 +9,8 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite } from '../src/index.ts';
-import styles from '../src/styles.css?raw';
-import { expectInertForm, faq, inEditor, sectionMarkup, site } from './fixtures.ts';
+import { stylePart, styles } from './styles-source.ts';
+import { expectInertForm, faq, inEditor, rule, sectionMarkup, site } from './fixtures.ts';
 
 const HOSTILE = '<script>alert(1)</script><img src=x onerror=alert(1)>';
 
@@ -244,12 +244,7 @@ describe('contact block styles', () => {
   });
 
   it('keeps the fieldset from widening its parent and long words inside', () => {
-    const fieldset = styles.slice(
-      styles.indexOf('.mb-contact-fields {'),
-      styles.indexOf('.mb-contact-field {'),
-    );
-
-    expect(fieldset).toContain('min-inline-size: 0');
+    expect(rule('.mb-contact-fields')).toContain('min-inline-size: 0');
     expect(styles).toContain('.mb-contact-label {\n  overflow-wrap: anywhere;');
   });
 
@@ -258,7 +253,7 @@ describe('contact block styles', () => {
   });
 
   it('draws the error line and the wrong border in a color that follows the palette', () => {
-    const own = styles.slice(styles.indexOf('.mb-contact {'), styles.indexOf('.mb-notice {'));
+    const own = stylePart('testimonial-contact');
 
     expect(own).toContain('color: color-mix(in srgb, #b42318 60%, var(--mb-fg));');
     expect(own).toContain('border-color: color-mix(in srgb, #b42318 60%, var(--mb-fg));');
@@ -266,7 +261,7 @@ describe('contact block styles', () => {
   });
 
   it('loads nothing from outside', () => {
-    const own = styles.slice(styles.indexOf('.mb-contact {'), styles.indexOf('.mb-notice {'));
+    const own = stylePart('testimonial-contact');
 
     expect(own).not.toMatch(/url\(|@import/u);
   });

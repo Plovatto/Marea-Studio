@@ -1,15 +1,9 @@
-import {
-  couponConfigSchema,
-  isPublishedSection,
-  whatsappLink,
-  type Site,
-  type SwitcherView,
-} from '@marea/schema';
+import { isPublishedSection, readCouponOffer, whatsappLink } from '@marea/schema/values';
+import type { Site, SwitcherView } from '@marea/schema';
 import { memo, useMemo } from 'react';
 import { BeforeAfter } from './before-after.tsx';
 import { Benefits } from './benefits.tsx';
 import { BookingBlock } from './booking-block.tsx';
-import { pagePalette } from './colors.ts';
 import { ContactBlock } from './contact-form.tsx';
 import { NewsletterBlock } from './newsletter-form.tsx';
 import { Countdown } from './countdown.tsx';
@@ -27,14 +21,15 @@ import { CardDeck, CardFan, Carousel, GravityTags, PrizeWheel, ScratchCard } fro
 import { WhatsappButton } from './whatsapp-button.tsx';
 import { MarksContext, type FreeView, type PickedFree, type PickedMark } from './marks.tsx';
 import { Pricing } from './pricing.tsx';
-import { announcementOn, firstOn } from './nav-palette.ts';
+import { firstOn } from './first-on.ts';
+import { announcementOn } from './nav-palette.ts';
 import { SectionFrame } from './section-frame.tsx';
 import { LooksContext } from './section-looks.ts';
 import { compileSiteStyles } from './style-css.ts';
 import { SiteNav } from './site-nav.tsx';
 import { Steps } from './steps.tsx';
 import { Testimonials } from './testimonials.tsx';
-import { themeVariables, type Variables } from './theme.ts';
+import { pageStyle } from './theme.ts';
 import type { BlockSite, Section } from './types.ts';
 
 export interface EditorView {
@@ -207,22 +202,10 @@ const NavView = memo(function NavView({ site, lang }: Readonly<NavViewProps>) {
   return <SiteNav site={site} lang={lang} />;
 }, sameNav);
 
-const pageStyles = new WeakMap<Site['theme'], Variables>();
-
-function pageStyle(theme: Site['theme']): Variables {
-  const known = pageStyles.get(theme);
-  if (known) return known;
-  const page = pagePalette(theme.pageBg, theme.accent);
-  const style = { ...themeVariables(theme), background: page.background, color: page.fg };
-  pageStyles.set(theme, style);
-  return style;
-}
-
 function couponOffer(site: Site) {
   const coupon = site.apps.coupon;
   if (coupon?.enabled !== true) return null;
-  const parsed = couponConfigSchema.safeParse(coupon.config);
-  return parsed.success && parsed.data.code !== '' ? parsed.data : null;
+  return readCouponOffer(coupon.config) ?? null;
 }
 
 function floating(site: Site, lang: Site['i18n']['main'], preview: boolean) {

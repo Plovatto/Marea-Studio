@@ -1,16 +1,16 @@
 import { createHttpClient } from '@marea/http';
-import type { SubscriptionCycle } from '@marea/schema';
+import {
+  ASAAS_CYCLES,
+  asaasCustomerIdSchema,
+  asaasSubscriptionIdSchema,
+  type SubscriptionCycle,
+} from '@marea/schema';
 import { z } from 'zod';
 import { ASAAS_HOSTS, asaasClientHeaders } from './asaas.ts';
 import { AsaasCallError, asaasCall, CALL_TIMEOUT_MS, type AsaasAccount } from './asaas-call.ts';
 
-const ASAAS_CYCLES = { month: 'MONTHLY', year: 'YEARLY' } as const satisfies Record<
-  SubscriptionCycle,
-  string
->;
-
-const customerSchema = z.object({ id: z.string().regex(/^cus_[A-Za-z0-9]{1,64}$/) });
-const subscriptionSchema = z.object({ id: z.string().regex(/^sub_[A-Za-z0-9]{1,64}$/) });
+const customerSchema = z.object({ id: asaasCustomerIdSchema });
+const subscriptionSchema = z.object({ id: asaasSubscriptionIdSchema });
 
 interface AsaasSubscriptionOrder {
   subscriberId: string;

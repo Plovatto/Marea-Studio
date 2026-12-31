@@ -1,4 +1,4 @@
-import { contrastOfLuminances, luminanceOf } from '@marea/schema';
+import { contrastOfLuminances, luminanceOf } from '@marea/schema/values';
 
 export type Rgb = readonly [number, number, number];
 

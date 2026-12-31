@@ -1,14 +1,22 @@
-import { DbError, getSite, readDraft, revSchema, saveDraft, type Context } from '@marea/db';
+import {
+  findLiveVersion,
+  getSite,
+  readDraft,
+  revSchema,
+  saveValidDraft,
+  type Context,
+} from '@marea/db';
 import type { ErrorCode } from '@marea/i18n';
-import { fitsLimits, LIMITS, styleOverBudget, type Site } from '@marea/schema';
-import { migrate, SiteError, type SiteErrorCode } from '@marea/schema/migrations';
+import { fitsLimits, LIMITS, styleOverBudget } from '@marea/schema';
+import { migrate, SiteError, type SiteErrorCode, type ValidSite } from '@marea/schema/migrations';
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { aiStatus } from '../ai/credits.server.ts';
 import { appEnv } from '../auth/services.server.ts';
 import { readTextUpTo } from '../lib/read-up-to.ts';
+import { answerDbError, parseJson, refuse, type DbErrorMap } from '../lib/responses.server.ts';
 import { contextFor } from './context.server.ts';
-import { orNotFound, ownedSiteId, parseJson, refuse, siteIdOf } from './json.server.ts';
+import { orNotFound, ownedSiteId, siteIdOf } from './json.server.ts';
 import { publicationOf } from './publish.server.ts';
 
 export const MAX_BODY_BYTES = LIMITS.siteBytes + 1024;
@@ -41,7 +49,7 @@ async function readOpenableDraft(context: Context, siteId: string) {
     return await readDraft(context, siteId);
   } catch (error) {
     if (error instanceof SiteError && error.code === 'NEWER_VERSION') {
-      throw Response.json({ error: 'site.update_required' }, { status: 409 });
+      throw refuse(409, 'site.update_required');
     }
     throw error;
   }
@@ -52,28 +60,28 @@ export function loadEditor(userId: string, rawSiteId: string | undefined) {
   const context = contextFor(userId);
   return orNotFound(async () => {
     const { id, name, slug } = await getSite(context, siteId);
-    const { site, rev } = await readOpenableDraft(context, siteId);
-    const publication = await publicationOf(context, id, site);
-    const ai = await aiStatus(userId);
+    const [{ site, rev }, live, ai] = await Promise.all([
+      readOpenableDraft(context, siteId),
+      findLiveVersion(context, siteId),
+      aiStatus(userId),
+    ]);
+    const publication = await publicationOf(live, { site, rev });
     const imageOrigin = appEnv().IMAGES_PUBLIC_ORIGIN ?? '';
     return { id, name, site, rev, address: addressOf(slug), publication, imageOrigin, ...ai };
   });
 }
 
-const DB_ERRORS: Partial<Record<DbError['code'], [number, ErrorCode]>> = {
+const DB_ERRORS: DbErrorMap = {
   NOT_FOUND: [404, 'site.not_found'],
   CONFLICT: [409, 'draft.conflict'],
   FOREIGN_IMAGE: [400, 'request.invalid'],
 };
 
-async function save(userId: string, siteId: string, site: Site, rev: number) {
+async function save(userId: string, siteId: string, site: ValidSite, rev: number) {
   try {
-    return Response.json(await saveDraft(contextFor(userId), siteId, site, rev));
+    return Response.json(await saveValidDraft(contextFor(userId), siteId, site, rev));
   } catch (error) {
-    const known = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
-    if (known) return refuse(...known);
-    console.error('draft save failed');
-    return refuse(500, 'error.unexpected');
+    return answerDbError(error, DB_ERRORS, 'draft save failed', siteId);
   }
 }
 

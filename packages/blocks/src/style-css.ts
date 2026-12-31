@@ -1,15 +1,11 @@
 import {
   isContinuous,
   LIMITS,
+  readSectionStyle,
   remember,
-  sectionStyleSchema,
   STYLE_TARGETS,
-  type ElementStyle,
-  type SectionStyle,
-  type Site,
-  type StyleFill,
-  type StyleTarget,
-} from '@marea/schema';
+} from '@marea/schema/values';
+import type { ElementStyle, SectionStyle, Site, StyleFill, StyleTarget } from '@marea/schema';
 import { gradientEnd, onColor, sectionPalette } from './colors.ts';
 import {
   defaultCards,
@@ -597,6 +593,25 @@ function withoutFreeFade(section: Section, style: SectionStyle): SectionStyle {
   return { ...style, section: { ...style.section, opacity: undefined } };
 }
 
+const sectionKeys = new WeakMap<Section, string>();
+
+function sectionKey(section: Section) {
+  const known = sectionKeys.get(section);
+  if (known !== undefined) return known;
+  const built = JSON.stringify([
+    section.id,
+    section.type,
+    section.background,
+    section.style,
+    section.variant,
+    section.free.length,
+    [matchedElements(section, 'card'), matchedElements(section, 'button')],
+    matchedElements(section, 'image'),
+  ]);
+  sectionKeys.set(section, built);
+  return built;
+}
+
 const EMPTY: StyledSection = { rules: [], look: undefined, glass: 0 };
 
 function compileUncached(
@@ -605,9 +620,9 @@ function compileUncached(
   custom: CustomInks,
   glass: number,
 ): StyledSection {
-  const parsed = sectionStyleSchema.safeParse(section.style);
-  if (!parsed.success) return EMPTY;
-  const style = withoutFreeFade(section, parsed.data);
+  const read = readSectionStyle(section.style);
+  if (read === undefined) return EMPTY;
+  const style = withoutFreeFade(section, read);
   const run = (floors: Floors) => walkTargets(section, style, theme, custom, glass, floors);
   const first = run({});
   const bySection = raise((fade) => run({ section: fade }), first, first.sectionFade);
@@ -627,22 +642,14 @@ export function compileSectionStyle(
   custom: CustomInks = NO_CUSTOM,
 ): StyledSection {
   if (section.style === undefined) return EMPTY;
-  const key = JSON.stringify([
-    section.id,
-    section.type,
-    section.background,
-    section.style,
-    section.variant,
-    section.free.length,
+  const key = `${sectionKey(section)}${JSON.stringify([
     theme.card,
     theme.accent2,
-    [matchedElements(section, 'card'), matchedElements(section, 'button')],
-    matchedElements(section, 'image'),
     theme.pageBg,
     theme.accent,
     budget.glass,
     custom,
-  ]);
+  ])}`;
   const result = remember(compiled, key, () =>
     compileUncached(section, theme, custom, budget.glass),
   );

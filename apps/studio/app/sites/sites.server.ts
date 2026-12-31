@@ -1,7 +1,7 @@
 import { createSite, DbError, discardSite, isSlugFree, listSites, type Context } from '@marea/db';
 import type { ErrorCode, Locale } from '@marea/i18n';
 import { addressOf, hostKey, LIMITS, siteNameSchema } from '@marea/schema';
-import { failure, type Failure } from '@marea/worker-kit';
+import { failure, logFailure } from '@marea/worker-kit';
 import { redirect } from 'react-router';
 import { z } from 'zod';
 import { appEnv } from '../auth/services.server.ts';
@@ -14,11 +14,6 @@ import { defaultSite } from './default-site.ts';
 const field = z.string().max(LIMITS.siteFormField);
 
 const form = z.strictObject({ name: field, slug: field });
-
-export interface CreateSiteState extends Failure {
-  name: string;
-  slug: string;
-}
 
 export const sitesOf = (userId: string) => listSites(contextFor(userId));
 
@@ -53,7 +48,7 @@ async function create(userId: string, name: string, slug: string, locale: Locale
     return redirect('/');
   } catch (error) {
     const code = error instanceof DbError ? DB_ERRORS[error.code] : undefined;
-    if (!code) console.error('site creation failed');
+    if (!code) logFailure('site creation failed', error, userId);
     const status = code ? 409 : 500;
     const params = code === 'site.limit_reached' ? { params: { max: maxSitesPerOwner } } : {};
     return failure(status, { error: code ?? 'error.unexpected', ...params, name, slug });

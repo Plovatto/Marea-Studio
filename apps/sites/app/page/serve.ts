@@ -8,6 +8,7 @@ import {
   hostKey,
   languageOfSegment,
   languagePath,
+  parseCustomHostname,
   publishedKey,
   publishedLanguageKey,
   readHost,
@@ -15,10 +16,13 @@ import {
   type Language,
 } from '@marea/schema';
 import { SiteError } from '@marea/schema/migrations';
-import { sha256Hex } from '@marea/worker-kit';
+import { logFailure, sha256Hex } from '@marea/worker-kit';
+import siteBuild from 'virtual:site-build';
 import { parseEnv } from '../../workers/env.ts';
 import { CHECK_HEADER, hasCheckFrame, messagePage, sitePage, translatedPage } from './documents.ts';
+import { firstTextHash, STYLE_HASH_HEADER } from './first-text.ts';
 import { languagesOf, preferredLanguage, type PageLanguages } from './languages.ts';
+import { readPublishedText } from './published-site.ts';
 import { robotsTxt, ROBOTS_PATH, SITEMAP_PATH, sitemapXml } from './seo.ts';
 
 const TTL_SECONDS = 30;
@@ -26,6 +30,7 @@ const KV_TTL_SECONDS = 60;
 const HTML = 'text/html; charset=utf-8';
 const LANGUAGES_HEADER = 'x-mb-languages';
 const VARY = 'Accept-Language, Cookie';
+const LANGUAGE_DECISIONS = '_language-decisions';
 const shortCache = `public, max-age=${String(TTL_SECONDS)}`;
 
 const MESSAGES = { 404: 'notFound', 500: 'error', 503: 'unavailable' } as const;
@@ -49,8 +54,10 @@ export async function hostAt(address: string) {
   return value ? readHost(value) : undefined;
 }
 
-export const slugOfRequest = (url: URL) =>
-  slugOfHost(url.hostname, import.meta.env.MODE === 'development');
+export function addressOfRequest(url: URL) {
+  const slug = slugOfHost(url.hostname, import.meta.env.MODE === 'development');
+  return slug ? addressOf(slug) : parseCustomHostname(url.hostname);
+}
 
 const moved = (slug: string, path = '/') =>
   new Response(null, {
@@ -58,16 +65,32 @@ const moved = (slug: string, path = '/') =>
     headers: { location: `https://${addressOf(slug)}${path}`, 'cache-control': shortCache },
   });
 
-const toOriginal = () =>
-  new Response(null, { status: 302, headers: { location: '/', 'cache-control': 'no-store' } });
+const decisionKey = (address: string, language: Language) =>
+  `https://${address}/${LANGUAGE_DECISIONS}/${language}`;
 
-async function pageResponse(html: string, extra: Record<string, string> = {}) {
+async function toOriginal(address: string, language: Language) {
+  await caches.default.delete(decisionKey(address, language));
+  return new Response(null, {
+    status: 302,
+    headers: { location: '/', 'cache-control': 'no-store' },
+  });
+}
+
+const pageTag = async (...parts: readonly string[]) =>
+  `"${await sha256Hex(JSON.stringify([siteBuild, ...parts]))}"`;
+
+const metadataOf = (object: { customMetadata?: Record<string, string> | undefined }) =>
+  JSON.stringify(object.customMetadata ?? {});
+
+async function pageResponse(html: string, etag: string, extra: Record<string, string> = {}) {
+  const styleHash = await firstTextHash(html);
   return new Response(html, {
     headers: {
       'content-type': HTML,
       'cache-control': shortCache,
-      etag: `"${await sha256Hex(html)}"`,
+      etag,
       ...(hasCheckFrame(html) ? { [CHECK_HEADER]: '1' } : {}),
+      ...(styleHash === undefined ? {} : { [STYLE_HASH_HEADER]: styleHash }),
       ...extra,
     },
   });
@@ -83,9 +106,12 @@ async function render(address: string) {
   const object = await BUCKET.get(publishedKey(target.siteId));
   if (!object) return undefined;
   const languages = languagesOf(object.customMetadata);
-  const html = sitePage(await object.text(), address, languages, frameOf(target.siteId), images);
-  return pageResponse(
+  const frame = frameOf(target.siteId);
+  const etag = await pageTag(address, frame, metadataOf(object), object.etag, images ?? '');
+  const html = sitePage(await readPublishedText(object), address, languages, frame, images);
+  return await pageResponse(
     html,
+    etag,
     languages ? { [LANGUAGES_HEADER]: [languages.main, ...languages.public].join(',') } : {},
   );
 }
@@ -98,17 +124,20 @@ async function renderLanguage(address: string, language: Language, path: string)
   const published = await BUCKET.head(publishedKey(target.siteId));
   if (!published) return undefined;
   const languages = languagesOf(published.customMetadata);
-  if (!languages?.public.includes(language)) return toOriginal();
+  if (!languages?.public.includes(language)) return toOriginal(address, language);
   const object = await BUCKET.get(publishedLanguageKey(target.siteId, language));
-  if (!object) return toOriginal();
-  const html = translatedPage(
-    await object.text(),
+  if (!object) return toOriginal(address, language);
+  const frame = frameOf(target.siteId);
+  const etag = await pageTag(
     address,
-    languages,
-    frameOf(target.siteId),
-    images,
+    frame,
+    language,
+    metadataOf(published),
+    object.etag,
+    images ?? '',
   );
-  return pageResponse(html);
+  const html = translatedPage(await readPublishedText(object), address, languages, frame, images);
+  return await pageResponse(html, etag);
 }
 
 const CRAWL_FILES = {
@@ -161,14 +190,32 @@ export async function fromCache(key: string, load: () => Promise<Response | unde
   return fresh;
 }
 
-const matches = (header: string | null, etag: string | null) =>
-  (header ?? '').split(',').some((entry) => entry.trim().replace(/^W\//, '') === etag);
+function isUnchanged(request: Request, response: Response) {
+  const etag = response.headers.get('etag');
+  const header = request.headers.get('if-none-match');
+  if (response.status !== 200 || etag === null || header === null) return false;
+  if (header.trim() === '*') return true;
+  return header.split(',').some((entry) => entry.trim().replace(/^W\//, '') === etag);
+}
 
 export function answer(request: Request, response: Response) {
-  if (matches(request.headers.get('if-none-match'), response.headers.get('etag'))) {
+  if (isUnchanged(request, response)) {
     return new Response(null, { status: 304, headers: response.headers });
   }
   return request.method === 'HEAD' ? new Response(null, response) : response;
+}
+
+const PUBLIC_ANSWER = 'public';
+
+async function isPublicCached(address: string, language: Language) {
+  const decision = await fromCache(
+    decisionKey(address, language),
+    async () =>
+      new Response((await isPublic(address, language)) ? PUBLIC_ANSWER : 'private', {
+        headers: { 'cache-control': shortCache },
+      }),
+  );
+  return (await decision?.text()) === PUBLIC_ANSWER;
 }
 
 const asLanguages = (value: string): PageLanguages | undefined => {
@@ -181,7 +228,7 @@ async function withDetection(request: Request, address: string, page: Response, 
   const languages = header === null ? undefined : asLanguages(header);
   if (!languages) return page;
   const language = preferredLanguage(request, languages);
-  if (language !== languages.main && (await isPublic(address, language))) {
+  if (language !== languages.main && (await isPublicCached(address, language))) {
     return new Response(null, {
       status: 302,
       headers: {
@@ -228,15 +275,14 @@ function routeOf({ pathname }: URL) {
 
 export async function servePage(request: Request) {
   const url = new URL(request.url);
-  const slug = slugOfRequest(url);
+  const address = addressOfRequest(url);
   const route = routeOf(url);
-  if (!slug || !route) return message(request, 404);
+  if (!address || !route) return message(request, 404);
   if (route.kind === 'slash') {
     const location = `${languagePath(route.language)}${url.search}`;
     return new Response(null, { status: 302, headers: { location, 'cache-control': shortCache } });
   }
   try {
-    const address = addressOf(slug);
     if (route.kind === 'admin')
       return answer(request, (await toPanel(address)) ?? message(request, 404));
     if (route.kind === 'robots' || route.kind === 'sitemap') {
@@ -260,7 +306,7 @@ export async function servePage(request: Request) {
       console.error('page needs a newer worker');
       return message(request, 503);
     }
-    console.error('page rendering failed');
+    logFailure('page rendering failed', error);
     return message(request, 500);
   }
 }

@@ -1,4 +1,4 @@
-import { BOOKING_STATUSES, LIMITS } from '@marea/schema';
+import { BOOKING_STATUSES, LIMITS, MINUTE_MS } from '@marea/schema';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -13,7 +13,10 @@ import { siteReference } from './site-reference.ts';
 
 const statuses = BOOKING_STATUSES.map((status) => `'${status}'`).join(', ');
 
-const CELL_MS = LIMITS.bookingCellMinutes * 60_000;
+const PHONE_DIGITS_EXPRESSION =
+  "replace(replace(replace(replace(replace(replace(phone, ' ', ''), '+', ''), '(', ''), ')', ''), '.', ''), '-', '')";
+
+const CELL_MS = LIMITS.bookingCellMinutes * MINUTE_MS;
 
 export const bookings = sqliteTable(
   'bookings',
@@ -28,6 +31,9 @@ export const bookings = sqliteTable(
     status: text('status').notNull(),
     name: text('name').notNull(),
     phone: text('phone').notNull(),
+    phoneDigits: text('phone_digits').generatedAlwaysAs(sql.raw(PHONE_DIGITS_EXPRESSION), {
+      mode: 'virtual',
+    }),
     email: text('email').notNull(),
     createdAt: integer('created_at').notNull(),
     updatedAt: integer('updated_at').notNull(),
@@ -36,6 +42,12 @@ export const bookings = sqliteTable(
     uniqueIndex('bookings_request_unique').on(table.siteId, table.requestId),
     index('bookings_site_start_idx').on(table.siteId, table.startAt),
     index('bookings_site_status_start_idx').on(table.siteId, table.status, table.startAt),
+    index('bookings_guest_phone_idx')
+      .on(table.siteId, table.phoneDigits, table.startAt)
+      .where(sql.raw("phone_digits <> ''")),
+    index('bookings_guest_email_idx')
+      .on(table.siteId, table.email, table.startAt)
+      .where(sql.raw("email <> ''")),
     index('bookings_start_idx').on(table.startAt),
     index('bookings_pending_idx').on(table.createdAt).where(sql.raw("status = 'pending'")),
     check('bookings_status_check', sql`${table.status} in (${sql.raw(statuses)})`),

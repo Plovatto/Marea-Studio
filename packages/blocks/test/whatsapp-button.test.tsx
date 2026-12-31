@@ -2,7 +2,7 @@ import { LANGUAGES, siteSchema, type Site, type WhatsappConfig } from '@marea/sc
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { renderSite } from '../src/render-site.tsx';
-import styles from '../src/styles.css?raw';
+import { styles } from './styles-source.ts';
 import { rule, site } from './fixtures.ts';
 
 const config = (patch: Partial<WhatsappConfig> = {}): WhatsappConfig => ({

@@ -1,11 +1,11 @@
 import { bookingCells, LIMITS } from '@marea/schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createOtherSiteMember, DB, get, useApp } from './setup.ts';
+import { createOtherSiteMember, DB, get, withApp } from './setup.ts';
 import { publishPage } from './visitor-kit.ts';
 import { messageId } from './contact-kit.ts';
 import { actionAt, setupPanel, where } from './panel-kit.ts';
 
-useApp();
+withApp();
 
 const QUARTER = 15 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -663,5 +663,40 @@ describe('the start time and the 48 hours', () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain('This booking changed since you opened the list.');
     expect(html).toContain('Declined');
+  });
+});
+
+describe('recent sign-in for destructive booking actions', () => {
+  it('sends an old session back to sign in and keeps a cancel and a decline undone', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1);
+    await seed(id, 2, { status: 'confirmed', start: NOW + 9 * HOUR });
+    vi.setSystemTime(NOW + 16 * 60_000);
+
+    const declined = await decide(cookie, id, 'decline', 1);
+    const canceled = await cancel(cookie, id, 2);
+
+    expect(where(declined)).toBe('/entrar?reauth=1');
+    expect(where(canceled)).toBe('/entrar?reauth=1');
+    expect(await statusOf(1)).toBe('pending');
+    expect(await statusOf(2)).toBe('confirmed');
+  });
+
+  it('still lets an old session approve a waiting request', async () => {
+    const { cookie, id } = await setup();
+    await seed(id, 1, { start: NOW + 9 * HOUR });
+    vi.setSystemTime(NOW + 16 * 60_000);
+
+    expect(where(await decide(cookie, id, 'approve', 1))).toBe(`${PAGE(id)}?feito=1`);
+    expect(await statusOf(1)).toBe('confirmed');
+  });
+
+  it('answers 404 to a member of another site on a fresh session', async () => {
+    const { id } = await setup();
+    await seed(id, 1, { status: 'confirmed', start: NOW + 9 * HOUR });
+    const { intruder } = await createOtherSiteMember();
+
+    expect((await cancel(intruder, id, 1)).status).toBe(404);
+    expect(await statusOf(1)).toBe('confirmed');
   });
 });

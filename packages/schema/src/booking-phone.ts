@@ -1,7 +1,6 @@
 import { PHONE_COUNTRY_IDS, type PhoneCountry } from './booking-phone-ids.ts';
 import { LIMITS } from './limits.ts';
-import { PHONE_TEXT } from './location.ts';
-import { isChatNumber, phoneDigits } from './whatsapp.ts';
+import { isChatNumber, PHONE_TEXT, phoneDigits } from './contact-links.ts';
 
 interface DialRule {
   dial: string;

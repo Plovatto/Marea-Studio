@@ -6,14 +6,18 @@ const publishedApp = z.object({
   config: z.object({ sectionId: z.string() }),
 });
 
+export const publishedSectionShape = {
+  id: z.string(),
+  type: z.string(),
+  hidden: z.boolean(),
+  hide: z.object({ itens: z.boolean().optional() }),
+};
+
 const publishedSite = z.object({
   apps: z.record(z.string(), z.unknown()),
   sections: z.array(
     z.object({
-      id: z.string(),
-      type: z.string(),
-      hidden: z.boolean(),
-      hide: z.object({ itens: z.boolean().optional() }),
+      ...publishedSectionShape,
       items: z.unknown().optional(),
       content: z.unknown().optional(),
     }),
