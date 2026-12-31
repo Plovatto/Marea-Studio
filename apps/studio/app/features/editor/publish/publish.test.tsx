@@ -14,6 +14,12 @@ const first = (name: string) => {
 describe('unpublish button', () => {
   const ask = () => screen.getByRole('button', { name: 'Despublicar' });
 
+  const confirmUnpublish = async (unpublish: Unpublish) => {
+    const user = open({ publication: 'published', unpublish });
+    await user.click(ask());
+    await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
+  };
+
   it('is hidden until the site has been published', () => {
     open({ publication: 'never' });
 
@@ -66,25 +72,15 @@ describe('unpublish button', () => {
     ['unpublish.too_soon', undefined, 'Aguarde alguns segundos antes de despublicar de novo.'],
     ['unpublish.daily_limit', { max: 30 }, 'Você já despublicou 30 vezes hoje.'],
   ] as const)('explains %s in the site language', async (error, params, text) => {
-    const user = open({
-      publication: 'published',
-      unpublish: () => Promise.resolve({ type: 'refused', error, ...(params && { params }) }),
-    });
-
-    await user.click(ask());
-    await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
+    await confirmUnpublish(() =>
+      Promise.resolve({ type: 'refused', error, ...(params && { params }) }),
+    );
 
     expect(screen.getByRole('alert').textContent).toContain(text);
   });
 
   it('tells a signed-out visitor to sign in again', async () => {
-    const user = open({
-      publication: 'published',
-      unpublish: () => Promise.resolve({ type: 'signedOut' }),
-    });
-
-    await user.click(ask());
-    await user.click(screen.getByRole('button', { name: 'Sim, despublicar' }));
+    await confirmUnpublish(() => Promise.resolve({ type: 'signedOut' }));
 
     expect(screen.getByRole('alert').textContent).toContain('Sua sessão expirou');
   });

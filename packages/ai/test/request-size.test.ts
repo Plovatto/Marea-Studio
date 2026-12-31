@@ -11,7 +11,14 @@ import {
 import { ownKeyStore } from '../src/store.ts';
 import { callTools, reply } from '../src/testing.ts';
 import { assistToolDeclarations } from '../src/tools/registry.ts';
-import { buildSection, fixtureSite, fullSite, makeContext, siteWith } from './tools-fixture.ts';
+import {
+  buildSection,
+  fixtureSite,
+  fullSite,
+  makeContext,
+  recordingCaller,
+  siteWith,
+} from './tools-fixture.ts';
 
 const CHARS_PER_TOKEN = 4;
 const TALK_TOOLS = 3;
@@ -36,11 +43,7 @@ function sizeOf(request: ModelRequest | undefined) {
 }
 
 async function requestFor(site: Site, answer: Awaited<ReturnType<ModelCaller>>) {
-  const requests: ModelRequest[] = [];
-  const call: ModelCaller = (_model, request) => {
-    requests.push(request);
-    return Promise.resolve(answer);
-  };
+  const { call, requests } = recordingCaller(answer);
   await assist({
     site,
     message: 'Change the title',

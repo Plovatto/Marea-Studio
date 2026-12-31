@@ -1,5 +1,4 @@
 import { createSiteTranslator, type Locale } from '@marea/i18n';
-import { hostsSection } from '@marea/schema/values';
 import { HostedSection, PreviewAction } from './hosted-section.tsx';
 import { translate } from './labels.ts';
 import { NewsletterFields } from './newsletter-fields.tsx';
@@ -26,13 +25,11 @@ function NewsletterPreview({ section, site, lang }: NewsletterProps) {
 }
 
 export function NewsletterBlock({ section, site, lang }: NewsletterProps) {
-  const { content, hide, offsets, id } = section;
   return (
     <HostedSection
-      content={content}
-      hide={hide}
-      offsets={offsets}
-      hosted={site.apps !== undefined && hostsSection(site.apps, 'mailing_list', id)}
+      section={section}
+      apps={site.apps}
+      app="mailing_list"
       preview={<NewsletterPreview section={section} site={site} lang={lang} />}
       live={(frame) => (
         <NewsletterLive section={section} theme={site.theme} lang={lang} frame={frame} />

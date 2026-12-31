@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers';
-import { warmUpWorker } from '@marea/worker-kit/testing';
+import { cspDirective as directive, warmUpWorker } from '@marea/worker-kit/testing';
 import { describe, expect, it } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { hasCheckFrame, sitePage, translatedPage } from '../app/page/documents.ts';
@@ -26,11 +26,6 @@ async function publish(slug: string, json: string) {
 
 const visit = (slug: string, method = 'GET', headers: Record<string, string> = {}) =>
   worker.fetch(new Request(`https://${slug}.plovatto.dev/`, { method, headers }));
-
-const directive = (response: Response, name: string) =>
-  (response.headers.get('content-security-policy') ?? '')
-    .split('; ')
-    .find((entry) => entry.startsWith(`${name} `));
 
 describe('visitor check on published pages', () => {
   it('points a page with the plans app to the frame of its own site and opens the CSP for it', async () => {

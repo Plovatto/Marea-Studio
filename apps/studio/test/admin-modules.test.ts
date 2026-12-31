@@ -6,6 +6,7 @@ import {
   addMember,
   createOtherSiteMember,
   createOwnedSite as owner,
+  changeToPro,
   DB,
   get,
   outside,
@@ -178,16 +179,7 @@ describe('panel modules', () => {
     const { cookie, id } = await setup(null);
     await seedSubscriber(id);
 
-    const response = await post(
-      `/admin/${id}/acao`,
-      {
-        back: 'assinantes',
-        action: 'change_plan',
-        subscriberId: SUBSCRIBER,
-        choice: 'pro0000001|month',
-      },
-      { cookie },
-    );
+    const response = await changeToPro(cookie, id);
 
     expect(where(response)).toContain('erro=subscribe.unavailable');
     expect(outside.asaasCalls).toEqual([]);

@@ -28,6 +28,20 @@ const unbound = { binding: '' };
 
 const MORNING = Date.parse('2026-03-10T08:00:00Z');
 
+async function expectOnlyThisNetworkLimited() {
+  expect(await errorOf(await askCode('ana@example.com', '198.51.100.7'))).toBe(
+    'request.rate_limited',
+  );
+  expect((await askCode('ana@example.com', '203.0.113.1')).status).toBe(200);
+}
+
+async function askThreeCodes() {
+  for (let index = 0; index < 3; index += 1) {
+    at(index * 61_000);
+    await askCode('ana@example.com', '198.51.100.7');
+  }
+}
+
 const at = (ms: number) => {
   if (!vi.isFakeTimers()) vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(MORNING + ms);
@@ -571,31 +585,19 @@ describe('sending limits', () => {
   });
 
   it('does not let a stranger use up the three codes per hour of an address', async () => {
-    for (let index = 0; index < 3; index += 1) {
-      at(index * 61_000);
-      await askCode('ana@example.com', '198.51.100.7');
-    }
+    await askThreeCodes();
     at(3 * 61_000);
 
-    expect(await errorOf(await askCode('ana@example.com', '198.51.100.7'))).toBe(
-      'request.rate_limited',
-    );
-    expect((await askCode('ana@example.com', '203.0.113.1')).status).toBe(200);
+    await expectOnlyThisNetworkLimited();
   });
 
   it('does not let one network reach the four codes per day of an address', async () => {
-    for (let index = 0; index < 3; index += 1) {
-      at(index * 61_000);
-      await askCode('ana@example.com', '198.51.100.7');
-    }
+    await askThreeCodes();
     at(61 * MINUTES);
     await askCode('ana@example.com', '198.51.100.7');
     at(3 * HOURS);
 
-    expect(await errorOf(await askCode('ana@example.com', '198.51.100.7'))).toBe(
-      'request.rate_limited',
-    );
-    expect((await askCode('ana@example.com', '203.0.113.1')).status).toBe(200);
+    await expectOnlyThisNetworkLimited();
   });
 
   it('keeps the earlier code and stores none when the e-mail fails', async () => {

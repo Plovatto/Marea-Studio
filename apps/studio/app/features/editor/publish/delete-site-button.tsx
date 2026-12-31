@@ -2,6 +2,7 @@ import { createTranslator, studio, type Locale } from '@marea/i18n';
 import { Button, Field } from '@marea/ui';
 import { useState } from 'react';
 import { useAsk } from '../assistant/index.ts';
+import { AskOpener } from './ask-opener.tsx';
 
 const t = createTranslator(studio);
 
@@ -33,11 +34,7 @@ export function DeleteSiteButton(props: Readonly<DeleteSiteButtonProps>) {
   };
 
   if (!asking) {
-    return (
-      <Button ref={opener} size="sm" variant="secondary" disabled={busy} onClick={ask}>
-        {t(locale, 'deleteSite')}
-      </Button>
-    );
+    return <AskOpener opener={opener} busy={busy} onAsk={ask} label={t(locale, 'deleteSite')} />;
   }
 
   return (

@@ -44,14 +44,14 @@
 
   .mb-section[data-reveal='wait']
     :is(
-      .mb-title,
-      .mb-eyebrow,
-      .mb-lead,
-      .mb-actions,
-      .mb-visual,
-      .mb-grid > *,
+      .mb-free,
       .mb-items,
-      .mb-free
+      .mb-grid > *,
+      .mb-visual,
+      .mb-actions,
+      .mb-lead,
+      .mb-eyebrow,
+      .mb-title
     ) {
     animation-play-state: paused;
   }

@@ -1,17 +1,10 @@
 import { CONTACT_ERRORS, LANGUAGES } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { ERROR_CODES } from '../src';
 import { contactSend, errors } from '../src/catalogs';
-
-const messagesOf = (
-  catalog: { messages: Partial<Record<string, Record<string, string>>> },
-  locale: string,
-) => catalog.messages[locale] ?? {};
+import { knownErrorCodes, messagesOf } from './messages-kit.ts';
 
 describe('contact form messages', () => {
-  it.each(CONTACT_ERRORS)('treats %s as a known error code', (code) => {
-    expect(ERROR_CODES).toContain(code);
-  });
+  knownErrorCodes(CONTACT_ERRORS);
 
   describe.each(LANGUAGES)('in %s', (locale) => {
     it('says each answer of the endpoint with the words of the error catalog', () => {

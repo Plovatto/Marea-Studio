@@ -1,17 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { sendDelete } from './publish.ts';
+import { answer, restoreMocksAfterEach } from './send-kit.ts';
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+restoreMocksAfterEach();
 
-const answer = (status: number, body: object) => new Response(JSON.stringify(body), { status });
+const deleteLoja = () => sendDelete('/editar/x/apagar')('loja', false);
 
 describe('sendDelete', () => {
   it('posts the confirmation and finishes when the server says it is done', async () => {
     const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(answer(200, { deleted: true }));
 
-    await expect(sendDelete('/editar/x/apagar')('loja', false)).resolves.toEqual({
+    await expect(deleteLoja()).resolves.toEqual({
       type: 'deleted',
     });
 
@@ -36,7 +35,7 @@ describe('sendDelete', () => {
       answer(409, { error: 'delete.live_subscribers', params: { count: 3 } }),
     );
 
-    await expect(sendDelete('/editar/x/apagar')('loja', false)).resolves.toEqual({
+    await expect(deleteLoja()).resolves.toEqual({
       type: 'refused',
       error: 'delete.live_subscribers',
       params: { count: 3 },
@@ -50,7 +49,7 @@ describe('sendDelete', () => {
       .mockResolvedValueOnce(answer(202, { deleted: false }))
       .mockResolvedValueOnce(answer(200, { deleted: true }));
 
-    await expect(sendDelete('/editar/x/apagar')('loja', false)).resolves.toEqual({
+    await expect(deleteLoja()).resolves.toEqual({
       type: 'deleted',
     });
 
@@ -62,7 +61,7 @@ describe('sendDelete', () => {
       .spyOn(globalThis, 'fetch')
       .mockImplementation(() => Promise.resolve(answer(202, { deleted: false })));
 
-    await expect(sendDelete('/editar/x/apagar')('loja', false)).resolves.toEqual({
+    await expect(deleteLoja()).resolves.toEqual({
       type: 'refused',
       error: 'delete.incomplete',
     });
@@ -75,7 +74,7 @@ describe('sendDelete', () => {
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(answer(429, { error: 'delete.daily_limit', params: { max: 20 } }));
 
-    await expect(sendDelete('/editar/x/apagar')('loja', false)).resolves.toEqual({
+    await expect(deleteLoja()).resolves.toEqual({
       type: 'refused',
       error: 'delete.daily_limit',
       params: { max: 20 },
