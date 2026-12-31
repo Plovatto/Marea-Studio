@@ -8,11 +8,12 @@ export const legal = defineCatalog({
       privacyLink: 'Política de privacidade',
       back: 'Voltar',
       contactTitle: 'Contato',
-      contactBody: 'E-mail de contato: [a definir pela dona do produto antes da publicação].',
+      contactBody:
+        'E-mail de contato e do encarregado de proteção de dados: marea-studio@plovatto.dev. Pedidos de acesso, exportação e exclusão de dados são respondidos nesse e-mail.',
       termsTitle: 'Termos de uso',
       terms1Title: 'O serviço e a sua conta',
       terms1Body:
-        'O Marea Studio permite criar e publicar uma página sem código. Você entra com um código enviado ao seu e-mail ou com uma conta Google e responde pelo que acontece na sua conta e por manter seu e-mail seguro. Ao entrar, você aceita estes termos.',
+        'O Marea Studio permite criar e publicar uma página sem código. Você entra com um código enviado ao seu e-mail ou com uma conta Google e responde pelo que acontece na sua conta e por manter seu e-mail seguro. Ao entrar, você aceita estes termos. O serviço é para pessoas com 13 anos ou mais; quem tem menos de 18 anos precisa da permissão de um responsável, inclusive para qualquer plano pago.',
       terms2Title: 'O seu conteúdo',
       terms2Body:
         'Os textos, as imagens e os dados que você coloca no seu site são seus. Você autoriza o Marea Studio a guardar, tratar e publicar esse conteúdo apenas para prestar o serviço a você. Você precisa ter o direito de usar tudo o que adiciona e não pode publicar nada ilegal, enganoso ou que viole direitos de outras pessoas.',
@@ -31,7 +32,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Política de privacidade',
       privacy1Title: 'Quem é o responsável',
       privacy1Body:
-        'O Marea Studio é o controlador dos dados de quem cria uma conta. Nos dados que visitantes enviam por um site publicado, o controlador é o dono do site e o Marea Studio é o operador, que os trata só para manter o site do dono funcionando.',
+        'O Marea Studio é o controlador dos dados de quem cria uma conta. Nos dados que visitantes enviam por um site publicado, o controlador é o dono do site e o Marea Studio é o operador, que os trata só para manter o site do dono funcionando. O serviço é para pessoas com 13 anos ou mais; quem tem menos de 18 anos precisa da permissão de um responsável, inclusive para qualquer plano pago.',
       privacy2Title: 'Dados da sua conta',
       privacy2Body:
         'Guardamos seu e-mail, seu nome e sua foto se você entrar com o Google, seu idioma e seu tema, seus sites e as versões deles, as imagens que você envia, sua equipe, contadores de uso como créditos de IA e limites, e registros de segurança como tentativas de entrada. Cada sessão de entrada também registra o endereço de rede (IP) e a identificação do navegador de onde veio, e os limites de uso guardam um hash do endereço. Usamos esses dados para prestar o serviço, mantê-lo seguro e cumprir obrigações legais.',
@@ -59,11 +60,12 @@ export const legal = defineCatalog({
       privacyLink: 'Privacy policy',
       back: 'Back',
       contactTitle: 'Contact',
-      contactBody: 'Contact e-mail: [to be defined by the product owner before publication].',
+      contactBody:
+        'Contact e-mail and data protection contact: marea-studio@plovatto.dev. Requests for access, export and deletion of data are answered at that e-mail.',
       termsTitle: 'Terms of use',
       terms1Title: 'The service and your account',
       terms1Body:
-        'Marea Studio lets you build and publish a page without code. You sign in with a code sent to your e-mail or with a Google account, and you are responsible for what happens in your account and for keeping your e-mail safe. By signing in you accept these terms.',
+        'Marea Studio lets you build and publish a page without code. You sign in with a code sent to your e-mail or with a Google account, and you are responsible for what happens in your account and for keeping your e-mail safe. By signing in you accept these terms. The service is for people aged 13 or older; people under 18 need the permission of a parent or guardian, including for any paid plan.',
       terms2Title: 'Your content',
       terms2Body:
         'The texts, images and data you add to your site are yours. You allow Marea Studio to store, process and publish that content only to provide the service to you. You must have the right to use everything you add and must not publish anything illegal, misleading or that violates the rights of others.',
@@ -82,7 +84,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Privacy policy',
       privacy1Title: 'Who is responsible',
       privacy1Body:
-        "Marea Studio is the controller of the data of people who create an account. For data that visitors send through a published site, the site owner is the controller and Marea Studio is the operator, which processes it only to keep the owner's site running.",
+        "Marea Studio is the controller of the data of people who create an account. For data that visitors send through a published site, the site owner is the controller and Marea Studio is the operator, which processes it only to keep the owner's site running. The service is for people aged 13 or older; people under 18 need the permission of a parent or guardian, including for any paid plan.",
       privacy2Title: 'Data of your account',
       privacy2Body:
         'We store your e-mail, your name and picture if you sign in with Google, your language and theme, your sites and their versions, the images you upload, your team, usage counters such as AI credits and limits, and security records such as sign-in attempts. Each sign-in session also records the network address (IP) and the browser identification it came from, and rate limits keep a hash of the address. We use this data to provide the service, keep it safe and meet legal duties.',
@@ -110,11 +112,12 @@ export const legal = defineCatalog({
       privacyLink: 'Política de privacidad',
       back: 'Volver',
       contactTitle: 'Contacto',
-      contactBody: 'Correo de contacto: [por definir por la dueña del producto antes de publicar].',
+      contactBody:
+        'Correo de contacto y del encargado de protección de datos: marea-studio@plovatto.dev. Las solicitudes de acceso, exportación y eliminación de datos se responden en ese correo.',
       termsTitle: 'Términos de uso',
       terms1Title: 'El servicio y tu cuenta',
       terms1Body:
-        'Marea Studio te permite crear y publicar una página sin código. Entras con un código enviado a tu correo o con una cuenta de Google y eres responsable de lo que ocurra en tu cuenta y de mantener seguro tu correo. Al entrar aceptas estos términos.',
+        'Marea Studio te permite crear y publicar una página sin código. Entras con un código enviado a tu correo o con una cuenta de Google y eres responsable de lo que ocurra en tu cuenta y de mantener seguro tu correo. Al entrar aceptas estos términos. El servicio es para personas de 13 años o más; quienes tienen menos de 18 años necesitan el permiso de un padre, una madre o un tutor, también para cualquier plan de pago.',
       terms2Title: 'Tu contenido',
       terms2Body:
         'Los textos, las imágenes y los datos que añades a tu sitio son tuyos. Autorizas a Marea Studio a guardar, tratar y publicar ese contenido solo para prestarte el servicio. Debes tener derecho a usar todo lo que añades y no puedes publicar nada ilegal, engañoso o que vulnere derechos de otras personas.',
@@ -133,7 +136,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Política de privacidad',
       privacy1Title: 'Quién es el responsable',
       privacy1Body:
-        'Marea Studio es el responsable de los datos de quien crea una cuenta. En los datos que los visitantes envían por un sitio publicado, el responsable es el dueño del sitio y Marea Studio es el encargado, que los trata solo para mantener en funcionamiento el sitio del dueño.',
+        'Marea Studio es el responsable de los datos de quien crea una cuenta. En los datos que los visitantes envían por un sitio publicado, el responsable es el dueño del sitio y Marea Studio es el encargado, que los trata solo para mantener en funcionamiento el sitio del dueño. El servicio es para personas de 13 años o más; quienes tienen menos de 18 años necesitan el permiso de un padre, una madre o un tutor, también para cualquier plan de pago.',
       privacy2Title: 'Datos de tu cuenta',
       privacy2Body:
         'Guardamos tu correo, tu nombre y tu foto si entras con Google, tu idioma y tu tema, tus sitios y sus versiones, las imágenes que subes, tu equipo, contadores de uso como créditos de IA y límites, y registros de seguridad como los intentos de entrada. Cada sesión de entrada también registra la dirección de red (IP) y la identificación del navegador de origen, y los límites de uso guardan un hash de la dirección. Usamos estos datos para prestar el servicio, mantenerlo seguro y cumplir obligaciones legales.',
@@ -162,11 +165,11 @@ export const legal = defineCatalog({
       back: 'Retour',
       contactTitle: 'Contact',
       contactBody:
-        'E-mail de contact : [à définir par la propriétaire du produit avant la publication].',
+        "E-mail de contact et du délégué à la protection des données : marea-studio@plovatto.dev. Les demandes d'accès, d'export et de suppression de données reçoivent une réponse à cet e-mail.",
       termsTitle: "Conditions d'utilisation",
       terms1Title: 'Le service et votre compte',
       terms1Body:
-        'Marea Studio vous permet de créer et publier une page sans code. Vous vous connectez avec un code envoyé à votre e-mail ou avec un compte Google, et vous êtes responsable de ce qui se passe dans votre compte et de la sécurité de votre e-mail. En vous connectant, vous acceptez ces conditions.',
+        "Marea Studio vous permet de créer et publier une page sans code. Vous vous connectez avec un code envoyé à votre e-mail ou avec un compte Google, et vous êtes responsable de ce qui se passe dans votre compte et de la sécurité de votre e-mail. En vous connectant, vous acceptez ces conditions. Le service est destiné aux personnes de 13 ans ou plus ; les personnes de moins de 18 ans ont besoin de l'autorisation d'un parent ou d'un tuteur, y compris pour tout abonnement payant.",
       terms2Title: 'Votre contenu',
       terms2Body:
         "Les textes, images et données que vous ajoutez à votre site sont les vôtres. Vous autorisez Marea Studio à stocker, traiter et publier ce contenu uniquement pour vous fournir le service. Vous devez avoir le droit d'utiliser tout ce que vous ajoutez et ne devez rien publier d'illégal, de trompeur ou qui viole les droits d'autrui.",
@@ -185,7 +188,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Politique de confidentialité',
       privacy1Title: 'Qui est responsable',
       privacy1Body:
-        'Marea Studio est le responsable de traitement des données des personnes qui créent un compte. Pour les données que les visiteurs envoient par un site publié, le responsable est le propriétaire du site et Marea Studio est le sous-traitant, qui les traite uniquement pour faire fonctionner le site du propriétaire.',
+        "Marea Studio est le responsable de traitement des données des personnes qui créent un compte. Pour les données que les visiteurs envoient par un site publié, le responsable est le propriétaire du site et Marea Studio est le sous-traitant, qui les traite uniquement pour faire fonctionner le site du propriétaire. Le service est destiné aux personnes de 13 ans ou plus ; les personnes de moins de 18 ans ont besoin de l'autorisation d'un parent ou d'un tuteur, y compris pour tout abonnement payant.",
       privacy2Title: 'Données de votre compte',
       privacy2Body:
         "Nous conservons votre e-mail, votre nom et votre photo si vous vous connectez avec Google, votre langue et votre thème, vos sites et leurs versions, les images que vous envoyez, votre équipe, des compteurs d'usage comme les crédits d'IA et les limites, et des journaux de sécurité comme les tentatives de connexion. Chaque session de connexion enregistre aussi l'adresse réseau (IP) et l'identification du navigateur d'origine, et les limites d'usage conservent un hash de l'adresse. Nous utilisons ces données pour fournir le service, le sécuriser et respecter nos obligations légales.",
@@ -214,11 +217,11 @@ export const legal = defineCatalog({
       back: 'Zurück',
       contactTitle: 'Kontakt',
       contactBody:
-        'Kontakt-E-Mail: [vor der Veröffentlichung von der Produktinhaberin festzulegen].',
+        'Kontakt-E-Mail und Datenschutzkontakt: marea-studio@plovatto.dev. Anfragen zu Auskunft, Export und Löschung von Daten werden unter dieser E-Mail-Adresse beantwortet.',
       termsTitle: 'Nutzungsbedingungen',
       terms1Title: 'Der Dienst und Ihr Konto',
       terms1Body:
-        'Mit Marea Studio erstellen und veröffentlichen Sie eine Seite ohne Code. Sie melden sich mit einem an Ihre E-Mail gesendeten Code oder mit einem Google-Konto an und sind für alles verantwortlich, was in Ihrem Konto geschieht, sowie dafür, Ihre E-Mail sicher zu halten. Mit der Anmeldung akzeptieren Sie diese Bedingungen.',
+        'Mit Marea Studio erstellen und veröffentlichen Sie eine Seite ohne Code. Sie melden sich mit einem an Ihre E-Mail gesendeten Code oder mit einem Google-Konto an und sind für alles verantwortlich, was in Ihrem Konto geschieht, sowie dafür, Ihre E-Mail sicher zu halten. Mit der Anmeldung akzeptieren Sie diese Bedingungen. Der Dienst richtet sich an Personen ab 13 Jahren; Personen unter 18 Jahren benötigen die Erlaubnis eines Elternteils oder Erziehungsberechtigten, auch für jeden kostenpflichtigen Tarif.',
       terms2Title: 'Ihre Inhalte',
       terms2Body:
         'Die Texte, Bilder und Daten, die Sie Ihrer Website hinzufügen, gehören Ihnen. Sie erlauben Marea Studio, diese Inhalte nur zur Erbringung des Dienstes für Sie zu speichern, zu verarbeiten und zu veröffentlichen. Sie müssen das Recht haben, alles zu nutzen, was Sie hinzufügen, und dürfen nichts Rechtswidriges, Irreführendes oder die Rechte anderer Verletzendes veröffentlichen.',
@@ -237,7 +240,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Datenschutzerklärung',
       privacy1Title: 'Wer verantwortlich ist',
       privacy1Body:
-        'Marea Studio ist der Verantwortliche für die Daten von Personen, die ein Konto anlegen. Für Daten, die Besucher über eine veröffentlichte Website senden, ist der Websitebesitzer der Verantwortliche und Marea Studio der Auftragsverarbeiter, der sie nur verarbeitet, damit die Website des Besitzers funktioniert.',
+        'Marea Studio ist der Verantwortliche für die Daten von Personen, die ein Konto anlegen. Für Daten, die Besucher über eine veröffentlichte Website senden, ist der Websitebesitzer der Verantwortliche und Marea Studio der Auftragsverarbeiter, der sie nur verarbeitet, damit die Website des Besitzers funktioniert. Der Dienst richtet sich an Personen ab 13 Jahren; Personen unter 18 Jahren benötigen die Erlaubnis eines Elternteils oder Erziehungsberechtigten, auch für jeden kostenpflichtigen Tarif.',
       privacy2Title: 'Daten Ihres Kontos',
       privacy2Body:
         'Wir speichern Ihre E-Mail, bei Anmeldung mit Google Ihren Namen und Ihr Bild, Ihre Sprache und Ihr Farbschema, Ihre Websites und deren Versionen, die von Ihnen hochgeladenen Bilder, Ihr Team, Nutzungszähler wie KI-Guthaben und Grenzen sowie Sicherheitsprotokolle wie Anmeldeversuche. Jede Anmeldesitzung speichert außerdem die Netzwerkadresse (IP) und die Browserkennung, von der sie kam, und die Nutzungsgrenzen speichern einen Hash der Adresse. Wir nutzen diese Daten, um den Dienst zu erbringen, ihn sicher zu halten und gesetzliche Pflichten zu erfüllen.',
@@ -266,11 +269,11 @@ export const legal = defineCatalog({
       back: 'Indietro',
       contactTitle: 'Contatto',
       contactBody:
-        'E-mail di contatto: [da definire dalla titolare del prodotto prima della pubblicazione].',
+        'E-mail di contatto e del responsabile della protezione dei dati: marea-studio@plovatto.dev. Alle richieste di accesso, esportazione e cancellazione dei dati si risponde a questo indirizzo e-mail.',
       termsTitle: "Termini d'uso",
       terms1Title: 'Il servizio e il tuo account',
       terms1Body:
-        'Marea Studio ti permette di creare e pubblicare una pagina senza codice. Accedi con un codice inviato alla tua e-mail o con un account Google e sei responsabile di ciò che accade nel tuo account e di mantenere sicura la tua e-mail. Accedendo accetti questi termini.',
+        'Marea Studio ti permette di creare e pubblicare una pagina senza codice. Accedi con un codice inviato alla tua e-mail o con un account Google e sei responsabile di ciò che accade nel tuo account e di mantenere sicura la tua e-mail. Accedendo accetti questi termini. Il servizio è destinato a persone di almeno 13 anni; chi ha meno di 18 anni ha bisogno del permesso di un genitore o tutore, anche per qualsiasi piano a pagamento.',
       terms2Title: 'I tuoi contenuti',
       terms2Body:
         'I testi, le immagini e i dati che aggiungi al tuo sito sono tuoi. Autorizzi Marea Studio a conservare, trattare e pubblicare quei contenuti solo per fornirti il servizio. Devi avere il diritto di usare tutto ciò che aggiungi e non puoi pubblicare nulla di illegale, ingannevole o che violi i diritti di altri.',
@@ -289,7 +292,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Informativa sulla privacy',
       privacy1Title: 'Chi è responsabile',
       privacy1Body:
-        'Marea Studio è il titolare dei dati di chi crea un account. Per i dati che i visitatori inviano tramite un sito pubblicato, il titolare è il proprietario del sito e Marea Studio è il responsabile, che li tratta solo per far funzionare il sito del proprietario.',
+        'Marea Studio è il titolare dei dati di chi crea un account. Per i dati che i visitatori inviano tramite un sito pubblicato, il titolare è il proprietario del sito e Marea Studio è il responsabile, che li tratta solo per far funzionare il sito del proprietario. Il servizio è destinato a persone di almeno 13 anni; chi ha meno di 18 anni ha bisogno del permesso di un genitore o tutore, anche per qualsiasi piano a pagamento.',
       privacy2Title: 'Dati del tuo account',
       privacy2Body:
         "Conserviamo la tua e-mail, il tuo nome e la tua foto se accedi con Google, la tua lingua e il tuo tema, i tuoi siti e le loro versioni, le immagini che carichi, il tuo team, contatori d'uso come crediti IA e limiti, e registri di sicurezza come i tentativi di accesso. Ogni sessione di accesso registra anche l'indirizzo di rete (IP) e l'identificazione del browser di provenienza, e i limiti d'uso conservano un hash dell'indirizzo. Usiamo questi dati per fornire il servizio, mantenerlo sicuro e rispettare gli obblighi di legge.",
@@ -318,11 +321,11 @@ export const legal = defineCatalog({
       back: 'Terug',
       contactTitle: 'Contact',
       contactBody:
-        'Contact-e-mail: [door de eigenaar van het product vast te stellen vóór publicatie].',
+        'Contact-e-mail en contact voor gegevensbescherming: marea-studio@plovatto.dev. Verzoeken om inzage, export en verwijdering van gegevens worden via dit e-mailadres beantwoord.',
       termsTitle: 'Gebruiksvoorwaarden',
       terms1Title: 'De dienst en uw account',
       terms1Body:
-        'Met Marea Studio maakt en publiceert u een pagina zonder code. U meldt zich aan met een code die naar uw e-mail is gestuurd of met een Google-account en u bent verantwoordelijk voor wat er in uw account gebeurt en voor de veiligheid van uw e-mail. Door u aan te melden accepteert u deze voorwaarden.',
+        'Met Marea Studio maakt en publiceert u een pagina zonder code. U meldt zich aan met een code die naar uw e-mail is gestuurd of met een Google-account en u bent verantwoordelijk voor wat er in uw account gebeurt en voor de veiligheid van uw e-mail. Door u aan te melden accepteert u deze voorwaarden. De dienst is voor mensen van 13 jaar of ouder; mensen onder de 18 hebben toestemming nodig van een ouder of voogd, ook voor elk betaald abonnement.',
       terms2Title: 'Uw inhoud',
       terms2Body:
         'De teksten, afbeeldingen en gegevens die u aan uw site toevoegt, zijn van u. U staat Marea Studio toe die inhoud alleen op te slaan, te verwerken en te publiceren om de dienst aan u te leveren. U moet het recht hebben alles te gebruiken wat u toevoegt en mag niets publiceren wat illegaal of misleidend is of de rechten van anderen schendt.',
@@ -341,7 +344,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Privacybeleid',
       privacy1Title: 'Wie verantwoordelijk is',
       privacy1Body:
-        'Marea Studio is de verwerkingsverantwoordelijke voor de gegevens van mensen die een account maken. Voor gegevens die bezoekers via een gepubliceerde site sturen, is de eigenaar van de site de verantwoordelijke en is Marea Studio de verwerker, die ze alleen verwerkt om de site van de eigenaar draaiend te houden.',
+        'Marea Studio is de verwerkingsverantwoordelijke voor de gegevens van mensen die een account maken. Voor gegevens die bezoekers via een gepubliceerde site sturen, is de eigenaar van de site de verantwoordelijke en is Marea Studio de verwerker, die ze alleen verwerkt om de site van de eigenaar draaiend te houden. De dienst is voor mensen van 13 jaar of ouder; mensen onder de 18 hebben toestemming nodig van een ouder of voogd, ook voor elk betaald abonnement.',
       privacy2Title: 'Gegevens van uw account',
       privacy2Body:
         'Wij bewaren uw e-mail, uw naam en foto als u zich met Google aanmeldt, uw taal en thema, uw sites en hun versies, de afbeeldingen die u uploadt, uw team, gebruiksteller zoals AI-tegoed en limieten, en beveiligingsgegevens zoals aanmeldpogingen. Elke aanmeldsessie registreert ook het netwerkadres (IP) en de browseridentificatie waarvandaan ze kwam, en de gebruikslimieten bewaren een hash van het adres. Wij gebruiken die gegevens om de dienst te leveren, veilig te houden en aan wettelijke verplichtingen te voldoen.',
@@ -370,11 +373,11 @@ export const legal = defineCatalog({
       back: 'Wstecz',
       contactTitle: 'Kontakt',
       contactBody:
-        'E-mail kontaktowy: [do ustalenia przez właścicielkę produktu przed publikacją].',
+        'E-mail kontaktowy i inspektora ochrony danych: marea-studio@plovatto.dev. Na wnioski o dostęp, eksport i usunięcie danych odpowiadamy pod tym adresem e-mail.',
       termsTitle: 'Regulamin',
       terms1Title: 'Usługa i Twoje konto',
       terms1Body:
-        'Marea Studio pozwala tworzyć i publikować stronę bez kodu. Logujesz się kodem wysłanym na Twój e-mail albo kontem Google i odpowiadasz za to, co dzieje się na Twoim koncie, oraz za bezpieczeństwo swojego e-maila. Logując się, akceptujesz ten regulamin.',
+        'Marea Studio pozwala tworzyć i publikować stronę bez kodu. Logujesz się kodem wysłanym na Twój e-mail albo kontem Google i odpowiadasz za to, co dzieje się na Twoim koncie, oraz za bezpieczeństwo swojego e-maila. Logując się, akceptujesz ten regulamin. Usługa jest przeznaczona dla osób w wieku 13 lat lub więcej; osoby poniżej 18 lat potrzebują zgody rodzica lub opiekuna, także w przypadku każdego płatnego planu.',
       terms2Title: 'Twoje treści',
       terms2Body:
         'Teksty, obrazy i dane, które dodajesz do swojej strony, należą do Ciebie. Zezwalasz Marea Studio na przechowywanie, przetwarzanie i publikowanie tych treści wyłącznie w celu świadczenia Ci usługi. Musisz mieć prawo do wszystkiego, co dodajesz, i nie możesz publikować niczego nielegalnego, wprowadzającego w błąd ani naruszającego prawa innych osób.',
@@ -393,7 +396,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Polityka prywatności',
       privacy1Title: 'Kto odpowiada',
       privacy1Body:
-        'Marea Studio jest administratorem danych osób zakładających konto. W przypadku danych, które odwiedzający wysyłają przez opublikowaną stronę, administratorem jest właściciel strony, a Marea Studio jest podmiotem przetwarzającym, który przetwarza je tylko po to, by strona właściciela działała.',
+        'Marea Studio jest administratorem danych osób zakładających konto. W przypadku danych, które odwiedzający wysyłają przez opublikowaną stronę, administratorem jest właściciel strony, a Marea Studio jest podmiotem przetwarzającym, który przetwarza je tylko po to, by strona właściciela działała. Usługa jest przeznaczona dla osób w wieku 13 lat lub więcej; osoby poniżej 18 lat potrzebują zgody rodzica lub opiekuna, także w przypadku każdego płatnego planu.',
       privacy2Title: 'Dane Twojego konta',
       privacy2Body:
         'Przechowujemy Twój e-mail, imię i zdjęcie, jeśli logujesz się przez Google, Twój język i motyw, Twoje strony i ich wersje, wgrane obrazy, Twój zespół, liczniki użycia, takie jak kredyty AI i limity, oraz zapisy bezpieczeństwa, takie jak próby logowania. Każda sesja logowania zapisuje też adres sieciowy (IP) i identyfikację przeglądarki, z której pochodziła, a limity użycia przechowują skrót (hash) adresu. Używamy tych danych, aby świadczyć usługę, dbać o jej bezpieczeństwo i spełniać obowiązki prawne.',
@@ -421,11 +424,12 @@ export const legal = defineCatalog({
       privacyLink: 'Gizlilik politikası',
       back: 'Geri',
       contactTitle: 'İletişim',
-      contactBody: 'İletişim e-postası: [yayından önce ürün sahibi tarafından belirlenecek].',
+      contactBody:
+        'İletişim ve veri koruma e-postası: marea-studio@plovatto.dev. Verilere erişim, dışa aktarma ve silme talepleri bu e-posta adresinden yanıtlanır.',
       termsTitle: 'Kullanım koşulları',
       terms1Title: 'Hizmet ve hesabınız',
       terms1Body:
-        'Marea Studio, kod yazmadan bir sayfa oluşturmanızı ve yayımlamanızı sağlar. E-postanıza gönderilen bir kodla veya bir Google hesabıyla giriş yaparsınız; hesabınızda olanlardan ve e-postanızın güvenliğinden siz sorumlusunuz. Giriş yaparak bu koşulları kabul edersiniz.',
+        'Marea Studio, kod yazmadan bir sayfa oluşturmanızı ve yayımlamanızı sağlar. E-postanıza gönderilen bir kodla veya bir Google hesabıyla giriş yaparsınız; hesabınızda olanlardan ve e-postanızın güvenliğinden siz sorumlusunuz. Giriş yaparak bu koşulları kabul edersiniz. Hizmet 13 yaşında veya daha büyük kişiler içindir; 18 yaşın altındaki kişilerin, ücretli herhangi bir plan için de, ebeveynlerinin veya vasilerinin iznine ihtiyacı vardır.',
       terms2Title: 'İçeriğiniz',
       terms2Body:
         'Sitenize eklediğiniz metinler, görseller ve veriler size aittir. Marea Studio’nun bu içeriği yalnızca size hizmet sunmak için saklamasına, işlemesine ve yayımlamasına izin verirsiniz. Eklediğiniz her şeyi kullanma hakkına sahip olmalısınız; yasa dışı, yanıltıcı veya başkalarının haklarını ihlal eden hiçbir şey yayımlayamazsınız.',
@@ -444,7 +448,7 @@ export const legal = defineCatalog({
       privacyTitle: 'Gizlilik politikası',
       privacy1Title: 'Sorumlu kim',
       privacy1Body:
-        'Marea Studio, hesap oluşturan kişilerin verilerinin sorumlusudur. Ziyaretçilerin yayımlanmış bir site üzerinden gönderdiği verilerde sorumlu site sahibidir; Marea Studio ise bu verileri yalnızca site sahibinin sitesini çalışır tutmak için işleyen veri işleyendir.',
+        'Marea Studio, hesap oluşturan kişilerin verilerinin sorumlusudur. Ziyaretçilerin yayımlanmış bir site üzerinden gönderdiği verilerde sorumlu site sahibidir; Marea Studio ise bu verileri yalnızca site sahibinin sitesini çalışır tutmak için işleyen veri işleyendir. Hizmet 13 yaşında veya daha büyük kişiler içindir; 18 yaşın altındaki kişilerin, ücretli herhangi bir plan için de, ebeveynlerinin veya vasilerinin iznine ihtiyacı vardır.',
       privacy2Title: 'Hesap verileriniz',
       privacy2Body:
         'E-postanızı, Google ile girerseniz adınızı ve fotoğrafınızı, dilinizi ve temanızı, sitelerinizi ve sürümlerini, yüklediğiniz görselleri, ekibinizi, yapay zekâ kredileri ve sınırlar gibi kullanım sayaçlarını ve giriş denemeleri gibi güvenlik kayıtlarını saklarız. Her oturum ayrıca geldiği ağ adresini (IP) ve tarayıcı kimliğini kaydeder; kullanım sınırları adresin bir özetini (hash) tutar. Bu verileri hizmeti sunmak, güvende tutmak ve yasal yükümlülükleri yerine getirmek için kullanırız.',
@@ -472,11 +476,12 @@ export const legal = defineCatalog({
       privacyLink: 'プライバシーポリシー',
       back: '戻る',
       contactTitle: 'お問い合わせ',
-      contactBody: '連絡先メール: [公開前にプロダクトの所有者が決定します]。',
+      contactBody:
+        '連絡先およびデータ保護の連絡先メール: marea-studio@plovatto.dev。データの開示、書き出し、削除の依頼は、このメールで対応します。',
       termsTitle: '利用規約',
       terms1Title: 'サービスとアカウント',
       terms1Body:
-        'Marea Studioでは、コードを書かずにページを作成して公開できます。メールに届くコードまたはGoogleアカウントでログインし、アカウント内で起きることとメールの安全管理はご自身の責任となります。ログインすることで、この規約に同意したものとみなします。',
+        'Marea Studioでは、コードを書かずにページを作成して公開できます。メールに届くコードまたはGoogleアカウントでログインし、アカウント内で起きることとメールの安全管理はご自身の責任となります。ログインすることで、この規約に同意したものとみなします。本サービスは13歳以上の方向けです。18歳未満の方は、有料プランを含め、親権者または保護者の許可が必要です。',
       terms2Title: 'あなたのコンテンツ',
       terms2Body:
         'サイトに追加したテキスト、画像、データはあなたのものです。あなたは、サービスを提供する目的に限り、Marea Studioがそのコンテンツを保管、処理、公開することを許可します。追加するすべてのものを使用する権利を持っている必要があり、違法なもの、誤解を招くもの、他人の権利を侵害するものを公開してはいけません。',
@@ -495,7 +500,7 @@ export const legal = defineCatalog({
       privacyTitle: 'プライバシーポリシー',
       privacy1Title: '責任者',
       privacy1Body:
-        'Marea Studioは、アカウントを作成する人のデータの管理者です。訪問者が公開サイトを通じて送るデータについては、サイトの所有者が管理者で、Marea Studioは所有者のサイトを動かすためだけにそれを処理する処理者です。',
+        'Marea Studioは、アカウントを作成する人のデータの管理者です。訪問者が公開サイトを通じて送るデータについては、サイトの所有者が管理者で、Marea Studioは所有者のサイトを動かすためだけにそれを処理する処理者です。本サービスは13歳以上の方向けです。18歳未満の方は、有料プランを含め、親権者または保護者の許可が必要です。',
       privacy2Title: 'アカウントのデータ',
       privacy2Body:
         'メールアドレス、Googleでログインした場合の名前と写真、言語とテーマ、サイトとそのバージョン、アップロードした画像、チーム、AIクレジットや上限などの利用カウンター、ログイン試行などのセキュリティ記録を保管します。ログインセッションごとに、接続元のネットワークアドレス（IP）とブラウザの識別情報も記録し、利用上限のためにアドレスのハッシュを保持します。これらは、サービスの提供、安全の維持、法的義務の遵守のために使います。',
@@ -523,11 +528,12 @@ export const legal = defineCatalog({
       privacyLink: '개인정보 처리방침',
       back: '뒤로',
       contactTitle: '문의',
-      contactBody: '문의 이메일: [게시 전에 제품 소유자가 정합니다].',
+      contactBody:
+        '문의 및 개인정보 보호 담당 이메일: marea-studio@plovatto.dev. 데이터 열람, 내보내기, 삭제 요청은 이 이메일로 답변합니다.',
       termsTitle: '이용약관',
       terms1Title: '서비스와 내 계정',
       terms1Body:
-        'Marea Studio로 코드 없이 페이지를 만들고 게시할 수 있습니다. 이메일로 받은 코드 또는 Google 계정으로 로그인하며, 계정에서 일어나는 일과 이메일 보안은 본인의 책임입니다. 로그인하면 이 약관에 동의한 것으로 봅니다.',
+        'Marea Studio로 코드 없이 페이지를 만들고 게시할 수 있습니다. 이메일로 받은 코드 또는 Google 계정으로 로그인하며, 계정에서 일어나는 일과 이메일 보안은 본인의 책임입니다. 로그인하면 이 약관에 동의한 것으로 봅니다. 이 서비스는 만 13세 이상을 위한 것이며, 만 18세 미만은 유료 요금제를 포함해 부모 또는 보호자의 허락이 필요합니다.',
       terms2Title: '내 콘텐츠',
       terms2Body:
         '사이트에 추가한 텍스트, 이미지, 데이터는 본인의 것입니다. 본인에게 서비스를 제공하기 위한 목적으로만 Marea Studio가 그 콘텐츠를 저장, 처리, 게시하도록 허용합니다. 추가하는 모든 것을 사용할 권리가 있어야 하며, 불법적이거나 오해를 부르거나 타인의 권리를 침해하는 것을 게시해서는 안 됩니다.',
@@ -546,7 +552,7 @@ export const legal = defineCatalog({
       privacyTitle: '개인정보 처리방침',
       privacy1Title: '책임 주체',
       privacy1Body:
-        'Marea Studio는 계정을 만드는 사람의 데이터 관리자입니다. 방문자가 게시된 사이트를 통해 보내는 데이터의 관리자는 사이트 소유자이며, Marea Studio는 소유자의 사이트를 운영하기 위해서만 그 데이터를 처리하는 수탁자입니다.',
+        'Marea Studio는 계정을 만드는 사람의 데이터 관리자입니다. 방문자가 게시된 사이트를 통해 보내는 데이터의 관리자는 사이트 소유자이며, Marea Studio는 소유자의 사이트를 운영하기 위해서만 그 데이터를 처리하는 수탁자입니다. 이 서비스는 만 13세 이상을 위한 것이며, 만 18세 미만은 유료 요금제를 포함해 부모 또는 보호자의 허락이 필요합니다.',
       privacy2Title: '계정 데이터',
       privacy2Body:
         '이메일, Google로 로그인한 경우 이름과 사진, 언어와 테마, 사이트와 그 버전, 업로드한 이미지, 팀, AI 크레딧과 한도 같은 사용 카운터, 로그인 시도 같은 보안 기록을 저장합니다. 각 로그인 세션은 접속한 네트워크 주소(IP)와 브라우저 식별 정보도 기록하며, 사용 한도를 위해 주소의 해시를 보관합니다. 이 데이터는 서비스 제공, 안전 유지, 법적 의무 이행에 사용합니다.',
@@ -574,11 +580,12 @@ export const legal = defineCatalog({
       privacyLink: '隐私政策',
       back: '返回',
       contactTitle: '联系方式',
-      contactBody: '联系邮箱：[发布前由产品所有者确定]。',
+      contactBody:
+        '联系及数据保护邮箱：marea-studio@plovatto.dev。关于数据访问、导出和删除的请求，将通过该邮箱答复。',
       termsTitle: '使用条款',
       terms1Title: '服务与您的账户',
       terms1Body:
-        'Marea Studio 让您无需代码即可创建并发布页面。您通过发送到邮箱的验证码或 Google 账户登录，并对账户中发生的事情以及邮箱的安全负责。登录即表示您接受这些条款。',
+        'Marea Studio 让您无需代码即可创建并发布页面。您通过发送到邮箱的验证码或 Google 账户登录，并对账户中发生的事情以及邮箱的安全负责。登录即表示您接受这些条款。本服务面向 13 岁及以上的人群；未满 18 岁者需要父母或监护人的许可，包括任何付费方案。',
       terms2Title: '您的内容',
       terms2Body:
         '您添加到网站的文字、图片和数据属于您。您仅为向您提供服务之目的，允许 Marea Studio 存储、处理和发布这些内容。您必须有权使用所添加的一切内容，不得发布任何违法、误导或侵犯他人权利的内容。',
@@ -597,7 +604,7 @@ export const legal = defineCatalog({
       privacyTitle: '隐私政策',
       privacy1Title: '谁来负责',
       privacy1Body:
-        'Marea Studio 是创建账户者数据的控制者。对于访客通过已发布网站发送的数据，控制者是网站所有者，Marea Studio 是仅为维持所有者网站运行而处理这些数据的处理者。',
+        'Marea Studio 是创建账户者数据的控制者。对于访客通过已发布网站发送的数据，控制者是网站所有者，Marea Studio 是仅为维持所有者网站运行而处理这些数据的处理者。本服务面向 13 岁及以上的人群；未满 18 岁者需要父母或监护人的许可，包括任何付费方案。',
       privacy2Title: '您的账户数据',
       privacy2Body:
         '我们保存您的邮箱、使用 Google 登录时的姓名和头像、您的语言和主题、您的网站及其版本、您上传的图片、您的团队、AI 额度和限额等使用计数，以及登录尝试等安全记录。每次登录会话还会记录其来源的网络地址（IP）和浏览器标识，使用限额会保存该地址的哈希值。我们使用这些数据来提供服务、保障安全并履行法律义务。',

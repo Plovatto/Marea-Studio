@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { get, useApp } from './setup.ts';
+import { get, withApp } from './setup.ts';
 
-useApp();
+withApp();
 
 describe('terms of use and privacy pages', () => {
   it('are public and show the document with the contact section', async () => {

@@ -12,10 +12,10 @@ import {
   postBody,
   seedSubscriber,
   SUBSCRIBER,
-  useApp,
+  withApp,
 } from './setup.ts';
 
-useApp();
+withApp();
 
 const PAGE = (id: string) => `/admin/${id}/privacidade`;
 const EXPORT = (id: string) => `${PAGE(id)}/baixar`;

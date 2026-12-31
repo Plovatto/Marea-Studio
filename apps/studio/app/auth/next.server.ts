@@ -8,7 +8,7 @@ const PANEL_ACTION = new RegExp(`^(/admin/${UUID})/acao$`);
 const MODULE_ACTION = new RegExp(`^(/admin/${UUID}/(?:lista|mensagens|depoimentos|agenda))/acao$`);
 
 export const safeNext = (path: string | null | undefined) =>
-  path && (INVITATION_PATH.test(path) || SITE_PATH.test(path)) ? path : null;
+  path && NEXT_PATH.test(path) ? path : null;
 
 export const returnPathFor = (path: string) =>
   safeNext(path.replace(PANEL_ACTION, '$1/assinantes').replace(MODULE_ACTION, '$1'));
