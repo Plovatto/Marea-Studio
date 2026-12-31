@@ -77,7 +77,7 @@ describe('published site', () => {
 
   it('points to the animated background library without loading it', async () => {
     const html = await (await visit('loja')).text();
-    const root = /<div id="root" data-mare="([^"]+)">/.exec(html)?.[1] ?? '';
+    const root = /<div id="root" data-mare="([^"]+)"[^>]*>/.exec(html)?.[1] ?? '';
 
     expect(root).toContain('mare');
     expect(html).not.toContain(`src="${root}"`);
@@ -421,6 +421,11 @@ describe('font styles', () => {
   });
 });
 
+async function expectPageWithinBudget(json: string) {
+  expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
+  await expect(assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev'))).resolves.toBeUndefined();
+}
+
 async function expectOneReadAndNoValidation(slug: string, stored: string) {
   const parse = vi.spyOn(JSON, 'parse');
   const validate = vi.spyOn(siteSchema, 'safeParse');
@@ -472,6 +477,28 @@ describe('work per visit', () => {
   });
 });
 
+describe('image domain', () => {
+  const json = JSON.stringify(example);
+
+  it('writes the image domain into the page only when one is configured', () => {
+    const origin = 'https://img.plovatto.dev';
+
+    expect(sitePage(json, 'loja.plovatto.dev')).not.toContain('data-images');
+    expect(sitePage(json, 'loja.plovatto.dev', undefined, undefined, origin)).toContain(
+      `data-images="${origin}"`,
+    );
+  });
+
+  it('adds the image domain to the image sources of the page policy and nothing else', async () => {
+    const response = await visit('loja');
+    const directives = (response.headers.get('content-security-policy') ?? '').split('; ');
+
+    expect(directives).toContain("img-src 'self' data: https://img.plovatto.dev");
+    expect(directives).toContain("script-src 'self'");
+    expect(directives).toContain("default-src 'none'");
+  });
+});
+
 describe('CPU budget', () => {
   it('serves a site with the most decoration art within the budget', async () => {
     const json = JSON.stringify(withMostArt(example));
@@ -479,10 +506,7 @@ describe('CPU budget', () => {
 
     expect(art).toBeGreaterThan(60 * 1024);
     expect(art).toBeLessThanOrEqual(LIMITS.decorationBytesTotal);
-    expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
-    await expect(
-      assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
-    ).resolves.toBeUndefined();
+    await expectPageWithinBudget(json);
   });
 
   it('renders the largest site within the budget', async () => {
@@ -492,10 +516,7 @@ describe('CPU budget', () => {
     expect(json.length).toBeGreaterThan(200 * 1024);
     expect(json.match(/"kind":"texto"/gu)).toHaveLength(60);
     expect(sitePage(json, 'loja.plovatto.dev')).toContain('rel="preload" as="image"');
-    expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
-    await expect(
-      assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev')),
-    ).resolves.toBeUndefined();
+    await expectPageWithinBudget(json);
   });
 
   it('serves the largest site with the first paint text through the whole route', async () => {

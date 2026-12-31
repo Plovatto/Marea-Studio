@@ -37,6 +37,7 @@ createRoot(root).render(
       onDeleted={() => undefined}
       upload={() => Promise.resolve(refused)}
       imageRoot="/"
+      imageOrigin=""
     />
   </MareLoader>,
 );

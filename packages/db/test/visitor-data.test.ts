@@ -71,6 +71,13 @@ const subscriber = async (
 const everything = (data: Awaited<ReturnType<typeof findVisitorData>>) =>
   VISITOR_KINDS.flatMap((kind) => data[kind].map((row) => ({ kind, id: row.id })));
 
+const visitorLookup = { email: 'visitor@example.com' };
+
+const seedFound = async () => {
+  const seeded = await seedVisitor();
+  return { ...seeded, data: await findVisitorData(scope(), seeded.mine, visitorLookup) };
+};
+
 const eraseAll = async (siteId: string, lookup: object, page = 0) =>
   deleteVisitorData(
     scope(),
@@ -372,16 +379,9 @@ describe('pages of a search', () => {
 
 describe('deleting the data of a visitor', () => {
   it('removes only the rows that were picked, in that site, with the booking quarters', async () => {
-    const { mine, other } = await seedVisitor();
-    const data = await findVisitorData(scope(), mine, { email: 'visitor@example.com' });
+    const { mine, other, data } = await seedFound();
 
-    const result = await deleteVisitorData(
-      scope(),
-      mine,
-      { email: 'visitor@example.com' },
-      0,
-      everything(data),
-    );
+    const result = await deleteVisitorData(scope(), mine, visitorLookup, 0, everything(data));
 
     expect(result).toEqual({
       removed: { mailing: 1, bookings: 1, messages: 1, testimonials: 0, subscribers: 0 },
@@ -400,10 +400,9 @@ describe('deleting the data of a visitor', () => {
   });
 
   it('deletes nothing that was not picked, even if the search finds it', async () => {
-    const { mine } = await seedVisitor();
-    const data = await findVisitorData(scope(), mine, { email: 'visitor@example.com' });
+    const { mine, data } = await seedFound();
 
-    const result = await deleteVisitorData(scope(), mine, { email: 'visitor@example.com' }, 0, [
+    const result = await deleteVisitorData(scope(), mine, visitorLookup, 0, [
       { kind: 'bookings', id: data.bookings[0]?.id ?? '' },
     ]);
 
@@ -421,7 +420,7 @@ describe('deleting the data of a visitor', () => {
   it('ignores a pick that is not in the result: another visitor, another site, a wrong kind', async () => {
     const { mine, other } = await seedVisitor();
 
-    const result = await deleteVisitorData(scope(), mine, { email: 'visitor@example.com' }, 0, [
+    const result = await deleteVisitorData(scope(), mine, visitorLookup, 0, [
       { kind: 'mailing', id: rowId(2) },
       { kind: 'bookings', id: rowId(2) },
       { kind: 'messages', id: rowId(4) },
@@ -432,9 +431,7 @@ describe('deleting the data of a visitor', () => {
     expect(await count('mailing_contacts')).toBe(3);
     expect(await count('form_messages', other)).toBe(1);
     await expect(
-      deleteVisitorData(scope(), mine, { email: 'visitor@example.com' }, 0, [
-        { kind: 'other', id: 'x' },
-      ]),
+      deleteVisitorData(scope(), mine, visitorLookup, 0, [{ kind: 'other', id: 'x' }]),
     ).rejects.toThrow();
   });
 
@@ -472,7 +469,7 @@ describe('deleting the data of a visitor', () => {
   it('does nothing the second time and in a site that holds nothing', async () => {
     const { mine } = await seedVisitor();
     const empty = await create(ana(), 'ana-empty');
-    const lookup = { email: 'visitor@example.com' };
+    const lookup = visitorLookup;
     const picks = everything(await findVisitorData(scope(), mine, lookup));
 
     await deleteVisitorData(scope(), mine, lookup, 0, picks);

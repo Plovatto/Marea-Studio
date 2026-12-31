@@ -2,6 +2,7 @@ export interface SecurityOptions {
   scripts?: readonly string[];
   frames?: readonly string[];
   connects?: readonly string[];
+  images?: readonly string[];
   frameAncestors?: readonly string[];
   forms?: readonly string[];
   styles?: readonly string[];
@@ -15,6 +16,7 @@ function policy(nonce: string, options: SecurityOptions) {
     scripts = [],
     frames = [],
     connects = [],
+    images = [],
     forms = [],
     styles = [],
     frameAncestors = [],
@@ -27,7 +29,7 @@ function policy(nonce: string, options: SecurityOptions) {
     ["script-src 'self'", ...inline, ...scripts],
     ["style-src 'self'", ...(development ? ["'unsafe-inline'"] : styles)],
     ["connect-src 'self'", ...(development ? ['ws:'] : []), ...connects],
-    ["img-src 'self' data:"],
+    ["img-src 'self' data:", ...images],
     ["font-src 'self'"],
     ...(frames.length > 0 ? [['frame-src', ...frames]] : []),
     ["form-action 'self'", ...forms],

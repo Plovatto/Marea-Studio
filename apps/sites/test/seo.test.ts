@@ -81,6 +81,31 @@ describe('share tags in the head', () => {
     expect(html).not.toContain('noindex');
   });
 
+  it('points the share image of a public upload at the image domain and tells the page where it is', async () => {
+    const key = `sites/id-publica/pub/${IMAGE}`;
+    await publish('publica', { site: siteWith({ ogImage: key }) });
+
+    const response = await at('publica', '/');
+    const html = await response.text();
+
+    expect(html).toContain(`<meta property="og:image" content="https://img.plovatto.dev/${key}">`);
+    expect(html).toContain(`<meta name="twitter:image" content="https://img.plovatto.dev/${key}">`);
+    expect(html).not.toContain('/_img/');
+    expect(html).toContain('data-images="https://img.plovatto.dev"');
+    expect(response.headers.get('content-security-policy')).toContain(
+      "img-src 'self' data: https://img.plovatto.dev",
+    );
+  });
+
+  it('keeps the old image route for a share image uploaded before the image domain', async () => {
+    await publish('antiga', { site: siteWith({ ogImage: `sites/id-antiga/img/${IMAGE}` }) });
+
+    const html = await (await at('antiga', '/')).text();
+
+    expect(html).toContain(`https://antiga.plovatto.dev/_img/${IMAGE}`);
+    expect(html).not.toContain('content="https://img.plovatto.dev');
+  });
+
   it('uses a plain summary card and no image tags without a share image', async () => {
     await publish('semimagem', { site: siteWith({ title: 'Sem imagem', description: 'Texto' }) });
     const html = await (await at('semimagem', '/')).text();

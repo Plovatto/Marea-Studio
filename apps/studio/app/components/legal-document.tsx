@@ -2,11 +2,17 @@ import { createTranslator, legal } from '@marea/i18n';
 import { MareaLogo } from '@marea/ui';
 import { Link } from 'react-router';
 import { LEGAL_LINK_CLASS, LegalLinks } from './legal-links.tsx';
+import { pageTitle } from '../lib/page-title.ts';
 import { useLocale } from './use-locale.ts';
 
-export const tLegal = createTranslator(legal);
+const tLegal = createTranslator(legal);
 
 export type LegalKey = Parameters<typeof tLegal>[1];
+
+export const legalMeta =
+  (title: LegalKey) =>
+  ({ matches }: { matches: Parameters<typeof pageTitle>[0] }) =>
+    pageTitle(matches, (locale) => tLegal(locale, title));
 
 export type LegalSections = readonly (readonly [title: LegalKey, body: LegalKey])[];
 

@@ -7,6 +7,7 @@ import { site } from '../render-editor.tsx';
 import {
   FRAME,
   frameWindow,
+  expectTokenRenewed,
   fromFrame,
   giveToken,
   requestOf,
@@ -73,6 +74,14 @@ async function fill(user: ReturnType<typeof userEvent.setup>, documentNumber = C
   await user.type(within(dialog()).getByLabelText('Nome completo'), '  Ana Souza ');
   await user.type(within(dialog()).getByLabelText('E-mail'), 'ana@example.test');
   await user.type(within(dialog()).getByLabelText('CPF ou CNPJ'), documentNumber);
+}
+
+async function submitFilled() {
+  const user = await open();
+  giveToken();
+  await fill(user);
+  await user.click(submit());
+  return user;
 }
 
 async function open(target: Site = plans(), lang: Site['i18n']['main'] = 'pt-BR') {
@@ -356,15 +365,7 @@ describe('the security check in the dialog', () => {
   it('says so when the token expires and waits for a new one', async () => {
     await open();
     giveToken();
-    fromFrame({ type: 'marea.check.reset' });
-
-    expect(submit().disabled).toBe(true);
-    expect(
-      within(dialog()).getByText('A verificação de segurança expirou. Estamos fazendo outra.'),
-    ).toBeTruthy();
-    giveToken('token-2');
-
-    expect(submit().disabled).toBe(false);
+    expectTokenRenewed(submit, within(dialog()));
   });
 
   it('shows a failed check and tries again on request', async () => {
@@ -535,10 +536,7 @@ describe('sending the subscription', () => {
         gate.release = resolve;
       }),
     );
-    const user = await open();
-    giveToken();
-    await fill(user);
-    await user.click(submit());
+    const user = await submitFilled();
     const sending = within(dialog()).getByRole<HTMLButtonElement>('button', { name: 'Enviando…' });
     await user.click(sending);
     await user.keyboard('{Escape}');
@@ -568,10 +566,7 @@ describe('sending the subscription', () => {
     ['error.unexpected', 500, 'Algo deu errado. Tente de novo.'],
   ])('answers %s with its own message and asks for a new token', async (code, status, text) => {
     fetcher.mockReturnValue(answer({ error: code }, status));
-    const user = await open();
-    giveToken();
-    await fill(user);
-    await user.click(submit());
+    await submitFilled();
 
     expect((await screen.findByRole('alert')).textContent).toBe(text);
     expect(submit().disabled).toBe(true);
@@ -588,20 +583,14 @@ describe('sending the subscription', () => {
     ['a success with an error status', () => answer({ ok: true, status: 'pending' }, 500)],
   ])('shows a generic message for %s and never the raw text', async (_name, reply) => {
     fetcher.mockImplementation(reply);
-    const user = await open();
-    giveToken();
-    await fill(user);
-    await user.click(submit());
+    await submitFilled();
 
     expect((await screen.findByRole('alert')).textContent).toBe('Algo deu errado. Tente de novo.');
   });
 
   it('sends a request that gives up after a while', async () => {
     fetcher.mockReturnValue(answer({ ok: true, status: 'pending' }));
-    const user = await open();
-    giveToken();
-    await fill(user);
-    await user.click(submit());
+    await submitFilled();
     const { signal } = sent().init ?? {};
 
     expect(signal).toBeInstanceOf(AbortSignal);
@@ -610,10 +599,7 @@ describe('sending the subscription', () => {
 
   it('does not claim nothing was sent when the request times out', async () => {
     fetcher.mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
-    const user = await open();
-    giveToken();
-    await fill(user);
-    await user.click(submit());
+    await submitFilled();
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       'O serviço demorou demais para responder. A assinatura pode ter sido criada: confira seu e-mail antes de tentar de novo.',
@@ -626,10 +612,7 @@ describe('sending the subscription', () => {
 
   it('moves the focus to the dialog while sending and to the message after an error', async () => {
     fetcher.mockReturnValue(answer({ error: 'subscribe.duplicate' }, 409));
-    const user = await open();
-    giveToken();
-    await fill(user);
-    await user.click(submit());
+    await submitFilled();
     const message = await screen.findByRole('alert');
 
     expect(document.activeElement).toBe(message);
@@ -638,10 +621,7 @@ describe('sending the subscription', () => {
 
   it('says there is no connection when the request fails and keeps what was typed', async () => {
     fetcher.mockRejectedValue(new TypeError('Failed to fetch'));
-    const user = await open();
-    giveToken();
-    await fill(user);
-    await user.click(submit());
+    await submitFilled();
 
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Não foi possível falar com o serviço. Tente de novo em instantes.',
@@ -656,10 +636,7 @@ describe('sending the subscription', () => {
     const log = vi.spyOn(console, 'log');
     const error = vi.spyOn(console, 'error');
     fetcher.mockReturnValue(answer({ ok: true, status: 'pending' }));
-    const user = await open();
-    giveToken();
-    await fill(user);
-    await user.click(submit());
+    await submitFilled();
     await screen.findByText(/A cobrança foi enviada/u);
 
     expect(sent().url).not.toContain('ana@');

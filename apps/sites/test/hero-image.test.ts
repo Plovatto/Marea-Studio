@@ -118,6 +118,17 @@ describe('hero photo preload', () => {
     }
   });
 
+  it('preloads a public image from the image domain for both screens', () => {
+    const origin = 'https://img.plovatto.dev';
+    const key = 'sites/abc-123/pub/0123456789abcdef01234567.webp';
+    const site = withChanges([{ background: { ...PHOTO, imageKey: key } }]);
+
+    const links = heroImageLink(site as never, origin);
+
+    expect(links).toContain(`href="${origin}/${key}" media="(width >= 600px)"`);
+    expect(links).toContain(`href="${origin}/${key}" media="(width < 600px)"`);
+  });
+
   it('preloads on a language page too', () => {
     expect(translated(withChanges([{ background: PHOTO }]))).toContain(PRELOAD);
   });

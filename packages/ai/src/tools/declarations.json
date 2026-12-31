@@ -1275,7 +1275,7 @@
                 },
                 "imageKey": {
                   "type": "string",
-                  "pattern": "^sites\\/[a-z0-9-]{1,36}\\/img\\/[a-z0-9]{10,24}\\.(?:webp|png|jpg)$"
+                  "pattern": "^sites\\/[a-z0-9-]{1,36}\\/(?:img|pub)\\/[a-z0-9]{10,24}\\.(?:webp|png|jpg|avif)$"
                 },
                 "effect": {
                   "type": "string",

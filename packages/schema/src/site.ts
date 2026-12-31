@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { imagePrefix } from './address.ts';
+import { imagePrefix, publicImagePrefix } from './address.ts';
 import { apps, missingAppSections } from './apps.ts';
 import { isPublishedSection } from './apps-rules.ts';
 import { customStyles, missingStyles } from './custom-style.ts';
@@ -155,6 +155,6 @@ function imageKeysOf(site: Site): string[] {
 }
 
 export function ownsImageKeys(site: Site, siteId: string): boolean {
-  const prefix = imagePrefix(siteId);
-  return imageKeysOf(site).every((key) => key.startsWith(prefix));
+  const prefixes = [imagePrefix(siteId), publicImagePrefix(siteId)];
+  return imageKeysOf(site).every((key) => prefixes.some((prefix) => key.startsWith(prefix)));
 }

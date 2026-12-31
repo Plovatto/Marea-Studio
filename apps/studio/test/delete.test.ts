@@ -9,7 +9,11 @@ const { createOwnedSite: owner, jsonErrorOf: errorOf, postBody: send } = app;
 
 withApp();
 
-const { BUCKET, SITE_HOSTS } = env as unknown as { BUCKET: R2Bucket; SITE_HOSTS: KVNamespace };
+const { BUCKET, IMAGES, SITE_HOSTS } = env as unknown as {
+  BUCKET: R2Bucket;
+  IMAGES: R2Bucket;
+  SITE_HOSTS: KVNamespace;
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -22,6 +26,9 @@ const keysOf = async (prefix: string) =>
   (await BUCKET.list({ prefix })).objects
     .map((object) => object.key)
     .sort((a, b) => a.localeCompare(b));
+
+const publicKeysOf = async (prefix: string) =>
+  (await IMAGES.list({ prefix })).objects.map((object) => object.key);
 
 const rows = async (table: string) =>
   (await DB.prepare(`select count(*) as total from ${table}`).first<{ total: number }>())?.total;
@@ -61,6 +68,8 @@ describe('deleting a site', () => {
     const { cookie, id } = await owner();
     await publish(id, cookie);
     await BUCKET.put(`sites/${id}/img/photo.webp`, 'x');
+    await IMAGES.put(`sites/${id}/pub/${'a'.repeat(24)}.webp`, 'x');
+    await IMAGES.put(`sites/${id}extra/pub/${'b'.repeat(24)}.webp`, 'x');
     const del = vi.spyOn(SITE_HOSTS, 'delete');
 
     const response = await remove(id, cookie);
@@ -68,6 +77,8 @@ describe('deleting a site', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ deleted: true });
     expect(await keysOf(`sites/${id}/`)).toEqual([]);
+    expect(await publicKeysOf(`sites/${id}/`)).toEqual([]);
+    expect(await publicKeysOf(`sites/${id}extra/`)).toHaveLength(1);
     expect(await SITE_HOSTS.get('host:loja.plovatto.dev')).toBeNull();
     expect(del).toHaveBeenCalledTimes(1);
     for (const table of ['sites', 'site_drafts', 'site_versions', 'site_slugs']) {

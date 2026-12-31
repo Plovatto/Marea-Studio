@@ -11,7 +11,7 @@ const ID = '01890000-0000-7000-8000-000000000001';
 const V4 = '3f2b8c1e-5a4d-4e8b-9c7a-1d2e3f4a5b6c';
 
 const page = (items: unknown, enabled = true) => ({
-  apps: { contact_form: { enabled, config: { sectionId: 'contactsec1', notify: true } } },
+  apps: { contact_form: { enabled, config: { notify: true, sectionId: 'contactsec1' } } },
   sections: [{ id: 'contactsec1', type: 'contact', hidden: false, hide: {}, items }],
 });
 

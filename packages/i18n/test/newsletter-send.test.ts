@@ -1,17 +1,10 @@
 import { LANGUAGES, NEWSLETTER_ERRORS } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
-import { ERROR_CODES } from '../src';
 import { contactSend, errors, newsletterSend } from '../src/catalogs';
-
-const messagesOf = (
-  catalog: { messages: Partial<Record<string, Record<string, string>>> },
-  locale: string,
-) => catalog.messages[locale] ?? {};
+import { knownErrorCodes, messagesOf } from './messages-kit.ts';
 
 describe('mailing list messages', () => {
-  it.each(NEWSLETTER_ERRORS)('treats %s as a known error code', (code) => {
-    expect(ERROR_CODES).toContain(code);
-  });
+  knownErrorCodes(NEWSLETTER_ERRORS);
 
   describe.each(LANGUAGES)('in %s', (locale) => {
     it('says each answer of the endpoint with the words of the error catalog', () => {

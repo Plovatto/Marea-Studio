@@ -37,6 +37,26 @@ describe('sites env', () => {
     },
   );
 
+  it('reads the image origin and works without it', () => {
+    expect(parseEnv(env).IMAGES_PUBLIC_ORIGIN).toBe('https://img.plovatto.dev');
+    expect(
+      parseEnv({ ...env, IMAGES_PUBLIC_ORIGIN: undefined }).IMAGES_PUBLIC_ORIGIN,
+    ).toBeUndefined();
+  });
+
+  it.each(['img.plovatto.dev', 'https://img.plovatto.dev/x', 'https://img.plovatto.dev?x=1'])(
+    'rejects the image origin %j',
+    (value) => {
+      expect(() => parseEnv({ ...env, IMAGES_PUBLIC_ORIGIN: value })).toThrow(
+        'IMAGES_PUBLIC_ORIGIN',
+      );
+    },
+  );
+
+  it('never receives the image bucket', () => {
+    expect(() => parseEnv({ ...env, IMAGES: {} })).toThrow('IMAGES');
+  });
+
   it('rejects the editor database', () => {
     expect(() => parseEnv({ ...env, DB: {} })).toThrow('DB');
   });

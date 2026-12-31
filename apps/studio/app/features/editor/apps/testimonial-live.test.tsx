@@ -3,8 +3,8 @@ import { consentVersion, LIMITS, siteSchema, TESTIMONIAL_ERRORS, type Site } fro
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { createSection } from '../../../lib/sections.ts';
 import { site } from '../render-editor.tsx';
+import { createSection } from '../../../lib/sections.ts';
 import * as visit from '../shared/visitor-frame.ts';
 
 const {
@@ -15,6 +15,7 @@ const {
   giveToken,
   renderOnPage,
   requestOf,
+  startVisit,
   stubFetch,
 } = visit;
 
@@ -51,14 +52,15 @@ async function fill(user: User, show: string | null = EN.showName) {
 }
 
 async function ready(show: string | null = EN.showName) {
-  const user = userEvent.setup();
-  page();
-  act(() => {
-    author().focus();
-  });
-  giveToken('token-1');
-  await fill(user, show);
-  return user;
+  return startVisit(
+    () => page(),
+    () => {
+      act(() => {
+        author().focus();
+      });
+    },
+    (user) => fill(user, show),
+  );
 }
 
 describe('testimonial form on a published page', () => {
@@ -88,13 +90,15 @@ describe('testimonial form on a published page', () => {
   });
 });
 
+async function submitted() {
+  const user = await ready();
+  await user.click(submit());
+  return requestOf(fetcher);
+}
+
 describe('sending a testimonial', () => {
   it('posts the cleaned words, the choice and the version of the question as text/plain', async () => {
-    const user = await ready();
-
-    await user.click(submit());
-
-    const { url, init, body } = requestOf(fetcher);
+    const { url, init, body } = await submitted();
     expect(url).toBe(new URL('/api/depoimento/enviar', FRAME).href);
     expect(init?.credentials).toBe('omit');
     expect(new Headers(init?.headers).get('content-type')).toBe('text/plain;charset=UTF-8');

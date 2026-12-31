@@ -30,6 +30,14 @@ const corners = (value: number) => ({
   bottomLeft: value,
 });
 
+const withTwelveDrawings = (ctx: ReturnType<typeof makeContext>) => {
+  let next = site;
+  for (let count = 0; count < 12; count += 1) {
+    next = applied(next, 'add_decoration', drawing(), ctx);
+  }
+  return next;
+};
+
 const card = { background: [solid('#FFFFFF')], radius: corners(12) };
 
 const drawing = (overrides: Record<string, unknown> = {}) => ({
@@ -245,10 +253,7 @@ describe('add_decoration', () => {
 
   it('refuses the thirteenth drawing of a page', () => {
     const ctx = makeContext();
-    let next = site;
-    for (let count = 0; count < 12; count += 1) {
-      next = applied(next, 'add_decoration', drawing(), ctx);
-    }
+    const next = withTwelveDrawings(ctx);
     expect(siteSchema.safeParse(next).success).toBe(true);
     const result = apply(next, 'add_decoration', drawing(), ctx);
     expect(result).toMatchObject({ ok: false, code: 'ai.tool_rejected' });
@@ -287,12 +292,7 @@ describe('add_decoration on a section that draws no art', () => {
 
 describe('the rule check of the repair pass', () => {
   const full = () => {
-    const ctx = makeContext();
-    let next = site;
-    for (let count = 0; count < 12; count += 1) {
-      next = applied(next, 'add_decoration', drawing(), ctx);
-    }
-    return next;
+    return withTwelveDrawings(makeContext());
   };
 
   it('flags a drawing the page cannot take and lets a replacement through', () => {

@@ -43,6 +43,13 @@ const scope = () => openSiteScope({ d1: DB, now: () => clock.now });
 const stored = (hostname: string) =>
   DB.prepare('select * from domains where hostname = ?').bind(hostname).first();
 
+async function addTwice() {
+  const siteId = await siteOf();
+  const first = await addDomain(ana(), siteId, HOST);
+  const again = await addDomain(ana(), siteId, HOST);
+  return { siteId, first, again };
+}
+
 const total = async () =>
   (await DB.prepare('select count(*) as total from domains').first<{ total: number }>())?.total;
 
@@ -65,10 +72,7 @@ describe('adding a domain', () => {
   });
 
   it('treats the same request twice as one domain', async () => {
-    const siteId = await siteOf();
-
-    const first = await addDomain(ana(), siteId, HOST);
-    const again = await addDomain(ana(), siteId, HOST);
+    const { first, again } = await addTwice();
 
     expect(again.created).toBe(false);
     expect(again.domain.id).toBe(first.domain.id);
@@ -304,10 +308,7 @@ describe('proving the domain', () => {
   });
 
   it('keeps the same challenge when the same request is repeated', async () => {
-    const siteId = await siteOf();
-    const first = await addDomain(ana(), siteId, HOST);
-
-    const again = await addDomain(ana(), siteId, HOST);
+    const { first, again } = await addTwice();
 
     expect(again.domain.challenge).toBe(first.domain.challenge);
   });

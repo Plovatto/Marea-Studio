@@ -35,6 +35,15 @@ const choose = (intent: unknown) => callTools({ name: 'choose_intent', args: { i
 const ask = (call: ModelCaller, message = 'How many are active?') =>
   askPanel({ message, choices, modules, call, store: ownKeyStore });
 
+async function expectRejectedAfterRetry(answer: Answer) {
+  const model = fake(answer, answer);
+
+  const result = await ask(model.call);
+
+  expect(result).toEqual({ ok: false, error: 'ai.answer_invalid' });
+  expect(model.requests).toHaveLength(2);
+}
+
 describe('askPanel', () => {
   it('returns the one id the model chose from the closed list', async () => {
     const model = fake(choose('plans_active'));
@@ -92,12 +101,7 @@ describe('askPanel', () => {
       ),
     ],
   ])('rejects %s after the one retry', async (_name, answer) => {
-    const model = fake(answer, answer);
-
-    const result = await ask(model.call);
-
-    expect(result).toEqual({ ok: false, error: 'ai.answer_invalid' });
-    expect(model.requests).toHaveLength(2);
+    await expectRejectedAfterRetry(answer);
   });
 
   it('refuses a request outside the message limits without calling the model', async () => {
@@ -158,12 +162,7 @@ describe('askPanel person search', () => {
     ['a number', 42],
     ['an object', { name: 'Ana' }],
   ])('rejects %s as the search after the one retry', async (_name, search) => {
-    const model = fake(withSearch(search), withSearch(search));
-
-    const result = await ask(model.call);
-
-    expect(result).toEqual({ ok: false, error: 'ai.answer_invalid' });
-    expect(model.requests).toHaveLength(2);
+    await expectRejectedAfterRetry(withSearch(search));
   });
 
   it('accepts a name exactly at the limit', async () => {

@@ -1,7 +1,5 @@
-import { LegalDocument, tLegal, type LegalSections } from '../components/legal-document.tsx';
+import { LegalDocument, legalMeta, type LegalSections } from '../components/legal-document.tsx';
 import { guarded } from '../auth/guard.server.ts';
-import { pageTitle } from '../lib/page-title.ts';
-import type { Route } from './+types/terms.ts';
 
 const SECTIONS = [
   ['terms1Title', 'terms1Body'],
@@ -14,8 +12,7 @@ const SECTIONS = [
 
 export const loader = guarded('public', () => null);
 
-export const meta = ({ matches }: Route.MetaArgs) =>
-  pageTitle(matches, (locale) => tLegal(locale, 'termsTitle'));
+export const meta = legalMeta('termsTitle');
 
 export default function Terms() {
   return <LegalDocument title="termsTitle" sections={SECTIONS} />;

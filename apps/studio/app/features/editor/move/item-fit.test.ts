@@ -25,8 +25,8 @@ describe('the room of an item across the page widths', () => {
     const roomy: Fit = { scale: 1, left: 9000, right: 9000, top: 9000, bottom: 9000 };
 
     expect(fitRange([roomy], ORIGIN)).toEqual({
-      min: { x: -LIMITS.offset, y: -LIMITS.offset },
       max: { x: LIMITS.offset, y: LIMITS.offset },
+      min: { x: -LIMITS.offset, y: -LIMITS.offset },
     });
   });
 

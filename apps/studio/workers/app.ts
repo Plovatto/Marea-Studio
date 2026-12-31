@@ -20,9 +20,11 @@ function security(request: Request, headers: Headers): SecurityOptions {
   headers.delete(FRAME_ANCESTOR_HEADER);
   const [first, ...rest] = segmentsOf(new URL(request.url).pathname);
   const framed = first === 'verificar' && rest.length === 1;
+  const { IMAGES_PUBLIC_ORIGIN: images } = parseEnv(env);
   const captcha = framed || (first === 'entrar' && rest.length === 0);
   return {
     forms: ['https://accounts.google.com'],
+    ...(images ? { images: [images] } : {}),
     ...(captcha ? { scripts: [TURNSTILE], frames: [TURNSTILE] } : {}),
     ...(framed && ancestor
       ? { frameAncestors: [ancestor], referrerPolicy: 'strict-origin-when-cross-origin' }

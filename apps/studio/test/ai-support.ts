@@ -1,7 +1,13 @@
+import { expect } from 'vitest';
 import { DB, userId, withSetting } from './setup.ts';
 
 export const PLATFORM_KEY = 'platform-test-key';
 export const OWN_KEY = `AIza${'c'.repeat(31)}c3D4`;
+
+export async function expectRefundedRefusal(response: Response, status: number, error: string) {
+  expect(response.status).toBe(status);
+  expect(await response.json()).toEqual({ error, params: { refunded: 1 } });
+}
 
 export const creditsUsed = async (email = 'ana@example.com') =>
   (

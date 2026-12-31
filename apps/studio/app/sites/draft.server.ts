@@ -12,6 +12,7 @@ import { migrate, SiteError, type SiteErrorCode, type ValidSite } from '@marea/s
 import { z } from 'zod';
 import { addressOf } from '@marea/schema';
 import { aiStatus } from '../ai/credits.server.ts';
+import { appEnv } from '../auth/services.server.ts';
 import { readTextUpTo } from '../lib/read-up-to.ts';
 import { answerDbError, parseJson, refuse, type DbErrorMap } from '../lib/responses.server.ts';
 import { contextFor } from './context.server.ts';
@@ -65,7 +66,8 @@ export function loadEditor(userId: string, rawSiteId: string | undefined) {
       aiStatus(userId),
     ]);
     const publication = await publicationOf(live, { site, rev });
-    return { id, name, site, rev, address: addressOf(slug), publication, ...ai };
+    const imageOrigin = appEnv().IMAGES_PUBLIC_ORIGIN ?? '';
+    return { id, name, site, rev, address: addressOf(slug), publication, imageOrigin, ...ai };
   });
 }
 

@@ -9,6 +9,11 @@ const MEASURING_MS = 8000;
 const CALM_MS = 25;
 const WARM_UP_MS = 180_000;
 
+export const cspDirective = (response: Response, name: string) =>
+  (response.headers.get('content-security-policy') ?? '')
+    .split('; ')
+    .find((entry) => entry.startsWith(`${name} `));
+
 export interface CpuClock {
   now: () => Promise<number>;
   calm: () => Promise<void>;

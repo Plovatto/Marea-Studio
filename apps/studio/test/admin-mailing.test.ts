@@ -273,8 +273,8 @@ describe('removing one person', () => {
 
   it('refuses a stranger and an anonymous visitor', async () => {
     const { id } = await setup();
-    await seed(id, 1);
     const { intruder } = await createOtherSiteMember();
+    await seed(id, 1);
 
     expect((await remove(intruder, id, messageId(1))).status).toBe(404);
     expect((await remove('', id, messageId(1))).status).toBe(302);
@@ -293,7 +293,7 @@ describe('removing one person', () => {
     expect(await remaining()).toHaveLength(1);
   });
 
-  it('keeps the page cursor when it goes back to the list', async () => {
+  it('keeps the page cursor when a deletion goes back to the list', async () => {
     const { cookie, id } = await setup();
     await seed(id, 1);
     await seed(id, 2);

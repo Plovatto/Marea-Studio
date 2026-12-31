@@ -107,6 +107,7 @@ export default function EditSite({ loaderData }: Route.ComponentProps) {
         onDeleted={() => void navigate('/')}
         upload={upload}
         imageRoot={`/editar/${id}/imagens/`}
+        imageOrigin={loaderData.imageOrigin}
       />
     </MareLoader>
   );

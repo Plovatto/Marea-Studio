@@ -42,6 +42,13 @@ describe('security headers', () => {
     );
   });
 
+  it('allows images from another origin only when asked', () => {
+    expect(directives(secured())).toContain("img-src 'self' data:");
+    expect(directives(secured({ images: ['https://img.plovatto.dev'] }))).toContain(
+      "img-src 'self' data: https://img.plovatto.dev",
+    );
+  });
+
   it('adds connect sources only when asked', () => {
     expect(directives(secured())).toContain("connect-src 'self'");
     expect(directives(secured({ connects: ['https://c.test'] }))).toContain(
