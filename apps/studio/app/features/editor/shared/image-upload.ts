@@ -2,7 +2,6 @@ import type { ErrorCode } from '@marea/i18n';
 import { imageKey, imageName, isPublicImageKey, LIMITS } from '@marea/schema';
 import { z } from 'zod';
 import { postBody, type PostFailure } from '../../../lib/post-json.ts';
-import { sniffImage } from '../../../sites/image-format.ts';
 
 const uploadAnswerSchema = z.object({ key: z.union([imageKey, imageName]) });
 
@@ -100,9 +99,14 @@ export const sendImage =
     return result.type === 'ok' ? { type: 'uploaded', key: result.body.key } : result;
   };
 
+async function sniffBlob(blob: Blob) {
+  const { sniffImage } = await import('../../../sites/image-format.ts');
+  return sniffImage(new Uint8Array(await blob.arrayBuffer()));
+}
+
 async function photoRefusal(file: Blob): Promise<ErrorCode | null> {
   if (file.size > MAX_SOURCE_BYTES) return 'image.too_large';
-  return sniffImage(new Uint8Array(await file.arrayBuffer())) ? null : 'image.invalid';
+  return (await sniffBlob(file)) ? null : 'image.invalid';
 }
 
 const PER_FILE = new Set<ErrorCode>(['image.invalid', 'image.too_large']);
@@ -135,7 +139,7 @@ export async function uploadPhotos(files: readonly Blob[], room: number, upload:
 }
 
 async function alreadySmall(full: Blob, shortest: boolean) {
-  const info = sniffImage(new Uint8Array(await full.arrayBuffer()));
+  const info = await sniffBlob(full);
   if (!info) return false;
   const sides = [info.width, info.height];
   return (shortest ? Math.min(...sides) : Math.max(...sides)) <= LIMITS.smallImageSide;
