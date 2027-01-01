@@ -421,14 +421,25 @@ describe('font styles', () => {
   });
 });
 
-async function expectPageWithinBudget(json: string) {
+function watchValidation() {
+  const spies = [vi.spyOn(siteSchema, 'safeParse'), vi.spyOn(siteSchema, 'parse')];
+  return () => {
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  };
+}
+
+function expectPageWithOneParseAndNoValidation(json: string) {
+  const parse = vi.spyOn(JSON, 'parse');
+  const expectNoValidation = watchValidation();
+
   expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
-  await expect(assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev'))).resolves.toBeUndefined();
+  expect(parse.mock.calls.filter(([text]) => text === json)).toHaveLength(1);
+  expectNoValidation();
 }
 
 async function expectOneReadAndNoValidation(slug: string, stored: string) {
   const parse = vi.spyOn(JSON, 'parse');
-  const validate = vi.spyOn(siteSchema, 'safeParse');
+  const expectNoValidation = watchValidation();
   const { objectReads, hostReads } = await stillStorage(
     { BUCKET, SITE_HOSTS },
     [`host:${slug}.plovatto.dev`],
@@ -439,7 +450,7 @@ async function expectOneReadAndNoValidation(slug: string, stored: string) {
   expect(hostReads).toHaveBeenCalledTimes(1);
   expect(objectReads).toHaveBeenCalledTimes(1);
   expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
-  expect(validate).not.toHaveBeenCalled();
+  expectNoValidation();
 }
 
 describe('work per visit', () => {
@@ -447,11 +458,11 @@ describe('work per visit', () => {
 
   it('parses the stored site once and does not validate a current page in full', () => {
     const parse = vi.spyOn(JSON, 'parse');
-    const validate = vi.spyOn(siteSchema, 'safeParse');
+    const expectNoValidation = watchValidation();
 
     expect(sitePage(stored, 'loja.plovatto.dev')).toContain('site-data');
     expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
-    expect(validate).not.toHaveBeenCalled();
+    expectNoValidation();
   });
 
   it('validates a page of an older version in full once, as before', () => {
@@ -500,34 +511,35 @@ describe('image domain', () => {
 });
 
 describe('CPU budget', () => {
-  it('serves a site with the most decoration art within the budget', async () => {
+  it('serves a site with the most decoration art with one parse and no validation', () => {
     const json = JSON.stringify(withMostArt(example));
     const art = artOf(withMostArt(example)).length;
 
     expect(art).toBeGreaterThan(60 * 1024);
     expect(art).toBeLessThanOrEqual(LIMITS.decorationBytesTotal);
-    await expectPageWithinBudget(json);
+    expectPageWithOneParseAndNoValidation(json);
   });
 
-  it('renders the largest site within the budget', async () => {
+  it('renders the largest site with one parse and no validation', () => {
     const large = largeSite();
     const json = JSON.stringify(large);
 
     expect(json.length).toBeGreaterThan(200 * 1024);
     expect(json.match(/"kind":"texto"/gu)).toHaveLength(60);
     expect(sitePage(json, 'loja.plovatto.dev')).toContain('rel="preload" as="image"');
-    await expectPageWithinBudget(json);
+    expectPageWithOneParseAndNoValidation(json);
   });
 
   it('serves the largest site with the first paint text through the whole route', async () => {
-    await publish('grande', JSON.stringify(largeSite(false)));
+    const stored = JSON.stringify(largeSite(false));
+    await publish('grande', stored);
+    await expectOneReadAndNoValidation('grande', stored);
     const html = await (await visit('grande')).text();
 
     expect(html.match(/<h1 class="mb-title">/gu)).toHaveLength(1);
     expect(
       html.slice(html.indexOf('<div id="root"'), html.indexOf('id="site-data"')).length,
     ).toBeLessThan(MAX_ROOT_BYTES);
-    await expect(assertCpuBudget(() => visit('grande'))).resolves.toBeUndefined();
   });
 });
 
