@@ -74,25 +74,6 @@ export function setTranslationConfig(site: Site, config: TranslationConfig): Sit
   return pruneTranslations({ ...site, apps });
 }
 
-export function setMainLanguage(site: Site, language: Language): Site {
-  const { i18n } = site;
-  if (i18n.main === language) return site;
-  const overrides = { ...i18n.overrides };
-  Reflect.deleteProperty(overrides, language);
-  const enabled = i18n.enabled.includes(language) ? i18n.enabled : [...i18n.enabled, language];
-  const moved: Site = { ...site, i18n: { ...i18n, main: language, enabled, overrides } };
-  const app = moved.apps.translation;
-  if (!app?.config.languages.includes(language)) return pruneTranslations(moved);
-  const languages = app.config.languages.filter((target) => target !== language);
-  if (languages.length > 0) {
-    const apps = { ...moved.apps, translation: { ...app, config: { ...app.config, languages } } };
-    return pruneTranslations({ ...moved, apps });
-  }
-  const apps = { ...moved.apps };
-  Reflect.deleteProperty(apps, 'translation');
-  return withTranslations({ ...moved, apps }, undefined);
-}
-
 export function setTranslationText(site: Site, language: Language, id: string, text: string): Site {
   if (!isTarget(site, language)) return site;
   const field = fieldsOf(site).find((candidate) => candidate.id === id);

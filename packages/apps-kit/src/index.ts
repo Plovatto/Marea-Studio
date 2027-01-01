@@ -4,7 +4,6 @@ export {
   markStillValid,
   pruneTranslations,
   reviewAll,
-  setMainLanguage,
   setTranslationConfig,
   setTranslationText,
 } from './translation-ops.ts';
