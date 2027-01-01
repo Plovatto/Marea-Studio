@@ -14,6 +14,7 @@ import {
   type Site,
   type Translations,
 } from '../src/index.ts';
+import { SECTION_PARTS } from '../src/section.ts';
 
 const base = siteSchema.parse({
   ...example,
@@ -810,6 +811,22 @@ describe('content of sections whose items are hidden', () => {
     expect(withoutHiddenSections(once)).toEqual(once);
   });
 
+  it.each([
+    ['contactsec01', ['button']],
+    ['newslettr01', ['button', 'consent']],
+  ])('still sends the form text of %s to the translation model', (id, keys) => {
+    const hosted = siteSchema.parse({
+      ...full,
+      apps: {
+        contact_form: { enabled: true, config: { sectionId: 'contactsec01', notify: true } },
+        mailing_list: { enabled: true, config: { sectionId: 'newslettr01' } },
+      },
+    });
+    const sent = collectFields(itemsHidden(hosted, id), []).map((field) => field.id);
+
+    for (const key of keys) expect(sent).toContain(`s.${id}.c.${key}`);
+  });
+
   it('drops the translations of the form text and keeps the heading ones', () => {
     const draft = withTranslations(itemsHidden(full, 'newslettr01'), {
       en: {
@@ -852,7 +869,10 @@ describe('content of sections whose items are hidden', () => {
     expect(() => withoutHiddenSections(draft)).not.toThrow();
   });
 
-  const PUBLIC_KEYS = ['title', 'subtitle', 'position', 'ended'];
+  const PUBLIC_KEYS: Record<string, readonly string[]> = {
+    before_after: ['position'],
+    countdown: ['ended'],
+  };
 
   const IMAGE = { key: 'sites/secretsite/img/aaaaaaaaaaaa.png', alt: 'secret' };
 
@@ -869,8 +889,21 @@ describe('content of sections whose items are hidden', () => {
   });
 
   const listing = filled.sections
-    .filter((section) => 'itens' in section.hide)
+    .filter((section) => SECTION_PARTS[section.type]?.includes('itens'))
     .map((section) => [section.type, section.id] as const);
+
+  it('lists every section type that carries item content', () => {
+    expect(listing.map(([type]) => type)).toEqual(
+      expect.arrayContaining([
+        'contact',
+        'newsletter',
+        'booking',
+        'scratch_card',
+        'before_after',
+        'countdown',
+      ]),
+    );
+  });
 
   it.each(listing)(
     'classifies every content field of a %s section as public or withheld',
@@ -879,7 +912,9 @@ describe('content of sections whose items are hidden', () => {
       const after = contentOf(withoutHiddenSections(itemsHidden(filled, id)), id);
       const unclassified = (SECTION_KEYS.get(type)?.content.all ?? []).filter(
         (key) =>
-          JSON.stringify(after[key]) === JSON.stringify(before[key]) && !PUBLIC_KEYS.includes(key),
+          JSON.stringify(after[key]) === JSON.stringify(before[key]) &&
+          !['title', 'subtitle'].includes(key) &&
+          !(PUBLIC_KEYS[type] ?? []).includes(key),
       );
 
       expect(unclassified).toEqual([]);
