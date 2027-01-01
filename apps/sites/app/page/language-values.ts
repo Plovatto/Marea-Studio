@@ -1,5 +1,8 @@
 import {
   BACKGROUND_PATTERNS,
+  EASINGS,
+  ENTRANCES,
+  FREE_OPACITIES,
   GRADIENT_ANGLES,
   HEX_COLOR,
   ID_PATTERN,
@@ -7,6 +10,8 @@ import {
   IMAGE_OVERLAYS,
   isImageKey,
   isRecord,
+  LIMITS,
+  LOOPS,
   MARE_COLORS,
   MARE_POINTERS,
   MARE_PRESETS,
@@ -97,6 +102,51 @@ function backgroundHolds(background: unknown) {
   }
 }
 
+const FREE_BOUNDS = {
+  x: { min: 0, max: LIMITS.freeX },
+  z: { min: 0, max: LIMITS.freeLayer },
+  y: { min: 0, max: LIMITS.freeY },
+  w: { min: LIMITS.freeWidthMin, max: LIMITS.freeWidth },
+  rot: { min: -LIMITS.freeRotation, max: LIMITS.freeRotation },
+} as const;
+
+const FREE_KEYS = Object.keys(FREE_BOUNDS) as (keyof typeof FREE_BOUNDS)[];
+
+const inWholeRange = (value: unknown, range: { min: number; max: number }) =>
+  Number.isInteger(value) && inRange(value, range);
+
+function motionHolds(animation: unknown) {
+  if (animation === undefined) return true;
+  return (
+    isRecord(animation) &&
+    isOneOf(ENTRANCES, animation.entrance) &&
+    isOneOf(EASINGS, animation.easing) &&
+    isOneOf(LOOPS, animation.loop) &&
+    inWholeRange(animation.duration, { min: 0, max: LIMITS.animationDuration }) &&
+    inWholeRange(animation.delay, { min: 0, max: LIMITS.animationDelay }) &&
+    (animation.stagger === undefined ||
+      inWholeRange(animation.stagger, { min: 0, max: LIMITS.animationStagger }))
+  );
+}
+
+const sectionMotionHolds = (animation: unknown) =>
+  isRecord(animation) && Object.values(animation).every(motionHolds);
+
+const freeHolds = (element: unknown) =>
+  isRecord(element) &&
+  isOptionalHex(element.color) &&
+  isOneOf(FREE_OPACITIES, element.opacity) &&
+  FREE_KEYS.every((key) => inWholeRange(element[key], FREE_BOUNDS[key])) &&
+  motionHolds(element.animation);
+
+const sectionHolds = (section: unknown) =>
+  isRecord(section) &&
+  isId(section.id) &&
+  backgroundHolds(section.background) &&
+  sectionMotionHolds(section.animation) &&
+  Array.isArray(section.free) &&
+  section.free.every(freeHolds);
+
 const PRESET_TYPES = ['cor', 'degrade', 'efeito', 'mare'];
 
 const presetHolds = (preset: unknown) =>
@@ -142,13 +192,7 @@ export function checkedLanguagePage<Page extends object>(page: Page): Page {
     throw new Error(INVALID);
   }
   if (!Array.isArray(sections)) throw new Error(INVALID);
-  if (
-    !sections.every(
-      (section) => isRecord(section) && isId(section.id) && backgroundHolds(section.background),
-    )
-  ) {
-    throw new Error(INVALID);
-  }
+  if (!sections.every(sectionHolds)) throw new Error(INVALID);
   if (!isRecord(customStyles)) throw new Error(INVALID);
   const backgrounds = keptPresets(customStyles.backgrounds);
   return {
