@@ -1,3 +1,4 @@
+import { MARE_COLORS, MARE_RANGES } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { translatedPage } from '../app/page/documents.ts';
@@ -7,6 +8,32 @@ const LANGUAGES = { main: 'pt-BR', position: 'top', public: ['en'] } as const;
 const GOOD_ID = 'abcdefghij';
 const GOOD_LOOK = { id: GOOD_ID, name: 'Own', fill: '#112233', text: '#FFFFFF' };
 const REFUSED = 'invalid published page';
+
+const MARE = {
+  type: 'mare',
+  preset: 'silk',
+  style: 'silk',
+  colors: ['#112233', '#445566'],
+  background: '#000000',
+  ...Object.fromEntries(Object.entries(MARE_RANGES).map(([key, range]) => [key, range.max])),
+  pointer: 'none',
+  splash: false,
+  parallax: false,
+  overlay: 0,
+};
+
+const MARE_LOW = {
+  ...MARE,
+  colors: Array<string>(MARE_COLORS.max).fill('#112233'),
+  ...Object.fromEntries(Object.entries(MARE_RANGES).map(([key, range]) => [key, range.min])),
+};
+
+const IMAGE = {
+  type: 'imagem',
+  imageKey: 'sites/abc-123/img/0123456789abcdef01234567.webp',
+  effect: 'zoom',
+  overlay: 25,
+};
 
 const render = (changes: object) =>
   translatedPage(
@@ -65,6 +92,107 @@ describe('language page values', () => {
     );
 
     expect(() => render({ sections })).toThrow(REFUSED);
+  });
+
+  it.each([
+    ['a flat color that is not hex', { type: 'cor', color: 'red);}' }],
+    ['a gradient with a bad end', { type: 'degrade', from: '#000000', to: 'x', angle: 90 }],
+    [
+      'a gradient with an unknown angle',
+      { type: 'degrade', from: '#000000', to: '#FFFFFF', angle: 45 },
+    ],
+    ['an unknown pattern', { type: 'efeito', pattern: 'x;}' }],
+    ['an image with an unknown effect', { ...IMAGE, effect: 'x' }],
+    ['an image with an unknown overlay', { ...IMAGE, overlay: 7 }],
+    ['an image with a key that breaks out of the url', { ...IMAGE, imageKey: 'x"),url("data:' }],
+    ['an image with a key of another shape', { ...IMAGE, imageKey: 'https://evil.example/a.png' }],
+    ['an image with a key that is a number', { ...IMAGE, imageKey: 7 }],
+    ['an image with a key that is null', { ...IMAGE, imageKey: null }],
+    ['an image without a key', { type: 'imagem', effect: 'zoom', overlay: 0 }],
+    ['a gradient with a bad start', { type: 'degrade', from: 'x', to: '#FFFFFF', angle: 90 }],
+    ['a mare with an unknown overlay', { ...MARE, overlay: 7 }],
+    ['a mare with a value below its minimum', { ...MARE, scale: 0 }],
+    ['an unknown type', { type: 'script' }],
+    ['text', 'cor'],
+    ['a mare with a bad color', { ...MARE, colors: ['#112233', 'red'] }],
+    ['a mare with one color', { ...MARE, colors: ['#112233'] }],
+    ['a mare with seven colors', { ...MARE, colors: Array(7).fill('#112233') }],
+    ['a mare with a bad base color', { ...MARE, background: 'x' }],
+    ['a mare with an unknown preset', { ...MARE, preset: 'x' }],
+    ['a mare with an unknown style', { ...MARE, style: 'x' }],
+    ['a mare with an unknown pointer', { ...MARE, pointer: 'x' }],
+    ['a mare with a value out of range', { ...MARE, speed: 99 }],
+    ['a mare with a value that is text', { ...MARE, grain: '0.1' }],
+  ])('refuses a section background that is %s', (_name, background) => {
+    const sections = example.sections.map((section, index) =>
+      index === 1 ? { ...section, background } : section,
+    );
+
+    expect(() => render({ sections })).toThrow(REFUSED);
+  });
+
+  it.each([
+    ['a mare', MARE],
+    ['a mare at its minimums with six colors', MARE_LOW],
+    ['an uploaded image', IMAGE],
+    ['a pattern', { type: 'efeito', pattern: 'pontos' }],
+    ['a radial gradient', { type: 'degrade', from: '#000000', to: '#ffffff', angle: 'radial' }],
+    ['a gradient at an angle', { type: 'degrade', from: '#000000', to: '#FFFFFF', angle: 135 }],
+    ['a flat color', { type: 'cor', color: '#abcdef' }],
+    ['the theme', { type: 'tema' }],
+  ])(
+    'accepts %s as a section background and leaves the page data unchanged',
+    (_name, background) => {
+      const sections = example.sections.map((section, index) =>
+        index === 1 ? { ...section, background } : section,
+      );
+      const changes = { sections };
+
+      expect(dataOf(render(changes))).toEqual(
+        JSON.parse(JSON.stringify({ ...example, apps: {}, ...changes })),
+      );
+    },
+  );
+
+  it('leaves the data of a page without background presets unchanged', () => {
+    expect(dataOf(render({}))).toEqual({ ...example, apps: {} });
+  });
+
+  it.each([
+    ['without a background', { id: 'klmnopqrst', name: 'x' }],
+    ['with the theme', { id: 'klmnopqrst', name: 'x', background: { type: 'tema' } }],
+    ['with an image', { id: 'klmnopqrst', name: 'x', background: IMAGE }],
+  ])('drops a background preset %s', (_name, preset) => {
+    const html = render({
+      customStyles: { ...example.customStyles, backgrounds: [preset] },
+    });
+
+    expect(
+      (dataOf(html) as { customStyles: { backgrounds: unknown[] } }).customStyles.backgrounds,
+    ).toEqual([]);
+  });
+
+  it('drops a background preset with a bad value and keeps the others', () => {
+    const good = { id: GOOD_ID, name: 'Sky', background: { type: 'cor', color: '#112233' } };
+    const mare = { id: 'klmnopqrst', name: 'Sea', background: MARE };
+    const bad = [
+      { ...good, id: 'uvwxyzabcd', background: { type: 'cor', color: 'x' } },
+      { ...mare, id: 'efghijklmn', background: { ...MARE, colors: ['x', '#112233'] } },
+      { ...good, id: 'x"]' },
+    ];
+    const html = render({
+      customStyles: { ...example.customStyles, backgrounds: [good, ...bad, mare] },
+    });
+
+    expect(
+      (dataOf(html) as { customStyles: { backgrounds: unknown[] } }).customStyles.backgrounds,
+    ).toEqual([good, mare]);
+  });
+
+  it('refuses background presets that are not a list', () => {
+    expect(() => render({ customStyles: { ...example.customStyles, backgrounds: 'x' } })).toThrow(
+      REFUSED,
+    );
   });
 
   it('refuses sections that are not a list of objects', () => {
