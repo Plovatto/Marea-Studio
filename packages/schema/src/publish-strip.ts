@@ -127,35 +127,21 @@ const hidesItems = (section: SiteSection): boolean =>
 
 const ITEM_HOSTED_APPS = ['plans', 'location'] as const satisfies readonly HostedAppId[];
 
-const ITEM_CONTENT_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  scratch_card: ['reveal'],
-  before_after: ['before', 'after', 'beforeImage', 'afterImage'],
-  countdown: ['endText'],
+const ITEM_CONTENT: Readonly<
+  Partial<Record<SiteSection['type'], Readonly<Record<string, unknown>>>>
+> = {
+  scratch_card: { reveal: '' },
+  before_after: { before: '', after: '', beforeImage: undefined, afterImage: undefined },
+  countdown: { target: LIMITS.countdownFrom, endText: '' },
+  contact: { button: '' },
+  newsletter: { button: '', consent: '' },
+  booking: { button: '' },
 };
 
 function withoutItemContent(section: SiteSection): SiteSection {
-  switch (section.type) {
-    case 'scratch_card':
-      return { ...section, content: { ...section.content, reveal: '' } };
-    case 'before_after':
-      return {
-        ...section,
-        content: {
-          ...section.content,
-          before: '',
-          after: '',
-          beforeImage: undefined,
-          afterImage: undefined,
-        },
-      };
-    case 'countdown':
-      return {
-        ...section,
-        content: { ...section.content, target: LIMITS.countdownFrom, endText: '' },
-      };
-    default:
-      return section;
-  }
+  const emptied = ITEM_CONTENT[section.type];
+  if (emptied === undefined) return section;
+  return { ...section, content: { ...section.content, ...emptied } } as SiteSection;
 }
 
 function withoutHiddenItems(section: SiteSection): SiteSection {
@@ -190,7 +176,7 @@ function strandedPrefixes(
     .filter(hidesItems)
     .flatMap((section) => [
       `s.${section.id}.i.`,
-      ...(ITEM_CONTENT_FIELDS[section.type] ?? []).map((field) => `s.${section.id}.c.${field}`),
+      ...Object.keys(ITEM_CONTENT[section.type] ?? {}).map((field) => `s.${section.id}.c.${field}`),
     ]);
   const apps = [...dropped].map((app) => `apps.${app}.config.`);
   return [
