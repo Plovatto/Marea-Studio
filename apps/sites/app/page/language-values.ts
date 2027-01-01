@@ -1,5 +1,8 @@
 import {
   BACKGROUND_PATTERNS,
+  EASINGS,
+  ENTRANCES,
+  FREE_OPACITIES,
   GRADIENT_ANGLES,
   HEX_COLOR,
   ID_PATTERN,
@@ -7,6 +10,8 @@ import {
   IMAGE_OVERLAYS,
   isImageKey,
   isRecord,
+  LIMITS,
+  LOOPS,
   MARE_COLORS,
   MARE_POINTERS,
   MARE_PRESETS,
@@ -97,6 +102,41 @@ function backgroundHolds(background: unknown) {
   }
 }
 
+const FREE_BOUNDS = {
+  x: { min: 0, max: LIMITS.freeX },
+  y: { min: 0, max: LIMITS.freeY },
+  w: { min: LIMITS.freeWidthMin, max: LIMITS.freeWidth },
+  rot: { min: -LIMITS.freeRotation, max: LIMITS.freeRotation },
+} as const;
+
+const FREE_KEYS = Object.keys(FREE_BOUNDS) as (keyof typeof FREE_BOUNDS)[];
+
+function freeMotionHolds(animation: unknown) {
+  if (animation === undefined) return true;
+  return (
+    isRecord(animation) &&
+    isOneOf(ENTRANCES, animation.entrance) &&
+    isOneOf(EASINGS, animation.easing) &&
+    isOneOf(LOOPS, animation.loop) &&
+    inRange(animation.duration, { min: 0, max: LIMITS.animationDuration }) &&
+    inRange(animation.delay, { min: 0, max: LIMITS.animationDelay })
+  );
+}
+
+const freeHolds = (element: unknown) =>
+  isRecord(element) &&
+  isOptionalHex(element.color) &&
+  isOneOf(FREE_OPACITIES, element.opacity) &&
+  FREE_KEYS.every((key) => inRange(element[key], FREE_BOUNDS[key])) &&
+  freeMotionHolds(element.animation);
+
+const sectionHolds = (section: unknown) =>
+  isRecord(section) &&
+  isId(section.id) &&
+  backgroundHolds(section.background) &&
+  Array.isArray(section.free) &&
+  section.free.every(freeHolds);
+
 const PRESET_TYPES = ['cor', 'degrade', 'efeito', 'mare'];
 
 const presetHolds = (preset: unknown) =>
@@ -142,13 +182,7 @@ export function checkedLanguagePage<Page extends object>(page: Page): Page {
     throw new Error(INVALID);
   }
   if (!Array.isArray(sections)) throw new Error(INVALID);
-  if (
-    !sections.every(
-      (section) => isRecord(section) && isId(section.id) && backgroundHolds(section.background),
-    )
-  ) {
-    throw new Error(INVALID);
-  }
+  if (!sections.every(sectionHolds)) throw new Error(INVALID);
   if (!isRecord(customStyles)) throw new Error(INVALID);
   const backgrounds = keptPresets(customStyles.backgrounds);
   return {

@@ -272,3 +272,72 @@ describe('language page values', () => {
     expect(dataOf(html)).not.toHaveProperty('customStyles.backgrounds');
   });
 });
+
+const FREE_SHAPE = {
+  id: 'free000001',
+  kind: 'forma',
+  x: 10,
+  y: 10,
+  w: 120,
+  rot: 0,
+  z: 1,
+  opacity: 100,
+  color: '#112233',
+  shape: 'circulo',
+  glow: false,
+};
+
+const FREE_MOTION = {
+  entrance: 'surgir',
+  duration: 500,
+  delay: 0,
+  easing: 'suave',
+  loop: 'nenhuma',
+};
+
+const withFree = (element: object) => ({
+  sections: example.sections.map((section, index) =>
+    index === 1 ? { ...section, free: [element] } : section,
+  ),
+});
+
+describe('language page free layer values', () => {
+  it.each([
+    ['a colored shape', FREE_SHAPE],
+    ['an uncolored shape', { ...FREE_SHAPE, color: undefined }],
+    ['the lowest bounds', { ...FREE_SHAPE, x: 0, y: 0, w: 24, rot: -45, opacity: 25 }],
+    ['the highest bounds', { ...FREE_SHAPE, x: 1000, y: 2000, w: 1200, rot: 45 }],
+    ['a motion', { ...FREE_SHAPE, animation: FREE_MOTION }],
+  ])('accepts %s', (_name, element) => {
+    expect(() => render(withFree(element))).not.toThrow();
+  });
+
+  it.each([
+    ['a color that is not hex', { color: 'red' }],
+    ['a color that breaks out of the style', { color: '#000000;background:url(x)' }],
+    ['a color that is a number', { color: 7 }],
+    ['an x that is text', { x: '0;background:url(x)' }],
+    ['an x above its maximum', { x: 1001 }],
+    ['a y below its minimum', { y: -1 }],
+    ['a width below its minimum', { w: 23 }],
+    ['a rotation above its maximum', { rot: 46 }],
+    ['an opacity outside the set', { opacity: 60 }],
+    ['a motion with an unknown entrance', { animation: { ...FREE_MOTION, entrance: 'x;}' } }],
+    ['a motion with an unknown easing', { animation: { ...FREE_MOTION, easing: 'x' } }],
+    ['a motion with an unknown loop', { animation: { ...FREE_MOTION, loop: 'x' } }],
+    ['a motion with a duration that is text', { animation: { ...FREE_MOTION, duration: '5s' } }],
+    ['a motion with a delay above its maximum', { animation: { ...FREE_MOTION, delay: 1501 } }],
+    ['a motion that is text', { animation: 'x' }],
+  ])('refuses a free element with %s', (_name, changes) => {
+    expect(() => render(withFree({ ...FREE_SHAPE, ...changes }))).toThrow(REFUSED);
+  });
+
+  it('refuses a free element that is not an object and a section without a free list', () => {
+    expect(() => render(withFree('x' as unknown as object))).toThrow(REFUSED);
+    const sections = example.sections.map((section, index) =>
+      index === 1 ? { ...section, free: undefined } : section,
+    );
+
+    expect(() => render({ sections })).toThrow(REFUSED);
+  });
+});
