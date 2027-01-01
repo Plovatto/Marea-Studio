@@ -6,6 +6,7 @@ import {
   languagePage,
   mergeTranslations,
   planTranslation,
+  SECTION_KEYS,
   publishedSite,
   siteSchema,
   sourceHashOf,
@@ -13,6 +14,7 @@ import {
   type Site,
   type Translations,
 } from '../src/index.ts';
+import { SECTION_PARTS } from '../src/section.ts';
 
 const base = siteSchema.parse({
   ...example,
@@ -750,4 +752,172 @@ describe('hidden sections and translation', () => {
       'Translated secret',
     );
   });
+});
+
+describe('content of sections whose items are hidden', () => {
+  const full = siteSchema.parse(example);
+
+  const itemsHidden = (site: Site, ...only: string[]): Site =>
+    siteSchema.parse({
+      ...site,
+      sections: site.sections.map((section) =>
+        only.includes(section.id)
+          ? { ...section, hide: { ...section.hide, itens: true } }
+          : section,
+      ),
+    });
+
+  const sectionOf = (site: Site, id: string) => site.sections.find((section) => section.id === id);
+
+  const contentOf = (site: Site, id: string): Record<string, unknown> => ({
+    ...sectionOf(site, id)?.content,
+  });
+
+  const FORMS = [
+    ['contactsec01', ['button']],
+    ['newslettr01', ['button', 'consent']],
+    ['bookingsec1', ['button']],
+  ] as const;
+
+  it.each(FORMS)('sends no form text of %s whose items are hidden', (id, keys) => {
+    const draft = itemsHidden(full, id);
+
+    const content = contentOf(withoutHiddenSections(draft), id);
+
+    for (const key of keys) {
+      expect(content[key]).toBe('');
+    }
+    expect(content.title).toBe(contentOf(draft, id).title);
+  });
+
+  it.each(FORMS)('keeps the form text of %s while its items are shown', (id) => {
+    expect(withoutHiddenSections(full)).toBe(full);
+    expect(contentOf(withoutHiddenSections(itemsHidden(full, 'faq0000001')), id)).toEqual(
+      contentOf(full, id),
+    );
+  });
+
+  it('keeps the form text of the draft for the private published copy', () => {
+    const draft = itemsHidden(full, 'newslettr01');
+
+    withoutHiddenSections(draft);
+
+    expect(contentOf(draft, 'newslettr01').consent).toBe(contentOf(full, 'newslettr01').consent);
+  });
+
+  it('gives the same page when it runs twice', () => {
+    const once = withoutHiddenSections(itemsHidden(full, 'contactsec01', 'newslettr01'));
+
+    expect(withoutHiddenSections(once)).toEqual(once);
+  });
+
+  it.each([
+    ['contactsec01', ['button']],
+    ['newslettr01', ['button', 'consent']],
+  ])('still sends the form text of %s to the translation model', (id, keys) => {
+    const hosted = siteSchema.parse({
+      ...full,
+      apps: {
+        contact_form: { enabled: true, config: { sectionId: 'contactsec01', notify: true } },
+        mailing_list: { enabled: true, config: { sectionId: 'newslettr01' } },
+      },
+    });
+    const sent = collectFields(itemsHidden(hosted, id), []).map((field) => field.id);
+
+    for (const key of keys) expect(sent).toContain(`s.${id}.c.${key}`);
+  });
+
+  it('drops the translations of the form text and keeps the heading ones', () => {
+    const draft = withTranslations(itemsHidden(full, 'newslettr01'), {
+      en: {
+        's.newslettr01.c.consent': entry('Secret consent'),
+        's.newslettr01.c.button': entry('Secret button'),
+        's.newslettr01.c.title': entry('Heading'),
+      },
+    });
+
+    expect(withoutHiddenSections(draft).translations).toEqual({
+      en: { 's.newslettr01.c.title': entry('Heading') },
+    });
+  });
+
+  it.each([
+    ['compare0001', 'before', 'Secret before'],
+    ['compare0001', 'after', 'Secret after'],
+    ['countdown01', 'endText', 'Secret end text'],
+  ])('sends no %s %s of hidden content, in the page or the translations', (id, key, text) => {
+    const moved = siteSchema.parse({
+      ...full,
+      sections: full.sections.map((section) =>
+        section.id === id ? { ...section, content: { ...section.content, [key]: text } } : section,
+      ),
+    });
+    const draft = withTranslations(itemsHidden(moved, id), {
+      en: { [`s.${id}.c.${key}`]: entry(`Translated ${text}`) },
+    });
+
+    const page = withoutHiddenSections(draft);
+
+    expect(JSON.stringify(page)).not.toContain(text);
+    expect(page.translations).toBeUndefined();
+  });
+
+  it('handles sections whose optional content is absent', () => {
+    const draft = itemsHidden(full, 'compare0001');
+
+    expect(contentOf(draft, 'compare0001').beforeImage).toBeUndefined();
+    expect(() => withoutHiddenSections(draft)).not.toThrow();
+  });
+
+  const PUBLIC_KEYS: Record<string, readonly string[]> = {
+    before_after: ['position'],
+    countdown: ['ended'],
+  };
+
+  const IMAGE = { key: 'sites/secretsite/img/aaaaaaaaaaaa.png', alt: 'secret' };
+
+  const filled = siteSchema.parse({
+    ...full,
+    sections: full.sections.map((section) =>
+      section.type === 'before_after'
+        ? {
+            ...section,
+            content: { ...section.content, beforeImage: IMAGE, afterImage: IMAGE },
+          }
+        : section,
+    ),
+  });
+
+  const listing = filled.sections
+    .filter((section) => SECTION_PARTS[section.type]?.includes('itens'))
+    .map((section) => [section.type, section.id] as const);
+
+  it('lists every section type that carries item content', () => {
+    expect(listing.map(([type]) => type)).toEqual(
+      expect.arrayContaining([
+        'contact',
+        'newsletter',
+        'booking',
+        'scratch_card',
+        'before_after',
+        'countdown',
+      ]),
+    );
+  });
+
+  it.each(listing)(
+    'classifies every content field of a %s section as public or withheld',
+    (type, id) => {
+      const before = contentOf(filled, id);
+      const after = contentOf(withoutHiddenSections(itemsHidden(filled, id)), id);
+      const unclassified = (SECTION_KEYS.get(type)?.content.all ?? []).filter(
+        (key) =>
+          JSON.stringify(after[key]) === JSON.stringify(before[key]) &&
+          !['title', 'subtitle'].includes(key) &&
+          !(PUBLIC_KEYS[type] ?? []).includes(key),
+      );
+
+      expect(unclassified).toEqual([]);
+    },
+  );
 });
