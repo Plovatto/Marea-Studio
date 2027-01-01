@@ -30,7 +30,11 @@ export function SignOutEverywhereForm({
       onDone();
       return;
     }
-    setError(translateError(locale, result.error, result.params));
+    setError(
+      result.type === 'refused'
+        ? translateError(locale, result.error, result.params)
+        : t(locale, 'signedOutNotice'),
+    );
     setBusy(false);
   };
 

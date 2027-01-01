@@ -9,6 +9,7 @@ import {
   get,
   ORIGIN,
   post,
+  postBody,
   SESSION_COOKIE,
   signInByCode,
   withApp,
@@ -215,11 +216,31 @@ describe('access', () => {
 
     const response = await post('/sair/todos', {}, { cookie: first });
 
+    expect(response.status).toBe(302);
     expect(response.headers.get('location')).toBe('/entrar');
     expect(clearingCookies(response)).toHaveLength(1);
     expect((await get('/', first)).status).toBe(302);
     expect((await get('/', second)).status).toBe(302);
     expect(await count('session')).toBe(0);
+  });
+
+  it('answers a JSON sign out of every device with 200 and the clearing cookie', async () => {
+    const cookie = await signInByCode();
+
+    const response = await postBody('/sair/todos', cookie, '{}');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+    expect(await response.json()).toEqual({ status: 'revoked' });
+    expect(clearingCookies(response)).toHaveLength(1);
+    expect(await count('session')).toBe(0);
+  });
+
+  it('keeps redirecting a JSON sign out of every device without a session', async () => {
+    const response = await postBody('/sair/todos', '', '{}');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('/entrar');
   });
 
   it('sends only the clearing cookie when the session was due for renewal', async () => {

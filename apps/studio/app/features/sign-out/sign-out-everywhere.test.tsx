@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SignOutEverywhereForm, sendSignOut } from './index.ts';
@@ -10,6 +10,9 @@ afterEach(() => {
 });
 
 const BUTTON = 'Sair de todos os dispositivos';
+const GENERIC = 'Algo deu errado. Tente de novo.';
+const EXPIRED = 'Sua sessão expirou. Recarregue para entrar de novo.';
+const FORBIDDEN = 'Este pedido não foi permitido.';
 
 const open = (signOut: SignOut) => {
   const onDone = vi.fn();
@@ -20,13 +23,16 @@ const open = (signOut: SignOut) => {
 };
 
 const stubFetch = (answer: () => Promise<Response>) => {
-  vi.stubGlobal('fetch', vi.fn(answer));
+  const fetcher = vi.fn(answer);
+  vi.stubGlobal('fetch', fetcher);
+  return fetcher;
 };
 
-const refusedWith =
-  (body: BodyInit, status = 500) =>
-  () =>
-    Promise.resolve(new Response(body, { status }));
+const answering = (body: BodyInit, status: number) => () =>
+  Promise.resolve(new Response(body, { status }));
+
+const redirected = () =>
+  Promise.resolve(Object.defineProperty(new Response(null), 'type', { value: 'opaqueredirect' }));
 
 const submit = async () => {
   const { onDone, user } = open(sendSignOut('/sair/todos'));
@@ -43,43 +49,74 @@ describe('sign out everywhere', () => {
     expect(form?.getAttribute('method')).toBe('post');
   });
 
-  it('finishes when the server redirects', async () => {
-    stubFetch(() =>
-      Promise.resolve(
-        Object.defineProperty(new Response(null), 'type', { value: 'opaqueredirect' }),
-      ),
-    );
+  it('posts JSON without following redirects and finishes on a revoked answer', async () => {
+    const fetcher = stubFetch(answering('{"status":"revoked"}', 200));
 
     const onDone = await submit();
 
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith('/sair/todos', {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
     expect(onDone).toHaveBeenCalledOnce();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('shows the translated message for a known code', async () => {
-    stubFetch(refusedWith('{"error":"error.unexpected"}'));
+  it('shows the expired session notice, not success, when the server redirects', async () => {
+    stubFetch(redirected);
 
     const onDone = await submit();
 
-    expect((await screen.findByRole('alert')).textContent).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).not.toContain('error.unexpected');
+    expect((await screen.findByRole('alert')).textContent).toBe(EXPIRED);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('shows the translated message for a known code', async () => {
+    stubFetch(answering('{"error":"request.forbidden"}', 403));
+
+    const onDone = await submit();
+
+    expect((await screen.findByRole('alert')).textContent).toBe(FORBIDDEN);
     expect(onDone).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['an unknown code', refusedWith('{"error":"not.a.code"}')],
-    ['a malformed body', refusedWith('<html>oops</html>')],
+    ['an unknown code', answering('{"error":"not.a.code"}', 500)],
+    ['a malformed body', answering('<html>oops</html>', 500)],
+    ['an ok answer with another body', answering('{"status":"other"}', 200)],
     ['a network failure', () => Promise.reject(new TypeError('offline'))],
   ])('shows the generic message for %s', async (_name, answer) => {
     stubFetch(answer);
 
     const onDone = await submit();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).not.toContain('not.a.code');
-    expect(alert.textContent).not.toContain('oops');
-    expect(alert.textContent).not.toContain('offline');
+    expect((await screen.findByRole('alert')).textContent).toBe(GENERIC);
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it('disables the button while the request is pending', async () => {
+    let finish: () => void = () => undefined;
+    const signOut = vi.fn<SignOut>(
+      () =>
+        new Promise((resolve) => {
+          finish = () => {
+            resolve({ type: 'done' });
+          };
+        }),
+    );
+    const { onDone, user } = open(signOut);
+
+    await user.click(screen.getByRole('button', { name: BUTTON }));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: BUTTON }).disabled).toBe(true);
+    expect(onDone).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+    expect(onDone).toHaveBeenCalledOnce();
   });
 
   it('renders the message as text and lets the user retry', async () => {
