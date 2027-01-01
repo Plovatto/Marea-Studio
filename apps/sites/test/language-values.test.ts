@@ -1,4 +1,4 @@
-import { MARE_RANGES } from '@marea/schema';
+import { MARE_COLORS, MARE_RANGES } from '@marea/schema';
 import { describe, expect, it } from 'vitest';
 import example from '../../../packages/schema/examples/basic-site.json';
 import { translatedPage } from '../app/page/documents.ts';
@@ -20,6 +20,19 @@ const MARE = {
   splash: false,
   parallax: false,
   overlay: 0,
+};
+
+const MARE_LOW = {
+  ...MARE,
+  colors: Array<string>(MARE_COLORS.max).fill('#112233'),
+  ...Object.fromEntries(Object.entries(MARE_RANGES).map(([key, range]) => [key, range.min])),
+};
+
+const IMAGE = {
+  type: 'imagem',
+  imageKey: 'sites/abc-123/img/0123456789abcdef01234567.webp',
+  effect: 'zoom',
+  overlay: 25,
 };
 
 const render = (changes: object) =>
@@ -89,8 +102,16 @@ describe('language page values', () => {
       { type: 'degrade', from: '#000000', to: '#FFFFFF', angle: 45 },
     ],
     ['an unknown pattern', { type: 'efeito', pattern: 'x;}' }],
-    ['an image with an unknown effect', { type: 'imagem', effect: 'x', overlay: 0 }],
-    ['an image with an unknown overlay', { type: 'imagem', effect: 'zoom', overlay: 7 }],
+    ['an image with an unknown effect', { ...IMAGE, effect: 'x' }],
+    ['an image with an unknown overlay', { ...IMAGE, overlay: 7 }],
+    ['an image with a key that breaks out of the url', { ...IMAGE, imageKey: 'x"),url("data:' }],
+    ['an image with a key of another shape', { ...IMAGE, imageKey: 'https://evil.example/a.png' }],
+    ['an image with a key that is a number', { ...IMAGE, imageKey: 7 }],
+    ['an image with a key that is null', { ...IMAGE, imageKey: null }],
+    ['an image without a key', { type: 'imagem', effect: 'zoom', overlay: 0 }],
+    ['a gradient with a bad start', { type: 'degrade', from: 'x', to: '#FFFFFF', angle: 90 }],
+    ['a mare with an unknown overlay', { ...MARE, overlay: 7 }],
+    ['a mare with a value below its minimum', { ...MARE, scale: 0 }],
     ['an unknown type', { type: 'script' }],
     ['text', 'cor'],
     ['a mare with a bad color', { ...MARE, colors: ['#112233', 'red'] }],
@@ -110,12 +131,45 @@ describe('language page values', () => {
     expect(() => render({ sections })).toThrow(REFUSED);
   });
 
-  it('accepts a valid mare background on a section', () => {
-    const sections = example.sections.map((section, index) =>
-      index === 1 ? { ...section, background: MARE } : section,
-    );
+  it.each([
+    ['a mare', MARE],
+    ['a mare at its minimums with six colors', MARE_LOW],
+    ['an uploaded image', IMAGE],
+    ['a pattern', { type: 'efeito', pattern: 'pontos' }],
+    ['a radial gradient', { type: 'degrade', from: '#000000', to: '#ffffff', angle: 'radial' }],
+    ['a gradient at an angle', { type: 'degrade', from: '#000000', to: '#FFFFFF', angle: 135 }],
+    ['a flat color', { type: 'cor', color: '#abcdef' }],
+    ['the theme', { type: 'tema' }],
+  ])(
+    'accepts %s as a section background and leaves the page data unchanged',
+    (_name, background) => {
+      const sections = example.sections.map((section, index) =>
+        index === 1 ? { ...section, background } : section,
+      );
+      const changes = { sections };
 
-    expect(() => render({ sections })).not.toThrow();
+      expect(dataOf(render(changes))).toEqual(
+        JSON.parse(JSON.stringify({ ...example, apps: {}, ...changes })),
+      );
+    },
+  );
+
+  it('leaves the data of a page without background presets unchanged', () => {
+    expect(dataOf(render({}))).toEqual({ ...example, apps: {} });
+  });
+
+  it.each([
+    ['without a background', { id: 'klmnopqrst', name: 'x' }],
+    ['with the theme', { id: 'klmnopqrst', name: 'x', background: { type: 'tema' } }],
+    ['with an image', { id: 'klmnopqrst', name: 'x', background: IMAGE }],
+  ])('drops a background preset %s', (_name, preset) => {
+    const html = render({
+      customStyles: { ...example.customStyles, backgrounds: [preset] },
+    });
+
+    expect(
+      (dataOf(html) as { customStyles: { backgrounds: unknown[] } }).customStyles.backgrounds,
+    ).toEqual([]);
   });
 
   it('drops a background preset with a bad value and keeps the others', () => {

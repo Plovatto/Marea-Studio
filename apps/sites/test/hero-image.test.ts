@@ -114,7 +114,7 @@ describe('hero photo preload', () => {
     for (const imageKey of hostile) {
       const site = withChanges([{ background: { ...PHOTO, imageKey } }]);
       expect(heroImageLink(site as never)).toBe('');
-      expect(translated(site)).not.toContain(ANY_PRELOAD);
+      expect(() => translated(site)).toThrow();
     }
   });
 

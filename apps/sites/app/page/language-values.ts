@@ -5,6 +5,7 @@ import {
   ID_PATTERN,
   IMAGE_EFFECTS,
   IMAGE_OVERLAYS,
+  isImageKey,
   isRecord,
   MARE_COLORS,
   MARE_POINTERS,
@@ -82,7 +83,10 @@ function backgroundHolds(background: unknown) {
       );
     case 'imagem':
       return (
-        isOneOf(IMAGE_EFFECTS, background.effect) && isOneOf(IMAGE_OVERLAYS, background.overlay)
+        typeof background.imageKey === 'string' &&
+        isImageKey(background.imageKey) &&
+        isOneOf(IMAGE_EFFECTS, background.effect) &&
+        isOneOf(IMAGE_OVERLAYS, background.overlay)
       );
     case 'efeito':
       return isOneOf(BACKGROUND_PATTERNS, background.pattern);
@@ -93,8 +97,14 @@ function backgroundHolds(background: unknown) {
   }
 }
 
+const PRESET_TYPES = ['cor', 'degrade', 'efeito', 'mare'];
+
 const presetHolds = (preset: unknown) =>
-  isRecord(preset) && isId(preset.id) && backgroundHolds(preset.background);
+  isRecord(preset) &&
+  isId(preset.id) &&
+  isRecord(preset.background) &&
+  isOneOf(PRESET_TYPES, preset.background.type) &&
+  backgroundHolds(preset.background);
 
 function keptPresets(list: unknown): unknown[] | undefined {
   if (list === undefined) return undefined;
