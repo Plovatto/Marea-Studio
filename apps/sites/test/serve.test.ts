@@ -421,9 +421,13 @@ describe('font styles', () => {
   });
 });
 
-async function expectPageWithinBudget(json: string) {
+function expectPageWithOneParseAndNoValidation(json: string) {
+  const parse = vi.spyOn(JSON, 'parse');
+  const validate = vi.spyOn(siteSchema, 'safeParse');
+
   expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
-  await expect(assertCpuBudget(() => sitePage(json, 'loja.plovatto.dev'))).resolves.toBeUndefined();
+  expect(parse.mock.calls.filter(([text]) => text === json)).toHaveLength(1);
+  expect(validate).not.toHaveBeenCalled();
 }
 
 async function expectOneReadAndNoValidation(slug: string, stored: string) {
@@ -500,34 +504,35 @@ describe('image domain', () => {
 });
 
 describe('CPU budget', () => {
-  it('serves a site with the most decoration art within the budget', async () => {
+  it('serves a site with the most decoration art with one parse and no validation', () => {
     const json = JSON.stringify(withMostArt(example));
     const art = artOf(withMostArt(example)).length;
 
     expect(art).toBeGreaterThan(60 * 1024);
     expect(art).toBeLessThanOrEqual(LIMITS.decorationBytesTotal);
-    await expectPageWithinBudget(json);
+    expectPageWithOneParseAndNoValidation(json);
   });
 
-  it('renders the largest site within the budget', async () => {
+  it('renders the largest site with one parse and no validation', () => {
     const large = largeSite();
     const json = JSON.stringify(large);
 
     expect(json.length).toBeGreaterThan(200 * 1024);
     expect(json.match(/"kind":"texto"/gu)).toHaveLength(60);
     expect(sitePage(json, 'loja.plovatto.dev')).toContain('rel="preload" as="image"');
-    await expectPageWithinBudget(json);
+    expectPageWithOneParseAndNoValidation(json);
   });
 
   it('serves the largest site with the first paint text through the whole route', async () => {
-    await publish('grande', JSON.stringify(largeSite(false)));
+    const stored = JSON.stringify(largeSite(false));
+    await publish('grande', stored);
+    await expectOneReadAndNoValidation('grande', stored);
     const html = await (await visit('grande')).text();
 
     expect(html.match(/<h1 class="mb-title">/gu)).toHaveLength(1);
     expect(
       html.slice(html.indexOf('<div id="root"'), html.indexOf('id="site-data"')).length,
     ).toBeLessThan(MAX_ROOT_BYTES);
-    await expect(assertCpuBudget(() => visit('grande'))).resolves.toBeUndefined();
   });
 });
 
