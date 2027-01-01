@@ -104,6 +104,7 @@ function backgroundHolds(background: unknown) {
 
 const FREE_BOUNDS = {
   x: { min: 0, max: LIMITS.freeX },
+  z: { min: 0, max: LIMITS.freeLayer },
   y: { min: 0, max: LIMITS.freeY },
   w: { min: LIMITS.freeWidthMin, max: LIMITS.freeWidth },
   rot: { min: -LIMITS.freeRotation, max: LIMITS.freeRotation },
@@ -111,29 +112,38 @@ const FREE_BOUNDS = {
 
 const FREE_KEYS = Object.keys(FREE_BOUNDS) as (keyof typeof FREE_BOUNDS)[];
 
-function freeMotionHolds(animation: unknown) {
+const inWholeRange = (value: unknown, range: { min: number; max: number }) =>
+  Number.isInteger(value) && inRange(value, range);
+
+function motionHolds(animation: unknown) {
   if (animation === undefined) return true;
   return (
     isRecord(animation) &&
     isOneOf(ENTRANCES, animation.entrance) &&
     isOneOf(EASINGS, animation.easing) &&
     isOneOf(LOOPS, animation.loop) &&
-    inRange(animation.duration, { min: 0, max: LIMITS.animationDuration }) &&
-    inRange(animation.delay, { min: 0, max: LIMITS.animationDelay })
+    inWholeRange(animation.duration, { min: 0, max: LIMITS.animationDuration }) &&
+    inWholeRange(animation.delay, { min: 0, max: LIMITS.animationDelay }) &&
+    (animation.stagger === undefined ||
+      inWholeRange(animation.stagger, { min: 0, max: LIMITS.animationStagger }))
   );
 }
+
+const sectionMotionHolds = (animation: unknown) =>
+  isRecord(animation) && Object.values(animation).every(motionHolds);
 
 const freeHolds = (element: unknown) =>
   isRecord(element) &&
   isOptionalHex(element.color) &&
   isOneOf(FREE_OPACITIES, element.opacity) &&
-  FREE_KEYS.every((key) => inRange(element[key], FREE_BOUNDS[key])) &&
-  freeMotionHolds(element.animation);
+  FREE_KEYS.every((key) => inWholeRange(element[key], FREE_BOUNDS[key])) &&
+  motionHolds(element.animation);
 
 const sectionHolds = (section: unknown) =>
   isRecord(section) &&
   isId(section.id) &&
   backgroundHolds(section.background) &&
+  sectionMotionHolds(section.animation) &&
   Array.isArray(section.free) &&
   section.free.every(freeHolds);
 
