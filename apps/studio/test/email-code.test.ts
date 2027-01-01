@@ -425,13 +425,34 @@ describe('sending limits', () => {
   });
 
   it('keeps no IP address in the keys of the limits', async () => {
-    await askCode('ana@example.com', '203.0.113.1');
-    await askCode('bia@example.com', '2001:db8:0:7::1');
+    const ipv4 = '203.0.113.1';
+    const ipv6 = '2001:db8:0:7::1';
+    const addresses = [
+      ipv4,
+      ipv6,
+      '2001:db8:0:7:0:0:0:1',
+      ['2001', '0db8', '0000', '0007', '0000', '0000', '0000', '0001'].join(':'),
+      '2001:db8:0:7::',
+      '2001:db8:0:7::/64',
+      '2001:db8::/48',
+    ];
+    await askCode('ana@example.com', ipv4);
+    await askCode('bia@example.com', ipv6);
 
     const keys = (await DB.prepare('select key from auth_limits').all<{ key: string }>()).results;
+    const kindShape = /^(?:ip|ip-day|cooldown|hour|address-network|address-wide|address|day)$/u;
+    const digestShape = /^(?:[0-9a-f]{64}|[A-Za-z0-9+/]{43}=)$/u;
+    const dayShape = /^\d{4}-\d{2}-\d{2}$/u;
 
     expect(keys.length).toBeGreaterThan(0);
-    expect(keys.map((row) => row.key).join('|')).not.toMatch(/203\.0\.113|2001|db8/u);
+    for (const { key } of keys) {
+      const [prefix, kind = '', ...segments] = key.split(':');
+      if (dayShape.test(segments.at(-1) ?? '')) segments.pop();
+      expect(prefix).toBe('code');
+      expect(kind).toMatch(kindShape);
+      for (const segment of segments) expect(segment).toMatch(digestShape);
+      for (const address of addresses) expect(key).not.toContain(address);
+    }
   });
 
   it('suggests Google after sixty codes for new addresses in a day', async () => {
