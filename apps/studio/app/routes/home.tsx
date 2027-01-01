@@ -11,6 +11,7 @@ import {
 import { CreateSiteForm } from '../components/create-site-form.tsx';
 import { ChangeAddress, sendAddress } from '../features/address/index.ts';
 import { RenameSite, sendRename } from '../features/rename/index.ts';
+import { SignOutEverywhereForm, sendSignOut } from '../features/sign-out/index.ts';
 import { LanguageSelect } from '../components/language-select.tsx';
 import { Page } from '../components/page.tsx';
 import { useLocale } from '../components/use-locale.ts';
@@ -21,6 +22,8 @@ import { panelsOf } from '../admin/panel.server.ts';
 import { createFromForm, sitesOf } from '../sites/sites.server.ts';
 import { pageTitle } from '../lib/page-title.ts';
 import type { Route } from './+types/home.ts';
+
+const SIGN_OUT_ALL_PATH = '/sair/todos';
 
 const t = createTranslator(studio);
 const tAdmin = createTranslator(admin);
@@ -120,11 +123,14 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
           {t(locale, 'signOut')}
         </Button>
       </Form>
-      <Form method="post" action="/sair/todos" reloadDocument className="grid">
-        <Button type="submit" variant="secondary">
-          {t(locale, 'signOutEverywhere')}
-        </Button>
-      </Form>
+      <SignOutEverywhereForm
+        locale={locale}
+        action={SIGN_OUT_ALL_PATH}
+        signOut={sendSignOut(SIGN_OUT_ALL_PATH)}
+        onDone={() => {
+          window.location.assign('/entrar');
+        }}
+      />
       <LanguageSelect />
     </Page>
   );

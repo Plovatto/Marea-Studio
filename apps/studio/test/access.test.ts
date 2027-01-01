@@ -1,6 +1,6 @@
 import { responseHeadersContext } from '@marea/worker-kit';
 import { RouterContextProvider } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getAuth } from '../app/auth/auth.server.ts';
 import { guarded } from '../app/auth/guard.server.ts';
 import {
@@ -39,6 +39,10 @@ function args(cookie: string) {
 const sensitive = guarded('recent', () => 'done');
 
 describe('access', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('declares the access of every route', async () => {
     const modules = import.meta.glob<Record<string, unknown>>('../app/routes/*');
     expect(Object.keys(modules).length).toBeGreaterThan(0);
@@ -243,23 +247,32 @@ describe('access', () => {
   });
 
   it.each([
-    ['answers with an error status', () => Promise.resolve(new Response(null, { status: 500 }))],
-    ['throws', () => Promise.reject(new Error('down'))],
-  ])('keeps the sessions and answers 500 when the revocation %s', async (_name, outcome) => {
-    const cookie = await signInByCode();
-    const revoke = vi.spyOn(getAuth().api, 'revokeSessions').mockImplementation(outcome as never);
-    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    [
+      'answers with an error status',
+      () => Promise.resolve(new Response(null, { status: 500 })),
+      '500',
+    ],
+    ['throws', () => Promise.reject(new Error('down')), 'Error'],
+  ])(
+    'keeps the sessions and answers 500 when the revocation %s',
+    async (_name, outcome, expected) => {
+      const cookie = await signInByCode();
+      vi.spyOn(getAuth().api, 'revokeSessions').mockImplementation(outcome as never);
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    const response = await post('/sair/todos', {}, { cookie });
+      const response = await post('/sair/todos', {}, { cookie });
 
-    expect(response.status).toBe(500);
-    expect(response.headers.get('location')).toBeNull();
-    expect(await response.json()).toEqual({ error: 'error.unexpected' });
-    expect(log).toHaveBeenCalledOnce();
-    expect(await count('session')).toBe(1);
-    revoke.mockRestore();
-    log.mockRestore();
-  });
+      expect(response.status).toBe(500);
+      expect(response.headers.get('location')).toBeNull();
+      expect(await response.json()).toEqual({ error: 'error.unexpected' });
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        'sign out of all devices failed',
+        expected,
+        expect.stringMatching(/^[\w-]+$/),
+      );
+      expect(await count('session')).toBe(1);
+    },
+  );
 
   it('keeps the sessions of other users when signing out of every device', async () => {
     const mine = await signInByCode('me@example.com');
