@@ -27,6 +27,10 @@ export const action = guarded(
       return refuse(500, 'error.unexpected');
     }
     context.get(responseHeadersContext).delete('set-cookie');
-    return redirectDocument(SIGN_IN_PATH, { headers: cookiesOf(response) });
+    const headers = cookiesOf(response);
+    if (request.headers.get('content-type')?.startsWith('application/json')) {
+      return Response.json({ status: 'revoked' }, { headers });
+    }
+    return redirectDocument(SIGN_IN_PATH, { headers });
   },
 );

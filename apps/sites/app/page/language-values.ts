@@ -1,4 +1,18 @@
-import { HEX_COLOR, ID_PATTERN, isRecord } from '@marea/schema';
+import {
+  BACKGROUND_PATTERNS,
+  GRADIENT_ANGLES,
+  HEX_COLOR,
+  ID_PATTERN,
+  IMAGE_EFFECTS,
+  IMAGE_OVERLAYS,
+  isImageKey,
+  isRecord,
+  MARE_COLORS,
+  MARE_POINTERS,
+  MARE_PRESETS,
+  MARE_RANGES,
+  MARE_STYLES,
+} from '@marea/schema';
 
 export const INVALID = 'invalid published page';
 
@@ -33,6 +47,72 @@ function gradientHolds(gradient: unknown) {
   );
 }
 
+const isOneOf = (list: readonly unknown[], value: unknown) => list.includes(value);
+
+const inRange = (value: unknown, range: { min: number; max: number }) =>
+  typeof value === 'number' && value >= range.min && value <= range.max;
+
+const MARE_KEYS = Object.keys(MARE_RANGES) as (keyof typeof MARE_RANGES)[];
+
+function mareHolds(background: Record<string, unknown>) {
+  const { colors } = background;
+  return (
+    isOneOf(MARE_PRESETS, background.preset) &&
+    isOneOf(MARE_STYLES, background.style) &&
+    isOneOf(MARE_POINTERS, background.pointer) &&
+    isOneOf(IMAGE_OVERLAYS, background.overlay) &&
+    isHex(background.background) &&
+    Array.isArray(colors) &&
+    inRange(colors.length, MARE_COLORS) &&
+    colors.every(isHex) &&
+    MARE_KEYS.every((key) => inRange(background[key], MARE_RANGES[key]))
+  );
+}
+
+function backgroundHolds(background: unknown) {
+  if (background === undefined) return true;
+  if (!isRecord(background)) return false;
+  switch (background.type) {
+    case 'tema':
+      return true;
+    case 'cor':
+      return isHex(background.color);
+    case 'degrade':
+      return (
+        isHex(background.from) && isHex(background.to) && isOneOf(GRADIENT_ANGLES, background.angle)
+      );
+    case 'imagem':
+      return (
+        typeof background.imageKey === 'string' &&
+        isImageKey(background.imageKey) &&
+        isOneOf(IMAGE_EFFECTS, background.effect) &&
+        isOneOf(IMAGE_OVERLAYS, background.overlay)
+      );
+    case 'efeito':
+      return isOneOf(BACKGROUND_PATTERNS, background.pattern);
+    case 'mare':
+      return mareHolds(background);
+    default:
+      return false;
+  }
+}
+
+const PRESET_TYPES = ['cor', 'degrade', 'efeito', 'mare'];
+
+const presetHolds = (preset: unknown) =>
+  isRecord(preset) &&
+  isId(preset.id) &&
+  isRecord(preset.background) &&
+  isOneOf(PRESET_TYPES, preset.background.type) &&
+  backgroundHolds(preset.background);
+
+function keptPresets(list: unknown): unknown[] | undefined {
+  if (list === undefined) return undefined;
+  if (!Array.isArray(list)) throw new Error(INVALID);
+  const presets: unknown[] = list;
+  return presets.filter(presetHolds);
+}
+
 function lookHolds(look: unknown) {
   if (!isRecord(look)) return false;
   return (
@@ -62,16 +142,22 @@ export function checkedLanguagePage<Page extends object>(page: Page): Page {
     throw new Error(INVALID);
   }
   if (!Array.isArray(sections)) throw new Error(INVALID);
-  if (!sections.every((section) => isRecord(section) && isId(section.id))) {
+  if (
+    !sections.every(
+      (section) => isRecord(section) && isId(section.id) && backgroundHolds(section.background),
+    )
+  ) {
     throw new Error(INVALID);
   }
   if (!isRecord(customStyles)) throw new Error(INVALID);
+  const backgrounds = keptPresets(customStyles.backgrounds);
   return {
     ...page,
     customStyles: {
       ...customStyles,
       buttons: keptLooks(customStyles.buttons),
       cards: keptLooks(customStyles.cards),
+      ...(backgrounds === undefined ? {} : { backgrounds }),
     },
   };
 }
