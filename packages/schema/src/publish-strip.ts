@@ -127,35 +127,35 @@ const hidesItems = (section: SiteSection): boolean =>
 
 const ITEM_HOSTED_APPS = ['plans', 'location'] as const satisfies readonly HostedAppId[];
 
-const ITEM_CONTENT_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  scratch_card: ['reveal'],
-  before_after: ['before', 'after', 'beforeImage', 'afterImage'],
-  countdown: ['endText'],
+type EmptiedContent = {
+  [Type in SiteSection['type']]?: Partial<Extract<SiteSection, { type: Type }>['content']>;
 };
 
+const TRANSLATED_ITEM_CONTENT: EmptiedContent = {
+  scratch_card: { reveal: '' },
+  before_after: { before: '', after: '', beforeImage: undefined, afterImage: undefined },
+  countdown: { endText: '' },
+};
+
+const UNTRANSLATED_ITEM_CONTENT: EmptiedContent = {
+  countdown: { target: LIMITS.countdownFrom },
+  contact: { button: '' },
+  newsletter: { button: '', consent: '' },
+  booking: { button: '' },
+};
+
+type ContentFieldsOf = (type: SiteSection['type']) => Record<string, unknown>;
+
+const translatedContent: ContentFieldsOf = (type) => ({ ...TRANSLATED_ITEM_CONTENT[type] });
+
+const allItemContent: ContentFieldsOf = (type) => ({
+  ...TRANSLATED_ITEM_CONTENT[type],
+  ...UNTRANSLATED_ITEM_CONTENT[type],
+});
+
 function withoutItemContent(section: SiteSection): SiteSection {
-  switch (section.type) {
-    case 'scratch_card':
-      return { ...section, content: { ...section.content, reveal: '' } };
-    case 'before_after':
-      return {
-        ...section,
-        content: {
-          ...section.content,
-          before: '',
-          after: '',
-          beforeImage: undefined,
-          afterImage: undefined,
-        },
-      };
-    case 'countdown':
-      return {
-        ...section,
-        content: { ...section.content, target: LIMITS.countdownFrom, endText: '' },
-      };
-    default:
-      return section;
-  }
+  const emptied = allItemContent(section.type);
+  return { ...section, content: { ...section.content, ...emptied } } as SiteSection;
 }
 
 function withoutHiddenItems(section: SiteSection): SiteSection {
@@ -170,6 +170,7 @@ function strandedPrefixes(
   site: Site,
   gone: ReadonlySet<string>,
   dropped: ReadonlySet<string>,
+  contentFieldsOf: ContentFieldsOf,
 ): string[] {
   const links = site.nav.links.flatMap((link, index) =>
     isGone(gone, link) ? [`nav.links.${String(index)}.`] : [],
@@ -190,7 +191,7 @@ function strandedPrefixes(
     .filter(hidesItems)
     .flatMap((section) => [
       `s.${section.id}.i.`,
-      ...(ITEM_CONTENT_FIELDS[section.type] ?? []).map((field) => `s.${section.id}.c.${field}`),
+      ...Object.keys(contentFieldsOf(section.type)).map((field) => `s.${section.id}.c.${field}`),
     ]);
   const apps = [...dropped].map((app) => `apps.${app}.config.`);
   return [
@@ -218,7 +219,7 @@ function hiddenScope(site: Site) {
 
 export function hiddenFieldPrefixes(site: Site): string[] {
   const { gone, hosted } = hiddenScope(site);
-  return strandedPrefixes(site, gone, hosted);
+  return strandedPrefixes(site, gone, hosted, translatedContent);
 }
 
 export function withoutHiddenSections(site: Site): Site {
@@ -235,7 +236,7 @@ export function withoutHiddenSections(site: Site): Site {
       : {
           translations: withoutTranslationsOf(
             site.translations,
-            strandedPrefixes(site, gone, hosted),
+            strandedPrefixes(site, gone, hosted, allItemContent),
           ),
         }),
   };
