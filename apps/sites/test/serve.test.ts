@@ -421,18 +421,25 @@ describe('font styles', () => {
   });
 });
 
+function watchValidation() {
+  const spies = [vi.spyOn(siteSchema, 'safeParse'), vi.spyOn(siteSchema, 'parse')];
+  return () => {
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+  };
+}
+
 function expectPageWithOneParseAndNoValidation(json: string) {
   const parse = vi.spyOn(JSON, 'parse');
-  const validate = vi.spyOn(siteSchema, 'safeParse');
+  const expectNoValidation = watchValidation();
 
   expect(sitePage(json, 'loja.plovatto.dev')).toContain('site-data');
   expect(parse.mock.calls.filter(([text]) => text === json)).toHaveLength(1);
-  expect(validate).not.toHaveBeenCalled();
+  expectNoValidation();
 }
 
 async function expectOneReadAndNoValidation(slug: string, stored: string) {
   const parse = vi.spyOn(JSON, 'parse');
-  const validate = vi.spyOn(siteSchema, 'safeParse');
+  const expectNoValidation = watchValidation();
   const { objectReads, hostReads } = await stillStorage(
     { BUCKET, SITE_HOSTS },
     [`host:${slug}.plovatto.dev`],
@@ -443,7 +450,7 @@ async function expectOneReadAndNoValidation(slug: string, stored: string) {
   expect(hostReads).toHaveBeenCalledTimes(1);
   expect(objectReads).toHaveBeenCalledTimes(1);
   expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
-  expect(validate).not.toHaveBeenCalled();
+  expectNoValidation();
 }
 
 describe('work per visit', () => {
@@ -451,11 +458,11 @@ describe('work per visit', () => {
 
   it('parses the stored site once and does not validate a current page in full', () => {
     const parse = vi.spyOn(JSON, 'parse');
-    const validate = vi.spyOn(siteSchema, 'safeParse');
+    const expectNoValidation = watchValidation();
 
     expect(sitePage(stored, 'loja.plovatto.dev')).toContain('site-data');
     expect(parse.mock.calls.filter(([text]) => text === stored)).toHaveLength(1);
-    expect(validate).not.toHaveBeenCalled();
+    expectNoValidation();
   });
 
   it('validates a page of an older version in full once, as before', () => {
