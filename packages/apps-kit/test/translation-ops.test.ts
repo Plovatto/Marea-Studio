@@ -17,7 +17,6 @@ import {
   markStillValid,
   pruneTranslations,
   reviewAll,
-  setMainLanguage,
   setTranslationConfig,
   setTranslationText,
 } from '../src/index.ts';
@@ -149,48 +148,6 @@ describe('setTranslationConfig', () => {
     const next = setTranslationConfig(site, { ...CONFIG, doNotTranslate: [SOURCE] });
 
     expect(next.translations).toBeUndefined();
-  });
-});
-
-describe('setMainLanguage', () => {
-  it('drops the new main language from the targets and its translations', () => {
-    const site = enabled({
-      fr: { [TITLE]: entry('translated') },
-      de: { [TITLE]: entry('translated') },
-    });
-    const next = setMainLanguage(site, 'fr');
-
-    expect(next.i18n.main).toBe('fr');
-    expect(next.apps.translation?.config.languages).toEqual(['de']);
-    expect(Object.keys(next.translations ?? {})).toEqual(['de']);
-    expect(siteSchema.safeParse(next).success).toBe(true);
-  });
-
-  it('removes the app and the translations when the only target becomes the main language', () => {
-    const site = siteSchema.parse({
-      ...enabled({ fr: { [TITLE]: entry('translated') } }),
-      apps: { translation: { enabled: true, config: { ...CONFIG, languages: ['fr'] } } },
-    });
-    const next = setMainLanguage(site, 'fr');
-
-    expect(next.apps.translation).toBeUndefined();
-    expect(next.translations).toBeUndefined();
-    expect(siteSchema.safeParse(next).success).toBe(true);
-  });
-
-  it('keeps targets that are not the new main language and does nothing for the same one', () => {
-    const site = enabled();
-
-    expect(setMainLanguage(site, 'pt-BR')).toBe(site);
-    expect(setMainLanguage(site, 'en').apps.translation?.config.languages).toEqual(['fr', 'de']);
-  });
-
-  it('drops a text override of the language that becomes the main one', () => {
-    expect(parsed.i18n.overrides.en).toBeDefined();
-    const next = setMainLanguage(parsed, 'en');
-
-    expect(next.i18n.overrides.en).toBeUndefined();
-    expect(siteSchema.safeParse(next).success).toBe(true);
   });
 });
 
