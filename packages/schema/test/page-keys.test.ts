@@ -67,6 +67,18 @@ describe('the keys the published page reader accepts', () => {
   );
 
   it.each(levels.map((level) => [level.name, level] as const))(
+    'accept in the %s every optional key the example leaves out',
+    (_name, { part, keys }) => {
+      const absent = keys.all.filter((key) => !Object.hasOwn(part, key));
+
+      for (const key of absent) {
+        expect(keys.required).not.toContain(key);
+        expect(hasKeyList({ ...part, [key]: null }, keys)).toBe(true);
+      }
+    },
+  );
+
+  it.each(levels.map((level) => [level.name, level] as const))(
     'require in the %s exactly the keys the schema cannot do without',
     (_name, { part, keys, rebuild }) => {
       for (const key of Object.keys(part)) {
