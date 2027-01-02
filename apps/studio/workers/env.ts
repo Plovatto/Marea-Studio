@@ -28,6 +28,7 @@ const schema = envSchema({
     .max(10_000_000)
     .default(DEFAULT_POOL_CREDITS),
   MASTER_ENCRYPTION_KEY: z.string().optional(),
+  OPERATOR_EMAIL: z.string().trim().toLowerCase().optional(),
   GEMINI_API_KEY: z.string().optional(),
   CF_API_TOKEN: z
     .string()

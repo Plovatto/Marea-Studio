@@ -56,3 +56,18 @@ export function guarded<A extends Args, R, L extends Access>(
   };
   return Object.assign(run, { access });
 }
+
+export function operatorGuarded<A extends Args, R>(handler: (args: A, session: Session) => R) {
+  const run = async (args: A): Promise<Awaited<R>> => {
+    args.context.get(responseHeadersContext).set('cache-control', PRIVATE);
+    assertSameOrigin(args.request);
+    const session = await readSession(args);
+    const operator = appEnv().OPERATOR_EMAIL;
+    if (!session || !operator || session.user.email.trim().toLowerCase() !== operator) {
+      throw new Response(null, { status: 404 });
+    }
+    requireRecent(args.request, session);
+    return await handler(args, session);
+  };
+  return Object.assign(run, { access: 'recent' as const });
+}

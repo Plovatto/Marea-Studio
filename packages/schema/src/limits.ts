@@ -180,3 +180,18 @@ export const LIMITS = {
   siteFormBytes: 12 * 1024,
   privacyFormBytes: 32 * 1024,
 } as const;
+
+export const PRODUCT_FORMS_KEY = 'forms:product';
+
+export const CLOUDFLARE_FREE_LIMITS = {
+  workersRequestsPerDay: 100_000,
+  workersCpuMs: 10,
+  d1ReadsPerDay: 5_000_000,
+  d1WritesPerDay: 100_000,
+  d1StorageGb: 5,
+  r2StorageGb: 10,
+  r2ReadsPerMonth: 10_000_000,
+  r2WritesPerMonth: 1_000_000,
+  kvReadsPerDay: 100_000,
+  kvWritesPerDay: 1000,
+} as const;

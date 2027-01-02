@@ -16,6 +16,7 @@ export { errors } from './catalogs/errors.ts';
 export { legal } from './catalogs/legal.ts';
 export { legalLinks } from './catalogs/legal-links.ts';
 export { location } from './catalogs/location.ts';
+export { mareaPanel } from './catalogs/marea-panel.ts';
 export { newsletter } from './catalogs/newsletter.ts';
 export { panelAssistant } from './catalogs/panel-assistant.ts';
 export { phone } from './catalogs/phone.ts';

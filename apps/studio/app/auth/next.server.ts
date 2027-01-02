@@ -2,7 +2,7 @@ const NEXT_COOKIE = '__Host-marea.next';
 const NEXT_SECONDS = 15 * 60;
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const NEXT_PATH = new RegExp(
-  `^(?:/admin/(?:convite/[A-Za-z0-9_-]{1,64}|${UUID}/(?:lista/baixar|lista|assinantes|mensagens|depoimentos|agenda|privacidade))|/editar/${UUID}/equipe)$`,
+  `^(?:/admin/(?:convite/[A-Za-z0-9_-]{1,64}|${UUID}/(?:lista/baixar|lista|assinantes|mensagens|depoimentos|agenda|privacidade))|/editar/${UUID}/equipe|/painel-marea)$`,
 );
 const PANEL_ACTION = new RegExp(`^(/admin/${UUID})/acao$`);
 const MODULE_ACTION = new RegExp(`^(/admin/${UUID}/(?:lista|mensagens|depoimentos|agenda))/acao$`);
