@@ -160,6 +160,7 @@ export {
   type DomainObservation,
   type DomainRow,
 } from './repos/domains.ts';
+export { readProductUsage, type ProductUsage } from './repos/product-usage.ts';
 export { beginDeletion, DELETE_DAILY_LIMIT, finishDeletion } from './repos/deletion.ts';
 export {
   assertNotSuspended,

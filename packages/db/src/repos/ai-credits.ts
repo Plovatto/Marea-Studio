@@ -1,4 +1,4 @@
-import { and, count, eq, gt, sql, type SQL } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { z } from 'zod';
 import { batch, type Context } from '../context.ts';
@@ -42,6 +42,12 @@ export const quotaOf = (day: string, fallbackQuota: number) =>
 
 export const usedOf = (userId: string, day: string) =>
   sql`coalesce((select credits_used from ai_usage where user_id = ${userId} and day = ${day}), 0)`;
+
+export const activeUsersOn = (day: string) =>
+  sql`(select count(*) from ai_usage where day = ${day} and credits_used > 0)`;
+
+export const creditsUsedOn = (day: string) =>
+  sql`(select coalesce(sum(credits_used), 0) from ai_usage where day = ${day})`;
 
 export interface Charge {
   userId: string;
@@ -110,12 +116,8 @@ export async function hasDailyQuota(d1: D1Database, day: string) {
 }
 
 export async function countActiveUsers(d1: D1Database, day: string) {
-  const row = await drizzle(d1)
-    .select({ total: count() })
-    .from(aiUsage)
-    .where(and(eq(aiUsage.day, dayKey.parse(day)), gt(aiUsage.creditsUsed, 0)))
-    .get();
-  return row?.total ?? 0;
+  const [result] = await batch({ d1 }, [sql`select ${activeUsersOn(dayKey.parse(day))} as total`]);
+  return z.object({ total: z.int().min(0) }).parse(result?.results[0]).total;
 }
 
 export async function saveDailyQuota(d1: D1Database, input: z.input<typeof dailyQuotaSchema>) {

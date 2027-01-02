@@ -29,6 +29,7 @@ export default [
   route('admin/:siteId/privacidade', 'routes/admin-privacy.tsx'),
   route('admin/:siteId/privacidade/baixar', 'routes/admin-privacy-export.ts'),
   route('admin/:siteId/privacidade/apagar', 'routes/admin-privacy-erase.ts'),
+  route('painel-marea', 'routes/marea-panel.tsx'),
   route('ia/chave', 'routes/ai-key.tsx'),
   route('ia/convite', 'routes/ai-key-invite.ts'),
   route('renomear/:siteId', 'routes/rename.ts'),

@@ -330,7 +330,7 @@ export {
 export { freeForm, sectionForm, type FormField, type FreeKind, type SectionForm } from './form.ts';
 export * from './enums.ts';
 export * from './font-glyphs.ts';
-export { LIMITS } from './limits.ts';
+export { CLOUDFLARE_FREE_LIMITS, LIMITS, PRODUCT_FORMS_KEY } from './limits.ts';
 export { MOVABLE_ITEM_TYPES, MOVABLE_PARTS, withoutOffsets, type Offset } from './offsets.ts';
 export {
   goalsSchema,

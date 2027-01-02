@@ -52,6 +52,8 @@ export async function readDomain(context: Context, siteId: string, domainId: str
   return row;
 }
 
+export const provedDomains = sql`(select count(*) from domains where verified_at is not null)`;
+
 export async function countProvedDomains(scope: Pick<SiteScope, 'db'>) {
   const row = await scope.db
     .select({ total: count() })
