@@ -920,4 +920,18 @@ describe('content of sections whose items are hidden', () => {
       expect(unclassified).toEqual([]);
     },
   );
+
+  it.each(Object.entries(PUBLIC_KEYS))(
+    'keeps every public key of a %s section unchanged and present in the schema',
+    (type, keys) => {
+      const id = listing.find(([listed]) => listed === type)?.[1] ?? '';
+      const before = contentOf(filled, id);
+      const after = contentOf(withoutHiddenSections(itemsHidden(filled, id)), id);
+
+      for (const key of keys) {
+        expect(SECTION_KEYS.get(type)?.content.all).toContain(key);
+        expect(after[key]).toEqual(before[key]);
+      }
+    },
+  );
 });
